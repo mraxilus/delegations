@@ -59,9 +59,9 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le se cipra cu vasru 490 valsi .e 31 valsi poi pa sinxa cu sinxa ke'a
   COUNT_GLOSSES_PARTS_LEAST = 3
     ## lo du'u le cipra cu tcidu su'o xo kau lujvo poi le liste na vasru ke'a to `#1415D1 b` toi
-  COUNT_POINTS_LEAST = 6000
+  COUNT_POINTS_LEAST = 12_000
     ## lo traji cmalu klani be lo stuzi be lo linji poi le cipra cu sisku ke'a to `IX.3` toi
-    ##   .i le se cipra cu ponse 7532 stuzi
+    ##   .i le se cipra cu ponse 14764 stuzi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
@@ -140,18 +140,28 @@ proc hovered(node: JsObject) {.importjs: "(function(n) { var r = n.getBoundingCl
     "n.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: y })); " &
     "})(#)".}
   ## rinka pa nu le korbi cu pencu le midju be le dacti
-proc pointsAmiss(b: int): seq[int] {.importjs: "(function(b) { var n = 0, out = 0; " &
+proc pointsAmiss(bar: JsObject): seq[int] {.importjs: "(function(own) { var n = 0, out = 0; " &
+    "if (!own) return [0, 0]; " &
+    "var b = own.dataset.b, view = own.closest('.unit').view; " &
     "document.querySelectorAll('.cell i[data-b=\"' + b + '\"]').forEach(function(i) { " &
-    "var r = i.getBoundingClientRect(); if (!r.width) return; " &
+    "var unit = i.closest('.unit'); if (unit.view !== view || " &
+    "unit.classList.contains('rest') || !i.getBoundingClientRect().width) return; " &
+    "var meet = function(part) { var r = i.getBoundingClientRect(), hit = " &
+    "document.elementFromPoint(r.left + part * r.width, r.top + r.height / 2); " &
+    "return hit && hit.closest('[id=editor]') ? hit : null; }; " &
+    "if (!meet(0.5)) i.scrollIntoView({ block: 'center' }); " &
     "[0.1, 0.5, 0.7, 0.9].forEach(function(part) { " &
-    "var hit = document.elementFromPoint(r.left + part * r.width, r.top + r.height / 2); " &
-    "if (!hit || !hit.closest('[id=editor]')) return; n++; " &
-    "var bar = hit.closest('i[data-b]'); if (!bar || +bar.dataset.b !== b) out++; }); }); " &
+    "var hit = meet(part); if (!hit) return; n++; " &
+    "var met = hit.closest('i[data-b]'); if (!met || met.dataset.b !== b) out++; }); }); " &
     "return [n, out]; })(#)".}
-  ## le klani be ro stuzi be le linji `b` poi se viska .e le klani be ro ri poi le korbi cu facki
-  ##     pa drata dacti ca lo nu ri zvati ke'a
+  ## le klani be ro stuzi be le linji pe `bar` poi se viska .e le klani be ro ri poi le korbi cu
+  ##     facki pa drata dacti ca lo nu ri zvati ke'a
+  ##   .i `bar` cu du pa pagbu be le linji
+  ##   .i ki'u bo ro ju'agri cu kancu ro linji be vo'a to `nodeWhole` toi
   ##   .i `hovered` cu benji pa fasnu le dacti
   ##   .i se ki'u bo ri na viska lo dacti poi gapru le linji
+  ##   .i ti muvdu le papri va'o lo nu pa pagbu be le linji na se viska
+  ##   .i ti na tcidu pa pagbu be le selci'a poi surla ki'u lo nu le skami na pixra ri ca pa gunka
 proc left(node: JsObject) {.importjs: "(function(n) { n.dispatchEvent(new PointerEvent(" &
     "'pointerleave', { pointerType: 'mouse' })); n.dispatchEvent(new MouseEvent('mouseleave')); " &
     "})(#)".}
@@ -722,7 +732,7 @@ proc runSuite() {.async.} =
     lessonOpened()
     for b, bar in model.bars:
       await shownAt(model.words[bar.first].s)
-      let points = b.pointsAmiss
+      let points = nodeWhole(cstring(".cell [data-b=\"" & $b & "\"]")).pointsAmiss
       expectThat points[1] == 0, "pointer meets bar at each place of its line; got `" &
           $points[1] & "` places amiss of `" & $points[0] & "`: " & text
       points_met += points[0]
@@ -1003,22 +1013,22 @@ proc runSuite() {.async.} =
 
   # le nu tcidu cu sisti ba ro jufra poi cnino va'o lo nu le temci cu fanmo
   #   .i pa bavla'i nu tcidu cu ranji gi'e tcidu no jufra re roi
-  let steps_wanted = TEXT_ARTICLE.toSentences.len
+  let steps_wanted = TEXT_WHOLE.toSentences.len
   SENTENCES_HELD.clear
   var
     job = Job()
     steps = 0
-  while not job.paragraphParted(TEXT_ARTICLE, -Inf)[0] and steps <= steps_wanted: inc steps
+  while not job.paragraphParted(TEXT_WHOLE, -Inf)[0] and steps <= steps_wanted: inc steps
   expectThat steps == steps_wanted and SENTENCES_HELD.len == steps_wanted,
       "read whose time is over stops after each new sentence, and next one goes on from there; " &
       "got `" & $steps & "` stops for `" & $steps_wanted & "` sentences"
-  PARAGRAPHS_HELD[TEXT_ARTICLE] = job.paragraphParted(TEXT_ARTICLE, -Inf)[1]
+  PARAGRAPHS_HELD[TEXT_WHOLE] = job.paragraphParted(TEXT_WHOLE, -Inf)[1]
   for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
   sentencesPruned()
   expectThat SENTENCES_HELD.len == steps_wanted, "sentences that stand in no paragraph held go " &
       "once many are held, and others stay; got `" & $SENTENCES_HELD.len & "` of `" &
       $steps_wanted & "`"
-  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  PARAGRAPHS_HELD.del TEXT_WHOLE
 
   # pa ju'agri poi se tcidu ta'i lo mulno cu ralte ro jufra be vo'a ji'a
   let whole_kept = job.paragraphParted("mi klama .i si do cadzu .i ko'a blabi", Inf)[1].toJs
@@ -1028,13 +1038,13 @@ proc runSuite() {.async.} =
   ended "Read of long paragraph stops between sentences, and drops sentences of no paragraph"
 
   # le gunka cu sisti ne'i pa clani ju'agri ba `SLICE_READ` gi'e ba bo mulno ri
-  #   .i le nu tcidu ro jufra be `TEXT_ARTICLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
+  #   .i le nu tcidu ro jufra be `TEXT_WHOLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
   #   .i se ki'u bo pa masno skami cu dunda le mintu
   SENTENCES_HELD.clear
   SENTENCES_MOST = SENTENCES_SPARE
   for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
   let count_spare = SENTENCES_HELD.len
-  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), @[0, TEXT_ARTICLE.len], 0..0)
+  JOB_CURRENT = initJob(-1, cstring(TEXT_WHOLE), @[0, TEXT_WHOLE.len], 0..0)
   IS_READING = true
   stepped()
   let count_first = SENTENCES_HELD.len - count_spare
@@ -1043,11 +1053,11 @@ proc runSuite() {.async.} =
   for k in 0..<WAIT_MOST:
     if not IS_READING: break
     await nextFrame()
-  expectThat not IS_READING and TEXT_ARTICLE in PARAGRAPHS_HELD, "worker goes on until whole " &
+  expectThat not IS_READING and TEXT_WHOLE in PARAGRAPHS_HELD, "worker goes on until whole " &
       "paragraph is read"
   expectThat SENTENCES_HELD.len == steps_wanted, "worker drops sentences of no paragraph at end " &
       "of read; got `" & $SENTENCES_HELD.len & "` of `" & $steps_wanted & "`"
-  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  PARAGRAPHS_HELD.del TEXT_WHOLE
   ended "Worker leaves long paragraph after each slice, reads it to its end, and drops old " &
       "sentences"
 

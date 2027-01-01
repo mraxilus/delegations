@@ -14,7 +14,6 @@ from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
-from ricysoho/samples/citri_lo_glibau import TEXT_ARTICLE
 from ricysoho/tanru import Refusal
 from ricysoho/terms import REASONS_UNIT, REASONS_WORD, stopped
 
@@ -174,7 +173,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
     ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ca `651009652` de'i `2026-12-12`
     ##   .i ku'i ri tcidu ze'a 255 snidu ca `b53049ed3` de'i `2026-12-22` ne'i pa drata skami
-  COUNT_STOPS_ALICE = 66
+  COUNT_STOPS_ALICE = 62
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WORDS_SPLIT_END = 10
     ## lo klani be lo valsi poi le cipra cu fendi le romoi ju'agri pe `Alice` pu ke'a
@@ -253,7 +252,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (999, 999, 999), (9999, 9999, 9999),
       (0, 0, 99), (0, 0, 1712)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
-    ##   .i `1712` cu zmadu le klani be lo ju'agri be `Alice` be'o po'u `856`
+    ##   .i `1712` cu zmadu le klani be lo ju'agri be `Alice` be'o po'u `811`
   WIDTHS_SCANT = ["320px", "344px", "360px", WIDTH_PHONE]
     ## le ni ganra be lo fonxa poi le linji ne'i ke'a cu banzu no namcu poi du `9999` va'o lo nu le
     ##     mlana cu kalri
@@ -471,6 +470,15 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       "zdani le dargu le karce"
     ## pa selci'a poi lo cmene be lo stuzi pe ke'a cu jbini bu'u `WIDTH_WRAPPED` to `#1186` toi
     ##   .i le cmene be lo stuzi cu clani zmadu lo sumti poi zo ti .a zo do .a zo le zarci
+  TEXTS_BROKEN = [("mi klama .i do cadzu", 2), ("mi cusku lu mi klama .i do cadzu li'u", 2),
+      ("mi klama lo zarci", 1)]
+    ## lo selci'a .e le klani be lo pagbu be ri to `units` toi
+  BREAKS_SENTENCE = [" .i", "\n.i", "\n  .i"]
+    ## lo selci'a poi lidne pa jufra gi'e vasru lo kunti lerfu .a pa linji fanmo
+  TEXT_TIED = "mi cusku lu co'o .i mi tavla do ti ta tu .i mi tavla do ti ta tu .i co'o li'u"
+    ## pa selci'a poi pa se sitna ne'i ke'a cu ponse re jufra poi mintu to `#1186` toi
+  LENGTH_TIED = TEXT_TIED.find(" ti ta tu .i co'o")
+    ## le stuzi ne'i `TEXT_TIED` poi le cipra cu cfari lo nu ciska bu'u ke'a
   PUSHES_LEAST = 3
     ## jdice lo traji cmalu klani be lo cmene poi muvdu fi lo pritu bu'u `WIDTH_WRAPPED`
     ##   .i `IX.3` cu cpedu ri
@@ -616,6 +624,16 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa sumti poi lu se pi'o li'u cu lidne ke'a cu zvati le remoi stuzi be zo pilno
   TEXT_QUESTION = "xu do klama"  ## pa jufra poi zo xu cu preti ke'a pu le linji be le bridi
   TEXT_COMMAND = "ko klama"  ## pa jufra poi zo ko cu minde ke'a
+  MOODS_QUOTED = [("mi cusku lu ko klama li'u", "cusku", Mood.Claim),
+      ("mi cusku lu mi klama .i xu do klama li'u", "cusku", Mood.Claim),
+      ("mi cusku lo'u xu ko le'u", "cusku", Mood.Claim), ("mi cusku zo xu", "cusku", Mood.Claim),
+      ("xu do cusku lu mi klama li'u", "cusku", Mood.Question),
+      ("mi cusku lu do klama li'u xu", "cusku", Mood.Question),
+      ("mi cusku lu do klama .i ko cadzu li'u xu", "cusku", Mood.Question),
+      ("mi klama to xu do djuno toi", "klama", Mood.Claim),
+      ("mi klama .i to xu do djuno toi", "djuno", Mood.Question)]
+    ## lo selci'a .e pa valsi be ri .e le klesi be le jufra poi vasru le valsi
+    ##     to `D3 b` pe `#1256` toi
   TEXT_DOI = "doi djan. mi klama"  ## pa linji pe zo doi poi jarco no glico selci'a
   TEXT_RUN = "lo gerku cu sutra bajra"  ## pa bridi poi le selbri be ke'a cu tanru
   TEXT_LINKED = "xamgu be do zdani"
@@ -865,6 +883,11 @@ proc unitsDifferingFirst(a, b: JsObject): cstring {.importjs: "(function(a, b) {
   "k = 0; while (k < x.length && x[k] === y[k]) k++; " &
   "return 'unit ' + u + ', part ' + k + ': ' + x[k] + ' against ' + y[k]; } return ''; })(#, #)".}
   ## le pamoi pagbu .e le pamoi pagbu be ri poi `a` .e `b` cu ponse lo drata be ke'a
+proc unitsNaming(bar: int): seq[int] {.importjs: "(function(b) { return " &
+  "Array.from(document.querySelectorAll('.editor .unit')).map(function(u, k) { " &
+  "return u.querySelector('i[data-b=\"' + b + '\"] > b.auto') ? k : -1; })" &
+  ".filter(function(k) { return k >= 0; }); })(#)".}
+  ## le stuna'u be ro pagbu poi pa cmene be le linji `bar` cu zvati ke'a
 proc unitsShared(a, b: JsObject): int {.importjs: "(function(a, b) { var n = 0; " &
   "for (var u in a) if (u in b) n += 1; return n; })(#, #)".}
   ## le klani be lo pagbu poi se pixra ne'i `a` .e `b`
@@ -929,19 +952,26 @@ proc elsewhereWatched() {.importjs: "(function() { var w = window.elsewhereHeld 
   "var editor = document.getElementById('editor'), n = getSelection().focusNode; " &
   "w.own = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
   "w.units = Array.from(editor.querySelectorAll('.unit')); " &
+  "w.plain = w.units.map(function(u) { return u.classList.contains('off'); }); " &
   "w.take = function(l) { l.forEach(function(r) { var t = r.target.nodeType === 1 ? r.target : " &
-  "r.target.parentElement, u = t && t.closest('.unit'); if (!u || u === w.own) return; " &
+  "r.target.parentElement, u = t && t.closest('.unit'); " &
+  "if (!u || u === w.own || w.units.indexOf(u) < 0) return; " &
   "if (r.type === 'attributes' && (t === u || r.attributeName.indexOf('data-') === 0)) return; " &
   "w.count += 1; }); }; w.observer = new MutationObserver(w.take); " &
   "w.observer.observe(editor, { attributes: true, characterData: true, childList: true, " &
   "subtree: true }); })()".}
   ## cfari lo nu kancu ro nu cenba ne'i ro pagbu poi le korbi na zvati ke'a
   ##   .i lo stuna'u ne'i lo ckaji .e le klesi be pa pagbu na se kancu
+  ##   .i pa dacti poi se zbasu ba le cfari cu na se kancu ki'u lo nu `elsewhereCounted` cu kancu
+  ##       le nu vimcu le pu dacti be ri
 proc elsewhereCounted(): seq[int] {.importjs: "(function() { var w = window.elsewhereHeld; " &
   "w.take(w.observer.takeRecords()); w.observer.disconnect(); " &
-  "var editor = document.getElementById('editor'); return [w.count, " &
-  "w.units.filter(function(u) { return !editor.contains(u); }).length]; })()".}
+  "var editor = document.getElementById('editor'), now = editor.querySelectorAll('.unit'); " &
+  "return [w.count, w.units.filter(function(u, k) { return !editor.contains(u) && " &
+  "!(w.plain[k] && now[k] && !now[k].classList.contains('off')); }).length]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu cenba .e le klani be lo pagbu poi se vimcu
+  ##   .i pa pagbu poi pu na se pixra gi'e ca se pixra cu na se vimcu
+  ##   .i ki'u bo pa pagbu poi jibni le se viska cu ka'e se pixra ba lo nu pa jufra cu cmalu
 proc unitsStale(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
   ".filter(function(u) { return u.is_stale === true; }).length)".}
   ## le klani be lo pagbu poi jgari le pu pixra be vo'a gi'e denpa le cnino
@@ -2943,7 +2973,7 @@ proc bookTested(editor: JsObject) {.async.} =
       if not isWaiting() and not isUnread(): break
       await nextFrame()
     expectThat not isUnread() and current().stops.len == COUNT_STOPS_ALICE,
-        "worker reads each paragraph of book alone, so 790 of its 856 paragraphs read with " &
+        "worker reads each paragraph of book alone, so 749 of its 811 paragraphs read with " &
         "no stop; got `" & $current().stops.len & "` stops"
   ended TestBook.Works
 
@@ -4233,6 +4263,18 @@ proc runSuite() {.async.} =
   ended "Each sumti names its place or its role, tag of FA its number, tanru gloss of its " &
       "parts, and each other bar text of its kind or its role"
 
+  # pa jufra cu cpacu le klesi be vo'a ro valsi be vo'a po'o to `D3 b` pe `#1256` toi
+  #   .i zo ko .a zo xu poi se sitna cu galfi le klesi be no jufra poi sitna
+  for (text, word, mood) in MOODS_QUOTED:
+    drawn(cstring(text).toModel(true), none((int, int, bool)))
+    await settled()
+    let bar = barInnermost(Category.Bridi, wordAt(word))
+    expectThat bar >= 0 and meaningAt(bar).split(MARK_KIND)[0] == $mood,
+        "sentence takes its kind from no word that it quotes; got `" & meaningAt(bar) & "` at `" &
+        word & "` of `" & text & "`"
+  ended "Sentence takes its kind from its own words, and from none that it quotes or that " &
+      "stands in parentheses"
+
   # ro linji cu jarco le selci'a poi le jatna cu cuxna ke'a to `#1256` toi
   #   .i le se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi ta'i le sinxa .e le namcu .e
   #       le cmene
@@ -4683,6 +4725,12 @@ proc runSuite() {.async.} =
       $current().stops[0].rule, current().stops[0].wanted.mapIt($it),
       current().stops[0].expected.mapIt($it)),
       "note says which word starts what, and what parser waits for"
+  for language in [Language.Lojban, Language.English]:
+    discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+    expectThat shown(".open-note .tag") == CAPTIONS[Caption.Unfinished][language] and
+        languageHeld(".open-note .tag") == $language, "tag of note says in language of page that " &
+        "sentence is unfinished; got `" & shown(".open-note .tag") & "` in `" &
+        languageHeld(".open-note .tag") & "`"
   editor.focused
   let ending = current().text.len
   selected(ending, ending)
@@ -4759,7 +4807,7 @@ proc runSuite() {.async.} =
   # le pamoi nu tcidu pa clani ju'agri cu pixra ro jufra poi se viska po'o to `HEIGHT_WORD` toi
   #   .i le pu pagbu be ri cu ponse no linji gi'e cmalu lo ka clani
   #   .i se ki'u bo le ni clani be ri na jdice lo du'u xo kau jufra cu se viska
-  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  drawn(TEXT_WHOLE.unread, none((int, int, bool)))
   editor.focused
   scrolledTo(0)
   selected(0, 0)
@@ -4873,9 +4921,9 @@ proc runSuite() {.async.} =
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
   #   .i le romoi nu cenba cu rinka lo nu le gerna cu to'e curmi le jufra
-  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  drawn(TEXT_WHOLE.unread, none((int, int, bool)))
   editor.focused
-  var at_long = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 2)
+  var at_long = TEXT_WHOLE.find(" cu ", TEXT_WHOLE.len div 2)
   for (inserted, most) in [(" ku", int.high), (" ku", 1), (" ku cu cu", 1)]:
     selected(at_long, at_long)
     editor.inputted("insertText", cstring(inserted))
@@ -4901,12 +4949,12 @@ proc runSuite() {.async.} =
   # pa nu cenba pa jufra cu cenba le pixra be no drata jufra to `#1489` toi
   #   .i ji'a ro jufra poi na se pixra cu stali le dacti be vo'a
   #   .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba le klesi po'o be ro bavla'i jufra
-  drawn(TEXT_ARTICLE.toModel(true), none((int, int, bool)))
+  drawn(TEXT_WHOLE.toModel(true), none((int, int, bool)))
   editor.focused
   scrolledTo(0)
   await settled()
   await loadsStilled()
-  var at_word = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.find(" .i ") + 1)
+  var at_word = TEXT_WHOLE.find(" cu ", TEXT_WHOLE.find(" .i ") + 1)
   for (inserted, is_refusing) in [(" ku", false), (" cu cu", true), (" ku", true)]:
     selected(at_word, at_word)
     elsewhereWatched()
@@ -5139,7 +5187,7 @@ proc runSuite() {.async.} =
   ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
 
   # le papri cu pixra le pagbu be le tricu poi jibni le se viska po'o to `#1489` toi
-  #   .i pa pagbu cu clani le tricu be `TEXT_ARTICLE`
+  #   .i pa pagbu cu clani le tricu be `TEXT_WHOLE`
   #   .i ku'i le remoi selci'a cu vasru so'i ju'agri poi na mintu le ni clani
   let
     text_uneven = (0..<COUNT_PARAGRAPHS_PARTS).mapIt("mi klama li " & $it &
@@ -5148,7 +5196,7 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   discard DOCUMENT.getElementById("tab-tree").click()
   let host_tree = DOCUMENT.getElementById("view-tree")
-  for text in [TEXT_ARTICLE, text_uneven]:
+  for text in [TEXT_WHOLE, text_uneven]:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     let lines = text.linesNif
@@ -5195,7 +5243,7 @@ proc runSuite() {.async.} =
 
   # pa nu cenba cu jgari le stuzi poi le prenu cu muvdu le tricu fi ke'a
   block:
-    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
     await settled()
     await host_tree.scrolledTab(0.5, 0.5)
     await settled()
@@ -5203,11 +5251,11 @@ proc runSuite() {.async.} =
     figure.scrollLeft = figure.scrollLeft.to(float) + 3.0 * figure.clientWidth.to(float)
     await nextFrame()
     await settled()
-    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "tree draws marks that sideways scroll " &
-        "alone brings; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+    expectThat treeAmiss(TEXT_WHOLE.linesNif) == "", "tree draws marks that sideways scroll " &
+        "alone brings; got `" & treeAmiss(TEXT_WHOLE.linesNif) & "`"
     let
       (left, top) = (figure.scrollLeft.to(float), host_tree.scrollTop.to(float))
-      at = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 3)
+      at = TEXT_WHOLE.find(" cu ", TEXT_WHOLE.len div 3)
     editor.focused
     selected(at, at)
     editor.inputted("insertFromPaste", " ku")
@@ -5336,7 +5384,7 @@ proc runSuite() {.async.} =
   #   .i se ki'u bo le prenu ka'e cuxna gi'e sisku le mulno
   discard DOCUMENT.getElementById("tab-nif").click()
   let host_nif = DOCUMENT.getElementById("view-nif")
-  for text in [TEXT_ARTICLE & "\n\n" & text_uneven, text_heights]:
+  for text in [TEXT_WHOLE & "\n\n" & text_uneven, text_heights]:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     for (across, along) in PLACES_TAB:
@@ -5358,10 +5406,10 @@ proc runSuite() {.async.} =
           nifAmiss($current().text) & "` after `" & kind & "` of `" & inserted.escape & "`"
 
   # pa clani linji poi binxo lo ka cmalu cu vasru no pagbu poi pu zmadu
-  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
   await settled()
   let count_slices = queryAll("#view-nif .slice").len
-  selected(TEXT_ARTICLE.find(" .i ", TEXT_ARTICLE.len div 4), TEXT_ARTICLE.len)
+  selected(TEXT_WHOLE.find(" .i ", TEXT_WHOLE.len div 4), TEXT_WHOLE.len)
   editor.inputted("deleteContentBackward", "")
   selected(0, 0)
   await settled()
@@ -5380,7 +5428,7 @@ proc runSuite() {.async.} =
 
   # le skami cu ganra le jibni be le se viska po'o ji'a ba pa clani nu muvdu
   #   .i pa pagbu poi ka'e se viska ba pa cmalu nu muvdu cu stali lo nu se ganra
-  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
   await host_nif.scrolledTab(0.0, 0.0)
   await settled()
   let slices_nif = queryAll("#view-nif .slice")
@@ -5444,14 +5492,14 @@ proc runSuite() {.async.} =
     await host_tree.scrolledTab(0.0, 0.0)
     let panel = DOCUMENT.getElementById("structure")
     panel.style.maxWidth = cstring(WIDTH_WRAPPED)
-    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
     await settled()
     panel.style.maxWidth = cstring""
     resized()
     await nextFrame()
     await settled()
-    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "wider window brings marks of its new " &
-        "part; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+    expectThat treeAmiss(TEXT_WHOLE.linesNif) == "", "wider window brings marks of its new " &
+        "part; got `" & treeAmiss(TEXT_WHOLE.linesNif) & "`"
   ended "Page asks what is near view first, and again once window grows"
 
   # pa nu cenba .a pa nu muvdu .a pa nu cuxna pa pagbu cu ka'e klama ca lo nu pa se spuda cu denpa
@@ -6330,6 +6378,56 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws no word in its own task and none in next frame, builds only words that " &
         "changed in frame after, and each unit keeps its element"
+
+  # pa jufra poi pa linji fanmo cu lidne ke'a cu ponse pa pagbu be vo'a to `D1 c` pe `#1055` toi
+  #   .i le linji fanmo cu zbasu no kunti linji
+  #   .i pa linji fanmo poi zvati le midju be pa jufra cu fendi no da
+  block:
+    for (text_plain, count) in TEXTS_BROKEN:
+      var tops: seq[float]  # le ni gapru be le romoi pagbu
+      for opening in BREAKS_SENTENCE:
+        let text = text_plain.replace(" .i", opening)
+        drawn(cstring(text).toModel(true), none((int, int, bool)))
+        await settled()
+        await loadsStilled()
+        let units = unitElements()
+        expectThat units.len == count and hostsAmiss(cstring(text)) == 0, "text draws one part " &
+            "for each sentence; got `" & $units.len & "` parts of `" & $count & "` for `" &
+            text.escape & "`"
+        tops.add units[^1].getBoundingClientRect().top.to(float)
+      expectThat tops.allIt(abs(it - tops[0]) < 0.5), "line break before sentence adds no empty " &
+          "line; got tops `" & $tops & "` for `" & text_plain & "`"
+    drawn(cstring("mi klama\nlo zarci").toModel(true), none((int, int, bool)))
+    await settled()
+    expectThat unitElements().len == 1, "line break inside sentence divides nothing"
+  ended "Each sentence draws apart, whether space or line break stands before it"
+
+  # le linji be pa se sitna cu ponse pa pagbu ne'i ro jufra be ri to `#1186` toi
+  #   .i re pagbu cu mintu le ni ganra gi'e zmadu ro drata
+  #   .i le cmene cu zvati le pamoi be le re pagbu
+  #   .i ro lerfu poi se ciska cu ka'e galfi le porsi be lo nu pixra le jufra
+  block:
+    drawn(cstring(TEXT_TIED).toModel(true), none((int, int, bool)))
+    editor.focused
+    await settled()
+    await loadsStilled()
+    var bar_quoted = -1
+    for k, bar in current().bars:
+      if bar_quoted < 0 and $current().words[bar.first].text == "lu": bar_quoted = k
+    expectThat unitsNaming(bar_quoted) == @[1], "whole draw names quotation on first of its " &
+        "widest lines; got units `" & $unitsNaming(bar_quoted) & "`"
+    drawn(cstring(TEXT_TIED[0..<LENGTH_TIED]).toModel(true), none((int, int, bool)))
+    selected(LENGTH_TIED, LENGTH_TIED)
+    await settled()
+    await loadsStilled()
+    for letter in TEXT_TIED[LENGTH_TIED..^1] & " ":
+      editor.inputted("insertText", cstring($letter))
+      await settled()
+    await loadsStilled()
+    expectThat $current().text == TEXT_TIED & " " and unitsNaming(bar_quoted) == @[1],
+        "typed text names quotation on first of its widest lines; got units `" &
+        $unitsNaming(bar_quoted) & "` for `" & $current().text & "`"
+  ended "Name of quotation stands on first of two equal lines, in typed text as in text drawn whole"
 
   # le pixra ba ro nu cenba cu mintu pa mulno pixra be le mintu selci'a to `patched` .e `#1489` toi
   #   .i le papri cu cenba lo valsi poi cenba po'o ne'i le pu dacti be le pagbu

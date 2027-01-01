@@ -27,8 +27,8 @@ var FAILURES = 0  ## Hold failures of tests reported so far.
 #[ Clock ]#
 
 proc holdClock*() {.importjs:
-    "(() => { window.HELD = {now: 0, asked: [], messages: [], put: 0, turn: 0}; " &
-        "performance.now = () => HELD.now; " &
+    "(() => { window.HELD = {now: 0, reads: 0, asked: [], messages: [], put: 0, turn: 0}; " &
+        "performance.now = () => HELD.now + Math.floor(++HELD.reads / 64) * 2 ** -20; " &
         "window.requestAnimationFrame = (f) => HELD.asked.push(f); " &
         "window.MessageChannel = function () { " &
         "const one = {close() { one.onmessage = null; }}; this.port1 = one; " &
@@ -39,10 +39,14 @@ proc holdClock*() {.importjs:
         "return put.apply(this, given); }; " &
         "const cos = Math.cos; Math.cos = (x) => { HELD.now += HELD.turn; return cos(x); }; })()".}
   ## Hold clock, frames and messages of page, so that suite alone moves them.
+  ##   Code that reads clock 64 times in row sees it move by hair, as real clock moves by then.
+  ##     Tallier reads step of clock so at each pick, and reads stopped one 200,000 times.
+  ##     Frame gets time without hair, so each picture still equals its reference.
   ##   Put of pixels and cosine move clock by what suite says, as code that takes time does.
 
 proc stepClock*(milliseconds: float, paint = 0.0) {.importjs:
-    "((by, paint) => { HELD.now += by - paint; const asked = HELD.asked; HELD.asked = []; " &
+    "((by, paint) => { HELD.reads = 0; HELD.now += by - paint; " &
+        "const asked = HELD.asked; HELD.asked = []; " &
         "for (const f of asked) f(HELD.now); HELD.now += paint; " &
         "const messages = HELD.messages; HELD.messages = []; " &
         "for (const f of messages) f(); })(#, #)".}

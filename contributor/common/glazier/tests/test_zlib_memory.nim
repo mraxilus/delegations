@@ -13,7 +13,7 @@ when compileOption("profiler"):
 
 import std/[options, os, oserrors, tempfiles, times, unittest]
 
-import ../src/glazier
+import ../src/glazier/[films, pictures]
 import ./suites/fixtures
 
 const STATUS_MEMORY = cint(-4)  ## Spell answer of zlib that finds no memory, i.e. `Z_MEM_ERROR`.

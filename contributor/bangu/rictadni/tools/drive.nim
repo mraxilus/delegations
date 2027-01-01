@@ -40,7 +40,7 @@ type  #  Define what page posted during one run.
     is_done*: bool  ## Tell whether page posted its end.
 
 const  #  Fix bounds, address, flags of Chromium and media types of drive.
-  TIMEOUT_PAGE = initDuration(seconds = 300)
+  TIMEOUT_PAGE* = initDuration(seconds = 300)
     ## Bound length of run of one page: far above page that loads, far below run that hangs
     ##   for good.
   ADDRESS_LOOPBACK = "127.0.0.1"  ## Address server binds; no other machine reaches it.

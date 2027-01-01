@@ -19,10 +19,11 @@
 ##   Test files run `FILES_BESIDE` at once, whichever project each belongs to.
 ##     So project with several files waits for longest one, and no longer for their sum.
 ##     File that builds what others of its project link runs before them (`LUT_FIRST_BY_PROJECT`).
-##     Each file gets temporary folder of its own (`testFiles`), so fixed name in it meets none.
+##     Each file gets temporary folder of its own (`runHeld`), so fixed name in it meets none.
 ##     Runs of one project share `testresults/pattern.json`, which nobody reads.
 ##     Cost: two files that write to one path of their project break each other.
 ##       Nothing checks for it, and run that passes shows nothing, since fault depends on moment.
+##   Drives of projects run `DRIVES_BESIDE` at once too, but for those of `DRIVES_ALONE`.
 ##   Cost: project in other language needs its own runner arm here (none exists yet).
 
 {.experimental: "strictFuncs".}
@@ -99,6 +100,21 @@ const  #  Name subcommands of build script of project, and packages of koch, and
     ##     So rename of file breaks none, and suite names row that is out of date.
 
 
+  DRIVES_BESIDE = 3
+    ## Count projects whose drives run at once.
+    ##   Drive waits on one browser at time, so it leaves most of four cores idle.
+  DRIVES_ALONE* = ["contributor/bangu/tsicrepu", "contributor/ronri/pga_visualiser"]
+    ## List projects whose drive runs with no other one beside it.
+    ##   Each holds its page to times of real clock, so load of others moves its verdict.
+  FOLDER_CACHES = "nimcache/drive"
+    ## Locate caches of drive that runs beside others, in its project, where git reads none.
+  VARIABLE_CACHE = "XDG_CACHE_HOME"
+    ## Name variable that gives folder of each default cache of Nim.
+  VARIABLE_CACHE_KOCH = "KOCH_CACHE_DIR"  ## Name variable that gives cache of koch (`koch.nims`).
+  VARIABLE_BROWSERS = "PLAYWRIGHT_BROWSERS_PATH"
+    ## Name variable that gives browsers of Playwright, which it seeks in folder of caches else.
+
+
 type
   Target* = object  ## Define one project to run, with toolchain serving its pin.
     directory*: string  ## Name project directory, repository-relative.
@@ -110,6 +126,14 @@ type
     files: seq[string]
       ## List test files that it runs in turn, relative to project; one, but where row of
       ##     `LUT_FIRST_BY_PROJECT` names none of them.
+
+  Running = object  ## Define one run of program in project beside others.
+    root: string
+    target: Target
+    name: string  ## Name run in lines that tell its start and its end.
+    caches: string  ## Locate its caches of builds, relative to project; empty leaves those given.
+    program: string
+    arguments: seq[string]
 
 
 func pathTool*(bin, tool: string): string =
@@ -132,18 +156,25 @@ proc pathNim*(bin: string): string =
   if bin.len == 0: findExe(NIM) else: bin / NIM
 
 
-proc envChild(bin: string; folder_temporary = ""): StringTableRef =
+proc envChild(bin: string; folder_temporary, folder_caches = ""): StringTableRef =
   ## Build environment putting toolchain first on PATH; `nil` inherits this process's own.
-  ##   Folder is where child writes its temporary files; empty leaves that to machine.
+  ##   Folders are where child writes its temporary files and its caches.
+  ##     Empty leaves either to machine.
+  ##   Browsers of Playwright lie in folder of caches by default, so they stay where they were.
   ##   Naming tool by path is not enough: Atlas resolves `nim` through PATH.
   ##     So toolchain's own Atlas still reads whichever compiler PATH holds.
   ##     It reports environment mismatch against lock.
   ##       Measured 2026-09-06, same Atlas warning appearing under one PATH and silent under other.
-  if bin.len == 0 and folder_temporary.len == 0: return nil
+  if bin.len == 0 and folder_temporary.len == 0 and folder_caches.len == 0: return nil
   result = newStringTable(modeCaseSensitive)
   for key, value in envPairs(): result[key] = value
   if bin.len > 0: result["PATH"] = bin & PathSep & getEnv("PATH")
   if folder_temporary.len > 0: result["TMPDIR"] = folder_temporary
+  if folder_caches.len == 0: return
+  let caches_given = getEnv(VARIABLE_CACHE, getHomeDir() / ".cache")
+  result[VARIABLE_BROWSERS] = getEnv(VARIABLE_BROWSERS, caches_given / "ms-playwright")
+  result[VARIABLE_CACHE] = folder_caches
+  result[VARIABLE_CACHE_KOCH] = folder_caches / "koch"
 
 
 proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""): int =
@@ -161,10 +192,12 @@ proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""):
 
 
 proc runCaptured*(
-  directory, program: string; arguments: openArray[string]; bin = ""; folder_temporary = ""
+  directory, program: string;
+  arguments: openArray[string];
+  bin, folder_temporary, folder_caches = ""
 ): tuple[output: string, code: int] =
   ## Run program with arguments in directory, and hold all that it prints, with its exit code.
-  ##   Temporary files of program go to folder, where caller gives one.
+  ##   Temporary files of program go to one folder and its caches to other, where caller gives one.
   ##   It reads no input, since nobody writes any.
   ##   Threads may call it side by side, so shell moves into directory and writes to file.
   ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
@@ -180,12 +213,44 @@ proc runCaptured*(
   let process = startProcess(
     "cd " & directory.quoteShellPosix & " && exec " & words & " < " & DEVICE_EMPTY & " > " &
       path.quoteShellPosix & " 2>&1",
-    env = envChild(bin, folder_temporary),
+    env = envChild(bin, folder_temporary, folder_caches),
     options = {poEvalCommand, poParentStreams},
   )
   defer: process.close
   result.code = process.waitForExit
   result.output = readFile(path)
+
+
+proc runHeld(running: Running): int {.gcsafe.} =
+  ## Run program beside others, and give its exit code.
+  ##   Prints line as it starts, then all that program printed, in one write once it ends.
+  ##     So two runs never mix their lines, and koch that is stopped has shown each ended one.
+  ##   Each run writes its temporary files to folder of its own.
+  ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
+  ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
+  ##     Folder of run that failed stays where it holds anything, for reader of what it left.
+  ##     So does one that program left behind, as browser that dies, still writes to.
+  ##       Removal raises there, and verdict of each run beside it would go too.
+  ##   Run that names caches builds there, and each other one in those of machine.
+  let
+    folder = createTempDir("koch_", "_run")
+    bin = running.target.bin
+    directory = running.root / running.target.directory
+    caches = if running.caches.len > 0: directory.absolutePath / running.caches else: ""
+  echo "== " & running.name & " starts"
+  let (output, code) = runCaptured(
+    directory, running.program, running.arguments, bin, folder, caches
+  )
+  var
+    said = "== " & running.name & "\n" & output
+    is_kept = code != 0 and toSeq(walkDir(folder)).len > 0
+  if not is_kept:
+    try: removeDir(folder)
+    except OSError: is_kept = true
+  if is_kept: said.add "Temporary files of `" & running.name & "` stay in `" & folder & "`.\n"
+  stdout.write said
+  stdout.flushFile
+  code
 
 
 proc linesIn*(
@@ -222,27 +287,60 @@ proc linesIn*(
     if s.len > 0 and not s.contains({' ', '\t'}): result.lines.add s
 
 
-proc runSubcommand*(
-  root: string; targets: openArray[Target]; subcommand, failed: string
+proc runSubcommand(
+  root: string; targets: openArray[Target]; subcommand, failed: string; threads = 1
 ): seq[Finding] =
   ## Run one subcommand of each project's build script, on toolchain its pin names.
-  ##   Exported for `runDriven` of `plan.nim`, which reads tree this module cannot import.
   ##   Exit other than 0 is finding against build script, carrying that code.
-  for target in targets:
-    echo "== " & target.directory
-    let code = runIn(
-      root / target.directory,
-      target.bin.pathNim,
-      @ARGUMENTS_SCRIPT & subcommand,
-      target.bin,
-    )
-    if code != 0:
-      result.add finding(
-        target.directory & "/" & FILE_SCRIPT,
-        0,
-        Check.SubcommandProject,
-        failed & "; got exit `" & $code & "`.",
+  ##   At most `threads` run at once, and each prints whole as it ends (`runHeld`).
+  ##     Each then builds in caches of its own project.
+  ##       Nim names default cache after file, so pages of two projects share `page_d`.
+  ##       Each drive calls koch too, which Nim links again for each folder that calls it.
+  ##       Two builds at once in one cache mix their objects, and one fails to link.
+  ##     Cost: first such drive of project builds koch from cold.
+  ##     One that has no other beside it prints as it goes, so job of one project shows progress.
+  let arguments = @ARGUMENTS_SCRIPT & subcommand
+  var codes: seq[int]
+  if min(threads, targets.len) > 1:
+    var runs: seq[Running]
+    for target in targets:
+      runs.add Running(
+        root: root,
+        target: target,
+        name: target.directory,
+        program: target.bin.pathNim,
+        arguments: arguments,
+        caches: FOLDER_CACHES,
       )
+    codes = runs.mapParallel(runHeld, threads)
+  else:
+    for target in targets:
+      echo "== " & target.directory
+      codes.add runIn(root / target.directory, target.bin.pathNim, arguments, target.bin)
+
+  # Name each project whose subcommand failed, in order that caller gave.
+  for k, target in targets:
+    if codes[k] == 0: continue
+    result.add finding(
+      target.directory & "/" & FILE_SCRIPT,
+      0,
+      Check.SubcommandProject,
+      failed & "; got exit `" & $codes[k] & "`.",
+    )
+
+
+proc runDrives*(root: string, targets: openArray[Target]): seq[Finding] =
+  ## Drive pages of each project through real events, through build script that project carries.
+  ##   Exported for `runDriven` of `plan.nim`, which reads tree this module cannot import.
+  ##   `DRIVES_BESIDE` run at once, then each one of `DRIVES_ALONE` by itself.
+  ##     So change that touches several projects waits for longest drive, and not for their sum.
+  let failed = "Driven checks failed"
+  result = root.runSubcommand(
+    targets.filterIt(it.directory notin DRIVES_ALONE), SUBCOMMAND_DRIVEN, failed, DRIVES_BESIDE
+  )
+  result.add root.runSubcommand(
+    targets.filterIt(it.directory in DRIVES_ALONE), SUBCOMMAND_DRIVEN, failed
+  )
 
 
 proc runTypes*(root: string, targets: openArray[Target]): seq[Finding] =
@@ -296,31 +394,15 @@ proc packagesSystem*(
 
 proc testFiles(testing: Testing): seq[int] {.gcsafe.} =
   ## Run testament over each file in turn, and give its exit codes.
-  ##   Prints line as each starts, then all that testament printed, in one write once it ends.
-  ##     So two files never mix their lines, and run that is stopped has shown each ended one.
-  ##   Each file writes its temporary files to folder of its own.
-  ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
-  ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
-  ##     Folder of file that failed stays where it holds anything, for reader of what it left.
   let target = testing.target
   for file in testing.files:
-    let
-      name = target.directory & "/" & file
-      folder = createTempDir("koch_", "_tests")
-    echo "== " & name & " starts"
-    let (output, code) = runCaptured(
-      testing.root / target.directory,
-      target.bin.toolIn("testament"),
-      ["--nim:" & target.bin.pathNim, "pattern", file],
-      target.bin,
-      folder,
+    result.add runHeld Running(
+      root: testing.root,
+      target: target,
+      name: target.directory & "/" & file,
+      program: target.bin.toolIn("testament"),
+      arguments: @["--nim:" & target.bin.pathNim, "pattern", file],
     )
-    var said = "== " & name & "\n" & output
-    if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
-    else: said.add "Temporary files of `" & name & "` stay in `" & folder & "`.\n"
-    stdout.write said
-    stdout.flushFile
-    result.add code
 
 
 proc bytesTests(root: string, target: Target): int =

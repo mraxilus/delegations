@@ -33,6 +33,8 @@
 ##         imports crier.
 ##     Knower imports bouncer and checker's sources, so change to either selects knower.
 ##     Folder no importer imports, as its suites, reaches none.
+##   Project that shows path of its page is reached by change to `README.md` of its domain.
+##     Path links page of domain, which that file names first (`readersPath`).
 ##   Source that reads file as it compiles, by literal path, is reached by change to that file.
 ##     So change to `GUIDE.md` selects each project whose suite reads its samples.
 ##   Nothing selects every project.
@@ -79,6 +81,10 @@ const  #  List files whose change selects projects, and form of stamp that plan 
     DIRECTORY_WORKFLOW: DIRECTORY_OVERSEER,
   }  ## Give project whose suite reads files of folder as it runs, for each folder in no project.
      ##   Literal names file and no folder, so reader of `staticRead` finds none of these.
+  SIGNS_PATH = ["name-pages", DIRECTORY_OVERSEER & "/src/homes.nim"]
+    ## List words that stand in source or page of project which shows path of page.
+    ##   One is subcommand of koch that prints it, and one is module whose rule copy names
+    ##       (Article II.9).
   DAYS_RECENT* = 7
     ## Count days `--recent` looks back over, matching weekly cron in `check.yml`.
     ##   Both are named once; changing one means changing other, which CURATOR.md duty 9 says.
@@ -195,6 +201,24 @@ func importersByPath*(
     for target in e.content.filesRead:
       let path = resolve(folder_source, target)
       if path.len > 0: result.addImporter path, importer
+
+
+func readersPath(
+  tree: Tree, directories: openArray[string]
+): Table[string, seq[string]] =
+  ## Map `README.md` of each domain to those of directories that show path which koch gives page.
+  ##   Path links page of domain, by address that `README.md` names (`homes.nim`).
+  ##     So change of that file changes page whose build asks koch for path, and none of its source.
+  ##   One of `SIGNS_PATH` in Nim source or page tells of it, in comment too.
+  ##     Project that spells path by hand says there what it copies, and same change breaks it.
+  ##   Cost: change to `homes.nim` selects none of them, though path takes its form there.
+  ##     Every change of home pages would else drive seven projects, while suite there holds form.
+  for e in tree:
+    if not [EXTENSIONS[Dialect.Module], ".html"].anyIt(e.path.endsWith(it)): continue
+    let directory = e.path.split('/').directoryProject
+    if directory notin directories or directory == DIRECTORY_OVERSEER: continue
+    if SIGNS_PATH.anyIt(it in e.content):
+      result.addImporter directory.parentDir & "/README.md", directory
 
 
 func isReaching(path, name: string): bool =
@@ -417,7 +441,10 @@ func jobsFor*(tree: Tree, directories: openArray[string]): seq[Job] =
 func jobs*(tree: Tree, paths: openArray[string]): seq[Job] =
   ## Build jobs for projects one change asks to compile.
   let directories = tree.directoriesProject
-  tree.jobsFor projectsTest(directories, paths, tree.importersByPath(directories))
+  var importers = tree.importersByPath(directories)
+  for path, readers in tree.readersPath(directories):
+    for reader in readers: importers.addImporter path, reader
+  tree.jobsFor projectsTest(directories, paths, importers)
 
 
 func jobsAll*(tree: Tree): seq[Job] =
@@ -522,14 +549,17 @@ proc runDriven*(root: string, tree: Tree, targets: openArray[Target]): seq[Findi
   ##     One that failed may leave its file half written, and its run is red already.
   ##   Project building no page (`isBuildingPages`) gets subcommand alone, and line that says so.
   ##     Line is only sign of page that reading missed, and no suite reads it.
+  ##   Drives run beside each other (`runDrives`), so each control page stands before first one
+  ##       starts, and verdicts follow last one.
   for target in targets:
-    let is_building = tree.isBuildingPages(target.directory)
-    if is_building: writeControl(root, target.directory)
-    let failed = runSubcommand(root, [target], SUBCOMMAND_DRIVEN, "Driven checks failed")
-    result.add failed
-    if not is_building:
+    if tree.isBuildingPages(target.directory): writeControl(root, target.directory)
+  let failed = root.runDrives(targets)
+  for target in targets:
+    let own = failed.filterIt(it.path == target.directory & "/" & FILE_SCRIPT)
+    result.add own
+    if not tree.isBuildingPages(target.directory):
       echo "`" & target.directory & "` builds no page, so no font face is judged."
-    elif failed.len == 0:
+    elif own.len == 0:
       result.add checkFontFaces(root, target.directory)
 
 

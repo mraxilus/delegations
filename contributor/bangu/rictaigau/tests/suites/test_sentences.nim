@@ -60,15 +60,17 @@ const  # lo stodi pe le cipra pe lo jufra
     ##   .i ji'a le genturfa'i na tcidu zoi gy. NI'O .gy.
   ENDING_WHOLE = " .i ko'a blabi"  ## pa jufra poi le cipra cu jmina ke'a ro cmima be `CASES_WHOLE`
   CASES_STOP = [
-    ("mi klama .i cu", true),
-    ("mi klama .i zi ku ny. zo'u mai", true),
-    ("mi klama .i to coi klama se", true),
-    ("mi klama .i .i se djan. bo la", true),
-    ("mi klama .i .i bo lo la", false),
-    ("mi klama ni'o ni'o xi vo mu cu", true),
+    ("mi klama .i cu", true, true),
+    ("mi klama .i zi ku ny. zo'u mai", true, true),
+    ("mi klama .i to coi klama se", true, false),
+    ("mi klama .i .i se djan. bo la", true, true),
+    ("mi klama .i .i bo lo la", false, true),
+    ("mi klama ni'o ni'o xi vo mu cu", true, true),
   ]
-    ## pa ju'agri .e le du'u `stopAfter` cu facki le stuzi be le srera
-    ##   .i le romoi girzu poi sepli cu cusku pa drata stuzi .a lo drata genvla
+    ## pa ju'agri .e le du'u `stopAfter` cu facki le stuzi be le srera .e le du'u le romoi girzu
+    ##     poi sepli cu cusku pa drata stuzi .a lo drata genvla
+    ##   .i pa srera poi zvati pa nenri selci'a cu na drata
+    ##   .i ki'u bo le genturfa'i cu tcidu ro nenri selci'a ta'i lo nu sepli
   CASES_UNJOINED = [
     ".i .i do cadzu",
     "mi klama ni'o .i do cadzu",
@@ -170,6 +172,7 @@ suite "Internal: Sentences of paragraph":
         starts = groups.mapIt(spans[it.a].a)
         reads = groups.mapIt(text[spans[it.a].a .. spans[it.b].b].readTextMarked)
         parts = reads.mapIt(it.toSentence)
+        first = whole.tree.stopFirst
       if not parts.isJoinable: continue
       checkpoint text
 
@@ -187,17 +190,17 @@ suite "Internal: Sentences of paragraph":
       check parts.nodesJoined + reads.mapIt(it.tree.counted).foldl(a + b, 0) == whole.tree.counted
 
       # le pamoi srera cu ponse le mintu stuzi .e le mintu genvla poi le gerna cu denpa ke'a
-      check (r >= 0) == whole.tree.stop.isSome
+      check (r >= 0) == first.isSome
       inc count_joined
       if r < 0: continue
-      var (rule, stop) = (reads[r].tree.rule, reads[r].tree.stop.get)
+      var (rule, stop) = reads[r].tree.stopFirst.get
       stop.at = parts[r].at_stop
       if r > 0:
         let after = parts[r - 1].stopAfter(parts[r], is_first = r == 1)
         if after.isNone: continue
         (rule, stop) = after.get
       let
-        at = whole.tree.stop.get.at
+        at = first.get.stop.at
         start = if at < whole.units.len: some(whole.units[at].words[0]) else: none(int)
         words = reads[0..<r].mapIt(it.occurrences.len).foldl(a + b, 0)
       if stop.at < parts[r].words.len: check start == some(words + parts[r].words[stop.at])
@@ -205,7 +208,7 @@ suite "Internal: Sentences of paragraph":
         check start == some(words + reads[r].occurrences.len + parts[r + 1].words[0])
       else: check start.isNone
       check (rule, stop.expected, stop.wanted) ==
-          (whole.tree.rule, whole.tree.stop.get.expected, whole.tree.stop.get.wanted)
+          (first.get.rule, first.get.stop.expected, first.get.stop.wanted)
       inc count_refused
     checkpoint "joined `" & $count_joined & "`, refused `" & $count_refused & "`"
     check count_joined >= COUNT_JOINED_LEAST
@@ -213,18 +216,18 @@ suite "Internal: Sentences of paragraph":
 
 
   test "Stop of sentence comes from read after sentence before it":
-    for (text, is_known) in CASES_STOP:
+    for (text, is_known, is_changed) in CASES_STOP:
       checkpoint text
       let
         spans = text.toSentences
         reads = spans.mapIt(text[it].readTextMarked)
         parts = reads.mapIt(it.toSentence)
-        (alone, whole) = (reads[^1].tree, text.readTextMarked.tree)
+        (alone, whole) = (reads[^1].tree.stopFirst.get, text.readTextMarked.tree.stopFirst.get)
         after = parts[^2].stopAfter(parts[^1], is_first = parts.len == 2)
       check parts.toGroups.len == parts.len
       check after.isSome == is_known
-      check (alone.rule, alone.stop.get.expected, alone.stop.get.wanted) !=
-          (whole.rule, whole.stop.get.expected, whole.stop.get.wanted)
+      check is_changed == ((alone.rule, alone.stop.expected, alone.stop.wanted) !=
+          (whole.rule, whole.stop.expected, whole.stop.wanted))
       if after.isNone: continue
       check (after.get.rule, after.get.stop.expected, after.get.stop.wanted) ==
-          (whole.rule, whole.stop.get.expected, whole.stop.get.wanted)
+          (whole.rule, whole.stop.expected, whole.stop.wanted)
