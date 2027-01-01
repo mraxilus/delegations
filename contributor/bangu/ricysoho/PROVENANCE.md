@@ -2289,6 +2289,21 @@ ni'o re ve fendi be zoi gy. la .lauras. klama .gy. be'o po'u lo'u lau .ras. le'u
       Verified by `suites/test_prose.nim`.
   .i ne'i lo cipra po'u `Internal: Prose`
 
+ni'o **`TextsKept` cu ralte lo valsi .e lo pagbu pe so'i simsa selci'a** to `#2285` toi
+    Verified by `suites/test_prose.nim`.
+  .i la ricku'i cu troci so'i selci'a poi frica pa valsi
+  .i se ki'u bo `readText` ka'e cpacu le jalge pe ro selci'avla .e ro pagbu poi pu se tcidu
+  .i le tcidu be lo mivyselci'a pu ralte le mintu
+  .i ca lo nu la ricku'i cu cikre 30 jufra le temci cu du `1.4 s` gi'e pu du `3.0 s` de'i
+      `2027-01-01`
+  .i `WORDS_KEPT_MOST` .e `TERMINALS_KEPT_MOST` cu jimte le se ralte
+      Verified by `suites/test_grammar.nim`.
+  .i se to'e cuxna fa lo nu le tcidu cu zbasu no tricu
+  .i ji'a se to'e cuxna fa lo nu le tcidu cu ralte le jalge pe ro mulselci'a
+  .i ki'u bo le temci na cenba ja'i re nu merli
+  .i ji'a se to'e cuxna fa lo nu le samtci cu ralte ta'i vo'a
+  .i ki'u bo le sisku po'o cu djuno lo du'u lo se ralte cu se nitcu ca ma kau
+
 ## ni'o ni'o ni'o lo se jorne be lo cmavo
 
 ni'o **lo tanru cu se fendi fi lo taurpau
