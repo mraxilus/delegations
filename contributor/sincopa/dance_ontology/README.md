@@ -205,11 +205,11 @@ tools/states.nim                   writes couple/states.md
 tools/rises.nim                    writes couple/rises.json and couple/rises.md
 tools/passages.nim                 writes couple/passages.json
 tools/rooms.nim                    finds where the phone was, and judges its own answer
-tests/                             the laws of the couple as points (test_couple), of the map of
-                                   its states (test_states), of its changes of height
-                                   (test_rises), of the passages between them (test_passages),
-                                   of its fields (test_field) and of its pulls by hand
-                                   (test_pull);
+tests/                             the laws of the couple as points (test_couple), of the repair of
+                                   a dance (test_repair), of the map of its states (test_states), of
+                                   its changes of height (test_rises), of the passages between them
+                                   (test_passages), of its fields (test_field) and of its pulls by
+                                   hand (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said and
                                    test_browser, in JavaScript; the path of a phone's
