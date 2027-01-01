@@ -129,7 +129,31 @@ suite "hmtx, hhea and head — Metrics":
     )
     for (glyph, advance) in {0: 500, 1: 600, 2: 700, 3: 700, 4: 700}:
       check FACE.advance(uint16(glyph)) == advance  # hmtx: `numberOfHMetrics`.
-    check FACE.units == 2048 and FACE.reach == (ascent: 900, descent: 250)
+    check FACE.units == 2048 and FACE.reach == (ascent: 900, descent: 250, gap: 0)
+
+
+  test "how far letters reach stands in hhea, or in OS/2 where the font face says so":
+    # OS/2: `fsSelection` has bit 7 for it. FreeType asks `OS/2` too where `hhea` holds zeros.
+    const (own, none) = ((700, 300, -90), (0, 0, 0))
+    for (line, version, flags, other, reach) in [
+      ((900, 250, 40), 4, 0, own, (900, 250, 40)), ((900, 250, 40), 4, 128, own, own),
+      ((900, 250, 40), 4, 127 + 256, own, (900, 250, 40)),
+      ((900, 250, 40), 0xffff, 128, own, (900, 250, 40)), (none, 4, 0, own, own),
+      (none, 4, 0, none, (1_000, 400, 0)), ((0, 250, 40), 4, 0, own, (0, 250, 40)),
+      (none, 0xffff, 0, own, none),
+    ]:
+      read Built(
+        advances: @[500],
+        glyphs: blanks(1),
+        ascent: line[0],
+        descent: line[1],
+        gap: line[2],
+        others: @{"OS/2": system(version, flags, other, (1_000, 400))},
+      )
+      checkpoint &"{line} {version} {flags} {other}"
+      check FACE.reach == (ascent: reach[0], descent: reach[1], gap: reach[2])
+    read Built(advances: @[500], glyphs: blanks(1), ascent: 900, descent: 250, gap: 40)
+    check FACE.reach == (ascent: 900, descent: 250, gap: 40)
 
 
   test "a glyph that the font face does not have is refused":

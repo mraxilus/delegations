@@ -28,12 +28,16 @@ func advance(glyph: int): int = 300 + 7 * glyph
 
 
 func face(
-  letters: openArray[(int, int, int)]; ascent, descent: int; others: seq[(string, seq[uint8])] = @[]
+  letters: openArray[(int, int, int)];
+  ascent, descent: int;
+  others: seq[(string, seq[uint8])] = @[];
+  gap = 0;
 ): seq[uint8] =
   ## Write font face of such letters.
   Built(
     ascent: ascent,
     descent: descent,
+    gap: gap,
     advances: (0..<COUNT).mapIt(advance(it)),
     glyphs: outlined([@[(0, 0, true), (9, 9, true)]]) & newSeqWith(COUNT - 1, newSeq[uint8]()),
     letters: segmented(letters),
@@ -132,11 +136,46 @@ suite "Lines: Letters":
     check LINE.letters.mapIt(it.at) == [0, 1, 3, 6]  # Each holds byte where it starts.
 
 
-  test "blanks that follow each other are one, and each of them counts in a field":
-    lay "a   b "
-    check LINE.letters.mapIt(it.at) == [0, 1, 4, 5]
-    lay("a   b ", Style(size: 1_000, is_typed: true))
-    check LINE.letters.mapIt(it.at) == [0, 1, 2, 3, 4, 5]
+  test "blanks that follow each other are one, none stands at an end, and a field shows each":
+    # End of line, tab and blank are all one to page that wraps its text.
+    for (text, starts) in {"a   b ": @[0, 1, 4], "  a\n\t b\r\n": @[2, 3, 6], " \t\n": @[]}:
+      lay text
+      checkpoint escape(text)
+      check LINE.letters.mapIt(it.at) == starts and places() == along([])
+      check glyphs().countIt(it == glyph(' ')) == max(0, starts.len - 2)
+    lay("  a   b ", Style(size: 1_000, is_typed: true))
+    check LINE.letters.mapIt(it.at) == toSeq(0..7)
+
+
+  test "a sign that the page hides takes no room, and letters join and move across it":
+    for sign in ["\x7F", "\u00AD", "\u200B", "\u200D", "\u2060", "\uFE0F", "\u{E0100}"]:
+      checkpoint escape(sign)
+      lay "f" & sign & "i"
+      check glyphs() == [TWO]
+      lay "A" & sign & "V" & sign
+      check LINE.letters.mapIt(it.at) == [0, 1 + sign.len] and places() == along([-40])
+      check int(LINE.width) == places()[^1] + advance(glyph('V'))
+    lay "f\u200Ci"  # That one is there to keep both apart.
+    check glyphs() == [glyph('f'), glyph('i')] and places() == along([-99])
+    lay "\u1160\uFFA0\uFFFC"  # Browser shows box for each of these.
+    check glyphs() == [0, 0, 0]
+
+
+  test "a space that the font face lacks is as wide as its name says":
+    for (space, wide) in {
+      "\u00A0": 307.0, "\u2000": 500.0, "\u2001": 1_000.0, "\u2002": 500.0, "\u2003": 1_000.0,
+      "\u2004": 1_000 / 3, "\u2005": 250.0, "\u2006": 1_000 / 6, "\u2007": 419.0,
+      "\u2008": 405.0, "\u2009": 200.0, "\u200A": 62.5, "\u2028": 307.0, "\u2029": 307.0,
+      "\u202F": 153.5, "\u205F": 4_000 / 18, "\u3000": 1_000.0,
+    }:
+      lay "a" & space & "a"
+      checkpoint escape(space)
+      check glyphs() == [glyph('a'), glyph(' '), glyph('a')]
+      check abs(LINE.letters[2].x - LINE.letters[1].x - wide) < 1e-4
+    var own: array[1, FontFace]
+    own[0].read face([(32, 126, 1), (0x2003, 0x2003, 50)], 800, 200)
+    LINE.lay(own, LARGE, "a\u2003a")
+    check glyphs() == [glyph('a'), 50, glyph('a')] and places() == along([])
 
 
   test "letters join into one mark, which holds the place of the first":
@@ -164,8 +203,9 @@ suite "Lines: Letters":
       lay("wv lv", Style(size: 1_000, is_typed: is_typed))
       check glyphs() == [WIDE, glyph('v'), glyph(' '), l, glyph('v')]
       check places() == along([])  # Form moves line on by its own advance.
-    lay("wv lv", Style(size: 1_000, spacing: 0.1))  # Browser takes those alone that are asked.
-    check glyphs() == [glyph('w'), glyph('v'), glyph(' '), LEANING, glyph('v')]
+    for spacing in [0.1, -0.1]:  # Browser takes those alone that are asked.
+      lay("wv lv", Style(size: 1_000, spacing: spacing))
+      check glyphs() == [glyph('w'), glyph('v'), glyph(' '), LEANING, glyph('v')]
 
 
   test "a line that holds another text holds nothing of the one before":
@@ -220,6 +260,7 @@ suite "Lines: Places":
       "a(б]()": -20, "a(б(a))()": -20, "a(б)б()": -20,
       "a(α[б)б]()": -20,  # One that closes takes those off that opened after its own.
       "a[б]б]()": -40, "a[б(α]б)()": -20, "б(a(α)б))()": -40,
+      "a⌈б⌉()": -40, "a⌊б⌋()": -40, "б⟨a⟩()": -20,
     }:
       lay text
       let
@@ -248,6 +289,18 @@ suite "Lines: Places":
     ]:
       checkpoint &"{size} at {scale}"
       check Style(size: size).sizeDrawn(scale) * 64 == float(sixtyfourths)
+
+
+  test "a pair moves by its share of the size before that cut, to 1/65536 of a pixel":
+    # Size 17.3 is 17.29 first and 1106/64 then. `A` takes 538 units, and pair of `AV` takes 40 off.
+    #   Browser adds 609310 and -45325 parts of 1/65536 up; from cut size, second were -45302.
+    lay("AV", Style(size: 17.3))
+    check LINE.letters[1].x * 65_536 == float(609_310 - 45_325)
+
+
+  test "no line is narrower than nothing":
+    lay("abc", Style(size: 1_000, spacing: -1))
+    check LINE.width == 0
 
 
   test "a line is as wide as its letters, up to the next 1/64 of a pixel":
@@ -285,6 +338,19 @@ suite "Lines: Heights":
       check abs((LINE.height - LINE.baseline) * scale - float(descent)) < 1e-9
 
 
+  test "a gap that the font face asks for stands half over the line and half under it":
+    # Page rounds gap by itself: 130 units are 2.6 pixels, so 3, of which one stands over line.
+    var gapped: array[2, FontFace]
+    gapped[0].read face([(32, 126, 1)], 800, 200, gap = 130)
+    gapped[1].read face([(ALPHA, ALPHA, 110)], 800, 200, gap = 330)
+    for (text, line, baseline, height) in [
+      ("a", 0.0, 17.0, 23.0), ("aα", 0.0, 19.0, 27.0), ("aα", 1.5, 21.0, 30.0)
+    ]:
+      LINE.lay(gapped, Style(size: 20, line: line), text)
+      checkpoint &"{text} {line}"
+      check (LINE.baseline, LINE.height) == (baseline, height)
+
+
   test "a multiple of the size sets the height, and letters stand in its middle":
     for (size, line, scale, height, baseline) in [
       (20.0, 1.5, 1.0, 30.0, 21.0), (20.0, 1.0, 1.0, 20.0, 16.0), (20.0, 0.5, 1.0, 10.0, 11.0),
@@ -297,6 +363,20 @@ suite "Lines: Heights":
     for (size, line, sixtyfourths) in [(10.7, 1.5, 1027), (12.9, 1.4, 1156), (14.7, 1.35, 1270)]:
       lay("a", Style(size: size, line: line))
       check LINE.height * 64 == float(sixtyfourths)
+
+
+  test "a multiple counts as percents, and less than 1/64 of a pixel under nothing as nothing":
+    # Pages said so of font face that reaches as far as Noto Sans.
+    var face: array[1, FontFace]
+    face[0].read face([(32, 126, 1)], 1_069, 293)
+    for (size, line, scale, sixtyfourths, baseline) in [
+      (9.0, 1.3, 1.25, 936, 10), (18.0, 1.333, 1.0, 1_535, 18), (15.0, 1.333, 1.0, 1_279, 15),
+      (12.0, 1.333, 1.25, 1_279, 15), (0.3, 1.0, 1.5, 29, 0),
+    ]:
+      checkpoint &"{size} {line} {scale}"
+      LINE.lay(face, Style(size: size, line: line), "a", scale)
+      check round(LINE.height * scale * 64, 6) == float(sixtyfourths)
+      check round(LINE.baseline * scale, 6) == float(baseline)
 
 
 
@@ -337,6 +417,7 @@ suite "Lines: Parts of Text":
     }:
       checkpoint $width
       check "  a aa  a ".listParts(LARGE, width) == parts
+    check "\n a\taa\r\na\n".listParts(LARGE, 1) == ["a", "aa", "a"]  # These are blanks too.
 
 
   test "text of blanks alone, or of nothing, has no part":
@@ -389,7 +470,7 @@ suite "Lines: Parts of Text":
         result.add text[first..<last].strip(leading = false, chars = {' '})
         first = last
 
-    const letters = toSeq("aVA fi-(б)α ,5 — 字".runes)
+    const letters = toSeq("aVA fi-бα ,5 — 字".runes)  # Script of bracket depends on part before.
     var count_broken = 0
     for i in 1..SAMPLES:
       let
@@ -404,7 +485,7 @@ suite "Lines: Parts of Text":
 
 
   test "a byte that is no letter shows as one sign, and stops nothing":
-    # Name of file can hold any byte. Each wrong one counts as U+FFFD, which page shows for it.
+    # Name of file can hold any byte. Page shows U+FFFD for each sign that is none.
     for _ in 1..SAMPLES:
       let broken = drawBroken()
       checkpoint escape(broken.bytes)
@@ -426,6 +507,43 @@ suite "Lines: Parts of Text":
 
   test "the line that is given is the one that shows the part":
     var fresh: Line
-    for part in LINE.breakLines(FACES, LARGE, "aV fi (б) aaa 字字 a", 2_500):
-      fresh.lay(FACES, LARGE, "aV fi (б) aaa 字字 a"[part])
-      check LINE.isSame(fresh)
+    for scale in [1.0, 1.25]:
+      for part in LINE.breakLines(FACES, LARGE, "aV fi (б) aaa 字字 a", 2_500, scale):
+        fresh.lay(FACES, LARGE, "aV fi (б) aaa 字字 a"[part], scale)
+        check LINE.isSame(fresh)
+
+
+  test "a part that ends at a soft hyphen shows one, which moves with no letter before it":
+    const text = "Aab\u00ADcd \u00ADe\u00AD"  # One within line stays hidden.
+    var
+      face: array[2, FontFace]
+      found: seq[seq[int]]
+    for _ in LINE.breakLines(FACES, LARGE, text, 3_054): found.add glyphs()
+    check found == [
+      @[glyph('A'), glyph('a'), glyph('b'), glyph('-')],
+      @[glyph('c'), glyph('d'), glyph(' '), glyph('e'), glyph('-')],
+    ]
+    # Hyphen takes room too: three signs take 1,838 units, and it takes 398.
+    check "a b\u00ADcd".listParts(LARGE, 2_236) == ["a b\u00AD", "cd"]
+    check "a b\u00ADcd".listParts(LARGE, 2_235) == ["a", "b\u00AD", "cd"]
+    # Page counts it there too.
+    check "a b\u00AD cd".listParts(LARGE, 2_235) == ["a", "b\u00AD", "cd"]
+    # Font face with bent hyphen of Unicode shows that one, and pair of `-` moves nothing.
+    face[0].read face([(32, 126, 1), (0x2010, 0x2010, 50)], 800, 200, @{"GPOS": MOVES})
+    for _ in LINE.breakLines(face, LARGE, "A\u00ADV", 1):
+      if LINE.letters[0].glyph == uint16(glyph('A')):
+        check glyphs() == [glyph('A'), 50] and places() == along([])
+
+
+  test "signs of a part take the script and the brackets that the text before it left":
+    for (text, moved) in {
+      "б ()": @[-20], "a б() a()": @[-20, -40], "() б": @[-20],  # First letter stands further on.
+      "a(б )()": @[-40], "б[a ] ()": @[-20], "α 1 2 ()": @[-30],
+    }:
+      checkpoint text
+      var found: seq[int]
+      for _ in LINE.breakLines(FACES, LARGE, text, 1):  # Each word is part of its own.
+        for i, glyph in glyphs():
+          if i > 0 and glyph == glyph(')') and glyphs()[i-1] == glyph('('):
+            found.add places()[i] - places()[i-1] - advance(glyph('('))
+      check found == moved

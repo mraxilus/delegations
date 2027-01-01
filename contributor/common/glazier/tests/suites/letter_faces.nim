@@ -19,7 +19,7 @@ type  #  Define what font face is built of.
 
   Built* = object  ## Define what font face is built of.
     units*: int
-    ascent*, descent*: int
+    ascent*, descent*, gap*: int
     advances*: seq[int]  ## List advance of each glyph; rest share last one.
     indents*: seq[int]  ## List where each outline begins, as table `hmtx` states it.
     glyphs*: seq[seq[uint8]]  ## List outline of each glyph, as table `glyf` holds it.
@@ -121,6 +121,17 @@ func composed*(parts: openArray[Placed], flags = 0, x_least = 0, is_short = fals
     result.add words(part.shares)
 
 
+func system*(
+  version, flags: int; own: tuple[ascent, descent, gap: int]; most: tuple[ascent, descent: int]
+): seq[uint8] =
+  ## Write table `OS/2`, of which its flags and two pairs of heights alone are read.
+  result = words(version)
+  for _ in 1..30: result.add words(0)
+  result.add words(flags, 0, 0)
+  result.add words(own.ascent and 0xffff, -own.descent and 0xffff, own.gap and 0xffff)
+  result.add words(most.ascent, most.descent)
+
+
 func build*(built: Built): seq[uint8] =
   ## Write font face with quadratic outlines.
   let
@@ -141,8 +152,14 @@ func build*(built: Built): seq[uint8] =
   var head = words(1, 0, 0, 0, 0, 0, 0, 0, 0, units)
   for _ in 1..15: head.add words(0)
   head.add words(ord(built.is_long), 0)
-  var line = words(1, 0, built.ascent and 0xffff, -built.descent and 0xffff)
-  for _ in 1..13: line.add words(0)
+  var line = words(
+    1,
+    0,
+    built.ascent and 0xffff,
+    -built.descent and 0xffff,
+    built.gap and 0xffff,
+  )
+  for _ in 1..12: line.add words(0)
   line.add words(built.advances.len)
   let letters = if built.letters.len == 0: segmented([]) else: built.letters
   fontFace(
