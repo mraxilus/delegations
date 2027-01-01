@@ -6408,8 +6408,8 @@ proc runSuite() {.async.} =
     discard fired(PAUSE_OPEN)
     await settled()
     expectThat unitElements() == units_still and
-        wordsDrawn().len == TEXT_BURST.splitWhitespace.len, "pause inside one word draws nothing; " &
-        "got `" & $wordsDrawn().len & "` words"
+        wordsDrawn().len == TEXT_BURST.splitWhitespace.len, "pause inside one word draws " &
+        "nothing; got `" & $wordsDrawn().len & "` words"
   ended "Burst of letters draws once writer stops, and pause inside one word draws nothing"
 
   # pa jufra poi pa linji fanmo cu lidne ke'a cu ponse pa pagbu be vo'a to `D1 c` pe `#1055` toi
