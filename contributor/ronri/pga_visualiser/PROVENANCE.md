@@ -3022,10 +3022,13 @@ The tally runs only while the section is open. A shut section keeps no row and n
 opening starts empty. A shut drawer keeps none either. A stage that ran earlier alone keeps its
 settled figure.
 
-**That run bounds the part of the frame that no stage holds, at 3%.** It read 1.0 to 1.1% in 4 runs
-on a quiet machine, and 0.4 to 1.1% in 5 runs beside 8 busy processes. A bracket put empty beside
-its draw calls read 7.0%, and one beside the drawing of the panels 15.3%. A run without counts
-fails on its copies.
+**That run bounds the part of the frame that no stage holds, at 3%.** It read 0.5 to 0.6% in 5 runs
+on a quiet machine, and 0.2% in 6 runs beside 8 busy processes (2027-01-01). A bracket put empty
+beside its draw calls read 7.0%, and one beside the drawing of the panels 15.3%. A run without
+counts fails on its copies.
+
+It draws each of its frames, unlike the other scripted runs. A frame without pixels is shorter, so
+its rest takes more of it: 1.6 to 1.8% alone, and once 3.7% beside the walks.
 
 Verified by `suites.nim`: the order of the enum reads as a tree. A walk over ten objects closes one
 stage for each run of one kind, and counts each object. It fails where a stage opens for each
