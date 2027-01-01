@@ -139,6 +139,7 @@ A page made from film stands in no file here, and neither does its title or its 
 [simulation.svg]: pages/pictures/simulation.svg
 [turns]: https://claude.ai/artifact/PuXLkS2YRyCDwiLWXwf4Ra
 [turns.svg]: pages/pictures/turns.svg
+[shot]: shot.png
 
 An old link can refuse a publish until the whole of its live page is read back, and a page then
 takes a new link. The change that publishes a page to a new link puts that link in this list.
