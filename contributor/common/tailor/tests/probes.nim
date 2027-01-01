@@ -128,6 +128,14 @@ proc placeSettings() {.apart.} =
   FOUND += readCuration[Setting](TEXT_PLACES).tree.len
 
 
+proc judgeTopics() {.apart.} =
+  ## Weigh each topic that tree keeps or leaves out, and propose tree, as view of project does.
+  ##   View does so at each letter of text of project that changes what that text says.
+  let (tree, tags) = (CURATION_FIRST.tree, CURATION_FIRST.tagsListed)
+  FOUND += tags.propose(CURATION_FIRST.words).len
+  for topic in tree & tree.candidates(tags): FOUND += topic.judge(tree, tags).actions.len
+
+
 proc nameTopics() {.apart.} =
   ## Write each topic as one word that opens it, as view of project does at each draw.
   ##   Menu does so too, for each topic that it shows anew, as where person opens branch.
@@ -139,7 +147,7 @@ proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
     readBroken, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor, sayTable,
-    searchEditor, rewriteFile, placeSettings, nameTopics
+    searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics
   ]:
     let before = FOUND
     probe()
