@@ -155,6 +155,81 @@ suite "Internal: Plans":
         check whole.mapIt(int(it)) == @(plan.shown(Stay.Kept)) and whole.anyIt(it > 0)
 
 
+  test "a number that is none draws nothing, or counts as zero in a style":
+    proc shown(frame: FrameLaid, style: StyleBox, share = 1.0): seq[int] =
+      ## Read boxes that card draws for one box in one group.
+      var plan = begun()
+      plan.beginFade(share)
+      plan.addBox(frame, style)
+      plan.endFade
+      for quad in plan.quads:
+        for one in quad.box: result.add int(one)
+        for one in quad.ground: result.add int(one)
+
+    const PLACE = (20.0, 30.0, 60.0, 40.0)
+    func style(radius, thickness, x, y, blur, spread, light: float): StyleBox =
+      ## Give style whose every number comes from test.
+      StyleBox(
+        radius: radius, ground: Colour(red: light, green: 0.5, alpha: 0.5), thickness: thickness,
+        border: INK, shadow: Shadow(colour: INK, x: x, y: y, blur: blur, spread: spread)
+      )
+    for wrong in [NaN, Inf, -Inf]:
+      for rank in 0..6:
+        var (numbers, zeros) = ([8.0, 2, 3, 4, 5, 6, 0.3], [8.0, 2, 3, 4, 5, 6, 0.3])
+        (numbers[rank], zeros[rank]) = (wrong, 0.0)
+        if rank == 6 and wrong == Inf: zeros[rank] = 1  # Light is cut to most that there is.
+        template filled(a: array[7, float]): StyleBox = style(
+          a[0],
+          a[1],
+          a[2],
+          a[3],
+          a[4],
+          a[5],
+          a[6]
+        )
+          ## Spread numbers out.
+
+        # TODO: Describe stage's purpose.
+        check PLACE.shown(numbers.filled) == PLACE.shown(zeros.filled)
+        check PLACE.shown(zeros.filled).len > 0
+      check PLACE.shown(StyleBox(ground: INK), share = wrong).len == (if wrong == Inf: 8 else: 0)
+      check PLACE.shown(StyleBox(ground: Colour(red: 1, alpha: wrong))).len ==
+          (if wrong == Inf: 8 else: 0)
+
+    # Text at no place shows nowhere, and neither does what stands too far away for any window.
+    FACE[0].read Built(
+      ascent: 800,
+      descent: 200,
+      advances: @[900],
+      glyphs: @[outlined([@[(0, 0, true), (600, 0, true), (300, 600, true)]])],
+      letters: segmented([(ord('a'), ord('a'), 0)]),
+    ).build
+    var line: Line
+    line.lay(FACE, Style(size: 20), "a")
+    for wrong in [NaN, Inf, -Inf, 1e30, -1e30]:
+      for (x, y) in [(wrong, 50.0), (50.0, wrong)]:
+        var plan = begun()
+        plan.addText(FACE, line, x, y, INK)
+        plan.addHalo(FACE, line, x, y, INK, 2)
+        plan.addBox((x, y, 30.0, 30.0), StyleBox(radius: 4, ground: INK, border: INK, thickness: 1))
+        plan.addLine([Place(x: x, y: y), Place(x: 1, y: wrong)], INK)
+        check plan.quads.len == 0
+
+
+  test "a border thicker than its box fills it":
+    for (radius, thickness) in [(0.0, 1e9), (9.0, 1e9), (9.0, 25.0)]:
+      var (thick, full) = (begun(), begun())
+      thick.addBox(
+        (20.0, 30.0, 60.0, 40.0), StyleBox(radius: radius, border: INK, thickness: thickness)
+      )
+      full.addBox((20.0, 30.0, 60.0, 40.0), StyleBox(radius: radius, ground: INK))
+      let stay = if radius > 0: Stay.Moving else: Stay.Kept
+      var most = 0
+      for i, share in thick.shown(stay): most = max(most, abs(share - full.shown(stay)[i]))
+      checkpoint &"{radius}, {thickness}: {most}"
+      check most <= 64
+
+
   test "a line that moves by whole pixels keeps its ink, and so does a colour that changes":
     var plan: Plan
     proc count(across: float; thickness, alpha: float): int =

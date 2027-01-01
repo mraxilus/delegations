@@ -82,6 +82,18 @@ suite "Internal: Extents":
       check (10.0, 10.0, 5.0, size).frameDrawn(1.0).height < 0
 
 
+  test "a box with a number that is none takes no pixel, and one too far away is cut":
+    for wrong in [NaN, Inf, -Inf]:
+      for rank in 0..3:
+        var numbers = [10.0, 10.0, 5.0, 5.0]
+        numbers[rank] = wrong
+        let frame = (numbers[0], numbers[1], numbers[2], numbers[3]).frameDrawn(1.5)
+        check frame.width == 0 and frame.height == 0
+    # Browser keeps each number in 32 bits, as 64ths of pixel.
+    let most = (1e30, -1e30, 1e30, 5.0).frameDrawn(2.0)
+    check (most.x, most.y) == (33_554_432, -33_554_432) and most.width > 33_000_000
+
+
   test "boxes that share an edge leave no gap and cover nothing twice, where the scale is whole":
     # At other scale, browser cuts place and width to 64ths by themselves, so both can part.
     for scale in [1.0, 2.0, 3.0]:
