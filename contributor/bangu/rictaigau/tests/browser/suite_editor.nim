@@ -196,6 +196,8 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## ro valsi poi pa nu cuxna ke'a cu kalri ja ganlo pa ni gapru be pa pagbu be `TEXT_RELATIVE`
   COUNT_ABOVE = 60
     ## le klani be lo ju'agri poi so'i ri darno le se viska gi'e se ki'u bo ponse no pixra
+  COUNT_RETURNED = 12
+    ## le klani be lo ju'agri poi le papri cu ka'e muvdu fi le gapru .e le dizlo be le midju be ri
   WIDTH_PHONE = "390px"  ## le ni ganra be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_FRAME = 734.0  ## le ni clani be le korbi pe le fonxa to le mumoi pixra toi
   HEIGHT_PHONE = $HEIGHT_FRAME & "px"
@@ -1630,6 +1632,17 @@ proc wordShownFramed(frame: JsObject, text = cstring("")): JsObject {.importjs:
     ".sort(function(a, b) { return far(a) - far(b); })[0] || null; })(#, #)".}
   ## le valsi poi traji lo ka jibni le midju be le se viska ne'i le korbi
   ##   .i ri du `text` va'o lo nu `text` na kunti
+  ##   .i ri ka'e pamoi pa linji
+proc wordFirstFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight, top = function(n) { " &
+    "return n.getBoundingClientRect().top; }; " &
+    "var all = Array.from(f.contentDocument.querySelectorAll('.editor .w')); " &
+    "return all.find(function(n, k) { return k > 0 && top(n) > h / 3 && " &
+    "n.closest('.unit') === all[k - 1].closest('.unit') && top(n) > top(all[k - 1]) + 10; }) " &
+    "|| null; })(#)".}
+  ## pa valsi poi se viska zi'e poi pamoi pa linji
+  ##   .i pa valsi poi pamoi pa pagbu na se facki
+  ##   .i se ki'u bo le stuzi be le valsi cu du le fanmo be le linji poi gapru
 proc wordsDrawn(frame: JsObject): seq[JsObject] {.importjs: "Array.from(" &
     "#.contentDocument.querySelectorAll('.editor .w'))".}
   ## ro valsi poi se pixra ne'i le korbi
@@ -7995,8 +8008,37 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   ended "Each option keeps line of caret in its place on screen, or first line where caret is " &
       "out of view"
 
+  # le fanmo be pa linji .e le krasi be le bavla'i linji cu du pa stuzi
+  #   .i le liste be lo se zukte cu xruti le korbi le linji poi ri zvati ke'a pu lo nu kalri
+  #       to `returned` toi
+  frame.drawnFramed(cstring((TEXT_WRAPPED & "\n\n").repeat(COUNT_RETURNED)))
+  await frame.settledFramed
+  frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+  await frame.stilled
+  await frame.settledFramed
+  for way in ["#show-bars", "#show-english"]:
+    for is_on in [true, false]:
+      let word = frame.wordFirstFramed
+      expectThat not word.isNull, "text holds wrapped line for " & way
+      if word.isNull: break
+      word.caretedFramed
+      await nextFrame()  # le papri cu cpacu le korbi ca `selectionchange`
+      let (top_was, text_was) = (frame.caretLineFramed, $word.textContent.to(cstring))
+      discard page.getElementById("palette-open").click()
+      discard page.querySelector(cstring(way)).click()
+      page.getElementById("palette-input").keyed("Escape", "Escape", false, false)
+      await frame.stilled
+      await frame.settledFramed
+      await frame.stilled
+      expectThat abs(frame.caretLineFramed - top_was) <= 1.0, way & " by menu leaves caret in " &
+          "line that `" & text_was & "` starts; got `" & $frame.caretLineFramed & "` for `" &
+          $top_was & "`"
+  ended "Menu returns caret to start of wrapped line, and not to end of line above it"
+
   # pa nu cuxna pa se jarco cu zbasu no valsi gi'e basti no valsi to `switched` toi
+  #   .i le papri cu muvdu le se viska ca lo nu le cnino selci'a cu tordu le pu selci'a
   frame.drawnFramed(cstring(TEXT_RELATIVE))
+  await frame.stilled
   await frame.settledFramed
   let (words_kept, pieces_kept) = (frame.wordsDrawn, frame.piecesDrawn)
   expectThat words_kept.len > 0 and pieces_kept[0] > 0 and pieces_kept[0] == pieces_kept[1],
