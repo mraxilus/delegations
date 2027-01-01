@@ -16,8 +16,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     "--font-render-hinting=none",
   costs: @[
     CostPage(name: "askGismu of probes_page", counts: [
-      Calls: 4, CallsInside: 217_868, Words: 7_775_516, WordsFirst: 1_943_879,
-      WordsMiddle: 1_943_879, WordsMost: 1_943_879, Copies: 22_008, Nodes: 536, Styles: 0,
+      Calls: 4, CallsInside: 217_868, Words: 7_775_592, WordsFirst: 1_943_898,
+      WordsMiddle: 1_943_898, WordsMost: 1_943_898, Copies: 22_008, Nodes: 536, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Styles, Layouts, ElementsStyled}),
     CostPage(name: "closeCard of probes_page", counts: [
@@ -42,18 +42,18 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       WordsMost: 740_714, Copies: 6_416, Nodes: 56, Styles: 4, Layouts: 4, ElementsStyled: 56,
     ]),
     CostPage(name: "keepAll of probes_page", counts: [
-      Calls: 4, CallsInside: 674_776, Words: 19_967_752, WordsFirst: 4_991_938,
-      WordsMiddle: 4_991_938, WordsMost: 4_991_938, Copies: 198_840, Nodes: 492, Styles: 0,
+      Calls: 4, CallsInside: 674_856, Words: 19_969_552, WordsFirst: 4_992_388,
+      WordsMiddle: 4_992_388, WordsMost: 4_992_388, Copies: 198_860, Nodes: 492, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Styles, Layouts, ElementsStyled}),
     CostPage(name: "keepRead of probes_page", counts: [
-      Calls: 4, CallsInside: 461_068, Words: 14_610_028, WordsFirst: 3_652_507,
-      WordsMiddle: 3_652_507, WordsMost: 3_652_507, Copies: 148_316, Nodes: 288, Styles: 8,
+      Calls: 4, CallsInside: 461_148, Words: 14_611_900, WordsFirst: 3_652_975,
+      WordsMiddle: 3_652_975, WordsMost: 3_652_975, Copies: 148_336, Nodes: 288, Styles: 8,
       Layouts: 8, ElementsStyled: 192,
     ]),
     CostPage(name: "keepSuggested of probes_page", counts: [
-      Calls: 4, CallsInside: 499_284, Words: 15_447_008, WordsFirst: 3_861_752,
-      WordsMiddle: 3_861_752, WordsMost: 3_861_752, Copies: 151_160, Nodes: 176, Styles: 8,
+      Calls: 4, CallsInside: 499_364, Words: 15_448_880, WordsFirst: 3_862_220,
+      WordsMiddle: 3_862_220, WordsMost: 3_862_220, Copies: 151_180, Nodes: 176, Styles: 8,
       Layouts: 8, ElementsStyled: 140,
     ]),
     CostPage(name: "openMenu of probes_page", counts: [
@@ -62,17 +62,17 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 4, ElementsStyled: 2_745,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 56_084, Words: 2_508_444, WordsFirst: 2_508_444,
-      WordsMiddle: 2_508_444, WordsMost: 2_508_444, Copies: 5_619, Nodes: 0, Styles: 0, Layouts: 0,
+      Calls: 1, CallsInside: 56_099, Words: 2_509_197, WordsFirst: 2_509_197,
+      WordsMiddle: 2_509_197, WordsMost: 2_509_197, Copies: 5_625, Nodes: 0, Styles: 0, Layouts: 0,
       ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "openSample of probes_page", counts: [
-      Calls: 4, CallsInside: 11_540, Words: 270_924, WordsFirst: 67_731, WordsMiddle: 67_731,
-      WordsMost: 67_731, Copies: 712, Nodes: 68, Styles: 0, Layouts: 0, ElementsStyled: 0,
+      Calls: 4, CallsInside: 11_548, Words: 271_344, WordsFirst: 67_836, WordsMiddle: 67_836,
+      WordsMost: 67_836, Copies: 712, Nodes: 68, Styles: 0, Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Styles, Layouts, ElementsStyled}),
     CostPage(name: "openThing of probes_page", counts: [
-      Calls: 4, CallsInside: 17_584, Words: 459_928, WordsFirst: 114_982, WordsMiddle: 114_982,
-      WordsMost: 114_982, Copies: 2_788, Nodes: 240, Styles: 0, Layouts: 0, ElementsStyled: 0,
+      Calls: 4, CallsInside: 17_592, Words: 460_196, WordsFirst: 115_049, WordsMiddle: 115_049,
+      WordsMost: 115_049, Copies: 2_788, Nodes: 240, Styles: 0, Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Styles, Layouts, ElementsStyled}),
     CostPage(name: "readMeaning of probes_page", counts: [
       Calls: 4, CallsInside: 12_000, Words: 314_684, WordsFirst: 78_671, WordsMiddle: 78_671,
@@ -83,46 +83,46 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       WordsMost: 80_236, Copies: 1_976, Nodes: 116, Styles: 4, Layouts: 4, ElementsStyled: 92,
     ]),
     CostPage(name: "redoTag of probes_page", counts: [
-      Calls: 4, CallsInside: 282_768, Words: 9_463_452, WordsFirst: 2_365_863,
-      WordsMiddle: 2_365_863, WordsMost: 2_365_863, Copies: 62_284, Nodes: 248, Styles: 16,
-      Layouts: 8, ElementsStyled: 188,
+      Calls: 4, CallsInside: 296_912, Words: 9_799_644, WordsFirst: 2_449_911,
+      WordsMiddle: 2_449_911, WordsMost: 2_449_911, Copies: 64_828, Nodes: 268, Styles: 20,
+      Layouts: 12, ElementsStyled: 204,
     ]),
     CostPage(name: "refuseTag of probes_page", counts: [
-      Calls: 4, CallsInside: 223_440, Words: 5_161_080, WordsFirst: 1_290_270,
-      WordsMiddle: 1_290_270, WordsMost: 1_290_270, Copies: 29_660, Nodes: 636, Styles: 8,
+      Calls: 4, CallsInside: 223_676, Words: 5_169_024, WordsFirst: 1_292_256,
+      WordsMiddle: 1_292_256, WordsMost: 1_292_256, Copies: 29_688, Nodes: 636, Styles: 8,
       Layouts: 8, ElementsStyled: 460,
     ]),
     CostPage(name: "stepMenu of probes_page", counts: [
-      Calls: 4, CallsInside: 1_816, Words: 47_488, WordsFirst: 11_872, WordsMiddle: 11_872,
-      WordsMost: 11_872, Copies: 136, Nodes: 0, Styles: 4, Layouts: 0, ElementsStyled: 8,
+      Calls: 4, CallsInside: 2_020, Words: 51_668, WordsFirst: 12_917, WordsMiddle: 12_917,
+      WordsMost: 12_917, Copies: 140, Nodes: 0, Styles: 4, Layouts: 0, ElementsStyled: 8,
     ]),
     CostPage(name: "tagThing of probes_page", counts: [
-      Calls: 4, CallsInside: 465_314, Words: 14_734_046, WordsFirst: 3_682_808,
-      WordsMiddle: 3_683_746, WordsMost: 3_683_746, Copies: 148_324, Nodes: 404, Styles: 8,
+      Calls: 4, CallsInside: 465_518, Words: 14_738_466, WordsFirst: 3_683_913,
+      WordsMiddle: 3_684_851, WordsMost: 3_684_851, Copies: 148_348, Nodes: 404, Styles: 8,
       Layouts: 8, ElementsStyled: 309,
     ]),
     CostPage(name: "takeIndex of probes_page", counts: [
-      Calls: 4, CallsInside: 3_263_291, Words: 75_580_573, WordsFirst: 18_871_243,
-      WordsMiddle: 18_903_110, WordsMost: 18_903_110, Copies: 497_647, Nodes: 240, Styles: 4,
+      Calls: 4, CallsInside: 3_263_347, Words: 75_582_081, WordsFirst: 18_871_620,
+      WordsMiddle: 18_903_487, WordsMost: 18_903_487, Copies: 497_667, Nodes: 240, Styles: 4,
       Layouts: 4, ElementsStyled: 160,
     ]),
     CostPage(name: "typeName of probes_page", counts: [
-      Calls: 4, CallsInside: 400, Words: 12_528, WordsFirst: 3_132, WordsMiddle: 3_132,
-      WordsMost: 3_132, Copies: 48, Nodes: 4, Styles: 4, Layouts: 4, ElementsStyled: 20,
+      Calls: 4, CallsInside: 408, Words: 12_796, WordsFirst: 3_199, WordsMiddle: 3_199,
+      WordsMost: 3_199, Copies: 48, Nodes: 4, Styles: 4, Layouts: 4, ElementsStyled: 20,
     ]),
     CostPage(name: "typeText of probes_page", counts: [
       Calls: 4, CallsInside: 104, Words: 6_964, WordsFirst: 1_741, WordsMiddle: 1_741,
       WordsMost: 1_741, Copies: 12, Nodes: 4, Styles: 4, Layouts: 4, ElementsStyled: 28,
     ]),
     CostPage(name: "undoTag of probes_page", counts: [
-      Calls: 4, CallsInside: 284_456, Words: 9_514_140, WordsFirst: 2_378_535,
-      WordsMiddle: 2_378_535, WordsMost: 2_378_535, Copies: 62_628, Nodes: 288, Styles: 16,
-      Layouts: 8, ElementsStyled: 212,
+      Calls: 4, CallsInside: 299_372, Words: 9_869_468, WordsFirst: 2_467_367,
+      WordsMiddle: 2_467_367, WordsMost: 2_467_367, Copies: 65_372, Nodes: 308, Styles: 20,
+      Layouts: 12, ElementsStyled: 228,
     ]),
     CostPage(name: "untagThing of probes_page", counts: [
-      Calls: 4, CallsInside: 453_496, Words: 14_411_192, WordsFirst: 3_602_798,
-      WordsMiddle: 3_602_798, WordsMost: 3_602_798, Copies: 146_452, Nodes: 248, Styles: 16,
-      Layouts: 8, ElementsStyled: 188,
+      Calls: 4, CallsInside: 453_924, Words: 14_423_944, WordsFirst: 3_605_986,
+      WordsMiddle: 3_605_986, WordsMost: 3_605_986, Copies: 146_528, Nodes: 248, Styles: 20,
+      Layouts: 12, ElementsStyled: 196,
     ]),
   ],
 )
