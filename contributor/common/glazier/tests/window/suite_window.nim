@@ -583,6 +583,24 @@ proc hold() =
         check window.awaitPicture(pictures[0..0], is_new = false) == pictures[0]
 
 
+    test "a window says how the pointer looks over itself, and over no other one":
+      var (window, other) = (openShown(), openWindow(TITLE, SIZE))
+      check other.isSome
+      window.pointAt(100, 100)
+      check window.await(EventKind.MouseMotion).isSome
+
+      let arrow = picturePointer()
+      if arrow == hash(pointer(nil)) or other.isNone: skip()
+      else:
+        window.showPointer PointerShape.Hand
+        let hand = window.awaitPicture([arrow], is_new = true)
+        check hand != arrow
+        for _ in 1..2:  # Each window says its own in each frame of program.
+          other.get.showPointer PointerShape.Beam
+          window.showPointer PointerShape.Hand
+          check window.awaitPicture([hand], is_new = false) == hand
+
+
     test "a key says its place on the keyboard, and what it prints":
       let window = openShown()
       for (hand, code, printed) in [
