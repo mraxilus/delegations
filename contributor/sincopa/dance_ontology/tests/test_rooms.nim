@@ -23,7 +23,7 @@ when compileOption("profiler"):
 import std/[algorithm, importutils, options, random, sequtils, unittest]
 
 import ./solves
-import ../capture/[equations {.all.}, rooms {.all.}]
+import ../capture/[equations {.all.}, rooms {.all.}, walks]
 import ../simulation/vector
 
 
@@ -38,9 +38,17 @@ const  #  Set what is drawn.
   LONG = [(0.6, 120.6)]  ## Let one film last two minutes.
   FAR = [(0.6, 4.6), (124.6, 127.6)]
     ## Let films part so far that chip knows neither place nor turn any more.
+  WIDE = [(0.6, 4.6), (14.6, 17.6)]
+    ## Let them part so that chip carries phone over all of gap, but from one side at each moment.
+  SEED_LOOSE = 13  ## Draw hand for which film of other room comes out half metre off.
   LAID = 5.0  ## Lay phone down at this second, so that second film shows all from one place.
+  HUSHED = 60.0  ## Let chip say nothing for one second from here on, in midst of gap.
   NEAR = 3.0  ## Ask for path so many seconds from film.
   BEYOND = 9.0  ## Ask for none from so many seconds on.
+  EACH_SECOND = 10.0  ## Ask so many times each second where phone is.
+  UNSURES_MOST = 3.0  ## Let it stand off by so many spreads of what path says.
+  STEP_MOST = 0.1  ## Let hand move phone by so many metres from one of those times to next.
+  WALKED_LEAST = 120  ## Ask for so many of those at least that path says something of.
   STILL = (seed: 12, films: [(8.6, 32.6)], rests: 10.0, pace: 5, shown: 0.12)
     ## Let phone be laid down after so many seconds, and film on through one lens, with only such
     ##     share of its view not bare.
@@ -123,9 +131,11 @@ suite "Internal: Rooms":
         rng = initRand(SEEDS[0])
         sway = rng.swayed
       sway.rests = rests
+      let chamber = rng.filmed(sway, films = FAR, wander = WANDER)
+      var recording = chamber.recording
+      for motions in recording.motions.mitems: motions.hush(HUSHED, 1.0)  # Nobody needs it there.
       let
-        chamber = rng.filmed(sway, films = FAR, wander = WANDER)
-        outcome = surveyed(chamber, chamber.recording)
+        outcome = surveyed(chamber, recording)
         laid = outcome.room.laid(sway)
         path = outcome.survey.pathed(outcome.room)
       checkpoint $rests & ": " & $laid & " " & $outcome.verdict
@@ -141,20 +151,59 @@ suite "Internal: Rooms":
         if at in FAR[0][1] + BEYOND..FAR[1][0] - BEYOND: check path[i].row[Stand.At].isNone
 
 
+  test "phone stands no further off than path says, also where chip alone carries it between films":
+    for (films, rooms, seed) in [
+      (FAR, [0, 0], SEEDS[0]), (WIDE, [0, 0], SEEDS[0]), (WIDE, [0, 1], SEED_LOOSE)
+    ]:
+      var rng = initRand(seed)
+      let
+        sway = rng.swayed
+        chamber = rng.filmed(sway, films = films, rooms = rooms)
+        outcome = surveyed(chamber, chamber.recording)
+      var
+        told = outcome.room  # Keep moments alone that film tells, since others stand anywhere.
+        ats: seq[float]
+        last = none(Vector)
+        count = 0
+      told.moments.setLen 0
+      for i, moment in outcome.room.moments:
+        if not outcome.room.loose[i]: told.moments.add moment
+      let lay = told.lay(sway)
+      for i in 0..int(EACH_SECOND * films[1][1]): ats.add float(i) / EACH_SECOND
+      for i, walk in outcome.room.walked(outcome.survey.felt, ats):
+        if walk.isNone or walk.get.unsure == Inf: continue
+        inc count
+        let
+          (since, until) = (ats[i] - films[0][1], films[1][0] - ats[i])
+          off = distance(walk.get.phone.place.on(lay), sway.at(ats[i]).at)
+        checkpoint $films & " at " & $ats[i] & ": " & $off & " of " & $walk.get.unsure
+        check off < UNSURES_MOST * walk.get.unsure
+        if min(since, until) <= 0.0: continue
+        check walk.get.unsure > 0.9 * drift(min(since, until))
+
+        # Film of other room carries phone nowhere, so path goes on from first film alone.
+        if rooms[1] == 0: continue
+        if last.isSome: check distance(walk.get.phone.place, last.get) < STEP_MOST
+        last = some(walk.get.phone.place)
+      check count > WALKED_LEAST
+
+
   test "film of other room is joined to none, so nothing is said of its place":
-    var rng = initRand(SEEDS[0])
-    let
-      chamber = rng.filmed(rng.swayed, films = FAR, rooms = [0, 1])
-      outcome = surveyed(chamber, chamber.recording)
-      path = outcome.survey.pathed(outcome.room)
-    checkpoint $outcome.verdict
-    check outcome.verdict.isHeld
-    for moment, loose in outcome.room.loose:
-      check loose == (outcome.room.moments[moment].at > FAR[1][0] - 0.1)
-    for i in 0..<path.len:
-      let at = toSeconds(path.clock.toSession(path[i].at) - Instant(0))
-      if at > FAR[1][0]: check path[i].row[Stand.At].isNone
-      if at in FAR[0][0]..FAR[0][1]: check path[i].row[Stand.At].isSome
+    for films in [FAR, WIDE]:
+      var rng = initRand(SEEDS[0])
+      let
+        chamber = rng.filmed(rng.swayed, films = films, rooms = [0, 1])
+        outcome = surveyed(chamber, chamber.recording)
+        path = outcome.survey.pathed(outcome.room)
+      checkpoint $films & " " & $outcome.verdict
+      check outcome.verdict.isHeld
+      for moment, loose in outcome.room.loose:
+        check loose == (outcome.room.moments[moment].at > films[1][0] - 0.1)
+      for i in 0..<path.len:
+        let at = toSeconds(path.clock.toSession(path[i].at) - Instant(0))
+        # Nor does chip carry phone back from it into gap.
+        if at > films[0][1] + REACH: check path[i].row[Stand.At].isNone
+        if at in films[0][0]..films[0][1]: check path[i].row[Stand.At].isSome
 
 
   test "long film is begun near its path, though chip turns phone by some of its own":

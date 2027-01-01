@@ -27,6 +27,10 @@ type Outcome* = object  ## Define what survey made of one drawn recording.
   looks*: seq[Look]
   verdict*: Verdict
 
+type Lay* = object  ## Define how path is turned and moved onto true one.
+  turn: Radians
+  middle, middle_true: Vector
+
 
 func count*(chamber: Chamber, film: int): int =
   ## Count pictures of film that were drawn.
@@ -52,30 +56,38 @@ proc surveyed*(
   (result.room, result.looks, result.verdict) = (solved.room, solved.looks, solved.verdict)
 
 
-func laid*(room: Room, sway: Sway): tuple[off, size, height: float] =
-  ## Lay path on true one by heading and place, since nothing tells those.
-  ##   Give how far it is off at median, how large it is as share of true one, and how far its
-  ##       heights over floor are off at median.
-  var
-    truths, places: seq[Vector]
-    middle, middle_true: Vector
-    heights, offs: seq[float]
+func lay*(room: Room, sway: Sway): Lay =
+  ## Find heading and place by which path lies on true one, since nothing tells those.
   let share = 1.0 / float(room.moments.len)
   for moment in room.moments:
-    places.add moment.place
-    truths.add sway.at(moment.at).at
-    middle = middle + places[^1] * share
-    middle_true = middle_true + truths[^1] * share
-    heights.add places[^1].z - truths[^1].z
-  var (along, across, square, square_true) = (0.0, 0.0, 0.0, 0.0)
-  for i in 0..places.high:
-    let (a, b) = (places[i] - middle, truths[i] - middle_true)
+    result.middle = result.middle + moment.place * share
+    result.middle_true = result.middle_true + sway.at(moment.at).at * share
+  var (along, across) = (0.0, 0.0)
+  for moment in room.moments:
+    let (a, b) = (moment.place - result.middle, sway.at(moment.at).at - result.middle_true)
     along += a.x * b.x + a.y * b.y
     across += a.x * b.y - a.y * b.x
+  result.turn = Radians(arctan2(across, along))
+
+
+func on*(place: Vector, lay: Lay): Vector =
+  ## Lay one place of path so.
+  (place - lay.middle).spun((0.0, 0.0, 1.0), lay.turn) + lay.middle_true
+
+
+func laid*(room: Room, sway: Sway): tuple[off, size, height: float] =
+  ## Lay path on true one, and say how far it is off at median, how large it is as share of true
+  ##     one, and how far its heights over floor are off at median.
+  let lay = room.lay(sway)
+  var
+    heights, offs: seq[float]
+    (square, square_true) = (0.0, 0.0)
+  for moment in room.moments:
+    let
+      truth = sway.at(moment.at).at
+      (a, b) = (moment.place - lay.middle, truth - lay.middle_true)
     square += dot(a, a)
     square_true += dot(b, b)
-  let turn = Radians(arctan2(across, along))
-  for i in 0..places.high:
-    offs.add distance(
-      (places[i] - middle).spun((0.0, 0.0, 1.0), turn), truths[i] - middle_true)
+    offs.add distance(moment.place.on(lay), truth)
+    heights.add moment.place.z - truth.z
   (offs.median, sqrt(square / square_true), heights.median)

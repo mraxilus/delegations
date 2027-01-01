@@ -10,7 +10,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, sequtils]
 from std/random import gauss, rand, Rand
 
 import ../capture/transcripts except Limb
@@ -244,6 +244,14 @@ proc filmed*(
           float32(0.5 * chip.height + slide.y), 0'f32])
       if is_drawn:
         result.pictures.add sway.drawn(t, exposure, if film < rooms.len: rooms[film] else: 0)
+
+
+func hush*(motions: var Motions; at, seconds: float) =
+  ## Drop readings of chip from so many seconds on for so long, and let next one come later.
+  let (first, count) = (int(at * 1e6) div MICROS_READING, int(seconds * 1e6) div MICROS_READING)
+  motions.values.delete 3 * first .. 3 * (first + count) - 1
+  motions.steps.delete first ..< first + count
+  motions.steps[first] += uint32(count * MICROS_READING)
 
 
 proc glimpsed*(

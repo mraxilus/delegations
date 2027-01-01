@@ -14,7 +14,7 @@ matrix: "-d:danger --boundChecks:on"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, sequtils, unittest]
+import std/[options, random, unittest]
 
 import ./solves
 from ../capture/motions import WEIGHT
@@ -80,11 +80,7 @@ suite "Internal: Lies":
     #  Drop readings of pull in midst of first film, and let next one come so much later.
     var recording = chamber.recording
     for motions in recording.motions.mitems:
-      if motions.gauge != Gauge.Pull: continue
-      let (first, count) = (400, 200)
-      for _ in 1..count: motions.values.delete 3 * first .. 3 * first + 2
-      for _ in 1..count: motions.steps.delete first
-      motions.steps[first] += uint32(count * 2_500)
+      if motions.gauge == Gauge.Pull: motions.hush(1.0, 0.5)
     let outcome = surveyed(chamber, recording)
     checkpoint $outcome.verdict
     check not outcome.verdict.isHeld(Measure.Silent)
