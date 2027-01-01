@@ -20,7 +20,9 @@ const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
   PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
+  PATH_LINKED = FOLDER_PROJECT / "tests" / "programs" / "linked.nim"
   PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
+  PATH_WALKED = FOLDER_PROJECT / "tests" / "programs" / "walked.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   LENGTH_NAME = 210  ## Bound names of routines that baseline holds here: longer than two lines.
   BUILD_BEFORE = Baseline(
@@ -182,7 +184,7 @@ suite "Internal: Guards":
     discard run(quoteShellCommand(
       [command, "--flags:-d:is_crowded", PATH_PROGRAM, path]))
     let baseline = readFile(path).readBack
-    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 11
+    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 12
     let verdict = guard(PATH_PROGRAM, baseline)
     check verdict == Verdict()
     for arguments in [@[command], @[command, PATH_PROGRAM], @[command, path, path]]:
@@ -198,7 +200,7 @@ suite "Internal: Guards":
     for cost in before.costs.mitems:
       if cost.name == "countUp of guarded": dec cost.counts[Count.Instructions]
       if cost.name == "growList of guarded": inc cost.counts[Count.CallsAllocator]
-      if cost.name == "copyList of guarded": cost.counts[Count.BytesReadLibrary] -= 100
+      if cost.name == "readNumber of guarded": dec cost.counts[Count.BytesReadLibrary]
     let verdict = guard(PATH_PROGRAM, before)
     check verdict.findings.len == 1
     check verdict.findings[0].startsWith("`countUp of guarded` got dearer in Instructions; got `")
@@ -211,13 +213,16 @@ suite "Internal: Guards":
     for cost in BEFORE.costs: names.add cost.name
     check names == @["count_down of C", "answerKey of guarded", "copyList of guarded",
       "copyList of guarded#2",
-      "countUp of guarded", "growList of guarded", "mixTwo of guarded",
+      "countUp of guarded", "growList of guarded", "mixTwo of guarded", "readNumber of guarded",
       "squareUnread of guarded", "walkFar of guarded"]
     check BEFORE.find("copyList of guarded#2").counts[Count.Calls] == 2
     check BEFORE.find("growList of guarded").counts[Count.CallsAllocator] >= 3
-    let copying = BEFORE.find("copyList of guarded").counts
-    check copying[Count.BytesReadLibrary] >= 8_000 and copying[Count.CallsLibrary] >= 1
-    for inspected in inspect(PATH_PROGRAM, flags = FLAGS_GUARD).routines:
+    let
+      copying = BEFORE.find("copyList of guarded").counts
+      reading = BEFORE.find("readNumber of guarded").counts
+    check copying[Count.BytesRead] >= 8_000 and copying[Count.CallsLibrary] == 0
+    check reading[Count.BytesReadLibrary] >= 4 and reading[Count.CallsLibrary] == 1
+    for inspected in inspect(PATH_PROGRAM, flags = FLAGS_GUARD & FLAG_WALKS).routines:
       if not inspected.is_apart: continue
       let (whole, shared, allocator) =
         (inspected.share.whole, inspected.share.shared, inspected.share.allocator)
@@ -233,6 +238,41 @@ suite "Internal: Guards":
           whole.bytes_read and
         it.counts[Count.BytesWritten] + shared.bytes_written + allocator.bytes_written ==
           whole.bytes_written)
+
+
+  test "walk of memory counts in program itself, and hangs on no place and on no processor":
+    # C library reads short text otherwise right before end of page (#2218).
+    #   It also picks routines by processor, and setting of it hides what that can do.
+    let walked = takeBaseline(PATH_WALKED)
+    check walked.costs.len == 11
+    for cost in walked.costs: check cost.counts[Count.CallsLibrary] == 0
+    for place in [100, 4_090]:
+      check takeBaseline(PATH_WALKED, FLAGS_GUARD & " -d:walked.place=" & $place).costs ==
+        walked.costs
+    putEnv("GLIBC_TUNABLES", "glibc.cpu.hwcaps=-AVX2,-AVX2_Usable,-EVEX,-MOVBE,-SSE4_2")
+    defer: delEnv("GLIBC_TUNABLES")
+    check takeBaseline(PATH_WALKED) == walked
+
+
+  test "library that program links walks memory of program by same routines":
+    let library = FOLDER / "liblinked.so"
+    discard run("nim c --app:lib -d:danger --hints:off --nimcache:" &
+      quoteShell(FOLDER / "cache_linked") & " -o:" & quoteShell(library) & " " &
+      quoteShell(PATH_LINKED))
+    let linked = takeBaseline(PATH_LINKED, FLAGS_GUARD & " -d:linked.library=" & library).costs[0]
+    check linked.counts[Count.CallsLibrary] == 1
+    check linked.counts[Count.BytesRead] >= 4_096 and linked.counts[Count.BytesWritten] >= 4_096
+    check linked.counts[Count.BytesReadLibrary] < 100
+
+
+  test "one call that walks long run costs less than loop of program that it can replace":
+    # Build without checks, so loop is as short as gcc writes it; flag keeps it from calling walk.
+    let walked = takeBaseline(
+      PATH_WALKED, FLAGS_GUARD & " -d:danger --passC:-fno-tree-loop-distribute-patterns")
+    for name in ["compare", "copy", "fill", "find"]:
+      checkpoint name
+      check walked.find(name & "Block of walked").counts[Count.Instructions] <
+        walked.find(name & "Each of walked").counts[Count.Instructions]
 
 
   test "one slow call of ten raises dearest call, and leaves first and middle one as they were":
