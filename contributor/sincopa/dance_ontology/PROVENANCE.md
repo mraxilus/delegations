@@ -5933,8 +5933,8 @@ adds of its own.
 2. **A first guess comes out of linear solves,** with no start value. Each next round then counts a
    mark that strays for less, so a person who walks through the picture does no harm alone.
 3. **Films are joined by marks that both show** (`capture/returns.nim`). Marks of two films that
-   look alike join nothing by themselves, since the pattern of a floor or a door repeats. Two
-   pictures at least have to stand at one place among the marks of the other film.
+   look alike join nothing by themselves, since the pattern of a floor or a door repeats. Fifteen of
+   them have to agree on where one picture was taken. Two pictures at least have to join each pair.
 4. **Each mark is then looked for in the pictures that should show it,** up to 32 of them, and the
    room is solved once more.
 
@@ -5991,13 +5991,39 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
   - "film that is black costs itself alone, and recording of such films gives no path";
   - "picture of decoder is found by its time in film", with real films and the real decoder.
 - Cost: a film that is black for more than 1.5 s, and not as a whole, makes the whole path refused.
-- A film that shares no mark with the others stands *loose*, by the chip alone. On the first real
-  recording, the chip alone was off by 1 cm at the median after 1 s. It was off by 24 cm after 4 s,
-  and by 43 cm after 7 s.
-- **The path says nothing where the phone may be off by more than 0.5 m.** That is some 7 s after
-  the last film that is joined to the others. So a loose film far from them has no path, and the
-  others keep theirs. Verified by the law "film that nothing joins says nothing of its place, since
-  chip alone carried it there".
+- **The path says nothing where the phone may be off by more than 0.5 m.** That is some 7 s from a
+  film that is joined to the others. On the first real recording, the chip alone was off by 1 cm
+  after 1 s. It was off by 24 cm after 4 s, and by 43 cm after 7 s, each at the median.
+- A film that shares no mark with the others stands *loose*. So it has no path, and the others keep
+  theirs. Verified by the law "film of other room is joined to none, so nothing is said of its
+  place".
+
+### Films of a whole night
+
+**Films that stand hours apart get one room.** After some minutes the chip knows neither where the
+phone is nor how it is turned. So it says nothing across more than 8 s with no film, and the marks
+say all of it (`isCarried` of `capture/rooms.nim`).
+
+- **Each stretch of films is first solved as if there were no other one** (`roughAlone`). It stands
+  upright by its own weight. Then each of its pictures is placed among the marks of each other film.
+  Two marks tell place and heading, since upright is known (`stances` of `capture/returns.nim`).
+  Pictures that have their film turned alike vote together.
+- **A phone that lies still cannot tell how far off a mark stands.** So a first guess takes each
+  mark to stand 2.5 m off, and lets go of that for the least sign of another distance. Without that,
+  4 of 8 such films were joined to none, since their marks came out behind the phone.
+- Verified by the law "films minutes apart are laid beside each other, though chip wandered, and
+  phone lay still".
+- On 11 drawn hands, in seven settings each, every film was joined. The settings part films by 3 s
+  to 20 min, and the phone moves or lies still. Each film was off by 0.4 cm at the median, and by
+  1.4 cm in the worst case. Before, the chip alone put a film 6.2 m off after 30 s. Each of 11 films
+  of another room stayed loose.
+- Rejected: to find how a film leans besides its heading. A chip that adds 0.3 m/s² leans a phone
+  that lies still by 2.5 degrees. Such films came out the same without it, on three hands.
+- A drawn night of 4 h, with four films an hour or more apart, came out within 0.3 cm. It took 29 s
+  and 2.7 GB. Measured 2027-01-01.
+- Unresolved: a night with more than 6 minutes of film in all. One equation holds all of it, and
+  time grows with the cube of its moments.
+- Unresolved: a real night. Furniture moves, lights change, and people stand before the marks.
 
 ### What a lens does to the size
 
@@ -6078,8 +6104,6 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
 
 - Cost: a real film is read at twice the width of a drawn one, so to follow its marks takes longer.
   No long real film exists yet.
-- Cost: films more than 16 s apart are not laid beside each other, so only the largest group of them
-  has a path. Unresolved: a night of many films.
 - Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
 - Unresolved: a film of a dance. Its room shows between two people who move.
 - Unresolved: a second real recording. Every figure of a real phone here comes from one.
