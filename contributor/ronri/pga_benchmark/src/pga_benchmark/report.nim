@@ -180,9 +180,12 @@ func combineRuns*(runs: openArray[JsonNode]): JsonNode =
   ##   run's median in run order as `ns_runs` too.
   ##   Run medians pair by index across implementations, since one run times both.
   ##   Header, NaN share and allocations are first run's; every run computes same pools.
+  ##     Clock read is median of runs, since clock is what moves between them.
   if runs.len == 0: return newJNull()
   result = runs[0].copy
   result["taken"]["runs"] = %runs.len
+  if result["taken"].hasKey("clock_read"):
+    result["taken"]["clock_read"] = %runs.mapIt(it{"taken", "clock_read"}.getFloat).median.round(2)
   for id, measurand in result{"measurands"}.pairs:
     for implementation in IMPLEMENTATIONS:
       let measurement = measurand{implementation}

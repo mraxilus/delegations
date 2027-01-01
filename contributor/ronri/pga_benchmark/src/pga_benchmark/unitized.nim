@@ -17,6 +17,9 @@
 ##   Layouts alternate within each pass, rotated pass by pass, `PASSES` times. Median of rounds
 ##     is one pass, and median of passes is figure. Null pair times homogeneous form against
 ##     itself. So spread of unchanged code stands beside each ratio (Article VII.9).
+##   Clock of processor stays in these times, where `bench` divides it out (`clock.nim`). Passes
+##     rotate layouts, so step of clock lands on each, and null pair shows what is left. Largest
+##     pool waits for memory, whose time no clock of core sets.
 ##
 ##   Cost: pools of largest size hold about 400 MB; seeded once, never on timed path.
 

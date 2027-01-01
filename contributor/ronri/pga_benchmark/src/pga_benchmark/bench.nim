@@ -12,11 +12,11 @@
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[json, os, strutils]
+import std/[json, math, os, strutils]
 
 import pga
 
-import ./[catalogue, kinds, measurements, pools, report]
+import ./[catalogue, clock, kinds, measurements, pools, report]
 
 
 const NAME_ALGEBRA = (if IS_CONFORMAL: "cga" else: "rga") & $DIMENSIONS & "d"
@@ -34,6 +34,13 @@ func nodeMeasurement(f: Measurement): JsonNode =
   }
 
 
+proc clockRead(): float =
+  ## Read median clock that measurands of library ran at, in cycles per nanosecond.
+  var clocks: seq[float]
+  for measurement in MEASUREMENTS[Implementation.Library]: clocks.add measurement.clock
+  clocks.median.round(2)
+
+
 proc documentBench(): JsonNode =
   ## Gather every measurand's measurements into `bench` document.
   result = document(
@@ -44,6 +51,8 @@ proc documentBench(): JsonNode =
   result["taken"]["rounds"] = %ROUNDS
   result["taken"]["objects"] = %OBJECTS
   result["taken"]["is_allocation_measured"] = %isAllocationMeasured()
+  result["taken"]["clock"] = %CLOCK_TIMES
+  result["taken"]["clock_read"] = %clockRead()
   var measurands = newJObject()
   for index, measurand in CATALOGUE:
     measurands[measurand.id] = %*{

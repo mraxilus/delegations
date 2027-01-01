@@ -29,6 +29,7 @@ import std/[algorithm, json, options, os, osproc, sequtils, strutils, tables, ti
 import ../src/pga_benchmark/[
   changes, files, gaps, guard, head, inspector, model, notes, proposals, trace
 ]
+from ../src/pga_benchmark/clock import CLOCK_TIMES
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
@@ -1151,7 +1152,8 @@ proc evaluate(which: string, is_thorough: bool) =
     "No change or proposal that Nim 2 builds has name `" & which & "`.",
   )
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
-    "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION}
+    "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION,
+    "clock": CLOCK_TIMES}
   tried(selected, algebrasEvaluated(is_thorough), taken, initTable[string, JsonNode](), findings)
   report(findings)
 
