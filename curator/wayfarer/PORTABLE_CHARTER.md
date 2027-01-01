@@ -595,8 +595,13 @@ Run the formatter before each commit, and the gate runs its mode that only check
   Never commit the folder that it fetches into.
 - Justify each dependency in the header of the module that imports it. Record its origin, its
   commit and its licence in `PROVENANCE.md`. Never commit vendored source.
+- Read who publishes each download from outside, where its source is and how old it is, in a command
+  of its own. Take it, install it and run it in later commands, once you have read the answer. That
+  holds in a trial too. A download is a package, a program, a script, an archive, the weights of a
+  network, or a clone. A page that you only read is none, and a lock names what was read before.
 - Keep each outside dependency maintained, and off its first days, since an attacker can hijack a
-  release or an account. That holds for a package, an action of a workflow, and the toolchain.
+  release or an account. That holds for each download that runs, an action of a workflow, and the
+  toolchain.
   - An older version is fine while it is maintained and has the latest security fixes. To lag the
     newest release is no fault alone. A version that gets no more security fixes is one.
   - Keep the toolchain up with each patch release of its series, for its fixes. A newer series
