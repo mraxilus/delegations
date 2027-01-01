@@ -719,6 +719,7 @@ suite "Internal: Lists":
       check shown.controls.takeFingerUp(1, x, y, shown.now)
       shown.rest 0.3
 
+    # Open list, drag it, and take entry where that stands by then.
     tap(60, 42)
     check shown.list.is_open and shown.list.press.is_focused
     discard shown.controls.takeFingerDown(1, 60, 400, shown.now)
@@ -735,6 +736,14 @@ suite "Internal: Lists":
     tap(60, 42)
     tap(BESIDE.x, BESIDE.y)
     check not shown.list.is_open and not shown.beside.is_focused
+
+    # Finger close beside list shuts it too, though it covers part of entry.
+    let chosen = shown.chosen
+    for (x, y) in [(60.0, 53.0), (60.0, 42.0), (221.0, 100.0), (231.0, 100.0), (19.0, 100.0)]:
+      tap(60, 42)
+      check shown.list.is_open
+      tap(x, y)
+      check (x, y, shown.list.is_open, shown.chosen) == (x, y, false, chosen)
 
 
   test "lists of one name are told apart by their number, and letters of one are none of other":
