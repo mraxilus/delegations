@@ -5390,11 +5390,15 @@ ni'o **le gapru linji na mipri le se danre** to `held` toi
   .i da'i le linji cu mipri pa valsi poi zvati le gapru be le se viska
   .i se ki'u bo le valsi cu muvdu le dizlo be le linji
   .i le stuzi cu mintu le stuzi poi `scroll-padding` cu cuxna ke'a
+  .i ku'i `45vh` na jimte le stuzi
+  .i ki'u bo ca la'e di'u pa linji poi zmadu le xadba be pa cmalu canko cu mipri le valsi
   .i jdima fa lo nu le valsi cu darno le degji
   .i le valsi cu stali ca lo nu le mlana cu ganlo
   .i se to'e cuxna fa lo nu ro papri cu zukte la'e di'u ta'i vo'a
   .i ki'u bo ro papri poi ponse le mlana cu ponse ji'a le mintu linji
   .i pa linji poi gapru le mulno canko cu mipri ro da
+  .i pa dacti poi le mlana cu vasru ke'a na muvdu le papri
+  .i ki'u bo ca lo nu le papri cu muvdu kei le mlana na muvdu
 
 ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
     Verified by `browser/suite_side.nim`.

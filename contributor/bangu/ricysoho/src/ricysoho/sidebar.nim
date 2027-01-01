@@ -210,6 +210,8 @@ when defined(js):
     ## le stuzi be le dizlo be pa dacti ne'i le se viska
   proc hasPart(bar, place: JsObject): bool {.importjs: "(#.contains(#))".}
     ## jdice lo du'u xu kau `place` cu pagbu `bar`
+  proc isAside(place: JsObject): bool {.importjs: "(!!#.closest('.side'))".}
+    ## jdice lo du'u xu kau le mlana cu vasru `place`
   proc hasClass(page: JsObject, name: cstring): bool {.importjs: "(#.classList.contains(#))".}
     ## jdice lo du'u xu kau `page` cu ponse le klesi
   proc toggled(page: JsObject, name: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
@@ -350,12 +352,14 @@ when defined(js):
     ##
     ## ni'o va'o lo nu `place` na zvati le se viska kei no da se jgari
     ##   .i ki'u bo le prenu cu tcidu pa drata stuzi
+    ##   .i pa dacti poi le mlana cu vasru ke'a ji'a na se jgari
+    ##   .i ki'u bo ca lo nu le papri cu muvdu kei le mlana na muvdu
     ##
     ## ni'o va'o lo nu le gapru linji cu clani binxo gi'e mipri `place` kei `place` cu muvdu
     ##   .i le nu le degji cu zvati na banzu lo nu le prenu cu viska le se cuxna
     let
       window = page.ownerDocument.defaultView
-      top = (if place.isNil: none(float) else: some(place.topOf))
+      top = (if place.isNil or place.isAside: none(float) else: some(place.topOf))
     if top.isNone or top.get < 0 or top.get >= window.heightClient:
       change()
       page.settle
