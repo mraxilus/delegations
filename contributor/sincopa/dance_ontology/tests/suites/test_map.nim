@@ -116,17 +116,17 @@ suite "Internal: The layout":
         check (centreFrame(move.to)[1] < centreFrame(source)[1]) == is_rising
 
 
-  test "free is at the foot of the tower and the fullest frames at its head":
+  test "free is at the foot of the Hasse diagram and the fullest frames at its head":
     for target in FRAMES:
       for other in FRAMES:
         if target.countHolds < other.countHolds:
           check centreFrame(target)[1] > centreFrame(other)[1]
 
 
-  test "the order the tower stacks the frames is the order it draws them in":
+  test "the order the Hasse diagram stacks the frames is the order it draws them in":
     # Anything that puts frames in line takes order from here: matrix orders both its axes so.
-    #   So order cannot drift from drawing, and two never disagree on which way ladder runs.
-    let order = orderTower()
+    #   So order cannot drift from drawing, and two never disagree on which way diagram runs.
+    let order = orderHasse()
     check order.len == FRAMES.len
     for target in FRAMES:
       check target in order

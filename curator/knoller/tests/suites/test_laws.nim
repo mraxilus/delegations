@@ -95,7 +95,7 @@ const  #  Locate corpus, and bound what law reads of it.
     Rule.SpacingExpression, Rule.SummaryDoc, Rule.CommandDotted, Rule.FormComment,
     Rule.LinesSentence, Rule.EchoMessage, Rule.LineWidth, Rule.OutlineDoc, Rule.CommentTrailing,
     Rule.CommentAbove, Rule.VerbDoc, Rule.AndWithOr, Rule.DefaultLiteral, Rule.VerbAction,
-    Rule.ListUnordered,
+    Rule.ListUnordered, Rule.AlignmentTable,
   }
     ## List rules whose finding quotes other than text at its place, as count or wider text.
   BYTES_PLACED = 12_000  ## Bound size of module law of place reads, since each check reads it.
@@ -112,7 +112,10 @@ const  #  Locate corpus, and bound what law reads of it.
   BREAKING =
       "#[ Section ]#\n" &
       "import std/strformat\n\n\n" &
-      "proc toRank(a: string): string = a\n\n" &
+      "proc toRank(a: string): string = a\n" &
+      "  ## Read rank.\n" &
+      "  ##   |---|\n" &
+      "  ##   | a|\n\n" &
       "macro defineTable(a: int): untyped = discard\n\n" &
       "proc run(a, b: string; rank: int) =\n" &
       "  let text = \"tab\tinside\"\n" &

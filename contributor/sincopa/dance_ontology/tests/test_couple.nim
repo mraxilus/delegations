@@ -399,7 +399,7 @@ func toScoreLed(dance: Dance, stops_each: int): Score =
 
 func trouble(dance: Dance): int =
   ## Count what is wrong anywhere in dance, moment that is blocked weighed as repair weighs it.
-  WEIGHT_BLOCKED * dance.blocked.len + dance.strained.len + dance.hasty.len
+  WEIGHT_BLOCKED * dance.blocked.len + dance.overrun.len + dance.hasty.len
 
 
 func turnedOut(upper, fore, neutral, outward: Vector): float =
@@ -1125,8 +1125,8 @@ suite "Internal: Dancer who bends":
     var score = SCORE_SWAP
     for i in 100..120: score.stations[i].stoops[Dancer.Follow].look = degToRad(95.0)
     let dance = score.play
-    checkpoint &"strained at `{dance.strained}`"
-    check dance.strained == toSeq(100..120)
+    checkpoint &"overrun at `{dance.overrun}`"
+    check dance.overrun == toSeq(100..120)
 
 
   test "hand that rests touches skin, with no air and nothing inside, all over body and arms":
@@ -1697,9 +1697,9 @@ suite "Internal: Dance":
   test "swap, turn and block are played clear, by two dancers of two sizes":
     let dance = SCORE_SWAP.play
     check dance.gap > 0.0
-    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    checkpoint &"blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
     check dance.blocked.len == 0
-    check dance.strained.len == 0
+    check dance.overrun.len == 0
     check dance.hasty.len == 0
     for i in 0..<dance.poses.len:
       var figure = dance.figure(i)
@@ -1752,9 +1752,9 @@ suite "Internal: Dance":
     let
       score = SCORE_SEATED
       dance = score.play
-    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    checkpoint &"blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
     check dance.blocked.len == 0
-    check dance.strained.len == 0
+    check dance.overrun.len == 0
     var (count_palm, count_seat) = (0, 0)
     for i in 0..<dance.poses.len:
       let
@@ -1787,7 +1787,7 @@ suite "Internal: Dance":
     score.resteds = @[Rested(arm: Arm.LeadLeft, stops: @[(1.2, place.own), (1.8, place.own)])]
     let dance = score.play
     check dance.blocked.len == 0
-    check dance.strained.len == 0
+    check dance.overrun.len == 0
     for i in 78..102:
       let figure = dance.placed(i)
       var air = Inf
@@ -1819,7 +1819,7 @@ suite "Internal: Dance":
         check score.isWhole
         let dance = score.play
         check dance.blocked.len == 0
-        check dance.strained.len == 0
+        check dance.overrun.len == 0
         for i in 60..120:
           let air = dance.placed(i).airLower(arm, part)
           checkpoint &"`{part}` of `{arm}` stands `{air:.4f}` off partner at moment `{i}`"
@@ -1832,9 +1832,9 @@ suite "Internal: Dance":
 
   test "arm that score takes behind back goes there round outside, held or free":
     let dance = SCORE_BEHIND.play
-    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    checkpoint &"blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
     check dance.blocked.len == 0
-    check dance.strained.len == 0
+    check dance.overrun.len == 0
     check dance.hasty.len == 0
     for (time, arm, is_behind) in [
       (0.5, Arm.LeadLeft, false), (0.5, Arm.LeadRight, false), (3.0, Arm.LeadLeft, true),
@@ -1870,9 +1870,9 @@ suite "Internal: Dance":
     var score = once.toScoreLed(STOPS_EACH)
     check score.isLed(0, once.poses.high)
     let dance = score.play
-    checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+    checkpoint &"blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
     check dance.blocked.len == 0
-    check dance.strained.len == 0
+    check dance.overrun.len == 0
     check dance.hasty.len == 0
     for i in 0..once.poses.high:
       for arm in Arm:
@@ -1898,9 +1898,9 @@ suite "Internal: Dance":
       let
         dance = playeds[social]
         start = READINGS[social].time_from
-      checkpoint &"blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      checkpoint &"blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
       check dance.blocked.len == 0
-      check dance.strained.len == 0
+      check dance.overrun.len == 0
       check dance.hasty.len == 0
       check dance.gap > 0.0
       for i in 0..<dance.poses.len:
@@ -2363,10 +2363,10 @@ suite "Internal: Dance":
         read = moved.score
         dance = repaireds[k]
         seed = SEEDS_MOVED[k mod SEEDS_MOVED.len]
-      checkpoint &"seed `{seed}` blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      checkpoint &"seed `{seed}` blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
       check moved.blocked.len > 0
       check dance.blocked.len == 0
-      check dance.strained.len == 0
+      check dance.overrun.len == 0
       check dance.hasty.len == 0
 
       # Prove it again from its poses alone, since repair puts stretches back as it goes.
@@ -2377,7 +2377,7 @@ suite "Internal: Dance":
         check figure.measured(dance.guides[i], dance.poses[i]).length < LENGTH_MISS
 
       # Whole play settles it less closely, so each spot that was mended keeps some room in hand.
-      for i in moved.blocked & moved.strained:
+      for i in moved.blocked & moved.overrun:
         checkpoint &"moment `{i}` of seed `{seed}` gives `{dance.misses[i].amount:.3f}`"
         check dance.misses[i].amount < SURE
 
@@ -2392,13 +2392,13 @@ suite "Internal: Dance":
       var
         dance = repaireds[k].score.play
         rounds = 1
-      while dance.blocked.len + dance.strained.len + dance.hasty.len > 0 and
+      while dance.blocked.len + dance.overrun.len + dance.hasty.len > 0 and
           rounds < ROUNDS_REPAIR:
         dance = dance.bettered(read = moved.score).score.play
         inc rounds
-      checkpoint &"after `{rounds}`: blocked at `{dance.blocked}`, strained at `{dance.strained}`"
+      checkpoint &"after `{rounds}`: blocked at `{dance.blocked}`, overrun at `{dance.overrun}`"
       check dance.blocked.len == 0
-      check dance.strained.len == 0
+      check dance.overrun.len == 0
       check dance.hasty.len == 0
       check dance.score.isWithinSlack(moved.score)
 
@@ -2556,7 +2556,7 @@ suite "Internal: Dance":
     let
       spoiled = score.play
       dance = spoiled.bettered
-    check spoiled.strained.len > 0
+    check spoiled.overrun.len > 0
     check dance.trouble == 0
     let off = dance.score.mets[0].stops[1].place - score.mets[0].stops[1].place
     checkpoint &"hands meet `{off}` off place that was read"
@@ -2564,9 +2564,9 @@ suite "Internal: Dance":
     check max([abs(off.x), abs(off.y), abs(off.z)]) <= SLACK_READ.place + 1e-9
 
     # Fault outside of moments that repair is bound to is left as it is.
-    let left = spoiled.bettered(within = (0, spoiled.strained[0] - 1))
+    let left = spoiled.bettered(within = (0, spoiled.overrun[0] - 1))
     check left.poses == spoiled.poses
-    check left.strained == spoiled.strained
+    check left.overrun == spoiled.overrun
 
 
   test "hand on shoulder or arm of partner slides to what arm reaches, within slack":
@@ -2583,7 +2583,7 @@ suite "Internal: Dance":
       let
         spoiled = score.play
         dance = spoiled.bettered
-      check spoiled.strained.len > 0
+      check spoiled.overrun.len > 0
       check dance.trouble == 0
       for stop in dance.score.resteds[0].stops:
         checkpoint &"hand lies at `{stop.place.way}`, `{stop.place.limb}`"
@@ -2642,7 +2642,7 @@ suite "Internal: Dance":
     for i in 150..152: spoiled.poses[i][Arm.LeadLeft.wrist] += 0.5
     for i in 150..152: spoiled.misses[i].amount = 100.0
     let dance = spoiled.bettered
-    check dance.strained.len == 0
+    check dance.overrun.len == 0
     check dance.hasty.len == 0
     for i in 0..<once.poses.len:
       if abs(i - 151) < 60: continue

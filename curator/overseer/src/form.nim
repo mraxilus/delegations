@@ -1,4 +1,4 @@
-## Enforce form of source (Article X.1, X.2, X.9, VIII.5): width, whitespace, endings, banners.
+## Enforce form of source (I.4, X.1, X.2, X.9, VIII.5): width, whitespace, ends, banners, tables.
 ##   Per line:
 ##     No CR, no tab, and no trailing whitespace.
 ##     At most `LINE_MAX` visible characters (`width` of knoller), where breaking can fix it.
@@ -11,7 +11,9 @@
 ##     X.2 holds as knoller reads it (`checkBanners`) and its fixer writes it:
 ##       Three blank lines before first tier, two before second, and one after either.
 ##       Second tier following its parent at once keeps its own two.
-##   Kind of other syntax takes no banner rule.
+##   Per table in comment of Nim: columns align in each row of ASCII alone (I.4).
+##     Knoller reads and writes it (`alignment.nim` there), and reading holds row with symbol.
+##   Kind of other syntax takes no rule of banner or table.
 ##   Fixers of these rules are knoller's (`form.nim`, `STEPS_FORM` there).
 ##     `koch fix` runs them on Nim source alone, through knoller's chain.
 ##   Static pass runs no X.9 yet, which knoller holds (`checkComments`).
@@ -53,9 +55,15 @@ func isWidthExempt(path: string): bool =
 func checkForm*(path, source: string; rule: RuleKind): seq[Finding] =
   ## Report form violations of source under kind rule.
   ##   Knoller's form of text comes first, width aside on path exempt from it.
-  ##   Banners of Nim syntax follow, exactly.
+  ##   Banners of Nim syntax follow, exactly, then tables of its comments, both off fenced lines.
   let is_width_exempt = path.isWidthExempt
   result = checkForm(path, source).filterIt(
     not (is_width_exempt and it.rule == Rule.LineWidth),
   ).toFindings
-  if rule.syntax == Syntax.Nim: result.add checkBanners(path, source).toFindings
+  if rule.syntax != Syntax.Nim: return
+
+  # Read banners and tables off fenced lines, as command line of knoller does.
+  #   Fence reads tokens, so file whose source gives no finding skips it.
+  for check in [checkBanners, checkAlignment]:
+    if check(path, source).len == 0: continue
+    result.add check(path, source.masked(source.fence)).toFindings

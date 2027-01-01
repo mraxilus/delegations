@@ -61,8 +61,9 @@ type  #  Define what page draws: capsules, joints, faces, each moment and whole 
     is_planned*: bool
       ## Tell whether planner stood it: still no distance of carried walk held, or sweep.
       ##   Sweep's way is planned wherever it holds rest (`walk.wayPlanned`).
-    strain*: float  ## Measure worst joint of still, nought at ease and one at end.
-    tried*: seq[Option[float]]  ## List strain of each pose its search tried, in order: none gave.
+    discomfort*: float  ## Measure worst joint of still, nought at ease and one at end.
+    tried*: seq[Option[float]]
+      ## List discomfort of each pose its search tried, in order: none gave.
 
 
 proc toAche(couple: Couple, who: Body, arm: Arm): Ache =
@@ -148,7 +149,7 @@ proc stillAsked(
     if planned.is_holding:
       result.apart = planned.apart
       result.turns = planned.turns
-      result.strain = planned.strain
+      result.discomfort = planned.discomfort
       result.is_stopped = false
       result.stills.add toStill(planned.couple, planned.turns)
       planned.couple.free()
@@ -158,7 +159,7 @@ proc stillAsked(
   if is_holding:
     result.apart = where.apart
     result.turns = where.turns
-    result.strain = where.strain.most
+    result.discomfort = where.discomfort.most
     result.is_stopped = false
     result.stills.add toStill(couple, where.turns)
   couple.free()

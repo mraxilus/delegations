@@ -8,13 +8,17 @@
 ##   Part draws into elements host page gives (`Hosts`), and wires their events itself.
 ##     So editor can take part over with elements of its own, once it is project `rictaigau`.
 ##   Host keeps index through `on_change`, which part calls after each change of index.
+##   Host gives index that other page of browser kept through `on_act`, which part calls before
+##       each act that can change index.
 ##   Host opens and closes its own menu, where it lists things found, through `on_find` and
 ##       `on_open`.
 ##     It empties its own text there where thing is other than last one.
+##   Each change of tags can be taken back and done again, by thing in front (`changes.nim`).
 ##   Gismu suggested is kept as `tag <name> -` keeps it: with its confidence, from same NIF.
 ##     Card of tag then names that confidence, and word person typed has none.
 ##   Focus stays where person left it: act changes its button in place where it can.
 ##     Where button goes, as that of tag removed, its neighbour takes focus, else its list.
+##     Tags that page draws again, as after undo or after other tab wrote, keep focus so too.
 ##     So key Tab goes on from there, and never from top of page.
 ##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
 ##
@@ -26,6 +30,7 @@
 ##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
 ##   | `tagSuggested` | run `tag` on it with gismu suggested, and keep confidence of each    |
 ##   | `untagWith`    | run `untag` on thing in front                                        |
+##   | `turnChange`   | take last change of thing in front back, or do it again              |
 ##   | `commandFront` | command of `tagger` that tags thing in front as it stands            |
 ##   | `openCard`     | open card of title and kind, which caller fills                      |
 ##   | `openRaw`      | open card on text of command line, which closes once text is stale   |
@@ -48,7 +53,7 @@ from ricysoho import `$`  # Renders `Word`; rest of parser would clash with name
 import tallier
 
 import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
-import ./[browser, profile, shown, words]
+import ./[browser, changes, profile, shown, words]
 
 
 type  #  Define elements part draws into, and what part holds.
@@ -66,6 +71,7 @@ type  #  Define elements part draws into, and what part holds.
 
   Tagging* = object  ## Define what part holds, and how it tells host.
     index*: Index  ## Hold every tagged thing.
+    changes: Changes  ## Hold changes of it that person can take back or do again.
     name*: string  ## Hold name of thing in front.
     suggested*: seq[Suggestion]  ## Hold gismu suggested for text, in order.
     preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
@@ -76,6 +82,8 @@ type  #  Define elements part draws into, and what part holds.
       ##   word.
     opener: JsObject  ## Hold element with focus when card opened, which takes it back.
     hosts: Hosts  ## Hold elements part draws into.
+    on_act: proc()
+      ## Hold call before each act that can change index, so host gives one that other page kept.
     on_change: proc(index: Index)  ## Hold call that keeps index, after each change.
     on_find: proc(query: string)  ## Hold call that opens menu on query.
     on_open: proc(is_other: bool)
@@ -148,9 +156,21 @@ proc named(button: JsObject, words: string): JsObject =
   button
 
 
-proc focusTag(at: int) =
-  ## Focus button removing tag at index, or last one where none is there; list where none is left.
-  let buttons = TAGGING_PAGE.hosts.tags.querySelectorAll(cstring(".remove")).toArray
+proc focusedTag(): Option[tuple[at: int, class_name: string]] =
+  ## Find button of tag that holds focus, by index of tag and by class; `none` where none does.
+  let (tags, focused) = (TAGGING_PAGE.hosts.tags, DOCUMENT.activeElement)
+  if not tags.contains(focused).to(bool): return
+  for class_name in ["chip", "remove"]:
+    let buttons = tags.querySelectorAll(cstring("." & class_name)).toArray.to(seq[JsObject])
+    for k in 0..<buttons.len:
+      if buttons[k] == focused: return some((k, class_name))
+
+
+proc focusTag(at: int, class_name = "remove") =
+  ## Focus button of class of tag at index, or of last one where none is there; list where no tag
+  ##   is left.
+  ##   Word of tag and its `×` stay apart, since Enter reads tag on one and removes it on other.
+  let buttons = TAGGING_PAGE.hosts.tags.querySelectorAll(cstring("." & class_name)).toArray
       .to(seq[JsObject])
   discard (if buttons.len > 0: buttons[min(at, buttons.high)] else: TAGGING_PAGE.hosts.tags).focus()
 
@@ -232,18 +252,25 @@ proc renderAct() =
 
 proc renderSuggested() =
   ## Show each gismu suggested as kept or not, on its own toggle, so toggle keeps focus.
-  let tiles = TAGGING_PAGE.hosts.suggested.querySelectorAll(cstring(".tile")).toArray
-      .to(seq[JsObject])
+  ##   Button that keeps all goes once all are kept, and list takes its focus.
+  let
+    (list, keep) = (TAGGING_PAGE.hosts.suggested, TAGGING_PAGE.hosts.keep)
+    tiles = list.querySelectorAll(cstring(".tile")).toArray.to(seq[JsObject])
+    is_focused = keep == DOCUMENT.activeElement
   for k, suggestion in TAGGING_PAGE.suggested:
     discard tiles[k].setAttribute(cstring("aria-pressed"), cstring($isKept($suggestion.gismu)))
-  TAGGING_PAGE.hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(isKept($it.gismu))
+  keep.hidden = TAGGING_PAGE.suggested.allIt(isKept($it.gismu))
+  if is_focused and keep.hidden.to(bool): discard list.focus()
 
 
 proc renderFront() =
   ## Draw tags of thing in front, toggles of gismu suggested, and button of open card, and close
   ##   card of its last command, since each follows thing in front.
+  ##   Tag that held focus can go, so its neighbour takes focus then.
+  let focused = focusedTag()
   discard TAGGING_PAGE.hosts.tags.replaceChildren()
   for k, tag in tagsInFront(): discard TAGGING_PAGE.hosts.tags.append(itemTag(tag, k))
+  if focused.isSome: focusTag(focused.get.at, focused.get.class_name)
   renderSuggested()
   renderAct()
   closeStale()
@@ -271,12 +298,17 @@ proc refuseWords(report, words: string) =
   TAGGING_PAGE.hosts.entry.refuse(lines)
 
 
-proc showNotice*(message: Option[Message]) =
+proc showNotice*(message: Option[Message], told = "") =
   ## Name last act in line of notice, which then fades; none where act was refused, since line
   ##   under field says why.
+  ##   Words told go to screen reader alone, which sees no tag come or go.
   ##   Same message fades anew: class goes, browser lays page out, and class comes back.
   let notice = TAGGING_PAGE.hosts.notice
   notice.write(if message.isSome: message.get.words(LANGUAGE_PAGE) else: "")
+  if told.len > 0:
+    let more = make("span", "hidden-text")
+    more.write(told)
+    discard notice.append(textNode(cstring" "), more)
   discard notice.classList.remove(cstring("shown"))
   if message.isNone: return
   discard notice.offsetWidth.to(int)
@@ -291,12 +323,28 @@ proc commandFront*(): string =
 
 #[ Acts ]#
 
+proc catchUp() =
+  ## Let host give index that other page kept, before act goes on from index held here.
+  if TAGGING_PAGE.on_act.isNil: return
+  TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_act()
+
+
+proc keep() =
+  ## Tell host that index changed, so it keeps index.
+  if TAGGING_PAGE.on_change.isNil: return
+  TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
+
+
 proc changed(outcome: Outcome) =
   ## Take index outcome holds, tell host where it changed, and draw thing in front again.
+  ##   Hold thing before and after, so person can take change back.
   if outcome.index.isSome:
+    let before = TAGGING_PAGE.index.standing(TAGGING_PAGE.name)
     TAGGING_PAGE.index = outcome.index.get
-    if not TAGGING_PAGE.on_change.isNil:
-      TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
+    TAGGING_PAGE.changes.record(
+      Change(before: before, after: TAGGING_PAGE.index.standing(TAGGING_PAGE.name))
+    )
+    keep()
   renderFront()
 
 
@@ -317,6 +365,7 @@ proc tagged(outcome: Outcome, words: openArray[string]) =
 proc tagWith*(words: openArray[string]) =
   ## Run `tag` on thing in front with each word; show its tags, or why words were refused.
   if words.len == 0: return
+  catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(@["tag", TAGGING_PAGE.name] & @words, TAGGING_PAGE.index)
   outcome.tagged(words)
@@ -325,6 +374,7 @@ proc tagWith*(words: openArray[string]) =
 proc tagSuggested*(suggestions: openArray[Suggestion]) =
   ## Run `tag` on thing in front with gismu suggested, and keep confidence of each.
   if suggestions.len == 0: return
+  catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(["tag", TAGGING_PAGE.name, "-"], TAGGING_PAGE.index, some(suggestions.toNif))
   outcome.tagged(suggestions.mapIt($it.gismu))
@@ -332,10 +382,28 @@ proc tagSuggested*(suggestions: openArray[Suggestion]) =
 
 proc untagWith*(word: string) =
   ## Run `untag` on thing in front with word, and show its tags.
+  catchUp()
   let outcome = TALLY_PAGE.stage(Work.Subcommand):
     answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
   if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
   outcome.changed
+
+
+proc isTurnable*(direction: Direction): bool =
+  ## Tell whether thing in front has change that step can go to.
+  TAGGING_PAGE.changes.isPossible(TAGGING_PAGE.name, direction)
+
+
+proc turnChange*(direction: Direction) =
+  ## Take last change of tags of thing in front back, or do last one taken back again.
+  catchUp()
+  if not TAGGING_PAGE.changes.turn(TAGGING_PAGE.index, TAGGING_PAGE.name, direction): return
+  keep()
+  showNotice(
+    some(if direction == Direction.Back: Message.NoticeUndone else: Message.NoticeRedone),
+    LANGUAGE_PAGE.noticeTags(tagsInFront().mapIt($it).join(" "))
+  )
+  renderFront()
 
 
 proc closeCard*() =
@@ -507,7 +575,9 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
 
 proc takeIndex*(index: Index) =
   ## Hold index host read again, as where other page changed it, and draw thing in front.
+  ##   Changes of each thing that other page changed go, since step would write over that.
   TAGGING_PAGE.index = index
+  TAGGING_PAGE.changes.forget(index)
   renderFront()
 
 
@@ -524,13 +594,13 @@ proc suggest*(suggestions: openArray[Suggestion]) =
 #[ Wiring ]#
 
 proc initTagging*(
-  hosts: Hosts; index: Index; name: string; on_change: proc(index: Index);
+  hosts: Hosts; index: Index; name: string; on_act: proc(); on_change: proc(index: Index);
   on_find: proc(query: string); on_open: proc(is_other: bool)
 ) =
   ## Hold index and thing in front, wire fields of hosts, and draw thing in front.
   ##   What is wrong with field is said of what it holds, so line goes once person changes that.
-  TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_change: on_change,
-      on_find: on_find, on_open: on_open)
+  TAGGING_PAGE = Tagging(index: index, name: name, hosts: hosts, on_act: on_act,
+      on_change: on_change, on_find: on_find, on_open: on_open)
   hosts.name.input.value = cstring(name)
   hosts.name.input.listen("input", proc(event: JsObject) =
     TAGGING_PAGE.name = $hosts.name.input.value.to(cstring)
@@ -550,7 +620,6 @@ proc initTagging*(
       read(if refused.len > 0: refused[0] else: words[^1])))
   hosts.keep.listen("click", proc(event: JsObject) =
     timed(Work.Tag, event, proc() =
-      tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
-      if hosts.keep.hidden.to(bool): discard hosts.suggested.focus()))
+      tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))))
   for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()

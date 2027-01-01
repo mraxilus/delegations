@@ -53,6 +53,12 @@ proc press(element: Element, key: cstring) {.importjs:
   ## Press key at element.
 
 
+proc pressControl(element: Element, key: cstring, is_shift: bool) {.importjs:
+    "#.dispatchEvent(new KeyboardEvent('keydown', {key: #, shiftKey: #, ctrlKey: true, " &
+        "bubbles: true, cancelable: true}))".}
+  ## Press key at element with Control held, and with Shift or not.
+
+
 proc keepOther(key, text: cstring) {.importjs:
     "(localStorage.setItem(#, #), window.dispatchEvent(new Event('storage')))".}
   ## Keep text in storage, and tell page so, as browser does once other page of it kept text.
@@ -128,6 +134,18 @@ proc readTag() {.apart.} = act("#tags .chip")
 
 proc untagThing() {.apart.} = act("#tags .tag:last-child .remove")
   ## Remove last tag of thing in front.
+
+
+proc undoTag() {.apart.} =
+  ## Take last change of tags back by key.
+  document.body.pressControl("z", is_shift = false)
+  passTime(MS_FRAME)
+
+
+proc redoTag() {.apart.} =
+  ## Do change taken back again by key.
+  document.body.pressControl("Z", is_shift = true)
+  passTime(MS_FRAME)
 
 
 proc refuseTag() {.apart.} =
@@ -272,6 +290,10 @@ proc main() {.async.} =
     await point("#tags .tag:last-child .remove")
     untagThing()
     require(not isTagged(), "untagThing")
+    undoTag()
+    require(isTagged(), "undoTag")
+    redoTag()
+    require(not isTagged(), "redoTag")
 
     # Have English word refused, read gismu that it leads to, keep that one, and find it.
     await point("#entry")

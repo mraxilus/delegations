@@ -14,8 +14,8 @@
 
 import std/[options, sequtils, strutils, tables, unittest]
 import ../../src/knoller/[
-  articles, blanks, chain, claims, commands, configurations, constructors, conversions, cuts,
-  declarations, entry, fences, form, generations, idioms, landmarks, markers, messages, names,
+  alignment, articles, blanks, chain, claims, commands, configurations, constructors, conversions,
+  cuts, declarations, entry, fences, form, generations, idioms, landmarks, markers, messages, names,
   outlines, parentheses, precedence, prefixes, purity, reports, sentences, skips, spacing, stages,
   staging, symbols, targets, verbs, waits, wrapping,
 ]
@@ -211,6 +211,8 @@ func found(rule: Rule): seq[Report] =
     of Rule.VerbDoc: checkDocsUnverbed("a.nim", "const 𝐦 = 1  ## Vector of origin.\n")
     of Rule.LinesSentence:
       checkSentences("a.nim", "## Hold word\n##     word\n##     end.\n")
+    of Rule.AlignmentTable:
+      checkAlignment("a.nim", "## |--|--|\n## |é|a|\n## |a |b|\n## |a|\n## |-|--|\n")
     of Rule.PositionDoc:
       checkDocs("a.nim", "import std/math\n\n## Define order.\ntype Order = int\n")
     of Rule.DefaultLiteral: checkDefaults("a.nim", "proc f(n: int = 1) = discard\n")
@@ -467,6 +469,14 @@ suite "Internal: Parts":
     ]  # text of second summary, of summary run on, and first literal of generated doc
     check Rule.LinesSentence.found.mapIt(it.parts) == @[(4, 9, some("at most 2"),
       "split the sentence, so that each part takes at most 2 lines")]  # text of first line
+    check Rule.AlignmentTable.found.mapIt(it.parts) == @[
+      (8, 1, some("2"),
+        "end cell in spaces up to bar of its column, or widen column in each row"),
+      (4, 3, some("7"),
+        "give row as many characters as separator row, with one cell for each column"),
+      (5, 1, some("2"),
+        "fill cell with `-` up to bar of its column, or widen column in each row"),
+    ]  # second cell, whole row, then separator; row with symbol passes
     check Rule.SeparatorsParameter.found.mapIt(it.parts) == @[(14, 1, some(","), "write `,` there")]
     check Rule.SeparatorsTuple.found.mapIt(it.parts) ==
       @[(22, 1, some(","), "write `,` between the fields of the tuple")]
