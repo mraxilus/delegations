@@ -1279,17 +1279,33 @@ proc checkSide() {.async.} =
   await painted()
   pressed.checkPlace(reading, "what person reads stays as that card closes")
 
-  # Open card from tag, drop that tag on card, and read on: card then closes with no opener.
-  press(all("#tags .chip")[0])
-  await painted()
-  press(all("#card .actions button")[0])
-  discard WINDOW.scrollBy(0, pressed.box.top - reading)
-  await painted()
-  DOCUMENT.body.press("Escape")
-  await painted()
-  pressed.checkPlace(reading, "what person reads stays once opener of card is gone")
+  # Open card from tag and read on, then drop that tag on card: opener is out of view, then gone.
+  for is_dropped in [false, true]:
+    discard WINDOW.scrollTo(0, 0)
+    press(all("#tags .chip")[0])
+    await painted()
+    if is_dropped: press(all("#card .actions button")[0])
+    discard WINDOW.scrollBy(0, pressed.box.top - reading)
+    await painted()
+    expectThat is_dropped or all("#tags .chip")[0].box.bottom < 0, "law covers opener out of view"
+    DOCUMENT.body.press("Escape")
+    await painted()
+    pressed.checkPlace(reading, "what person reads stays, wherever opener of card is")
+  ended "Text stays in place as card opens from menu, and as card closes far from its opener"
+
+  # Press gismu right under bar: bar that grows beside sidebar pushes it down, and never hides it.
+  let bar = all(".bar")[0]
+  for _ in 1..2:
+    discard WINDOW.scrollBy(0, pressed.box.top - bar.box.bottom - 2)
+    await painted()
+    let place_high = pressed.box.top
+    press(pressed)
+    await painted()
+    pressed.checkPlace(max(place_high, bar.box.bottom), "gismu stands under bar")
+    closeCardSuite()
+    await painted()
   DOCUMENT.body.style.minHeight = cstring("")
-  ended "Text stays in place as card opens from menu, and as card closes whose opener is gone"
+  ended "Gismu pressed right under bar stays in view as bar grows"
 
   # Press last gismu at foot of page, as first press of visit: line that goes leaves its room.
   let last = all("#tiles .tile")[^1]
