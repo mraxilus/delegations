@@ -25,12 +25,15 @@
 ##     Cost: calls must take equal input, else dearest one tells of its input.
 ##   Build is part of baseline, and count of other build is told as such, and never compared.
 ##   Compiler of C limits its work over whole file, so new probe can move count of old one.
-##     Four flags of guard keep gcc from that.
+##     Five flags of guard keep gcc from that.
 ##       One has it treat routine with one caller as any other, and one has it split no routine.
 ##       One lets file grow as far as routines put inline take it.
 ##         Without it, `answerMessage` of overseer read 189,953 instructions, and 211,575 once
 ##             file of runtime held other types, as gcc then put `realloc` inline (#2017).
 ##       One has it copy no routine for fixed operands, since it weighs those of all callers.
+##       One has it put no routine of runtime inline, allocator among them, by name of that module.
+##         Guard knows allocator by name, and inline body has none, so its work counted as that of
+##             program: list read 2,182 instructions, and 2,720 beside three other kinds (#2266).
 ##     Cost: program that ships keeps limit and copies, so it can hold calls that guard has not.
 ##     Cost: gcc puts small routines inline in order that hangs on all callers, so neighbour can
 ##         still move probe that shares some with it: 2 of 240, over 30 generated programs.
@@ -46,9 +49,12 @@ import ./[inspections, routines, traces]
 
 const
   FLAGS_GUARD* = FLAGS_DEFAULT & " --passC:-fkeep-inline-functions --passC:-fno-partial-inlining" &
-      " --passC:--param=large-unit-insns=1000000000 --passC:-fno-ipa-cp-clone"
+      " --passC:--param=large-unit-insns=1000000000 --passC:-fno-ipa-cp-clone" &
+      " --system.always:\"-fno-inline-functions -fno-inline-functions-called-once " &
+      "-fno-inline-small-functions\""
     ## Name flags of build where importer gives none.
     ##   Number lifts what gcc lets one file grow, and no file here comes near it.
+    ##   Last one reaches C file of runtime alone, by name that Nim gives its module.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
   FLAG_WALKS* = " --import:" & quoteShell(currentSourcePath().parentDir / "walks_tallier.nim")
