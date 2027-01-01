@@ -2030,9 +2030,22 @@ key | Control+a
 key | Control+v
 rest | 60
 state | number-pasted-none
+key | Escape
+key | Escape
+key | Escape
+click | ground | 0
+rest | 60
+key | Escape
+key | Escape
+rest | 240
+state | gone-before
+click | delete | 1
+rest | 240
+state | gone
 """.replace(" | ", "\t")
     ## Hold script of lists that fields open, by press, by keys and by letters, and of keys that
     ##     scroll panel after press in it.
+    ##   Last two states take away object that `apply` previews: view stays where it is.
   SCRIPT_MARKS* = """
 rest | 240
 click | PGA Visualiser | 0
