@@ -669,11 +669,12 @@ func stampShown(scene: var Scene, selection: Selection, handle: int): int =
 
 
 proc hold(
-  panel: var Panel; column: Column; piece: Piece; rank: int; y: float; stamp = 0
+  panel: var Panel; column: Column; piece: Piece; rank: int; y: float; stamp = 0; rule = 0.0
 ): float =
   ## Tell `anchoring` of block that would stand at `y`, and say how far up it goes instead.
+  ##   Block opens with `rule` that parts it from one above.
   let top = y - column.top + column.scroll + panel.anchoring.shift
-  panel.anchoring.hold(Block(piece: piece, rank: rank, stamp: stamp, top: top))
+  panel.anchoring.hold(Block(piece: piece, rank: rank, stamp: stamp, top: top, rule: rule))
 
 
 proc reveal(column: Column, y: float) =
@@ -962,7 +963,8 @@ proc layoutRow(
   # Write name and what it stands for, off session where it is open, so edit previews itself.
   #   Discard above can have closed session, and then row stands for nothing until next frame.
   let is_staged = is_open and panel.session.isSome
-  if is_open and not is_staged: panel.anchoring.forget()
+  if is_open and not is_staged:
+    for _ in [Piece.Head, Piece.Open]: panel.anchoring.forget()
   if is_pending and not is_staged:
     gui.dimEnd()
     return (y_top + height_top + PAD_ROW, false)
@@ -977,13 +979,14 @@ proc layoutRow(
   gui.dimEnd()
   if is_staged:
     var y_form = result.bottom + GAP_ROW
-    panel.anchoring.note(y_form - top)
-    y_form -= panel.hold(column, Piece.Form, handle.get(OBJECTS_MAX), y_form)
+    let rank = handle.get(OBJECTS_MAX)
+    panel.anchoring.note(Piece.Head, rank, y_form - top - (if is_first: 0.0 else: border()))
+    y_form -= panel.hold(column, Piece.Form, rank, y_form)
     result.bottom = panel.layoutSessionForm(
       is_pending, x + LEFT_ROW_LINE, y_form, x_end - (x + LEFT_ROW_LINE)
     )
     panel.anchoring.note(
-      result.bottom - y_form,
+      Piece.Form, rank, result.bottom - y_form,
       is_typed = not panel.is_search_held and
         gui.isFieldTyped() and gui.isFocusWithin(cfloat(y_form), cfloat(result.bottom)),
     )
@@ -1075,18 +1078,15 @@ proc layoutRows(
         position_focused.isSome and abs(position - position_focused.get) <= 1
     if is_near or is_open:
       # Keep row that reader sees in its place, whatever came or went above it.
-      #   Rule over it comes and goes with row above, so what stands under that rule is held.
-      let
-        y_held = y + rule
-        moved =
-          if is_open: panel.hold(column, Piece.Head, handle, y_held)
-          else:
-            panel.hold(
-              column, Piece.Row, handle, y_held, scene.stampShown(panel.selection, handle)
-            )
-      if not is_open: panel.anchoring.note(height - rule)
-      y -= moved
-      y_list -= moved
+      let y_before = y
+      if is_open:
+        y -= panel.hold(column, Piece.Open, handle, y, rule = rule)
+        y -= panel.hold(column, Piece.Head, handle, y + rule)
+      else:
+        let stamp = scene.stampShown(panel.selection, handle)
+        y -= panel.hold(column, Piece.Row, handle, y, stamp, rule)
+        panel.anchoring.note(Piece.Row, handle, height)
+      y_list += y - y_before
     if is_open and panel.frames_row_wanted > 0: column.reveal(y)
     if not (is_open or is_shown or is_end or is_beside_focus or panel.is_list_whole):
       y += height
@@ -1102,6 +1102,7 @@ proc layoutRows(
     if is_open:
       panel.tops_row_open = [y - y_list, laid.bottom - y_list]
       panel.height_row_open = float32(laid.bottom + moved_form - y - rule)
+      panel.anchoring.note(Piece.Open, handle, laid.bottom + moved_form - y)
     inc panel.count_rows_laid
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
     if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)): panel.handle_focused = some(handle)
@@ -1283,13 +1284,20 @@ proc layoutObjects(
   var
     y = top + heightSearch()
     is_headed = false
-  let y_list = y
+  y -= panel.hold(column, Piece.List, 0, y)
+  let
+    y_list = y
+    shift_list = panel.anchoring.shift
   if is_composing:
     if panel.frames_row_wanted > 0: column.reveal(y)
-    y -= panel.hold(column, Piece.Head, OBJECTS_MAX, y)
+    for piece in [Piece.Open, Piece.Head]: y -= panel.hold(column, piece, OBJECTS_MAX, y)
+    let (y_row, shift_row) = (y, panel.anchoring.shift)
     y = layoutRow(
       panel, scene, camera, history, none(int), column, y, 0.0, now, is_first = true
     ).bottom
+    panel.anchoring.note(
+      Piece.Open, OBJECTS_MAX, y + panel.anchoring.shift - shift_row - y_row
+    )
     is_headed = true
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
@@ -1306,6 +1314,7 @@ proc layoutObjects(
     if y_list < y_rows: column.reveal(y_list)
   panel.box_rows = toBox(column.x, y_rows, column.width, column.foot - y_rows)
   panel.top_rows = y_rows - y_list
+  panel.anchoring.note(Piece.List, 0, rows.bottom + panel.anchoring.shift - shift_list - y_list)
   if rows.removed.isSome: panel.removeRow(scene, camera, history, rows.removed.get, now)
   rows.bottom
 
@@ -3508,11 +3517,9 @@ proc layoutPanel*(
   )
   var top = place.top - scroll
   for section in Section:
-    # Hold section whole where its body shows first; list holds each of its rows instead.
-    let
-      is_held = section != Section.Objects and panel.sections[section].is_open
-    if is_held:
-      top -= panel.hold(column, Piece.Body, ord(section), top + heightHeading() + PAD_SECTION)
+    let is_open = panel.sections[section].is_open
+    top -= panel.hold(column, Piece.Section, ord(section), top)
+    if is_open: top -= panel.hold(column, Piece.Body, ord(section), top + heightHeading())
     let shift_section = panel.anchoring.shift
     var bottom = top + heightHeading()
     if panel.layoutHeading(section, scene, column, top, now):
@@ -3524,15 +3531,16 @@ proc layoutPanel*(
         of Section.Objects:
           layoutObjects(panel, scene, camera, history, column, top_body, now)
         of Section.View: layoutView(panel, camera, column, top_body, speed)
-      if is_held:
-        panel.anchoring.note(
-          bottom - top_body,
-          is_typed = not panel.is_search_held and
-            gui.isFieldTyped() and gui.isFocusWithin(cfloat(top_body), cfloat(bottom)),
-        )
-    elif is_held: panel.anchoring.forget()
+      panel.anchoring.note(
+        Piece.Body, ord(section),
+        bottom + panel.anchoring.shift - shift_section - top - heightHeading(),
+        is_typed = section != Section.Objects and not panel.is_search_held and
+          gui.isFieldTyped() and gui.isFocusWithin(cfloat(top_body), cfloat(bottom)),
+      )
+    elif is_open: panel.anchoring.forget()
     bottom += PAD_SECTION
     panel.heights_section[section] = bottom - top + panel.anchoring.shift - shift_section
+    panel.anchoring.note(Piece.Section, ord(section), panel.heights_section[section])
     top = bottom
   if panel.frames_row_wanted > 0: dec panel.frames_row_wanted
   panel.box_scroller = toBox(place.x, place.top, width, foot - place.top)

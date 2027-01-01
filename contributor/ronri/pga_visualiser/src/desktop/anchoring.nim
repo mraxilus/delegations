@@ -5,14 +5,18 @@
 ##
 ##   | Part   | What browser does                                                             |
 ##   |--------|-------------------------------------------------------------------------------|
-##   | Anchor | First block that shows; one whose field is typed into goes before it          |
+##   | Anchor | First block that shows whole, or first cut one in which no block shows        |
+##   | Within | Block that view cuts hands over to first block in it that shows               |
+##   | Typed  | Block whose field is typed into goes before every other one                   |
 ##   | Hold   | Anchor stays same one until reader scrolls, though blocks above it show again |
 ##   | Loss   | Block built anew is another one, and next that shows takes its place          |
 ##   | Top    | Nothing is held while part stands at its very top                             |
 ##   | Way    | Scroll moves by whole pixels, and never past either end                       |
+##   | Edge   | Row that shows whole is held by its edge, and cut one by what is inside it    |
+##   | Place  | Place in view is kept once, as anchor is chosen; end of part can keep it off  |
 ##
-##   Browser looks into block that edge cuts, down to one word. Blocks here are rows, form of open
-##     row and body of section, since nothing in one of them moves against rest of it.
+##   Browser looks down to one word. Blocks here end at row, parts of open row, and body of section,
+##     since nothing in one of them moves against rest of it.
 ## Drawer is laid out from top each frame, so anchor is met once what stands above it is known.
 ##   What follows it moves in that frame, and what stands above it in next one.
 ##   Heading over list is pinned, so frame between shows no gap that reader could see.
@@ -29,23 +33,34 @@ import std/[math, options]
 
 #[ Types and Constants ]#
 
-const BLOCKS_MOST* = 256
-  ## Bound blocks of one frame: row takes 60 pixels, and rows of three views in height are told.
-  ##   View 5,000 tall fills it; past that, rows under it are held once reader comes near.
+const
+  BLOCKS_MOST* = 256
+    ## Bound blocks of one frame: row takes 60 pixels, and rows of three views in height are told.
+    ##   View 5,000 tall fills it; past that, rows under it are held once reader comes near.
+  DEPTHS = 5  ## Count how deep blocks stand in each other.
 
 type
-  Piece* {.pure.} = enum  ## Define what block is, in order that no list of them follows.
+  Piece* {.pure.} = enum  ## Define what block is; each one stands in one that is less deep.
+    Section,  ## Hold heading of section, and its body where that is open.
     Body,  ## Hold all of section under its heading.
+    List,  ## Hold rows of objects.
+    Open,  ## Hold row that is open.
+    Row,  ## Hold row that is shut.
     Head,  ## Hold name and value of row that is open.
     Form,  ## Hold its fields.
-    Row,  ## Hold row that is shut.
 
   Block* = object  ## Define one part of drawer that browser would hold in its place.
     piece*: Piece
     rank*: int  ## Say which section or object it is of.
     stamp*: int  ## Say what it shows, since row that shows something else is built anew.
     top*, height*: float  ## Place it in pixels, from top of all that scrolls.
+    rule*: float  ## Count rule over it into both; it goes where row above goes.
     is_typed*: bool  ## Tell whether field in it holds keyboard.
+
+  Spot = tuple[place: float, is_edge: bool]
+    ## Define where in view anchor is to stand, and whether that is its edge, or what rule parts.
+  Kept = tuple[index: int, spot: Spot, moved: float]
+    ## Define block of this frame, and how far it went from its spot.
 
   Blocks = object  ## Define blocks of one frame, in order of page.
     items: array[BLOCKS_MOST, Block]
@@ -56,8 +71,9 @@ type
     is_odd: bool  ## Name which of both this frame fills.
     held: Option[int]  ## Name anchor by its place among blocks of last frame.
     held_next: Option[int]  ## Name it by its place among those of this one.
-    moved_before: Option[float]  ## Hold how far first block went that shows before anchor.
-    index_before: int  ## Name that block by its place in this frame.
+    spot: Spot  ## Hold where it stood as it was chosen.
+    before: Option[Kept]  ## Name block that would be anchor, were that one gone.
+    cut: array[DEPTHS, Option[Kept]]  ## Name cut block at each depth, whose inside is looked at.
     cursor: int  ## Look for next block from here, since both frames share one order.
     scroll, height_view: float
     height_last: float  ## Hold height of all that scrolls, as last frame laid it out.
@@ -69,10 +85,21 @@ type
 
 #[ Blocks ]#
 
+const LUT_DEPTH_BY_PIECE: array[Piece, int] = [
+  Piece.Section: 0, Piece.Body: 1, Piece.List: 2, Piece.Open: 3, Piece.Row: 3, Piece.Head: 4,
+  Piece.Form: 4,
+]
+static: doAssert max(LUT_DEPTH_BY_PIECE) < DEPTHS, "Each depth must have place among cut blocks."
+
+
 template last(anchoring: Anchoring): Blocks = anchoring.blocks[not anchoring.is_odd]
   ## Name blocks of last frame.
 template next(anchoring: Anchoring): Blocks = anchoring.blocks[anchoring.is_odd]
   ## Name blocks of this frame.
+
+
+func depth(one: Block): int = LUT_DEPTH_BY_PIECE[one.piece]
+  ## Say how many blocks it stands in.
 
 
 func isSame(a, b: Block): bool = a.piece == b.piece and a.rank == b.rank and a.stamp == b.stamp
@@ -85,13 +112,36 @@ func isShown(anchoring: Anchoring, one: Block): bool =
     one.top < anchoring.scroll + anchoring.height_view
 
 
+func isWhole(anchoring: Anchoring, one: Block): bool =
+  ## Tell whether all of block of last frame shows, at scroll of this one.
+  one.top >= anchoring.scroll and
+    one.top + one.height <= anchoring.scroll + anchoring.height_view
+
+
+func isLookedInto(anchoring: Anchoring, one: Block): bool =
+  ## Tell whether view cuts block that holds others, so first of those that shows is taken.
+  one.piece in {Piece.Section, Piece.Body, Piece.List, Piece.Open} and not anchoring.isWhole(one)
+
+
 func choose(anchoring: Anchoring): Option[int] =
-  ## Choose anchor from blocks as they stood: one that is typed into, or first that shows.
+  ## Choose anchor from blocks as they stood: one that is typed into, or first by rule above.
+  var cut = none(int)
   for index in 0..<anchoring.last.count:
     let one = anchoring.last.items[index]
-    if not anchoring.isShown(one): continue
-    if one.is_typed: return some(index)
-    if result.isNone: result = some(index)
+    if one.is_typed and anchoring.isShown(one): return some(index)
+    if result.isSome: continue
+    if cut.isSome and one.depth <= anchoring.last.items[cut.get].depth: result = cut
+    elif not anchoring.isShown(one): continue
+    elif anchoring.isLookedInto(one): cut = some(index)
+    else: result = some(index)
+  if result.isNone: result = cut
+
+
+
+func place(anchoring: Anchoring, one: Block): Spot =
+  ## Find where block of last frame stands in view, at scroll of this one.
+  let is_edge = anchoring.isWhole(one)
+  (one.top - anchoring.scroll + (if is_edge: 0.0 else: one.rule), is_edge)
 
 
 
@@ -109,22 +159,44 @@ func begin*(anchoring: var Anchoring; scroll, height_view: float; is_free: bool)
   anchoring.next.count = 0
   (anchoring.scroll, anchoring.height_view) = (scroll, height_view)
   (anchoring.cursor, anchoring.shift) = (0, 0.0)
-  anchoring.moved_before = none(float)
+  anchoring.before = none(Kept)
+  for cut in anchoring.cut.mitems: cut = none(Kept)
   anchoring.held_next = none(int)
   anchoring.is_settled = is_free or scroll <= 0
   if anchoring.is_settled: return
-  if is_scrolled or anchoring.held.isNone: anchoring.held = anchoring.choose
+  if is_scrolled or anchoring.held.isNone:
+    anchoring.held = anchoring.choose
+    if anchoring.held.isSome:
+      anchoring.spot = anchoring.place(anchoring.last.items[anchoring.held.get])
   if anchoring.held.isNone: anchoring.is_settled = true
 
 
-func moved(anchoring: Anchoring; before, now: Block): float =
-  ## Find how far scroll has to go so that block stays where it stood, within both ends of part.
+func moved(anchoring: Anchoring; before, now: Block; spot: Spot): float =
+  ## Find how far scroll has to go so that block stands on its spot, within both ends of part.
+  ##   Both places are rounded apart, as browser draws them.
   ##   Lower end is whole pixel, as Dear ImGui rounds it.
   let
-    grown = now.top - before.top
+    top = now.top - anchoring.scroll + (if spot.is_edge: 0.0 else: now.rule)
+    gone = round(top) - round(spot.place)
+    grown = now.top + now.rule - before.top - before.rule
     end_now = max(0.0, round(anchoring.height_last + grown - anchoring.height_view))
-  clamp(round(now.top) - round(before.top), -anchoring.scroll,
-    max(0.0, end_now - anchoring.scroll))
+  clamp(gone, -anchoring.scroll, max(0.0, end_now - anchoring.scroll))
+
+
+func cutDeepest(anchoring: Anchoring): int =
+  ## Find depth of cut block that is looked into, or -1 where none is.
+  for depth in countdown(DEPTHS - 1, 0):
+    if anchoring.cut[depth].isSome: return depth
+  -1
+
+
+func settle(anchoring: var Anchoring, kept: Kept): float =
+  ## Hold that block from here on, and say how much further all after it has to move.
+  result = kept.moved - anchoring.shift  # Block that was taken back can have moved it already.
+  anchoring.is_settled = true
+  anchoring.spot = kept.spot
+  anchoring.held_next = some(kept.index)
+  anchoring.shift = kept.moved
 
 
 func hold*(anchoring: var Anchoring, one: Block): float =
@@ -141,30 +213,30 @@ func hold*(anchoring: var Anchoring, one: Block): float =
   while index < anchoring.last.count and not anchoring.last.items[index].isSame(one): inc index
   if index == anchoring.last.count: return
   anchoring.cursor = index + 1
-  let before = anchoring.last.items[index]
+  let
+    before = anchoring.last.items[index]
+    spot = if index == anchoring.held.get: anchoring.spot else: anchoring.place(before)
+    kept: Kept = (index_next, spot, anchoring.moved(before, one, spot))
+  if index == anchoring.held.get: return anchoring.settle(kept)
 
-  # Take block after anchor only where anchor went and none before it shows.
-  let index_held = anchoring.held.get
-  if index < index_held:
-    if anchoring.moved_before.isNone and anchoring.isShown(before):
-      anchoring.moved_before = some(anchoring.moved(before, one))
-      anchoring.index_before = index_next
+  # Choose again by same rule among blocks that still stand, in case anchor is gone.
+  if anchoring.before.isNone:
+    let deepest = anchoring.cutDeepest
+    if before.depth <= deepest: anchoring.before = anchoring.cut[deepest]
+    elif anchoring.isShown(before):
+      if anchoring.isLookedInto(before): anchoring.cut[before.depth] = some(kept)
+      else: anchoring.before = some(kept)
+  if index > anchoring.held.get and anchoring.before.isSome:
+    return anchoring.settle(anchoring.before.get)
+
+
+func note*(anchoring: var Anchoring; piece: Piece; rank: int; height: float; is_typed = false) =
+  ## Say how tall block came out that `hold` took, and whether field in it is typed into.
+  for index in countdown(anchoring.next.count - 1, 0):
+    template one: untyped = anchoring.next.items[index]
+    if one.piece != piece or one.rank != rank: continue
+    (one.height, one.is_typed) = (height, is_typed)
     return
-  anchoring.is_settled = true
-  if index > index_held and anchoring.moved_before.isSome:
-    anchoring.held_next = some(anchoring.index_before)
-    anchoring.shift = anchoring.moved_before.get
-  elif index == index_held or anchoring.isShown(before):
-    anchoring.held_next = some(index_next)
-    anchoring.shift = anchoring.moved(before, one)
-  anchoring.shift
-
-
-func note*(anchoring: var Anchoring; height: float; is_typed = false) =
-  ## Say how tall block came out that `hold` took last, and whether field in it is typed into.
-  if anchoring.next.count == 0: return
-  anchoring.next.items[anchoring.next.count-1].height = height
-  anchoring.next.items[anchoring.next.count-1].is_typed = is_typed
 
 
 func forget*(anchoring: var Anchoring) =
@@ -172,25 +244,27 @@ func forget*(anchoring: var Anchoring) =
   ##   Whatever follows has moved up already, so next block that shows is held where it stood.
   if anchoring.next.count == 0: return
   dec anchoring.next.count
-  if anchoring.held_next == some(anchoring.next.count):
+  let index = anchoring.next.count
+  if anchoring.held_next == some(index):
     anchoring.held_next = none(int)
     anchoring.is_settled = false
-  if anchoring.moved_before.isSome and anchoring.index_before == anchoring.next.count:
-    anchoring.moved_before = none(float)
+  if anchoring.before.isSome and anchoring.before.get.index == index: anchoring.before = none(Kept)
+  for cut in anchoring.cut.mitems:
+    if cut.isSome and cut.get.index == index: cut = none(Kept)
 
 
 func release*(anchoring: var Anchoring) =
   ## Hold nothing in this frame, as where list is searched anew.
   anchoring.is_settled = true
   anchoring.held_next = none(int)
-  anchoring.moved_before = none(float)
 
 
 func finish*(anchoring: var Anchoring, height: float) =
   ## End frame with height of all that scrolls.
-  ##   Anchor that went with nothing after it leaves hold to first block that shows before it.
-  if not anchoring.is_settled and anchoring.moved_before.isSome:
-    anchoring.held_next = some(anchoring.index_before)
-    anchoring.shift = anchoring.moved_before.get
+  ##   Anchor that went with nothing after it leaves hold to block that rule gives before it.
+  if not anchoring.is_settled:
+    let deepest = anchoring.cutDeepest
+    if anchoring.before.isNone and deepest >= 0: anchoring.before = anchoring.cut[deepest]
+    if anchoring.before.isSome: discard anchoring.settle(anchoring.before.get)
   anchoring.height_last = height
   anchoring.scroll_due = anchoring.scroll + anchoring.shift
