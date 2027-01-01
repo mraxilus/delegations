@@ -1050,10 +1050,16 @@ keeps the place of the chosen entry.
 - **The suite plays 642 random acts that Chromium 159 was driven through**, by a real pointer and
   real keys on a real window. After each act it compares the chosen entry, and whether the list
   stands open.
-  - 3,576 acts in 450 runs were compared so once, and none parted. The lists have 1 to 40 entries,
-    of which one in five is grey.
+  - 4,767 acts in 600 runs were compared so once, and none parted. The lists have 1 to 40 entries,
+    of which one in five is grey. In 150 of the runs, the list opens over its field.
   - 900 random keys and letters on 150 shut lists were compared apart from those, and none parted.
   - Nine pictures of the screen showed which entry the field shows while its list stands open.
+- **A script planted 372 faults in the new lines, one at a time** (2027-01-01). After the last
+  tests, 322 of them fail a test, 15 do not build, and 35 stand.
+  - Most that stand turn a step of 1 into one of 2, of which only the sign counts. The others move a
+    bound to a value that no act comes to, or another line gives the same answer.
+  - A reviewer with no part in the code planted faults of meaning besides, and a test holds each one
+    that stood then.
 - **Random places of a field hold where its list stands.** 4,000 were tried in windows of random
   size, and no key opens the half that is out of sight. Each other list stays inside its window, and
   covers its field only where neither side has room.
