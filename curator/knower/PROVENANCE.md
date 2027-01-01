@@ -964,13 +964,13 @@ each reflection of the turn, below the sign-off too.
 **koch counts what each subagent used, as #2203D1 a rules.** `usageTranscript` (`usages.nim`) reads
 the tokens, the cost at list price, the calls and the time from the transcript of the subagent. A
 delegate that types a price from memory can take the one of another model, and nothing else says so.
-On 2027-01-01, 14 of the 15 calls in the logs of knower had the price of Opus 5, which none ran on.
 
 - Harness writes one entry for each item of a message, each with the usage of the whole request. So
-  a request counts once, by its `requestId`, and its last entry stands. By hand on 2027-01-01, no
-  two entries of one request differed, over 283 requests of 15 transcripts.
+  a request counts once, by its `requestId`, and its last entry that gives tokens stands. By hand on
+  2027-01-01, no two entries of one request differed, over 283 requests of 15 subagents.
 - Each iteration of a request counts at the price of its own model, since the totals of a usage
-  leave out an advisor. None of 4,284 entries held one on 2027-01-01, so only the suite shows it.
+  leave out an advisor. No transcript read here held one: neither those 15 nor that of their
+  delegate. So only the suite shows it.
 - The time runs from the prompt, which is the first entry of `user`. In 12 of the 15 transcripts, an
   entry of the harness stands before it, by up to 17 min. Cost: a subagent that a message continues
   counts the wait between its two runs.
@@ -983,26 +983,39 @@ The writes to the cache derive from the input, by the multipliers of that page. 
 five columns of each model as the page printed them on 2027-01-01.
 
 - A model that the table lacks gives no cost, and its call takes no check, as the ruling says. Nor
-  does fast mode, batch or inference in the US alone, which the page prices by other rules. Haiku
-  5.5 stays out, since its price turns on the length of a prompt. No template here names it.
+  does fast mode, batch or inference in the US alone, which the page prices by other rules.
+- Choice: a model before Opus 4.8 stays out, since each template here names `opus`, and the newest
+  one runs then. Mythos stays out too, as access to it is limited. So does Haiku 5.5, whose price
+  turns on the length of a prompt.
+- Assumed: the transcript names each other model as the API does. Those read here name Opus 5.5 and
+  5.6 alone.
 - Cost: nothing reads the page, so an old price stays until somebody sees it. Cost: a call from
   before a change of price reads at the new one. Cost: the fee of a web search stays out.
 - Rejected: a fetch of the page at each stop, which needs the network and breaks with its layout.
 
 **`checkUsages` refuses a figure over 5% off the count.** It reads the line of the call, and the
-cell under `Result` of the estimate of tokens or of cost. The log keeps both, and the mark of the
-estimate follows from the cell. The cost may also lie half a cent off, so a cost in whole cents
-passes.
+cell under `Result` of the estimate of tokens or of cost. The mark of the estimate follows from that
+cell. The cost may also lie half a cent off, so a cost in whole cents passes.
 
+- `figuresStated` lists each such place of the reflections of a turn, with each call that the place
+  can mean. That is the call that the log gives the row to. Where the blocks of parallel calls hold
+  the same claims, it is each of them, and a figure near one of them passes. A call that still runs
+  is none of them.
+- A line whose kind no row gives a call of takes each call of that kind that reported in this turn.
+  So a critic with no prediction is held, and so is a row of `No prediction`. Cost: neither is a
+  call that reported in an earlier turn.
+- The finding names the call by its description. Two blocks of one kind can cross, since the first
+  call takes the block of the nearest turn. So the description shows which call a block served.
 - `checkBlocks` takes the usages as an argument, by the id of each subagent, and none by default. So
-  a caller that reads no transcript of a subagent holds no figure. `agentsReflected` names the calls
-  that the reflections of the turn are about, and the hook reads those alone.
-- `noticeUsage` writes the figures of each report that a prompt opens with, for the hook of prompts.
-  Each line of a report is indented by the harness, so no report can name another one.
+  a caller that reads no transcript of a subagent holds no figure. The hook reads those alone that
+  `agentsReflected` names.
+- `noticeUsage` writes the figures of each report that a prompt holds, for the hook of prompts.
+  Where the table lacks the model, it links the page of prices. The harness indents each line of a
+  report, as it says in each one, so no report can name another subagent.
 - Choice: the log keeps the figure that the reflection states. Rejected: the count in its place,
   since the text of `result` would then give another figure than the row.
-- Cost: a reflection whose rows all hold `No prediction` names no call, so its line takes no check.
-  Cost: neither do the calls and the time, which the ruling leaves out.
+- Cost: a reply to a refusal passes unread, and the log takes its rows. So a figure over 5% off can
+  still reach the log. Cost: the calls and the time take no check, since the ruling leaves them out.
 
 **A delegate corrects a wrong figure of its own log in place, as #2203D2 a rules.** It changes the
 tokens or the cost, the result of the estimate, and the mark that follows from its range. The claim,
