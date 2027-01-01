@@ -647,6 +647,17 @@ suite "Hooks":
       check checkInstallers(command).len == 0
 
 
+  test "shell text whose span stays open, or whose stream goes to other one, reads to its end":
+    # Domain: each opening of span as last characters of text, alone and after words.
+    for opening in ["\"$(", "`", "\"`", "$(", "\"", "'", "$'", "<<", "<<<"]:
+      for before in ["", "git status; echo "]:
+        checkpoint before & opening
+        check commandsGit(before & opening).len == int(before.len > 0)
+    check commandsGit("git log 2>&1 | head") == @[@["log", "2>&1"]]
+    check commandsGit("git log >&2; git status") == @[@["log", ">&2"], @["status"]]
+    check commandsGit("git log & git status && git diff") == @[@["log"], @["status"], @["diff"]]
+
+
   test "bash refusals":
     check checkBash("main", "git commit -m x", false).messages[0].contains("never commit to `main`")
     check checkBash("main", "git commit -m x", false)[0].rule == "koch.commit-to-main"
