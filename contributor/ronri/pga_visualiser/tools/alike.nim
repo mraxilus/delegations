@@ -14,8 +14,12 @@
 ##     | pointer | shape, as style sheets name it          |
 ##     | missed  | act of chance that found nothing        |
 ##     | said    | role, name, value, states, description  |
+##     | list    | rank of lit entry, count of entries     |
+##     | entry   | its rank from top, words                |
+##     | field   | rank of entry that it shows             |
 ##     |---------|-----------------------------------------|
-##   Pointer and missed act have no place, so their four figures are zero.
+##   Last three tell of list that stands open, and its field; window alone has first and last one.
+##   Pointer, missed act and entry on page have no place, so their four figures are zero.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
 ##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
@@ -32,6 +36,8 @@ import std/[algorithm, math, options, sequtils, strformat, strutils]
 type
   Kind* {.pure.} = enum  ## Define what one line of log stands for.
     Box = "box"
+    Entry = "entry"
+    Field = "field"
     List = "list"
     Mark = "mark"
     Missed = "missed"
@@ -62,8 +68,8 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.List: 1, Kind.Mark: 2, Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1,
-    Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1,
+    Kind.Box: 4, Kind.Entry: 2, Kind.Field: 1, Kind.List: 2, Kind.Mark: 2, Kind.Missed: 1,
+    Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4, Kind.Tick: 1,
   ]
 
 
@@ -114,7 +120,7 @@ func apart(a, b: Drawn): seq[string] =
     if isColourApart(a.cells[2], b.cells[2]): result.add &"fill {b.cells[2]} for {a.cells[2]}"
     if a.cells[1] != "0" and isColourApart(a.cells[3], b.cells[3]):
       result.add &"border {b.cells[3]} for {a.cells[3]}"
-  of Kind.List: discard  # Window alone logs it; see `withoutListed`.
+  of Kind.Entry, Kind.Field, Kind.List: discard  # See `compareListed`.
   of Kind.Mark:
     if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
       result.add &"turned {b.cells[0]} for {a.cells[0]}"
@@ -1989,16 +1995,54 @@ func states*(script: string): seq[tuple[name: string, is_moving: bool]] =
     if cells[0] == "state": result.add (cells[1], cells.len > 2 and cells[2] == "moving")
 
 
-func withoutListed(drawn, lists: seq[Drawn]): seq[Drawn] =
-  ## Leave out what is written on open list and on its field, and list itself.
-  ##   Browser draws its list itself, and page hears of neither its entries nor one that keys reach,
-  ##     which field shows. So pictures alone hold those, and what is said of field its choice.
-  func isListed(one: Drawn): bool =
-    ## Tell whether middle of text stands on list or on its field.
-    let (x, y) = (one.x + 0.5 * one.width, one.y + 0.5 * one.height)
-    one.kind == Kind.Text and
-      lists.anyIt(x >= it.x and x < it.x + it.width and y >= it.y and y < it.y + it.height)
-  drawn.filterIt(it.kind != Kind.List and not it.isListed)
+const KINDS_LISTED = {Kind.Entry, Kind.Field, Kind.List}
+  ## Name kinds of line that tell of list that stands open.
+
+
+func isOn(one, box: Drawn): bool =
+  ## Tell whether middle of `one` stands on `box`.
+  let (x, y) = (one.x + 0.5 * one.width, one.y + 0.5 * one.height)
+  x >= box.x and x < box.x + box.width and y >= box.y and y < box.y + box.height
+
+
+func compareListed(page, window: seq[Drawn]): seq[string] =
+  ## Compare entries of list that stands open, and what its field shows, by rank of each entry.
+  ##   Browser draws its list itself. So page names its entries, but neither where they stand, nor
+  ##     which one is lit, nor which one field shows once key moved there; pictures hold those.
+  func words(text: string): string = text.splitWhitespace.join(" ")
+    ## Run blanks together, as both draw them.
+  let
+    (offered, lists) = (page.filterIt(it.kind == Kind.Entry), window.filterIt(it.kind == Kind.List))
+    opened = [offered.len > 0, lists.len > 0]
+  if opened == [true, false]: return @["list stands open on page alone"]
+  if opened == [false, true]: return @["list stands open on window alone"]
+  if opened == [false, false]: return
+  if lists[0].cells[1].parseInt != offered.len:
+    result.add &"list: window's holds {lists[0].cells[1]} entries for {offered.len}"
+  func entryNamed(rank: int): string =
+    ## Read words of entry of page; empty where it has none of that rank.
+    if rank in 0..offered.high: offered[rank].cells[1].words else: ""
+  for one in window:
+    case one.kind
+    of Kind.Entry:
+      let rank = one.cells[0].parseInt
+      if one.cells[1].words != rank.entryNamed:
+        result.add &"entry {rank} of list: window's words `{one.cells[1]}` for `{rank.entryNamed}`"
+    of Kind.Field:
+      let
+        rank = one.cells[0].parseInt
+        texts = window.filterIt(it.kind == Kind.Text and it.isOn(one)).mapIt(it.cells[3].words)
+      if texts != @[rank.entryNamed]:
+        result.add &"field of list: window shows {texts} for `{rank.entryNamed}`"
+    else: discard
+
+
+func withoutListed(drawn, window: seq[Drawn]): seq[Drawn] =
+  ## Leave out lines of open list, and what is written on it and on its field; see `compareListed`.
+  let boxes = window.filterIt(it.kind in {Kind.Field, Kind.List})  # Window alone can tell where.
+  for one in drawn:
+    if one.kind in KINDS_LISTED or (one.kind == Kind.Text and boxes.anyIt(one.isOn(it))): continue
+    result.add one
 
 
 func compareState*(
@@ -2006,10 +2050,11 @@ func compareState*(
 ): seq[string] =
   ## Compare logs of one state, by place where frame is still, and row by row where figures move.
   let
-    lists = window.toDrawn.filterIt(it.kind == Kind.List)  # Window alone can tell where.
-    page_drawn = page.toDrawn.withoutListed(lists)
-    window_drawn = window.toDrawn.withoutListed(lists)
-  result =
+    (page_whole, window_whole) = (page.toDrawn, window.toDrawn)
+    page_drawn = page_whole.withoutListed(window_whole)
+    window_drawn = window_whole.withoutListed(window_whole)
+  result = compareListed(page_whole, window_whole)
+  result.add:
     if is_moving:
       compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)
     else: compare(page_drawn, window_drawn)

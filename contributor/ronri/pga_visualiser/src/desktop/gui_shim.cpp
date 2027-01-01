@@ -3056,6 +3056,7 @@ static struct {
   ImGuiID id;          // Field that it hangs from, or 0.
   int frame;           // Frame that laid it out last, since field can go while it stands open.
   float width;         // Width of its longest entry.
+  float row_most;      // Height of its tallest one.
   ImVector<float> tops;  // Top of each entry from top of first, and foot of last.
 } list_open = {};
 int guiChoiceShown(const char* id) {
@@ -3085,14 +3086,17 @@ static float measureEntry(int face_wanted, float size, const char* text, float* 
 static const float PAD_ENTRY = 4.0f, HEIGHT_ENTRY = 24.0f;
 static void layList(int face_wanted, float size, const char* const items[], int count) {
   list_open.tops.resize(count + 1);
-  list_open.width = 0.0f;
+  list_open.width = list_open.row_most = 0.0f;
   float top = 0.0f;
   for (int item = 0; item < count; ++item) {
     float ascent = 0.0f, descent = 0.0f;
     list_open.width =
       ImMax(list_open.width, measureEntry(face_wanted, size, items[item], &ascent, &descent));
     list_open.tops[item] = top;
-    top += ImMax(onPixel(HEIGHT_ENTRY), ascent + descent + 2.0f * onPixel(PAD_ENTRY));
+    const float row =
+      ImMax(onPixel(HEIGHT_ENTRY), ascent + descent + 2.0f * onPixel(PAD_ENTRY));
+    list_open.row_most = ImMax(list_open.row_most, row);
+    top += row;
   }
   list_open.tops[count] = top;
 }
@@ -3143,15 +3147,12 @@ int guiChoose(const char* id, float x, float y, float width, float height, bool 
   // Place list under its field, or over it where more room is there; bar takes room of its own.
   const float edge = bordered(1.0f), side = 4.0f;
   const ImVec2 screen = g.IO.DisplaySize;
-  float row_most = 0.0f;
   if (list_open.tops.Size != count + 1) layList(face_wanted, size, items, count);
-  for (int item = 0; item < count; ++item)
-    row_most = ImMax(row_most, list_open.tops[item + 1] - list_open.tops[item]);
   const float whole = list_open.tops[count];
   // Browser places its list by whole pixels of layout, whatever scale of screen is.
   const float foot = ImFloor(onPixel(y + height) + 0.5f), top = ImFloor(onPixel(y) + 0.5f);
   float top_list = 0.0f, tall = 0.0f;
-  listPlace(top, foot, whole, row_most, 2.0f * edge, screen.y, &top_list, &tall);
+  listPlace(top, foot, whole, list_open.row_most, 2.0f * edge, screen.y, &top_list, &tall);
   const bool is_barred = whole + 2.0f * edge > tall + 0.5f;
   const float density = g.CurrentPixelDensity;
   const float wide = ImMin(screen.x, ImMax(onPixel(x + width) - onPixel(x),
@@ -3221,11 +3222,11 @@ int guiChoose(const char* id, float x, float y, float width, float height, bool 
       if (ImGui::IsMouseClicked(button) && !box.Contains(pointer)) is_left = true;
     }
 
-    // Draw entries that show, and bar beside them; log says where field and list stand.
-    const ImRect both(ImVec2(ImMin(box.Min.x, x), ImMin(box.Min.y, y)),
-                      ImVec2(ImMax(box.Max.x, x + width), ImMax(box.Max.y, y + height)));
-    if (keepBox("list", both.Min.x, both.Min.y, both.GetWidth(), both.GetHeight()))
-      look_kept.appendf("%d\n", listLit());
+    // Draw entries that show, and bar beside them; log says where list and its field stand.
+    //   Linear in entries, for as long as list stands open.
+    if (keepBox("list", box.Min.x, box.Min.y, box.GetWidth(), box.GetHeight()))
+      look_kept.appendf("%d\t%d\nfield\t%.1f\t%.1f\t%.1f\t%.1f\t%d\n", listLit(), count,
+                        x, y, width, height, listShown());
     drawPlate(list, box.Min, box.Max, 0.0f, 0.0f, 0.0f, tint(ground, 1.0f));
     list->PushClipRect(inner.Min, ImVec2(right, inner.Max.y), true);
     bool is_entry_asked = false;
@@ -3236,6 +3237,8 @@ int guiChoose(const char* id, float x, float y, float width, float height, bool 
       choices.push_back(Choice{id_entry, at});
       if (isAsked(id_entry, ASK_PRESS)) taken = item, is_entry_asked = true;
       if (at.Max.y <= inner.Min.y || at.Min.y >= inner.Max.y) continue;
+      if (keepBox("entry", at.Min.x, at.Min.y, at.GetWidth(), at.GetHeight()))
+        look_kept.appendf("%d\t%s\n", item, items[item]);
       const bool is_lit = item == listLit();
       if (is_lit) drawPlate(list, at.Min, at.Max, 0.0f, 0.0f, 0.0f, LIT);
       float ascent = 0.0f, descent = 0.0f;

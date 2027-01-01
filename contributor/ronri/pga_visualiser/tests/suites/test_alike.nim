@@ -146,16 +146,33 @@ suite "Alike":
     check script.wordsAlone == @["vsync"]
 
 
-  test "texts on an open list and on its field are left to the pictures, and no others":
-    const list = "list\t10.0\t90.0\t200.0\t60.0\t1\n"  # Field is 20 high, and list 40.
+  test "an open list is held by the words of its entries, and its field by the one it shows":
+    func entryAt(y: float; rank: int; words: string): string =
+      ## Write lines of log for entry of window, and for its text.
+      &"entry\t10.0\t{y:.1f}\t200.0\t20.0\t{rank}\t{words}\n" & textAt(14.0, y + 2.0, words)
+    func fieldAt(shown: int; words: string): string =
+      ## Write lines of log for field, whose list of two entries stands under it.
+      &"field\t10.0\t90.0\t200.0\t20.0\t{shown}\n" & textAt(14.0, 92.0, words)
+    const list = "list\t10.0\t110.0\t200.0\t40.0\t1\t2\n"
     let
-      page = textAt(14.0, 95.0, "one") & textAt(14.0, 300.0, "under")
-      moved = textAt(14.0, 95.0, "two") & textAt(14.0, 115.0, "one") & textAt(14.0, 130.0, "two")
-    check found(page, moved & textAt(14.0, 300.0, "under") & list).len == 0
-    check found(page, moved & textAt(14.0, 300.0, "under")).len > 0  # No list says that it stands.
-    check found(page, moved & textAt(14.0, 300.0, "other") & list).len > 0
-    check found(page, moved & list) ==
-      @["page alone draws text `under` at 14.0, 300.0, 30.0 by 15.0"]
+      under = textAt(14.0, 300.0, "under")
+      offered = "entry\t0\t0\t0\t0\t0\tone\nentry\t0\t0\t0\t0\t1\ttwo\n"
+      page = textAt(14.0, 92.0, "one") & under & offered
+      entries = entryAt(110.0, 0, "one") & entryAt(130.0, 1, "two")
+      moved = list & fieldAt(1, "two") & entries  # Key moved to second entry, and field shows it.
+    check found(page, moved & under).len == 0
+    check found(page, moved & textAt(14.0, 300.0, "other")).len > 0
+    check found(page, moved) == @["page alone draws text `under` at 14.0, 300.0, 30.0 by 15.0"]
+    # Wrong word in entry or in field, entry too few, and list that one side alone opened.
+    check found(page, list & fieldAt(1, "two") & entryAt(110.0, 0, "two") & under) ==
+      @["entry 0 of list: window's words `two` for `one`"]
+    check found(page, list & fieldAt(1, "one") & entries & under) ==
+      @["field of list: window shows @[\"one\"] for `two`"]
+    check found(page & "entry\t0\t0\t0\t0\t2\tthree\n", moved & under) ==
+      @["list: window's holds 2 entries for 3"]
+    check found(page, textAt(14.0, 92.0, "one") & under) == @["list stands open on page alone"]
+    check found(textAt(14.0, 92.0, "one") & under, moved & under)[0] ==
+      "list stands open on window alone"
 
 
   test "the shape of the pointer is held, though it has no place":

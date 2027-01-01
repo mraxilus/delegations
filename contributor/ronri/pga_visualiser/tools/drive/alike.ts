@@ -300,6 +300,12 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     );
   };
 
+  // Name entries of list that stands open, which browser draws itself and tells no place of.
+  const opened = document.querySelector<HTMLSelectElement>('select:open');
+  for (const [rank, entry] of [...(opened?.options ?? [])].entries()) {
+    lines.push(['entry', 0, 0, 0, 0, rank, entry.text].join('\t'));
+  }
+
   const tags_mute = ['SCRIPT', 'STYLE', 'OPTION', 'TITLE'];
   const walker = document.createTreeWalker(
     document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);

@@ -38,13 +38,14 @@ interface Judged {
   /** Boxes that are judged by mean of each small square and by long runs alone, likewise. */
   boxes_coarse: readonly (readonly number[])[];
 }
-/** Limits of list that `select` opens: widest mean measured 36, and longest run 25, on 2026-12-31.
+/** Limits of list that `select` opens: widest mean measured 44, and longest run 25, on 2027-01-01.
  *
  *  Browser draws it as window of its own. So it colours edges of letters where system asks for
  *    that, and places them on whole pixels. Row that stands 3 pixels off reads 66, and edge of
  *    box or of lit row that stands one off makes run as long as list is wide.
+ *  Short word reads no more than that in place of another, so logs hold words (`compareListed`).
  */
-const MEAN_COARSE = 42;
+const MEAN_COARSE = 50;
 const RUN_COARSE = 40;
 
 /** Limits of still picture: widest blot measured 7 pixels, and longest run 4, on 2026-12-25.
@@ -104,11 +105,18 @@ async function placesApart(
   }
 
   const places: string[] = [];
+  // Place squares half square apart, and last one flush with end, so each pixel stands in one.
+  const placeSquares = (from: number, until: number): number[] => {
+    const starts: number[] = [];
+    for (let at = from; at + side < until; at += side / 2) starts.push(at);
+    if (until - side >= from) starts.push(until - side);
+    return starts;
+  };
   // Judge coarse boxes by mean of each square, then take their pixels out of all but long runs.
   const is_coarse = new Uint8Array(width * height);
   for (const [left = 0, top = 0, right = 0, foot = 0] of judged.boxes_coarse) {
-    for (let y = top; y + side <= foot; y += side / 2) {
-      for (let x = left; x + side <= right; x += side / 2) {
+    for (const y of placeSquares(top, foot)) {
+      for (const x of placeSquares(left, right)) {
         const sums = [0, 0, 0];
         for (let row = y; row < y + side; row += 1) {
           for (let at = 4 * (row * width + x); at < 4 * (row * width + x + side); at += 1) {
@@ -123,8 +131,8 @@ async function placesApart(
   }
 
   // Count pixels of each square, half square apart, so blot that lies astride two is whole in one.
-  for (let y = 0; y + side <= height; y += side / 2) {
-    for (let x = 0; x + side <= width; x += side / 2) {
+  for (const y of placeSquares(0, height)) {
+    for (const x of placeSquares(0, width)) {
       let count = 0;
       for (let row = y; row < y + side; row += 1) {
         for (let at = row * width + x; at < row * width + x + side; at += 1) {
@@ -135,23 +143,24 @@ async function placesApart(
     }
   }
 
-  // Follow pixels in line, across and then down.
+  // Follow pixels in line, across and then down; edge of coarse box ends run.
   for (const [way, lines, length, across, down] of [
     ['across', height, width, 1, width], ['down', width, height, width, 1],
   ] as const) {
     for (let line = 0; line < lines; line += 1) {
-      let reach = 0;
+      let [reach, coarse] = [0, 0];
       for (let step = 0; step <= length; step += 1) {
-        const is_apart = step < length &&
-          (apart[line * down + step * across] ?? 0) > judged.run_over;
-        if (is_apart) {
+        const at = line * down + step * across;
+        const is_apart = step < length && (apart[at] ?? 0) > judged.run_over;
+        if (is_apart && reach > 0 && is_coarse[at] === coarse) {
           reach += 1;
           continue;
         }
         const [x, y] = way === 'across' ? [step - reach, line] : [line, step - reach];
-        const least = is_coarse[y * width + x] === 1 ? run_coarse : judged.run_length;
-        if (reach >= least) places.push(`run of ${reach} ${way} from ${x}, ${y}`);
-        reach = 0;
+        if (reach >= (coarse === 1 ? run_coarse : judged.run_length)) {
+          places.push(`run of ${reach} ${way} from ${x}, ${y}`);
+        }
+        [reach, coarse] = [is_apart ? 1 : 0, is_coarse[at] ?? 0];
       }
     }
   }
@@ -169,7 +178,7 @@ function limitsOf(state: string, scale: string, mark: string | undefined): Judge
   };
 }
 
-/** Read where log of window says that open list and its field stand, in pixels of screen. */
+/** Read where log of window says that open list stands, in pixels of screen. */
 function boxesListed(log: string, scale: string): number[][] {
   return log.split('\n').map((line) => line.split('\t')).filter(([kind]) => kind === 'list')
     .map(([, ...cells]) => {
