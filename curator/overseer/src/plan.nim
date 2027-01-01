@@ -522,14 +522,17 @@ proc runDriven*(root: string, tree: Tree, targets: openArray[Target]): seq[Findi
   ##     One that failed may leave its file half written, and its run is red already.
   ##   Project building no page (`isBuildingPages`) gets subcommand alone, and line that says so.
   ##     Line is only sign of page that reading missed, and no suite reads it.
+  ##   Drives run beside each other (`runDrives`), so each control page stands before first one
+  ##       starts, and verdicts follow last one.
   for target in targets:
-    let is_building = tree.isBuildingPages(target.directory)
-    if is_building: writeControl(root, target.directory)
-    let failed = runSubcommand(root, [target], SUBCOMMAND_DRIVEN, "Driven checks failed")
-    result.add failed
-    if not is_building:
+    if tree.isBuildingPages(target.directory): writeControl(root, target.directory)
+  let failed = root.runDrives(targets)
+  for target in targets:
+    let own = failed.filterIt(it.path == target.directory & "/" & FILE_SCRIPT)
+    result.add own
+    if not tree.isBuildingPages(target.directory):
       echo "`" & target.directory & "` builds no page, so no font face is judged."
-    elif failed.len == 0:
+    elif own.len == 0:
       result.add checkFontFaces(root, target.directory)
 
 

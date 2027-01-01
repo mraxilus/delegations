@@ -192,6 +192,57 @@ for _ in 1..POLLS:
       check fileExists(ROOT / directory / file)
 
 
+  test "IX.6 drives of several projects run at once, but one that reads clock runs alone":
+    # Each drive leaves mark, looks for mark of each other one, and writes how many it met.
+    #   Drives at once meet, since each waits for other one, for 60 s at most.
+    #   Drive by itself takes its mark away as it ends, and meets none in second that it looks.
+    let root = createTempDir("delegations_", "_drives")
+    defer: removeDir(root)
+    const
+      besides = ["contributor/ronri/one", "contributor/ronri/two"]
+      alone = DRIVES_ALONE[0]
+    proc writeDrive(directory: string; count_met, polls, code: int) =
+      ## Write build script whose `drive` looks for marks of others in root.
+      root.writeInto(directory & "/" & FILE_SCRIPT, """
+import std/[os, sequtils]
+let own = "../../../NAME.mark"
+writeFile(own, "")
+var met = 0
+for _ in 1..POLLS:
+  met = toSeq(walkFiles("../../../*.mark")).len - 1
+  if met == COUNT: break
+  sleep(50)
+writeFile("met.txt", $met)
+sleep(500)  # Other one looks once more before mark goes.
+removeFile(own)
+quit(CODE)
+""".multiReplace(
+        ("NAME", directory.lastPathPart),
+        ("POLLS", $polls),
+        ("COUNT", $count_met),
+        ("CODE", $code),
+      ))
+    for directory in besides: directory.writeDrive(1, COUNT_POLLS, 0)
+    alone.writeDrive(-1, 20, 0)  # No count is met, so it looks all of its second.
+    let targets = (@[alone] & @besides).mapIt(Target(directory: it))
+    check root.runDrives(targets).len == 0
+    for directory in besides: check readFile(root / directory / "met.txt") == "1"
+    check readFile(root / alone / "met.txt") == "0"
+
+    # Each drive that fails is named itself, and one that passes is not.
+    besides[0].writeDrive(1, 1, 0)  # One look alone, since this half asks for no meeting.
+    besides[1].writeDrive(1, 1, 3)
+    alone.writeDrive(-1, 1, 3)
+    check root.runDrives(targets).mapIt(it.path) ==
+      [besides[1] & "/" & FILE_SCRIPT, alone & "/" & FILE_SCRIPT]
+
+
+  test "each project whose drive runs alone stands in tree and has drive":
+    for directory in DRIVES_ALONE:
+      checkpoint directory
+      check "of \"drive\"" in readFile(ROOT / directory / FILE_SCRIPT)
+
+
   test "IX.6 test files at once each write temporary files to folder of their own":
     # Both files write one name, and read it once each saw mark of other one.
     #   In one folder, name holds text of last writer, so one file at least reads wrong text.

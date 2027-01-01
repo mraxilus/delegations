@@ -23,6 +23,7 @@
 ##     Runs of one project share `testresults/pattern.json`, which nobody reads.
 ##     Cost: two files that write to one path of their project break each other.
 ##       Nothing checks for it, and run that passes shows nothing, since fault depends on moment.
+##   Drives of projects run `DRIVES_BESIDE` at once too, but for those of `DRIVES_ALONE`.
 ##   Cost: project in other language needs its own runner arm here (none exists yet).
 
 {.experimental: "strictFuncs".}
@@ -97,6 +98,14 @@ const  #  Name subcommands of build script of project, and packages of koch, and
     ##     Two of them at once clone it into one folder, and one fails, as seen on 2026-12-28.
     ##   Project whose row names file that it lacks runs its files in turn.
     ##     So rename of file breaks none, and suite names row that is out of date.
+
+
+  DRIVES_BESIDE = 3
+    ## Count projects whose drives run at once.
+    ##   Drive waits on one browser at time, so it leaves most of four cores idle.
+  DRIVES_ALONE* = ["contributor/ronri/pga_visualiser"]
+    ## List projects whose drive runs with no other one beside it.
+    ##   Each times calls of its page by real clock, so load of others moves its verdict.
 
 
 type
@@ -252,27 +261,54 @@ proc linesIn*(
     if s.len > 0 and not s.contains({' ', '\t'}): result.lines.add s
 
 
-proc runSubcommand*(
-  root: string; targets: openArray[Target]; subcommand, failed: string
+proc runSubcommand(
+  root: string; targets: openArray[Target]; subcommand, failed: string; threads = 1
 ): seq[Finding] =
   ## Run one subcommand of each project's build script, on toolchain its pin names.
-  ##   Exported for `runDriven` of `plan.nim`, which reads tree this module cannot import.
   ##   Exit other than 0 is finding against build script, carrying that code.
-  for target in targets:
-    echo "== " & target.directory
-    let code = runIn(
-      root / target.directory,
-      target.bin.pathNim,
-      @ARGUMENTS_SCRIPT & subcommand,
-      target.bin,
-    )
-    if code != 0:
-      result.add finding(
-        target.directory & "/" & FILE_SCRIPT,
-        0,
-        Check.SubcommandProject,
-        failed & "; got exit `" & $code & "`.",
+  ##   At most `threads` run at once, and each prints whole as it ends (`runHeld`).
+  ##     One that has no other beside it prints as it goes, so job of one project shows progress.
+  let arguments = @ARGUMENTS_SCRIPT & subcommand
+  var codes: seq[int]
+  if min(threads, targets.len) > 1:
+    var runs: seq[Running]
+    for target in targets:
+      runs.add Running(
+        root: root,
+        target: target,
+        name: target.directory,
+        program: target.bin.pathNim,
+        arguments: arguments,
       )
+    codes = runs.mapParallel(runHeld, threads)
+  else:
+    for target in targets:
+      echo "== " & target.directory
+      codes.add runIn(root / target.directory, target.bin.pathNim, arguments, target.bin)
+
+  # Name each project whose subcommand failed, in order that caller gave.
+  for k, target in targets:
+    if codes[k] == 0: continue
+    result.add finding(
+      target.directory & "/" & FILE_SCRIPT,
+      0,
+      Check.SubcommandProject,
+      failed & "; got exit `" & $codes[k] & "`.",
+    )
+
+
+proc runDrives*(root: string, targets: openArray[Target]): seq[Finding] =
+  ## Drive pages of each project through real events, through build script that project carries.
+  ##   Exported for `runDriven` of `plan.nim`, which reads tree this module cannot import.
+  ##   `DRIVES_BESIDE` run at once, then each one of `DRIVES_ALONE` by itself.
+  ##     So change that touches several projects waits for longest drive, and not for their sum.
+  let failed = "Driven checks failed"
+  result = root.runSubcommand(
+    targets.filterIt(it.directory notin DRIVES_ALONE), SUBCOMMAND_DRIVEN, failed, DRIVES_BESIDE
+  )
+  result.add root.runSubcommand(
+    targets.filterIt(it.directory in DRIVES_ALONE), SUBCOMMAND_DRIVEN, failed
+  )
 
 
 proc runTypes*(root: string, targets: openArray[Target]): seq[Finding] =
