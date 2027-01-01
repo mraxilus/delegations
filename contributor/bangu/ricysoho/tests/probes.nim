@@ -112,8 +112,12 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
   OPENED = SAID & OPENER
   CLOSER = "li'u"
   CLOSED = " " & CLOSER
+  SAYING = "le do cusku be lu le nanmu cu klama be'o cu barda mi"
   LACKING = (OPENED & FIRST & " le").toTerminals
     ## pa selci'a poi zo lu ca'o kalri ne'i ke'a zi'e poi no fanmo ka'e cikre ke'a
+  NESTED = (OPENER & ([SAYING].cycle(12) & "mi cusku lu lo nu do").join(" .i ")).toTerminals
+    ## pa selci'a poi ro jufra be ke'a cu vasru pa nenri nu sitna poi claxu le famvla
+    ##   .i le romoi jufra po'o cu se to'e curmi
 
 
 var  # ro da cu cenba ki'u lo nu pa cipra cu ciska pa lerfu
@@ -173,6 +177,12 @@ proc judgeQuotation() {.apart.} =
   WRITTEN += LACKING.readGrammar.at
 
 
+proc judgeNested() {.apart.} =
+  ## facki le fanmo be ro nenri nu sitna pe pa clani nu sitna
+  ##   .i da'i lo nu ro genvla cu se tcidu za'u re'u ca ro srera cu jmina so'i jbezba
+  WRITTEN += NESTED.readGrammar.at
+
+
 proc main() =
   ## gunka ro cipra pa roi gi'e fliba va'o lo nu pa cipra cu zbasu no jalge
   ##   .i ji'a fliba va'o lo nu pa lerfu cu rinka lo na'e se skicu
@@ -180,12 +190,13 @@ proc main() =
     quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
   for probe in [
     typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
-    readSentence, judgeQuotation,
+    readSentence, judgeQuotation, judgeNested,
   ]:
     let before = WRITTEN
     probe()
     if WRITTEN == before: quit "ro cipra cu bilga lo ka ce'u zbasu su'o jalge"
-  if LACKING.readGrammar.is_read: quit "`LACKING` cu bilga lo ka le gerna cu to'e curmi ce'u"
+  for terminals in [LACKING, NESTED]:
+    if terminals.readGrammar.is_read: quit "le cipra cu bilga lo nu tcidu pa srera"
   discard TYPING_PLAIN.draw
   discard TYPING_BREAKING.draw
   if TYPING_PLAIN.countWrong + TYPING_QUOTED.countWrong > 0:
