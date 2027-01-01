@@ -49,7 +49,8 @@ import tallier
 
 import ../src/rictadni/[index, suggestions]
 import ./[
-  browser, changes, chords, keeping, lines, profile, settings, settings_page, shown, tagging, trial, words,
+  browser, changes, chords, keeping, lines, profile, settings, settings_page, shown, tagging, trial,
+  words,
 ]
 
 
