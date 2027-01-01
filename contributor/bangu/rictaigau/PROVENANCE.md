@@ -1370,6 +1370,39 @@ ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'
     selcme lo snina'u pe ke'a
   .i ca `93b8d5b` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
+## ni'o ni'o ni'o lo lerfu pe la zbalermorna
+
+ni'o **`tools/letters.nim` cu zbasu le lertai be lo lerfu pe la zbalermorna**
+    Verified by `suites/test_letters.nim`.
+  .i ki'u bo ro krasi lertai cu ponse lo lerfu pe `U+ED80 .. U+EDBF` gi'e ponse no latmo lerfu
+  .i le zbasu lertai cu ponse pa cnino liste be ro latmo lerfu .e pa cnino liste be ro javni
+  .i ro javni cu se krasi le papri pe la .kmir. gi'e se cusku ne'i le datnyvei
+  .i ro drata cartu be le krasi cu se fukpi
+  .i ku'i ro linji cu clani ta'i `Noto Sans` Verified by `suites/test_letters.nim`.
+  .i ki'u bo da'i le ni clani be ro linji cu zenba `3 px`
+  .i ji'a da'i le pamoi linji cu muvdu le dizlo to `8 px` toi
+
+ni'o ro 15 lertai pe `jackhumbert/zbalermorna` cu mapti le mintu javni de'i `2027-01-01`
+  .i `HarfBuzz` cu pixra 39 mupli ta'i le pixra pe le papri ne'i ro ri
+  .i `OpenType Sanitizer` cu curmi ro ri
+  .i se ki'u bo pa nu basti le lertai cu galfi pa cmene po'o
+
+ni'o le javni pe le krasi lertai cu na se pilno
+  .i ki'u bo ri cu mapti no cmene .e no barda lerfu
+  .i ji'a ki'u bo ci lertai cu ponse lo drata javni
+  .i se to'e cuxna fa `fontTools` ki'u lo nu ri nitcu `Python`
+  .i le se jdima cu du lo nu le vi selgu'a cu ciska re cartu be pa lertai
+
+ni'o pa barda karsna cu ponse pa mokca poi cnita ke'a to `Figure 1g5` toi
+  .i le papri pe la .kmir. cu ponse no mokca va'o lo nu le slaka cu se basna ta'i le fadni
+  .i ku'i le lertai na ka'e kancu lo slaka
+  .i se ki'u bo ro barda karsna cu ponse pa mokca
+
+ni'o ro lertai cu ponse pa drata tarmi be `o`
+  .i le papri pe la .kmir. cu jarco pa cmalu `v`
+  .i pa lertai cu jarco re mokca
+  .i ro drata cu jarco pa boxna
+
 ## ni'o ni'o ni'o lo nu le papri cu cfari
 
 ni'o **le papri cu jarco le selci'a pu lo nu le samtci cu bredi to `opening.nim` .e `#1489` toi**
