@@ -60,6 +60,41 @@ Verified by hand, 2026-12-28.
 - **One part can need another one.** Settings goes with Lines, and a page with two languages needs
   Settings to keep the choice. `README.md` says so in the part.
 
+## Features left out
+
+**The teacher shows each shared feature that #1985 names, but for those below.** Each one has a
+reason, and a place where a new project can read it.
+
+- **A sidebar that opens for what somebody chose.** Only the pages of `contributor/bangu` share one,
+  and its look can differ between projects (#1985D5). Read `src/ricysoho/sidebar.nim` of
+  `contributor/bangu/ricysoho`, and `STYLE_SIDE` in its `style.nim`.
+  - It comes here once a page of another domain needs one. Two real cases then show what a shared
+    project has to hold. `contributor/sincopa/dance_ontology` is no such case yet, since the panel
+    of its rig viewer stands at all times.
+  - Rejected: a shared project now, for the whole sidebar or for its behaviour alone. Each page that
+    takes it has rules of its own on top, and no routine of it serves all of them. Read by hand at
+    the heads of #2271, #2280 and #2302, 2027-01-01. Against this, all three take its look whole.
+  - **Cost:** each page that takes it until then adds two places and one pin to a later move. A new
+    project that wants a sidebar reads code whose comments are in Lojban.
+- **A light theme beside the dark one.** Each picture is a lit figure on dark ground, and a light
+  page puts glare beside it. Read `pages/shell.html` of `contributor/ronri/pga_benchmark`.
+- **TypeScript beside Nim.** Article II.9 allows it only where Nim cannot reach, or where the
+  crossing loses what TypeScript gives free. Nothing here needs either one. Read
+  `contributor/ronri/pga_visualiser`.
+- **A message with a schema.** The settings and the kept views show one stored format already, NIF.
+  Read `STYLE.md` §4, and `app/exchanges.proto` of `contributor/bangu/rictadni`.
+- **Arenas.** The search of texts keeps `seq`, as `STYLE.md` §4 lets a tool that a shell runs once.
+  Read `EXAMPLES.md`, and `src/desktop/arena.nim` of `contributor/ronri/pga_visualiser`.
+  - **Cost:** the page keeps each text that a person can bring back in a list that grows, against
+    Article IV.6. One press adds one entry, and no frame does. Rejected: a bound, which drops the
+    oldest text of a person.
+- **Generated code and a façade.** Nothing here derives a family of routines, and the ring is one
+  module, so neither gate holds. Read `src/pga_benchmark/dense.nim` of
+  `contributor/ronri/pga_benchmark` for generated code, and Article I.6 for a façade.
+- **The subcommand `head`,** which compares a pin with an outside source that moves. The one
+  authority here is an edition with a date (Contrast). Read `CONTRIBUTOR.md`, Tests are paramount,
+  and `tools/lists.nim` of `contributor/bangu/rictadni`.
+
 ## Representation
 
 **Steps are a distinct range, and the ring size is a build-time define.**

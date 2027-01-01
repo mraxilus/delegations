@@ -183,6 +183,12 @@ for each part, by steps 1 and 2 of this list.
 - **Files:** `tests/programs/`, `tests/test_works_inspected.nim`.
 - **Words:** `inspection`, `inspected`.
 
+## Features left out
+
+Some features that projects share are not here. They are a sidebar, a light theme, TypeScript and a
+message with a schema. Arenas, generated code, a façade and the subcommand `head` are the others.
+`PROVENANCE.md`, Features left out, gives the reason for each one, and where to read it.
+
 ## Build and test
 
 ```sh
