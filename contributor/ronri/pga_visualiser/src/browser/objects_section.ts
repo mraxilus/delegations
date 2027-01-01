@@ -9,6 +9,24 @@
 /* coefficients -- mirrors panel.layoutObjects / layoutObject exactly.      */
 /* ---------------------------------------------------------------------- */
 
+/** Scroll field to its caret, as browser does for letters that it takes itself.
+ *    It does not for those that script gives, nor again as count beside field takes room from it.
+ *    Same places as its own, and as those of `drawField` in window, which says how they were read.
+ */
+function revealCaret(field: HTMLInputElement): void {
+  const pen = document.createElement('canvas').getContext('2d');
+  if (pen === null) return;
+  const { fontFamily, fontSize, fontWeight } = getComputedStyle(field);
+  pen.font = [fontWeight, fontSize, fontFamily].join(' ');
+  pen.textRendering = 'geometricPrecision'; // Else each letter takes whole pixels there.
+  const caret = pen.measureText(field.value.slice(0, field.selectionEnd ?? 0)).width;
+  const whole = pen.measureText(field.value).width;
+  field.scrollLeft = Math.min(
+    Math.max(field.scrollLeft, Math.round(caret + 0.5) - field.clientWidth),
+    Math.round(caret - 0.5), Math.round(whole - field.clientWidth - 0.2),
+  );
+}
+
 /** Refuse letters that name has no room for, as field of window does.
  *    Name holds bytes (`scene.LABEL_MAX`), which `maxLength` cannot count.
  *    Cost: letters that input method composes come unasked, and name marks its cut with `…`.
@@ -28,6 +46,7 @@ function boundName(field: HTMLInputElement): void {
       field.setSelectionRange(from, until);
     }
     document.execCommand('insertText', false, fitting);
+    revealCaret(field);
   });
 }
 
@@ -346,11 +365,13 @@ function refreshObjectsUI() {
     list_objects.dataset.count = String(handles.length);
     // Count and `select all` speak only while search narrows; blank query shows everything,
     //   and heading already counts that.
+    const is_narrowed = is_searching && shown_search.hidden;
     shown_search.hidden = !is_searching;
     button_select_search.hidden = !is_searching;
     if (is_searching) {
       shown_search.textContent = nimShownCounted(handles_shown.length, nimSceneCount());
     }
+    if (is_narrowed) revealCaret(field_search); // Text that came at once can fit wider field alone.
     writeDisabled(button_select_search, handles_shown.length === 0);
   }
   renderObjectWindow();

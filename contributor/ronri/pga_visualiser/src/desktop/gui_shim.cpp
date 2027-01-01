@@ -2123,9 +2123,11 @@ static bool is_text_held = false;  // Whether what is marked this frame moves no
 //   Caret is one pixel of layout wide, and its middle stands where next letter starts. Its width
 //     and its left edge go to nearest whole pixels each, and it shows for half of each second.
 //     That edge is counted from start of field, which goes to nearest whole pixel by itself.
-//     It stays inside field, where text ends half pixel past it.
-//   Text longer than field moves by no more than caret needs to show, once caret has moved.
+//     It stays inside field, where text ends half pixel past it. Further out it is not drawn.
+//   Text longer than field moves by no more than caret needs to show, once caret has moved, or
+//     once field has less room: search does as count comes beside it.
 //     It stays where it is as key or third press marks all of it, and as undo brings marks back.
+//     Shorter text then moves no further than its own end, which is whole pixel.
 static void drawField(ImGuiID id, int face_wanted, float size, float x, float y, float width,
                       float pad_x, float pad_y, const float* ink, const float* ink_caret,
                       const char* text) {
@@ -2144,6 +2146,7 @@ static void drawField(ImGuiID id, int face_wanted, float size, float x, float y,
   if (ImGui::GetActiveID() != id && !isEntered(id)) state = nullptr;
   static ImGuiID id_shown = 0;  // Field whose text moved last, by how far, for caret at which byte.
   static float moved = 0.0f;
+  static float room_shown = 0.0f;
   static int place_shown = 0, start_shown = 0;
   float along = left, caret_shown = -1.0f;
   ImGui::PushClipRect(ImVec2(onPixel(left), y),
@@ -2156,14 +2159,16 @@ static void drawField(ImGuiID id, int face_wanted, float size, float x, float y,
       moved = 0.0f, id_shown = id, place_shown = start_shown = 0;
     const float shown = onPixel(room), whole = upto((int)(end - text));
     const float pixel = 1.0f / ImGui::GetIO().DisplayFramebufferScale.x;
-    if ((place != place_shown || start != start_shown) && !is_text_held)
-      moved = ImClamp(moved, onPixel(caret + 0.5f) - shown, onPixel(caret - 0.5f));
+    const float due = (place == place_shown && start == start_shown && shown >= room_shown) ||
+      is_text_held ? moved : ImClamp(moved, onPixel(caret + 0.5f) - shown, onPixel(caret - 0.5f));
     place_shown = place;
     start_shown = start;
+    room_shown = shown;
     is_text_held = false;
     // Round last place down below 0.7 pixel. Rule of browser is unknown: this one gives its place
     //   for 60 of 70 texts, at five scales of screen, and one pixel off for others.
-    moved = ImMax(ImMin(moved, onPixel(whole - shown - 0.2f * pixel)), 0.0f);
+    if (due != moved) moved = ImMin(due, onPixel(whole - shown - 0.2f * pixel));
+    moved = ImMax(ImMin(moved, onPixel(whole) - shown), 0.0f);
     state->Scroll.x = moved;
     along -= moved;
     if (state->HasSelection()) {
@@ -2176,8 +2181,9 @@ static void drawField(ImGuiID id, int face_wanted, float size, float x, float y,
     } else if (!ImGui::GetIO().ConfigInputTextCursorBlink ||
                std::fmod(ImMax(state->CursorAnim + 0.3f, 0.0f), 1.0f) < 0.5f) {
       // Clock of Dear ImGui goes back to -0.3 at each key.
-      caret_shown = onPixel(left) +
-        ImClamp(onPixel(caret - moved - 0.5f), 0.0f, shown - onPixel(1.0f));
+      const float place_caret = onPixel(caret - moved - 0.5f);
+      if (place_caret <= shown && place_caret >= -onPixel(1.0f))
+        caret_shown = onPixel(left) + ImClamp(place_caret, 0.0f, shown - onPixel(1.0f));
     }
   }
   drawLine(list, face_wanted, size, 0.0f, false, true, along, top + ascent, ink, 1.0f, text, end);
