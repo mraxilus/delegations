@@ -8,8 +8,9 @@
 ##     Short text near end of page of memory is read in small steps, and in one large one elsewhere.
 ##     So constant that moved had same work read 590,672 to 648,032 bytes (#2218).
 ##   Each one here does work that its arguments and its bytes decide, and no address.
-##     Copy, fill and comparison take 64 bytes in one step, then 8, then last ones alone.
-##       So each runs less than loop of program that does same work, from some 800 bytes on.
+##     Copy, fill and comparison take 64 bytes in one step, then 16 or 8, then last word once more.
+##       Copy so runs less than loop of program from some 100 bytes on, and fill from some 500.
+##       Shorter one runs at most 28 instructions more, since call costs some itself.
 ##     Search for part takes 8 bytes in one step, and search for byte one.
 ##       C has that one stop at its match, though its size can pass end of memory.
 ##     Text of C is taken byte by byte too, since nobody knows its end before.
@@ -41,8 +42,8 @@ when defined(gcc): {.localPassC: "-fno-tree-loop-distribute-patterns".}  # Clang
 
 
 const  #  Bound steps, and find byte in word by one subtraction.
-  (WIDTH, WIDTH_STEP) = (csize_t(8), csize_t(64))
-    ## Give bytes of word, and of step that long run is walked by.
+  (WIDTH, WIDTH_PAIR, WIDTH_STEP) = (csize_t(8), csize_t(16), csize_t(64))
+    ## Give bytes of word, of pair of words, and of step that long run is walked by.
   ONES = 0x0101_0101_0101_0101'u64
     ## Set lowest bit of each byte, which taken off word borrows from byte that reads 0.
     ##   Bit Twiddling Hacks of Stanford give this: graphics.stanford.edu/~seander/bithacks.html.
@@ -93,19 +94,26 @@ proc abort() {.header: "<stdlib.h>", importc, noreturn.}
 
 template copyUp(into, source: pointer, size: csize_t) =
   ## Copy bytes from first one on.
+  ##   Last word is read before anything is written, since both places can share bytes.
+  ##     It overlaps what was copied, so bytes that fill no word take one step, and not up to 7.
   var index = csize_t(0)
-  while index + WIDTH_STEP <= size:
-    pairAt(into, index) = pairAt(source, index)
-    pairAt(into, index + 16) = pairAt(source, index + 16)
-    pairAt(into, index + 32) = pairAt(source, index + 32)
-    pairAt(into, index + 48) = pairAt(source, index + 48)
-    index += WIDTH_STEP
-  while index + WIDTH <= size:
-    wordAt(into, index) = wordAt(source, index)
-    index += WIDTH
-  while index < size:
-    at(into, index) = at(source, index)
-    inc index
+  if size < WIDTH:
+    while index < size:
+      at(into, index) = at(source, index)
+      inc index
+  else:
+    let last = wordAt(source, size - WIDTH)
+    while index + WIDTH_STEP <= size:
+      pairAt(into, index) = pairAt(source, index)
+      pairAt(into, index + 16) = pairAt(source, index + 16)
+      pairAt(into, index + 32) = pairAt(source, index + 32)
+      pairAt(into, index + 48) = pairAt(source, index + 48)
+      index += WIDTH_STEP
+    while index + WIDTH_PAIR <= size:
+      pairAt(into, index) = pairAt(source, index)
+      index += WIDTH_PAIR
+    if index + WIDTH <= size: wordAt(into, index) = wordAt(source, index)
+    wordAt(into, size - WIDTH) = last
 
 
 template move(into, source: pointer, size: csize_t) =
@@ -113,18 +121,23 @@ template move(into, source: pointer, size: csize_t) =
   if cast[uint](into) - cast[uint](source) >= uint(size): copyUp(into, source, size)
   else:
     var index = size
-    while index >= WIDTH_STEP:
-      index -= WIDTH_STEP
-      pairAt(into, index + 48) = pairAt(source, index + 48)  # Last one first, as around it.
-      pairAt(into, index + 32) = pairAt(source, index + 32)
-      pairAt(into, index + 16) = pairAt(source, index + 16)
-      pairAt(into, index) = pairAt(source, index)
-    while index >= WIDTH:
-      index -= WIDTH
-      wordAt(into, index) = wordAt(source, index)
-    while index > 0:
-      dec index
-      at(into, index) = at(source, index)
+    if size < WIDTH:
+      while index > 0:
+        dec index
+        at(into, index) = at(source, index)
+    else:
+      let first = wordAt(source, 0)
+      while index >= WIDTH_STEP:
+        index -= WIDTH_STEP
+        pairAt(into, index + 48) = pairAt(source, index + 48)  # Last one first, as around it.
+        pairAt(into, index + 32) = pairAt(source, index + 32)
+        pairAt(into, index + 16) = pairAt(source, index + 16)
+        pairAt(into, index) = pairAt(source, index)
+      while index >= WIDTH_PAIR:
+        index -= WIDTH_PAIR
+        pairAt(into, index) = pairAt(source, index)
+      if index >= WIDTH: wordAt(into, index - WIDTH) = wordAt(source, index - WIDTH)
+      wordAt(into, 0) = first
 
 
 template fill(into: pointer, value: cint, size: csize_t) =
@@ -135,18 +148,22 @@ template fill(into: pointer, value: cint, size: csize_t) =
     words {.noinit.}: array[2, Word]  # Else Nim would fill it by routine that stands here.
   words[0] = word
   words[1] = word
-  while index + WIDTH_STEP <= size:
-    pairAt(into, index) = pairAt(addr words, 0)
-    pairAt(into, index + 16) = pairAt(addr words, 0)
-    pairAt(into, index + 32) = pairAt(addr words, 0)
-    pairAt(into, index + 48) = pairAt(addr words, 0)
-    index += WIDTH_STEP
-  while index + WIDTH <= size:
-    wordAt(into, index) = word
-    index += WIDTH
-  while index < size:
-    at(into, index) = cast[uint8](value)
-    inc index
+  if size < WIDTH:
+    while index < size:
+      at(into, index) = cast[uint8](value)
+      inc index
+  else:
+    while index + WIDTH_STEP <= size:
+      pairAt(into, index) = pairAt(addr words, 0)
+      pairAt(into, index + 16) = pairAt(addr words, 0)
+      pairAt(into, index + 32) = pairAt(addr words, 0)
+      pairAt(into, index + 48) = pairAt(addr words, 0)
+      index += WIDTH_STEP
+    while index + WIDTH_PAIR <= size:
+      pairAt(into, index) = pairAt(addr words, 0)
+      index += WIDTH_PAIR
+    if index + WIDTH <= size: wordAt(into, index) = word
+    wordAt(into, size - WIDTH) = word
 
 
 proc copyPlain(
@@ -203,25 +220,34 @@ proc fillChecked(
 
 #[ Comparisons ]#
 
+func countZeros(bits: uint64): cint {.importc: "__builtin_ctzll", nodecl.}
+  ## Count bits below lowest one that is set, by one instruction; word of 0 has no answer.
+
+func firstByte(bits: uint64): csize_t = csize_t(bits.countZeros shr 3)
+  ## Give place of first byte of word that holds bit, since x86-64 puts that one lowest.
+
+
 template compare(a, b: pointer, size: csize_t): cint =
   ## Give difference of first two bytes that differ, and 0 where none does.
-  var
-    index = csize_t(0)
-    difference = cint(0)
+  ##   Last word overlaps what was compared, as that of copy does.
+  var index = csize_t(0)
   template differing(place: csize_t): uint64 =
     ## Give bits that differ in word at place.
     uint64(wordAt(a, place)) xor uint64(wordAt(b, place))
-  while index + WIDTH_STEP <= size:
-    let some = differing(index) or differing(index + 8) or differing(index + 16) or
-        differing(index + 24) or differing(index + 32) or differing(index + 40) or
-        differing(index + 48) or differing(index + 56)
-    if some != 0: break
-    index += WIDTH_STEP
-  while index + WIDTH <= size and differing(index) == 0: index += WIDTH
-  while index < size and difference == 0:
-    difference = cint(at(a, index)) - cint(at(b, index))
-    inc index
-  difference
+  if size < WIDTH:
+    while index < size and at(a, index) == at(b, index): inc index
+  else:
+    while index + WIDTH_STEP <= size:
+      let some = differing(index) or differing(index + 8) or differing(index + 16) or
+          differing(index + 24) or differing(index + 32) or differing(index + 40) or
+          differing(index + 48) or differing(index + 56)
+      if some != 0: break
+      index += WIDTH_STEP
+    while index + WIDTH <= size and differing(index) == 0: index += WIDTH
+    index = min(index, size - WIDTH)
+    let bits = differing(index)
+    if bits == 0: index = size else: index += bits.firstByte
+  if index < size: cint(at(a, index)) - cint(at(b, index)) else: 0
 
 
 proc comparePlain(a, b: Given, size: csize_t): cint {.cdecl, dynlib, exportc: "memcmp".} =
@@ -249,8 +275,12 @@ template findFrom(text: pointer; value: uint8; start, finish: csize_t): csize_t 
   let word = ONES * uint64(value)
   var index = csize_t(start)
   while index + WIDTH <= finish:
-    let differing = uint64(wordAt(text, index)) xor word  # Byte that is searched reads 0 here.
-    if ((differing - ONES) and not differing and TOPS) != 0: break
+    let
+      differing = uint64(wordAt(text, index)) xor word  # Byte that is searched reads 0 here.
+      borrows = (differing - ONES) and not differing and TOPS  # Lowest one is never feigned.
+    if borrows != 0:
+      index += borrows.firstByte
+      break
     index += WIDTH
   while index < finish and at(text, index) != value: inc index
   index
