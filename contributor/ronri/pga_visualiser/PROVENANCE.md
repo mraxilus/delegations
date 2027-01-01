@@ -2386,15 +2386,22 @@ the sources that `desktop` pins, with the toolchain file that SDL3 ships. Everyt
 so the program needs no library beside it. Rejected: the library files of SDL3 and of the compiler
 beside the program, since a person can move the program without them.
 
-The zip holds the font faces, the licence of this project and the licence of each part of others.
-Each font face names its own licence. A text for the person says how to start the program, and which
-commit it comes from.
+The zip holds the font faces, the licence of this project, and the licence of each part whose terms
+ask for it. Each font face in the folder `fonts` names its own licence. A text for the person says
+how to start the program, and which commit it comes from.
 
-SDL3 holds two parts of others under a licence of their own, HIDAPI and `yuv2rgb`, and the zip holds
-the text of both. The build reads each file named `LICENSE` in the sources of SDL3, and refuses one
-whose folder `LICENCES_WINDOWS` does not name. So a new pin of SDL3 cannot add a part whose licence
-the zip lacks. Cost: a licence that stands only at the top of a source file passes unseen. OpenVR
-has such a one, and SDL3 leaves OpenVR out by default.
+Dear ImGui holds two more font faces inside its source, ProggyClean and ProggyForever. The build
+composes their licence from the notices in that source. The library of PGA has its own copy of the
+licence of this project, which names another address of its source. So the zip holds that copy too.
+
+Two parts of SDL3 stand in a folder with a licence file of its own, HIDAPI and `yuv2rgb`. The zip
+holds the text of both. The build reads each file named `LICENSE` in the sources of SDL3, and
+refuses one whose folder `LICENCES_WINDOWS` does not name. So a new pin of SDL3 cannot add such a
+part without its text in the zip.
+
+Cost: the build reads SDL3 alone, and a licence that stands only in a source file passes unseen.
+Three parts of SDL3 have such a one. The terms of `libm` and of `stb_image` ask nothing of a binary,
+and SDL3 leaves OpenVR out by default.
 
 **Windows gives a program the calls of OpenGL 1.1 alone, and the driver holds the rest.** So
 `opengl.nim` declares each call once, by one pragma, `entry`. On Linux the linker binds it, and the
@@ -2411,7 +2418,7 @@ timer that `sampler.nim` reads, so the frames of the stack serve nothing. The di
 place of the share of PGA, and a line of `alone` allows that one row. The profiler counts copies on
 Linux alone, so the check of the diagnostics asks that no stage shows a count here.
 
-**A run that shows no window writes its failure, and shows no box.** A program without a console has
+**A run that nobody attends writes its failure, and shows no box.** A program without a console has
 Nim show a failure in a box. Nobody clicks it in such a run, so the run would never end.
 
 Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the driver handles each:
@@ -2444,7 +2451,13 @@ wheel before SDL hears it. `--drive-outside` gives each act to Windows by `SendI
 where the driver of a mouse does.
 
 It opens the drawer and `view` by clicks. Then one notch over the drawer must glide it 100 px in
-200 ms. One notch over the number in use must step that by one.
+200 ms. One notch over the number in use must step that by one. Another window holds the keyboard
+as the run begins, so the first click comes from outside, as from another program.
+
+**A click that brings the window forward acts at once.** Chromium keeps such a click: its
+`hwnd_message_handler.cc` answers `MA_ACTIVATE`, read on 2027-01-01. SDL3 drops it unless
+`HINT_CLICK_FOCUS` asks for it. **Unverified**: no run showed the dropped click. The source of SDL3
+drops it on each system, and under Wine the run passes without the hint too.
 
 - It waits for what each act changes, and for rest after it. Windows carries an act between two
   frames, so no script can say in which one it arrives.
@@ -2453,7 +2466,8 @@ It opens the drawer and `view` by clicks. Then one notch over the drawer must gl
 - Rejected: the same run on Linux, by `XTest` of X11. It asks for one more library, and X11 has no
   setting of lines for one notch, which Windows has.
 
-*Checked.* Verified on 2027-01-01 under Wine 9.0. The notch gave 100 px in 22 frames of 8.3 ms.
+*Checked.* Verified on 2027-01-01 under Wine 9.0, and **unverified** on Windows itself. The notch
+gave 100 px in 22 frames of 8.3 ms.
 The first and the last frame of a glide move less than a pixel, so they show none. With five lines
 for one notch in the registry it gave 167 px, and the run failed. At three lines it passed again.
 
@@ -2466,9 +2480,12 @@ the look of this program with the page.
 **The suites test the rules, `tools/drive/` tests the wiring of the browser, and this tests the
 wiring of the desktop.** The entry point carries scripted runs, which its header and `DRIVES` of
 `tools/build.nim` list, and one `--drive-help:<tab>` for each tab. Each pushes real events through
-the queue of SDL, but `--drive-edit`, `--drive-bulk` and `--drive-fields` call the procs that the
-buttons and fields call (Desktop front-end). `driven` runs all of them and reports every failure,
-and not the first. `drive` chains it, here and on the runner (repository issue 91).
+the queue of SDL, with two exceptions. `--drive-edit`, `--drive-bulk` and `--drive-fields` call the
+procs that the buttons and fields call (Desktop front-end). `--drive-outside` takes the mouse of
+Windows (Window for Windows).
+
+`driven` runs all but that last one, and reports every failure, and not the first. `drive` chains
+it, here and on the runner (repository issue 91).
 
 The runner of Windows takes the same list, with one run more (Window for Windows). The list reads
 from the source of `help.HelpPath` which help tabs exist, so that stays their one home (Article
