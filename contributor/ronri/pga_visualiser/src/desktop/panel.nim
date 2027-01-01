@@ -1404,6 +1404,44 @@ func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: 
     if position_second.isSome: panel.index_operand_second = position_second.get
 
 
+func settleOperands(panel: var Panel, handles: openArray[int], count: int) =
+  ## Settle which objects operand pickers of `apply` name, as scene and picks now stand.
+  ##   Fall back to first object where undo or removal left place past end of list, as page does.
+  if int(panel.index_operand_first) >= count: panel.index_operand_first = 0
+  if int(panel.index_operand_second) >= count: panel.index_operand_second = 0
+  panel.adoptSelectionAsOperands(handles, count)
+
+
+func operands(panel: Panel; handles: openArray[int]; count: int): tuple[first, second: int] =
+  ## Read both operands that `apply` would take, as handles.
+  ##   Unary operation ignores second; naming first keeps stale picker reading out.
+  result.first = handles[clamp(int(panel.index_operand_first), 0, count-1)]
+  result.second =
+    if panel.arity == Arity.Two: handles[clamp(int(panel.index_operand_second), 0, count-1)]
+    else: result.first
+
+
+func previewAnew(panel: var Panel, scene: Scene) =
+  ## Preview again what `apply` would build, where section under it changed scene or picks.
+  ##   Section previewed scene that stood before, as object that is gone since: view would set
+  ##     out to it for one frame, and stop there.
+  panel.preview = none(Preview)
+  var
+    handles: array[OBJECTS_MAX, int]
+    count = 0
+  for handle, _ in scene.pairs:
+    handles[count] = handle
+    inc count
+  if count == 0: return
+  panel.settleOperands(handles, count)
+  let
+    (_, operations, count_offered) = offerOperationsOfArity(panel.arity)
+    (first, second) = panel.operands(handles, count)
+  panel.preview = scene.previewApplying(
+    operations[clamp(int(panel.index_operation), 0, count_offered-1)], first, second
+  )
+
+
 func openSelectionMenuPicker*(panel: var Panel) =
   ## Reveal selection menu's operation picker, on operation last applied at implied arity.
   ##   Shared by that menu's `apply` and by drag wheel's `more…`.
@@ -1479,10 +1517,7 @@ proc layoutApply(
     names[count] = scene.labelAt(handle).toCstring
     handles[count] = handle
     inc count
-  # Fall back to first object where undo or removal left place past end of list, as page does.
-  for index in [addr panel.index_operand_first, addr panel.index_operand_second]:
-    if int(index[]) >= count: index[] = 0
-  panel.adoptSelectionAsOperands(handles, count)
+  panel.settleOperands(handles, count)
 
   # Offer arity as two switches in one pill: both choices show, and one press turns to other.
   let
@@ -1530,11 +1565,7 @@ proc layoutApply(
     )
   y = top_operands + LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME + height_field
 
-  let
-    first = handles[clamp(int(panel.index_operand_first), 0, count-1)]
-    second =
-      if is_binary: handles[clamp(int(panel.index_operand_second), 0, count-1)]
-      else: first  # Unary ignores second; naming first keeps stale picker reading out.
+  let (first, second) = panel.operands(handles, count)
   # Preview what `apply` would build, from very three readings button passes on.
   #   Preview then cannot name different construction from commit
   #   (`applyPickedOperation`).
@@ -3630,7 +3661,9 @@ proc layoutPanel*(
     Section.Apply: PartTold.Apply, Section.Diagnostics: PartTold.Diagnostics,
     Section.Objects: PartTold.Objects, Section.View: PartTold.View,
   ]
-  var top = place.top - scroll
+  var
+    top = place.top - scroll
+    previewed = none(tuple[scene, picks: int])  # Revisions that preview of `apply` was read from.
   for section in Section:
     let is_open = panel.sections[section].is_open
     top -= panel.hold(column, Piece.Section, ord(section), top)
@@ -3643,6 +3676,7 @@ proc layoutPanel*(
       gui.pinFoot(panel.boxes_heading[section][1] + panel.boxes_heading[section][3])
       bottom = case section
         of Section.Apply:
+          previewed = some((scene.revision, panel.selection.revision))
           layoutApply(panel, scene, camera, history, column, top_body, now)
         of Section.Diagnostics: layoutDiagnostics(panel, scene, column, top_body, now)
         of Section.Objects:
@@ -3660,6 +3694,8 @@ proc layoutPanel*(
     panel.heights_section[section] = bottom - top + panel.anchoring.shift - shift_section
     panel.anchoring.note(Piece.Section, ord(section), panel.heights_section[section])
     top = bottom
+  if previewed.isSome and previewed.get != (scene.revision, panel.selection.revision):
+    panel.previewAnew(scene)
   if panel.frames_row_wanted > 0: dec panel.frames_row_wanted
   panel.box_scroller = toBox(place.x, place.top, width, foot - place.top)
   let height_whole = top + panel.anchoring.shift + scroll - place.top + MARGIN
