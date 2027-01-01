@@ -114,9 +114,8 @@ func greet*(caret: var Caret) =
   ##   Caret that was out of view comes to middle of its room, and not to edge as key brings it.
   ##   Marks slide nothing then, wherever they stand. Page does both so.
   if caret.typed.start != caret.typed.caret: return
-  let x = round(64 * caret.xAt(caret.typed.caret)) / 64
-  if x >= caret.slide and x - caret.slide < caret.room: return
-  caret.slide = clamp(floor(x - 0.5 * caret.room) + 1, 0.0, max(0.0, round(caret.slideMost)))
+  let x = round(64 * caret.xAt(caret.typed.caret)) / 64  # Text stands at its start until then.
+  if x >= caret.room: caret.slide = min(floor(x - 0.5 * caret.room) + 1, round(caret.slideMost))
 
 
 func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
