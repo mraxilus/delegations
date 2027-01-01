@@ -279,24 +279,20 @@ func words(line: string, first, stop: int): string =
   ## Read words that stand there in line, with marks of person.
   ##   Quote or bracket at their edge goes where its partner stands outside, as in `"write milk"`.
   ##   Pair of quotes around all of them goes too, since it tells where they stand.
-  ##   Words with no such mark at either edge stay as they are, and nothing counts marks for them.
   const
     quotes = [(opening: "\"", closing: "\""), ("“", "”")]
     pairs = [quotes[0], quotes[1], ("(", ")")]
-    edges = block:  # Each byte that opens or closes mark, since curved quote holds three.
-      var found: set[char]
-      for (opening, closing) in pairs:
-        for mark in [opening, closing]: found.incl {mark[0], mark[^1]}
-      found
   result = line[first ..< stop].strip
-  if result.len == 0 or (result[0] notin edges and result[^1] notin edges): return
-  let (before, after) = (line[0 ..< first], line[stop .. ^1])
 
   # Drop mark at edge whose partner stands outside, and is not taken by mark that stands there too.
+  #   Most words hold none at edge, and nothing counts marks for them.
   for pair in pairs:
+    if not [pair.opening, pair.closing].anyIt(result.startsWith(it) or result.endsWith(it)):
+      continue
     let within = result.opened(pair)
     if within == 0: continue
     let
+      (before, after) = (line[0 ..< first], line[stop .. ^1])
       is_partnered =
         if pair.opening == pair.closing: before.opened(pair) != after.opened(pair)
         elif within > 0: after.opened(pair) < 0
@@ -1024,14 +1020,15 @@ func say*[S, A](
     return
 
   # Take whole line as words, where action waits for them; signals alone are never words.
-  let
-    others = scan.items.filterIt(it.sign != Sign.Signal)
-    is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
-        scan.unknown.len == 0 and dialogue.state.toAction(others).isSome
-  if dialogue.isWanting({Kind.Text}) and not is_other:
-    dialogue.give(initText(text.words(0, text.len)), modality, is_activating = not is_unsure)
-    ask()
-    return
+  #   Line that holds whole other action runs it, where action in making lasts, as drawing does.
+  if dialogue.isWanting({Kind.Text}):
+    let is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
+        scan.unknown.len == 0 and
+        dialogue.state.toAction(scan.items.filterIt(it.sign != Sign.Signal)).isSome
+    if not is_other:
+      dialogue.give(initText(text.words(0, text.len)), modality, is_activating = not is_unsure)
+      ask()
+      return
   if dialogue.isWritten(
     text, tokens, known, waiting, modality, is_activating = not is_unsure
   ):
