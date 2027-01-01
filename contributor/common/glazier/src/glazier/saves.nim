@@ -403,14 +403,15 @@ when not defined(js):
 
   when not defined(windows):
     proc isNarrowed(handle: FileHandle): bool =
-      ## Give file rights of its writer alone, and tell whether it has them.
+      ## Give file rights of its writer alone, and tell whether it has them and is that writer's.
       ##   Mask of person can take more than others' rights from new file, so they are given again.
       ##   File system that has no rights for each file can still give these to all.
+      ##     It can also give each file to one owner, who would then read it in place of writer.
       const own = Mode(0o600)
       var stat: Stat
       let error = if fchmod(handle, own) == 0: EPERM else: errno
       if fstat(handle, stat) != 0: return false
-      result = Mode(int(stat.st_mode) and 0o7777) == own
+      result = Mode(int(stat.st_mode) and 0o7777) == own and stat.st_uid == geteuid()
       if not result: errno = error
 
 
@@ -464,19 +465,24 @@ when not defined(js):
 
 
   when not defined(windows):
-    proc isReplaced(failure: var Option[OSErrorCode], path: string): bool =
-      ## Tell whether path holds what private file replaces: link, or plain file to write.
+    proc askPrivate(failure: var Option[OSErrorCode], path: string) =
+      ## Ask whether private file can take path: one that is free, or holds link or plain file.
       ##   Anything else is refused, as device, whose place no file may take, and so is file that
-      ##       person may not write. Path that is free holds nothing.
-      var stat: Stat
-      failure.heed lstat(cstring(path), stat) == 0
-      if failure == some(OSErrorCode(FILE_ABSENT)):
-        failure = none(OSErrorCode)
-        return false
-      if failure.isSome or S_ISLNK(stat.st_mode): return failure.isNone
-      if S_ISREG(stat.st_mode): failure.ask(path)
-      else: failure = some(OSErrorCode(if S_ISDIR(stat.st_mode): EISDIR else: NAME_TAKEN))
-      failure.isNone
+      ##       person may not write.
+      ##   Folder that all share, as that of temporary files, lets nobody take name of other owner
+      ##       away. So save there is refused before its first byte, and not once all are written.
+      var what, folder: Stat
+      if failure.isSome: return
+      failure.heed lstat(cstring(path), what) == 0
+      if failure == some(OSErrorCode(FILE_ABSENT)): failure = none(OSErrorCode)
+      elif failure.isNone:
+        if S_ISREG(what.st_mode): failure.ask(path)
+        elif not S_ISLNK(what.st_mode):
+          failure = some(OSErrorCode(if S_ISDIR(what.st_mode): EISDIR else: NAME_TAKEN))
+        if failure.isNone and stat(cstring(path.folder), folder) == 0 and
+            (int(folder.st_mode) and int(S_ISVTX)) != 0 and
+            geteuid() notin [Uid(0), folder.st_uid, what.st_uid]:
+          failure = some(OSErrorCode(EPERM))
 
 
   proc begin(save: var Save, path: string) =
@@ -505,7 +511,7 @@ when not defined(js):
     proc beginPrivate(save: var Save, path: string) =
       ## Settle path of private file, whose link is replaced and never followed.
       save.path = path.pathWhole
-      save.is_old = save.failure.isReplaced(save.path)
+      save.failure.askPrivate(save.path)
       if save.failure.isNone and path.extractFilename.len == 0:
         save.failure = some(OSErrorCode(FILE_ABSENT))  # Path names no file.
 
@@ -518,7 +524,9 @@ when not defined(js):
     ##   Private file has rights 0600 from its first byte, whatever mask of person is.
     ##     It replaces plain file or link at path, which loses rights, owner and attributes.
     ##       Second name of old file keeps its bytes, and link is never followed.
-    ##     Pipe, device and folder that takes no new file are refused.
+    ##         So link to device is replaced too, as root can do to `/dev/stdout`.
+    ##     Pipe, device and folder that takes no new file are refused. So is file system that gives
+    ##         file no such rights, or other owner than its writer.
     ##     Windows gives each new file rights of its folder, so nothing is other there.
     ##   Program stops where path holds zero byte.
     checkPath(path)
@@ -762,7 +770,7 @@ when not defined(js):
       save.spare = 0
       is_free = save.path.isFree(is_free_else = not save.is_old)
       when not defined(windows):
-        if save.is_private: discard save.failure.isReplaced(save.path)
+        if save.is_private: save.failure.askPrivate(save.path)
       if not is_free and not save.is_private: save.failure.ask(save.path)
       is_movable = save.failure.isNone and (is_free or save.is_private or save.isLikened)
       let is_named = save.failure.isNone and save.failure.isNamed(save)
