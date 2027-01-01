@@ -263,7 +263,7 @@ pull request, and in the message that says the work is ready.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [PGA Visualiser][home] ![][home.svg] | home | points, lines and planes in 3D, built by algebra |
+| [PGA Visualiser][home] ![][home.svg] | tool | points, lines and planes in 3D, built by algebra |
 
 [home]: https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf
 [home.svg]: pages/pictures/pga_visualiser.svg

@@ -2173,8 +2173,9 @@ ugly on 2027-01-01. The title of the page still holds the whole path, so a tab a
 say where it belongs.
 
 - Cost: no link leads from the page to the other pages. A person goes back by the browser.
-- **Unresolved**: the hook on a publishing call refuses a page that does not link its path. So the
-  published page stays at its last version until a curator exempts an app (repository issue 2008).
+- The state `tool` in the table of pages says that a person uses the page as a program.
+- **Unresolved**: the hook on a publishing call refuses this page until it reads that state
+  (repository issue 2008). So the published page stays at its last version until then.
 
 **The page takes no style from a host, and states what it wants instead.** The host puts a page that
 it publishes into the body of a document of its own. That document opens with a style sheet, whose
