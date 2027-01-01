@@ -348,6 +348,14 @@ suite "Internal: Lists":
       check row.frame == (20.0, 54.0 + HEIGHT_ROW * float(i), 200.0, HEIGHT_ROW)
       check (row.is_lit, row.is_chosen, row.is_grey) == (i == 3, i == 1, i == 2)
 
+    # Program can have chosen grey one, which is lit then, and nothing is taken by it.
+    shown = show(NAMES, chosen = 2, greys = @[false, false, true])
+    shown.press(60, 42)
+    let row = shown.rows[2]
+    check row.is_lit and row.is_chosen and row.is_grey
+    shown.key KeyControl.Enter
+    check (shown.chosen, shown.changes, shown.list.is_open) == (2, 0, false)
+
 
   test "the field shows the entry that a key lit, and the program has it once the list shuts":
     var shown = show(NAMES, chosen = 1)
@@ -590,6 +598,47 @@ suite "Internal: Lists":
     check shown.controls.isAnswering  # So loop of program takes no later act before its frame.
     shown.rest
     check (shown.chosen, shown.changes, shown.list.is_open) == (4, 1, false)
+
+
+  test "each act that opens a list or takes an entry waits for its frame before any later one":
+    var shown = show(NAMES)
+    discard shown.controls.takeButtonDown(ButtonMouse.Left, 60, 42, shown.now)
+    check shown.controls.isAnswering
+    shown.draw
+    check not shown.controls.isAnswering
+    discard shown.controls.takeButtonUp(ButtonMouse.Left, 60, 42, shown.now)
+    shown.rest
+    let (x, y) = shown.rowPlace(2)
+    discard shown.controls.takeButtonDown(ButtonMouse.Left, x, y, shown.now)
+    check not shown.controls.isAnswering
+    discard shown.controls.takeButtonUp(ButtonMouse.Left, x, y, shown.now)
+    check shown.controls.isAnswering
+    shown.rest
+    for (key, modifiers) in [
+      (KeyControl.F4, {}), (KeyControl.Enter, {}), (KeyControl.Space, {}), (KeyControl.Escape, {}),
+      (KeyControl.Up, {Modifier.Alt}), (KeyControl.Down, {Modifier.Alt}),
+    ]:
+      discard shown.controls.takeKeyDown(key, modifiers)
+      check (key, shown.controls.isAnswering) == (key, true)
+      shown.rest
+
+
+  test "a key that is held opens the list once":
+    # Enter shuts it by its next stroke, as on page, and no key opens it again until it lifts.
+    for (key, is_open) in [
+      (KeyControl.F4, true), (KeyControl.Space, true), (KeyControl.Enter, false)
+    ]:
+      checkpoint $key
+      var shown = show(NAMES)
+      shown.controls.focus "list"
+      shown.rest
+      check shown.controls.takeKeyDown(key)
+      shown.rest
+      check shown.list.is_open
+      for _ in 1..4:
+        check shown.controls.takeKeyDown(key, is_repeated = true)
+        shown.rest
+        check shown.list.is_open == is_open
 
 
   test "an error in the frame that answers an act has it done once":
@@ -898,6 +947,7 @@ suite "Internal: Lists":
       bar: Press
       presses = 0
       open: Option[Open]
+      is_enabled = true
 
     proc draw() =
       ## Lay list out, with bar at its side that goes where pointer holds it.
@@ -907,7 +957,7 @@ suite "Internal: Lists":
       chosen = list.index
       open = lists.open(controls, SIZE, HEIGHT_ROW)
       if open.isSome:
-        bar = controls.press("bar", frame_bar, KindControl.Name)
+        bar = controls.press("bar", frame_bar, KindControl.Name, is_enabled = is_enabled)
         presses += int(bar.is_pressed)
         if bar.is_held: lists.scrollTo(controls, 2 * (controls.place.get.y - frame_bar.y))
       controls.finish
@@ -950,6 +1000,25 @@ suite "Internal: Lists":
     check controls.takeTurn(215, 60, -1, now, {})
     rest()
     check open.get.top == 48 + PIXELS_TURN and list.is_open
+
+    # Right button presses no bar, and grey one is no less place over list.
+    discard controls.takeButtonDown(ButtonMouse.Right, 215, 60, now)
+    rest()
+    check not bar.is_held
+    discard controls.takeButtonUp(ButtonMouse.Right, 215, 60, now)
+    rest()
+    check presses == 1 and list.is_open
+    is_enabled = false
+    rest()
+    check controls.takeTurn(215, 60, 1, now, {})
+    rest()
+    check open.get.top == 48 and list.is_open
+    discard controls.takeButtonDown(ButtonMouse.Left, 215, 60, now)
+    discard controls.takeButtonUp(ButtonMouse.Left, 215, 60, now)
+    rest()
+    check presses == 1 and list.is_open
+    is_enabled = true
+    rest()
 
     # Finger taps it, and key goes to list still.
     discard controls.takeFingerDown(1, 215, 60, now)

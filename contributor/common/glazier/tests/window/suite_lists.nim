@@ -101,6 +101,18 @@ proc getTextInputArea(window: HandleWindow, area: ptr Rect, caret: ptr cint): bo
   ## Read where system shows letters under way.
 
 
+proc checkArea(shown: Shown) =
+  ## Expect that system shows letters under way beside list.
+  var
+    area: Rect
+    caret: cint
+  check shown.window.handle.getTextInputArea(addr area, addr caret)
+  check area == Rect(
+    x: cint(round(SCALE * FRAME.x)), y: cint(round(SCALE * FRAME.y)),
+    w: cint(round(SCALE * FRAME.width)), h: cint(round(SCALE * FRAME.height))
+  )
+
+
 func lit(shown: Shown): int =
   ## Say which entry shows as lit, or -1.
   result = -1
@@ -139,15 +151,7 @@ suite "Internal: Hands on Lists":
     check shown.await(proc(shown: Shown): bool = shown.chosen == 4)
     check not shown.list.is_open
 
-    # Letters under way stand in window of system beside list.
-    var
-      area: Rect
-      caret: cint
-    check shown.window.handle.getTextInputArea(addr area, addr caret)
-    check area == Rect(
-      x: cint(round(SCALE * FRAME.x)), y: cint(round(SCALE * FRAME.y)),
-      w: cint(round(SCALE * FRAME.width)), h: cint(round(SCALE * FRAME.height))
-    )
+    shown.checkArea
 
 
   test "a person opens a list by Space, which is no letter of it then, and takes an entry by Tab":
@@ -155,6 +159,7 @@ suite "Internal: Hands on Lists":
     shown.giveKeyboard
     press(Hand.Space)
     check shown.await(proc(shown: Shown): bool = shown.list.is_open)
+    shown.checkArea
     write("b")
     check shown.await(proc(shown: Shown): bool = shown.lit == 1)
     press(Hand.Tab)
