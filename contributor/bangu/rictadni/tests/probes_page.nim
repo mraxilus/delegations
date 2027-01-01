@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, dom, jsffi]
+import std/[asyncjs, dom, jsffi, strutils]
 
 import tallier/probes
 
@@ -28,8 +28,8 @@ const  #  Fix how often each act runs, and length of frame.
   MODEL_STUB = "claude-stub"  ## Hold name of model that stub of runtime answers as.
   ROWS = "#found [data-name]"  ## Select each thing that menu lists.
   LINE = "read " & GISMU  ## Hold line that names act and its word.
-  SETTINGS_WALK = "(rictadni 1 (key \"F6\" (next)) (key \"F7\" (take)))"
-    ## Hold text of settings that gives keys to walk of person with few of them.
+  KEYS_WALK = "  (key \"F6\" (next))\n  (key \"F7\" (take))\n"
+    ## Hold lines of settings that give keys to walk of person with few of them.
   ENGLISH = "book"  ## Hold English word that is no tag, and that leads to gismu.
 
 
@@ -266,6 +266,13 @@ proc main() {.async.} =
     passTime(MS_FRAME)
     await drawn()
   keepOther("rictadni index", text_index)
+
+  # Add keys of walk to first text of settings for good, since page keeps those that text drops.
+  act("#menu-open")
+  act("#found [data-act=settings]")
+  let text_first = $"#card .settings".find.value
+  keepOther("rictadni settings", cstring(text_first[0..<text_first.rfind(')')] & KEYS_WALK & ")\n"))
+  act("#card .close")
   for _ in 1..CALLS:
 
     # Take index of other page, then walk menu, search it, and leave it.
@@ -371,18 +378,15 @@ proc main() {.async.} =
     act("#menu-open")
     await point("#found [data-act=settings]")
     probePage openSettings: act("#found [data-act=settings]")
-    let
-      text_settings = "#card .settings".find.value
-      count_said = count("#card .problems li")  # Keys of walk stay from last round, as card says.
+    let text_settings = "#card .settings".find.value
     await point("#card .settings")
     typeSettings(text_settings & "(")
-    require(count("#card .problems li") > count_said, "typeSettings")
+    require(count("#card .problems li") > 0, "typeSettings")
     write("#card .settings", text_settings)
-    require(count("#card .problems li") == count_said, "typeSettings")
+    require(count("#card .problems li") == 0, "typeSettings")
     act("#card .close")
 
     # Step to next control, and take letter from board, by keys that text of settings gives.
-    keepOther("rictadni settings", SETTINGS_WALK)
     await point("#name")
     stepWalk()
     require(document.activeElement != "#name".find, "stepWalk")
@@ -399,7 +403,6 @@ proc main() {.async.} =
     require("#entry".find.value == "a", "takeLetter")
     document.activeElement.press("Escape")
     write("#entry", "")
-    keepOther("rictadni settings", text_settings)
 
 
 probeLoad openPage
