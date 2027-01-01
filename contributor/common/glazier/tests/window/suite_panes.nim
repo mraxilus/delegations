@@ -524,13 +524,17 @@ proc hold() =
       var
         pane = initPane()
         line = lay("Point p and line q", 14)
+        picture = initTexture()
         kept, held, rooms: int
+      picture.fill(1, 1, [0xff_0000ff'u32])
       for i in 1..6:
         clearAll(0.5)
         for scene in [0, 1, 2, 3, 4, 8]: pane.addScene(scene)
         pane.fade(0.5): pane.addText(FACE, line, 9, 9, gray(255))
         pane.cut((0.0, 0.0, 30.0, 30.0)): pane.addHalo(FACE, line, 9, 9, gray(255), 2)
+        pane.addPicture(picture, (50.0, 50.0, 9.0, 9.0))
         window.draw(pane)
+        check pane.pictures.len == 0
         let (kept_now, held_now) = (
           pane.plan.stores.mapIt(it.rank).foldl(a + b), getOccupiedMem()
         )
@@ -706,6 +710,65 @@ proc hold() =
       check at(20, 70) in [0x000080'u32, 0x00007f] and at(40, 70) == 0
 
 
+    test "groups stand within each other as deep as a program likes":
+      let window = open()
+      var pane = initPane()
+      const lights = [240, 30, 200, 90, 160]  # Each group shows through to others by these.
+      proc add(rank: int) =
+        ## Add box, and group within it, whose box covers less.
+        if rank == lights.len: return
+        let x = float(20 * rank)
+        pane.fade(0.5):
+          pane.addBox((x, 10.0, 200.0 - x, 30.0), gray(lights[rank]))
+          add(rank + 1)
+      clearAll(0)
+      add(0)
+      window.draw(pane)
+      let (got, width) = (window.readBack, window.sizeDrawn.width)
+
+      func light(rank, last: int): float =
+        ## Find light of group of that rank, half of which shows, where boxes stand up to last one.
+        if rank == last: float(lights[rank]) / 2
+        else: (float(lights[rank]) / 2 + light(rank + 1, last)) / 2
+
+      for last in 0..lights.high:
+        let share = int(got[int(20*SCALE)*width+int(float(20*last+10)*SCALE)] and 0xff)
+        checkpoint &"{last}: {share}"
+        check abs(float(share) - light(0, last)) <= 2
+
+
+    test "an error in a cut, in a group or in a view closes each, and a pane can be emptied":
+      let window = open()
+      var (pane, picture) = (initPane(), initTexture())
+      picture.fill(1, 1, [0xff_0000ff'u32])
+      clearAll(0.5)
+      let before = window.readBack
+      for rank in 0..3:
+        try:
+          pane.addBox((0.0, 0.0, 50.0, 50.0), gray(255))
+          pane.addPicture(picture, (0.0, 0.0, 50.0, 50.0))
+          if rank == 0:
+            pane.cut((1.0, 1.0, 9.0, 9.0)): raise newException(ValueError, "stop")
+          elif rank == 1:
+            pane.fade(0.5): raise newException(ValueError, "stop")
+          elif rank == 2:
+            window.view((1.0, 1.0, 9.0, 9.0)): raise newException(ValueError, "stop")
+          else:
+            pane.beginCut (1.0, 1.0, 9.0, 9.0)  # Nobody closes these, unlike body of templates.
+            pane.beginFade(0.5)
+            raise newException(ValueError, "stop")
+        except ValueError: discard
+        checkpoint &"{rank}"
+        check pane.plan.isOpen == (rank == 3)
+        pane.clear
+        check not pane.plan.isOpen and pane.pictures.len == 0 and pane.plan.quads.len == 0
+        window.draw(pane)
+        check window.readBack == before
+      pane.addBox((0.0, 0.0, 50.0, 50.0), gray(255))
+      window.draw(pane)
+      check window.readBack != before
+
+
     test "a pane stands right once its window has another size":
       let window = open()
       var pane = initPane()
@@ -831,8 +894,15 @@ proc hold() =
       check "Line must be laid out for scale of window" in refusal(
         pane.addText(FACE, line, 0, 0, gray(0))
       )
+      var (picture, gone) = (initTexture(), initTexture())
+      picture.fill(1, 1, [0xff_0000ff'u32])
+      check "Box of picture must stand within" in refusal(
+        pane.addPicture(picture, (0.0, 0.0, 40_000.0, 9.0))
+      )
       let second = open()
       check "Pane must belong" in refusal(second.draw(pane))
+      var pane_second = initPane()
+      check "Texture must belong" in refusal(pane_second.addPicture(gone, (0.0, 0.0, 9.0, 9.0)))
       check "Pane must belong" in refusal(first.draw(pane))
 
 

@@ -289,6 +289,13 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
 
   #[ Drawing ]#
 
+  func clear*(pane: var Pane) =
+    ## Forget what was added since pane was drawn last, as once error ended frame half way.
+    ##   Ink stays, so what next frame shares with this one is not inked again.
+    pane.plan.clean
+    pane.pictures.setLen(0)
+
+
   proc send(pane: var Pane) =
     ## Give card each pixel of coverage that it lacks.
     borrowRoom(SIDE_PAGE):
@@ -448,9 +455,8 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
             enableVertexAttribArray(i)
             vertexAttribDivisor(i, 1)
         pane.run(settings)
-    pane.plan.clean
+    pane.clear
     inc pane.draws
-    pane.pictures.setLen(0)
 
 else:
   const REFUSAL = "Page draws its own elements; write them in HTML, and style them in style sheet."

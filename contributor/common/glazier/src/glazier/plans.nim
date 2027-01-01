@@ -129,6 +129,7 @@ when not defined(js):
     plan.quads.setLen(0)
     plan.steps.setLen(0)
     plan.cuts.setLen(0)
+    plan.groups.setLen(0)
 
 
   func endFrame*(plan: var Plan) =
