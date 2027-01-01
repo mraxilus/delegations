@@ -34,6 +34,8 @@ const  #  Fix random letters that page drew too.
 
 var ROOM: Area  ## Hold room that each test inks in, so none depends on fresh one.
 
+let ROOM_LOTS = newSeq[uint8](PATCH_LOTS.width * PATCH_LOTS.height)  ## Hold pixels of empty patch.
+
 
 proc isEqual(ours, page: seq[uint8]; patch: Patch): bool =
   ## Tell whether pixels are equal, and name first that is not.
@@ -189,6 +191,45 @@ suite "Internal: Letters":
       ROOM.inkShadow(PATCH_LOTS, outline, placing, 2 * reach, pixels)
       digests[KindLetter.Shadow][ord(is_cubic)].add pixels
     check digests == LUT_DIGEST_BY_FORM
+
+
+  test "each point is rounded as FreeType does, whose scale is in 1/65,536":
+    func rounded(place: int16, share: int): int16 =
+      ## Round place as `FT_MulFix` does, half away from zero.
+      let parts = (abs(int64(place)) * int64(share) + 32_768) shr 16
+      int16(if place < 0: -parts else: parts)
+
+    # Draw lots for letters, and ink each of them twice.
+    var
+      lots = initLots()
+      count_moved = 0
+    for i in 0..<SAMPLES:
+      # First letter has 602 units at 18 pixels: 693.4997 parts of 1/64, and 693.504 unrounded.
+      let
+        units = [1_000, 2_048, 1_024, 2_000][i mod 4]
+        size = if i == 0: 18 * 64 else: 512 + lots.next(3_000)  # In 1/64 of pixel.
+        share = int((int64(size) * 65_536 + units div 2) div units)
+        placing = Placing(scale: size / (64 * units))
+        outline =
+          if i == 0: @[move(0, 0), line(602, 714), line(365, 0), line(0, 0)]
+          else: lots.drawLetter(is_cubic = true, units)
+
+      # Round each place by itself.
+      var points = outline
+      for point in points.mitems:
+        for place in [addr point.x, addr point.y, addr point.x_first, addr point.y_first,
+            addr point.x_last, addr point.y_last]:
+          let whole = int(round(float(place[]) * placing.scale * 64))
+          place[] = place[].rounded(share)
+          count_moved += ord(int(place[]) != whole)
+
+      # Hold letter against one whose points are whole already.
+      var (ours, expected) = (ROOM_LOTS, ROOM_LOTS)
+      ROOM.inkLetter(PATCH_LOTS, outline, placing, 0, ours)
+      ROOM.inkLetter(PATCH_LOTS, points, Placing(scale: 1 / 64), 0, expected)
+      checkpoint $i
+      check ours.isEqual(expected, PATCH_LOTS)
+    check count_moved > 10  # Rules part in so few points that count shows that any do.
 
 
   test "steps that go nowhere ink nothing, and change no pixel of others":
