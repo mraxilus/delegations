@@ -171,7 +171,7 @@ when not defined(js):
       if not kept.is_on: kept.caret.dropMarks  # Marks of field without keyboard are gone on page.
     of Act.Enter: (field.is_entered, field.is_ended) = (true, kept.caret.tell)
     of Act.MarkByProgram:
-      if not kept.is_on: kept.caret.show  # Caret comes into view before marks do, as on page.
+      if not kept.is_on: kept.caret.reveal  # Caret comes into view before marks do, as on page.
     of Act.Escape:
       kept.caret.giveBack
       fields.steps.drop kept.key
@@ -236,16 +236,16 @@ when not defined(js):
     if fields.brought.isSome and fields.brought.get[0] == kept.key:
       kept.caret.edit fields.brought.get[1]
       fields.brought = none((uint32, Typed))
-      kept.is_brought = true
+      (kept.is_brought, is_acted, is_marked) = (true, true, true)
     for act in controls.actsOn(kept.id):
       if kept.caret.isStale: kept.layOut(faces)
       fields.answer(controls, rank, act, result.frame.x, bytes_most, result)
       is_acted = true
-      is_marked = act.act != Act.MarkByProgram
+      is_marked = is_marked or act.act notin {Act.MarkByProgram, Act.PressOther}
     if kept.caret.isStale: kept.layOut(faces)
 
     # Follow keyboard as it comes and goes.
-    if press.is_focused and not kept.is_on and not (is_acted or kept.is_brought): kept.caret.show
+    if press.is_focused and not kept.is_on and not (is_acted or kept.is_brought): kept.caret.reveal
     if press.is_focused: kept.is_brought = false
     when defined(linux):
       # Give other windows what person marked, once button that marked it is up.
@@ -261,12 +261,12 @@ when not defined(js):
 
     # Slide text on while pointer holds marks at edge of field.
     let place = controls.place
-    var is_pulled = false
     if kept.caret.is_held and place.isSome and frame.within(place.get.x, place.get.y).isSome:
       let seconds = if fields.pulled.isSome: controls.now - fields.pulled.get else: 0.0
-      is_pulled = kept.caret.pull(place.get.x - result.frame.x, seconds)
-      fields.pulled = if is_pulled: some(controls.now) else: none(float)
-      if is_pulled: controls.pullOn
+      fields.pulled = none(float)
+      if kept.caret.pull(place.get.x - result.frame.x, seconds):
+        fields.pulled = some(controls.now)
+        controls.pullOn
 
     # Give program text that person left.
     if kept.caret.typed.text != given.text:

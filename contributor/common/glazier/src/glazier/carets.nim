@@ -93,7 +93,7 @@ func slideMost(caret: Caret): float = caret.xAt(caret.typed.len) - caret.room
   ## Say how far text slides until its end stands at edge of its field; less than 0 where it fits.
 
 
-func reveal(caret: var Caret) =
+func reveal*(caret: var Caret) =
   ## Slide text so its caret shows, and no further than that.
   let x = round(64 * caret.xAt(caret.typed.caret)) / 64  # Browser keeps places so.
   if x - caret.slide >= caret.room: caret.slide = floor(x - caret.room) + 1
@@ -146,7 +146,6 @@ func press(caret: var Caret, act: ActField) =
 
 func drag(caret: var Caret, x: float) =
   ## Mark on to pointer, by letters or by words, as press before it did.
-  if not caret.is_held: return
   let place = caret.stopNear(x + caret.slide)
   case caret.grain
   of Grain.Letter: caret.typed.caret = place
@@ -157,7 +156,6 @@ func drag(caret: var Caret, x: float) =
 func pull*(caret: var Caret; x, seconds: float): bool =
   ## Slide text while pointer that marks stands at edge of field, and tell whether it goes on.
   ##   `x` counts from start of room, and `seconds` from last slide.
-  if not caret.is_held: return false
   let
     most = max(0.0, floor(caret.slideMost))
     depth = min(x - PIXELS_PULL, 0.0) + max(x - caret.room + PIXELS_PULL, 0.0)
@@ -211,19 +209,11 @@ func tell*(caret: var Caret): bool =
 func giveBack*(caret: var Caret) =
   ## Put back text that field had before edits whose end program was not told of.
   if caret.told.isSome: caret.set caret.told.get.toTyped(BYTES_TYPED, BYTES_TYPED)
-  caret.told = none(array[BYTES_TYPED, char])
 
 
 func leave*(caret: var Caret) =
   ## Let button go and slide text back to its start, as field loses keyboard.
   (caret.is_held, caret.slide, caret.is_revealing) = (false, 0.0, false)
-
-
-func show*(caret: var Caret) =
-  ## Slide text so its caret shows, now or once letters are laid out.
-  ##   Field that gets keyboard from its program does so, and one that Tab or press reached not.
-  if caret.is_stale: caret.is_revealing = true
-  else: caret.reveal
 
 
 func change(caret: var Caret, steps: var Steps, field: uint32, typed: Typed, edit: Edit) =
@@ -245,8 +235,8 @@ func take*(
   steps: var Steps,
   field: uint32,
   act: ActField,
-  pasted: openArray[char] = [],
-  bytes_most = BYTES_TYPED - 1
+  pasted: openArray[char],
+  bytes_most: int
 ): Option[(uint32, Typed)] =
   ## Do to text what act does, and give what undo or redo brings back: to this field or other one.
   ##   `pasted` is what clipboard holds, for act that pastes. Copying is for caller, before this.
@@ -270,10 +260,8 @@ func take*(
       # Key that moves nothing slides nothing, also where caret stands out of view.
       caret.is_revealing = typed != caret.typed
       caret.set typed
-    elif first == last: caret.change(steps, field, typed, edit.get)
-    elif act.stroke in {Stroke.EraseLetterLeft, Stroke.EraseLetterRight}:
-      # Either key joins steps as one that erases backward, where it erases what is marked.
-      caret.change(steps, field, typed, Edit.Erase)
+    elif first == last or act.stroke in {Stroke.EraseLetterLeft, Stroke.EraseLetterRight}:
+      caret.change(steps, field, typed, edit.get)
     else: caret.cut(steps, field)  # Key that takes word takes marks as cut does.
   of Act.Letters:
     caret.change(steps, field, caret.typed.insert(act.letters, bytes_most), Edit.Letters)

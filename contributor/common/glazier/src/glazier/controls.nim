@@ -1263,8 +1263,9 @@ func pullOn(controls: var Controls) {.used.} = controls.is_pulling = true  # Use
   ##   Internal of glazier: `fields.nim` slides it.
 
 
-# Used in `fields.nim`.
-func keepArea(controls: var Controls, field: Id, area: FrameLaid) {.used.} =
+func keepArea(
+  controls: var Controls, field: Id, area: FrameLaid
+) {.used.} =  # Used in `fields.nim`.
   ## Keep line of caret in field that has keyboard.
   ##   Window in which system shows letters under way stands by it, and part that scrolls shows it.
   ##   Internal of glazier: `fields.nim` says it, and `acts.nim` hands it on.
