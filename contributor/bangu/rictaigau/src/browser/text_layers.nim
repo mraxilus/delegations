@@ -40,6 +40,9 @@ from ricysoho/sidebar import Fitting, Place, grow, placeFree, readCorner
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, kept, lessons]
+from ./settings import ACTIONS_HELD, ACTIONS_MOVING, ACTIONS_RESTED, ACTIONS_UNLISTED, Bound,
+    CHOICES_FIRST, Choices, FLIP, Fault, OFF, ON, TEXT_FIRST, ariaChord, chords, goal, group,
+    help, isOn, isWriting, picked, shownChord, shownValue, taken, toChord, written
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined, stopAfter,
     stopFirst, toGroups, toSentence, toSentences
@@ -63,8 +66,10 @@ func constructHeights(): array[Category, float] {.compileTime.} =
 const  # lo stodi pe le papri
   NAME_WORKER = "rictaigau layers"  ## le cmene be le gunka
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
+  KEY_SETTINGS = cstring("rictaigau.settings")
+    ## le vreji poi le samtci cu ralte ro se cuxna .e ro batke ne'i ke'a to `settings.nim` toi
   KEY_LINES = cstring("ricysoho-lines")
-    ## le vreji poi le samtci cu ralte ke'a le du'u le se ciska cu cnita le mlana to `lined` toi
+    ## le pu vreji be le stuzi be le se ciska ne'a le mlana to `settingsOpened` toi
   PAUSE_KEPT = 500
     ## lo temci be le romoi nu ciska bei le nu ralte le selci'a to `ms` toi
     ##   .i pa nu ralte cu ciska le mulno selci'a
@@ -82,8 +87,6 @@ const  # lo stodi pe le papri
     ## lo temci poi pa pagbu be lo nu cupra `ENTRIES` cu pilno ke'a to `ms` toi
     ##   .i le papri cu tcidu le junla ba ro valsi
     ##   .i se ki'u bo le romoi valsi cu ponse pa `ms` pu le traji pe pa nu gunka
-  NAMES_LANGUAGE: array[Language, string] = ["English", "la .lojban."]
-    ## le cmene be ro bangu ta'i ri
   ROW = 7.0
     ## lo ni gapru be pa pagbu be lo linji ca lo nu surla to `px` toi
     ##   .i ri vasru pa linji poi clani `3 px` ku'o .e pa kunti be li 2 bei le gapru .e le dizlo
@@ -877,6 +880,8 @@ proc clipboardWritten(text: JsObject, told: proc(is_written: bool)) {.importjs:
   ##   .i pa samtci poi na djuno lo nupre cu cpacu le selci'a ta'i `writeText` ca lo nu ri klama
 proc scrolledIntoView(node: JsObject) {.importjs: "#.scrollIntoView({ block: 'nearest' })".}
   ## muvdu le dacti fi le se viska
+proc scrolledToTop(node: JsObject) {.importjs: "#.scrollIntoView({ block: 'start' })".}
+  ## muvdu le dacti fi le gapru be le se viska
 proc prepend(parent, child: JsObject) {.importjs: "#.prepend(#)".}
   ## jmina `child` le krasi be `parent`
 proc removed(node: JsObject) {.importjs: "#.remove()".}
@@ -1326,8 +1331,20 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ##   .i ro ju'agri .e ro pagbu cu morji le namcu poi le cmene be ri cu mapti ke'a
   IS_ONLY_NEW = false  ## le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a cu mipri
   IS_GLOSS_LENT = false
-    ## `onlyNewFlipped` pu jarco le glico valsi gi'e ba mipri
+    ## `onlyNew` cu jarco le glico valsi gi'e mipri ri ca lo nu sisti
+    ##   .i ca la'e di'u le vreji cu cusku le du'u le glico valsi cu mipri
     ##   .i le prenu poi cenba le nu jarco ta'i vo'a cu sisti la'e di'u
+  CHOICES_NOW = CHOICES_FIRST
+    ## ro se cuxna ta'i lo valsi to `#1935` toi
+    ##   .i ro namcu poi le papri cu tcidu ca lo nu pixra cu se krasi ti to `applied` toi
+  KEYS_NOW: seq[Bound]  ## ro batke be le vreji ta'i le porsi be ri
+  TEXT_SETTINGS: string  ## le vreji be ro se cuxna .e ro batke
+  CHOICES_TEXT = CHOICES_FIRST
+    ## ro se cuxna ne'i `TEXT_SETTINGS`
+    ##   .i `CHOICES_NOW` cu ka'e zmadu ri ze'a lo nu le vreji cu denpa to `settingsWritten` toi
+  TIMER_SETTINGS = 0  ## le temci poi le vreji cu denpa ke'a to `settingsWritten` toi .a li 0
+  FAULTS: seq[Fault]  ## ro linji be le vreji poi srera gi'a vasru pa batke poi zukte no da
+  TEXTS_BEFORE: seq[string]  ## ro vreji poi le pamoi vreji pu basti ke'a
   OPENED = initHashSet[string]()  ## ro valsi poi le prenu pu kalri le karda be ke'a
   COPY_LAST: JsObject  ## le nupre be le selci'a be'o poi le romoi nu fukpi cu dunda fi le samtci
   COPY_AWAITED = Copy.None  ## le selci'a poi `COPY_LAST` cu denpa ke'a to `copied` toi
@@ -3899,10 +3916,21 @@ proc sibling(key: Key, step: int): Option[Key] =
 proc acted(action: Action)
 
 
+proc turned(action: Action, value = FLIP)
+
+
 proc shownKey(action: Action): cstring =
-  ## le cmene be le batke pe `action` ta'i le batke pe le skami be le prenu
-  let shown = SHORTCUTS[action].shown
-  cstring(if IS_APPLE: shown.replace("Ctrl+", "Cmd+") else: shown)
+  ## le cmene be le pamoi batke pe `action` ta'i le batke pe le skami be le prenu
+  ##   .i pa kunti lerpoi va'o lo nu no batke cu zukte `action`
+  let chords = KEYS_NOW.chords(action)
+  if chords.len == 0: "" else: cstring(chords[0].shownChord(IS_APPLE))
+
+
+proc keysSaid(node: JsObject, action: Action) =
+  ## jmina ro batke be `action` le dacti `node` ta'i le javni pe `aria-keyshortcuts`
+  let chords = KEYS_NOW.chords(action)
+  if chords.len == 0: discard node.removeAttribute("aria-keyshortcuts")
+  else: node.attribute("aria-keyshortcuts", cstring(chords.mapIt(it.ariaChord).join(" ")))
 
 
 proc keyed(shown: cstring): JsObject =
@@ -3999,7 +4027,7 @@ proc acting(card: JsObject, key: Key) =
     let button = spanned("button", "")
     button.attribute("type", "button")
     button.attribute("data-action", cstring($action))
-    button.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
+    button.keysSaid(action)
     button.append spanned("span", "", said(caption))
     button.append keyed(action.shownKey)
     capture action:
@@ -4018,7 +4046,7 @@ proc closing(): JsObject =
   result.attribute("type", "button")
   result.attribute("data-action", cstring($Action.Close))
   result.attribute("aria-label", said(Caption.Close))
-  result.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Close)))
+  result.keysSaid(Action.Close)
   result.attribute("title", Action.Close.shownKey)
   result.listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
@@ -4126,7 +4154,7 @@ proc faulted(view: View, index: int): JsObject =
   structure.append spanned("span", "", said(Caption.ShowStructure))
   structure.append keyed(Action.Structure.shownKey)
   structure.attribute("data-action", cstring($Action.Structure))
-  structure.attribute("aria-keyshortcuts", cstring(ariaKeys(Action.Structure)))
+  structure.keysSaid(Action.Structure)
   for button in [remove, structure]:
     button.attribute("type", "button")
     row.append button
@@ -4185,12 +4213,13 @@ proc carded(flow: Flow, key: Option[Key]) =
       host.emptied
       byId("card-said").emptied
     # le selci'a poi ctuca lo nu cuxna cu stali ze'a lo nu le bangu na cenba
-    if start.isNull or not start.changedTo(cstring($LANGUAGE_SHOWN)): return
-    let
-      hint = spanned("span", "hint")
+    let chord = Action.Wider.shownKey
+    if start.isNull or not start.changedTo(cstring($LANGUAGE_SHOWN & " ") & chord): return
     start.replaced spanned("span", "", said(Caption.Start))
+    if chord.lengthUnits == 0: return
+    let hint = spanned("span", "hint")
     hint.append texted(" ")
-    hint.append keyed(Action.Wider.shownKey)
+    hint.append keyed(chord)
     hint.append texted(" ")
     hint.append spanned("span", "", said(Caption.StartKey))
     hint.append texted(".")
@@ -8505,12 +8534,16 @@ proc kept() =
   noticed(said(Caption.Unkept))
 
 
+proc settingsWritten()
+
+
 proc left() =
   ## ralte le ca selci'a .e le stuzi be le korbi ca lo nu le prenu cu cliva le papri
   ##   .i ji'a pa selci'a poi na cenba cu romoi se ralte
   ##   .i se ki'u bo le papri cu kalri ta'i le selci'a .e le stuzi poi le prenu pu catlu ke'a
   ##   .i pa vreji poi pa drata papri pu cenba ke'a cu stali
   kept()
+  if TIMER_SETTINGS != 0: settingsWritten()
   if KEPT_TEXT.lengthUnits > 0 and KEPT_TEXT == TEXT_CURRENT and
       KEPT_KEY.toKept.text == KEPT_TEXT: storedTo(KEPT_KEY, KEPT_TEXT.recorded)
 
@@ -9206,9 +9239,6 @@ proc meant(is_meaning: bool) =
   ## cuxna lo cmene be lo stuzi .a lo klesi be ro sumti gi'e galfi ro cmene be ro linji
   ##     to `renamed` .e `#1186` toi
   IS_MEANING = is_meaning
-  for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
-    node.attribute("aria-pressed", if (node.attributeOf("data-reading") == "meaning") ==
-        is_meaning: cstring("true") else: cstring("false"))
   renamed()
 
 
@@ -9263,12 +9293,7 @@ proc quoted(is_apart: bool) =
 
 proc lined(is_behind: bool) =
   ## cuxna lo nu le se ciska cu cnita le mlana gi'a se katna bu'u ri to `#1920` toi
-  ##   .i le samtci cu ralte le se cuxna
   IS_BEHIND = is_behind
-  storedTo(KEY_LINES, if is_behind: cstring("behind") else: "wrap")
-  for node in DOCUMENT_PAGE.queryAll("[data-lines]"):
-    node.attribute("aria-pressed", if (node.attributeOf("data-lines") == "behind") ==
-        is_behind: cstring("true") else: cstring("false"))
   if not DRAWING.isNil: DRAWING.sided
 
 
@@ -9284,20 +9309,15 @@ proc treeLabeled(view: View)
 proc curveTimed*()
 
 
-proc spoke(language: Language, is_chosen = true) =
-  ## cuxna le bangu pe ro cmene gi'e ralte ri
+proc spoke(language: Language) =
+  ## cuxna le bangu pe ro cmene
   ##   .i ro stuzi poi vasru `data-caption` cu ciska le cmene ta'i le bangu
   ##   .i ro stuzi poi vasru `data-label` cu ponse le cmene ta'i le bangu ne'i `aria-label`
   ##   .i ro tanxe poi vasru `data-hint` cu ponse le cmene ta'i le bangu ne'i `placeholder`
-  ##   .i va'o lo nu `is_chosen` cu jetnu kei le papri cu galfi ro cmene be ro linji
-  ##       gi'e ralte le bangu
-  ##   .i ki'u bo pa bangu poi le prenu na cuxna ke'a cu cenba ca lo nu le samtci cu cpedu pa drata
-  ##   .i le liste be lo se zukte cu se pixra za'u re'u gi'e ralte le se cuxna va'o lo nu ri kalri
   ##   .i va'o lo nu le liste be lo temci cu kalri kei ri cu se ciska za'u re'u
   ##   .i pa notci poi se cusku ta'i le pu bangu cu se vimcu
   LANGUAGE_SHOWN = language
   let code = cstring($language)
-  if is_chosen: storedTo(KEY_LANGUAGE, code)
   DOCUMENT_PAGE.documentElement.attribute("lang", code)
   for node in DOCUMENT_PAGE.queryAll(".page"): node.attribute("lang", code)
   for node in DOCUMENT_PAGE.queryAll("[data-caption]"):
@@ -9309,10 +9329,6 @@ proc spoke(language: Language, is_chosen = true) =
   for node in DOCUMENT_PAGE.queryAll("[data-hint]"):
     node.attribute("placeholder", cstring(CAPTIONS[parseEnum[Caption]($node.attributeOf(
         "data-hint"))][language]))
-  for node in DOCUMENT_PAGE.queryAll("[data-language]"):
-    node.attribute("aria-pressed", if node.attributeOf("data-language") == code: cstring("true")
-        else: cstring("false"))
-  if not is_chosen: return
   # ro tricu cu tolcnino ki'u lo nu le gunka cu ciska le bangu ne'i ri to `piecesAsked` toi
   #   .i le nu pixra cu pencu lo tricu poi jibni le se viska po'o
   if not DRAWING.isNil:
@@ -9323,8 +9339,6 @@ proc spoke(language: Language, is_chosen = true) =
   renamed()
   byId("notice").textContent = ""
   if IS_CURVE_SHOWN: curveTimed()
-  if not byId("palette-back").hidden.to(bool):
-    listed(byId("palette-input").value.to(cstring), rowChosen())
 
 
 
@@ -9931,33 +9945,28 @@ proc chosenIn(node: JsObject) =
 proc tabbed(name: cstring) =
   ## jarco le pagbu be le tricu poi se cmene `name` gi'e mipri le drata
   TAB_SHOWN = name
-  for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
-    let is_shown = tab.id.to(cstring) == cstring("tab-") & name
-    tab.attribute("aria-selected", if is_shown: cstring("true") else: cstring("false"))
-    tab.attribute("tabindex", if is_shown: cstring("0") else: cstring("-1"))
   for view in DOCUMENT_PAGE.queryAll(".structure .view"):
     view.hidden = view.id.to(cstring) != cstring("view-") & name
   structured()
 
 
+proc structureShown(is_shown: bool) =
+  ## jarco ja mipri le tricu pe le jufra
+  IS_STRUCTURE = is_shown
+  wordClosed()  # le tricu cu denpa lo nu le valsi poi ca'o se ciska cu mulno
+  structured()
+  if not IS_STRUCTURE: return
+  # pa cmalu mlana cu se muvdu ta'i pa pagbu
+  #   .i se ki'u bo da'i pa clani karda cu mipri le tricu poi ca kalri
+  #   .i le tricu cu romoi le mlana gi'e clani le mulno pagbu poi ca se viska
+  #   .i se ki'u bo ri cfari le gapru be le pagbu ca lo nu le mlana cu fanmo
+  byId("side").scrollTop = byId("structure").offsetTop
+
+
 proc wiredStructure() =
-  ## jitro le batke pe le tricu .e lo pagbu be le tricu .e lo tanxe
-  let toggle = byId("show-structure")
-  if toggle.isNull: return
-  IS_STRUCTURE = toggle.checked.to(bool)
-  toggle.listened("change", Work.Controls, proc(event: JsObject) =
-    IS_STRUCTURE = event.target.checked.to(bool)
-    wordClosed()  # le tricu cu denpa lo nu le valsi poi ca'o se ciska cu mulno
-    structured()
-    if not IS_STRUCTURE: return
-    # pa cmalu mlana cu se muvdu ta'i pa pagbu
-    #   .i se ki'u bo da'i pa clani karda cu mipri le tricu poi ca kalri
-    #   .i le tricu cu romoi le mlana gi'e clani le mulno pagbu poi ca se viska
-    #   .i se ki'u bo ri cfari le gapru be le pagbu ca lo nu le mlana cu fanmo
-    byId("side").scrollTop = byId("structure").offsetTop)
+  ## jitro lo pagbu be le tricu .e lo tanxe
+  if byId("structure").isNull: return
   for tab in DOCUMENT_PAGE.queryAll("[role=tab]"):
-    tab.listened("click", Work.Controls, proc(event: JsObject) =
-      tabbed(cstring(($event.currentTarget.id.to(cstring))[4 .. ^1])))
     tab.listened("keydown", Work.Controls, proc(event: JsObject) =
       let
         name = event.key.to(cstring)
@@ -9969,7 +9978,7 @@ proc wiredStructure() =
       elif name == "ArrowLeft": at = (at + tabs.len - 1) mod tabs.len
       else: return
       event.prevented
-      tabbed(cstring(($tabs[at].id.to(cstring))[4 .. ^1]))
+      turned(Action.View, $tabs[at].attributeOf("data-value"))
       tabs[at].focused)
   # pa nu muvdu le tricu .a le selci'a be fi `NIF` cu cpedu le pagbu poi binxo lo ka jibni
   #   .i pa nu muvdu pa pagbu be le tricu cu na klama le mamta be ri
@@ -10051,9 +10060,7 @@ proc removed(view: View, index: int) =
 
 proc shownInStructure() =
   ## jarco le tricu pe le jufra poi vasru le srera poi se cuxna
-  let toggle = byId("show-structure")
-  if not toggle.checked.to(bool): toggle.flipped
-  structured()
+  if IS_STRUCTURE: structured() else: turned(Action.Structure, ON)
   returned(should_show = false)
 
 
@@ -10166,7 +10173,7 @@ proc madeDrawn(name_over: cstring) =
   let
     made = TIMES_FRAME.made
     body = byId("frames-made").querySelector("tbody")
-  template written(source: untyped): array[Count, cstring] =
+  template eachCount(source: untyped): array[Count, cstring] =
     ## ro klani ta'i lo lerpoi to `source` cu dunda le klani be `count` toi
     var texts: array[Count, cstring]
     for count {.inject.} in Count: texts[count] = source
@@ -10176,9 +10183,9 @@ proc madeDrawn(name_over: cstring) =
     if value > 0.0 and value < 10.0: value.fixed(1) else: cstring($int(round(value)))
   body.textContent = ""
   for (key, name, counts) in [
-    ("every", said(Caption.FramesEvery), written(mean(made.every[count]))),
-    ("over", name_over, written(mean(made.over[count]))),
-    ("slowest", said(Caption.FramesSlowest), written(cstring($made.slowest[count]))),
+    ("every", said(Caption.FramesEvery), eachCount(mean(made.every[count]))),
+    ("over", name_over, eachCount(mean(made.over[count]))),
+    ("slowest", said(Caption.FramesSlowest), eachCount(cstring($made.slowest[count]))),
   ]:
     let line = spanned("span", "", name).madeLine(counts)
     line.attribute("data-made", cstring(key))
@@ -10195,7 +10202,7 @@ proc madeDrawn(name_over: cstring) =
     let name = created("span")
     name.append spanned("span", "frames-dot")
     name.append spanned("span", "", said(LUT_CAPTION_BY_WORK[work]))
-    let line = name.madeLine(written(cstring($made.most[count][work])))
+    let line = name.madeLine(eachCount(cstring($made.most[count][work])))
     line.attribute("data-task", cstring($work))
     body.append line
 
@@ -10360,10 +10367,11 @@ proc framesRecorded(time: float) =
   discard animated(framesRecorded)
 
 
-proc framesFlipped() =
+proc framesShown(is_shown: bool) =
   ## kalri ja ganlo le liste be lo temci be lo pixra
   ##   .i le liste cu ralte lo pixra gi'e kancu lo se zbasu ca lo nu ri kalri po'o to `VII.4` toi
-  IS_CURVE_SHOWN = not IS_CURVE_SHOWN
+  if is_shown == IS_CURVE_SHOWN: return
+  IS_CURVE_SHOWN = is_shown
   byId("frames").hidden = not IS_CURVE_SHOWN
   if IS_CURVE_SHOWN:
     COUNTERS = countersOpened(Count.high.ord + 1, ord(Count.Copies), ord(Count.Objects),
@@ -10375,11 +10383,16 @@ proc framesFlipped() =
   discard animated(framesRecorded)
 
 
+proc framesScaled(is_logarithmic: bool) =
+  ## jdice lo du'u le liste be lo temci cu pilno le dugri
+  IS_CURVE_LOG = is_logarithmic
+  if IS_CURVE_SHOWN: curveDrawn()
+
+
 proc wiredFrames() =
-  ## jitro le batke poi cuxna le logji be le frano be lo pixra gi'e zbasu ro pagbu be ro linji
+  ## zbasu ro pagbu be ro linji be le liste be lo temci
   ##   .i ro linji be le gunka cu ponse pa pagbu ro klesi be lo nu gunka ta'i le porsi be `Work`
-  let button = byId("frames-log")
-  if button.isNull: return
+  if byId("frames").isNull: return
   CHANNEL_RENDER = channelMade()
   CHANNEL_RENDER.port1.onmessage = rendered
   for bar in DOCUMENT_PAGE.queryAll("#frames .frames-bar"):
@@ -10387,10 +10400,6 @@ proc wiredFrames() =
       let part = created("i")
       part.attribute("data-task", cstring($work))
       bar.append part
-  button.listened("click", Work.Profiling, proc(event: JsObject) =
-    IS_CURVE_LOG = not IS_CURVE_LOG
-    button.attribute("aria-pressed", if IS_CURVE_LOG: cstring("true") else: cstring("false"))
-    curveDrawn())
 
 
 proc framesMade*(): Made = TIMES_FRAME.made
@@ -10401,75 +10410,342 @@ proc framesCounted*(): int = TIMES_FRAME.len
 
 
 
+proc applied(action: Action)
+
+
 proc paletted(is_shown: bool)
+
+
+proc explained()
+
+
+proc glossCopied()
+
+
+proc nifCopied()
+
+
+proc onlyNew(is_shown: bool) =
+  ## jarco ja mipri le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a
+  ##   .i va'o lo nu ro glico valsi cu mipri kei le nu cfari cu jarco ji'a lo cnino po'o be ri
+  ##   .i ca la'e di'u le nu sisti cu mipri ro glico valsi za'u re'u
+  IS_ONLY_NEW = is_shown
+  EDITOR.toggled("only-new", is_shown)
+  let is_lent = is_shown and not CHOICES_NOW.isOn(Action.Glosses)
+  if is_lent == IS_GLOSS_LENT: return
+  IS_GLOSS_LENT = is_lent
+  applied(Action.Glosses)
+
+
+proc controlled(action: Action) =
+  ## ro batke be pa se cuxna cu jarco le ca se cuxna
+  ##   .i pa batke poi ponse `data-value` cu cuxna le vi valsi
+  ##   .i ro drata batke cu mipri ja jarco
+  let
+    value = CHOICES_NOW.values[action]
+    is_on = value == ON or (action == Action.Glosses and IS_GLOSS_LENT)
+  for node in DOCUMENT_PAGE.queryAll(cstring("[data-setting=\"" & $action & "\"]")):
+    if node.matchesOn("input"):
+      node.checked = is_on
+      continue
+    let is_chosen = if node.hasAttribute("data-value"): $node.attributeOf("data-value") == value
+      else: is_on
+    if not node.matchesOn("[role=tab]"):
+      node.pressed(is_chosen)
+      continue
+    node.attribute("aria-selected", if is_chosen: cstring("true") else: cstring("false"))
+    node.attribute("tabindex", if is_chosen: cstring("0") else: cstring("-1"))
+
+
+proc keysListed() =
+  ## jmina ro batke be le vreji le liste be lo batke va'o lo nu ri kalri
+  ##   .i pa linji cu cusku pa se zukte .a pa valsi be pa se cuxna
+  ##   .i ro batke be pa linji cu zukte le mintu
+  let host = byId("keys")
+  if not byId("about").open.to(bool): return
+  host.emptied
+  var texts: seq[string]
+  for k in 0..<KEYS_NOW.len:
+    template bound: untyped = KEYS_NOW[k]
+    let
+      action = bound.action.get
+      value = CHOICES_NOW.goal(bound).get("")
+      text = $said(action.help) & (if value in ["", FLIP]: "" else: ": " &
+          action.shownValue(value, LANGUAGE_SHOWN))
+      key = spanned("kbd", "", cstring(bound.chord.shownChord(IS_APPLE)))
+      at = texts.find(text)
+    if at >= 0:
+      let held = host.queryAll("dt")[at]
+      held.append texted(" ")
+      held.append key
+      continue
+    let term = created("dt")
+    texts.add text
+    term.append key
+    host.append term
+    host.append spanned("dd", "", cstring(text))
+
+
+proc hinted() =
+  ## ro batke be le papri cu jarco le batke be le skami poi zukte ri
+  ##   .i `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
+  for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):
+    let shown = parseEnum[Action]($node.attributeOf("data-shortcut")).shownKey
+    node.textContent = shown
+    node.hidden = shown.lengthUnits == 0
+  for node in DOCUMENT_PAGE.queryAll("[data-keys]"):
+    let
+      action = parseEnum[Action]($node.attributeOf("data-keys"))
+      (shown, host) = (action.shownKey, node.closest("label,button"))
+    node.keysSaid(action)
+    if shown.lengthUnits > 0: host.attribute("title", shown)
+    else: discard host.removeAttribute("title")
+  keysListed()
+
+
+proc lineChosen(field: JsObject, line: int) {.importjs: "(function(f, n) { " &
+    "var held = f.value.split('\\n'), a = held.slice(0, n - 1).join('\\n').length + (n > 1); " &
+    "f.focus(); f.setSelectionRange(a, a + (held[n - 1] || '').length); " &
+    "f.scrollTop = (n - 3) * parseFloat(getComputedStyle(f).lineHeight); })(#, #)".}
+  ## cuxna pa linji be le vreji gi'e muvdu ri fi le se viska
+  ##   .i ro linji be le stuzi cu clani le mintu ki'u lo nu no linji cu se katna
+
+
+proc settingsShown() =
+  ## le stuzi be le vreji cu jarco ri .e ro srera be ri va'o lo nu le stuzi cu kalri
+  ##   .i le korbi ne'i le stuzi cu stali va'o lo nu le vreji cu du le se ciska
+  ##   .i ro srera cu batke gi'e cuxna le linji be vo'a
+  if not byId("settings").open.to(bool): return
+  let
+    field = byId("settings-field")
+    faults = byId("settings-faults")
+  if field.value.to(cstring) != cstring(TEXT_SETTINGS): field.value = cstring(TEXT_SETTINGS)
+  byId("settings-before").hidden = TEXTS_BEFORE.len == 0
+  var lines: seq[string]
+  for fault in FAULTS: lines.add faultLine(LANGUAGE_SHOWN, fault.line, fault.words[LANGUAGE_SHOWN])
+  if not faults.changedTo(cstring(lines.join("\n"))): return
+  faults.emptied
+  for k, line in lines:
+    let
+      item = created("li")
+      button = spanned("button", "", cstring(line))
+      at = FAULTS[k].line
+    button.attribute("type", "button")
+    capture at:
+      button.listened("click", Work.Controls, proc(event: JsObject) = field.lineChosen(at))
+    item.append button
+    faults.append item
+
+
+proc applied(action: Action) =
+  ## le papri cu jarco ja zukte le ca se cuxna
+  ##   .i ti du le po'o pluta fi pa valsi be le vreji fe le papri
+  ##   .i le liste be lo se zukte poi kalri cu se pixra za'u re'u gi'e ralte le linji poi se cuxna
+  let
+    value = CHOICES_NOW.values[action]
+    is_on = value == ON
+  case action
+  of Action.Bars: DRAWING.switched(Layer.Bars, is_on)
+  of Action.Quotes: quoted(is_on)
+  of Action.Glosses: DRAWING.switched(Layer.Glosses, is_on or IS_GLOSS_LENT)
+  of Action.Classes: DRAWING.switched(Layer.Classes, is_on)
+  of Action.Structure: structureShown(is_on)
+  of Action.Names: meant(value == "meaning")
+  of Action.Lines: lined(value == "behind")
+  of Action.Speech: spoke(languageFirst(value, []))
+  of Action.View: tabbed(cstring(value))
+  of Action.Fresh: onlyNew(is_on)
+  of Action.Times: framesShown(is_on)
+  of Action.Scale: framesScaled(is_on)
+  of Action.New .. Action.Close: doAssert false, "Act should hold no value; got `" & $action & "`."
+  controlled(action)
+  if action == Action.Speech:
+    keysListed()
+    settingsShown()
+  if not byId("palette-back").hidden.to(bool):
+    listed(byId("palette-input").value.to(cstring), rowChosen())
+
+
+proc settingsRead(text: string) =
+  ## tcidu le vreji gi'e galfi no se jarco
+  ##   .i le bangu poi le prenu na cuxna ke'a cu stali
+  let speech = CHOICES_NOW.values[Action.Speech]
+  TEXT_SETTINGS = text
+  (CHOICES_NOW, KEYS_NOW, FAULTS) = text.taken(CHOICES_NOW)
+  if Action.Speech notin CHOICES_NOW.chosen: CHOICES_NOW.values[Action.Speech] = speech
+  CHOICES_TEXT = CHOICES_NOW
+  hinted()
+
+
+proc settingsStored() =
+  ## le samtci cu ralte le vreji
+  ##   .i le pamoi vreji na se ralte
+  ##   .i se ki'u bo pa prenu poi cuxna no da cu cpacu ro cnino batke be pa cnino papri
+  ##   .i le papri be le tricu cu tcidu le bangu ne'i `KEY_LANGUAGE`
+  if TEXT_SETTINGS == TEXT_FIRST: unstored(KEY_SETTINGS)
+  else: storedTo(KEY_SETTINGS, cstring(TEXT_SETTINGS))
+  unstored(KEY_LINES)
+  if Action.Speech in CHOICES_NOW.chosen:
+    storedTo(KEY_LANGUAGE, cstring(CHOICES_NOW.values[Action.Speech]))
+  settingsShown()
+
+
+proc settingsWritten() =
+  ## ciska ro se cuxna poi cenba le vreji
+  ##   .i ro pinka .e ro batke poi pa drata canko pu ciska cu klama le vreji
+  ##   .i ku'i ro se cuxna be le vi canko cu stali
+  ##   .i ki'u bo pa prenu cu ka'e karbi re se ciska ne'i re canko
+  ##   .i ti fasnu ba lo nu le papri cu jarco le se cuxna to `turned` toi
+  unlater(TIMER_SETTINGS)
+  TIMER_SETTINGS = 0
+  let held = storedAt(KEY_SETTINGS)
+  if held.lengthUnits > 0 and held != cstring(TEXT_SETTINGS):
+    let now = CHOICES_NOW
+    settingsRead($held)
+    CHOICES_NOW = now
+  TEXT_SETTINGS = TEXT_SETTINGS.written(CHOICES_TEXT, CHOICES_NOW)
+  CHOICES_TEXT = CHOICES_NOW
+  settingsStored()
+
+
+proc settingsTaken(text: string) =
+  ## le papri cu pilno pa drata vreji gi'e jarco ro valsi poi cenba
+  unlater(TIMER_SETTINGS)
+  TIMER_SETTINGS = 0
+  let
+    was = CHOICES_NOW.values
+    chords = KEYS_NOW.mapIt(it.chord)
+  settingsRead(text)
+  settingsStored()
+  for action in ACTIONS_HELD:
+    if CHOICES_NOW.values[action] != was[action]: applied(action)
+  if not DRAWING.isNil and KEYS_NOW.mapIt(it.chord) != chords: DRAWING.carded(DRAWING.clicked)
+
+
+proc settingsReplaced(text: string) =
+  ## pa mulno vreji cu basti le ca vreji
+  ##   .i le papri cu ralte ri ze'a lo nu le papri cu kalri
+  if TIMER_SETTINGS != 0: settingsWritten()
+  if text == TEXT_SETTINGS: return
+  TEXTS_BEFORE.add TEXT_SETTINGS
+  settingsTaken(text)
+
+
+proc settingsReturned() =
+  ## le romoi vreji poi se basti cu xruti
+  ##   .i le ca vreji cu klama le krasi be le liste
+  ##   .i se ki'u bo no vreji cu se cirko
+  if TIMER_SETTINGS != 0: settingsWritten()
+  TEXTS_BEFORE.keepItIf(it != TEXT_SETTINGS)
+  if TEXTS_BEFORE.len == 0: return
+  let text = TEXTS_BEFORE.pop
+  TEXTS_BEFORE.insert(TEXT_SETTINGS, 0)
+  settingsTaken(text)
+
+
+proc settingsJoined() =
+  ## cpacu ro batke poi pa drata canko pu ciska
+  ##   .i le canko na ciska le vreji
+  ##   .i ki'u bo re canko da'i cu fanta simxu ze'a le mulno temci
+  let held = storedAt(KEY_SETTINGS)
+  if TIMER_SETTINGS != 0 or held.lengthUnits == 0 or held == cstring(TEXT_SETTINGS): return
+  let now = CHOICES_NOW
+  settingsRead($held)
+  TEXT_SETTINGS = TEXT_SETTINGS.written(CHOICES_TEXT, now)
+  (CHOICES_NOW, CHOICES_TEXT) = (now, now)
+  settingsShown()
+
+
+proc turned(action: Action, value = FLIP) =
+  ## cuxna `value` .a le bavla'i valsi fi pa se cuxna gi'e ciska ri fi le vreji
+  ##   .i ro batke .e ro linji be le liste cu klama ti
+  ##   .i le glico valsi poi `onlyNew` cu jarco cu mipri ca lo nu le prenu cu cenba ri
+  ##   .i le vreji cu denpa le bavla'i gunka
+  ##   .i ki'u bo le prenu cu denpa le papri gi'e na denpa le vreji to `#1489` toi
+  let is_lent = action == Action.Glosses and IS_GLOSS_LENT
+  CHOICES_NOW = CHOICES_NOW.picked(action, if is_lent and value == FLIP: OFF else: value)
+  if is_lent: IS_GLOSS_LENT = false
+  applied(action)
+  if TIMER_SETTINGS == 0: TIMER_SETTINGS = later(Work.Controls, settingsWritten, 0)
 
 
 proc acted(action: Action) =
   ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
   case action
-  of Action.Meaning: meant(not IS_MEANING)
-  of Action.Bars: byId("show-bars").flipped
-  of Action.Quotes: byId("show-quotes").flipped
-  of Action.Glosses: byId("show-english").flipped
-  of Action.Classes: byId("show-gloss").flipped
-  of Action.Structure: byId("show-structure").flipped
-  of Action.Lines: lined(not IS_BEHIND)
-  of Action.Labels:
-    spoke(if LANGUAGE_SHOWN == Language.English: Language.Lojban else: Language.English)
+  of Action.Names .. Action.Scale: turned(action)
+  of Action.New: replaced("")
+  of Action.Explain: explained()
+  of Action.Next: problemNext()
+  of Action.CopyGloss: glossCopied()
+  of Action.CopyNif: nifCopied()
+  of Action.Keep: keptSaid()
   of Action.Wider, Action.Narrower, Action.Earlier, Action.Later:
     followedNow()
     if action == Action.Wider: widened()
     elif action == Action.Narrower: narrowed()
     else: sidled(if action == Action.Earlier: -1 else: 1)
     returned()
-  of Action.Next: problemNext()
-  of Action.Palette: paletted(true)
-  of Action.Find: paletted(byId("palette-back").hidden.to(bool))
-  of Action.Keep: keptSaid()
+  of Action.Menu: paletted(byId("palette-back").hidden.to(bool))
   of Action.Close:
+    if not byId("palette-back").hidden.to(bool):
+      paletted(false)
+      return
     # le prenu cu catlu le se cuxna pe le karda poi ba ganlo to `#1948` toi
     #   .i ku'i le korbi cu ka'e darno ri gi'a stali le krasi be le selci'a
     let is_carded = not DRAWING.isNil and (DRAWING.clicked.isSome or IS_LOOKED_UP)
     STACK.setLen 0
     if not DRAWING.isNil: DRAWING.closed
     returned(should_show = not is_carded)
-  of Action.Frames: framesFlipped()
 
 
-proc wiredEditorPage() =
-  ## jitro le re batke pe lo smuni .a lo klesi .e le batke pe le bangu .e le cmene be lo batke
-  let meaning = DOCUMENT_PAGE.querySelector("[data-reading=\"meaning\"]")
-  if meaning.isNull: return
-  IS_MEANING = meaning.attributeOf("aria-pressed") == "true"
-  for node in DOCUMENT_PAGE.queryAll("[data-reading]"):
-    let reading = node.attributeOf("data-reading")
-    capture reading:
-      node.listened("click", Work.Controls, proc(event: JsObject) = meant(reading == "meaning"))
-  for node in DOCUMENT_PAGE.queryAll("[data-language]"):
-    let code = node.attributeOf("data-language")
-    capture code:
-      node.listened("click", Work.Controls, proc(event: JsObject) = spoke(languageFirst($code, [])))
-  for node in DOCUMENT_PAGE.queryAll("[data-lines]"):
-    let lines = node.attributeOf("data-lines")
-    capture lines:
-      node.listened("click", Work.Controls, proc(event: JsObject) = lined(lines == "behind"))
-  lined(storedAt(KEY_LINES) == "behind")
+proc settingsOpened() =
+  ## le papri cu cfari ta'i ro se cuxna be le prenu
+  ##   .i le bangu poi le prenu na cuxna ke'a cu se cpedu le samtci
+  ##   .i pa pu papri cu ralte le stuzi be le se ciska ne'i `KEY_LINES`
+  let held = storedAt(KEY_SETTINGS)
+  var text = if held.lengthUnits > 0: $held else: TEXT_FIRST
+  if held.lengthUnits == 0 and storedAt(KEY_LINES) == "behind":
+    text = text.written(CHOICES_FIRST, CHOICES_FIRST.picked(Action.Lines, "behind"))
+  CHOICES_NOW.values[Action.Speech] =
+    $languageFirst($storedAt(KEY_LANGUAGE), languagesAsked().mapIt($it))
+  settingsRead(text)
+  for action in ACTIONS_HELD: applied(action)
+
+
+proc wiredSettings() =
+  ## jitro ro batke be ro se cuxna .e le stuzi be le vreji
+  for node in DOCUMENT_PAGE.queryAll("[data-setting]"):
+    let
+      action = parseEnum[Action]($node.attributeOf("data-setting"))
+      value = if node.hasAttribute("data-value"): $node.attributeOf("data-value") else: FLIP
+    capture action, value:
+      if node.matchesOn("input"):
+        node.listened("change", Work.Controls, proc(event: JsObject) =
+          turned(action, if event.target.checked.to(bool): ON else: OFF))
+      else:
+        node.listened("click", Work.Controls, proc(event: JsObject) = turned(action, value))
   # le klani be lo srera .e le batke pe le bavla'i srera cu cuxna le bavla'i srera
   byId("count-problems").listened("click", Work.Controls, proc(event: JsObject) =
     discard event.stopPropagation()
     acted(Action.Next))
-  # `aria-keyshortcuts` cu zvati le batke poi ka'e ponse le cuxna pe le skami
-  #   .i le dizlo cu jarco le batke pe le skami ro prenu
-  for node in DOCUMENT_PAGE.queryAll("[data-shortcut]"):
-    node.textContent = parseEnum[Action]($node.attributeOf("data-shortcut")).shownKey
-  for node in DOCUMENT_PAGE.queryAll("[data-keys]"):
-    let action = parseEnum[Action]($node.attributeOf("data-keys"))
-    node.attribute("aria-keyshortcuts", cstring(ariaKeys(action)))
-    node.closest("label,button").attribute("title", action.shownKey)
   # `macOS` cu pilno `Ctrl+↑` .e `Ctrl+↓`
   #   .i se ki'u bo le liste be lo batke cu mipri ri ca ti
   for node in DOCUMENT_PAGE.queryAll(".other"): node.hidden = IS_APPLE
-  spoke(languageFirst($storedAt(KEY_LANGUAGE), languagesAsked().mapIt($it)), is_chosen = false)
+  let field = byId("settings-field")
+  # pa clani pagbu be le liste cu cfari le gapru be ri ca lo nu kalri
+  for (id, shown) in [(cstring("about"), keysListed), (cstring("settings"), settingsShown)]:
+    let part = byId(id)
+    capture shown, part:
+      part.listened("toggle", Work.Controls, proc(event: JsObject) =
+        shown()
+        if part.open.to(bool): part.scrolledToTop)
+  field.listened("input", Work.Controls, proc(event: JsObject) =
+    settingsTaken($field.value.to(cstring)))
+  byId("settings-first").listened("click", Work.Controls, proc(event: JsObject) =
+    settingsReplaced(TEXT_FIRST))
+  byId("settings-before").listened("click", Work.Controls, proc(event: JsObject) =
+    settingsReturned())
+  SELF.listened("storage", Work.Controls, proc(event: JsObject) = settingsJoined())
 
 
 
@@ -10547,19 +10823,6 @@ proc cardLookedUp(spoken: cstring, found: Found, reading: Reading) =
   card.append spanned("p", "key meaning", found.gloss).anglic
   card.entried(found.definition)
   card.cardShown
-
-
-proc onlyNewFlipped() =
-  ## jarco ja mipri le glico valsi be ro valsi poi le prenu pu kalri le karda be ke'a
-  ##   .i va'o lo nu ro glico valsi cu mipri kei le nu cfari cu jarco ji'a lo cnino po'o be ri
-  ##   .i ca la'e di'u le nu sisti cu mipri ro glico valsi za'u re'u
-  IS_ONLY_NEW = not IS_ONLY_NEW
-  EDITOR.toggled("only-new", IS_ONLY_NEW)
-  let
-    glosses = byId("show-english")
-    is_lending = IS_ONLY_NEW and not glosses.checked.to(bool)
-  if is_lending or (not IS_ONLY_NEW and IS_GLOSS_LENT): glosses.flipped
-  IS_GLOSS_LENT = is_lending
 
 
 proc glossHeld(): cstring =
@@ -10772,40 +11035,16 @@ proc commandsAll(is_given: bool): seq[Command] =
   ## ro se zukte pe le liste ta'i le porsi be le vomoi pixra
   ##   .i va'o lo nu `is_given` cu jetnu kei ji'a ro mupli .e ro se ciska be le prenu
   # ro fancu poi selzba ne'i pa nu rapli cu ralte pa cmima po'o ta'i lo nu dunda ri pa fancu
-  proc flipping(toggle: JsObject): proc() = (proc() = toggle.flipped)
+  proc acting(action: Action): proc() = (proc() = acted(action))
   proc clicking(button: JsObject): proc() = (proc() = discard button.click())
   proc replacing(held: Kept): proc() = (proc() = replaced(held.text, held.key, held.caret))
 
-  let switches = [(Caption.ShowBars, "show-bars", Action.Bars),
-      (Caption.ShowQuotes, "show-quotes", Action.Quotes),
-      (Caption.ShowGlosses, "show-english", Action.Glosses),
-      (Caption.ShowClasses, "show-gloss", Action.Classes),
-      (Caption.ShowSentence, "show-structure", Action.Structure)]
-  result.add Command(group: Caption.Show, label: said(Caption.ShowMeaning),
-      state: said(if IS_MEANING: Caption.Meaning else: Caption.Role),
-      key: Action.Meaning.shownKey, act: proc() = meant(not IS_MEANING))
-  for (caption, id, action) in switches:
-    let toggle = byId(cstring(id))
-    result.add Command(group: Caption.Show, label: said(caption), key: action.shownKey,
-        state: said(if toggle.checked.to(bool): Caption.On else: Caption.Off),
-        act: toggle.flipping)
-  result.add Command(group: Caption.Show, label: said(Caption.Lines),
-      state: said(if IS_BEHIND: Caption.Behind else: Caption.Wraps), key: Action.Lines.shownKey,
-      act: proc() = lined(not IS_BEHIND))
-  result.add Command(group: Caption.Show, label: said(Caption.Labels),
-      state: cstring(NAMES_LANGUAGE[LANGUAGE_SHOWN]), key: Action.Labels.shownKey,
-      act: proc() = acted(Action.Labels))
-  for (caption, key, act) in [(Caption.NewText, cstring(""), proc() = replaced("")),
-      (Caption.Explain, cstring(""), explained),
-      (Caption.GoNext, Action.Next.shownKey, problemNext),
-      (Caption.CopyGloss, cstring(""), glossCopied), (Caption.CopyNif, cstring(""), nifCopied)]:
-    result.add Command(group: Caption.Text, label: said(caption), key: key, is_rested: true,
-        act: act)
-  result.add Command(group: Caption.Show, label: said(Caption.OnlyNew), is_rested: true,
-      state: said(if IS_ONLY_NEW: Caption.On else: Caption.Off), act: onlyNewFlipped)
-  result.add Command(group: Caption.Show, label: said(Caption.ShowFrames), is_rested: true,
-      state: said(if IS_CURVE_SHOWN: Caption.On else: Caption.Off), key: Action.Frames.shownKey,
-      act: framesFlipped)
+  for caption in [Caption.Text, Caption.Show]:
+    for action in Action:
+      if action.group != caption or action in ACTIONS_UNLISTED: continue
+      result.add Command(group: caption, label: said(action.help), key: action.shownKey,
+          state: cstring(action.shownValue(CHOICES_NOW.values[action], LANGUAGE_SHOWN)),
+          is_rested: action in ACTIONS_RESTED, act: action.acting)
   if not is_given: return
   for button in byId("samples").queryAll("button"):
     result.add Command(group: Caption.Samples, label: button.textContent.to(cstring),
@@ -10849,9 +11088,10 @@ proc listed(query: cstring, name_row: cstring = "") =
   #   .i ro linji cu stali va'o lo nu no selci'a be ri cu cenba to `#1489` toi
   if is_blank:
     let commands = commandsAll(false)
-    var texts = cstring(NAMES_LANGUAGE[LANGUAGE_SHOWN])
+    var texts = cstring($LANGUAGE_SHOWN)
     for command in commands:
-      if command.is_rested: texts = texts.join("\n").join(command.label).join(command.state)
+      if command.is_rested:
+        texts = texts.join("\n").join(command.label).join(command.state).join(command.key)
     if list.changedTo(texts):
       list.emptied
       ROWS.setLen 0
@@ -10979,7 +11219,7 @@ proc paletted(is_shown: bool) =
   if IS_TOUCHED: byId("palette").focusedStill else: input.focusedStill
 
 
-const ITEMS_MENU = cstring("button, .menu input, summary, a, [role=option]")
+const ITEMS_MENU = cstring("button, .menu input, summary, a, textarea, [role=option]")
   ## ro dacti poi pa batke cu ka'e klama ke'a ne'i le liste be lo se zukte
 
 proc shownIn(node: JsObject, selector: cstring): seq[JsObject] {.importjs:
@@ -10998,6 +11238,7 @@ proc walked(event: JsObject) =
   ##   .i lo lerfu cu klama le stuzi be lo nu sisku gi'e se ciska ri
   ##   .i `Tab` cu stali le liste to `aria-modal` toi
   if event.altKey.to(bool) or event.ctrlKey.to(bool) or event.metaKey.to(bool): return
+  if event.target == byId("settings-field") and event.key.to(cstring) != "Tab": return
   let
     name = event.key.to(cstring)
     input = byId("palette-input")
@@ -11336,39 +11577,36 @@ proc wiredEditor() =
   DOCUMENT_PAGE.listened("keydown", Work.Controls, proc(event: JsObject) =
     if event.isComposing.to(bool): return
     IS_TOUCHED = false
-    if event.key.to(cstring) == "Escape":
-      acted(Action.Close)
-      return
-    # le batke po'u `/` cu kalri le liste be lo se zukte
-    #   .i le lerfu poi le batke cu cupra ke'a cu se cipra
-    #   .i le stuzi be le batke na se cipra
-    #   .i ki'u bo lo drata ganzu be lo batke cu ponse `/` bu'u lo drata stuzi
-    if event.key.to(cstring) == "/" and not (event.altKey.to(bool) or event.ctrlKey.to(bool) or
-        event.metaKey.to(bool)) and byId("palette-back").hidden.to(bool):
-      event.prevented
-      acted(Action.Palette)
-      return
     # le papri cu rivbi lo nu danre `Alt+←` .a `Alt+→` va'o lo nu pa pagbu cu se cuxna
     #   .i le papri cu go'i ji'a va'o lo nu no prula'i ja bavla'i pagbu cu zvati
     #   .i ki'u bo pa nu danre poi dukse cu na rinka lo nu le prenu cu cliva le papri
     #   .i ki'u bo `Alt+←` .e `Alt+→` cu batke lo nu muvdu fi le prula'i .a le bavla'i papri
     #       bu'u `Windows` .e `Linux`
     let
-      code = $event.code.to(cstring)
       is_chosen = not DRAWING.isNil and DRAWING.clicked.isSome
       is_open = not byId("palette-back").hidden.to(bool)
       is_control = (if IS_APPLE: event.metaKey else: event.ctrlKey).to(bool)
       is_meta = (if IS_APPLE: event.ctrlKey else: event.metaKey).to(bool)
-    for action in Action:
-      if action in {Action.Close, Action.Palette}: continue
+      chord = toChord($event.code.to(cstring), $event.key.to(cstring), is_control,
+          event.altKey.to(bool), event.shiftKey.to(bool))
+    for k in 0..<KEYS_NOW.len:
+      template bound: untyped = KEYS_NOW[k]
+        ## `let` cu fukpi pa batke ca ro nu danre ne'i `JavaScript`
+      if is_meta or bound.chord != chord: continue
+      let action = bound.action.get
       if action in {Action.Earlier, Action.Later} and not is_chosen: continue
-      if not action.isShortcut(code, event.altKey.to(bool), is_control, is_meta,
-          event.shiftKey.to(bool)): continue
+      # le liste poi kalri cu pilno lo lerfu .e lo batke poi muvdu
+      if is_open and chord.isWriting: continue
       event.prevented
       # le liste cu mipri le karda
       #   .i se ki'u bo lo batke poi cuxna pa pagbu cu zukte no da ca ti
-      if is_open and action in {Action.Wider .. Action.Next}: return
-      acted(action)
+      if is_open and action in ACTIONS_MOVING: return
+      # pa batke poi se jgari cu cenba pa se cuxna pa roi
+      if action in ACTIONS_HELD:
+        let goal = CHOICES_NOW.goal(bound)
+        if goal.isNone or event.repeat.to(bool): return
+        turned(action, goal.get)
+      else: acted(action)
       # pa dacti poi se mipri cu cirko le cuxna pe le batke
       if not is_open and DOCUMENT_PAGE.activeElement.isLost: returned(should_show = false)
       return
@@ -11383,7 +11621,7 @@ proc wiredEditor() =
 
 
 proc wiredControls() =
-  ## jitro ro batke pe lo mupli .e le ci batke po'u `Show`
+  ## jitro ro batke pe lo mupli
   let chips = byId("samples")
   for (name, text) in SAMPLES_SHOWN:
     let button = spanned("button", "chip", cstring(name)).lojbanic
@@ -11415,19 +11653,6 @@ proc wiredControls() =
       button.listened("click", Work.Controls, proc(event: JsObject) =
         paletted(false)
         replaced(TEXTS_GIVEN[k]))
-  for (id, layer) in [(cstring("show-gloss"), Layer.Classes), (cstring("show-bars"), Layer.Bars),
-      (cstring("show-english"), Layer.Glosses)]:
-    let toggle = byId(id)
-    if toggle.isNull: continue
-    capture layer:
-      toggle.listened("change", Work.Controls, proc(event: JsObject) =
-        let is_shown = event.target.checked.to(bool)
-        if layer == Layer.Glosses: IS_GLOSS_LENT = false
-        DRAWING.switched(layer, is_shown))
-  let toggle_quotes = byId("show-quotes")
-  if not toggle_quotes.isNull:
-    toggle_quotes.listened("change", Work.Controls, proc(event: JsObject) =
-      quoted(event.target.checked.to(bool)))
 
 
 proc letterMeasured(): float {.importjs:
@@ -11619,12 +11844,13 @@ proc wiredPage*() =
   EDITOR.contentEditable = cstring("true")
   discard EDITOR.removeAttribute("aria-readonly")
   for node in DOCUMENT_PAGE.queryAll(".page"): node.toggled("opening", false)
-  wiredEditorPage()
+  wiredSettings()
   wiredEditor()
   wiredControls()
   wiredStructure()
   wiredPalette()
   wiredFrames()
+  settingsOpened()
   WIDTH_LETTER = letterMeasured()
   DOCUMENT_PAGE.fonts.ready.then(proc() =
     WIDTH_LETTER = letterMeasured()

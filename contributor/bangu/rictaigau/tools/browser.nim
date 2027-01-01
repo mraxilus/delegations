@@ -116,7 +116,8 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ("suite_editor", MODE_BOOK), ("suite_editor", MODE_TEXT & " " & MODE_REFUSED),
     ("suite_editor", MODE_TEXT), ("suite_editor", MODE_SCREEN & " " & MODE_REFUSED),
     ("suite_editor", MODE_SCREEN), ("suite_shell", ""), ("suite_layers", MODE_REFUSED),
-    ("suite_layers", ""), ("suite_writing", ""), ("suite_keys", ""), (SUITE_POINTS, ""),
+    ("suite_layers", ""), ("suite_writing", ""), ("suite_keys", ""), ("suite_settings", ""),
+    (SUITE_POINTS, ""),
   ]
     ## ro nu cipra .e le tadji be ri
     ##   .i le masno cu lidne ki'u lo nu ri jdice le temci pe ro nu cipra to `#2243` toi

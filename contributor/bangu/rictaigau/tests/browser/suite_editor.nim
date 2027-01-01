@@ -19,7 +19,7 @@ from ricysoho/terms import REASONS_UNIT, REASONS_WORD, stopped
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
-import ../../src/browser/[editor, frames, text_layers]
+import ../../src/browser/[editor, frames, settings, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
   IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MARK_MORE, MS_LOOKED_FRAME, noticed, TREES_MOST,
@@ -361,9 +361,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##     be le linji pe le korbi .e lo du'u le korbi cu zvati le se ciska
     ##   .i va'o lo nu le vomoi cu du `NaN` kei le linji pe le korbi cu se viska
   OPTIONS_LINE = [(Action.Bars, ""), (Action.Quotes, ""), (Action.Glosses, ""),
-      (Action.Classes, ""), (Action.Meaning, ""), (Action.Labels, ""), (Action.Structure, ""),
-      (Action.Lines, ""), (Action.Bars, "#show-bars"), (Action.Glosses, "#show-english"),
-      (Action.Structure, "#show-structure")]
+      (Action.Classes, ""), (Action.Names, ""), (Action.Speech, ""), (Action.Structure, ""),
+      (Action.Lines, ""), (Action.Bars, "#set-bars"), (Action.Glosses, "#set-glosses"),
+      (Action.Structure, "#set-structure")]
     ## ro se zukte poi cenba le ni clani be ro linji ku'o .e le batke be ri ne'i le liste
   WIDTHS_WINDOW = ["2400px", "1920px", "1300px", "800px", "390px"]
     ## ro ni ganra be lo korbi poi le se ciska cu mulno ke'a to `#1431` toi
@@ -2275,7 +2275,7 @@ proc attributed(selector, name: cstring): string =
 
 proc languagesAmiss(code: cstring): cstring {.importjs: "(function(c) { " &
     "return [document.documentElement].concat(Array.from(document.querySelectorAll(" &
-    "'[data-caption], [aria-label], [title]:not([data-work]):not([data-language]), " &
+    "'[data-caption], [aria-label], [title]:not([data-work]):not([data-setting=language]), " &
     "[placeholder], .count span'))).filter(" &
     "function(n) { return (n.closest('[lang]') || n).lang !== c; })" &
     ".map(function(n) { return n.id || n.dataset.caption || n.dataset.label || n.tagName; })" &
@@ -3431,7 +3431,7 @@ proc bookTested(editor: JsObject) {.async.} =
         editor.focused
         selected(0, 0)
         editor.inputted("insertText", " "),
-        proc() = editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false),
+        proc() = editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false),
         proc() = discard DOCUMENT.getElementById("tab-tree").click()]:
       partsWatched()
       act()
@@ -3440,7 +3440,7 @@ proc bookTested(editor: JsObject) {.async.} =
         await nextFrame()
       (sizes[k], pieces[k]) = (partsCounted().mapIt(it[0].to(int)), piecesCounted())
     discard DOCUMENT.getElementById("tab-boxes").click()
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     let
       paragraphs = ($current().text).toParagraphs
       sizes_alone = pieces[2].filterIt(it.allIt(it[1] == 0))
@@ -3639,24 +3639,24 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   let title = $DOCUMENT.title.to(cstring)
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.English] and
       title.startsWith(shown(".path-page") & " › "), "heading is English, and title opens with path"
-  expectThat attributed("[data-language=\"en\"]", "aria-pressed") == "true",
+  expectThat attributed("[data-value=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
-  expectThat attributed("[data-reading=\"meaning\"]", "aria-pressed") == "true" and
-      attributed("[data-reading=\"role\"]", "aria-pressed") == "false",
+  expectThat attributed("[data-value=\"meaning\"]", "aria-pressed") == "true" and
+      attributed("[data-value=\"role\"]", "aria-pressed") == "false",
       "bars give meaning at first"
-  expectThat not DOCUMENT.getElementById("show-gloss").checked.to(bool) and
+  expectThat not DOCUMENT.getElementById("set-classes").checked.to(bool) and
       cstring("no-gloss").isLayerHidden, "word classes are off at first"
-  expectThat not DOCUMENT.getElementById("show-english").checked.to(bool) and
+  expectThat not DOCUMENT.getElementById("set-glosses").checked.to(bool) and
       cstring("no-english").isLayerHidden, "glosses are off at first"
-  for action in Action:
+  for action in ACTIONS_MENU + {Action.Next, Action.Menu, Action.Close}:
     let selector = cstring("kbd[data-shortcut=\"" & $action & "\"]")
-    expectThat shown(selector) == SHORTCUTS[action].shown, "hint shows key: " & $action
-  for (action, selector) in [(Action.Meaning, "[data-reading=\"meaning\"]"),
-      (Action.Meaning, "[data-reading=\"role\"]"), (Action.Bars, "#show-bars"),
-      (Action.Quotes, "#show-quotes"), (Action.Glosses, "#show-english"),
-      (Action.Classes, "#show-gloss"), (Action.Labels, "[data-language=\"en\"]"),
-      (Action.Labels, "[data-language=\"jbo\"]")]:
-    expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaKeys(action),
+    expectThat shown(selector) == shownFirst(action), "hint shows key: " & $action
+  for (action, selector) in [(Action.Names, "[data-value=\"meaning\"]"),
+      (Action.Names, "[data-value=\"role\"]"), (Action.Bars, "#set-bars"),
+      (Action.Quotes, "#set-quotations"), (Action.Glosses, "#set-glosses"),
+      (Action.Classes, "#set-classes"), (Action.Speech, "[data-value=\"en\"]"),
+      (Action.Speech, "[data-value=\"jbo\"]")]:
+    expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaFirst(action),
         "control that takes focus names key for assistive technology: " & selector
   expectThat languageHeld("#editor") == "jbo", "Lojban of box takes its language on English page"
   expectThat displayed(".blank") == "none", "hint of empty box hides while box holds text"
@@ -3669,10 +3669,10 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   for label in LABELS_ENGLISH:
     expectThat label in namesDrawn(), "bar of sumti takes name of its place: " & label
     expectThat label in labelsShown(), "name of place shows with no choice: " & label
-  discard DOCUMENT.querySelector("[data-reading=\"role\"]").click()
+  discard DOCUMENT.querySelector("[data-value=\"role\"]").click()
   expectThat namesDrawn().allIt(not it.startsWith("x")), "role takes names of places away"
-  expectThat attributed("[data-reading=\"role\"]", "aria-pressed") == "true", "role is pressed"
-  discard DOCUMENT.querySelector("[data-reading=\"meaning\"]").click()
+  expectThat attributed("[data-value=\"role\"]", "aria-pressed") == "true", "role is pressed"
+  discard DOCUMENT.querySelector("[data-value=\"meaning\"]").click()
   expectThat LABELS_ENGLISH.allIt(it in namesDrawn()), "meaning gives names of places back"
   editor.focused
   let last = current().words[^1].e
@@ -3719,17 +3719,17 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   editor.keyed("Escape", "Escape", false, false)
   editor.keyed("ArrowUp", "ArrowUp", true, false)
   expectThat chosenKey() == "w" & $klama, "Alt+ArrowUp picks word at caret"
-  expectThat DOCUMENT.querySelector("#lesson [data-action=\"Narrower\"]").isNull,
+  expectThat DOCUMENT.querySelector("#lesson [data-action=\"narrower\"]").isNull,
       "word picked from caret offers no narrower part"
   editor.keyed("ArrowUp", "ArrowUp", true, false)
   expectThat chosenKey().startsWith("b") and shown("#lesson q.words") == "se klama",
       "Alt+ArrowUp picks bar that holds word"
-  expectThat not DOCUMENT.querySelector("#lesson [data-action=\"Narrower\"]").isNull,
+  expectThat not DOCUMENT.querySelector("#lesson [data-action=\"narrower\"]").isNull,
       "wider part offers narrower part"
   editor.keyed("ArrowDown", "ArrowDown", true, false)
   expectThat chosenKey() == "w" & $klama, "Alt+ArrowDown goes back to word"
   # le cuxna pe le batke cu xruti le selci'a to `#1561` toi
-  for action in ["Wider", "Narrower"]:
+  for action in [$Action.Wider, $Action.Narrower]:
     let button = DOCUMENT.querySelector(cstring("#lesson [data-action=\"" & action & "\"]"))
     expectThat not button.isNull, "card offers button: " & action
     if button.isNull: continue
@@ -3738,12 +3738,12 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     expectThat focusedAction() == "#editor", "button of card gives focus back to text: " & action
   for action in [Action.Wider, Action.Close]:
     let button = cstring("#lesson [data-action=\"" & $action & "\"]")
-    expectThat attributed(button, "aria-keyshortcuts") == ariaKeys(action),
+    expectThat attributed(button, "aria-keyshortcuts") == ariaFirst(action),
         "button of card names its key: " & $action
-  expectThat shown("#lesson [data-action=\"Wider\"] kbd") == SHORTCUTS[Action.Wider].shown,
+  expectThat shown("#lesson [data-action=\"wider\"] kbd") == shownFirst(Action.Wider),
       "button of wider part shows its key"
-  expectThat attributed("#lesson [data-action=\"Close\"]", "title") ==
-      SHORTCUTS[Action.Close].shown, "close button names its key on hover"
+  expectThat attributed("#lesson [data-action=\"close\"]", "title") ==
+      shownFirst(Action.Close), "close button names its key on hover"
   editor.keyed("Escape", "Escape", false, false)
   expectThat shown("#start > span:not(.hint)") == CAPTIONS[Caption.Start][Language.English] and
       displayed(".side") == "none", "Escape closes card, and sidebar hides"
@@ -3756,7 +3756,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   editor.keyed("ArrowUp", "ArrowUp", true, false)
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $mi & "\"]")).click()
   expectThat chosenKey() == "w" & $mi, "click on mi moves lesson to it"
-  expectThat DOCUMENT.querySelector("#lesson [data-action=\"Narrower\"]").isNull,
+  expectThat DOCUMENT.querySelector("#lesson [data-action=\"narrower\"]").isNull,
       "part clicked offers no narrower part"
   editor.keyed("ArrowDown", "ArrowDown", true, false)
   expectThat chosenKey() == "w" & $mi, "Alt+ArrowDown keeps part clicked"
@@ -3774,8 +3774,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   ended "Way back of Alt+ArrowDown holds only parts that Alt+ArrowUp left, in text now read"
 
   let
-    meaning = DOCUMENT.querySelector("[data-reading=\"meaning\"]")
-    code_meaning = cstring(SHORTCUTS[Action.Meaning].code)
+    meaning = DOCUMENT.querySelector("[data-value=\"meaning\"]")
+    code_meaning = cstring(codeFirst(Action.Names))
   editor.keyed(code_meaning, "", true, true)
   expectThat $meaning.getAttribute("aria-pressed").to(cstring) == "true",
       "Ctrl with key gives role no place"
@@ -3784,12 +3784,12 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   editor.keyed(code_meaning, "", true, false)
   expectThat $meaning.getAttribute("aria-pressed").to(cstring) == "true",
       "Alt+M gives meaning back"
-  for (action, id, class_name) in [(Action.Bars, "show-bars", "no-bars"),
-      (Action.Glosses, "show-english", "no-english"),
-      (Action.Classes, "show-gloss", "no-gloss")]:
+  for (action, id, class_name) in [(Action.Bars, "set-bars", "no-bars"),
+      (Action.Glosses, "set-glosses", "no-english"),
+      (Action.Classes, "set-classes", "no-gloss")]:
     let
       toggle = DOCUMENT.getElementById(cstring(id))
-      code = cstring(SHORTCUTS[action].code)
+      code = cstring(codeFirst(action))
       was = toggle.checked.to(bool)
     editor.keyed(code, "", true, true)
     expectThat toggle.checked.to(bool) == was, "Ctrl with key flips no switch: " & id
@@ -3808,12 +3808,13 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         "line that screen reader speaks names language of each part on English page: " & selector
   editor.keyed("KeyL", "", true, false)
   expectThat attributed(".page", "lang") == "jbo", "Alt+L marks page as Lojban"
+  for k in 0..1: await nextTask()  # le papri cu ciska le vreji ba lo nu ri jarco
   expectThat $stored() == "jbo", "page remembers Lojban"
   expectThat languagesAmiss("jbo") == "", "root and each word of shell name Lojban; got `" &
       $languagesAmiss("jbo") & "`"
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.Lojban] and
       $DOCUMENT.title.to(cstring) == title, "heading is Lojban, and title stays path"
-  expectThat attributed("[data-language=\"jbo\"]", "aria-pressed") == "true",
+  expectThat attributed("[data-value=\"jbo\"]", "aria-pressed") == "true",
       "Lojban button is pressed"
   expectThat shown(cstring("#" & attributed("#editor", "aria-labelledby"))) ==
       CAPTIONS[Caption.Typed][Language.Lojban], "box takes Lojban name"
@@ -3865,7 +3866,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     expectThat languageHeld(cstring("#palette-list " & selector)) == code,
         "row of word names language of each part: " & selector
   sought.keyed("Escape", "Escape", false, false)
-  discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+  discard DOCUMENT.querySelector("[data-value=\"en\"]").click()
+  for k in 0..1: await nextTask()
   expectThat attributed(".page", "lang") == "en" and $stored() == "en",
       "English button gives English back"
   expectThat shown("#status") == "1 sentence · no problems", "status is English"
@@ -3898,8 +3900,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "close button closes card"
   let beside = DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $market & "\"]")).closest(
       cstring(".col")).querySelector(".ann")
-  for (switch, part, gloss) in [("show-english", "::after", "market"),
-      ("show-gloss", "::before", "BRIVLA")]:
+  for (switch, part, gloss) in [("set-glosses", "::after", "market"),
+      ("set-classes", "::before", "BRIVLA")]:
     expectThat beside.drawnBeside(cstring(part)) == "none", "page draws no text of `" & switch &
         "` while it is off"
     discard DOCUMENT.getElementById(cstring(switch)).click()
@@ -3909,9 +3911,9 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     discard DOCUMENT.getElementById(cstring(switch)).click()
   ended "Card gives group, gloss, place tag and path, each sentence opens line, and glosses show"
 
-  expectThat not DOCUMENT.getElementById("show-structure").checked.to(bool) and
+  expectThat not DOCUMENT.getElementById("set-structure").checked.to(bool) and
       DOCUMENT.getElementById("structure").hidden.to(bool), "structure is off at first"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   expectThat not DOCUMENT.getElementById("structure").hidden.to(bool),
       "Alt+U shows structure"
@@ -3973,7 +3975,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   let (left_alone, top_alone) = placeStructure()
   expectThat displayed("#lesson") == "none" and left_alone == left_card and top_alone < top_card,
       "structure alone takes whole sidebar"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   expectThat DOCUMENT.getElementById("structure").hidden.to(bool), "Alt+U hides structure"
   expectThat displayed(".side") == "none" and barsHidden() == 0 and
       not attributed(".page", "class").contains("structured"),
@@ -3986,12 +3988,12 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   #   .i ku'i lo cmene be ri cu cenba ji'a to `treeAmiss` toi
   drawn(cstring(TEXT_STOPPED & ("\n\n" & TEXT_CLEAN).repeat(COUNT_FAR)).toModel(true),
       none((int, int, bool)))
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   discard DOCUMENT.getElementById("tab-tree").click()
   await settled()
   for language in [Language.English, Language.Lojban, Language.English]:
     if $language != attributed(".page", "lang"):
-      editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+      editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
       await settled()
     let reason = "cu\n" & language.stopped(["bridi-tail"])
     expectThat shownAll("#view-tree title").anyIt(it.startsWith(reason)), "tree says in " &
@@ -3999,25 +4001,25 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     expectThat treeAmiss(linesNif($current().text), language) == "", "tree draws each mark in " &
         $language & "; got `" & treeAmiss(linesNif($current().text), language) & "`"
   # pa se spuda bau le pu bangu cu klama ba lo nu le prenu cu xruti le ca bangu
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   for k in 0..<WAIT_MOST:
     if IS_PIECE_PENDING: break
     await nextFrame()
   expectThat IS_PIECE_PENDING, "page asks for tree in Lojban"
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   await settled()
   expectThat treeAmiss(linesNif($current().text), Language.English) == "",
       "answer in language that person left changes no tree; got `" &
       treeAmiss(linesNif($current().text), Language.English) & "`"
   discard DOCUMENT.getElementById("tab-boxes").click()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   ended "Tree says in language of page why grammar stops, also once person picks other language"
 
   # pa mupli poi basti le selci'a ca lo nu le tricu cu se jarco cu rinka lo nu le tricu cu tcidu
   #     le mupli
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("dunda") & "\"]")).click()
   expectThat shownAll("#trail button")[0] == "sentence 4", "trail opens with sentence of dunda"
@@ -4042,7 +4044,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "structure reads first sentence of sample, and no word of text before it; got `" &
       $shownAll("#trail button") & "` over `" & shown("#view-boxes").substr(0, 79) & "`"
   expectThat barsHidden() == 0, "each word of sample keeps its bars"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   ended "Sample read while structure shows gives structure of its first sentence"
 
   # le tricu .e le liste be lo se zukte cu namcu le stuzi be le selbri poi zo se cu galfi ke'a
@@ -4050,7 +4052,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   #   .i se ki'u bo ri mintu le selci'a pe zo mi ne'i le se ciska
   drawn(cstring(TEXT_SE_TAG).toModel(true), none((int, int, bool)))
   await settled()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("mi") & "\"]")).click()
   let boxes_converted = shownAll("#view-boxes .lab")
@@ -4060,7 +4062,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat shownAll("#view-boxes .lf .sm").anyIt(it == "KOhA · k1 of se klama"),
       "leaf of sumti of one word names its place of converted selbri"
   editor.keyed("Escape", "Escape", false, false)
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   expectThat pressed("#palette-open"), "button opens palette for word before se"
   let search_box = DOCUMENT.getElementById("palette-input")
   search_box.searched("mi")
@@ -4072,13 +4074,13 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   #   .i se ki'u bo zo ui .e lo barda lerfu cu na pagbu le cmene
   drawn(cstring(TEXT_FREE).toModel(true), none((int, int, bool)))
   await settled()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   let boxes_free = shownAll("#view-boxes .lab")
   expectThat "k1 of klama" in boxes_free and "k2 of klama" in boxes_free and
       not boxes_free.anyIt("KLAma" in it or " ui" in it),
       "box names selbri by its brivla as spoken, and no free word: " & $boxes_free
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   expectThat pressed("#palette-open"), "button opens palette for word before brivla in capitals"
   search_box.searched("mi")
   expectThat shownAll("#palette-list [role=option] > span:first-child").anyIt(it ==
@@ -4245,13 +4247,13 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("poi") & "\"]")).click()
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await settled()
     for k in 0 ..< wait: await nextFrame()
     editor.keyed("Escape", "Escape", false, false)
     for k in 0 ..< 3: await nextFrame()
     expectThat chosenKey() == "", "Escape while names move closes card: " & $wait
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   ended "Escape while names move after structure reads text closes card and throws no error"
 
   # pa karda poi kalri ba pa nu ciska cu stali va'o lo nu le nu tcidu cu cenba no valsi be le
@@ -4300,7 +4302,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   #   .i le kunti selci'a cu sinxa lo nu le linji cu jarco le klesi be vo'a po'o
   #   .i le se ciska cu cnita le mlana ze'a ti
   #   .i ki'u bo pa cmalu se ciska cu ponse no canlu be ro cmene
-  editor.keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Lines)), "", true, false)
   drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
   await settled()
   let
@@ -4382,13 +4384,13 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat inside >= INSIDE_LEAST, "bars inside chosen clause meet floor: " & $inside
   editor.keyed("Escape", "Escape", false, false)
   await settled()
-  editor.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Names)), "", true, false)
   await settled()
   for (category, first, place, role) in labeled:
     expectThat labelAt(barInnermost(category, first)) == role, "role of bar is its role: " & role
   expectThat labelsShown().len == 0, "with role and no choice, bars show no name"
-  for action in [Action.Meaning, Action.Lines]:
-    editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
+  for action in [Action.Names, Action.Lines]:
+    editor.keyed(cstring(codeFirst(action)), "", true, false)
   ended "Each sumti names its place and each other bar its text or role, and with Alt+M each " &
       "bar its role, as Architect chose in #1186 and #1256"
 
@@ -4723,7 +4725,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "on Lojban page, chosen selbri names unsaid places in Lojban, and bridi keeps English " &
       "kind and gloss: " & labelChosen(barInnermost(Category.Selbri, klama_cll)) & ", " &
       labelAt(barInnermost(Category.Bridi, klama_cll))
-  discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+  discard DOCUMENT.querySelector("[data-value=\"en\"]").click()
   await settled()
   ended "Each bar shows text Architect chose in #1256, and selbri or bridi spells each place " &
       "once when chosen, or where its line has room"
@@ -4757,12 +4759,12 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat shownAll("#lesson table.places th") == @["zv1", "zv2"],
       "card numbers each place by letters of its frame: " & $shownAll("#lesson table.places th")
   editor.keyed("Escape", "Escape", false, false)
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   let boxes_lettered = shownAll("#view-boxes .lab")
   expectThat BOXES_CLL_8_82.allIt(it in boxes_lettered),
       "box of each sumti names its place by letters of its frame: " & $boxes_lettered
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   expectThat pressed("#palette-open"), "button opens palette over text of CLL 8.82"
   let search_lettered = DOCUMENT.getElementById("palette-input")
   search_lettered.searched("kumfa")
@@ -4846,19 +4848,19 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   await settled()
   let (seeing, sighted) = (wordAt("viska"), wordAt("ke'a"))
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $seeing & "\"]")).click()
-  expectThat not DOCUMENT.querySelector("#lesson [data-action=\"Earlier\"]").isNull and
-      not DOCUMENT.querySelector("#lesson [data-action=\"Later\"]").isNull,
+  expectThat not DOCUMENT.querySelector("#lesson [data-action=\"earlier\"]").isNull and
+      not DOCUMENT.querySelector("#lesson [data-action=\"later\"]").isNull,
       "card of viska offers earlier and later part"
   editor.keyed("ArrowRight", "ArrowRight", true, false)
   expectThat chosenSpan() == (sighted, sighted) and chosenKey().startsWith("b"),
       "Alt+→ from viska chooses sumti of ke'a, later part of its bridi"
-  expectThat DOCUMENT.querySelector("#lesson [data-action=\"Later\"]").isNull,
+  expectThat DOCUMENT.querySelector("#lesson [data-action=\"later\"]").isNull,
       "last part of bridi offers no later part"
   editor.keyed("ArrowRight", "ArrowRight", true, false)
   expectThat chosenSpan() == (sighted, sighted), "Alt+→ on last part keeps it"
   expectThat not editor.keyedKept("ArrowRight", "ArrowRight", true),
       "on last part, page still takes Alt+→ from browser, so one press too many stays on page"
-  discard DOCUMENT.querySelector("#lesson [data-action=\"Earlier\"]").click()
+  discard DOCUMENT.querySelector("#lesson [data-action=\"earlier\"]").click()
   expectThat chosenSpan() == (seeing, seeing) and chosenKey().startsWith("b"),
       "button of earlier part goes back to bar that holds viska alone"
   # ro valsi cu se cipra
@@ -4908,7 +4910,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     editor.keyed("Escape", "Escape", false, false)
     await rowsStilled()
     discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $word & "\"]")).click()
-    let wider = DOCUMENT.querySelector("#lesson [data-action=\"Wider\"]")
+    let wider = DOCUMENT.querySelector("#lesson [data-action=\"wider\"]")
     if not wider.isNull: discard wider.click()
     await rowsStilled()
     let rows = $rowsAmiss(editor)
@@ -4952,7 +4954,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat languageHeld("#lesson .raw") == "jbo" and languageHeld("#lesson .raw span") == "en" and
       shown("#lesson .raw span").len > 0,
       "line of parser in card of refused word names language of each part"
-  editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Next)), "", true, false)
   expectThat chosenKey() == "w" & $stopped, "Alt+N opens next problem"
   expectThat shown("#lesson .card.problem .title") == problemTitle(Language.English, "cu", false),
       "card names word that has no place"
@@ -4964,18 +4966,18 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       shown("#lesson .raw") == "srera · cu · nitcu bridi-tail · ne'i sentence",
       "card gives line of parser, as mock-up does"
   expectThat DOCUMENT.querySelector("#editor .dimmed").isNull, "problem dims no word"
-  editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Next)), "", true, false)
   expectThat chosenKey() == "w" & $refused, "next problem after last goes back to first"
-  expectThat pressed("[data-language=\"jbo\"]"),
-      "control is there to press: " & "[data-language=\"jbo\"]"
+  expectThat pressed("[data-value=\"jbo\"]"),
+      "control is there to press: " & "[data-value=\"jbo\"]"
   expectThat shown("#count-problems-text") == problemsLine(Language.Lojban, 2),
       "count of problems takes Lojban"
-  expectThat pressed("[data-language=\"en\"]"),
-      "control is there to press: " & "[data-language=\"en\"]"
-  editor.keyed(cstring(SHORTCUTS[Action.Next].code), "", true, false)
+  expectThat pressed("[data-value=\"en\"]"),
+      "control is there to press: " & "[data-value=\"en\"]"
+  editor.keyed(cstring(codeFirst(Action.Next)), "", true, false)
   expectThat pressed("#lesson .card.problem .actions button:not(.danger)"),
       "control is there to press: " & "#lesson .card.problem .actions button:not(.danger)"
-  expectThat DOCUMENT.getElementById("show-structure").checked.to(bool) and
+  expectThat DOCUMENT.getElementById("set-structure").checked.to(bool) and
       not DOCUMENT.getElementById("structure").hidden.to(bool),
       "show in structure opens structure"
   expectThat pressed("#lesson .card.problem .danger"),
@@ -5011,7 +5013,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         "control is there to press: " & "#lesson .card.problem .danger"
     await settled()
     expectThat chosenKey() == "", "remove closes card of word nested too deep"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   ended "Problems show in red, open card in plain words, and next, remove and structure act"
 
@@ -5041,7 +5043,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       current().stops[0].expected.mapIt($it)),
       "note says which word starts what, and what parser waits for"
   for language in [Language.Lojban, Language.English]:
-    discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+    discard pressed(cstring("[data-value=\"" & $language & "\"]"))
     expectThat shown(".open-note .tag") == CAPTIONS[Caption.Unfinished][language] and
         languageHeld(".open-note .tag") == $language, "tag of note says in language of page that " &
         "sentence is unfinished; got `" & shown(".open-note .tag") & "` in `" &
@@ -5251,13 +5253,13 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     expectThat current().isSameRead(current().text.toModel(true)),
         "long paragraph read by sentences equals one read whole, after `" & inserted & "`"
   expectThat current().stops.len == 1, "refused sentence stops long paragraph once"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   discard DOCUMENT.getElementById("tab-nif").click()
   await settled()
   expectThat shown("#view-nif") == nifRead($current().text),
       "structure of long paragraph takes NIF of whole paragraph"
   discard DOCUMENT.getElementById("tab-boxes").click()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   ended "Edit in long paragraph reads again only sentence that it changes"
 
@@ -5473,7 +5475,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       $layouts_draw & "` for `" & $labels_draw & "` labels"
   ended "Page lays out labels of draw at once, whatever count of labels it names"
 
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   for text in TEXTS_ALONE:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     discard DOCUMENT.getElementById("tab-tree").click()
@@ -5497,7 +5499,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     expectThat merged.len == 0, "each paragraph holds what it holds when read alone: `" &
         text.escape & "`; got `" & merged & "`"
   discard DOCUMENT.getElementById("tab-boxes").click()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
 
@@ -5508,7 +5510,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     text_uneven = (0..<COUNT_PARAGRAPHS_PARTS).mapIt("mi klama li " & $it &
         " .i do citka lo plise".repeat(it mod 5)).join("\n\n")
     text_heights = textParts("mi klama", COUNT_PARAGRAPHS_FAR) & "\n\n" & text_uneven
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   discard DOCUMENT.getElementById("tab-tree").click()
   let host_tree = DOCUMENT.getElementById("view-tree")
   for text in [TEXT_WHOLE, text_uneven]:
@@ -5853,7 +5855,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         expectThat amiss == "", "tab of " & tab & " shows text after step `" & $step & "`; got `" &
             amiss & "`"
   discard DOCUMENT.getElementById("tab-boxes").click()
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   ended "Tree and NIF show text after edits, scrolls and tabs that come while piece waits"
 
@@ -5868,36 +5870,36 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     input_shut.keyed("Enter", "Enter", false, false)
     await copyAnswered()
     expectThat $clipboardHeld() == nifRead(text_uneven), "copy as NIF needs no open structure"
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     discard DOCUMENT.getElementById("tab-nif").click()
     await settled()
     expectThat nifAmiss(text_uneven) == "", "tab of NIF shows NIF that copy took before; got `" &
         nifAmiss(text_uneven) & "`"
     discard DOCUMENT.getElementById("tab-boxes").click()
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await settled()
   ended "Tab of NIF shows NIF that copy took while structure was shut"
 
   # pa nu kalri le tricu cu mulno le valsi poi ca'o se ciska to `#1489D7` toi
   #   .i se ki'u bo le tricu na jarco le pu selci'a
   block:
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     discard DOCUMENT.getElementById("tab-tree").click()
     await settled()
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     editor.focused
     selected(0, unitsCounted(current().text))
     editor.inputted("insertText", "c")
     for letter in ["o", "i"]: editor.inputted("insertText", cstring(letter))
     await nextFrame()
     expectThat IS_DRAW_PENDING, "word waits while person types it"
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await nextFrame()
     await settled()
     expectThat treeAmiss("coi".linesNif) == "", "structure that opens during word shows text " &
         "of now; got `" & treeAmiss("coi".linesNif) & "`"
     discard DOCUMENT.getElementById("tab-boxes").click()
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await settled()
   ended "Structure that opens while word is open shows text of now"
 
@@ -5906,7 +5908,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   if is_refused:
     report "  [SKIPPED] Tabs fill after worker fails during piece: page has no worker"
   else:
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     for (tab, lead) in [("tree", "mi viska lo tricu"), ("nif", "mi viska lo linji")]:
       let text = textParts(lead)  # no pu selci'a cu ponse pa pagbu be ri
       drawn(cstring(text).toModel(true), none((int, int, bool)))
@@ -5928,7 +5930,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       expectThat amiss == "", "tab of " & tab & " fills after worker fails; got `" & amiss & "`"
       discard DOCUMENT.getElementById("tab-boxes").click()
       started(script)
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     drawn(cstring(TEXT_TAG).toModel(true), none((int, int, bool)))
     await settled()
     ended "Tabs fill after worker fails during piece"
@@ -5941,7 +5943,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   else:
     # le tricu cu pixra le pamoi ju'agri pu lo nu le gunka cu tcidu ro ju'agri
     #   .i ku'i le nu fukpi le selci'a be fi `NIF` cu denpa lo nu ro ju'agri cu se tcidu
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     discard DOCUMENT.getElementById("tab-tree").click()
     await settled()
     clipboardFaked()
@@ -5967,7 +5969,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         "copy as NIF waits for whole read, and copies NIF of whole text; got `" &
         $copied_part.len & "` characters of copy and notice while rest waited"
     discard DOCUMENT.getElementById("tab-boxes").click()
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await settled()
     ended "Tree draws first paragraph while rest waits, and copy as NIF waits for whole read"
 
@@ -6050,20 +6052,20 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   await settled()
   let kept = current().words.len - 1
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")), "last word is there to press"
-  for action in [Action.Meaning, Action.Bars, Action.Glosses, Action.Classes]:
-    editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
+  for action in [Action.Names, Action.Bars, Action.Glosses, Action.Classes]:
+    editor.keyed(cstring(codeFirst(action)), "", true, false)
     expectThat chosenKey() == "w" & $kept, "key of switch keeps open card: " & $action
-    editor.keyed(cstring(SHORTCUTS[action].code), "", true, false)
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(action)), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   expectThat chosenKey() == "w" & $kept, "structure keeps open card"
   expectThat shownAll("#trail button")[0] == "sentence 2", "structure shows sentence of card"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   editor.keyed("Escape", "Escape", false, false)
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")),
       "last word is there to press again"
   expectThat pressed("#palette-open"), "button opens menu of switches"
-  for chip in queryAll("#menu label.chip:not(:has(#show-structure))"):
+  for chip in queryAll("#menu label.chip:not(:has(#set-structure))"):
     chip.clickedMouse
     expectThat chosenKey() == "w" & $kept,
         "click on switch keeps open card: " & strip($chip.textContent.to(cstring))
@@ -6074,7 +6076,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   selected(current().words[kept].s, current().words[kept].s)
   await nextFrame()
   expectThat pressed("#palette-open"), "button opens menu for structure"
-  let chip = DOCUMENT.getElementById("show-structure").closest("label")
+  let chip = DOCUMENT.getElementById("set-structure").closest("label")
   chip.clickedMouse
   await settled()
   expectThat shownAll("#trail button")[0] == "sentence 2",
@@ -6114,8 +6116,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       CAPTIONS[Caption.ShowGlosses][Language.English], "arrow keys move choice down list"
   input.keyed("Enter", "Enter", false, false)
   expectThat back.hidden.to(bool), "Enter closes palette"
-  expectThat DOCUMENT.getElementById("show-english").checked.to(bool), "Enter runs chosen row"
-  discard DOCUMENT.getElementById("show-english").click()
+  expectThat DOCUMENT.getElementById("set-glosses").checked.to(bool), "Enter runs chosen row"
+  discard DOCUMENT.getElementById("set-glosses").click()
   expectThat pressed("#palette-open"), "button opens palette"
   input.searched("zarci")
   let looked = wordAt("zarci")
@@ -6203,7 +6205,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
 
   # le nu jarco ro glico valsi cu xruti le pu tcini be vo'a to `V.14` toi
   #   .i le prenu poi cenba le nu jarco cu jitro le jalge
-  let glosses = DOCUMENT.getElementById("show-english")
+  let glosses = DOCUMENT.getElementById("set-glosses")
   proc onlyNewPressed() =
     ## cuxna le nu jarco le glico valsi be lo cnino valsi po'o
     expectThat pressed("#palette-open"), "button opens palette for glosses of new words"
@@ -6235,17 +6237,17 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
     await settled()
     expectThat displayed(".side") == "flex", "card of word that text lacks opens before " & way
     if way == "letter": editor.inputted("insertText", " ")
-    else: editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    else: editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
     await settled()
     expectThat shown("#lesson") == "" and shown("#card-said") == "" and
         displayed(".side") == "none", "new " & way & " closes card of word that text lacks"
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   # le liste cu cuxna le stuzi be le se ciska ji'a
   for is_behind in ["true", "false"]:
     expectThat pressed("#palette-open"), "button opens palette for setting of lines"
     input.searched("text beside")
     input.keyed("Enter", "Enter", false, false)
-    expectThat attributed("[data-lines=\"behind\"]", "aria-pressed") == is_behind,
+    expectThat attributed("[data-value=\"behind\"]", "aria-pressed") == is_behind,
         "command of menu switches form of text to `" & is_behind & "`"
   ended "Palette opens with /, finds words and switches, and copies text"
 
@@ -6261,7 +6263,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         break
     let name = rowHeld()
     for language in [Language.Lojban, Language.English]:
-      discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+      discard pressed(cstring("[data-value=\"" & $language & "\"]"))
       expectThat name.len > 0 and rowHeld() == name and
           shown("#palette-list [aria-selected=\"true\"] span") == CAPTIONS[caption][language] and
           attributed("#palette-list [aria-selected=\"true\"]", "id") ==
@@ -6276,10 +6278,10 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   await copyAnswered()
   expectThat shown("#notice") == CAPTIONS[Caption.Copied][Language.English],
       "copy says so; got `" & shown("#notice") & "`"
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   expectThat shown("#notice") == "", "switch of language empties note of old one; got `" &
       shown("#notice") & "`"
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   ended "Switch of language keeps chosen row of menu, and empties note of old one"
 
   # ro karda cu cusku le bangu be ro pagbu be vo'a ne'i ro bangu be le papri
@@ -6290,13 +6292,13 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $signed & "\"]")).click()
   expectThat languageHeld("#lesson .key.meaning > span:first-child") == "jbo",
       "card of sign names Lojban of each word that sign spells, on English page"
-  editor.keyed(cstring(SHORTCUTS[Action.Wider].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Wider)), "", true, false)
   expectThat queryAll("#lesson li .en > span").len > 0 and queryAll("#lesson li .en > span").allIt(
       $it.closest("[lang]").getAttribute("lang").to(cstring) ==
       (if it.nextSibling.isNull: "en" else: "jbo")),
       "row of sign in card of bar names Lojban of word and English of gloss"
   editor.keyed("Escape", "Escape", false, false)
-  discard pressed("[data-language=\"jbo\"]")
+  discard pressed("[data-value=\"jbo\"]")
   drawn(cstring(TEXT_PROBLEM).toModel(true), none((int, int, bool)))
   await settled()
   discard pressed("#count-problems")
@@ -6311,7 +6313,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   drawn(cstring("").toModel(true), none((int, int, bool)))
   await settled()
   for language in [Language.Lojban, Language.English]:
-    discard pressed(cstring("[data-language=\"" & $language & "\"]"))
+    discard pressed(cstring("[data-value=\"" & $language & "\"]"))
     expectThat displayed(".blank") == "block" and languageHeld(".blank") == $language and
         shown(".blank") == CAPTIONS[Caption.Blank][language] and
         languageHeld("#editor") == "jbo" and shown("#editor").strip.len == 0,
@@ -6342,7 +6344,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat attributed("#palette-list [aria-selected=\"true\"]", "id") == $row.id.to(cstring),
       "mouse over row moves choice to it"
   input.keyed("Escape", "Escape", false, false)
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   let
     box = DOCUMENT.querySelector("#view-boxes .n .n")
@@ -6351,12 +6353,12 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   expectThat $editor.innerHTML.to(cstring) == marked, "touch over box marks no word"
   box.hovered
   expectThat $editor.innerHTML.to(cstring) != marked, "mouse over box marks its words"
-  editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   ended "Touch over word, row or box changes nothing, so tap acts, and mouse over each marks it"
 
   # le klani be lo nu fukpi ca pa nu pixra cu zenba ta'i le ni clani be le selci'a
   #   .i ro pagbu cu se pixra ki'u lo nu pa nu pixra cu pixra lo pagbu poi jibni le se viska po'o
-  discard DOCUMENT.querySelector("[data-reading=\"meaning\"]").click()
+  discard DOCUMENT.querySelector("[data-value=\"meaning\"]").click()
   let
     text_single = paragraphsLong()[0..1].join(" ")
     model_single = cstring(text_single).toModel(true)
@@ -7261,14 +7263,14 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       if k >= FRAMES_STILL and not isWaiting(): break
       await nextFrame()
     expectThat not isWordDrawn(WORD_TYPED), "word waits while caret stays at its end"
-    if is_option: editor.keyed(cstring(SHORTCUTS[Action.Glosses].code), "", true, false)
+    if is_option: editor.keyed(cstring(codeFirst(Action.Glosses)), "", true, false)
     else: selected(0, 0)
     for k in 0..<WAIT_MOST:
       if isWordDrawn(WORD_TYPED) and not isWaiting(): break
       await nextFrame()
     expectThat isWordDrawn(WORD_TYPED), (if is_option: "option" else: "move of caret off word") &
         " draws it"
-    if is_option: editor.keyed(cstring(SHORTCUTS[Action.Glosses].code), "", true, false)
+    if is_option: editor.keyed(cstring(codeFirst(Action.Glosses)), "", true, false)
     await settled()
   ended "Move of caret off typed word draws word, and so does option"
 
@@ -7280,7 +7282,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     drawn(cstring(TEXT_RELATIVE).toModel(true), none((int, int, bool)))
     await settled()
     editor.focused
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await settled()
     await loadsStilled()
     let at_end = unitsCounted(current().text)
@@ -7302,7 +7304,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     await settled()
     await loadsStilled()
     expectThat isWordDrawnAt(WORD_TYPED, at_end + 4), "space draws word while tree shows"
-    editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    editor.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
   await settled()
   ended "Letters of word change only its text while tree shows"
 
@@ -7744,7 +7746,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       "sidebar takes whole height once keyboard goes"
   # le tricu poi ca kalri cu se viska ji'a va'o lo nu pa clani karda cu gapru ri
   for is_open in [true, false]:
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await frame.stilled
     let (side, structure) = (page.querySelector(".side").getBoundingClientRect(),
         page.getElementById("structure").getBoundingClientRect())
@@ -7840,7 +7842,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       frame.sideAmiss(OFFSET_KEYED, HEIGHT_FRAME / 2.0) & "`, `" & $frame.cardTop & "`"
   # le tricu poi ca kalri cu klama le gapru be le pagbu poi ca se viska
   for is_open in [true, false]:
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await frame.stilled
     let top = page.getElementById("structure").getBoundingClientRect().top.to(float)
     expectThat not is_open or abs(top - OFFSET_KEYED) <= 2.0, "structure that opens above " &
@@ -8010,7 +8012,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       if along == 0.5 and not is_foot:
         let entry = page.getElementById("editor")
         for is_deep in [true, false]:
-          entry.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+          entry.keyed(cstring(codeFirst(Action.Structure)), "", true, false)
           await frame.stilled
           await frame.settledFramed
           let left_side = page.querySelector(".side").getBoundingClientRect().left.to(float)
@@ -8066,7 +8068,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   #     mlana
   #   .i pa drata zukte ka'e fasnu pu le nu katna gi'e fanta ri
   let entry = page.getElementById("editor")
-  entry.keyed(cstring(SHORTCUTS[Action.Meaning].code), "", true, false)
+  entry.keyed(cstring(codeFirst(Action.Names)), "", true, false)
   entry.keyed("Escape", "Escape", false, false)
   await frame.stilled
   await frame.settledFramed
@@ -8078,14 +8080,14 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   await frame.stilled
   let names_closed = frame.namesFramed
   discard frame.wordFramed("kei").click()
-  entry.keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  entry.keyed(cstring(codeFirst(Action.Lines)), "", true, false)
   await frame.stilled
   let names_uncut = frame.namesFramed
   expectThat names_none == 0 and names_chosen > 0 and names_closed == 0 and names_uncut > 0,
       "names of links come and go with chosen word, also where text no longer wraps; got `" &
       $[names_none, names_chosen, names_closed, names_uncut] & "`"
-  for action in [Action.Lines, Action.Meaning]:
-    entry.keyed(cstring(SHORTCUTS[action].code), "", true, false)
+  for action in [Action.Lines, Action.Names]:
+    entry.keyed(cstring(codeFirst(action)), "", true, false)
   entry.keyed("Escape", "Escape", false, false)
   await frame.stilled
   # ro linji cu banro ca lo nu le mlana cu ganlo gi'e jarco ro pagbu poi pu gapru le se viska
@@ -8271,7 +8273,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   # pa drata bangu cu galfi ro cmene gi'e ganlo no roi le mlana to `renamed` toi
   for _ in 0..<2:
     frame.closesWatched
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Speech)), "", true, false)
     let closes = frame.closesCounted
     expectThat closes == 0, "sidebar stays open while names change language, so text wraps once; " &
         "got `" & $closes & "` closes"
@@ -8290,13 +8292,13 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     word_quick = frame.wordShownFramed
     top_quick = word_quick.getBoundingClientRect().top.to(float)
   discard word_quick.click()
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   await frame.stilled
   await frame.settledFramed
   await frame.stilled
   expectThat abs(topChosen() - top_quick) <= 1.0, "word chosen right before change of language " &
       "keeps its line; got `" & $topChosen() & "` for `" & $top_quick & "`"
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   await frame.stilled
   await frame.settledFramed
   let
@@ -8359,7 +8361,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         # pa danre cu sisti lo nu jgari le pu linji
         page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
         if way.len == 0:
-          page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+          page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
         else:
           discard page.getElementById("palette-open").click()
           discard page.querySelector(cstring(way)).click()
@@ -8395,7 +8397,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       top_caret = frame.caretLineFramed
       high_first = frame.wordHighFramed
       top_first = frame.wordHighTop(high_first)
-    for action in [Action.Bars, Action.Meaning, Action.Structure]:
+    for action in [Action.Bars, Action.Names, Action.Structure]:
       for is_on in [true, false]:
         # pa nu cuxna cu ka'e jarco le korbi za'u re'u
         #   .i se ki'u bo ro nu cuxna cu cfari lo nu le korbi cu zvati le stuzi be vo'a
@@ -8414,7 +8416,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
           high = if is_careted: frame.wordHighFramed else: high_first
           top_was = if is_caret: top_caret elif is_careted: frame.wordHighTop(high) else: top_first
         frame.partsMarkedFramed
-        page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+        page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
         let parts = frame.partsAmissFramed
         expectThat action == Action.Structure or parts == @[0, 0, 0], $action & " draws each " &
             "part in view and none far from it in its own task, with " & name & "; got `" &
@@ -8433,7 +8435,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   # le prenu cu muvdu le papri le fanmo ca lo nu cuxna
   #   .i le samtci na pu cusku lo du'u le romoi girzu cu jibni
   frame.style.width = cstring(WIDTH_BESIDE)
-  for action in [Action.Bars, Action.Meaning]:
+  for action in [Action.Bars, Action.Names]:
     for is_on in [true, false]:
       frame.drawnFramed(cstring(TEXT_UNEVEN))
       frame.scrolledFramed(0)
@@ -8442,7 +8444,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       frame.caretLastFramed
       frame.scrolledFramed(page.scrollingElement.scrollHeight.to(int))
       frame.partsMarkedFramed
-      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       let parts = frame.partsAmissFramed
       expectThat parts[0] == 0 and parts[1] <= PARTS_FAR_MOST and parts[2] == 0, $action &
           " draws parts near view alone in task of jump to end; got `" & $parts & "`"
@@ -8469,17 +8471,17 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   discard word_inner.click()
   await frame.stilled
   for _ in 0..<COUNT_WIDER:
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Wider].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Wider)), "", true, false)
     await frame.stilled
   let
     top_part = topChosen()
     top_inner = frame.caretLineFramed
   expectThat top_part + GAP_EDGE < top_inner and top_inner < HEIGHT_FRAME, "part that person " &
       "chose starts over line of caret; got `" & $top_part & "` for `" & $top_inner & "`"
-  for action in [Action.Bars, Action.Meaning]:
+  for action in [Action.Bars, Action.Names]:
     for is_on in [true, false]:
       page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
-      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       await frame.stilled
       await frame.settledFramed
       await frame.stilled
@@ -8537,7 +8539,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
   await frame.stilled
   await frame.settledFramed
-  for way in ["#show-bars", "#show-english"]:
+  for way in ["#set-bars", "#set-glosses"]:
     for is_on in [true, false]:
       let word = frame.wordFirstFramed
       expectThat not word.isNull, "text holds wrapped line for " & way
@@ -8598,7 +8600,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       $pieces_kept[1] & "` lines"
   for action in [Action.Bars, Action.Glosses, Action.Classes]:
     for is_first in [true, false]:
-      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       let words_now = frame.wordsDrawn
       expectThat words_now == words_kept, $action & " keeps element of each word; got `" &
           $words_now.countIt(it notin words_kept) & "` new of `" & $words_kept.len & "`"
@@ -8628,7 +8630,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
           "has one look before " & $action & "; got `" & $was & "`"
       let top_was = frame.caretLineFramed
       frame.clockSteppedFramed(MS_LOOKED_FRAME)
-      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       # pa bavla'i nu danre cu sisti lo nu jgari le linji pu lo nu ro pagbu cu cenba
       page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
       var
@@ -8658,12 +8660,12 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   #   .i ro valsi cu stali le dacti be vo'a
   #   .i ro pagbu cu cenba ta'i le mintu porsi
   frame.wordShownFramed.caretedFramed
-  for action in [Action.Meaning, Action.Labels]:
+  for action in [Action.Names, Action.Speech]:
     for is_first in [true, false]:
       frame.partsMarkedFramed
       let (words_was, names_was) = (frame.wordsDrawn, frame.namesSeenFramed)
       frame.clockSteppedFramed(MS_LOOKED_FRAME)
-      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       let names_now = frame.namesSeenFramed
       expectThat names_now[0] != names_was[0] and names_now.len > 1 and
           names_now[1..^1].allIt(it in names_was), $action & " names part of caret alone in task " &
@@ -8825,25 +8827,25 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   let blocks_apart = frame.blocksFramed.mapIt($it)
   for is_apart in [false, true, false, true]:
     let was = frame.caretLineFramed
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Quotes].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Quotes)), "", true, false)
     await frame.stilled
     await frame.settledFramed
     let
       count_rails = frame.railsFramed.len
       moved = frame.caretLineFramed - was
       amiss = frame.railsAmiss
-      toggle = page.getElementById("show-quotes")
+      toggle = page.getElementById("set-quotations")
     expectThat (count_rails > 0) == is_apart and
         (frame.blocksFramed.mapIt($it) == blocks_apart) == is_apart and amiss == "" and
         toggle.checked.to(bool) == is_apart, "switch of quotations draws its side lines or none; " &
         "got `" & $count_rails & "` and `" & amiss & "`"
     expectThat abs(moved) <= 1.0 or frame.scrollFramed == 0.0, "line of caret stays as " &
         "quotations change; got `" & $moved & "` px"
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Bars)), "", true, false)
   await frame.stilled
   await frame.settledFramed
   expectThat frame.railFramed(0).offsetParent.isNull, "switch of bars hides side lines too"
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Bars)), "", true, false)
   await frame.stilled
   await frame.settledFramed
   let amiss_shown = frame.railsAmiss
@@ -8914,10 +8916,10 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         holds.allIt(it[1] == (it[0] and is_barred)) and page.getElementById("editor")
         .widthScrolled > 0, "part keeps paint inside itself, and lets word that is wider than " &
         "page out; got `" & $holds & "` with bars `" & $is_barred & "`"
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Bars)), "", true, false)
     await frame.stilled
     await frame.settledFramed
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Bars)), "", true, false)
   ended "Part keeps its paint inside itself, except where it holds word wider than page"
 
   # le korbi cu se viska ca lo nu pa valsi cu banro zmadu le linji
@@ -8967,7 +8969,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       await frame.stilled
       await frame.settledFramed
       frame.wordShownFramed.caretedFramed
-      page.getElementById("editor").keyed(cstring(SHORTCUTS[action].code), "", true, false)
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       page.getElementById("editor").keyed("KeyA", "a", false, true)
       let seen = frame.restSeen(cstring(NAME_RESTING))
       expectThat seen[1] == 1 and seen[2] == 0, $action & " leaves last part to search and to " &
@@ -9003,7 +9005,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   let
     word_first = frame.wordShownFramed
     lefts_whole = frame.leftsFramed
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Lines)), "", true, false)
   discard word_first.click()
   await frame.stilled
   expectThat frame.sideAmiss(0.0, HEIGHT_FRAME) == "" and frame.leftsFramed == lefts_whole,
@@ -9013,17 +9015,17 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   expectThat covered[0] > 0 and covered[1] == 0, "sidebar covers each word and each name under " &
       "it; got `" & $covered[1] & "` in sight of `" & $covered[0] & "`"
   # le liste be lo temci cu ponse pa drata stuzi to `#1489` toi
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Times)), "", true, false)
   await frame.stilled
   let (side, times) = (page.querySelector(".side").getBoundingClientRect(),
       page.getElementById("frames").getBoundingClientRect())
   expectThat times.width.to(float) > 0.0 and times.right.to(float) <= side.left.to(float),
       "frame times stand beside sidebar; got `" & $times.right.to(float) & "` for `" &
       $side.left.to(float) & "`"
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Times)), "", true, false)
   # le tricu cu ponse lo canlu ne'i pa tordu mlana poi ji'a vasru pa karda
   for is_open in [true, false]:
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await frame.stilled
     let height = page.getElementById("view-boxes").getBoundingClientRect().height.to(float)
     expectThat (if is_open: height >= HEIGHT_VIEW_LEAST else: height == 0.0), "boxes beside card " &
@@ -9049,12 +9051,12 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       "word that sidebar covers comes beside it once chosen; got `" &
       $place_beside.right.to(float) & "` for `" & $left_side & "`"
   # pa cnino pixra cu muvdu no se cuxna fi le cnita be le mlana ji'a ca le vo'a gunka
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Bars)), "", true, false)
   let node_drawn = page.querySelector("#editor .w.hl")
   expectThat node_drawn.getBoundingClientRect().right.to(float) <= left_side,
       "word that moved from under sidebar stays beside it as option draws text again; got `" &
       $node_drawn.getBoundingClientRect().right.to(float) & "` for `" & $left_side & "`"
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Bars)), "", true, false)
   await frame.stilled
   # pa valsi poi le zunle korbi cu katna ke'a cu klama lo se viska
   let word_cut = frame.wordCutFramed
@@ -9081,7 +9083,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       left = page.querySelector(".side").offsetLeft.to(float)
     if right <= left: "" else: $right & " for " & $left
   for is_deep in [true, false]:
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Structure)), "", true, false)
     await frame.stilled
     expectThat besideAmiss() == "", "chosen word stays beside sidebar as structure opens and " &
         "shuts; got `" & besideAmiss() & "`"
@@ -9115,9 +9117,9 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   expectThat frame.leftsFramed == lefts_whole, "text goes back once sidebar hides"
   discard frame.wordFramed("mi").click()
   await frame.stilled
-  expectThat page.querySelector("[data-lines=behind]").getAttribute("aria-pressed").to(cstring) ==
+  expectThat page.querySelector("[data-value=behind]").getAttribute("aria-pressed").to(cstring) ==
       "true", "menu shows which form of text person chose"
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Lines)), "", true, false)
   await frame.stilled
   expectThat frame.leftsFramed != lefts_whole and frame.linesFramed[1] == 0,
       "second press wraps text beside open sidebar"
@@ -9125,7 +9127,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   # ro tanxe .e ro cmene poi klama ta'i pa nu cenba le ni ganra cu mintu le cnino pixra
   let state_side = frame.stateFramed
   for _ in 0..<2:
-    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Speech)), "", true, false)
     await frame.stilled
   let state_fresh = frame.stateFramed
   expectThat state_side.len > 0 and state_fresh == state_side, "sidebar leaves each bar " &
@@ -9143,7 +9145,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       "pointer marks word, opens no sidebar and builds no card"
 
   # le samtci cu ralte le se cuxna be le prenu
-  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Lines].code), "", true, false)
+  page.getElementById("editor").keyed(cstring(codeFirst(Action.Lines)), "", true, false)
   frame.remove()
   let frame_anew = DOCUMENT.createElement("iframe")
   frame_anew.src = cstring("/")
@@ -9152,7 +9154,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   let page_anew = frame_anew.contentDocument
   discard frame_anew.wordShownFramed.click()
   await frame_anew.stilled
-  expectThat page_anew.querySelector("[data-lines=behind]").getAttribute("aria-pressed")
+  expectThat page_anew.querySelector("[data-value=behind]").getAttribute("aria-pressed")
       .to(cstring) == "true" and not page_anew.querySelector(".page.sided:not(.cut)").isNull,
       "page that opens anew keeps form of text that person chose"
   frame_anew.remove()
@@ -9164,7 +9166,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   plainKept()
   expectThat curve.hidden.to(bool) and framesCounted() == 0,
       "curve of frame times is shut at first, and records no frame"
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Times)), "", true, false)
   for k in 0..<FRAMES_CURVE: await nextFrame()
   expectThat not curve.hidden.to(bool) and framesCounted() >= FRAMES_CURVE - 1,
       "key opens curve, and open curve records each frame"
@@ -9175,15 +9177,15 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   expectThat pressed("#frames-log") and
       DOCUMENT.querySelector("#frames-log").getAttribute("aria-pressed").to(cstring) == "true" and
       shown("#frames-span").endsWith("log"), "log button draws share of frames over on log axis"
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   expectThat shown("#frames-span").endsWith(CAPTIONS[Caption.FramesLogarithm][Language.Lojban]) and
       shown("#frames-reading").startsWith(CAPTIONS[Caption.OneInHundred][Language.Lojban]),
       "open panel turns to Lojban at once; got `" & shown("#frames-span") & "` and `" &
       shown("#frames-reading") & "`"
-  editor.keyed(cstring(SHORTCUTS[Action.Labels].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Speech)), "", true, false)
   discard pressed("#frames-log")
   expectThat not shown("#frames-span").endsWith("log"), "second press draws linear axis again"
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Times)), "", true, false)
   let counted = framesCounted()
   for k in 0..<FRAMES_CURVE: await nextFrame()
   expectThat curve.hidden.to(bool) and framesCounted() == counted,
@@ -9198,7 +9200,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   #   .i ro klesi poi fasnu cu ponse pa linji ta'i le porsi be le traji clani nu gunka
   #   .i le liste cu ralte lo nu gunka ca lo nu ri kalri po'o
   #   .i le pamoi pixra cu cfari ba lo nu le liste cu kalri
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Times)), "", true, false)
   editor.focused
   expectThat not isPlain(), "open panel counts copies and elements"
   for k in 0..<2: await nextFrame()
@@ -9257,7 +9259,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   #   .i le tricu cu denpa lo nu le papri cu tcidu le mulno selci'a
   await settled()
   let
-    toggle = DOCUMENT.getElementById("show-structure")
+    toggle = DOCUMENT.getElementById("set-structure")
     was_open = toggle.checked.to(bool)
   if not was_open: discard toggle.click()
   discard DOCUMENT.getElementById("tab-tree").click()
@@ -9282,7 +9284,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     at_before = worksListed().find(cstring("Typing"))
     made_before = madeListed("task=\"Typing\"")
   for k in 0..<2 * KEYS_PROFILE: editor.inputted("insertText", " ")
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Times)), "", true, false)
   expectThat isPlain(), "shut panel leaves copies and elements to their own functions"
   for k in 0..<2 * KEYS_PROFILE: editor.inputted("insertText", " ")
   await settled()
@@ -9291,7 +9293,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   #   .i ki'u bo le temci be lo nu tcidu da'i cu jdice lo du'u le liste cu kancu lo nu ralte
   departed()
   for k in 0..<FRAMES_CURVE: await nextFrame()
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Times)), "", true, false)
   for k in 0..<FRAMES_CURVE: await nextFrame()
   curveTimed()
   let
@@ -9303,7 +9305,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       $calls_shut[at_shut] & "` calls of typing after `" & $calls_before[at_before] & "`"
   expectThat made_shut == made_before, "panel counts nothing made while it is shut; got `" &
       $made_shut & "` after `" & $made_before & "`"
-  editor.keyed(cstring(SHORTCUTS[Action.Frames].code), "", true, false)
+  editor.keyed(cstring(codeFirst(Action.Times)), "", true, false)
   ended "Panel splits time of frames by work, lists each work by its longest task, and counts " &
       "what each work makes in one frame, while open alone"
 

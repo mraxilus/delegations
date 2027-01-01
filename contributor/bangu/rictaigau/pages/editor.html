@@ -380,6 +380,23 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i le ni clani be le batke cu stali */
 #texts .chip { display: block; }
 
+/* le batke be le vreji cu zvati ne'i pa dacti po'o .i ku'i ri cu linji be le barda liste */
+.about .keys { display: contents; }
+/* le vreji be ro se cuxna
+   .i ro linji be ri cu mulno .i se ki'u bo le stuzi cu muvdu fi le pritu ja le zunle */
+.settings p { margin: 8px 0; }
+.settings textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical;
+  padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--edge); border-radius: 8px; }
+.settings .faults { margin: 8px 0; padding: 0; list-style: none; color: var(--fail); }
+.settings .faults:empty { display: none; }
+.settings .faults button { padding: 2px 0; border: 0; background: none; font: inherit;
+  color: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+.settings .chips { margin-top: 8px; }
+.palette.searched .settings { display: none; }
+/* `Safari` ne'i pa fonxa cu barda galfi le papri ca lo nu pa cmalu stuzi cu se cuxna */
+@media (hover: none) and (pointer: coarse) { .settings textarea { font-size: 16px; } }
+
 </style>
 <div class="page opening" lang="en">
   <!-- le minde po'u `koch name-pages` cu ciska le pluta .e le cmene be le papri to `#2008` toi -->
@@ -396,13 +413,13 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
         class="status hidden-text" id="status" role="status" aria-live="polite"></p></span>
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <span class="problems" id="problems" hidden>
-        <button type="button" class="count" id="count-problems" data-keys="Next"><svg
+        <button type="button" class="count" id="count-problems" data-keys="next"><svg
           width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8"
           r="6.5" fill="none"
           stroke="currentColor" stroke-width="1.6"/><path d="M8 4.5v4.2M8 11.2v.3"
           stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span
           class="number" id="count-problems-number" aria-hidden="true"></span><span
-          id="count-problems-text"></span> <kbd data-shortcut="Next"></kbd></button>
+          id="count-problems-text"></span> <kbd data-shortcut="next"></kbd></button>
         <span class="count open" id="count-open"><svg width="14" height="14" viewBox="0 0 16 16"
           aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor"
           stroke-width="1.6" stroke-dasharray="3 2"/></svg><span
@@ -414,9 +431,9 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
           class="number" id="count-waiting-number" aria-hidden="true"></span><span
           id="count-waiting-text"></span></span>
       </span>
-      <button type="button" class="find" id="palette-open" data-keys="Palette"
+      <button type="button" class="find" id="palette-open" data-keys="menu"
         aria-haspopup="dialog"><span data-caption="Menu">Menu</span> <kbd
-        data-shortcut="Palette"></kbd></button>
+        data-shortcut="menu"></kbd></button>
     </div>
   </header>
 
@@ -445,10 +462,13 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
       <div class="structure-top">
         <div class="tabs" role="tablist" data-label="View" aria-label="View">
           <button type="button" role="tab" id="tab-boxes" aria-selected="true"
+            data-setting="view" data-value="boxes"
             aria-controls="view-boxes" data-caption="Boxes">Boxes</button>
           <button type="button" role="tab" id="tab-tree" aria-selected="false"
+            data-setting="view" data-value="tree"
             aria-controls="view-tree" data-caption="Tree" tabindex="-1">Tree</button>
           <button type="button" role="tab" id="tab-nif" aria-selected="false"
+            data-setting="view" data-value="nif"
             aria-controls="view-nif" data-caption="Nif" tabindex="-1">NIF</button>
         </div>
       </div>
@@ -465,7 +485,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 
   <section class="frames" id="frames" data-label="ShowFrames" aria-label="Frame times" hidden>
     <div class="frames-top"><b data-caption="ShowFrames">Frame times</b><button type="button"
-      class="chip" id="frames-log" aria-pressed="false"
+      class="chip" id="frames-log" aria-pressed="false" data-setting="log"
       data-caption="FramesLogarithm">log</button></div>
     <canvas aria-hidden="true"></canvas>
     <div class="frames-legend"><span><span data-caption="FramesUnder">frames under</span>
@@ -504,89 +524,39 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
         placeholder="Search words and commands" role="combobox"
         aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
         autocomplete="off" spellcheck="false" autocapitalize="off"><kbd
-        data-shortcut="Close"></kbd></label>
+        data-shortcut="close"></kbd></label>
       <div class="palette-body">
         <div class="menu" id="menu">
-          <span class="label" id="show" data-caption="Show">Show</span>
-          <div class="chips" role="group" aria-labelledby="show">
-            <label class="chip"><input type="checkbox" id="show-bars" data-keys="Bars" checked>
-              <span data-caption="Bars">Bars</span><kbd data-shortcut="Bars"></kbd></label>
-            <label class="chip"><input type="checkbox" id="show-quotes" data-keys="Quotes" checked>
-              <span data-caption="Quotes">Quotations</span><kbd
-              data-shortcut="Quotes"></kbd></label>
-            <label class="chip"><input type="checkbox" id="show-english" data-keys="Glosses">
-              <span data-caption="Glosses">Glosses</span><kbd data-shortcut="Glosses"></kbd></label>
-            <label class="chip"><input type="checkbox" id="show-gloss" data-keys="Classes">
-              <span data-caption="Classes">Classes</span><kbd data-shortcut="Classes"></kbd></label>
-            <label class="chip"><input type="checkbox" id="show-structure" data-keys="Structure">
-              <span data-caption="Structure">Structure</span><kbd
-              data-shortcut="Structure"></kbd></label>
-          </div>
-          <span class="label" id="labels-bar" data-caption="LabelsBar">Bar labels</span>
-          <div class="chips" role="group" aria-labelledby="labels-bar" data-keyed="Meaning">
-            <button type="button" class="chip" data-reading="meaning" data-keys="Meaning"
-              aria-pressed="true"><span data-caption="Meaning">Meaning</span></button>
-            <button type="button" class="chip" data-reading="role" data-keys="Meaning"
-              aria-pressed="false"><span data-caption="Role">Role</span></button>
-            <kbd data-shortcut="Meaning"></kbd>
-          </div>
-          <span class="label" id="labels-lines" data-caption="Lines">Text beside the card</span>
-          <div class="chips" role="group" aria-labelledby="labels-lines" data-keyed="Lines">
-            <button type="button" class="chip" data-lines="wrap" data-keys="Lines"
-              aria-pressed="true"><span data-caption="Wraps">Wraps</span></button>
-            <button type="button" class="chip" data-lines="behind" data-keys="Lines"
-              aria-pressed="false"><span data-caption="Behind">Runs on behind</span></button>
-            <kbd data-shortcut="Lines"></kbd>
-          </div>
-          <span class="label" id="labels" data-caption="Labels">Language</span>
-          <div class="chips" role="group" aria-labelledby="labels" data-keyed="Labels">
-            <button type="button" class="chip" data-language="en" data-keys="Labels"
-              aria-pressed="true" lang="en">English</button>
-            <button type="button" class="chip" data-language="jbo" data-keys="Labels"
-              aria-pressed="false" lang="jbo">la .lojban.</button>
-            <kbd data-shortcut="Labels"></kbd>
-          </div>
-          <span class="label" id="labels-samples" data-caption="Samples">Samples</span>
+@MENU@          <span class="label" id="labels-samples" data-caption="Samples">Samples</span>
           <div class="chips" id="samples" role="group" aria-labelledby="labels-samples"></div>
           <span class="label" id="labels-texts" data-caption="Texts" hidden>Your texts</span>
           <div class="chips" id="texts" role="group" aria-labelledby="labels-texts"></div>
         </div>
         <div class="palette-list" id="palette-list" role="listbox"></div>
+        <details class="about settings" id="settings">
+          <summary data-caption="SettingsText">Settings and keys as text</summary>
+          <p id="settings-hint" data-caption="SettingsHint">Each line holds one setting or one key.
+            Change a line here, or copy the text to keep it.</p>
+          <textarea id="settings-field" rows="12" spellcheck="false" autocapitalize="off"
+            autocomplete="off" data-label="SettingsText" aria-label="Settings and keys as text"
+            aria-describedby="settings-hint settings-faults"></textarea>
+          <ul class="faults" id="settings-faults" aria-live="polite"></ul>
+          <div class="chips">
+            <button type="button" class="chip" id="settings-first"
+              data-caption="SettingsFirst">Go back to the first settings</button>
+            <button type="button" class="chip" id="settings-before"
+              data-caption="SettingsBefore" hidden>Bring back my settings</button>
+          </div>
+        </details>
         <details class="about" id="about">
           <summary data-caption="About">Keys, colours and sources</summary>
           <dl>
-            <dt><kbd data-shortcut="Palette"></kbd> <kbd data-shortcut="Find"></kbd></dt>
-            <dd data-caption="Opens">this menu</dd>
+            <div class="keys" id="keys"></div>
             <dt><kbd>↑ ↓ ← →</kbd> <kbd>⏎</kbd></dt>
-            <dd data-caption="Walks">move in this menu, and choose</dd>
-            <dt><kbd>//</kbd></dt><dd data-caption="Slash">type the sign itself</dd>
-            <dt><kbd data-shortcut="Wider"></kbd> <kbd data-shortcut="Narrower"></kbd></dt>
-            <dd data-caption="HintParts">word at cursor, then wider or narrower part</dd>
-            <dt><kbd data-shortcut="Earlier"></kbd> <kbd data-shortcut="Later"></kbd></dt>
-            <dd data-caption="HintSides">earlier or later part</dd>
+            <dd data-caption="Walks">Move in this menu, and choose</dd>
+            <dt><kbd>//</kbd></dt><dd data-caption="Slash">Type the sign itself</dd>
             <dt class="other"><kbd>Ctrl+↑</kbd> <kbd>Ctrl+↓</kbd></dt>
-            <dd class="other" data-caption="Paragraphs">paragraph before or after</dd>
-            <dt><kbd data-shortcut="Keep"></kbd></dt><dd data-caption="Keeps">keep this text</dd>
-            <dt><kbd data-shortcut="Bars"></kbd></dt>
-            <dd data-caption="ShowBars">Bars under each phrase</dd>
-            <dt><kbd data-shortcut="Quotes"></kbd></dt>
-            <dd data-caption="ShowQuotes">Lines beside each long quotation</dd>
-            <dt><kbd data-shortcut="Glosses"></kbd></dt>
-            <dd data-caption="ShowGlosses">Glosses under each word</dd>
-            <dt><kbd data-shortcut="Classes"></kbd></dt>
-            <dd data-caption="ShowClasses">Word classes</dd>
-            <dt><kbd data-shortcut="Structure"></kbd></dt>
-            <dd data-caption="ShowSentence">Structure of this sentence</dd>
-            <dt><kbd data-shortcut="Meaning"></kbd></dt>
-            <dd data-caption="ShowMeaning">Meaning or role on each bar</dd>
-            <dt><kbd data-shortcut="Lines"></kbd></dt>
-            <dd data-caption="Lines">Text beside the card</dd>
-            <dt><kbd data-shortcut="Labels"></kbd></dt><dd data-caption="Labels">Language</dd>
-            <dt><kbd data-shortcut="Next"></kbd></dt>
-            <dd data-caption="NextProblem">Next problem</dd>
-            <dt><kbd data-shortcut="Frames"></kbd></dt>
-            <dd data-caption="ShowFrames">Frame times</dd>
-            <dt><kbd data-shortcut="Close"></kbd></dt><dd data-caption="Close">Close</dd>
+            <dd class="other" data-caption="Paragraphs">Paragraph before or after</dd>
           </dl>
           <div class="legend" lang="jbo">
             <b class="w g-pred">selbri</b> <b class="w g-sumti">sumti</b>

@@ -400,7 +400,7 @@ proc runSuite() {.async.} =
     await nextFrame()
   expectThat not isAsking(), "page reads its first text in bounded count of frames"
   # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
-  discard DOCUMENT.querySelector("[data-reading=\"role\"]").click()
+  discard DOCUMENT.querySelector("[data-value=\"role\"]").click()
   let
     editor = DOCUMENT.getElementById("editor")
     count = readServed(DIRECTORY_CASES & "count.text").strip.parseInt
@@ -1082,7 +1082,7 @@ proc runSuite() {.async.} =
       "paragraphs of one read, joined again, are that read"
   ended "Page cuts read into paragraphs and joins them again with no loss"
 
-  for (id, class_name) in [("show-gloss", "no-gloss"), ("show-bars", "no-bars")]:
+  for (id, class_name) in [("set-classes", "no-gloss"), ("set-bars", "no-bars")]:
     let toggle = DOCUMENT.getElementById(cstring(id))
     if toggle.checked.to(bool): discard toggle.click()
     expectThat cstring(class_name).isLayerHidden, "switch off hides: " & id

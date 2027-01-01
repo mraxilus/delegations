@@ -55,6 +55,7 @@ from ricysoho/style import STYLE_SHARED, STYLE_SIDE, STYLE_TREE
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 from ../src/browser/opening import plain
+import ../src/browser/[editor, settings]
 import ./[browser_compile, meanings]
 
 
@@ -86,6 +87,7 @@ const  # lo stodi pe le zbasu be le papri
     ##   .i le sinxa cu bavla'i le se ciska
     ##   .i ki'u bo le lertai cu klani `3.8 MB`
     ##   .i le prenu cu tcidu le selci'a ze'a lo nu ri klama
+  TOKEN_MENU* = "@MENU@"  ## le sinxa poi lo batke be ro se cuxna cu basti ke'a to `menu` toi
   TOKEN_OPENED = "@OPENED@"  ## le sinxa poi le selci'a be le pamoi mupli cu basti ke'a
   TOKEN_EMBED = "@EMBED:"
     ## lo krasi be lo sinxa poi pa lertai cu basti ke'a
@@ -133,15 +135,63 @@ func facesParted(style: string): tuple[faces, rest: string] =
     result.rest = result.rest[0..<a] & result.rest[b+1..^1]
 
 
+func captioned(caption: Caption): string =
+  ## pa cmene poi le samtci cu ka'e fanva ke'a
+  "<span data-caption=\"" & $caption & "\">" & CAPTIONS[caption][Language.English] & "</span>"
+
+
+func menu*(): string =
+  ## lo batke be ro se cuxna ne'i le liste be lo se zukte ta'i `HTML` to `#1935` toi
+  ##   .i le krasi be ro batke cu du le liste po'u `settings.nim`
+  ##   .i se ki'u bo pa cnino se cuxna cu ponse lo batke secau lo nu galfi le calku
+  ##   .i pa se cuxna poi mipri ja jarco cu ponse pa batke ne'i le pamoi girzu
+  ##   .i ro drata cu ponse pa girzu poi vasru lo batke
+  ##   .i le batke cu cfari ta'i le pamoi se cuxna gi'e binxo le se cuxna be le prenu
+  func group(name: string, caption: Caption, chips: string): string =
+    ## pa girzu be lo batke .e le cmene be ri
+    "<span class=\"label\" id=\"label-" & name & "\" data-caption=\"" & $caption & "\">" &
+        CAPTIONS[caption][Language.English] & "</span>\n<div class=\"chips\" role=\"group\" " &
+        "aria-labelledby=\"label-" & name & "\" data-keyed=\"" & name & "\">\n" & chips & "</div>\n"
+  func hint(action: Action): string = "<kbd data-shortcut=\"" & $action & "\"></kbd>"
+    ## le stuzi be le cmene be le batke be le skami
+
+  var switches, others: string
+  for action in Action:
+    if action notin ACTIONS_MENU: continue
+    let
+      name = $action
+      value_first = CHOICES_FIRST.values[action]
+      tied = " data-setting=\"" & name & "\" data-keys=\"" & name & "\""
+    if action in ACTIONS_SWITCH:
+      switches.add "<label class=\"chip\"><input type=\"checkbox\" id=\"set-" & name & "\"" & tied &
+          (if value_first == ON: " checked" else: "") & ">" & action.caption.captioned &
+          action.hint & "</label>\n"
+      continue
+    var chips: string
+    for value in action.names:
+      # le cmene be pa bangu cu mintu ne'i ro bangu be le papri
+      let
+        is_language = action == Action.Speech
+        shown = action.shownValue(value, Language.English)
+      chips.add "<button type=\"button\" class=\"chip\"" & tied & " data-value=\"" & value &
+          "\" aria-pressed=\"" & $(value == value_first) & "\"" & (if is_language: " lang=\"" &
+          value & "\">" & shown else: ">" & action.values.filterIt(it.name == value)[0]
+          .caption.captioned) & "</button>\n"
+    others.add group(name, action.caption, chips & action.hint & "\n")
+  group("show", Caption.Show, switches) & others
+
+
 proc shellStyled(): string =
   ## le calku ba lo nu le tarmi be ro lojbo papri cu basti `@STYLE@` .e `@FACES@`
   result = readFile(PATH_SHELL_EDITOR)
-  for (token, count) in [(TOKEN_STYLE, 1), (TOKEN_FACES, 1), (TOKEN_OPENED, 1), (TOKEN_SCRIPT, 2)]:
+  for (token, count) in [(TOKEN_STYLE, 1), (TOKEN_FACES, 1), (TOKEN_MENU, 1), (TOKEN_OPENED, 1),
+      (TOKEN_SCRIPT, 2)]:
     if result.count(token) != count:
       raise newException(ValueError, "Shell should name token `" & token & "` " & $count &
           " times; got `" & $result.count(token) & "`.")
   let (faces, rest) = facesParted(STYLE_SHARED)
-  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE & STYLE_SIDE), (TOKEN_FACES, faces))
+  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE & STYLE_SIDE), (TOKEN_FACES, faces),
+      (TOKEN_MENU, menu()))
 
 
 func mediaType(name: string): string =
