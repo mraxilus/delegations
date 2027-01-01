@@ -33,21 +33,23 @@ const  # lo stodi pe le cipra
   TOUCH_LEAST = 44.0  ## le ni pa batke pe pa fonxa cu clani
   STYLE_PAGE = ".work { padding: 28px 16px 30vh; } " &
     ".word:nth-child(3n) { position: relative; z-index: 1; } " &
-    ".page.sided .side { animation-duration: 0s; } html { overflow-anchor: none; } " &
+    ".page.sided .side { animation-duration: 0s; } " &
     ".bar .place { white-space: nowrap; }"
     ## lo javni pe pa papri poi bavla'i le tarmi be ro papri
     ##   .i so'i valsi cu ponse `z-index` ki'u lo nu lo cmene be lo linji cu go'i ne'i pa papri
     ##   .i la rictadni cu jgari le judri linji pa linji
     ##   .i le mlana cu muvdu ze'a no temci
     ##   .i ki'u bo da'i pa nu merli cu tcidu pa stuzi be pa dacti poi ca'o muvdu
-    ##   .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
-    ##   .i ku'i so'o samtci na go'i
   COUNT_WORDS = 4000
     ## lo klani be lo valsi be le mupli selci'a
     ##   .i le selci'a cu bilga lo ka zmadu le ni clani be ro canko
   COUNT_SHORT = 60
     ## lo klani be lo valsi be pa tordu selci'a
     ##   .i le selci'a cu mleca le ni clani be ro canko gi'e vasru su'o re linji ne'i ro canko
+  COUNT_CHANGES = 12
+    ## lo te kancu be lo nu le mlana cu kalri ja ganlo
+    ##   .i pa muvdu poi zmadu pa `px` cu se viska va'o lo nu ro nu cenba cu muvdu pa xadba be `px`
+  HEIGHT_LOW = 240  ## le ni clani be pa canko poi le gapru linji cu zmadu le xadba be ke'a
   WORD_LONG = "brivlabrivlabrivlabrivlabrivlabrivlabrivla"  ## pa valsi poi zmadu le mlana
   CARD = """
 <aside class="side" id="side"><div class="side-body" id="side-body"><div class="card">
@@ -355,6 +357,29 @@ proc recorded(frame: JsObject) {.importjs: """(function(frame) {
 
 proc heard(frame: JsObject): cstring {.importjs: "(#.contentDocument.heard.join(', '))".}
   ## le se morji be `recorded`
+
+proc unanchored(frame: JsObject) {.importjs:
+  "(#.contentDocument.head.insertAdjacentHTML('beforeend', " &
+  "'<style>html { overflow-anchor: none; }</style>'))".}
+  ## pa samtci ka'e jgari no stuzi ta'i vo'a
+  ##   .i `Chromium` cu jgari le stuzi be pa linji
+
+proc roomAt(frame: JsObject): cstring {.importjs:
+  "(#.contentDocument.querySelector('.page').style.minHeight)".}
+  ## le ni clani poi `toggleSide` cu ciska ke'a .a le kunti lerpoi
+
+proc observed(frame: JsObject) {.importjs: """(function(frame) {
+  var view = frame.contentWindow, Observer = view.ResizeObserver;
+  view.observed = 0;
+  view.ResizeObserver = function(handler) { view.observed++; return new Observer(handler); };
+})(#)""".}
+  ## kancu lo nu le samtci co'a merli pa dacti
+
+proc countObserved(frame: JsObject): int {.importjs: "(#.contentWindow.observed)".}
+  ## le se kancu be `observed`
+
+proc unbarred(frame: JsObject) {.importjs: "#.contentDocument.querySelector('.bar').remove()".}
+  ## pa papri ka'e ponse no gapru linji
 
 proc wordSeen(frame: JsObject, top: float): JsObject {.importjs: """((frame, top) =>
   Array.from(frame.contentDocument.querySelectorAll('.word')).find(
@@ -718,56 +743,60 @@ suite "Internal: Sidebar of what is selected":
 
 
   test "Sidebar shows at once, the lines wrap one frame later, and the word being read stays":
-    for frame, _, height in frames():
-      frame.queued
-      frame.classed("page met")
-      discard frame.scrolled(0.5)
-      frame.contentDocument.documentElement.style.scrollBehavior = cstring("smooth")  # `scrolled`
-      let
-        page = frame.pageAt
-        place = frame.wordSeen(height / 3)
-        (top, share) = (place.topAt, frame.contentWindow.scrollY.to(float))
-      page.toggleSide(is_shown = true, place = place)
-      check frame.hasClass("sided") and not frame.hasClass("cut")
-      check abs(place.topAt - top) <= 1  # le gapru linji ka'e cenba
-      check frame.settled == 0 and not frame.hasClass("cut")  # `framed`
-      check frame.settled == 1 and frame.hasClass("cut")  # `later`
-      check abs(place.topAt - top) <= 1  # `held`
-      check frame.contentWindow.scrollY.to(float) > share + 1  # pa linji poi gapru cu se katna
-      page.toggleSide(is_shown = false, place = place)
-      check not frame.hasClass("sided") and frame.hasClass("cut")
-      for _ in 1 .. 2: discard frame.settled
-      check not frame.hasClass("cut")
-      # ro pagbu be pa pixra dacti cu jmina sei da'i le re nu muvdu na simxu lo ka xruti
-      check place.topAt == top and frame.contentWindow.scrollY.to(float) == share  # `round`
-
-      # pa dacti poi na se viska cu jgari no da
-      #   .i pa kunti ji'a cu go'i
-      for other in [frame.wordAt(COUNT_WORDS div 10), frame.wordAt(COUNT_WORDS - 1), nil]:
-        check other.isNil or other.topAt notin 0.0 .. float(height)
-        let at = frame.contentWindow.scrollY.to(float)
-        page.toggleSide(is_shown = true, place = other)
-        for _ in 1 .. 2: discard frame.settled
-        check frame.hasClass("cut") and frame.contentWindow.scrollY.to(float) == at
-        page.toggleSide(is_shown = false, place = other)
-        for _ in 1 .. 2: discard frame.settled
-
-      # pa nu barda pixra cu cmalu gau `innerHeight` ne'i `iOS`
-      for (from_top, is_behind) in [(60.0, false), (0.7 * float(height), false), (60.0, true)]:
-        checkpoint $(from_top, is_behind)
-        frame.lowered(0, float(height) / 2, 2.0)
+    for is_anchored in [true, false]:
+      for frame, _, height in frames():
+        checkpoint $is_anchored
+        if not is_anchored: frame.unanchored
+        frame.queued
+        frame.classed("page met")
+        discard frame.scrolled(0.5)
+        frame.contentDocument.documentElement.style.scrollBehavior = cstring("smooth")  # `scrolled`
         let
-          read = frame.wordSeen(from_top)
-          at = read.topAt
-        page.toggleSide(is_shown = true, is_behind = is_behind, place = read)
+          page = frame.pageAt
+          place = frame.wordSeen(height / 3)
+          (top, share) = (place.topAt, frame.contentWindow.scrollY.to(float))
+        page.toggleSide(is_shown = true, place = place)
+        check frame.hasClass("sided") and not frame.hasClass("cut")
+        check abs(place.topAt - top) <= 1  # le gapru linji ka'e cenba
+        check frame.settled == 0 and not frame.hasClass("cut")  # `framed`
+        check frame.settled == 1 and frame.hasClass("cut")  # `later`
+        check abs(place.topAt - top) <= 1  # `held`
+        check frame.contentWindow.scrollY.to(float) > share + 1  # pa linji poi gapru cu se katna
+        page.toggleSide(is_shown = false, place = place)
+        check not frame.hasClass("sided") and frame.hasClass("cut")
         for _ in 1 .. 2: discard frame.settled
-        check abs(read.topAt - at) <= 1  # `heightClient`
-        page.toggleSide(is_shown = false, place = read)
-        for _ in 1 .. 2: discard frame.settled
+        check not frame.hasClass("cut")
+        # ro pagbu be pa pixra dacti cu jmina sei da'i le re nu muvdu na simxu lo ka xruti
+        check place.topAt == top and frame.contentWindow.scrollY.to(float) == share  # `owed`
+
+        # pa dacti poi na se viska cu jgari no da
+        #   .i pa kunti ji'a cu go'i
+        for other in [frame.wordAt(COUNT_WORDS div 10), frame.wordAt(COUNT_WORDS - 1), nil]:
+          check other.isNil or other.topAt notin 0.0 .. float(height)
+          let at = frame.contentWindow.scrollY.to(float)
+          page.toggleSide(is_shown = true, place = other)
+          for _ in 1 .. 2: discard frame.settled
+          check frame.hasClass("cut")
+          if not is_anchored: check frame.contentWindow.scrollY.to(float) == at  # `held`
+          page.toggleSide(is_shown = false, place = other)
+          for _ in 1 .. 2: discard frame.settled
+
+        # pa nu barda pixra cu cmalu gau `innerHeight` ne'i `iOS`
+        for (from_top, is_behind) in [(60.0, false), (0.7 * float(height), false), (60.0, true)]:
+          checkpoint $(from_top, is_behind)
+          frame.lowered(0, float(height) / 2, 2.0)
+          let
+            read = frame.wordSeen(from_top)
+            at = read.topAt
+          page.toggleSide(is_shown = true, is_behind = is_behind, place = read)
+          for _ in 1 .. 2: discard frame.settled
+          check abs(read.topAt - at) <= 1  # `heightClient`
+          page.toggleSide(is_shown = false, place = read)
+          for _ in 1 .. 2: discard frame.settled
 
 
   test "Word being read stays on a page too short to scroll, and at the foot of a long one":
-    var count_moved = 0
+    var count_moved, count_stretched = 0
     for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_WORDS, true)]:
       for frame, width, height in frames(count):
         checkpoint $(width, count)
@@ -788,12 +817,19 @@ suite "Internal: Sidebar of what is selected":
           for _ in 1 .. 2: discard frame.settled
           check frame.hasClass("cut") == is_shown
           check abs(place.topAt - top) <= 1  # `moved`
+          # le prenu na ka'e muvdu le papri fi pa kunti stuzi poi no selci'a cu zvati ke'a
+          if frame.roomAt != cstring(""):
+            check abs(frame.rectAt(".page").toRect.bottom - float(height)) <= 1  # `stretch`
           if is_shown and frame.contentWindow.scrollY.to(float) > at + 1: inc count_moved
         # no kunti stuzi cu stali va'o lo nu le selci'a cu xruti le tordu tarmi
-        if not is_foot: check frame.rectAt(".page").toRect == whole  # `stretched`
+        if not is_foot:
+          check frame.rectAt(".page").toRect == whole  # `settle`
+          page.toggleSide(is_shown = true, place = place)
+          for _ in 1 .. 2: discard frame.settled
         frame.sized(width, 2 * height)
         let tall = frame.rectAt(".page").toRect
         check tall.bottom - tall.top >= float(2 * height)  # `100vh`
+        if not is_foot: count_stretched += ord(frame.roomAt != cstring(""))
         # le tricu cu cusku no da fi lo nu cuxna pa valsi
         frame.classed("page")
         for (is_shown, is_wide, is_met) in [
@@ -803,6 +839,66 @@ suite "Internal: Sidebar of what is selected":
           page.toggleSide(is_shown = is_shown, is_wide = is_wide)
           check frame.hasClass("met") == is_met
     check count_moved >= SIZES.len  # `Article IX.3`
+    check count_stretched > 0  # `Article IX.3`
+
+
+  test "Empty room leaves the page once nothing holds it, and once the window gets another width":
+    for frame, width, height in frames():
+      frame.queued
+      frame.classed("page met")
+      let (page, whole) = (frame.pageAt, frame.rectAt(".page").toRect)
+      proc changed(is_shown: bool, place: JsObject) =
+        ## kalri ja ganlo le mlana gi'e denpa lo nu ro linji cu se katna
+        page.toggleSide(is_shown = is_shown, place = place)
+        for _ in 1 .. 2: discard frame.settled
+      proc roomed(): cstring =
+        ## jmina pa kunti stuzi ta'i lo nu ganlo le mlana bu'u le fanmo be le selci'a
+        ##   .i ro linji poi cnita le se danre cu tordu binxo
+        changed(true, nil)
+        discard frame.scrolled(1)
+        changed(false, frame.wordSeen(GAP_LEAST))
+        result = frame.roomAt
+        check result != cstring("")  # `Article IX.3`
+      # pa selci'a poi clani cu cpacu no kunti stuzi
+      discard frame.scrolled(0.5)
+      for is_shown in [true, false]:
+        changed(is_shown, frame.wordSeen(height / 3))
+        check frame.roomAt == cstring("")  # `lacking`
+      # le se danre ka'e cliva le se viska .a le papri
+      for is_lost in [false, true]:
+        checkpoint $is_lost
+        discard roomed()
+        discard frame.scrolled(0)
+        for is_shown in [true, false]:
+          changed(is_shown, if is_lost: nil else: frame.lastAt)
+          check frame.roomAt == cstring("")  # `settle`
+        let now = frame.rectAt(".page").toRect
+        check now.bottom - now.top == whole.bottom - whole.top
+      # pa cnino ni ganra cu galfi le ni clani be le selci'a
+      #   .i pa fonxa ka'e galfi le ni clani po'o ca lo nu le prenu cu muvdu le papri
+      let room = roomed()
+      frame.sized(width, height - 50)
+      check frame.roomAt == room
+      frame.sized(width + 200, height)
+      check frame.roomAt == cstring("")  # `watchWidth`
+
+
+  test "Page without a bar opens its sidebar too, and a bar is measured by one observer":
+    for frame, _, _ in frames(COUNT_SHORT):
+      for has_bar in [true, false]:
+        checkpoint $has_bar
+        frame.queued
+        frame.observed
+        frame.classed("page")
+        let page = frame.pageAt
+        if not has_bar:
+          frame.unbarred
+          page.sideRequests = jsUndefined
+        for is_shown in [true, false, true]:
+          page.toggleSide(is_shown = is_shown, is_behind = true, place = frame.lastAt)
+          for _ in 1 .. 2: discard frame.settled
+          check frame.hasClass("sided") == is_shown and frame.hasClass("met")  # `is_behind`
+        check frame.countObserved == ord(has_bar)  # `watchBar`
 
 
   test "Last request alone wraps the lines, and a page that asks for what it has reads no layout":
@@ -926,38 +1022,70 @@ suite "Internal: Sidebar of what is selected":
         else: check frame.panelOver == 0  # `z-index`
 
 
-proc runBar() {.async.} =
-  ## cipra le gapru linji ba lo nu le skami cu pixra
+proc runPainted() {.async.} =
+  ## cipra le gapru linji .e le stuzi be le se danre ba lo nu le skami cu pixra
   ##   .i ki'u bo le skami cu cusku le ni clani be le linji ca lo nu pixra po'o
+  ##   .i ji'a `Chromium` cu muvdu le papri ta'i vo'a ca lo nu pixra po'o
   ##   .i ba bo benji lo famna'u pe le nu cipra
-  var found: seq[tuple[name: string, height, gap: float, inner: cstring]]
-  for frame, width, _ in frames(COUNT_WORDS):
+  var
+    bars: seq[tuple[name: string, height, top, most: float, inner: cstring]]
+    drifts: seq[tuple[name: string, drift: float]]
+  for frame, width, height in frames(COUNT_WORDS):
     frame.classed("page")
-    for (is_shown, count) in [(false, 0), (true, 0), (true, 2), (true, 5), (false, 0)]:
+    for (is_shown, count, is_low) in [
+      (false, 0, false), (true, 0, false), (true, 2, false), (true, 5, false), (false, 0, false),
+    ]:
       if is_shown: frame.pageAt.toggleSide(is_shown = true)
       else: frame.classed("page")
       frame.rowsAdded(count)
+      frame.sized(width, if is_low: HEIGHT_LOW else: height)
       for _ in 1 .. 2: await frame.painted
       frame.revealed(COUNT_WORDS div 2)
       let
         bar = frame.rectAt(".bar").toRect
-        gap = frame.wordAt(COUNT_WORDS div 2).topAt - bar.bottom
-      found.add (
-        $(width, is_shown, count), bar.bottom, gap, frame.styleAt(".page", "--bar-room")
+        top = frame.wordAt(COUNT_WORDS div 2).topAt
+        most = 0.45 * float(if is_low: HEIGHT_LOW else: height)
+      bars.add (
+        $(width, is_shown, count, is_low), bar.bottom, top, most,
+        frame.styleAt(".page", "--bar-room")
       )
+  for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_SHORT, true), (COUNT_WORDS, true)]:
+    for frame, width, _ in frames(count):
+      frame.classed("page met")
+      if is_foot: discard frame.scrolled(1)
+      for _ in 1 .. 2: await frame.painted
+      let place = (if is_foot: frame.lastAt else: frame.wordAt(0))
+      var top = place.topAt
+      for k in 1 .. COUNT_CHANGES:
+        # le prenu ka'e muvdu le papri ca lo nu le mlana cu kalri ja ganlo
+        if k mod 3 == 0 and count == COUNT_WORDS:
+          frame.contentWindow.scrollBy(0, 7)
+          frame.contentWindow.scrollBy(0, -19)
+          top = place.topAt
+        frame.pageAt.toggleSide(is_shown = k mod 2 == 1, place = place)
+        for _ in 1 .. 2: await frame.painted
+        drifts.add ($(width, count, is_foot, k), abs(place.topAt - top))
 
   suite "Internal: Bar above what the browser scrolls to":
     test "Word that the browser scrolls to stands below the bar, however many rows the bar has":
-      var tallest = 0.0
-      for (name, height, gap, inner) in found:
-        checkpoint $(name, height, gap)
-        check abs(gap - 28) <= 1  # `GAP_BAR`
+      var count_tall = 0
+      for (name, height, top, most, inner) in bars:
+        checkpoint $(name, height, top, most)
+        let room = height + 28  # `GAP_BAR`
+        check abs(top - room) <= 1
         check inner == cstring("72px")  # `inherits`
-        tallest = max(tallest, height)
-      check tallest > 100  # `Article IX.3`
+        count_tall += ord(height > 100 and room < most)
+      check count_tall > 0  # `Article IX.3`
+
+  suite "Internal: Word that a person presses again and again":
+    test "Word stays at its place, however often the sidebar opens and closes":
+      for (name, drift) in drifts:
+        checkpoint $(name, drift)
+        check drift <= 1  # `anchored`
+      check drifts.len == 3 * SIZES.len * COUNT_CHANGES  # `Article IX.3`
 
   # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku
   reportEnd(if countFailures() > 0: 1 else: 0)
 
 
-discard runBar()
+discard runPainted()
