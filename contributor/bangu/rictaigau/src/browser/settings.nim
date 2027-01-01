@@ -69,6 +69,9 @@ const  # lo stodi be le vreji
     ##   .i le liste cu ganlo ca ro nu cuxna pa linji be ri
   ACTIONS_MOVING* = {Action.Next, Action.Wider .. Action.Later}
     ## ro se zukte poi muvdu le se cuxna
+  ACTIONS_FILE* = {Action.Settings .. Action.OwnSettings}
+    ## ro se zukte poi se cuxna le vreji
+    ##   .i ro ri cu kalri le stuzi be le vreji to `settingsActed` pe `text_layers.nim` toi
   NAMES_LANGUAGE*: array[Language, string] = ["English", "la .lojban."]
     ## le cmene be ro bangu ta'i ri
 
@@ -107,6 +110,12 @@ func constructRows(): array[Action, Row] {.compileTime.} =
     Action.Narrower: flat(Caption.Narrower, Caption.Narrower),
     Action.Earlier: flat(Caption.Earlier, Caption.Earlier),
     Action.Later: flat(Caption.Later, Caption.Later),
+    Action.Settings: flat(Caption.SettingsText, Caption.SettingsText),
+    Action.CopySettings: flat(Caption.SettingsCopy, Caption.CopySettings),
+    Action.SaveSettings: flat(Caption.SettingsSave, Caption.SaveSettings),
+    Action.OpenSettings: flat(Caption.SettingsOpen, Caption.OpenSettings),
+    Action.FirstSettings: flat(Caption.SettingsFirst, Caption.SettingsFirst),
+    Action.OwnSettings: flat(Caption.SettingsBefore, Caption.SettingsBefore),
     Action.Menu: flat(Caption.Opens, Caption.Opens),
     Action.Close: flat(Caption.Close, Caption.Close),
   ]
@@ -178,6 +187,36 @@ func shownValue*(action: Action, value: string, language: Language): string =
   ## le cmene be pa se cuxna
   for known in action.described.values:
     if known.name == value: return known.shown[parseEnum[spoken.Language]($language)]
+
+
+func toLine*(action: Action, value: string, language: Language): string =
+  ## le clani cmene be `action` .e le cmene be `value` mu'u `Language: la .lojban.`
+  ##   .i pa kunti valsi .e `FLIP` cu cusku le clani cmene po'o
+  result = CAPTIONS[action.help][language]
+  if value notin ["", FLIP]: result.add ": " & action.shownValue(value, language)
+
+
+func wordings*(action: Action, value: string, language: Language): seq[string] =
+  ## ro drata selci'a poi le prenu cu ka'e ciska ke'a gi'e cmene le mintu
+  ##   .i le pamoi cu vasru le tordu cmene mu'u `Glosses on`
+  ##   .i le remoi cu du le valsi ne'i le vreji mu'u `glosses on` gi'e mintu ne'i ro bangu
+  let is_plain = value in ["", FLIP]
+  for (name, shown) in [(CAPTIONS[action.caption][language], action.shownValue(value, language)),
+      ($action, value)]:
+    result.add(if is_plain: name else: name & " " & shown)
+
+
+func constructLines(): array[Action, int] {.compileTime.} =
+  ## zbasu le stuzi be le linji be ro se zukte ne'i pa liste poi vasru ro valsi be ri ji'a
+  var at = 0
+  for action in Action:
+    result[action] = at
+    at += 1 + action.names.len
+
+
+const LUT_LINE_BY_ACTION* = constructLines()
+  ## le stuzi be ro se zukte ne'i `LINES_KEPT` pe `text_layers.nim`
+  ##   .i le valsi poi `k` namcu ke'a cu zvati le stuzi po'u `k + 1` ba ri
 
 
 

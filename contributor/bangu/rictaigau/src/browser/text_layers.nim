@@ -39,11 +39,12 @@ from ricysoho/samples import TEXT_TALE
 from ricysoho/sidebar import Fitting, Place, grow, placeFree, readCorner
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
-import ./[editor, frames, kept, lessons]
-from ./settings import ACTIONS_HELD, ACTIONS_MOVING, ACTIONS_RESTED, ACTIONS_UNLISTED, Bound,
-    CHOICES_FIRST, Choices, FLIP, Fault, OFF, ON, TEXT_FIRST, ariaChord, chords, goal, group,
-    help, isOn, isWriting, picked, shownChord, shownValue, taken, toChord, written
-from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
+import ./[editor, files, frames, kept, lessons]
+from ./settings import ACTIONS_FILE, ACTIONS_HELD, ACTIONS_MOVING, ACTIONS_RESTED,
+    ACTIONS_UNLISTED, Bound, CHOICES_FIRST, Choices, FLIP, Fault, LUT_LINE_BY_ACTION, OFF, ON,
+    TEXT_FIRST, ariaChord, chords, goal, group, help, isForeign, isOn, isWriting, names, picked,
+    shownChord, shownValue, taken, toChord, toLine, wordings, written
+from ./search import Entry, Field, Match, `<`, matchedAny, normal, ranked, toEntry
 from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined, stopAfter,
     stopFirst, toGroups, toSentence, toSentences
 from ./draw import nil
@@ -68,6 +69,9 @@ const  # lo stodi pe le papri
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
   KEY_SETTINGS = cstring("rictaigau.settings")
     ## le vreji poi le samtci cu ralte ro se cuxna .e ro batke ne'i ke'a to `settings.nim` toi
+  NAME_SETTINGS = "rictaigau.nif.txt"
+    ## le cmene be le datnyvei be lo se cuxna
+    ##   .i `claude.ai` cu to'e curmi `.nif`
   KEY_LINES = cstring("ricysoho-lines")
     ## le pu vreji be le stuzi be le se ciska ne'a le mlana to `settingsOpened` toi
   PAUSE_KEPT = 500
@@ -1345,6 +1349,9 @@ var  # lo selra'e pe le papri pe lo nu ciska
   TIMER_SETTINGS = 0  ## le temci poi le vreji cu denpa ke'a to `settingsWritten` toi .a li 0
   FAULTS: seq[Fault]  ## ro linji be le vreji poi srera gi'a vasru pa batke poi zukte no da
   TEXTS_BEFORE: seq[string]  ## ro vreji poi le pamoi vreji pu basti ke'a
+  LINES_KEPT: array[Language, seq[tuple[label: cstring, texts: seq[string]]]]
+    ## le cmene be ro linji be le liste .e ro selci'a poi le se sisku cu ka'e mapti ke'a
+    ##   .i le stuzi be ro linji cu du `LUT_LINE_BY_ACTION` to `linesKept` toi
   OPENED = initHashSet[string]()  ## ro valsi poi le prenu pu kalri le karda be ke'a
   COPY_LAST: JsObject  ## le nupre be le selci'a be'o poi le romoi nu fukpi cu dunda fi le samtci
   COPY_AWAITED = Copy.None  ## le selci'a poi `COPY_LAST` cu denpa ke'a to `copied` toi
@@ -10470,8 +10477,7 @@ proc keysListed() =
     let
       action = bound.action.get
       value = CHOICES_NOW.goal(bound).get("")
-      text = $said(action.help) & (if value in ["", FLIP]: "" else: ": " &
-          action.shownValue(value, LANGUAGE_SHOWN))
+      text = action.toLine(value, LANGUAGE_SHOWN)
       key = spanned("kbd", "", cstring(bound.chord.shownChord(IS_APPLE)))
       at = texts.find(text)
     if at >= 0:
@@ -10669,6 +10675,62 @@ proc turned(action: Action, value = FLIP) =
   if TIMER_SETTINGS == 0: TIMER_SETTINGS = later(Work.Controls, settingsWritten, 0)
 
 
+proc settingsSaid(caption: Option[Caption]) =
+  ## cusku le jalge be lo nu fukpi .a lo nu dunda .a lo nu cpacu le vreji
+  byId("settings-said").textContent = if caption.isSome: said(caption.get) else: ""
+
+
+proc settingsCopied() =
+  ## fukpi le vreji fi le vreji pe le samtci
+  if TIMER_SETTINGS != 0: settingsWritten()
+  let text = promised()
+  clipboardWritten(text.text, proc(is_written: bool) =
+    settingsSaid(some(if is_written: Caption.Copied else: Caption.Uncopied)))
+  text.given(cstring(TEXT_SETTINGS))
+
+
+proc settingsGiven() =
+  ## dunda le vreji ta'i pa datnyvei
+  ##   .i le batke cu mipri va'o lo nu le papri na ka'e dunda da
+  ##   .i ku'i pa batke be le skami cu ka'e zukte ji'a ca la'e di'u
+  if byId("settings-save").hidden.to(bool):
+    settingsSaid(some(Caption.Unsaved))
+    return
+  if TIMER_SETTINGS != 0: settingsWritten()
+  settingsSaid(none(Caption))
+  given(NAME_SETTINGS, TEXT_SETTINGS, proc(giving: Giving) =
+    settingsSaid(some(parseEnum[Caption]($giving))))
+
+
+proc settingsFiled(text: string) =
+  ## le datnyvei poi le prenu cu cuxna ke'a cu basti le vreji
+  ##   .i pa datnyvei poi na vasru lo se cuxna cu basti no da
+  let is_foreign = text.isForeign
+  settingsSaid(if is_foreign: some(Caption.SettingsForeign) else: none(Caption))
+  if not is_foreign: settingsReplaced(text)
+
+
+proc settingsButton(action: Action): JsObject =
+  ## le batke poi zukte `action` ne'i le stuzi be le vreji .a le stuzi be lo nu ciska
+  if action == Action.Settings: byId("settings-field")
+  else: byId("settings").query(cstring("[data-keys=\"" & $action & "\"]"))
+
+
+proc settingsActed(action: Action) =
+  ## kalri le stuzi be le vreji gi'e samcu'a le batke poi zukte `action`
+  ##   .i se ki'u bo le prenu cu viska le jalge
+  ##   .i lo samtci cu kalri le liste be lo datnyvei va'o lo nu le prenu cu danre po'o
+  ##   .i va'o lo drata le batke cu ponse le cuxna gi'e denpa pa nu danre
+  ##   .i le stuzi poi pu kalri cu muvdu ji'a
+  ##   .i ki'u bo no nu kalri cu fasnu ca la'e di'u to `wiredSettings` toi
+  let (node, part) = (action.settingsButton, byId("settings"))
+  paletted(true)
+  part.open = true
+  node.focusedStill
+  part.scrolledToTop
+  if action != Action.Settings: discard node.click()
+
+
 proc acted(action: Action) =
   ## zukte le se zukte poi pa batke .a pa nu danre cu cpedu ke'a
   case action
@@ -10685,6 +10747,7 @@ proc acted(action: Action) =
     elif action == Action.Narrower: narrowed()
     else: sidled(if action == Action.Earlier: -1 else: 1)
     returned()
+  of Action.Settings .. Action.OwnSettings: settingsActed(action)
   of Action.Menu: paletted(byId("palette-back").hidden.to(bool))
   of Action.Close:
     if not byId("palette-back").hidden.to(bool):
@@ -10745,6 +10808,11 @@ proc wiredSettings() =
     settingsReplaced(TEXT_FIRST))
   byId("settings-before").listened("click", Work.Controls, proc(event: JsObject) =
     settingsReturned())
+  byId("settings-copy").listened("click", Work.Controls, proc(event: JsObject) = settingsCopied())
+  byId("settings-save").listened("click", Work.Controls, proc(event: JsObject) = settingsGiven())
+  byId("settings-file").listened("change", Work.Controls, proc(event: JsObject) =
+    event.target.fileRead(proc(text: cstring) = settingsFiled($text)))
+  whenGiving(proc() = byId("settings-save").hidden = false)
   SELF.listened("storage", Work.Controls, proc(event: JsObject) = settingsJoined())
 
 
@@ -10887,6 +10955,7 @@ type Command = object  # pa linji poi zukte
   state: cstring = ""  ## le ca se cuxna .a lo kunti selci'a
   key: cstring = ""  ## le batke .a lo kunti selci'a
   is_rested: bool  ## le liste cu jarco ti ji'a va'o lo nu le se sisku cu kunti
+  line: int = -1  ## le stuzi ne'i `LINES_KEPT` .a li -1 va'o lo nu le prenu pu ciska le cmene
   act: proc()
 
 
@@ -11031,20 +11100,43 @@ func ordered(a, b: (Match, int)): int =
   if a[0] < b[0]: -1 elif b[0] < a[0]: 1 else: cmp(a[1], b[1])
 
 
-proc commandsAll(is_given: bool): seq[Command] =
+proc linesKept() =
+  ## ralte le clani cmene .e ro selci'a poi le se sisku cu ka'e mapti ke'a fi ro linji
+  ##   .i ro selci'a cu se cenba fi `normal` pa roi fi ro bangu
+  ##   .i ki'u bo ro lerfu poi le prenu cu ciska ke'a cu sisku ro linji to `#1489` toi
+  if LINES_KEPT[LANGUAGE_SHOWN].len > 0: return
+  for action in Action:
+    for value in "" & action.names:
+      let label = action.toLine(value, LANGUAGE_SHOWN)
+      LINES_KEPT[LANGUAGE_SHOWN].add (cstring(label),
+          (label & action.wordings(value, LANGUAGE_SHOWN)).mapIt(it.normal))
+
+
+proc commandsAll(is_given, is_valued: bool): seq[Command] =
   ## ro se zukte pe le liste ta'i le porsi be le vomoi pixra
   ##   .i va'o lo nu `is_given` cu jetnu kei ji'a ro mupli .e ro se ciska be le prenu
+  ##   .i va'o lo nu `is_valued` cu jetnu kei ji'a ro valsi be ro se cuxna cu ponse pa linji
+  ##   .i se ki'u bo le prenu cu ka'e ciska pa se cuxna mu'u `glosses on` to `#1935D4 a` toi
   # ro fancu poi selzba ne'i pa nu rapli cu ralte pa cmima po'o ta'i lo nu dunda ri pa fancu
   proc acting(action: Action): proc() = (proc() = acted(action))
+  proc turning(action: Action, value: string): proc() = (proc() = turned(action, value))
   proc clicking(button: JsObject): proc() = (proc() = discard button.click())
   proc replacing(held: Kept): proc() = (proc() = replaced(held.text, held.key, held.caret))
 
+  linesKept()
   for caption in [Caption.Text, Caption.Show]:
     for action in Action:
-      if action.group != caption or action in ACTIONS_UNLISTED: continue
+      if action.group != caption or action in ACTIONS_UNLISTED or
+          (action in ACTIONS_FILE and action.settingsButton.hidden.to(bool)): continue
       result.add Command(group: caption, label: said(action.help), key: action.shownKey,
           state: cstring(action.shownValue(CHOICES_NOW.values[action], LANGUAGE_SHOWN)),
-          is_rested: action in ACTIONS_RESTED, act: action.acting)
+          is_rested: action in ACTIONS_RESTED, line: LUT_LINE_BY_ACTION[action],
+          act: action.acting)
+      if not is_valued: continue
+      for k, value in action.names:
+        let line = LUT_LINE_BY_ACTION[action] + 1 + k
+        result.add Command(group: caption, label: LINES_KEPT[LANGUAGE_SHOWN][line].label,
+            line: line, act: action.turning(value))
   if not is_given: return
   for button in byId("samples").queryAll("button"):
     result.add Command(group: Caption.Samples, label: button.textContent.to(cstring),
@@ -11087,7 +11179,7 @@ proc listed(query: cstring, name_row: cstring = "") =
   #   .i ki'u bo pa nu danre `Enter` cu na ka'e zukte pa da poi le prenu na cuxna ke'a
   #   .i ro linji cu stali va'o lo nu no selci'a be ri cu cenba to `#1489` toi
   if is_blank:
-    let commands = commandsAll(false)
+    let commands = commandsAll(is_given = false, is_valued = false)
     var texts = cstring($LANGUAGE_SHOWN)
     for command in commands:
       if command.is_rested:
@@ -11111,13 +11203,16 @@ proc listed(query: cstring, name_row: cstring = "") =
   let
     words = wordsFound(query)
     is_word = words.len > 0 and $words[0][0] == ($query).normal
-    commands = commandsAll(not is_word)
-    filter = if is_word: "" else: $query
+    commands = commandsAll(is_given = not is_word,
+        is_valued = not is_word and ' ' in ($query).normal)
+    filter = if is_word: "" else: ($query).normal
     groups_all = [Caption.WordGroup, Caption.Show, Caption.Text, Caption.Samples, Caption.Texts]
   var matches, groups: seq[(Match, int)]
   for k in 0..<commands.len:
-    let found = matched(filter, $commands[k].label, Field.Command)
-    if found.isSome: matches.add (found.get, k)
+    let best = if commands[k].line < 0:
+        filter.matchedAny([($commands[k].label).normal], Field.Command)
+      else: filter.matchedAny(LINES_KEPT[LANGUAGE_SHOWN][commands[k].line].texts, Field.Command)
+    if best.isSome: matches.add (best.get, k)
   if not is_word: matches.sort(ordered)
   if words.len > 0: groups.add (words[0][1], 0)
   for g in 1 .. groups_all.high:
@@ -11219,7 +11314,8 @@ proc paletted(is_shown: bool) =
   if IS_TOUCHED: byId("palette").focusedStill else: input.focusedStill
 
 
-const ITEMS_MENU = cstring("button, .menu input, summary, a, textarea, [role=option]")
+const ITEMS_MENU = cstring(
+    "button, .menu input, [type=file], summary, a, textarea, [role=option]")
   ## ro dacti poi pa batke cu ka'e klama ke'a ne'i le liste be lo se zukte
 
 proc shownIn(node: JsObject, selector: cstring): seq[JsObject] {.importjs:
@@ -11261,7 +11357,7 @@ proc walked(event: JsObject) =
   #   .i ki'u bo lo samtci cu cupra pa nu samcu'a ca re drata temci
   if at >= 0 and (name == "Enter" or name == " "):
     event.prevented
-    if items[at].matchesOn("input"): items[at].flipped else: discard items[at].click()
+    if items[at].matchesOn("[type=checkbox]"): items[at].flipped else: discard items[at].click()
     return
   if at >= 0 and (name.lengthUnits == 1 or name == "Backspace"):
     input.focused

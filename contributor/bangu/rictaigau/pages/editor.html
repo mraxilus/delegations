@@ -393,7 +393,11 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .settings .faults button { padding: 2px 0; border: 0; background: none; font: inherit;
   color: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
 .settings .chips { margin-top: 8px; }
+.settings .said:empty { display: none; }
 .palette.searched .settings { display: none; }
+/* ro tanxe poi pa batke cu mipri ke'a cu zvati le pagbu poi muvdu
+   .i da'i ri bartu le pagbu gi'e rinka lo nu le stuzi be lo nu sisku cu cliva le se viska */
+.palette-body { position: relative; }
 /* `Safari` ne'i pa fonxa cu barda galfi le papri ca lo nu pa cmalu stuzi cu se cuxna */
 @media (hover: none) and (pointer: coarse) { .settings textarea { font-size: 16px; } }
 
@@ -536,15 +540,26 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
         <details class="about settings" id="settings">
           <summary data-caption="SettingsText">Settings and keys as text</summary>
           <p id="settings-hint" data-caption="SettingsHint">Each line holds one setting or one key.
-            Change a line here, or copy the text to keep it.</p>
+            Change a line, and the page follows at once.</p>
           <textarea id="settings-field" rows="12" spellcheck="false" autocapitalize="off"
             autocomplete="off" data-label="SettingsText" aria-label="Settings and keys as text"
             aria-describedby="settings-hint settings-faults"></textarea>
           <ul class="faults" id="settings-faults" aria-live="polite"></ul>
+          <p class="said" id="settings-said" role="status" aria-live="polite"></p>
           <div class="chips">
-            <button type="button" class="chip" id="settings-first"
+            <button type="button" class="chip"
+              id="settings-copy" data-keys="copysettings"
+              data-caption="SettingsCopy">Copy this text</button>
+            <button type="button" class="chip"
+              id="settings-save" data-keys="savesettings"
+              data-caption="SettingsSave" hidden>Save as a file</button>
+            <label class="chip"><input type="file" id="settings-file"
+              data-keys="opensettings"><span data-caption="SettingsOpen">Open a file</span></label>
+            <button type="button" class="chip"
+              id="settings-first" data-keys="firstsettings"
               data-caption="SettingsFirst">Go back to the first settings</button>
-            <button type="button" class="chip" id="settings-before"
+            <button type="button" class="chip"
+              id="settings-before" data-keys="ownsettings"
               data-caption="SettingsBefore" hidden>Bring back my settings</button>
           </div>
         </details>

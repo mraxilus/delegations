@@ -148,6 +148,15 @@ type  # lo klesi pe lo cmene .e lo batke
     SettingsHint  ## ctuca lo nu pilno le selci'a poi vasru ro se cuxna
     SettingsFirst  ## le batke poi xruti ro pamoi se cuxna
     SettingsBefore  ## le batke poi xruti le selci'a poi le pamoi se cuxna pu basti ke'a
+    SettingsCopy  ## le batke poi fukpi le selci'a be ro se cuxna
+    SettingsSave  ## le batke poi dunda le selci'a ta'i pa datnyvei
+    SettingsOpen  ## le batke poi cpacu pa datnyvei be lo se cuxna
+    CopySettings  ## le se zukte poi fukpi le selci'a be ro se cuxna
+    SaveSettings  ## le se zukte poi dunda ro se cuxna ta'i pa datnyvei
+    OpenSettings  ## le se zukte poi cpacu ro se cuxna fi pa datnyvei
+    SettingsForeign  ## le selci'a poi cusku lo nu pa datnyvei cu vasru no se cuxna
+    Saved  ## le selci'a poi cusku lo nu le samtci cu ponse le datnyvei
+    Unsaved  ## le selci'a poi cusku lo nu no datnyvei cu se dunda
     Repository  ## le selci'a be le linji poi klama le papri pe le sorcu to `#2008` toi
     Copied  ## le selci'a poi cusku lo nu fukpi
     Uncopied  ## le selci'a poi cusku lo nu le samtci cu to'e curmi lo nu fukpi
@@ -213,6 +222,12 @@ type  # lo klesi pe lo cmene .e lo batke
     Narrower = "narrower"  ## cuxna le cmalu pagbu
     Earlier = "earlier"  ## cuxna le pagbu poi prula'i le se cuxna
     Later = "later"  ## cuxna le pagbu poi bavla'i le se cuxna
+    Settings = "settings"  ## kalri le stuzi be le vreji be ro se cuxna
+    CopySettings = "copysettings"  ## fukpi le vreji
+    SaveSettings = "savesettings"  ## dunda le vreji ta'i pa datnyvei
+    OpenSettings = "opensettings"  ## cpacu le vreji fi pa datnyvei
+    FirstSettings = "firstsettings"  ## xruti ro pamoi se cuxna
+    OwnSettings = "ownsettings"  ## xruti le vreji poi se basti
     Menu = "menu"  ## kalri ja ganlo le liste be lo se zukte to le vomoi pixra toi
     Close = "close"  ## ganlo le ctuca .a le liste be lo se zukte
 
@@ -307,10 +322,19 @@ const  # ro cmene .e ro batke
     ["Keep this text", "ralte le se ciska"],
     ["Keys, colours and sources", "lo batke .e lo skari .e lo krasi"],
     ["Settings and keys as text", "ro se cuxna .e ro batke ta'i lo selci'a"],
-    ["Each line holds one setting or one key. Change a line here, or copy the text to keep it.",
-      "pa linji cu vasru pa se cuxna .a pa batke .i ko galfi pa linji gi'a fukpi le selci'a"],
+    ["Each line holds one setting or one key. Change a line, and the page follows at once.",
+      "pa linji cu vasru pa se cuxna .a pa batke .i ko galfi pa linji .i le papri cu jersi ca ti"],
     ["Go back to the first settings", "xruti ro pamoi se cuxna"],
     ["Bring back my settings", "xruti ro se cuxna be mi"],
+    ["Copy this text", "fukpi le selci'a"],
+    ["Save as a file", "dunda pa datnyvei"],
+    ["Open a file", "cpacu pa datnyvei"],
+    ["Copy the text of the settings", "fukpi le selci'a be ro se cuxna"],
+    ["Save the settings as a file", "dunda ro se cuxna ta'i pa datnyvei"],
+    ["Open a file of settings", "cpacu ro se cuxna fi pa datnyvei"],
+    ["That file holds no settings of this page", "le datnyvei cu vasru no se cuxna be le vi papri"],
+    ["The browser has the file", "le samtci cu ponse le datnyvei"],
+    ["The file was not saved", "no datnyvei cu se dunda"],
     ["Delegations, the page of the repository, which its owner alone can open",
         "la .delegations. noi papri le sorcu gi'e kalri fi le ponse po'o"],
     ["Copied", "se fukpi"],

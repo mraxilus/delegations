@@ -8,7 +8,7 @@
 
 import std/[asyncjs, jsffi, options, sequtils, strutils]
 
-import ../../src/browser/[editor, settings, text_layers]
+import ../../src/browser/[editor, files, settings, text_layers]
 import ./[page, report]
 
 
@@ -21,6 +21,7 @@ const  # lo stodi pe le cipra
       "  (key \"Escape\" (close))\n)\n"
     ## pa vreji poi pa prenu cu ciska ri
   LINE_BROKEN = 4  ## le linji be `TEXT_OWN` poi le cipra cu galfi
+  WAIT_MOST = 300  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
   ACTIONS_KEYLESS = {Action.View .. Action.Fresh, Action.Scale .. Action.Explain,
       Action.CopyGloss, Action.CopyNif}
     ## ro se zukte poi no batke be le skami cu zukte ke'a ne'i le pamoi vreji
@@ -54,9 +55,43 @@ proc keyed(node: JsObject, key, code: cstring, is_alt = false, is_control = fals
 proc typed(node: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
   "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
   ## basti le selci'a ne'i pa stuzi be lo nu ciska
+proc topNow(item: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
+  ## le gapru be pa dacti ne'i le se viska
 proc selectedIn(field: JsObject): cstring {.importjs:
   "(function(f) { return f.value.slice(f.selectionStart, f.selectionEnd); })(#)".}
   ## le se cuxna ne'i pa stuzi be lo nu ciska
+
+
+proc filesCaught() {.importjs: "(function() { window.FILES = []; " &
+  "var was = HTMLAnchorElement.prototype.click; " &
+  "HTMLAnchorElement.prototype.click = function() { if (!this.download) return was.call(this); " &
+  "var name = this.download; fetch(this.href).then(function(r) { return r.text(); })" &
+  ".then(function(t) { window.FILES.push(name + '|' + t); }); }; })()".}
+  ## ralte ro datnyvei poi le papri cu dunda ke'a ta'i pa se jorne
+proc fileCaught(at: int): cstring {.importjs: "(window.FILES[#] || '')".}
+  ## le cmene be pa datnyvei .e le selci'a be ri
+proc countFiles(): int {.importjs: "(window.FILES.length)".}
+  ## le klani be lo datnyvei poi le papri pu dunda ke'a
+proc hostStood(should_take: bool) {.importjs: "(function(y) { window.claude = { " &
+  "use: function() { return Promise.resolve({ save: function(file) { " &
+  "return file.data.text().then(function(t) { " &
+  "window.FILES.push('host ' + file.filename + '|' + t); " &
+  "if (!y) throw { code: 'declined' }; }); } }); } }; })(#)".}
+  ## pa bartu papri cu dunda `downloads`
+  ##   .i le tarmi cu krasi le se cusku be `describe_capabilities` de'i `2027-01-01`
+proc hostRefused() {.importjs:
+  "(window.claude = { use: function() { return Promise.resolve(null); } })".}
+  ## pa bartu papri cu to'e curmi
+proc chooserCaught() {.importjs: "(function() { window.CHOOSERS = 0; " &
+  "document.getElementById('settings-file').addEventListener('click', " &
+  "function(e) { window.CHOOSERS += 1; e.preventDefault(); }); })()".}
+  ## kancu ro nu le papri cu cpedu le liste be lo datnyvei gi'e fanta lo nu ri kalri
+proc countChoosers(): int {.importjs: "(window.CHOOSERS)".}
+  ## le klani be lo nu cpedu le liste be lo datnyvei
+proc fileChosen(input: JsObject, text: cstring) {.importjs: "(function(i, t) { " &
+  "var d = new DataTransfer(); d.items.add(new File([t], 'own.txt', { type: 'text/plain' })); " &
+  "i.files = d.files; i.dispatchEvent(new Event('change', { bubbles: true })); })(#, #)".}
+  ## le prenu cu cuxna pa datnyvei
 
 
 proc shownNow(page: JsObject, action: Action): string =
@@ -95,6 +130,22 @@ proc rowRan(action: Action): bool =
 proc storedNow() {.async.} =
   ## denpa lo nu le papri cu ciska le vreji ba lo nu le prenu cu cuxna
   for k in 0..1: await nextTask()
+
+
+proc lineTyped(text: string) =
+  ## kalri le liste gi'e ciska pa linji gi'e danre `Enter`
+  if node("#palette-back").hidden.to(bool): discard node("#palette-open").click()
+  node("#palette-input").typed(cstring(text))
+  node("#palette-input").keyed("Enter", "Enter")
+
+
+proc saidAt(captions: varargs[Caption]): Future[bool] {.async.} =
+  ## denpa lo nu le papri cu cusku pa cmima be `captions` ne'i le stuzi be le vreji
+  for k in 0..<WAIT_MOST:
+    let text = $node("#settings-said").textContent.to(cstring)
+    for caption in captions:
+      if text in CAPTIONS[caption]: return true
+    await nextFrame()
 
 
 proc opened() {.async.} =
@@ -182,9 +233,34 @@ proc runSuite() {.async.} =
     soughtNow()
     expectThat queryAll("#palette-list [role=option]").mapIt(
         $it.firstElementChild.textContent.to(cstring)).count(CAPTIONS[action.help][
-        Language.English]) == 1, "list holds one row of " & $action
+        Language.English]) == (if action == Action.OwnSettings: 0 else: 1),
+        "list holds one row of " & $action & ", and none where it can do nothing"
     node("#palette-input").keyed("Escape", "Escape")
   ended "Each act stands in list, which finger, mouse and keys reach alike"
+
+  # pa linji poi le prenu cu ciska ke'a cu cuxna pa valsi
+  #   .i le valsi be le vreji cu mintu ne'i ro bangu
+  for language in [Language.Lojban, Language.English]:
+    lineTyped("language " & $language)
+    for action in ACTIONS_HELD:
+      if action == Action.Speech: continue
+      for value in action.names:
+        for line in action.wordings(value, language) & action.toLine(value, language):
+          lineTyped(action.wordings(action.names[^1], language)[1])
+          lineTyped(line)
+          await storedNow()
+          expectThat kept(action) == value and node("#palette-back").hidden.to(bool),
+              "line `" & line & "` chooses its value; got `" & kept(action) & "`"
+      lineTyped(action.wordings(CHOICES_FIRST.values[action], language)[1])
+  for action in Action:
+    if action in ACTIONS_HELD + ACTIONS_UNLISTED + {Action.OwnSettings}: continue
+    discard node("#palette-open").click()
+    node("#palette-input").typed(cstring($action))
+    soughtNow()
+    expectThat $node("#palette-list [role=option]").firstElementChild.textContent.to(cstring) ==
+        CAPTIONS[action.help][Language.English], "word of act finds its row first: " & $action
+    node("#palette-input").keyed("Escape", "Escape")
+  ended "Typed line chooses each value of each setting, in words of page or of text"
 
   # pa se jgari batke cu cenba pa roi
   let bars = DOCUMENT.shownNow(Action.Bars)
@@ -238,7 +314,98 @@ proc runSuite() {.async.} =
   expectThat ($faults.textContent.to(cstring)).contains($LINE_BROKEN), "fault names its line"
   ended "Text takes effect letter by letter, and broken line names itself alone"
 
+  # le vreji cu cliva gi'e xruti ta'i pa datnyvei
+  filesCaught()
+  field.typed(TEXT_OWN)
+  expectThat node("#settings-before").hidden.to(bool), "nothing stands to bring back at first"
+  expectThat not node("#settings-save").hidden.to(bool), "page that stands alone offers file"
+  discard node("#settings-save").click()
+  expectThat await saidAt(Caption.Saved), "page says that browser has file"
+  for k in 0..<WAIT_MOST:
+    if fileCaught(0) != "": break
+    await nextFrame()
+  expectThat fileCaught(0) == cstring("rictaigau.nif.txt|" & TEXT_OWN), "file holds text whole"
+  hostStood(should_take = true)
+  whenGiving(proc() = discard)
+  await storedNow()
+  discard node("#settings-save").click()
+  expectThat await saidAt(Caption.Saved), "host takes file"
+  expectThat fileCaught(1) == cstring("host rictaigau.nif.txt|" & TEXT_OWN), "host has text whole"
+  hostStood(should_take = false)
+  whenGiving(proc() = discard)
+  await storedNow()
+  discard node("#settings-save").click()
+  expectThat await saidAt(Caption.Unsaved), "page says that person declined file"
+  hostRefused()
+  var is_given = false
+  whenGiving(proc() = is_given = true)
+  await storedNow()
+  expectThat not is_given, "page offers no file where host refuses it"
+  node("#settings-file").fileChosen("mi klama le zarci")
+  expectThat await saidAt(Caption.SettingsForeign), "page names file that holds none of it"
+  expectThat stored(KEY_SETTINGS) == TEXT_OWN, "foreign file changes nothing"
+  node("#settings-file").fileChosen(cstring(TEXT_OWN.replace("(bars off)", "(bars on)")))
+  for k in 0..<WAIT_MOST:
+    if DOCUMENT.shownNow(Action.Bars) == ON: break
+    await nextFrame()
+  expectThat DOCUMENT.shownNow(Action.Bars) == ON and
+      $stored(KEY_SETTINGS) == TEXT_OWN.replace("(bars off)", "(bars on)") and
+      $node("#settings-said").textContent.to(cstring) == "", "page follows file"
+  discard node("#settings-before").click()
+  expectThat stored(KEY_SETTINGS) == TEXT_OWN and DOCUMENT.shownNow(Action.Bars) == OFF,
+      "text before file comes back"
+  ended "Text goes out as file and comes back from one, and foreign file changes nothing"
+
+  # ro batke be le stuzi be le vreji ji'a cu se zukte pa se ciska
+  #   .i le stuzi cu kalri ki'u lo nu le prenu cu catlu le jalge
+  #   .i ca lo nu le samtci cu basti le liste be lo datnyvei pa sinxa kei le cipra cu tcidu ri
+  chooserCaught()
+  node("#palette-input").keyed("Escape", "Escape")
+  discard node("#palette-open").click()
+  let top_input = node("#palette-input").topNow
+  for action in ACTIONS_FILE:
+    node("#palette-input").keyed("Escape", "Escape")
+    node("#settings").open = false
+    if action == Action.FirstSettings: field.typed(TEXT_OWN)
+    lineTyped($action)
+    expectThat not node("#palette-back").hidden.to(bool) and node("#settings").open.to(bool),
+        "typed line opens place of text: " & $action
+    for is_open in [false, true]:
+      if is_open:
+        # le stuzi poi pu kalri cu muvdu ji'a
+        if action == Action.OwnSettings: continue
+        node(".palette-body").scrollTop = 0
+        lineTyped($action)
+      await nextFrame()
+      await nextTask()
+      expectThat node("#palette-input").topNow == top_input and
+          abs(node("#settings").topNow - node(".palette-body").topNow) < 2,
+          "place of text stands under search field, which stays: " & $action & "; got " &
+          $node("#settings").topNow & " under " & $node(".palette-body").topNow
+    case action
+    of Action.Settings: expectThat DOCUMENT.activeElement == field, "typed line leads into text"
+    of Action.CopySettings:
+      expectThat await saidAt(Caption.Copied, Caption.Uncopied), "typed line copies text"
+    of Action.SaveSettings:
+      expectThat await saidAt(Caption.Unsaved), "typed line asks host for file"
+    of Action.OpenSettings:
+      expectThat countChoosers() == 2 and DOCUMENT.activeElement == node("#settings-file"),
+          "typed line asks browser for list of files, and button waits for press"
+    of Action.FirstSettings:
+      expectThat stored(KEY_SETTINGS) == "", "typed line brings first settings back"
+    else: expectThat stored(KEY_SETTINGS) == TEXT_OWN, "typed line brings text of person back"
+  node("#settings-save").hidden = true
+  field.typed(cstring(TEXT_OWN.replace("(key \"Escape\" (close))",
+      "(key \"Escape\" (close))\n  (key \"Alt+9\" (savesettings))")))
+  let count_files = countFiles()
+  editor.keyed("9", "Digit9", is_alt = true)
+  expectThat (await saidAt(Caption.Unsaved)) and countFiles() == count_files,
+      "key of act says so where page can give no file"
+  node("#settings-save").hidden = false
+  ended "Typed line does each act of text and of its file, and shows what came of it"
+
   # le stuzi be lo nu ciska cu jgari ro batke be vo'a
+  field.focused
   field.typed(cstring(TEXT_OWN.replace("(close))\n", "(close))\n  (key \"Slash\" (menu))\n" &
       "  (key \"Down\" (keep))\n")))
   for (key, code) in [("/", "Slash"), ("ArrowDown", "ArrowDown"), ("Enter", "Enter"),
@@ -293,7 +460,6 @@ proc runSuite() {.async.} =
   #   .i pa batke cu xruti le se basti
   await opened()
   let own = stored(KEY_SETTINGS)
-  expectThat node("#settings-before").hidden.to(bool), "nothing stands to bring back at first"
   discard node("#settings-first").click()
   expectThat stored(KEY_SETTINGS) == "" and field.value.to(cstring) == TEXT_FIRST and
       DOCUMENT.shownNow(Action.Structure) == OFF and DOCUMENT.shownNow(Action.Glosses) == OFF,
@@ -303,8 +469,11 @@ proc runSuite() {.async.} =
   discard node("#settings-before").click()
   expectThat stored(KEY_SETTINGS) == own and DOCUMENT.shownNow(Action.Structure) == ON,
       "text of person comes back whole"
-  discard node("#settings-before").click()
-  expectThat stored(KEY_SETTINGS) == "", "press goes round over each text"
+  var texts: seq[cstring]
+  for k in 0..3:
+    discard node("#settings-before").click()
+    texts.add stored(KEY_SETTINGS)
+  expectThat cstring("") in texts and own in texts, "press goes round over each text"
   node("#palette-input").keyed("Escape", "Escape")
   ended "First settings take place of text, which one button brings back"
 
