@@ -690,28 +690,42 @@ suite "Internal: Lists":
     check shown.chosen == 0
 
 
-  test "a list whose names change while it is open goes on with those that stand there":
-    var shown = show(MANY, chosen = 39)
-    shown.press(60, 42)
-    (shown.names, shown.chosen) = (NAMES, 1)
-    shown.rest
-    check shown.rows.mapIt(it.index) == toSeq(0..4) and shown.lit == @[4]
-    shown.key KeyControl.Enter
-    check shown.chosen == 4
+  test "a list whose names change while it is open takes none of them that nobody lit":
+    for is_by_key in [true, false]:
+      for (count, key, chosen) in [
+        (3, KeyControl.Enter, 1), (3, KeyControl.Escape, 1), (10, KeyControl.Enter, 7),
+        (10, KeyControl.Escape, 7),
+      ]:
+        checkpoint $(is_by_key, count, key)
+        var shown = show(MANY)
+        shown.press(60, 42)
+        if is_by_key: (for _ in 1..7: shown.key KeyControl.Down)
+        else: shown.controls.takeMotion(60, 54 + 7.5 * HEIGHT_ROW, shown.now)
+        shown.rest
+        check shown.lit == @[7]
+        shown.names.setLen count
+        shown.chosen = 1
+        shown.rest
+        # Entry that went is lit no more, and chosen one is lit in its place.
+        let is_set = is_by_key and count > 7
+        check shown.lit == @[if count > 7: 7 else: 1]
+        check shown.list.index_shown == (if is_set: 7 else: 1)
+        shown.key key
+        check shown.chosen == (if key == KeyControl.Enter or is_set: chosen else: 1)
+        check not shown.list.is_open
+
+
+  test "a list whose names are gone for one frame shows its chosen one again":
+    var shown = show(NAMES, chosen = 4)
     shown.press(60, 42)
     shown.key KeyControl.Up
-    shown.names.setLen 2
-    shown.chosen = 0
-    shown.rest
-    check shown.list.index_shown == 1  # Entry that key lit is last one now.
-    shown.key KeyControl.Escape
-    check shown.chosen == 1
-    shown.press(60, 42)
-    discard shown.controls.takeKeyDown(KeyControl.Enter)
     shown.names.setLen 0
     shown.chosen = -1
-    shown.rest
-    check shown.chosen == -1 and not shown.list.is_open
+    shown.draw
+    check shown.list.index_shown == -1 and shown.rows == @[]
+    (shown.names, shown.chosen) = (NAMES, 4)
+    shown.draw
+    check shown.list.index_shown == 4 and shown.list.is_open
 
 
   test "an empty list opens and shuts, and chooses nothing":
