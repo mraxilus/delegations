@@ -71,12 +71,23 @@ const  # lo stodi pe le cipra pe lo jufra
     ##     poi sepli cu cusku pa drata stuzi .a lo drata genvla
     ##   .i pa srera poi zvati pa nenri selci'a cu na drata
     ##   .i ki'u bo le genturfa'i cu tcidu ro nenri selci'a ta'i lo nu sepli
+  CASES_FIRST = [
+    ("lu mi cu li'u do .i mi klama", 3),
+    ("lu lo li'u goi xunre .i mi klama", 2),
+    ("lu toi li'u li'u ni'o mi klama", 1),
+    ("tu'e mi cu tu'u do ni'o mi klama", 3),
+  ]
+    ## pa ju'agri poi vasru re srera .e le stuna'u be le valsi be le pamoi be ri
+    ##   .i le pamoi srera cu zvati pa selci'a poi pa famvla cu ganlo ke'a
+    ##   .i le remoi srera cu bartu ri
   CASES_UNJOINED = [
     ".i .i do cadzu",
     "mi klama ni'o .i do cadzu",
     "ni'o .i ni'o do cadzu",
+    "mi klama ni'o to do cadzu ke xunre .i xi blabi",
   ]
     ## pa ju'agri poi pa jufra be ke'a cu vasru no bridi gi'e na jorne le bavla'i jufra
+    ##   .i ji'a le fanmo be pa selci'a poi kalri cu ka'e frica va'o lo nu no da lidne zo ni'o
   WORDS_PUT = [
     ".i", "ni'o", "lu", "li'u", "to", "toi", "tu'e", "tu'u", "zo", "si", "bu", "zei", "je", "bo",
     "ca", "na", ".ui", "lo", "ku", "cu", "klama", "mi", "la", "djan.", "kqa", "qi", ".i ni'o",
@@ -213,6 +224,18 @@ suite "Internal: Sentences of paragraph":
     checkpoint "joined `" & $count_joined & "`, refused `" & $count_refused & "`"
     check count_joined >= COUNT_JOINED_LEAST
     check count_refused >= COUNT_REFUSED_LEAST
+
+
+  test "Error that stands first in text comes first, also where quotation holds it":
+    for (text, word) in CASES_FIRST:
+      let spans = text.toSentences
+      for part in [text, text[spans[0]]]:
+        checkpoint part
+        let
+          reading = part.readTextMarked
+          first = reading.tree.stopFirst
+        check first.isSome
+        if first.isSome: check reading.units[first.get.stop.at].words[0] == word
 
 
   test "Stop of sentence comes from read after sentence before it":
