@@ -396,6 +396,29 @@ suite "Internal: Places of Bridi":
     check "la .alis. klama sei vo'a cusku".words == ["la .alis"]
 
 
+  test "Parenthesis that writer never closes hides what stands around it past its first sentence":
+    # Such parenthesis goes on to end of text, so most of its sentences were written outside it.
+    check "la .alis. klama to lo vo'a zdani".wordsMain == ["la .alis"]
+    for (after, sumti) in {
+      ".i mi viska lo vo'a zdani": "mi",
+      "ni'o mi viska lo vo'a zdani": "mi",
+      ".i mi djica lo nu do viska lo vo'a zdani": "mi",
+      ".i mi viska do to lo vo'a zdani toi": "mi",
+      ".i mi viska do to do cliva .i lo vo'a zdani cu barda toi": "mi",
+      "to ti melbi toi .i mi viska lo vo'a zdani": "mi",
+      ".i do cusku lu mi viska lo vo'a zdani li'u": "mi",
+      ".i viska lo vo'a zdani": "",
+      ".i mi viska le do lo vo'a zdani .i mi cadzu": "",  # Parser marks that sentence.
+    }:
+      checkpoint after
+      check ("la .alis. klama to do cliva " & after).wordsMain == [sumti]
+      # Closing word gives whole parenthesis bridi around it, save inside quotation.
+      check ("la .alis. klama to do cliva " & after & " toi").wordsMain ==
+        [if "cusku" in after: sumti else: "la .alis"]
+    check "mi viska lo gerku poi do nelci ke'a to do cliva .i mi viska ke'a".words ==
+      ["lo gerku", ""]
+
+
   test "Sumti counts without soi that hangs from it, and pronoun in soi reads next bridi too":
     check "mi prami do soi vo'e".words == ["do"]
     check "mi prami lo gerku ku soi vo'e soi vo'a".words == ["lo gerku ku", "mi"]
