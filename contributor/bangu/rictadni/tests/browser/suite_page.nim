@@ -91,6 +91,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   TAG_STORED = "cukta"  ## Hold tag of that thing, which worked example also suggests.
   NAME_TAGGED = "notes/timetable.md"
     ## Hold thing suite tags through page; it sorts after `NAME_STORED`, so order of `find` shows.
+  NAME_BESIDE = "notes/beside.md"  ## Hold thing suite tags and drops while it reads sidebar.
   NAME_THIRD = "notes/zoo.md"  ## Hold third thing, so each arrow of search leads to its own row.
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
@@ -105,7 +106,9 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
   STEP_LAYOUT = 1.0 / 64.0
     ## Hold px of step that Chromium lays out boxes in, so no width has smaller part of pixel.
-  WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
+  WIDTH_SIDE_RAW = 400
+    ## Hold px that sidebar takes at least for text of command line, where window has as many.
+  PART_COVERED = 0.4  ## Hold part of window that keyboard of phone covers, in this suite.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
   ROUNDS_TRIAL = 3
@@ -183,6 +186,21 @@ proc stepClock(ahead: float) {.importjs:
 
 proc freeClock() {.importjs: "(delete performance.now)@".}
   ## Give page clock of browser again.
+
+proc isDrawn(element: JsObject): bool {.importjs: "#.checkVisibility()".}
+  ## Test browser draws element.
+
+proc linesDrawn(element: JsObject): int {.importjs:
+    "((e) => { const range = document.createRange(); range.selectNodeContents(e); " &
+        "return new Set(Array.from(range.getClientRects()).map((it) => it.top)).size; })(#)".}
+  ## Count lines that browser draws text of element on.
+
+proc coverWindow(part: float) {.importjs:
+    "((part) => { if (part) Object.defineProperty(visualViewport, 'height', " &
+        "{value: innerHeight * (1 - part), configurable: true}); " &
+        "else delete visualViewport.height; " &
+        "visualViewport.dispatchEvent(new Event('resize')); })(#)".}
+  ## Say that keyboard covers part of window, as browser of phone says it; 0 takes it away.
 
 proc isHeld(element: JsObject): bool {.importjs:
     "((e) => { e.scrollIntoView({block: 'nearest'}); const box = e.getBoundingClientRect(); " &
@@ -623,6 +641,9 @@ proc checkRuntime() {.async.} =
   expectThat texts("#card .title") == @[Message.ReportTitle.words(LANGUAGE_PAGE)], "card names it"
   expectThat all("#card .title")[0].isFocused, "card person asked for takes focus"
   look("with report on card")
+  let (box, width) = (byId("side").getBoundingClientRect(), DOCUMENT.body.clientWidth.to(int))
+  expectThat box.width.to(float) >= float(min(width, WIDTH_SIDE_RAW)) - 1 and
+      box.left.to(float) >= 0, "report has width to stand in; got `" & $box.width.to(float) & "`"
   ended "Answer of `sample` shows each gismu reader keeps, with gloss and confidence"
 
   # Read request page made.
@@ -712,7 +733,7 @@ proc checkRuntime() {.async.} =
   expectThat abs(["Ask", "Answer"].mapIt(it.parts.foldl(a + b[1], 0.0)).max - 100) < 1,
     "longest work of page fills its row, however long wait is"
   expectThat tiles().len == GISMU_TALL.len, "law covers page longer than window"
-  if isShown("card"): closeCardSuite()  # sheet and panel together fill small window
+  if isShown("card"): closeCardSuite()  # sidebar covers panel in small window
   for control in all("#tiles button, #suggest, #keep"):
     expectThat control.isHeld, "panel leaves `" & control.text & "` free"
   discard WINDOW.scrollTo(0, 0)
@@ -882,15 +903,15 @@ proc checkFront() =
   expectThat $DOCUMENT.title.to(cstring) == whole, "tab shows whole path; got `" & whole & "`"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
-    if not element.checkVisibility().to(bool): continue
+    if not element.isDrawn: continue
     if element.closest(cstring("#tags, #tiles, .bar nav")).isNull:
       controls.add $element.id.to(cstring)
   expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
-  expectThat isShown("card-blank"), "line in place of card says what click does"
+  expectThat byId("start").isDrawn, "line under text says what click does"
   discard all("#tags .chip")[0].click()
-  expectThat not isShown("card-blank"), "line goes once card opens"
+  expectThat not byId("start").isDrawn, "line goes once card opens"
   DOCUMENT.body.press("Escape")
-  expectThat isShown("card-blank"), "line comes back once card closes"
+  expectThat not byId("start").isDrawn, "line stays away once card closes, since person saw one"
   ended "Front holds thing, its tags, its text and gismu suggested, and every other act is in menu"
 
 
@@ -1028,7 +1049,7 @@ proc checkTagging() =
     of "entry": byId("entry").press("Enter")
     of "name": discard tile(TAG_STORED).click()
     else: DOCUMENT.body.press("Enter", Held.Control)
-    if isShown("card"): closeCardSuite()  # sheet of small window stands over front
+    if isShown("card"): closeCardSuite()  # page then stands as wide as before
     checkProblems(problems)
     let
       line = byId(id & "-problem")
@@ -1063,21 +1084,12 @@ proc checkCard() =
   expectThat texts("#card .part")[0] == LANGUAGE_PAGE.cardTag(explanation.tanru).bare,
     "first line under it is tanru"
   expectThat texts("#card .places th") == explanation.glosses.mapIt(it.word), "each word of tag"
+  expectThat all("#card .places th").allIt(it.linesDrawn == 1), "each word stands on one line"
   expectThat texts("#card .places td") == explanation.glosses.mapIt(it.definition),
     "definition of each word"
   expectThat all("#card .key, #card .places td").allIt(it.attribute("lang") == "en"),
     "English names itself"
-
-  # Read place of card; body leaves out gutter that style keeps free for bar of scroll, as sheet
-  #   does.
-  let
-    (card, text) = (byId("card").getBoundingClientRect(), all(".text")[0].getBoundingClientRect())
-    (width, height) = (DOCUMENT.body.clientWidth.to(float), WINDOW.innerHeight.to(float))
-  expectThat (if WINDOW.innerWidth.to(int) <= WIDTH_SHEET:
-        abs(card.bottom.to(float) - height) < 1 and abs(card.width.to(float) - width) < 1
-      else: card.left.to(float) >= text.right.to(float)),
-    "card is sheet at bottom of small window, and stands beside text in other one"
-  ended "Tag chosen opens card of what `read` explains of it, beside text or as sheet"
+  ended "Tag chosen opens card of what `read` explains of it"
 
   # Read lujvo in form person writes, which card names beside its rafsi.
   tagTyped(WORD_WRITTEN)
@@ -1146,9 +1158,9 @@ proc checkCard() =
   # Name thing by long URL while card is open, and tag it: neither card nor page scrolls sideways.
   typeInto("name", "https://example.org/" & "a".repeat(LENGTH_NAME_LONG))
   tagTyped(TAG_STORED)
-  for element in [byId("card"), DOCUMENT.documentElement]:
+  for element in [byId("side"), all(".side-body")[0], DOCUMENT.documentElement]:
     let (width, width_drawn) = (element.clientWidth.to(int), element.scrollWidth.to(int))
-    expectThat width_drawn <= width, "`" & $element.tagName.to(cstring) & "` is `" & $width &
+    expectThat width_drawn <= width, "`" & $element.className.to(cstring) & "` is `" & $width &
         "` px wide; it draws `" & $width_drawn & "`"
   expectThat texts("#card .actions button")[0].contains("a".repeat(LENGTH_NAME_LONG)),
     "button of card names thing whole"
@@ -1174,6 +1186,67 @@ proc checkCard() =
   expectThat not isShown("card"), "button closes card"
   ended "Card finds things tagged so, and closes by its button"
 
+
+proc checkSide() {.async.} =
+  ## Open card from gismu suggested, and read place of sidebar, of text and of that gismu.
+  ##   Page is as short as worked example leaves it, so it has no room of its own to scroll.
+  ##   Shared sidebar holds rest in its own suite, as each size of window and each keyboard.
+  typeInto("name", NAME_BESIDE)
+  discard WINDOW.scrollTo(0, 0)
+  discard tile(TAG_STORED).focus()  # browser scrolls it into view
+  await painted()
+  let
+    (side, text, pressed) = (byId("side"), all(".text")[0], tile(TAG_STORED))
+    (width, height) = (DOCUMENT.body.clientWidth.to(float), WINDOW.innerHeight.to(float))
+  proc box(element: JsObject): tuple[left, top, right, bottom: float] =
+    ## Read sides of element, once it stands still.
+    for moving in element.getAnimations().toArray.to(seq[JsObject]): discard moving.finish()
+    let box = element.getBoundingClientRect()
+    (box.left.to(float), box.top.to(float), box.right.to(float), box.bottom.to(float))
+  proc depth(): float = pressed.box.top - text.box.top
+    ## Read how far gismu stands under top of text.
+  let (whole, place, depth_whole) = (text.box, pressed.box.top, depth())
+  expectThat not side.isDrawn, "sidebar hides while no card is open"
+  expectThat abs(whole.left + whole.right - width) < 1, "text takes whole width of window; got `" &
+      $whole & "` in `" & $width & "`"
+
+  # Open card: sidebar stands at once, then text wraps beside it under finger of person.
+  discard pressed.click()
+  expectThat side.isDrawn and text.box.right == whole.right, "sidebar shows before text wraps"
+  await painted()
+  let opened = side.box
+  expectThat opened.top == 0 and abs(opened.bottom - height) < 1 and abs(opened.right - width) < 1,
+    "sidebar stands at edge, as tall as window; got `" & $opened & "`"
+  expectThat text.box.right <= opened.left, "text wraps beside sidebar; got `" & $text.box & "`"
+  expectThat depth() > depth_whole, "law covers text that grows over gismu"
+  expectThat abs(pressed.box.top - place) < 1, "gismu stays under finger; got `" &
+      $pressed.box.top & "` for `" & $place & "`"
+  look("with sidebar beside text")
+
+  # Cover foot of window as keyboard does: card keeps clear of it.
+  coverWindow(PART_COVERED)
+  let foot = ($WINDOW.getComputedStyle(side).paddingBottom.to(cstring)).lengthRead
+  expectThat abs(foot - height * PART_COVERED) < 1, "card ends over keyboard; got `" & $foot & "`"
+  coverWindow(0)
+  expectThat $WINDOW.getComputedStyle(side).paddingBottom.to(cstring) == "0px",
+    "card takes that room again"
+
+  # Close card: page stands as before.
+  DOCUMENT.body.press("Escape")
+  await painted()
+  expectThat not side.isDrawn and text.box.right == whole.right and
+      abs(pressed.box.top - place) < 1,
+    "page stands as it did before card; got `" & $text.box & "` for `" & $whole & "`"
+
+  # Press same place again: it drops gismu that first click kept, so index is as before.
+  discard pressed.click()
+  await painted()
+  expectThat side.isDrawn and abs(pressed.box.top - place) < 1, "second click finds gismu there too"
+  closeCardSuite()
+  await painted()
+  checkTags(NAME_BESIDE)
+  typeInto("name", NAME_TAGGED)
+  ended "Sidebar comes out at edge while card is open, and text wraps beside it"
 
 proc checkFocus() =
   ## Act by keyboard on each button that page then draws again, and check where focus goes.
@@ -1342,6 +1415,8 @@ proc checkMenu() =
 
   # Find path of page over its name, on one line, both in height that bar has with no path.
   #   Notice can make bar higher by itself, so it is empty while suite reads that height.
+  #   Beside sidebar, bar of small window has two rows, so card is closed.
+  if isShown("card"): closeCardSuite()
   let
     (bar, notice) = (all(".bar")[0], byId("notice"))
     (path, name) = (all(".bar nav")[0], all(".bar h1")[0])
@@ -2013,6 +2088,7 @@ proc runSuite(mode: string) {.async.} =
     checkFront()
     checkTagging()
     checkCard()
+    await checkSide()
     checkFocus()
     checkUndoKept()
     checkCostsTagging()

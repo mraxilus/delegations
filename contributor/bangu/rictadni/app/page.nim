@@ -41,7 +41,7 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, strutils]
 
-import ricysoho/samples
+import ricysoho/[samples, sidebar]
 import ricysoho/samples/citri_lo_glibau
 import tallier
 
@@ -240,6 +240,17 @@ proc copyCommand() {.async.} =
   discard selection.removeAllRanges()
   discard selection.addRange(range)
 
+
+
+proc placeSide() =
+  ## Open sidebar where card shows, and close it where none does.
+  ##   Element that opened card stays where it stands in window, since person reads page there.
+  ##   Line that says what click on gismu does goes with first card, as that of editor does.
+  let
+    page = DOCUMENT.querySelector(cstring(".page"))
+    is_shown = not byId("card").hidden.to(bool)
+  page.toggleSide(is_shown, place = TAGGING_PAGE.opener)
+  if is_shown: discard page.classList.add(cstring("met"))
 
 
 proc showProfile() =
@@ -554,15 +565,16 @@ proc load() =
     (index, warning) = readKept()
     name = stored(KEY_NAME, Storage.Visit)
   let hosts = Hosts(name: field("name"), tags: byId("tags"), entry: field("entry"),
-      suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
-      terms: byId("terms"), found: byId("found"), notice: byId("notice"))
+      suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), terms: byId("terms"),
+      found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
-      on_act = takeOther, on_change = proc(index: Index) = warn(index.keep),
+      on_act = takeOther, on_card = placeSide, on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: resetAsk()
     closeMenu())
   warn(warning)
+  byId("side").fitSide
 
   # Show run of server, else worked example, by same reader as live answer.
   let served = byId("served")

@@ -15,7 +15,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, strutils]
+import std/[asyncjs, jsffi, math, strutils]
 
 import ./words
 
@@ -164,6 +164,23 @@ proc accept*(field: Field) =
 
 proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.metaKey.to(bool)
   ## Test key was pressed with Control, or with Meta, since keyboard of macOS has it there.
+
+
+proc topDrawn*(element: JsObject): float = element.getBoundingClientRect().top.to(float)
+  ## Read how far element stands under top of window.
+
+
+proc holdAt*(element: JsObject, top: float) =
+  ## Scroll page until element stands so far under top of window again, as before act moved it.
+  ##   Browser scrolls by whole pixels, so part of pixel can stay.
+  ##   Sibling: `held` of `ricysoho/sidebar`, which holds element only while sidebar changes, and
+  ##       which other projects cannot reach (II.9).
+  let shift = round(element.topDrawn - top)
+  if shift == 0: return
+  let options = newJsObject()
+  options.top = shift
+  options.behavior = cstring("instant")
+  discard WINDOW.scrollBy(options)
 
 
 proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
