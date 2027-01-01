@@ -817,12 +817,17 @@ suite "Internal: Fields":
     expect AssertionDefect: discard page.fields.line(old)
     expect AssertionDefect: discard page.fields.line(Field())
     check page.fields.line(page.told[0]).width > 0
-    other.now = 0.5
-    other.controls.begin(400, other.now)
-    expect AssertionDefect:
-      discard page.fields.text(
-        other.controls, "f", FRAMES[0], FACES, STYLE, other.texts[0], inset = INSET
-      )
+    # Other window has drawn fewer frames, or as many.
+    let count = page.fields.frame
+    for i in 1..count:
+      other.now += 0.001
+      other.controls.begin(400, other.now)
+      if i in [1, count]:
+        expect AssertionDefect:
+          discard page.fields.text(
+            other.controls, "f", FRAMES[0], FACES, STYLE, other.texts[0], inset = INSET
+          )
+      other.controls.finish
 
 
   test "a program that empties its field at Enter loses no letter that comes right after":
