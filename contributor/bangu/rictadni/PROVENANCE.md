@@ -1119,7 +1119,8 @@ system that steps or rests on controls can press it, and the letters too. Nobody
 
 Verified by `suites/test_boards.nim`, and in Chromium by `browser/suite_page.nim`. There three keys
 go once round the page and compare each stop with each control that a person can use. They tag a
-thing, write two lines, open the menu, run a line of it, and name a thing of the index.
+thing, write two lines, open the menu, run a line of it, and name a thing of the index. Verified by
+hand, 2027-01-01: each of eight breaks of the walk and of the board fails a check.
 
 ## Undo on the tag page
 
