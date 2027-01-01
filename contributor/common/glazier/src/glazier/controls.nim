@@ -763,7 +763,6 @@ func finish*(controls: var Controls) =
   controls.is_laying = false
   swap(controls.shown, controls.laid)  # Boxes of frame before stand in `laid` until next one.
   controls.has_answered = controls.answered.isSome
-  controls.answered = none(Id)
   controls.sent.setLen(0)
 
   # Have Tab go on from nearest box before one that left.
