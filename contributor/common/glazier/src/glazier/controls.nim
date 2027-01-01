@@ -11,32 +11,36 @@
 ##     So two acts keep their order, in whatever order their controls are declared.
 ##     Cost: sixty presses in second at most, on screen that shows so many frames.
 ##   Authority is Chromium 159 on Linux, whose page suite compares act by act.
-##   |--------------------|-----------------------------------------------|
-##   | Name here          | Name there                                    |
-##   |--------------------|-----------------------------------------------|
-##   | `is_held`          | `:active`                                     |
-##   | `is_over`          | `:hover`                                      |
-##   | `is_focused`       | `:focus`                                      |
-##   | `is_ringed`        | `:focus-visible`                              |
-##   | `is_pressed`       | event `click`                                 |
-##   | `KindControl.View` | `<canvas tabindex=0>`                         |
-##   | `KindControl.Name` | element with listener of `click`, and no more |
-##   | `start`            | sequential focus navigation starting point    |
-##   | `boxMeant`         | `touch_adjustment.cc`                         |
-##   |--------------------|-----------------------------------------------|
+##   |----------------------|-----------------------------------------------|
+##   | Name here            | Name there                                    |
+##   |----------------------|-----------------------------------------------|
+##   | `is_held`            | `:active`                                     |
+##   | `is_over`            | `:hover`                                      |
+##   | `is_focused`         | `:focus`                                      |
+##   | `is_ringed`          | `:focus-visible`                              |
+##   | `is_pressed`         | event `click`                                 |
+##   | `KindControl.Choice` | `<input type=radio>`, and `group` its `name`  |
+##   | `KindControl.Name`   | element with listener of `click`, and no more |
+##   | `KindControl.View`   | `<canvas tabindex=0>`                         |
+##   | `slide`              | `<input type=range>`                          |
+##   | `is_changed`         | event `input`                                 |
+##   | `is_ended`           | event `change`                                |
+##   | `start`              | sequential focus navigation starting point    |
+##   | `boxMeant`           | `touch_adjustment.cc`                         |
+##   |----------------------|-----------------------------------------------|
 ##   Difference: Tab after last control goes to first one, since window has no bar of browser.
 ##   Difference: key with Control, Alt or Command is for program, though page presses by Space then.
 
 {.experimental: "strictFuncs".}
 
-import std/[hashes, math, options, sets]
+import std/[hashes, math, options, sequtils, sets]
 
 import ./[extents, scrolls]
 
 export extents.FrameLaid
 
 
-const  #  Fix how part shows control that Tab went to, and for how long tap shows.
+const  #  Fix how part shows control that Tab went to, how long tap shows, and how slider counts.
   SECONDS_TAP = 0.15
     ## Show control as held for so long after finger tapped it, since that finger is gone.
     ##   Chromium 159 took so long in each of five taps, short and long, on 2027-01-01.
@@ -45,6 +49,9 @@ const  #  Fix how part shows control that Tab went to, and for how long tap show
     ##   Chromium takes 20 to 32 by width of finger, which SDL3 does not tell.
     ##   Finger of no width got 25 on page that listens to clicks alone, on 2027-01-01.
   HALF = 0.5  ## Bring control that stood out of view to middle of part.
+  SHARE_STEP = 0.01  ## Move slider by so much of its whole way, where program gives no step.
+  SHARE_SLIDER_PAGE = 0.1  ## Move slider by so much of its whole way for page key.
+  SHARE_ROUNDING = 1e-6  ## Take end for step where it lacks no more than this share of step.
   ROOM: FrameLaid = (-1e9, -1e9, 2e9, 2e9)
     ## Take room this wide for one that cuts nothing, since window cuts all by itself.
 
@@ -52,7 +59,7 @@ type  #  Define what person acts with, without library of system.
   ButtonMouse* {.pure.} = enum Left, Middle, Right, Other  ## Define buttons of mouse.
 
   KeyControl* {.pure.} = enum  ## Define keys that controls answer; `Other` is each other one.
-    Tab, Space, Enter, Up, Down, PageUp, PageDown, Home, End, Other,
+    Tab, Space, Enter, Up, Down, Left, Right, PageUp, PageDown, Home, End, Other,
 
   Modifier* {.pure.} = enum Shift, Control, Alt, Command  ## Define keys that change other ones.
 
@@ -61,6 +68,9 @@ type  #  Define control, and what program learns of it.
     Button,  ## Press by Space and by Enter.
     Tick,  ## Press by Space alone, as box that is ticked.
     Link,  ## Press by Enter alone.
+    Choice,
+      ## Press by Space, as one of `group` of which one is chosen, and by arrows from one beside it.
+      ##   Tab stops once at whole group.
     Name,  ## Press by pointer and finger alone; Tab goes past it.
     View,  ## Press never, though Tab stops; pointer over it is for program, as over scene.
 
@@ -74,10 +84,20 @@ type  #  Define control, and what program learns of it.
     is_ringed*: bool  ## Tell whether its focus has to show, since person works by keys.
     rested*: float  ## Count seconds for which pointer has rested over it, so tip can show.
 
+  Slide* = object  ## Define what person does to slider in this frame.
+    press*: Press  ## Hold how it looks; it is never pressed.
+    value*: float  ## Hold value that program goes on with.
+    is_changed*: bool  ## Tell whether that differs from value that program gave.
+    is_ended*: bool
+      ## Tell whether act ended that changed it, so undo takes back whole drag at once.
+
 type  #  Define what frame declared.
   Id = tuple[name: Hash, index: int]  ## Define what names control, from frame to frame.
 
-  Layer {.pure.} = enum Sheet, Part, Control  ## Define what box is.
+  Layer {.pure.} = enum Sheet, Part, Group, Control, Slider  ## Define what box is.
+
+  Track = object  ## Define what slider can say.
+    value, least, most, step, thumb: float
 
   Box = object  ## Define one box of frame.
     id: Id
@@ -89,6 +109,9 @@ type  #  Define what frame declared.
     room: FrameLaid  ## Hold what parts leave of boxes that it holds.
     around: int  ## Name box that holds it, or -1.
     top, most: float  ## Hold where part stood, and how far it can go.
+    is_chosen: bool  ## Tell whether it is chosen one of its group.
+    track: Track  ## Hold what slider said.
+    recalled: Option[Id]  ## Name one of group that had keyboard last.
 
   Side {.pure.} = enum Nobody, Scene, Controls  ## Define who has mouse while buttons are down.
 
@@ -97,6 +120,20 @@ type  #  Define what frame declared.
     is_after: bool
       ## Tell whether place is right after start of that box: person pressed inside it, or box that
       ##     stood there left. Way back then comes to that box first.
+
+  Moved = object  ## Define what acts did to one slider since last frame.
+    id: Id
+    value: float
+    is_ended: bool
+
+  Way {.pure.} = enum Unknown, Across, Down  ## Define where finger on slider went first.
+
+  Drag = object  ## Define drag of slider.
+    id: Id
+    value_told: float  ## Hold value that it began with, or that program was told of last as end.
+    finger: Option[int]  ## Name finger that drags; none for mouse.
+    landed: tuple[x, y: float]  ## Hold where finger came down.
+    way: Way  ## Hold whether finger slides it, or moves part around it.
 
   Looks = object  ## Define what changes how any control looks.
     over, focus, held, held_key: Option[Id]
@@ -132,7 +169,10 @@ type  #  Define what frame declared.
 
     pressed: Option[Id]  ## Name control that was pressed since last frame began.
     answered: Option[Id]  ## Name control whose press frame under way answers.
-    has_answered: bool  ## Tell whether last frame answered press.
+    moved_sliders: seq[Moved]  ## Hold what acts did to sliders since last frame began.
+    moved_answered: seq[Moved]  ## Hold what frame under way answers of that.
+    has_answered: bool  ## Tell whether last frame answered press or slider.
+    drags: seq[Drag]  ## Hold each drag under way: that of mouse, and one for each finger.
     tapped: Option[Id]  ## Name control that finger pressed last, while that shows.
     tapped_until: float
     fingers: seq[int]  ## Name fingers that came down on controls.
@@ -222,7 +262,7 @@ func boxMeant(controls: Controls; x, y: float): int =
       room = (if around >= 0: controls.shown[around].room else: ROOM).cut(finger)
       shared = box.cut(finger)
     if shared.width <= 0 or shared.height <= 0 or room.width <= 0 or room.height <= 0: continue
-    if controls.shown[i].layer == Layer.Control:
+    if controls.shown[i].layer in {Layer.Control, Layer.Slider}:
       # Weigh whole control, as browser does, also where part cuts it.
       let
         across = x - clamp(x, box.x, box.right)
@@ -244,13 +284,19 @@ func isPressable(controls: Controls, at: int): bool =
       controls.shown[at].is_enabled
 
 
+func isSlider(controls: Controls, at: int): bool =
+  ## Tell whether slider stands there that answers.
+  at >= 0 and controls.shown[at].layer == Layer.Slider and controls.shown[at].is_enabled
+
+
 func isStop(controls: Controls, at: int): bool =
   ## Tell whether box of last frame takes keyboard.
   ##   Part that scrolls takes it where nothing in it does, since keys could not reach it else.
   let box = controls.shown[at]
   case box.layer
   of Layer.Control: return box.is_enabled and box.kind != KindControl.Name
-  of Layer.Sheet: return false
+  of Layer.Slider: return box.is_enabled
+  of Layer.Sheet, Layer.Group: return false
   of Layer.Part:
     if box.most <= 0: return false
     for i in at + 1 ..< controls.shown.len:
@@ -259,6 +305,167 @@ func isStop(controls: Controls, at: int): bool =
       if around != at: return true
       if controls.isStop(i): return false
     true
+
+
+
+#[ Groups ]#
+
+func groupAround(controls: Controls, at: int): int =
+  ## Find group that holds box of last frame, or -1.
+  result = controls.shown[at].around
+  while result >= 0 and controls.shown[result].layer != Layer.Group:
+    result = controls.shown[result].around
+
+
+func isChoice(controls: Controls, at: int): bool =
+  ## Tell whether box is one that group lets person choose, and is not grey.
+  let box = controls.shown[at]
+  box.layer == Layer.Control and box.kind == KindControl.Choice and box.is_enabled
+
+
+func stopWithin(controls: Controls, group: int): Option[int] =
+  ## Find one of group at which Tab stops; none where it stops at nearest one that it comes to.
+  ##   That is chosen one, also while other one has keyboard. Else it is one that had keyboard last,
+  ##       or -1 while one of group has it still.
+  for i in group + 1 ..< controls.shown.len:
+    if controls.shown[i].around < group: break  # Group ended before this box.
+    if not controls.isChoice(i) or controls.groupAround(i) != group: continue
+    let id = some(controls.shown[i].id)
+    if controls.shown[i].is_chosen: return some(i)
+    if controls.focus == id: result = some(-1)
+    elif controls.shown[group].recalled == id: result = some(i)
+
+
+func choiceBeside(controls: Controls, at: int, is_back: bool): int =
+  ## Find next one of group, or one before, round its ends; that is one itself where it is alone.
+  let (group, count) = (controls.groupAround(at), controls.shown.len)
+  for i in 1..count:
+    result = (if is_back: at - i + count else: at + i) mod count
+    if controls.isChoice(result) and group >= 0 and controls.groupAround(result) == group: return
+
+
+
+#[ Sliders ]#
+
+func valueHeld(track: Track, value: float): float =
+  ## Hold value between both ends, at nearest step from least one.
+  ##   Value that is no number goes to least one.
+  let span = if track.most > track.least: track.most - track.least else: 0.0
+  var past = value - track.least
+  past = if past > 0: min(past, span) else: 0.0
+  if track.step > 0:
+    # Count steps, of which last one fits where rounding of floats alone puts it past end.
+    let count_most = floor(span / track.step + SHARE_ROUNDING)
+    past = track.step * min(floor(past / track.step + 0.5), count_most)
+  min(track.least + past, track.least + span)
+
+
+func isSame(track: Track; a, b: float): bool =
+  ## Tell whether slider stands alike at both values.
+  ##   Program writes 0.9 where third step of 0.3 is one bit less, so rounding is no change.
+  abs(a - b) <= SHARE_ROUNDING * (if track.step > 0: track.step else: 0.0)
+
+
+func middle(box: Box): float =
+  ## Say where middle of handle stands across.
+  let
+    span = box.track.most - box.track.least
+    share = if span > 0: clamp((box.track.value - box.track.least) / span, 0.0, 1.0) else: 0.0
+  box.frame.x + 0.5 * box.track.thumb + share * max(0.0, box.frame.width - box.track.thumb)
+
+
+func valueAt(box: Box, x: float): float =
+  ## Say which value has middle of its handle at place; handle with no room to go stays.
+  let room = box.frame.width - box.track.thumb
+  if room <= 0: return box.track.value
+  let share = clamp((x - box.frame.x - 0.5 * box.track.thumb) / room, 0.0, 1.0)
+  box.track.valueHeld(box.track.least + share * (box.track.most - box.track.least))
+
+
+func find(moves: seq[Moved], id: Id): int =
+  ## Find what acts did to this slider, or -1.
+  for i, moved in moves:
+    if moved.id == id: return i
+  -1
+
+
+func valueNow(controls: Controls, at: int): float =
+  ## Read value of slider, that of acts since last frame included.
+  let moved = controls.moved_sliders.find(controls.shown[at].id)
+  if moved >= 0: controls.moved_sliders[moved].value else: controls.shown[at].track.value
+
+
+func moveTo(controls: var Controls, at: int, value: float, is_ended = false) =
+  ## Keep value that act gave slider until next frame tells program, and whether that act is over.
+  let
+    id = controls.shown[at].id
+    moved = controls.moved_sliders.find(id)
+  if moved < 0: controls.moved_sliders.add Moved(id: id, value: value, is_ended: is_ended)
+  else: controls.moved_sliders[moved] = Moved(id: id, value: value, is_ended: is_ended)
+
+
+func find(drags: seq[Drag], id: Option[Id]): int =
+  ## Find drag of this slider, or -1.
+  for i, drag in drags:
+    if some(drag.id) == id: return i
+  -1
+
+
+func find(drags: seq[Drag], finger: Option[int]): int =
+  ## Find drag by this finger, or by mouse where that is none; or -1.
+  for i, drag in drags:
+    if drag.finger == finger: return i
+  -1
+
+
+func tellEnd(controls: var Controls, drag: int) =
+  ## Tell program that act of drag ended, where value differs from that which it was told of last.
+  if drag < 0: return
+  let at = controls.shown.find(some(controls.drags[drag].id))
+  if at < 0: return
+  let value = controls.valueNow(at)
+  if controls.shown[at].track.isSame(value, controls.drags[drag].value_told): return
+  controls.moveTo(at, value, is_ended = true)
+  controls.drags[drag].value_told = value
+
+
+func beginDrag(controls: var Controls; at: int; x, y: float; finger = none(int)) =
+  ## Begin drag of slider, unless other hand drags it.
+  ##   Its handle comes to finger at once, and to pointer too, unless that stands on it.
+  let id = controls.shown[at].id
+  if controls.drags.find(some(id)) >= 0: return
+  let value = controls.valueNow(at)
+  controls.drags.add Drag(id: id, value_told: value, finger: finger, landed: (x, y))
+  var box = controls.shown[at]
+  box.track.value = value
+  let past = x - box.middle + 0.5 * box.track.thumb
+  if finger.isSome or past < 0 or past >= box.track.thumb: controls.moveTo(at, box.valueAt(x))
+
+
+func endDrag(controls: var Controls, finger: Option[int]): bool {.discardable.} =
+  ## End drag by this finger, or by mouse where that is none, and tell whether there was one.
+  let drag = controls.drags.find(finger)
+  if drag < 0: return false
+  controls.tellEnd drag
+  controls.drags.delete drag
+  true
+
+
+func slideBy(track: Track, key: KeyControl, value: float): Option[float] =
+  ## Say where key sends value; none where key sends no slider.
+  let
+    span = track.most - track.least
+    step = if track.step > 0: track.step else: SHARE_STEP * span
+    page = max(SHARE_SLIDER_PAGE * span, step)
+  result = case key
+    of KeyControl.Right, KeyControl.Up: some(value + step)
+    of KeyControl.Left, KeyControl.Down: some(value - step)
+    of KeyControl.PageUp: some(value + page)
+    of KeyControl.PageDown: some(value - page)
+    of KeyControl.Home: some(track.least)
+    of KeyControl.End: some(track.most)
+    of KeyControl.Tab, KeyControl.Space, KeyControl.Enter, KeyControl.Other: none(float)
+  if result.isSome: result = some(track.valueHeld(result.get))
 
 
 
@@ -332,10 +539,21 @@ func reveal(controls: var Controls, at: int) =
 
 #[ Focus ]#
 
+func recall(controls: var Controls) =
+  ## Keep in group which one of it has keyboard, so Tab comes back to that one.
+  let at = controls.shown.find(controls.focus)
+  if at < 0: return
+  let group = controls.groupAround(at)
+  if group >= 0: controls.shown[group].recalled = controls.focus
+
+
 func look(controls: var Controls, now: float) =
   ## Find what pointer stands over, as it moved or as boxes did.
+  ##   Slider that it drags keeps it, wherever it goes.
   var over = none(Id)
-  if controls.place.isSome:
+  let drag = controls.drags.find(none(int))
+  if drag >= 0: over = some(controls.drags[drag].id)
+  elif controls.place.isSome:
     let at = controls.boxAt(controls.place.get.x, controls.place.get.y)
     if at >= 0: over = some(controls.shown[at].id)
   if over != controls.over: (controls.over, controls.moved) = (over, now)
@@ -343,7 +561,9 @@ func look(controls: var Controls, now: float) =
 
 func leave(controls: var Controls) =
   ## Take keyboard from control that has it, whose look of hold ends then.
-  if controls.held == controls.focus: controls.is_held_shown = false
+  let drag = controls.drags.find(controls.focus)
+  if controls.held == controls.focus and drag < 0: controls.is_held_shown = false
+  controls.tellEnd drag
   controls.held_key = none(Id)
   controls.focus = none(Id)
 
@@ -354,7 +574,7 @@ func focusAt(controls: var Controls, at: int) =
   let
     id = if at < 0: none(Id) else: some(controls.shown[at].id)
     # Part takes keyboard from Tab alone.
-    is_stop = at >= 0 and controls.shown[at].layer == Layer.Control and controls.isStop(at)
+    is_stop = at >= 0 and controls.shown[at].layer != Layer.Part and controls.isStop(at)
   controls.start = Start(id: id, is_after: not is_stop)
   controls.reading = id
   controls.has_key = false
@@ -362,6 +582,7 @@ func focusAt(controls: var Controls, at: int) =
   controls.leave
   if is_stop: (controls.focus, controls.is_by_pointer) = (id, true)
   controls.is_ringed = false
+  controls.recall
 
 
 func give(controls: var Controls, at: int) =
@@ -369,6 +590,7 @@ func give(controls: var Controls, at: int) =
   let id = some(controls.shown[at].id)
   if controls.focus != id: controls.leave
   (controls.focus, controls.reading, controls.start) = (id, id, Start(id: id))
+  controls.recall
   controls.reveal at
 
 
@@ -379,13 +601,21 @@ func step(controls: var Controls, is_back: bool): bool =
     before = controls.shown.find(controls.start.id)
     # Count from box after place where its own box left, and from first one where there is none.
     from_back = if controls.start.is_after: before + 1 else: max(before, 0)
-  var found = -1
+  var
+    found = -1
+    group_last = -1
+    stop = none(int)
   for i in 1..count:
     # Go round once, and end at control that Tab set out from.
     let at = if is_back: (from_back - i + count) mod count else: (before + i) mod count
-    if controls.isStop(at):
-      found = at
-      break
+    if not controls.isStop(at): continue
+    # Stop once at each group, which is asked once for all of its choices.
+    let group = if controls.isChoice(at): controls.groupAround(at) else: -1
+    if group >= 0:
+      if group != group_last: (group_last, stop) = (group, controls.stopWithin(group))
+      if stop.get(at) != at: continue
+    found = at
+    break
   if found < 0: return false
   controls.give found
   controls.is_by_pointer = false
@@ -418,6 +648,10 @@ func takeMotion*(controls: var Controls; x, y, now: float): bool {.discardable.}
   if controls.place != some((x: x, y: y)):
     controls.place = some((x: x, y: y))
     controls.moved = now
+    let drag = controls.drags.find(none(int))
+    if drag >= 0:
+      let at = controls.shown.find(some(controls.drags[drag].id))
+      if at >= 0: controls.moveTo(at, controls.shown[at].valueAt(x))
   controls.look(now)
   case controls.side
   of Side.Nobody: controls.isOurs(controls.shown.find(controls.over))
@@ -439,8 +673,10 @@ func takeButtonDown*(controls: var Controls; button: ButtonMouse; x, y, now: flo
     controls.side = if controls.isOurs(at): Side.Controls else: Side.Scene
   controls.focusAt(at)
   controls.buttons.incl button
-  controls.held = if controls.isPressable(at): some(controls.shown[at].id) else: none(Id)
+  controls.held =
+    if controls.isSlider(at) or controls.isPressable(at): some(controls.shown[at].id) else: none(Id)
   controls.is_held_shown = button == ButtonMouse.Left
+  if controls.isSlider(at) and button == ButtonMouse.Left: controls.beginDrag(at, x, y)
   controls.side == Side.Controls
 
 
@@ -459,6 +695,7 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
     controls.pressed = controls.held
   controls.held = none(Id)
   controls.held_key = none(Id)
+  if controls.endDrag(none(int)): controls.look(now)
 
 
 func takeTurn*(
@@ -504,12 +741,25 @@ func takeFingerDown*(controls: var Controls; finger: int; x, y, now: float): boo
   if part >= 0 and not controls.scroll.isHeld: controls.takePart(part)
   controls.fingers.add finger
   controls.scroll.land(finger, x, y, now, is_scrolling = part >= 0)
+  let slider = controls.boxMeant(x, y)
+  if controls.isSlider(slider): controls.beginDrag(slider, x, y, some(finger))
   true
 
 
 func takeFingerMotion*(controls: var Controls; finger: int; x, y, now: float): bool =
   ## Follow finger, and tell whether controls have it.
   result = finger in controls.fingers
+  let drag = controls.drags.find(some(finger))
+  if drag >= 0:
+    let (across, down) = (
+      x - controls.drags[drag].landed.x, y - controls.drags[drag].landed.y
+    )
+    if controls.drags[drag].way == Way.Unknown and hypot(across, down) > PIXELS_SLOP:
+      controls.drags[drag].way = if abs(across) >= abs(down): Way.Across else: Way.Down
+    if controls.drags[drag].way == Way.Across:
+      let at = controls.shown.find(some(controls.drags[drag].id))
+      if at >= 0: controls.moveTo(at, controls.shown[at].valueAt(x))
+      return
   if result: controls.scroll.move(finger, x, y, now)
 
 
@@ -521,8 +771,11 @@ func takeFingerUp*(
   let place = controls.fingers.find(finger)
   if place < 0: return false
   controls.fingers.del place
-  if controls.scroll.lift(finger, controls.height, now, is_cancelled):
+  let is_sliding = controls.endDrag(some(finger))
+  # Slider takes no keyboard from finger, as on page.
+  if controls.scroll.lift(finger, controls.height, now, is_cancelled or is_sliding):
     let at = controls.boxMeant(x, y)
+    if controls.isSlider(at): return true
     controls.focusAt(at)
     if controls.isPressable(at):
       controls.pressed = some(controls.shown[at].id)
@@ -540,7 +793,8 @@ func scrollBy(controls: var Controls, key: KeyControl, is_back: bool): bool =
     of KeyControl.Up, KeyControl.PageUp, KeyControl.Home: -1.0
     of KeyControl.Down, KeyControl.PageDown, KeyControl.End: 1.0
     of KeyControl.Space: (if is_back: -1.0 else: 1.0)
-    of KeyControl.Tab, KeyControl.Enter, KeyControl.Other: return false
+    of KeyControl.Tab, KeyControl.Enter, KeyControl.Left, KeyControl.Right, KeyControl.Other:
+      return false
   let part = controls.partFor(controls.shown.find(controls.reading), sign)
   if part < 0: return false
   let way = case key
@@ -566,22 +820,42 @@ func takeKeyDown*(
       else: none(KindControl)
     is_plain = modifiers == {}
     is_shifted = modifiers == {Modifier.Shift}
-  if is_plain or is_shifted:
+  let slid =
+    if (is_plain or is_shifted) and at >= 0 and controls.shown[at].layer == Layer.Slider:
+      controls.shown[at].track.slideBy(key, controls.valueNow(at))
+    else: none(float)
+  if slid.isSome:
+    result = true
+    if not controls.shown[at].track.isSame(slid.get, controls.valueNow(at)):
+      let drag = controls.drags.find(controls.focus)
+      controls.moveTo(at, slid.get, is_ended = drag < 0)
+      controls.tellEnd drag
+  elif is_plain or is_shifted:
     case key
     of KeyControl.Tab: result = controls.step(is_back = is_shifted)
     of KeyControl.Space:
-      if kind in [some(KindControl.Button), some(KindControl.Tick)]:
+      if kind in [some(KindControl.Button), some(KindControl.Tick), some(KindControl.Choice)]:
         if not is_repeated: controls.held_key = controls.focus
         result = true
       elif kind != some(KindControl.View): result = controls.scrollBy(key, is_shifted)
     of KeyControl.Enter:
       result = kind in [some(KindControl.Button), some(KindControl.Link)]
+      controls.tellEnd controls.drags.find(controls.focus)
       if result:
         controls.pressed = controls.focus
         controls.held_key = none(Id)
         controls.is_held_shown = controls.is_held_shown and controls.held != controls.focus
-    of KeyControl.Up, KeyControl.Down, KeyControl.PageUp, KeyControl.PageDown, KeyControl.Home,
-        KeyControl.End:
+    of KeyControl.Up, KeyControl.Down, KeyControl.Left, KeyControl.Right:
+      if kind == some(KindControl.Choice):
+        let beside = controls.choiceBeside(at, is_back = key in {KeyControl.Up, KeyControl.Left})
+        if beside != at:
+          controls.give beside
+          controls.is_ringed = true
+          controls.is_by_pointer = false
+          controls.pressed = controls.focus
+        result = true
+      else: result = is_plain and controls.scrollBy(key, is_back = false)
+    of KeyControl.PageUp, KeyControl.PageDown, KeyControl.Home, KeyControl.End:
       result = is_plain and controls.scrollBy(key, is_back = false)
     of KeyControl.Other: discard
   if result: controls.keys.incl key else: controls.keys.excl key
@@ -593,7 +867,10 @@ func takeKeyUp*(controls: var Controls, key: KeyControl): bool =
   result = key in controls.keys
   controls.keys.excl key
   if key != KeyControl.Space: return
-  if controls.held_key.isSome: controls.pressed = controls.held_key
+  let at = controls.shown.find(controls.held_key)
+  if at >= 0 and
+      not (controls.shown[at].kind == KindControl.Choice and controls.shown[at].is_chosen):
+    controls.pressed = controls.held_key
   controls.held_key = none(Id)
 
 
@@ -606,8 +883,10 @@ func takeKeysLost*(controls: var Controls) =
 
 #[ What Program Asks ]#
 
-func isAnswering*(controls: Controls): bool = controls.pressed.isSome
+func isAnswering*(controls: Controls): bool =
   ## Tell whether control was pressed, so next frame has to answer before any later act is taken.
+  ##   Slider whose act ended is such one too.
+  controls.pressed.isSome or controls.moved_sliders.anyIt(it.is_ended)
 
 
 func looks(controls: Controls): Looks =
@@ -628,7 +907,7 @@ func isMoving*(controls: Controls): bool =
   ##   Frame that answers press asks for one more, since answer can change what it drew before.
   controls.isAnswering or controls.has_answered or controls.looks != controls.looks_drawn or
       controls.sent.len > 0 or controls.wanted.isSome or controls.tapped.isSome or
-      (controls.part.isSome and controls.scroll.isMoving)
+      controls.moved_sliders.len > 0 or (controls.part.isSome and controls.scroll.isMoving)
 
 
 func isPointerTaken*(controls: Controls): bool =
@@ -652,6 +931,8 @@ func begin*(controls: var Controls; height, now: float) =
   controls.is_laying = true
   controls.looks_drawn = controls.looks
   (controls.answered, controls.pressed) = (controls.pressed, none(Id))
+  swap(controls.moved_answered, controls.moved_sliders)
+  controls.moved_sliders.setLen(0)
   (controls.height, controls.now) = (height, now)
 
 
@@ -692,15 +973,62 @@ func press*(
   frame: FrameLaid,
   kind = KindControl.Button,
   index = 0,
-  is_enabled = true
+  is_enabled = true,
+  is_chosen = false
 ): Press =
   ## Declare control in this frame, and say what person does to it.
   ##   Its name stands for it from frame to frame, and `index` tells those of one name apart.
   ##   One that is not enabled takes pointer and answers nothing, and Tab goes past it.
+  ##   `is_chosen` says which `Choice` of group is chosen, so Tab finds it.
   let id = name.toId(index)
-  controls.lay Box(id: id, layer: Layer.Control, kind: kind, is_enabled: is_enabled, frame: frame)
+  controls.lay Box(
+    id: id, layer: Layer.Control, kind: kind, is_enabled: is_enabled, is_chosen: is_chosen,
+    frame: frame
+  )
   result = controls.answer(id)
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
+
+
+func slide*(
+  controls: var Controls;
+  name: string;
+  frame: FrameLaid;
+  value, least, most: float;
+  step = 0.0;
+  thumb = 16.0;
+  index = 0;
+  is_enabled = true
+): Slide =
+  ## Declare slider in this frame, and say what person does to it.
+  ##   Value goes from `least` at left to `most` at right, by `step`, or by any way where that is 0.
+  ##   `thumb` is width of its handle, whose middle stands half of that inside each end at most.
+  let id = name.toId(index)
+  controls.lay Box(
+    id: id, layer: Layer.Slider, is_enabled: is_enabled, frame: frame,
+    track: Track(value: value, least: least, most: most, step: step, thumb: thumb)
+  )
+  result.press = controls.answer(id)
+  result.value = value
+  let moved = controls.moved_answered.find(id)
+  if moved >= 0:
+    result.value = controls.moved_answered[moved].value
+    result.is_changed = result.value != value
+    result.is_ended = controls.moved_answered[moved].is_ended
+    controls.laid[^1].track.value = result.value  # Act before next frame goes on from there.
+  if not is_enabled: result.press = Press(
+    is_over: result.press.is_over,
+    rested: result.press.rested
+  )
+
+
+func beginGroup*(controls: var Controls, name: string, index = 0) =
+  ## Open group of which one is chosen; `group` calls it.
+  let
+    id = name.toId(index)
+    last = controls.shown.find(some(id))
+    recalled = if last >= 0: controls.shown[last].recalled else: none(Id)
+  controls.lay Box(id: id, layer: Layer.Group, recalled: recalled)
+  controls.around = controls.laid.high
 
 
 func beginSheet*(controls: var Controls, name: string, frame: FrameLaid, index = 0) =
@@ -710,7 +1038,7 @@ func beginSheet*(controls: var Controls, name: string, frame: FrameLaid, index =
 
 
 func endSheet*(controls: var Controls) =
-  ## Close sheet or part that was opened last; `sheet` and `part` call it.
+  ## Close sheet, part or group that was opened last; `sheet`, `part` and `group` call it.
   controls.around = controls.laid[controls.around].around
 
 
@@ -718,6 +1046,13 @@ template sheet*(controls: var Controls, name: string, frame: FrameLaid, body: un
   ## Declare sheet over what was declared before it, and controls of body on it.
   ##   It takes pointer over whole of its box. Control of it can stand past that.
   controls.beginSheet(name, frame)
+  try: body
+  finally: controls.endSheet
+
+
+template group*(controls: var Controls, name: string, body: untyped) =
+  ## Declare group of which one is chosen: each `Choice` of body belongs to it.
+  controls.beginGroup name
   try: body
   finally: controls.endSheet
 
@@ -765,7 +1100,7 @@ func finish*(controls: var Controls) =
   doAssert controls.is_laying and controls.around < 0, "Each sheet and part must be closed."
   controls.is_laying = false
   swap(controls.shown, controls.laid)  # Boxes of frame before stand in `laid` until next one.
-  controls.has_answered = controls.answered.isSome
+  controls.has_answered = controls.answered.isSome or controls.moved_answered.len > 0
   controls.sent.setLen(0)
 
   # Have Tab go on from nearest box before one that left.
@@ -781,6 +1116,10 @@ func finish*(controls: var Controls) =
   let held = controls.shown.find(controls.held)
   if held < 0: controls.held = none(Id)
   elif not controls.shown[held].is_enabled: controls.is_held_shown = false
+  for drag in countdown(controls.drags.high, 0):
+    if controls.isSlider(controls.shown.find(some(controls.drags[drag].id))): continue
+    controls.tellEnd drag
+    controls.drags.delete drag
   let held_key = controls.shown.find(controls.held_key)
   if held_key < 0 or not controls.shown[held_key].is_enabled: controls.held_key = none(Id)
   let at = controls.shown.find(controls.focus)

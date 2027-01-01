@@ -37,6 +37,8 @@ func toKey(name: string): KeyControl =
   of "Enter": KeyControl.Enter
   of "ArrowUp": KeyControl.Up
   of "ArrowDown": KeyControl.Down
+  of "ArrowLeft": KeyControl.Left
+  of "ArrowRight": KeyControl.Right
   of "PageUp": KeyControl.PageUp
   of "PageDown": KeyControl.PageDown
   of "Home": KeyControl.Home
@@ -58,7 +60,7 @@ proc act*[T](page: var T, act: string) =
     ## Name rules that act goes to.
 
   template drag(places: openArray[(float, float)]) =
-    ## Have finger land at first place, go by way of each other one, rest and lift.
+    ## Land finger at first place, move it to each other one, leave it there and lift it.
     discard controls.takeFingerDown(1, places[0][0], places[0][1], page.now)
     for place in places[1..^1]:
       discard controls.takeFingerMotion(1, place[0], place[1], page.now)

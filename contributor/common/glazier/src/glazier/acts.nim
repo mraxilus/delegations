@@ -52,6 +52,8 @@ when not defined(js):
     of Scancode.Enter, Scancode.NumpadEnter: KeyControl.Enter
     of Scancode.ArrowUp: KeyControl.Up
     of Scancode.ArrowDown: KeyControl.Down
+    of Scancode.ArrowLeft: KeyControl.Left
+    of Scancode.ArrowRight: KeyControl.Right
     of Scancode.PageUp: KeyControl.PageUp
     of Scancode.PageDown: KeyControl.PageDown
     of Scancode.Home: KeyControl.Home

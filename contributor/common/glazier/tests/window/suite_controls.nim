@@ -19,6 +19,7 @@ const  #  Fix window of suite, and where its controls stand in pixels of layout.
   FRAME_ONE: FrameLaid = (20.0, 20.0, 120.0, 40.0)
   FRAME_TWO: FrameLaid = (20.0, 80.0, 120.0, 40.0)
   FRAME_PART: FrameLaid = (200.0, 20.0, 200.0, 200.0)
+  FRAME_SLIDER: FrameLaid = (20.0, 240.0, 120.0, 20.0)
   SCENE = (x: 500, y: 300)  ## Stand over no control.
   HEIGHT_PART = 900.0
   SECONDS_FRAME = 1.0 / 60.0
@@ -35,6 +36,7 @@ type Shown = object  ## Define window of suite, and what its last frame said.
   now: float  ## Hold moment of last frame, by clock of SDL3, which suite moves itself.
   top: float
   one, two: Press
+  value: float  ## Hold value of slider.
   passed: seq[EventKind]  ## List kinds of events that scene got.
 
 
@@ -45,6 +47,7 @@ proc frame(shown: var Shown) =
   shown.one = shown.controls.press("one", FRAME_ONE)
   shown.two = shown.controls.press("two", FRAME_TWO)
   shown.controls.part("part", FRAME_PART, HEIGHT_PART, shown.top): discard
+  shown.value = shown.controls.slide("slider", FRAME_SLIDER, shown.value, 0, 1).value
   shown.controls.finish
 
 
@@ -122,10 +125,11 @@ proc difference(shown, twin: var Shown; events: openArray[Event]): string =
     if result.len == 0 and (
       apart > 1e-6 or  # Event counts whole nanoseconds.
       shown.one != twin.one or shown.two != twin.two or
-      abs(shown.top - twin.top) > 0.001  # Finger tells its place in single precision.
+      # Finger tells its place in single precision.
+      abs(shown.top - twin.top) > 0.001 or abs(shown.value - twin.value) > 1e-5
     ):
-      result = &"frame {i}: {shown.one}, {shown.two}, {shown.top} for " &
-          &"{twin.one}, {twin.two}, {twin.top}; rested {apart} apart"
+      result = &"frame {i}: {shown.one}, {shown.two}, {shown.top}, {shown.value} for " &
+          &"{twin.one}, {twin.two}, {twin.top}, {twin.value}; rested {apart} apart"
 
 
 template act(shown, twin: var Shown; name: string; events: openArray[Event]; body: untyped) =
@@ -303,6 +307,23 @@ suite "Internal: Acts":
         discard twin.controls.takeKeyUp(told)
       check (shown.top != top_last) ==
           (told notin {KeyControl.Tab, KeyControl.Enter, KeyControl.Other})
+
+    # Each arrow moves slider that was pressed, and that one alone answers those across.
+    shown.act twin, "slider", [
+      button(MouseButton.Left, 80, 250), button(MouseButton.Left, 80, 250, is_down = false)
+    ]:
+      discard twin.controls.takeButtonDown(ButtonMouse.Left, 80, 250, shown.now)
+      discard twin.controls.takeButtonUp(ButtonMouse.Left, 80, 250, shown.now)
+    check shown.value == 0.5
+    for (scancode, told, way) in [
+      (Scancode.ArrowRight, KeyControl.Right, 1.0), (Scancode.ArrowLeft, KeyControl.Left, -1.0),
+      (Scancode.ArrowUp, KeyControl.Up, 1.0), (Scancode.ArrowDown, KeyControl.Down, -1.0),
+    ]:
+      let value_last = shown.value
+      shown.act twin, $scancode, [key(scancode), key(scancode, is_down = false)]:
+        discard twin.controls.takeKeyDown(told)
+        discard twin.controls.takeKeyUp(told)
+      check abs(shown.value - value_last - 0.01 * way) < 1e-9
 
     # Each key that changes others, left one and right one.
     for (flags, modifier) in {

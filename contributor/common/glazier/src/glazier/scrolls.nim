@@ -59,7 +59,7 @@ const  #  Fix how long one run of wheel stays with part.
   PIXELS_TURNS = 10.0  ## End it once pointer stands so far from where run began.
 
 const  #  Fix what finger does, and how its speed is read.
-  PIXELS_SLOP = 15.05
+  PIXELS_SLOP* = 15.05
     ## Take finger that moved further than this for one that scrolls.
     ##   Chromium leaves 15, and adds this much for place that stands between two pixels.
   PIXELS_SLOP_CUT = 15.0  ## Leave this much out of first move, so part does not jump.

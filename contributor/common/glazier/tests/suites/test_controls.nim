@@ -251,7 +251,7 @@ suite "Internal: Controls as on Page":
 
         # Enter presses as it goes down, and Space as it lifts.
         let
-          has_space = kind in {KindControl.Button, KindControl.Tick}
+          has_space = kind in {KindControl.Button, KindControl.Tick, KindControl.Choice}
           has_enter = kind in {KindControl.Button, KindControl.Link}
           is_pressing = if key == KeyControl.Space: has_space else: has_enter
         check controls.takeKeyDown(key) == is_pressing
