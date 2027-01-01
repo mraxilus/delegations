@@ -32,9 +32,10 @@ import std/[algorithm, jsffi, math, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitLines,
   splitWhitespace, strip, toLowerAscii
 
-import ricysoho/[grammar, layers, names, prose, samples, stream, terms]
+import ricysoho/[grammar, layers, names, prose, stream, terms]
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
+from ricysoho/samples import TEXT_TALE
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, kept, lessons]
@@ -10559,7 +10560,7 @@ proc wiredEditor() =
 proc wiredControls() =
   ## jitro ro batke pe lo mupli .e le ci batke po'u `Show`
   let chips = byId("samples")
-  for (name, text) in SAMPLES:
+  for (name, text) in SAMPLES_SHOWN:
     let button = spanned("button", "chip", cstring(name)).lojbanic
     button.attribute("data-sample", cstring(text))
     chips.append button

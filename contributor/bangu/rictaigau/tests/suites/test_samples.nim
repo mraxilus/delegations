@@ -18,7 +18,7 @@ import ricysoho/[layers, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
-import ../../src/browser/editor
+import ../../src/browser/[editor, sentences]
 import ../../tools/page
 
 
@@ -66,6 +66,28 @@ suite "Internal: Samples":
       checkpoint name
       check reading.tree.stop.isNone  # `#1382`
       check reading.occurrences.allIt(it.reading.is_word)  # `#1382`
+
+
+  test "Each paragraph of each sample of page reads alone with no stop, and page joins two only " &
+      "where a bar of parser holds words of both":
+    check SAMPLES_SHOWN.mapIt(it[0]) == SAMPLES.mapIt(it[0])
+    for k, (name, shown) in SAMPLES_SHOWN:
+      checkpoint name
+      for range in shown.toParagraphs:
+        check shown[range].readTextMarked.tree.stopFirst.isNone  # `#1277D4`
+      let
+        text = SAMPLES[k][1]
+        reading = text.readTextMarked
+        bars = reading.toLayers.bars
+      var
+        joined = text.split("\n\n")[0]
+        at = joined.len
+      for part in text.split("\n\n")[1..^1]:
+        let word = reading.occurrences.countIt(it.start < at)
+        joined.add (if bars.anyIt(it.first < word and word <= it.last): "\n" else: "\n\n") & part
+        at += 2 + part.len
+      check shown == joined  # `#1277D4`
+    check TEXT_TALE in SAMPLES_SHOWN.mapIt(it[1])
 
 
   test "Short samples hold the two translations that #1382D2 a chose, by count of words":

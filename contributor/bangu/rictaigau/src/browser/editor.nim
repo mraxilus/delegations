@@ -48,6 +48,7 @@
 ##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
 ##   | `unitsByByte`     | le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i pa selci'a            |
 ##   | `toParagraphs`    | le stuzi be ro ju'agri be pa selci'a                                   |
+##   | `joinOpen`        | pa selci'a gi'e gunma ro ju'agri poi zvati pa nenri selci'a            |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a
@@ -64,6 +65,7 @@ import ricysoho/[layers, places, selmaho, tanru, terms]
 from ricysoho/dictionary import `$`, wordRafsi, wordsStem
 from ricysoho/lujvo import splitLujvo
 from ricysoho/names import namePlace, namesPlaces
+from ricysoho/samples import SAMPLES
 
 export terms.Language
 
@@ -615,6 +617,30 @@ func toParagraphs*(text: string): seq[Slice[int]] =
       last = at - 1
     line = at + 1
   if first >= 0: result.add first..last
+
+
+func joinOpen*(text: string): string =
+  ## basti ro kunti linji poi pa nenri selci'a ca'o kalri bu'u ke'a ta'i pa fanmo be pa linji
+  ##   .i pa nenri selci'a cu kalri zo lu .a zo to gi'e ganlo zo li'u .a zo toi
+  ##   .i ki'u bo `toParagraphs` cu fendi pa nenri selci'a to `#1277D4` toi
+  ##   .i se ki'u bo zo li'u ne'i le romoi ju'agri cu srera
+  ##   .i ti kancu lo valsi gi'e na tcidu ta'i le gerna
+  ##   .i se ki'u bo ti drani fi lo mupli po'o to `SAMPLES_SHOWN` toi
+  let parts = text.split("\n\n")
+  var depth = 0  # le klani be lo nenri selci'a poi ca'o kalri
+  for k, part in parts:
+    if k > 0: result.add (if depth > 0: "\n" else: "\n\n")
+    result.add part
+    for word in part.splitWhitespace:
+      case word.strip(chars = {'.'})
+      of "lu", "to": inc depth
+      of "li'u", "toi": dec depth
+
+
+const SAMPLES_SHOWN* = SAMPLES.mapIt((it[0], it[1].joinOpen))
+  ## ro mupli poi le papri cu jarco ke'a .e le cmene be ke'a
+  ##   .i ro ju'agri be ro mupli cu se tcidu ta'i lo nu sepli gi'e vasru no srera
+  ##       to `suites/test_samples.nim` toi
 
 
 func orderRead*(paragraphs: seq[Slice[int]], view: Slice[int]): seq[int] =
