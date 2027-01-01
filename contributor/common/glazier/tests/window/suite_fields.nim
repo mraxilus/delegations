@@ -706,6 +706,16 @@ suite "Internal: Fields":
       check readMarked() == "The"
       page.act "key Control+z"
       check (page.shown(0), readMarked()) == ("[Point] a, b and c", "Point")
+      # Same marks count again once other ones came between, and copy of them does not.
+      for (act, last) in [
+        ("press 35 94 2", "The"), ("press 50 34 2", "Point"), ("key Tab", TEXTS[1]),
+        ("key Shift+Tab", TEXTS[0]), ("key Tab", TEXTS[1]),
+      ]:
+        page.act act
+        check (act, readMarked()) == (act, last)
+      setMarkedText("other window")
+      for act in ["key Control+c", "key Shift+ArrowRight"]: page.act act
+      check readMarked() == "other window"
       discard window
 
 
