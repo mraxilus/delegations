@@ -22,7 +22,7 @@
 ##       Role line, coordinator's too (#1525).
 ##       Simplified Technical English counts.
 ##       Issue title and label.
-##       Pull request form.
+##       Pull request form, and form of its title, of rename too.
 ##       Closing keyword before issue on line of its own alone.
 ##       For coordinator, act of tool or of `gh` that opens pull request, merges, closes or
 ##           relabels as COORDINATOR.md refuses (#1525).
@@ -1699,6 +1699,11 @@ func isPost*(request: Request): bool =
   isPost(request.tool, request.has_body)
 
 
+func isRename(request: Request): bool =
+  ## Decide whether `gh api` request gives pull request new title, and no body.
+  request.tool in TOOLS_PULL and request.title.len > 0 and not request.has_body
+
+
 func pullNamed(words: openArray[string]): string =
   ## Name pull request that words of `gh pr ready` give: its number, also as end of its address.
   ##   Empty where they name branch or nothing.
@@ -1819,6 +1824,13 @@ func toRequestGh(words: openArray[Word], directory: string): Request =
     if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
 
 
+func checkTitlePull*(tool, title: string): seq[Finding] =
+  ## Report title that call gives pull request, where merge commit cannot take it as subject.
+  ##   Scope goes unread, since only create names branch it needs, and `check-role` reads it.
+  ##   Call that gives no title leaves one that stands, so nothing is read.
+  if tool in TOOLS_PULL and title.len > 0: result.add title.checkTitleForm
+
+
 func checkBody*(
   tool, branch, title, body: string; labels: openArray[string]; is_create: bool;
   terms: openArray[string] = []
@@ -1857,6 +1869,7 @@ func checkBody*(
         "Issue must carry role label of its work, copied from grammar, and never `" &
           COORDINATOR & "`; got `" & labels.join(", ") & "`.",
       )
+  result.add checkTitlePull(tool, title)
   if tool in TOOLS_PULL: result.add body.checkBodyPull
 
 
@@ -1882,6 +1895,7 @@ proc checkPost(
   ##   Name what serves: literal path, or file written in earlier call.
   ##   `form` names command in finding, so post of `gh issue` reads apart from one of `gh api`.
   ##   `--input` JSON with no `body` is no post, as tool call with none is not.
+  ##   Rename of pull request holds no body, so its title is read alone.
   let naming = if form == "gh api": "`-F body=@<path>`" else: "`--body-file <path>`"
   if request.expansion.len > 0:
     return @[finding(
@@ -1894,6 +1908,7 @@ proc checkPost(
         "title and labels literally",
     )]
   var (title, body, labels) = (request.title, request.body, request.labels)
+  if not request.has_body: return checkTitlePull(request.tool, title)
   if request.path.len > 0:
     if request.path == "-" or request.path.startsWith('~') or request.path.contains({'$', '`'}):
       return @[finding(
@@ -1926,17 +1941,18 @@ proc checkPost(
           "`--input` file of `" & form & "` post must hold JSON object; got `" & request.path &
             "`.",
         )]
-      if data{"body"} == nil: return
-      body = data{"body"}.getStr
       title = data{"title"}.getStr(title)
+      if data{"body"} == nil: return checkTitlePull(request.tool, title)
+      body = data{"body"}.getStr
       if data{"labels"} != nil: labels = data{"labels"}.getElems.mapIt(it.getStr)
   checkBody(request.tool, branch, title, body, labels, request.is_create, terms)
 
 
 proc checkPosts*(branch, command, directory: string; terms: openArray[string] = []): seq[Finding] =
   ## Report each `gh api` post of shell text that `checkPost` refuses.
+  ##   Rename of pull request is no post, as it holds no body, and is read all same.
   for request in requests(command, directory):
-    if request.isPost: result.add checkPost(request, branch, terms)
+    if request.isPost or request.isRename: result.add checkPost(request, branch, terms)
 
 
 func checkLabelsCoordinator(added, removed: openArray[string]; got: string): seq[Finding] =

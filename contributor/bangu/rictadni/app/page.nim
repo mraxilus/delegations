@@ -292,29 +292,43 @@ proc drawSamples() =
 
 #[ Menu ]#
 
-proc rowsFound(): seq[JsObject] =
-  ## Read each row of act, of sample and of thing that menu lists, in order.
-  byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
+func toIndex(id: string): int = id.split('-')[1].parseInt
+  ## Read index of row out of its id, which `listFound` gives.
 
 
-proc select(at: int) =
-  ## Mark row at index as chosen, each other as not, and name it in field of menu.
-  ##   Focus stays in field, so screen reader learns row from that name alone.
-  let rows = rowsFound()
-  for k in 0..<rows.len:
-    rows[k].id = cstring("found-" & $k)
-    discard rows[k].setAttribute(cstring("aria-selected"), cstring($(k == at)))
-  discard byId("query").setAttribute(cstring("aria-activedescendant"), rows[at].id)
-  let options = newJsObject()
-  options.`block` = cstring("nearest")  # list moves only where row is out of sight
-  discard rows[at].scrollIntoView(options)
+proc countRows(): int =
+  ## Count rows of acts, of samples and of things that menu lists, from index of last one.
+  ##   List ends in row wherever it holds any (`findShown`), so no key walks rows in browser either.
+  let last = byId("found").lastElementChild
+  if last.isTruthy: last.id.toText.toIndex + 1 else: 0
+
+
+proc rowAt(at: int): JsObject = byId("found-" & $at)
+  ## Find row at index, by id that `listFound` gave it.
+
+
+proc mark(row: JsObject, is_chosen: bool) =
+  ## Mark row as chosen, or as not.
+  discard row.setAttribute(cstring("aria-selected"), cstring($is_chosen))
 
 
 proc selected(): Option[int] =
-  ## Find index of row chosen; `none` where menu lists no row.
-  let rows = rowsFound()
-  for k in 0..<rows.len:
-    if rows[k].getAttribute(cstring("aria-selected")).toText == "true": return some(k)
+  ## Read index of row chosen out of its id, which field of menu names; `none` where it names none.
+  let id = byId("query").getAttribute(cstring("aria-activedescendant")).toText
+  if id.len > 0: result = some(id.toIndex)
+
+
+proc select(at: int) =
+  ## Mark row at index as chosen, last one as not, and name it in field of menu.
+  ##   Only these two rows change, so arrow key runs same script however many things menu lists.
+  ##   Focus stays in field, so screen reader learns row from that name alone.
+  let (last, row) = (selected(), rowAt(at))
+  if last.isSome: rowAt(last.get).mark(is_chosen = false)
+  row.mark(is_chosen = true)
+  discard byId("query").setAttribute(cstring("aria-activedescendant"), row.id)
+  let options = newJsObject()
+  options.`block` = cstring("nearest")  # list moves only where row is out of sight
+  discard row.scrollIntoView(options)
 
 
 proc closeMenu() =
@@ -382,13 +396,18 @@ proc listFound() =
     if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
   findShown(query, offered)
   byId("palette").className = cstring(if sought.len > 0: "palette searched" else: "palette")
+
+  # Give each row its id, and choose one of them; last list named row that is gone.
   let
-    count = rowsFound().len
-    is_found = count > 0
+    rows = byId("found").querySelectorAll(cstring(".row")).toArray.to(seq[JsObject])
+    is_found = rows.len > 0
+  for k in 0..<rows.len:
+    rows[k].id = cstring("found-" & $k)
+    rows[k].mark(is_chosen = false)
   byId("found").hidden = not is_found
   discard byId("query").setAttribute(cstring("aria-expanded"), cstring($is_found))
-  if is_found: select(if count > offered.len: offered.len else: 0)
-  else: discard byId("query").removeAttribute(cstring("aria-activedescendant"))
+  discard byId("query").removeAttribute(cstring("aria-activedescendant"))
+  if is_found: select(if rows.len > offered.len: offered.len else: 0)
 
 
 proc storageChanged(event: JsObject) =
@@ -416,17 +435,19 @@ proc openMenu(query: string) =
 
 proc rowKeyPressed(event: JsObject) =
   ## Answer keys of field of menu: arrows walk rows, and Enter chooses row as click on it does.
-  let
-    (key, at) = ($event.key.to(cstring), selected())
-    rows = rowsFound()
+  let (key, at) = ($event.key.to(cstring), selected())
   if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone or event.isControlled: return
   discard event.preventDefault()
   case key
   of "Enter":
-    let is_thing = rows[at.get].hasAttribute(cstring("data-name")).to(bool)
-    discard rows[at.get].click()
+    let
+      row = rowAt(at.get)
+      is_thing = row.hasAttribute(cstring("data-name")).to(bool)
+    discard row.click()
     if is_thing: discard byId("entry").focus()  # person who opens thing goes on to type its tags
-  else: select((at.get + (if key == "ArrowDown": 1 else: rows.len - 1)) mod rows.len)
+  else:
+    let count = countRows()
+    select((at.get + (if key == "ArrowDown": 1 else: count - 1)) mod count)
 
 
 proc keyPressed(event: JsObject) =

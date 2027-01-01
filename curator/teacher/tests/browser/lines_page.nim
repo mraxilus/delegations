@@ -56,6 +56,22 @@ proc stopsHeard(): int {.importjs: "(HELD.stops)".}
 proc languageHeard(): cstring {.importjs: "(HELD.language)".}
   ## Read language that page asked for.
 
+proc allowFiles(is_pressed: bool) {.importjs:
+    "((is_pressed) => { HELD.opened = 0; HTMLInputElement.prototype.click = function () { " &
+        "HELD.opened += 1; }; Object.defineProperty(navigator, 'userActivation', " &
+        "{value: {isActive: is_pressed}, configurable: true}); " &
+        "HELD.focus ??= HTMLElement.prototype.focus; HELD.is_shown = false; " &
+        "HTMLElement.prototype.focus = function (options) { " &
+        "HELD.is_shown = !!options?.focusVisible; HELD.focus.call(this, options); }; })(#)".}
+  ## Stand for browser that lists files of person only after they pressed something.
+  ##   It also keeps whether page asked for ring at focus, since browser draws none after mouse.
+
+proc isFocusShown(): bool {.importjs: "(HELD.is_shown)".}
+  ## Tell whether page asked for ring at element that it moved focus to last.
+
+proc filesOpened(): int {.importjs: "(HELD.opened)".}
+  ## Count lists of files that page asked browser for.
+
 proc submit(form: JsObject) {.importjs: "#.requestSubmit()".}
   ## Send form, as Enter in its field does.
 
@@ -110,9 +126,29 @@ proc checkTyped() =
     ("colours", "Turn the colours: 0 … 1", "#turn"),
     ("turn 0.5", "(turn 0.5)", "#turn"),
     ("nobody", "Which one: Work for nobody, Blur that nobody sees?", "#fault-Built:checked"),
-    ("plant", "Which one: Motion, log scale, Brightness of the picture, Copied value …?",
+    ("plant",
+      "Which one: Copied value, Storage for each item, List grown from empty, Zeros first …?",
       "#fault-Built:checked"),
     ("purple", "I know no “purple” here.", "#work-Julia:checked"),
+    ("next", "Picture?", "#work-Julia:checked"),
+    ("previous", "Clear?", "#fault-Built:checked"),
+    ("next", "Picture?", "#work-Julia:checked"),
+    ("take", "Picture: Attractor, Julia set, Lace", "#work-Julia:checked"),
+    ("previous", "(picture attractor)", "#work-Attractor:checked"),
+    ("next", "(picture julia)", "#work-Julia:checked"),
+    ("leave", "", "#work-Julia:checked"),
+    ("next", "Picture?", "#work-Julia:checked"),
+    ("previous", "Clear?", "#work-Julia:checked"),
+    ("take", "(clear)", "#faults:not(:has(:checked))"),
+    ("undo", "Undo", "#fault-Built:checked"),
+    ("next", "Picture?", "#fault-Built:checked"),
+    ("previous", "Clear?", "#fault-Built:checked"),
+    ("redo", "Redo", "#faults:not(:has(:checked))"),
+    ("undo", "Undo", "#fault-Built:checked"),
+    ("take", "Clear?", "#fault-Built:checked"),  # Answer said other thing, so it asks again.
+    ("purple", "I know no “purple” here.", "#fault-Built:checked"),
+    ("take", "Clear?", "#fault-Built:checked"),
+    ("leave", "", "#fault-Built:checked"),
     ("keep this view", "Keep this view", ".views li:only-child"),  # Views_page too.
     ("lace", "(picture lace)", "#work-Lace:checked"),
     ("view 1", "View 1: Julia set, colours at 50%, 1 fault", "#work-Julia:checked"),  # Views_page.
@@ -127,6 +163,8 @@ proc checkTyped() =
     ("1moi se catlu",  # Views_page too.
       "1moi se catlu: julias. zei selcmi · skari: 50% · cfila: 1", ".views li"),
     ("vimcu le 2moi se catlu", "mi na jimpe zoi gy. 2moi .gy.", ".views li"),  # Views_page too.
+    ("cliva", "", "#work-Julia:checked"),  # Line before last one still waits for next language.
+    ("next", "se cuxna: pixra", "#work-Julia:checked"),
     ("vimcu", "vimcu", "#faults:not(:has(:checked))"),
     ("vimcu le 1moi se catlu", "vimcu", ".views ol:empty"),  # Views_page too.
     ("english", "(language en)", "#language-en:checked"),
@@ -194,6 +232,20 @@ proc checkSpoken() =
   expectThat byId("line").value.to(cstring).len == 0, "field is empty again"
   hear("undo", is_whole = true)
   expectThat all("#work-Lace:checked").len == 0, "voice presses button too"
+  let openings = all("[data-press]")
+  expectThat openings.len > 0, "page marks each button that opens file"
+  for opening in openings:
+    let name = acts.text(opening)
+    allowFiles(is_pressed = false)
+    hear(cstring(name), is_whole = true)
+    expectThat answer() == "Press “" & name & "” yourself. A browser lists your files only then.",
+      "page asks for press, and claims no more; got `" & answer() & "`"
+    expectThat filesOpened() == 0 and acts.text(DOCUMENT.activeElement) == name,
+      "next press of person meets that button"
+    expectThat isFocusShown(), "person sees which button that is"
+    allowFiles(is_pressed = true)
+    hear(cstring(name), is_whole = true)
+    expectThat filesOpened() == 1 and answer() == name, "words open file once person pressed"
   byId("line").value = cstring("clear bl")
   hear("la", is_whole = false)
   hear("lace", is_whole = true)

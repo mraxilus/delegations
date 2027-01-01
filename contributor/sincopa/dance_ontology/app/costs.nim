@@ -1,5 +1,5 @@
 ## Show what each act on Explorer costs, while reader has that part of page open.
-##   `curator/tallier` times stages that `app.nim` names, and this module turns readings into table.
+##   `contributor/common/tallier` times stages that `app.nim` names, and this module makes table.
 ##   Shut, nothing runs: tally is stopped, no frame is asked for, and no figure is written
 ##       (Article VII.4).
 ##     Check of `tools/drive/costs.ts` holds it on built page.

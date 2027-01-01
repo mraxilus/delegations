@@ -360,6 +360,7 @@ proc runHook(root, event, input: string): int =
           data{"tool_input", "method"}.getStr == "create",
           termsBranch(root, branch_root),
         )
+      else: found.add checkTitlePull(tool, data{"tool_input", "title"}.getStr)
       if found.len == 0 and not is_coordinator:
         addContext("PreToolUse", contextReady(tool, data{"tool_input"}))
       refuse(found, 2)
