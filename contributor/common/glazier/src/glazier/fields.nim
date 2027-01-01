@@ -477,7 +477,9 @@ when not defined(js):
       if is_marked:
         let marked = kept.caret.textMarked
         if marked.len > 0: setMarkedText(cstring(marked))
-    if kept.is_on and not press.is_focused:
+    # Keyboard can come and go between two frames. Text that undo brought waits for it still.
+    let is_left = kept.is_on or (kept.caret.isChanging and not kept.is_brought)
+    if is_left and not press.is_focused:
       fields.steps.close
       kept.caret.leave
       let is_ended = if is_number: fields.endNumber(rank) else: kept.caret.tell
