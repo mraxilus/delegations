@@ -61,6 +61,8 @@ type Page = object  ## Define window of two fields and button, and what its last
   is_enabled, is_standing, is_single: bool
     ## Tell whether first field is enabled and stands, and whether program keeps its number in
     ##     single precision.
+  unit: string  ## Hold word that program writes after each number.
+  fails: int  ## Count times that program fails yet to write number.
 
 func initPage(): Page = Page(numbers: NUMBERS, is_enabled: true, is_standing: true)
   ## Open page as recording did.
@@ -90,11 +92,20 @@ func toFour(number: float): string =
 
 proc lay(page: var Page) =
   ## Declare both fields and button in frame that is open.
+  let (unit, fails) = (page.unit, addr page.fails)
+
+  proc write(number: float): string =
+    ## Write number as program does, unless it fails.
+    if fails[] > 0:
+      dec fails[]
+      raise newException(ValueError, "No text stands for number.")
+    number.toFour & unit
+
   for i, name in NAMES:
     page.told[i] = Field()
     if i == 0 and not page.is_standing: continue
     page.told[i] = page.fields.number(
-      page.controls, name, FRAMES[i], FACES, STYLE, page.numbers[i], toFour, step = STEPS[i],
+      page.controls, name, FRAMES[i], FACES, STYLE, page.numbers[i], write, step = STEPS[i],
       inset = INSET, is_enabled = i == 1 or page.is_enabled
     )
     if page.told[i].is_ended: page.ends.add name
@@ -688,6 +699,70 @@ suite "Internal: Fields of Numbers":
     page.numbers = [0.0, 0.0]
     page.frame
     check page.text(0) == "0" and page.text(1) == "0"
+
+
+  test "text of the program that says no number takes none of it away":
+    # It can write unit, or point as other language does. Steps and drags go on from number then.
+    for (act, number) in [
+      ("key ArrowUp", 1234.6), ("key ArrowDown", 1234.4), ("drag 60 34 1 160:34", 1235.5),
+      ("drag 60 34 1 160:34,60:34", 1234.5), ("type x", 1234.5), ("key End", 1234.5),
+    ]:
+      var page = initPage()
+      (page.unit, page.numbers[0]) = (" px", 1234.5)
+      page.rest
+      check page.text(0) == "1235 px"
+      if not act.startsWith("drag"): page.act "press 60 34 1"
+      page.act act
+      check (act, page.numbers[0]) == (act, number)
+      page.act "press 400 300 1"
+      check (act, page.numbers[0]) == (act, number)
+
+
+  test "an error of the program that writes a number has no act done twice":
+    # Move of drag comes again with next frame, and is added once.
+    var page = initPage()
+    page.rest
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    for (x, fails, number) in [(70.0, 0, 1.6), (80.0, 1, 1.7), (90.0, 2, 1.8)]:
+      discard page.controls.takeMotion(x, 34, page.now)
+      page.fails = fails
+      for _ in 1..fails: expect ValueError: page.frame
+      page.frame
+      check (x, page.numbers[0]) == (x, number)
+    discard page.controls.takeButtonUp(ButtonMouse.Left, 90, 34, page.now)
+    page.rest
+    # Steps that stood before act which failed are done already.
+    page.act "press 60 34 1"
+    discard page.controls.takeKeyDown(KeyControl.Up)
+    discard page.controls.takeKeyDown(KeyControl.A, {Modifier.Control})
+    discard page.controls.takeLetters("-")
+    discard page.controls.takeKeyDown(KeyControl.Enter)
+    page.fails = 1
+    expect ValueError: page.frame
+    page.rest
+    check page.numbers[0] == 1.9 and page.text(0) == "1.9"
+
+
+  test "a step has to be over zero, and can change from frame to frame":
+    for step in [0.0, -1.0, NaN, Inf]:
+      var (controls, fields, number) = (Controls(), Fields(), 1.5)
+      controls.begin(float(SIZE.height), 1)
+      expect AssertionDefect:
+        discard fields.number(controls, "f", FRAMES[0], FACES, STYLE, number, toFour, step = step)
+    var (controls, fields, number, now) = (Controls(), Fields(), 1.5, 0.0)
+    for (step, left) in [(0.1, 1.6), (1.0, 2.0), (5.0, 5.0)]:
+      for _ in 1..3:
+        now += SECONDS_FRAME
+        controls.begin(float(SIZE.height), now)
+        discard fields.number(controls, "f", FRAMES[0], FACES, STYLE, number, toFour, step = step)
+        controls.finish
+        controls.focus("f")
+      discard controls.takeKeyDown(KeyControl.Up)
+      now += SECONDS_FRAME
+      controls.begin(float(SIZE.height), now)
+      let field = fields.number(controls, "f", FRAMES[0], FACES, STYLE, number, toFour, step = step)
+      controls.finish
+      check (step, number, field.is_ended) == (step, left, true)
 
 
   test "a number that is none rests, and gives way to what is typed":
