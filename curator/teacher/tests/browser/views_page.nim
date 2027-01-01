@@ -19,10 +19,11 @@ const
   VISITS = 4  ## Count visits: first one, one that comes back, one whose text is broken, and one in
               ##   host that saves files.
   BROKEN = "The identifier of this view is broken. It opens with view_."
+  OUTSIDE = "This stands outside the list of `views`."
   VIEW_FILE = "(view view_01h455vb4pex5vsknk084sn02q lace 0.25 copied built)"
   VIEW_BROKEN = "(view user_01h455vb4pex5vsknk084sn02q lace 0.5)"
-  TEXT_BROKEN = "(views 1\n  " & VIEW_BROKEN & "\n  " & VIEW_FILE & "\n)\n"
-    ## Hold text whose first view has identifier of other type.
+  TEXT_BROKEN = "(views 1\n  " & VIEW_BROKEN & "\n  " & VIEW_FILE & "\n)\nstray\n"
+    ## Hold text whose first view has identifier of other type, and whose last line no list holds.
 
 
 proc holdViews*() =
@@ -201,15 +202,15 @@ proc checkViews*() {.async.} =
     ended "Next visit opens with views of last one"
   of 2:
     expectThat details.open.to(bool) and rows().len == 1, "broken view loses itself alone"
-    expectThat problems(0) == @["Line 2: " & BROKEN],
-      "page names it; got `" & $problems(0) & "`"
+    expectThat problems(0) == @["Line 2: " & BROKEN, "Line 5: " & OUTSIDE],
+      "page names both; got `" & $problems(0) & "`"
     await chooseText("(views 1 (view nobody))")
-    expectThat problems(0).len == 1 and problems(1) == @["Line 1: " & BROKEN],
+    expectThat problems(0).len == 2 and problems(1) == @["Line 1: " & BROKEN],
       "page keeps what it says of list apart from what it says of file"
     discard button("Remove broken views").focus()
     discard button("Remove broken views").click()
-    expectThat problems(0).len == 0 and "user_" notin stored() and rows().len == 1,
-      "person takes broken view out"
+    expectThat problems(0).len == 0 and stored() == "(views 1\n  " & VIEW_FILE & "\n)\n",
+      "person takes both out; got `" & stored() & "`"
     expectThat DOCUMENT.activeElement.text == "Bring the views back", "focus goes to what undoes it"
     discard button("Bring the views back").click()
     expectThat stored() == TEXT_BROKEN, "and brings it back"
