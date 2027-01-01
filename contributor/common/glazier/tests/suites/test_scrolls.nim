@@ -75,6 +75,17 @@ func veering(): seq[Touch] =
   drag(@[30.0, 30.0] & newSeqWith(8, 20.0), @[0.0, 0.0] & newSeqWith(8, 50.0))
 
 
+func slanting(): seq[Touch] =
+  ## Give finger that goes bit further across than up, and yet scrolls.
+  askew(8, 32.0, 38.0)
+
+
+func stopping(): seq[Touch] =
+  ## Give finger that all but stops on its way up, and goes on across.
+  ##   Parabola through its places falls at last one, so page lets part run back.
+  drag([40.0, 40.0, 1.0, 1.0], [30.0, 30.0, 30.0, 30.0])
+
+
 func resting(count: int; up, rest: float): seq[Touch] =
   ## Give finger that goes so many pixels up in each move, and rests so long before it lifts.
   newSeqWith(count, up).drag(rest = rest)
@@ -229,7 +240,7 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
       name: "second finger, before part stands",
       touches: line(2000.0, 8) & line(2000.0, 8).late(282.0),
       late: 16.7,
-      apart_most: 3.5,
+      apart_most: 0.8,
       frames: @[
         (95.8, 129.0), (312.5, 542.0), (529.1, 1187.0), (745.8, 1889.0), (962.4, 2461.0),
         (1179.1, 2921.0), (1395.7, 3280.0), (1612.4, 3545.0), (1829.1, 3721.0),
@@ -240,11 +251,22 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
       name: "second finger at once",
       touches: line(2000.0, 8) & line(2500.0, 5).late(192.0),
       late: 16.7,
-      apart_most: 7.0,
+      apart_most: 4.7,
       frames: @[
         (83.4, 129.0), (300.1, 651.0), (516.8, 1522.0), (733.4, 2249.0), (950.1, 2853.0),
         (1166.7, 3348.0), (1383.4, 3744.0), (1600.0, 4046.0), (1816.7, 4258.0),
         (2033.4, 4383.0), (2250.1, 4423.0),
+      ],
+    ),
+    Run(
+      name: "two fingers that go up and across, the second before part stands",
+      touches: slanting() & slanting().late(282.0),
+      late: 16.0,
+      apart_most: 3.4,
+      frames: @[
+        (-4.3, 0.0), (228.9, 394.0), (479.0, 943.0), (745.6, 1719.0), (995.6, 2314.0),
+        (1245.6, 2799.0), (1478.9, 3159.0), (1728.9, 3453.0), (1962.3, 3644.0), (2212.2, 3762.0),
+        (2412.3, 3794.0),
       ],
     ),
   ]  #!fix on
@@ -266,6 +288,7 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
     ("across by 1.2 of its way up", askew(8, 10.0, 12.0), 149.0),
     ("across by 1.3 of its way up", askew(8, 10.0, 13.0), 0.0),
     ("up by 1.3 of its way across", askew(8, 13.0, 10.0), 223.0),
+    ("stop while it goes across", stopping(), -34.0),
   ]
     ## List more runs of finger, and way of part at end of each, which two rounds gave alike.
   ENDS_SECOND = @[
@@ -274,6 +297,9 @@ const  #  Hold runs of browser, and how runs of our own are drawn.
     ("rest of 30 ms", line(2000.0, 8, i_pause = 0, pause = 30.0).late(282.0), 3808.5),
     ("rest of 60 ms", line(2000.0, 8, i_pause = 0, pause = 60.0).late(282.0), 1541.5),
     ("other way", line(-2000.0, 8).late(282.0), -475.0),
+    ("stop while it goes across", stopping().late(232.0), 426.0),
+    ("run that is just fast enough", line(2000.0, 8).late(780.0), 4254.0),
+    ("run that is too slow by then", line(2000.0, 8).late(860.0), 2010.5),
     ("120 px in second at first", hesitant(120.0).late(232.0), 1442.5),
     ("180 px in second at first", hesitant(180.0).late(232.0), 3710.5),
   ]
@@ -413,7 +439,9 @@ proc play(scroll: var Scroll; touches: seq[Touch]; rate, phase: float): (float, 
 
 proc settle(scroll: var Scroll, now: float, least = 0.0, most: float = MOST): float =
   ## Draw frames until part stands, and say where; three seconds are more than any run takes.
-  for i in 1..180: result = scroll.step(now + float(i) * SECONDS_FRAME, least, most)
+  for i in 1..180:
+    result = scroll.step(now + float(i) * SECONDS_FRAME, least, most)
+    check result in least..max(least, most)
   check not scroll.isMoving
 
 
@@ -574,10 +602,13 @@ suite "Internal: Wheel and Keys":
 
 
   test "a part goes to a new end that the same frame gives it":
-    var scroll: Scroll
-    discard scroll.step(0.0, 0.0, 100.0)
-    scroll.ask(700.0, Mover.Key)
-    check scroll.settle(0.1, most = 700.0) == 700.0
+    for should_rest in [false, true]:
+      var scroll: Scroll
+      discard scroll.step(0.0, 0.0, 100.0)
+      if should_rest: scroll.rest(400.0) else: scroll.ask(700.0, Mover.Key)
+      let goal = if should_rest: 400.0 else: 700.0
+      if should_rest: check scroll.goal == goal
+      check scroll.settle(0.1, most = 700.0) == goal
 
 
   test "a part that is shorter than its place stands at its first place":
@@ -594,11 +625,16 @@ suite "Internal: Wheel and Keys":
       check scroll.settle(0.13, least = least, most = least - 300.0) == least
 
 
-  test "a part stops at its first place, wherever that is":
-    var scroll: Scroll
-    scroll.rest(500.0)
-    scroll.ask(-1000.0, Mover.Key)
-    check scroll.settle(0.0, least = 40.0) == 40.0
+  test "a part sent past either end slows before it, as one that is sent just there":
+    for (aim, goal) in [(-1000.0, 40.0), (5000.0, 900.0)]:
+      var scroll, other: Scroll
+      for one in [addr scroll, addr other]: one[].rest(500.0)
+      scroll.ask(aim, Mover.Key)
+      other.ask(goal, Mover.Key)
+      for i in 0..12:
+        let now = float(i) * SECONDS_FRAME
+        check scroll.step(now, 40.0, 900.0) == other.step(now, 40.0, 900.0)
+      check scroll.goal == goal and not scroll.isMoving
 
 
   test "a part that the program set stays there, whatever moved it before":
@@ -976,6 +1012,35 @@ suite "Internal: Finger":
     for touch in line(2000.0, 8): scroll.feed(touch)
     let place = scroll.step(0.3, 0.0, MOST)
     check scroll.isMoving and scroll.goal == place
+
+
+  test "what a key cuts goes on until the next frame, as on the page":
+    var scroll: Scroll
+    scroll.rest(TOP)
+    for touch in line(2000.0, 8): scroll.feed(touch)
+    let place = scroll.step(0.3, 0.0, MOST)
+    scroll.ask(place + 400.0, Mover.Key)
+    let next = scroll.step(0.3 + SECONDS_FRAME, 0.0, MOST)
+    check next in place + 10.0 .. place + 40.0  # Part went over 1,000 pixels in second.
+    check scroll.settle(0.3 + SECONDS_FRAME) == place + 400.0
+
+
+  test "a finger that starts to scroll drops a turn of the wheel that no frame took up":
+    var scroll: Scroll
+    scroll.rest(TOP)
+    scroll.land(1, 0.0, 100.0, 0.0)
+    scroll.ask(TOP + 120.0, Mover.Wheel)
+    scroll.move(1, 0.0, 70.0, 0.01)
+    check scroll.settle(0.0) == TOP + 15.0
+
+
+  test "a part whose end comes nearer still runs on from it, where its run leads away":
+    var scroll: Scroll
+    scroll.rest(TOP)
+    for touch in line(-2000.0, 8): scroll.feed(touch)
+    let end_nearer = scroll.step(0.2, 0.0, MOST) - 100.0
+    check scroll.step(0.22, 0.0, end_nearer) == end_nearer and scroll.isMoving
+    check scroll.settle(0.22, most = end_nearer) < end_nearer - 100.0
 
 
   test "a finger that lifts while a key has the part lets nothing run":
