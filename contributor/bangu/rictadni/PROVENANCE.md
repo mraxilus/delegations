@@ -2620,8 +2620,8 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   would find the thing, and not 88%. Each would list 1.0 wrong things, and not 0.8 (Confidences and
   searches).
 - **How much the gloss helps on other texts.** The searches that show its gain are those that gave
-  the lead. A trial on texts and searches that no run used has to show it. It costs about $3 at list
-  price, and waits for credit on the key.
+  the lead. A trial on texts and searches that no run used has to show it. #1042 holds its plan and
+  its rule. It costs about $1.40 at list price, and waits for credit on the key.
 - **The bound that the prompt gives on the sum of the confidences.** It argues that a search holds
   three words at most, so the numbers of all tags stay well below 300. But one word can name several
   gismu, and 14 of 36 answers pass 300. The prompt could ask for a sum that is usually below 300.
