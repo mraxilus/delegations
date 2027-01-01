@@ -1364,13 +1364,52 @@ ni'o **le papri cu rapypunji ro cmene ba lo nu cpacu pa cnino lertai to `facesTa
   .i va'o lo nu le ni ganra be ro lerfu cu stali kei no cmene cu muvdu
   .i le se jdima cu du lo nu ro cmene cu muvdu pa roi ba le pamoi pixra
 
-ni'o ro le lertai cu seljva `SIL Open Font License 1.1` to lo vreji pe `pga_visualiser` toi
+ni'o ro le lertai be lo latmo lerfu cu seljva `SIL Open Font License 1.1`
+  .i la'e di'u cu se cusku ne'i lo vreji pe `pga_visualiser`
 
 ni'o ro lertai poi le papri cu cusku ke'a selci'a le crepu fi pa datnyvei pe vo'a ge'u zi'e noi
     selcme lo snina'u pe ke'a
   .i ca `93b8d5b` `found.json` pe `koch drive` cu liste no lerfu poi no lertai cu vasru ke'a
 
 ## ni'o ni'o ni'o lo lerfu pe la zbalermorna
+
+ni'o **le prenu cu ka'e cuxna lo nu le se ciska cu jarco lo lerfu pe la zbalermorna to `#2342` toi**
+    Verified by `browser/suite_settings.nim`.
+  .i le batke cu du `Alt+Z`
+  .i le se ciska po'o cu cenba
+  .i ro cmene be pa linji .e ro karda .e le tricu cu stali lo latmo lerfu
+  .i le selci'a cu stali lo latmo lerfu ji'a
+  .i se ki'u bo lo nu fukpi .e lo nu sisku .e lo nu tcidu cu na cenba
+
+ni'o **le prenu cu cuxna pa lertai fi vo lertai to `font` .e `#2342D1` toi**
+    Verified by `suites/test_settings.nim`.
+  .i le pamoi cu du la'o gy. Balvi .gy.
+  .i pa nu cuxna pa lertai cu galfi no da va'o lo nu le papri cu jarco lo latmo lerfu
+  .i la'o gy. Dunda .gy. na cmima le vo lertai
+  .i ki'u bo no da cu cusku le crujva be le krasi be ri to `#2342D3` toi
+
+ni'o ro krasi lertai cu klama pa sorcu po'u `github.com/jackhumbert/zbalermorna`
+  .i le cmene be le se fukpi cu du `920b28d798ae1c06885c674bbf02b08ffed12b2f`
+  .i le sorcu cu ralte pa datnyvei poi cusku lo du'u ri cu na se crujva
+  .i ku'i re lertai cu galfi lo lertai poi pa drata cu zbasu ke'a
+
+| lo lertai | le krasi | le crujva |
+| --- | --- | --- |
+| Balvi | Exo, Natanael Gama, 2013 | SIL Open Font License 1.1 |
+| Crisa | Lato, Łukasz Dziedzic, 2011–2015 | SIL Open Font License 1.1 |
+| Manri | Jack Humbert, 2019 | Unlicense |
+| Drakono | Jack Humbert, 2019 | Unlicense |
+
+ni'o **lo lerfu pe la'o gy. Manri .gy. cu cpacu pa cnino jbini to `spaced` toi**
+    Verified by `suites/test_letters.nim`.
+  .i ki'u bo ro lerfu be le krasi cu ponse pa ni ganra po'o
+  .i se ki'u bo re sirji mlana cu traji lo ka jibni
+  .i le zbasu cu merli le blabi pe ro jbini gi'e galfi ri to `tools/outlines.nim` toi
+  .i le nu frica be lo blabi cu du `0.116` le ni pa lerfu cu clani ne'i le krasi
+  .i ri cu du `0.042` ba la'e di'u gi'e du `0.087` ne'i la'o gy. Balvi .gy.
+  .i ro lertai poi ponse pa cartu be lo jbini cu na cenba
+  .i se to'e cuxna fa lo nu ciska ro jbini sepi'o lo xance ki'u lo nu so'i namcu cu sarcu
+  .i le se jdima cu du lo nu le vi selgu'a cu tcidu le tarmi be lo lerfu
 
 ni'o **`tools/letters.nim` cu zbasu le lertai be lo lerfu pe la zbalermorna**
     Verified by `suites/test_letters.nim`.
@@ -1392,6 +1431,14 @@ ni'o le javni pe le krasi lertai cu na se pilno
   .i ji'a ki'u bo ci lertai cu ponse lo drata javni
   .i se to'e cuxna fa `fontTools` ki'u lo nu ri nitcu `Python`
   .i le se jdima cu du lo nu le vi selgu'a cu ciska re cartu be pa lertai
+
+ni'o **pa cmene .e pa fu'ivla cu ponse lo mulno karsna to `Figure 1f2` toi**
+  .i ro drata valsi cu ponse lo cmalu karsna poi cpana pa zunsna
+  .i le papri pe la .kmir. cu cusku zoi gy. names and loanwords .gy.
+  .i na birti lo du'u le ciska cu djica lo nu ro fu'ivla cu se skicu ta'i la'e di'u
+
+ni'o pa selci'a poi na lojbo cu stali lo latmo lerfu ne'i le pixra
+  .i mu'a le selci'a poi zo zoi sitna ke'a .e pa valsi poi vasru pa lerfu poi na lojbo
 
 ni'o pa barda karsna cu ponse pa mokca poi cnita ke'a to `Figure 1g5` toi
   .i le papri pe la .kmir. cu ponse no mokca va'o lo nu le slaka cu se basna ta'i le fadni
