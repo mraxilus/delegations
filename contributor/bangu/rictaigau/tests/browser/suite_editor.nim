@@ -287,6 +287,12 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i `→` cu sinxa pa linji poi carna le pritu
     ##   .i `|` cu sinxa ro drata
     ##   .i le romoi cu vasru pa se sitna poi du pa jufra .e pa se sitna poi no zo li'u fanmo ke'a
+  TEXT_TURNING = ("mi cusku lu mi klama le zarci .i do cadzu le bisli .i ko'a citka li'u" &
+      " .i ko'e tavla do\n\n").repeat(40).strip
+    ## lo clani se sitna poi zmadu le se viska be le korbi lo ka clani
+  HEIGHT_TURNING = 1600.0
+    ## le ni clani be le korbi poi su'o `COUNT_LOOKED_LEAST` se sitna pe `TEXT_TURNING` cu se viska
+    ##     ne'i ke'a
   TEXT_BLOCK_TYPED = "mi cusku lu\n        mi klama\n          .i do cadzu\n        li'u"
     ## pa clani se sitna poi le prenu cu ciska so'i kunti stuzi le krasi be ro linji be ke'a
   TEXT_BROKEN = "mi klama\nle zarci\n  le zdani\n    le purdi .i do klama\nle zarci\n      le zdani"
@@ -2047,6 +2053,26 @@ proc blocksFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
     "}); " &
     "return (words.join(' ') + ' ' + rails.join('')).trim(); }).filter(Boolean); })(#)".}
   ## le valsi .e le linji poi jibni le zunle be ro pagbu to `TEXTS_BLOCK` toi
+proc partsSeenFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight, out = []; " &
+    "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(u) { " &
+    "var r = u.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= h) return; " &
+    "var of = function(n) { return [n.tagName, n.className, n.textContent, " &
+    "n.style.cssText].join('~'); }; " &
+    "out.push([Math.round(r.height), u.className, u.style.cssText].join('~') + " &
+    "Array.from(u.querySelectorAll('.w, .cell i, .cell i b, .rails i')).map(of).join('|')); }); " &
+    "return out; })(#)".}
+  ## ro datni poi galfi le ka se viska be ro pagbu poi se viska
+proc quotesSeenFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var h = f.contentWindow.innerHeight, out = [0, 0, 0]; " &
+    "f.contentDocument.querySelectorAll('.editor .unit').forEach(function(u) { " &
+    "var r = u.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= h) return; " &
+    "if (/\\b(off|rest)\\b/.test(u.className)) { out[2]++; return; } " &
+    "var words = Array.from(u.querySelectorAll('.w')).map(function(n) { " &
+    "return n.textContent; }); if (!words.includes('lu')) return; " &
+    "out[words.length === 1 ? 0 : 1]++; }); return out; })(#)".}
+  ## le klani be ro zo lu poi se viska gi'e ponse pa pagbu po'o ku'o .e le klani be ro drata zo lu
+  ##     poi se viska ku'o .e le klani be ro pagbu poi se viska gi'e kunti
 proc railsLitFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, lit = {}, out = [0, 0, 0]; " &
     "d.querySelectorAll('.editor .unit i[data-b]').forEach(function(n) { " &
@@ -8787,6 +8813,73 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       expectThat amiss == "", "each side line starts under lu, runs on with no gap, and ends " &
           "under last word of its bar; got `" & amiss & "` in `" & text & "` at " & $width
   ended "Bars of quotation turn down under lu, run beside it, and turn back under their last word"
+
+  # ro clani se sitna cu cpacu le tarmi poi se cuxna pa mai pa pixra to `quoted` .e `#1489` toi
+  #   .i le gunka be le nu danre cu cenba no se sitna
+  #   .i le jalge cu du lo nu le papri cu pixra le mintu selci'a ta'i le se cuxna
+  (frame.style.width, frame.style.height) = (cstring(WIDTH_BESIDE), cstring($HEIGHT_TURNING & "px"))
+  frame.contentWindow.viewLowered(0.0, HEIGHT_TURNING)
+  # le papri ku po'o cu jgari le linji
+  #   .i ki'u bo su'o samtci cu na muvdu le se viska ta'i vo'a
+  page.documentElement.style.overflowAnchor = "none"
+  var pages_fresh: seq[seq[cstring]]  # le pagbu be pa cnino pixra ta'i ro se cuxna
+  for is_apart in [false, true]:
+    for _ in 0..<2:
+      page.getElementById("editor").keyed(cstring(codeFirst(Action.Quotes)), "", true, false)
+      await frame.stilled
+      await frame.settledFramed
+      if is_apart == (frame.quotesSeenFramed[0] > 0): break
+    frame.drawnFramed(cstring(TEXT_TURNING))
+    for _ in 0..<3:
+      await frame.stilled
+      await frame.settledFramed
+      frame.scrolledFramed(int(0.5 * page.scrollingElement.scrollHeight.to(float)))
+    await frame.stilled
+    await frame.settledFramed
+    pages_fresh.add frame.partsSeenFramed
+  frame.wordShownFramed.caretedFramed
+  for is_apart in [false, true]:
+    let
+      was = frame.quotesSeenFramed
+      (now, old) = (ord(not is_apart), ord(is_apart))
+      top_was = frame.caretLineFramed
+    expectThat was[old] >= COUNT_LOOKED_LEAST and was[now] == 0 and was[2] == 0, "each quotation " &
+        "in view has one form before press; got `" & $was & "`"
+    frame.clockSteppedFramed(MS_LOOKED_FRAME)
+    page.getElementById("editor").keyed(cstring(codeFirst(Action.Quotes)), "", true, false)
+    # pa bavla'i nu danre cu sisti lo nu jgari le linji pu lo nu ro se sitna cu cenba
+    page.getElementById("palette-open").keyed("ShiftLeft", "Shift", false, false)
+    var
+      seen = frame.quotesSeenFramed
+      frames = 0
+    expectThat seen == was, "task of press turns no quotation and empties no part; got `" & $seen &
+        "` for `" & $was & "`"
+    while seen[old] > 0 and frames < FRAMES_LOOKED:
+      let turned = seen[now]
+      await nextFrame()
+      seen = frame.quotesSeenFramed
+      inc frames
+      expectThat seen[2] == 0 and seen[now] <= turned + 1, "frame turns at most one quotation " &
+          "and empties no part; got `" & $seen & "` after `" & $turned & "` in frame `" & $frames &
+          "`"
+      expectThat abs(frame.caretLineFramed - top_was) <= 1.0, "line of caret stays as quotation " &
+          "turns; got `" & $frame.caretLineFramed & "` for `" & $top_was & "` in frame `" &
+          $frames & "`"
+    expectThat seen[old] == 0, "each quotation in view turns within `" & $FRAMES_LOOKED &
+        "` frames; got `" & $seen & "`"
+    frame.clockFreedFramed
+    await frame.stilled
+    await frame.settledFramed
+    expectThat abs(frame.caretLineFramed - top_was) <= 1.0, "line of caret stays as quotations " &
+        "out of view turn; got `" & $frame.caretLineFramed & "` for `" & $top_was & "`"
+    let (parts, fresh) = (frame.partsSeenFramed, pages_fresh[ord(is_apart)])
+    expectThat parts.len > 0 and parts.allIt(it in fresh), "turned quotation shows what fresh " &
+        "page shows; got `" & $parts.filterIt(it notin fresh) & "`"
+  page.documentElement.style.overflowAnchor = ""
+  ended "Option turns each quotation in view, one in each frame, and keeps line of caret"
+  (frame.style.width, frame.style.height) = (cstring(WIDTH_PHONE), cstring(HEIGHT_PHONE))
+  frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
+  await frame.stilled
 
   # le sferi be pa linji poi le bavla'i linji be lo selci'a cu vasru ke'a cu bavla'i le cmene be ri
   #   .i le cmene cu mulno va'o lo nu le kunti stuzi poi le korbi cu fanmo ke'a cu mapti ri
