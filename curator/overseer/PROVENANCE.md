@@ -3305,6 +3305,24 @@ literal names a folder, so `LUT_READER_BY_FOLDER` names each one that lies in no
 - Cost: a suite that comes to read another such folder needs a row by hand, and no check asks for
   one.
 
+**A change to the `README.md` of a domain selects each project there that shows the path of its
+page** (`readersPath` of `plan.nim`). That file links the page of the domain, and koch puts this
+link into each path. No source imports it. So #2224 linked five domains, and the run of that change
+drove no project whose page got the new link. The drive of `rictadni` then failed on `main`, since
+its test held that a path has one link.
+
+- A source that names `name-pages` or `homes.nim` tells of such a page, in a comment too. A project
+  that spells its path by hand says there what it copies, and the same change breaks it. On
+  2027-01-01 these were seven contributor projects.
+- Rejected: a list of them by hand. A project that gains a page would wait for a line of that list.
+- Cost: a source that names one of the two for another reason runs for each such change. Four
+  commits touched the `README.md` of a contributor domain from 2026-12-24 to 2026-12-31.
+- Cost: a change to `homes.nim` selects none of them, though the path takes its form there. Each
+  change of the home pages would else drive all seven, and `suites/test_homes.nim` holds the form.
+- Cost: the root `README.md` gives the link of the page of the repository, and selects none either.
+- Verified by `suites/test_plan.nim`, over the tree of this repository too. Each of five faults
+  planted in `plan.nim` failed it, by hand on 2027-01-01.
+
 **A project that requires another project as a package is no importer of it.** It imports by the
 name of the package, and it compiles the commit that its `atlas.lock` pins. So a change to the
 other project does not select it, and a move of its lock does, as any change of its code does.
