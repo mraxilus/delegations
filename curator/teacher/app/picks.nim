@@ -10,6 +10,8 @@
 import ../src/works
 
 
+const TURN_LEAST* = 1e-6  ## Give least turn of colours that person can ask for; less is rounding.
+
 type  #  Define what person picked, and state that holds it behind one door.
   Picks* = object  ## Define what person picked.
     work*: WorkDrawn
