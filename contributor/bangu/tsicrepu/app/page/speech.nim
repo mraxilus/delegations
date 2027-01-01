@@ -19,6 +19,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, asyncjs, jsffi, options, sequtils]
 
+import ricysoho/sidebar
 import tallier
 
 import ../../src/tsicrepu
@@ -202,27 +203,44 @@ proc closeTimes() =
 
 #[ Syllables ]#
 
+proc isCardOpen(): bool = byId("page").matches(cstring(".sided")).to(bool)
+  ## Tell whether sidebar stands beside text, which it does only while syllable is chosen.
+
+
+proc buttonChosen(): JsObject = byId("heard").querySelector(cstring("[aria-pressed=true]"))
+  ## Give button of syllable that person chose, `null` where none.
+
+
 proc closeCard() =
   ## Close card, let its syllable go, and take key back there.
-  if byId("card").hidden.to(bool): return
-  let button = byId("heard").querySelector(cstring("[aria-pressed=true]"))
+  ##   Syllable keeps its place in window as lines grow, so person reads on there.
+  ##     Where person scrolled past it, first syllable below bar keeps its place instead.
+  if not isCardOpen(): return
+  let button = buttonChosen()
   if not button.isAbsent:
     discard button.setAttribute(cstring("aria-pressed"), cstring("false"))
     discard button.focus()
-  show("card", false)
+  let is_read = not button.isAbsent and button.isInWindow
+  byId("page").toggleSide(
+    is_shown = false, place = if is_read: button else: firstBelow(".leaf", byId("bar"))
+  )
 
 
 proc toggleCard(button: JsObject, is_by_key: bool) =
   ## Open card of syllable that person chose, or close it where it is open already.
   ##   Card stands last in page, so key goes there at once; pointer leaves key at syllable.
-  let is_open = button.matches(cstring("[aria-pressed=true]")).to(bool)
-  closeCard()
-  if is_open: return
+  ##   Page at its end follows new syllables no more while card is open, since syllable stays put.
+  let former = buttonChosen()
+  if button.matches(cstring("[aria-pressed=true]")).to(bool):
+    closeCard()
+    return
+  if not former.isAbsent: discard former.setAttribute(cstring("aria-pressed"), cstring("false"))
   STATE.chosen = button.getAttribute(cstring("data-leaf")).toCount
   discard button.setAttribute(cstring("aria-pressed"), cstring("true"))
-  byId("card-leaf").innerHTML = cstring(STATE.leaves[STATE.chosen].toCard(LANGUAGE_PAGE))
-  show("card")
-  showWhole(button)
+  let leaf = STATE.leaves[STATE.chosen]
+  byId("card-titles").innerHTML = cstring(leaf.toTitles(LANGUAGE_PAGE))
+  byId("card-parts").innerHTML = cstring(leaf.toParts(LANGUAGE_PAGE))
+  byId("page").toggleSide(is_shown = true, place = button)
   discard (if is_by_key: byId("card-play") else: button).focus()
 
 
@@ -289,7 +307,7 @@ proc closeNext() =
   ##   Original: `keyPressed` of `rictadni/app/page.nim`, whose Escape does same (II.10).
   let times = byId("times")
   if times.hidden.to(bool): closeCard()
-  elif byId("card").hidden.to(bool) or times.contains(DOCUMENT.activeElement).to(bool): closeTimes()
+  elif not isCardOpen() or times.contains(DOCUMENT.activeElement).to(bool): closeTimes()
   else: closeCard()
 
 

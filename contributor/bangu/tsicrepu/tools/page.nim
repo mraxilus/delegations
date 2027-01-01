@@ -224,7 +224,7 @@ proc builtPage(script: string, as_stretched = false): string =
   for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]:
     if shell.count(token) != 1:
       raise newException(ValueError, "Shell should hold token `" & token & "` once.")
-  var style = STYLE_SHARED
+  var style = STYLE_SHARED & STYLE_SIDE
   for name, bytes in style.fontFaces:
     style = style.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")

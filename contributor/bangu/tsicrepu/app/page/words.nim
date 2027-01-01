@@ -54,7 +54,7 @@ type  #  Define words of page by message and language.
     # Show syllables, and card of one that person chose.
     HeardRegion  ## Name place of syllables to screen reader.
     HeardBlank  ## Say in that place what to do, while it is empty.
-    CardRegion  ## Name card to screen reader.
+    CardRegion  ## Name sidebar that holds card, to screen reader.
     CardClose  ## Name button `×` that closes card, to screen reader.
     CardPlay  ## Offer to play that part of audio, on button.
     CardSyllable  ## Name kind of leaf under its letters, where it is clear.

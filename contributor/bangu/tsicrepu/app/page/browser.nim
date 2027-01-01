@@ -39,8 +39,17 @@ proc countBelow*(): int {.importjs:
   ## Count pixels of page below window.
 proc scrollToEnd*() {.importjs: "scrollTo(0, document.documentElement.scrollHeight)".}
   ## Show end of page.
-proc showWhole*(element: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
-  ## Scroll page only as far as element needs.
+proc isInWindow*(element: JsObject): bool {.importjs: """((element) => {
+  const box = element.getBoundingClientRect();
+  return box.bottom > 0 && box.top < innerHeight;
+})(#)""".}
+  ## Tell whether window shows part of element at least.
+proc firstBelow*(selector: cstring, element: JsObject): JsObject {.importjs: """((selector, bar) => {
+  const foot = bar.getBoundingClientRect().bottom;
+  return [...document.querySelectorAll(selector)].find(
+    element => element.getBoundingClientRect().top >= foot);
+})(#, #)""".}
+  ## Find first element of selector that starts below other element; `undefined` where none does.
 proc isByKey*(event: JsObject): bool {.importjs: "(#.detail === 0)".}
   ## Tell whether key made click, which browser then counts as none.
 proc logError*(message: cstring) {.importjs: "console.error(#)".}

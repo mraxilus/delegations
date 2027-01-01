@@ -56,14 +56,16 @@ suite "Internal: Markup of page":
             (leaf.kind != KindLeaf.Pause)
 
 
-  test "card gives letters, time and stress of its leaf, and reasons of unclear one alone":
+  test "card gives letters, kind, time and stress of its leaf, and reasons of unclear one alone":
     for speech in speechesRandom():
       for leaf in speech.toLeaves:
         if leaf.kind == KindLeaf.Pause: continue  # Pause has no card.
         let
-          card = leaf.toCard(Language.English)
+          (titles, card) = (leaf.toTitles(Language.English), leaf.toParts(Language.English))
           reasons = leaf.reasons
-        check ("translate=\"no\">" & leaf.letters & "</h2>") in card
+          kind = if reasons.len > 0: Message.CardMissing else: Message.CardSyllable
+        check ("translate=\"no\">" & leaf.letters & "</h2>") in titles
+        check (">" & kind.words(Language.English) & "<") in titles
         check Language.English.span(int(leaf.time_start), int(leaf.time_finish)) in card
         check ("Stress: " in card) == leaf.stress.isSome
         check (Message.CardReasons.words(Language.English) in card) == (reasons.len > 0)
