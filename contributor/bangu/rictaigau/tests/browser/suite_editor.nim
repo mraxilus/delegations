@@ -937,19 +937,26 @@ proc elsewhereWatched() {.importjs: "(function() { var w = window.elsewhereHeld 
   "var editor = document.getElementById('editor'), n = getSelection().focusNode; " &
   "w.own = (n.nodeType === 1 ? n : n.parentElement).closest('.unit'); " &
   "w.units = Array.from(editor.querySelectorAll('.unit')); " &
+  "w.plain = w.units.map(function(u) { return u.classList.contains('off'); }); " &
   "w.take = function(l) { l.forEach(function(r) { var t = r.target.nodeType === 1 ? r.target : " &
-  "r.target.parentElement, u = t && t.closest('.unit'); if (!u || u === w.own) return; " &
+  "r.target.parentElement, u = t && t.closest('.unit'); " &
+  "if (!u || u === w.own || w.units.indexOf(u) < 0) return; " &
   "if (r.type === 'attributes' && (t === u || r.attributeName.indexOf('data-') === 0)) return; " &
   "w.count += 1; }); }; w.observer = new MutationObserver(w.take); " &
   "w.observer.observe(editor, { attributes: true, characterData: true, childList: true, " &
   "subtree: true }); })()".}
   ## cfari lo nu kancu ro nu cenba ne'i ro pagbu poi le korbi na zvati ke'a
   ##   .i lo stuna'u ne'i lo ckaji .e le klesi be pa pagbu na se kancu
+  ##   .i pa dacti poi se zbasu ba le cfari cu na se kancu ki'u lo nu `elsewhereCounted` cu kancu
+  ##       le nu vimcu le pu dacti be ri
 proc elsewhereCounted(): seq[int] {.importjs: "(function() { var w = window.elsewhereHeld; " &
   "w.take(w.observer.takeRecords()); w.observer.disconnect(); " &
-  "var editor = document.getElementById('editor'); return [w.count, " &
-  "w.units.filter(function(u) { return !editor.contains(u); }).length]; })()".}
+  "var editor = document.getElementById('editor'), now = editor.querySelectorAll('.unit'); " &
+  "return [w.count, w.units.filter(function(u, k) { return !editor.contains(u) && " &
+  "!(w.plain[k] && now[k] && !now[k].classList.contains('off')); }).length]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo nu cenba .e le klani be lo pagbu poi se vimcu
+  ##   .i pa pagbu poi pu na se pixra gi'e ca se pixra cu na se vimcu
+  ##   .i ki'u bo pa pagbu poi jibni le se viska cu ka'e se pixra ba lo nu pa jufra cu cmalu
 proc unitsStale(): int {.importjs: "(Array.from(document.querySelectorAll('.editor .unit'))" &
   ".filter(function(u) { return u.is_stale === true; }).length)".}
   ## le klani be lo pagbu poi jgari le pu pixra be vo'a gi'e denpa le cnino
