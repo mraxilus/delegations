@@ -508,6 +508,38 @@ quit(readFile("exit.txt").strip.parseInt)
     for (folder, _) in LUT_READER_BY_FOLDER: check dirExists(ROOT / folder)  # no dead row
 
 
+  test "`README.md` of domain selects each project there that shows path of its page":
+    # Case as found: domain gained page of its own, so path of each page gained second link.
+    #   Drive of `rictadni` held that path has one, and no run of that change drove it.
+    let
+      other = CONTRIBUTOR & "/common/other"
+      silent = DIRECTORY_ALPHA.parentDir & "/silent"
+      tree = @[
+        entry(DIRECTORY_ALPHA & "/alpha.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_ALPHA & "/tools/page.nim", "let command = \"koch name-pages \"\n"),
+        entry(silent & "/silent.nimble", TEXT_NIMBLE),
+        entry(silent & "/tools/page.nim", "let command = \"koch build-home \"\n"),
+        entry(other & "/other.nimble", TEXT_NIMBLE),
+        entry(other & "/src/title.nim", "## Spell path as `koch name-pages` prints it.\n"),
+        entry(DIRECTORY_TEACHER & "/teacher.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_TEACHER & "/app/path.nim",
+          "## Copy rule of `curator/overseer/src/homes.nim`.\n"),
+        entry(DIRECTORY_OVERSEER & "/overseer.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_OVERSEER & "/src/command.nim", "const NAMES = [\"name-pages\"]\n"),
+      ]
+    for (path, selected) in {
+      DIRECTORY_ALPHA.parentDir & "/README.md": @[DIRECTORY_ALPHA],
+      other.parentDir & "/README.md": @[other],  # mention in comment, beside copy by hand
+      CURATOR & "/README.md": @[DIRECTORY_TEACHER],  # and never koch itself, which prints path
+      "README.md": @[],
+      DIRECTORY_ALPHA.parentDir & "/PROVENANCE.md": @[],
+    }:
+      checkpoint path
+      check tree.jobs([path]).mapIt(it.directory) == selected
+    let readers = ROOT.readTree.jobs([CONTRIBUTOR & "/bangu/README.md"]).mapIt(it.directory)
+    check CONTRIBUTOR & "/bangu/rictadni" in readers  # project of case as found
+
+
   test "knoller source selects no project requiring it as package, whose lock pins its commit":
     # Case as found (#888): assayer imported knoller by path.
     #   So it built from checkout of this repository alone.
