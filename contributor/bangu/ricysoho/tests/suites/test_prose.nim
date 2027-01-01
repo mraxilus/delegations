@@ -642,7 +642,9 @@ suite "Internal: Prose":
         # le krasi be pa valsi
     # le jimte be le flalu
     check (NUS_READ & "klama").readText.is_read  # `DEPTH_MOST`
-    check (NUS_READ & "nu klama").refusalRead == some((RefusalText.Depth, 87))  # `DEPTH_MOST`
+    for more in ["", " mi cusku lu", " mi cusku lu do klama", " mi cusku lu do klama li'u"]:
+      check (NUS_READ & "nu klama" & more).refusalRead ==
+          some((RefusalText.Depth, 87))  # `DEPTH_MOST`
 
 
   test "List of parts that hold no part reads past any depth":
