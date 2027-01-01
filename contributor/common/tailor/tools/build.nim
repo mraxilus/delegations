@@ -1,13 +1,13 @@
-## Run one subcommand of tailor's own, from directory of project: `nim r tools/build.nim <name>`.
-##   |--------|-------------------------------------------------------------------------|
-##   | Name   | Does                                                                    |
-##   |--------|-------------------------------------------------------------------------|
-##   | page   | build each page into `build/page/` (`tools/page.nim`)                   |
-##   | types  | type-check drive in `tools/drive/`, and emit it into `build/drive/`     |
-##   | drive  | `types` and `page`, then drive each page in Chromium, and write         |
-##   |        | `build/font-faces/written.json`, which `koch drive` judges              |
-##   | system | print packages that subcommands need, one per line                      |
-##   |--------|-------------------------------------------------------------------------|
+## Answer subcommands of tailor, from its directory: `nim r tools/build.nim <subcommand>`.
+##   |------------|-------------------------------------------------------------------------|
+##   | Subcommand | Does                                                                    |
+##   |------------|-------------------------------------------------------------------------|
+##   | page       | build each page into `build/page/` (`tools/page.nim`)                   |
+##   | types      | type-check drive in `tools/drive/`, and emit it into `build/drive/`     |
+##   | drive      | `types` and `page`, then drive each page in Chromium, and write         |
+##   |            | `build/font-faces/written.json`, which `koch drive` judges              |
+##   | system     | print packages that subcommands need, one per line                      |
+##   |------------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 finding or failed command, 2 usage error.
 ##
 ##   Script imports nothing past standard library, since `koch list-packages` compiles and runs it
