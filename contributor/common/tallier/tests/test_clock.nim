@@ -30,6 +30,7 @@ const  #  Bound work of suite, and say where processor has clock.
   STEPS = 20  ## Count steps of clock that each stage waits for.
   SECONDS_WORKED = 0.02  ## Give time of processor that each thread of suite works for.
   STARTS_AGAIN = 5  ## Count later starts whose cost of stage suite compares with first one.
+  READS_MOST = 1_000  ## Bound reads of clock by start that searches for no step.
   COMMAND_WORKED = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done"
     ## Hold command of shell that works by itself, for far longer than it takes to start.
 
@@ -43,6 +44,20 @@ proc runUntilMoved() =
   for _ in 0..<STEPS:
     while nowMilliseconds() == last: discard
     last = nowMilliseconds()
+
+
+when defined(js):
+  proc stopClock() {.importjs: """
+(() => {
+  const ms = performance.now();
+  globalThis.READS = 0;
+  Performance.prototype.now = () => { globalThis.READS += 1; return ms; };
+})()""".}
+    ## Hold clock of engine still from now on, and count its reads, as drive of importer can.
+
+
+  proc takeReads(): int {.importjs: "((reads) => { READS = 0; return reads; })(READS@)".}
+    ## Give reads of clock since last call.
 
 
 when IS_PROCESSOR_TIMED:
@@ -126,3 +141,20 @@ suite "Internal: Clocks":
         0.5 * reading.rows[Stage.Inner].own[Measure.Time].get
       TALLY_SUITE.stop
     else: skip()  # Page has no clock of processor.
+
+
+  test "clock that stands still is searched for its step at first start of tally alone":
+    # Press of page that clears its figures starts tally again, and made 200,000 reads (#2254).
+    when defined(js):
+      stopClock()  # Stands last, since each test above needs clock that moves.
+      var
+        stopped: Tally[Stage]
+        reads: seq[int]
+      for _ in 0..STARTS_AGAIN:
+        stopped.start(is_counting = false)
+        check stopped.instrument.ms_step.isNone and stopped.instrument.ms_stage.isNone
+        stopped.stop
+        reads.add takeReads()
+      check reads[0] > READS_MOST  # First start did search, so count of reads works.
+      check max(reads[1..^1]) < READS_MOST
+    else: skip()  # No program moves or stops monotonic clock of system.

@@ -25,6 +25,7 @@ const  #  Locate programs, and list what each fault raises.
   PATH_LOADED = FOLDER_PROGRAMS / "loaded.nim"
   PATH_SCROLLED = FOLDER_PROGRAMS / "scrolled.nim"
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
+  PATH_STARTED = FOLDER_PROGRAMS / "started.nim"
   PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
   ROUTINES = 8_000
@@ -310,6 +311,12 @@ suite "Internal: Guards of Page":
     check compare(clocked, dearer).dearer.mapIt(it.count) == @[CountPage.Words]
     check clocked.find("fill of clocked").counts[CountPage.Calls] == 2
     check guardPage(PATH_CLOCKED, Host(chromium: BROWSER), clocked) == VerdictPage()
+
+
+  test "start of tally reads clock that guard holds few times, first start too":
+    # Program raises where start searches that clock for its step.
+    let started = takeBaselinePage(PATH_STARTED, Host(chromium: BROWSER))
+    check started.find("startTally of started").counts[CountPage.Calls] == 3
 
 
   test "call pays for its own work alone, and not for clock, garbage or layout of work before it":
