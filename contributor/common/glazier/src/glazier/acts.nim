@@ -11,9 +11,11 @@ import ./controls {.all.}
 
 
 when not defined(js):
-  import std/[math, options]
+  import std/[importutils, math, options]
 
-  import ./[sdl3, windows]
+  import ./[extents, sdl3, windows]
+
+  privateAccess(Window)  # SDL3 wants place of caret in its own units, which no other user needs.
 
   const NANOSECONDS = 1e9  ## Count them in second.
 
@@ -119,7 +121,7 @@ when not defined(js):
     of Listening.Start: window.handle.startTextInput
     of Listening.Stop: window.handle.stopTextInput
     of Listening.Move:
-      let area = controls.area
+      let area = controls.area.frameDrawn(window.units)
       var place = Rect(x: cint(area.x), y: cint(area.y), w: cint(area.width), h: cint(area.height))
       window.handle.setTextInputArea(addr place, 0)
     of Listening.Stay: discard
