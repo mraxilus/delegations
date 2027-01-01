@@ -2490,8 +2490,9 @@ table takes. Verified by `test_rga4d.nim`, suite `Internal: Pages`.
 **Each page has its whole path as its title, and shows that path as links above its heading.** So
 the list of published pages and the tab of a browser say where each page belongs. A bar on top of
 each page holds the path, then the views, and marks the view that the page belongs to. The path
-leaves out the page itself, since the heading names it. `titlePath` in `shell.nim` gives the title.
-A hook of koch refuses a call that publishes a page under another title.
+links the page of the repository, that of `ronri` and the home page. It leaves out the page itself,
+since the heading names it. `titlePath` in `shell.nim` gives the title. A hook of koch refuses a
+call that publishes a page under another title, or with no link to `ronri`.
 
 **Each page has one picture, `pages/pictures/<page>.svg`,** in the five colours of `ronri` that
 `GUIDE.md` gives. Each one draws one idea of its page, in a few large shapes:
