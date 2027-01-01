@@ -889,21 +889,27 @@ replaced. Each form was asked twice, and the first one three times:
 | 12 | 73% | 4.3 s | $16.27 |
 | 30 | 75% | 4.4 s | $23.11 |
 
-- **The gain of 12 over 1 is 11 points, and at least 9 with 95% confidence.** It is 14 points in
+- **The gain of 12 over 1 is 11 points, and at least 8.7 with 95% confidence.** It is 14 points in
   the records of this repository, which date from November 2026 on, and 9 in two books. So it is
   hardly recall of texts that the model knows.
 - It is 18 points where the word stands only in the sentences that 12 adds. It is 9 where the word
   stands right beside the fault, and 6 where it stands in none of them.
 - **The code shows 15, since it counts shorter sentences than the trial did.** The trial cut at `.i`
   alone, and the code cuts at `ni'o` too. Over 55 of the questions, 15 show 1.04 times the text of
-  the trial, and 12 show 0.8 times.
+  the trial, from 0.90 in Oz to 1.14 in the records. Over 124, 12 show 0.8 times.
 - Cost: no run asked the question of the code itself. The credit of the key was used up by then.
 - Of 382 words that were added or misspelled, 12 sentences bring back 361, and 1 brings back 353.
-- Limit: chance made each fault, and a word put in at random can look strange beside its text. Of 27
-  real marks of Alice, 12 sentences give 16 right, and 1 gives 15. Those are too few to show the
-  gain.
-- Rejected: 30, since 1.6 points more do not pay for half the price again. The rule asked for 3.
-- Cost: a question has about twice the bytes, and more of the text goes to the service.
+- Limit: from 4 to 12, the gain is 6 points in the records, which a model wrote. It is 2.5 in the
+  two books, and chance can explain that. So for texts of people, the trial shows that more than 1
+  helps, and not that 12 beat 4.
+- Limit: chance made each fault, and a word put in at random can look strange beside its text.
+- Of 33 real marks of Alice with a known repair, 27 got an answer with 12 sentences, in one run. 16
+  of those are right. With 1 sentence, two runs at medium effort give 15 and 13 of the same 27. So
+  the real marks show no loss, and they are too few to show the gain.
+- Rejected: 30, since 1.6 points more do not pay for a price that is 42% higher. The rule asked for
+  3.
+- Cost: a question has about twice the bytes. The text around the fault in it grows from about 150
+  bytes to about 2,000, and all of that goes to the service.
 
 A repair shows two words on each side of its
 place. Those stand once in their sentence at 99% of the places in the corpora and in two books. One
@@ -932,7 +938,10 @@ judged. A pick that stays the same is likely an easier one, so that column can f
 | 80 and more | 714 of 751 | 16 of 17 |
 
 - The mean chance is 83%, and 84% of those picks are right, where each kind of damage counts alike.
-- The three bands had no rule before their first run, on 2026-12-28. Each later run agrees.
+- The table counts each answer, so a lost or a replaced word counts twice. Where each sentence
+  counts once, the shares are 29%, 63% and 96%.
+- The three bands had no rule before their first run, on 2026-12-28. With 1 sentence on each side,
+  two runs of 2027-01-01 give 29 of 128, 273 of 467 and 875 of 927.
 - **`pick` drops no pick for its chance, and `slips` and `referent` drop unsure ones.** Those two
   change a sentence that reads, and here the sentence is broken either way. Cost: a caller that
   repairs by code has to choose a bar.
@@ -940,8 +949,8 @@ judged. A pick that stays the same is likely an easier one, so that column can f
   holds on damaged sentences and not on real ones. A repair that puts in a word of a class was right
   in 18 of 39 of those. In Alice, it was right at 25 of 30 marks. One that takes a word out was
   right in 37 of 39, and at 2 of 4 marks, which are too few to tell.
-- Rejected: to ask twice and compare. On 158 other sentences that got a pick, its log loss is
-  0.51, and that of the stated chance 0.38. One fixed share gives 0.59. It also doubles the price.
+- Rejected: to ask twice and compare. On 158 other sentences that got a pick, its log loss is 0.51,
+  and that of the stated chance 0.38. One fixed share gives 0.59. It also doubles the price.
 - The question gained the chance and lost no right words. It gives back 123 of the 160 words, and
   the question without a chance gave 121 on 2026-12-22. The service changed between those days. So
   60 of the sentences went out with both questions on 2026-12-28, and gave 44 words and 42.
@@ -993,14 +1002,14 @@ were asked twice at each of the two, with one sentence on each side:
 
 | Effort | Right words, each run | Median answer | Nine of ten | Price of 1,000 |
 |---|---|---|---|---|
-| Low | 582 and 581 | 4.7 s | 8.7 s | $12.31 |
-| Medium | 584 and 593 | 4.7 s | 9.0 s | $12.83 |
+| Low | 582 and 581 | 4.5 s | 8.0 s | $11.74 |
+| Medium | 584 and 593 | 4.6 s | 8.2 s | $12.19 |
 
 - `low` is 0.9 points behind, and at most 1.9 with 95% confidence. That can be chance (p = 0.14).
 - [The rule before the
   run](https://github.com/mraxilus/delegations/issues/918#issuecomment-8288849068) took `low` below
-  3 points, so `low` passed it. But it named no gain that `low` has to bring. At `low`, each right
-  word that is lost saves about 6 cents.
+  3 points, so `low` passed it. But it named no gain that `low` has to bring. At `low`,
+  each right word that is lost saves about 5 cents.
 - Limit: nobody asked `low` with 15 sentences on each side.
 - `high` gains nothing, as Figures shows.
 
@@ -1775,8 +1784,7 @@ With one sentence on each side, the word came back in 77% of the same ones:
 - 400 of the sentences come from the records of this repository, which a model wrote. 365 come from
   two books, Alice and Oz, that people translated. With one sentence on each side, the word came
   back in 72% of the first ones, and in 82% of the others.
-- The median answer took 4.2 s, and nine of ten took 7.8 s at most. A thousand answers cost about
-  $15.40.
+- The median answer took 4.1 s, and nine of ten took 7.5 s at most. A thousand answers cost $15.45.
 - The [scripts](https://github.com/mraxilus/delegations/issues/918#issuecomment-8289776222) give the
   seed and the sources. The method is the one below.
 
