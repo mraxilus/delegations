@@ -701,6 +701,54 @@ suite "Internal: Fields":
     for act in ["press 50 34 1", "key End", "type b", "key Enter", "type c", "key Escape"]:
       page.act act
     check page.texts[0] == TEXTS[0] & "b"
+    # Text that program wrote meanwhile stays too, and so does all that stood before it.
+    for acts in [@["write f other"], @["write f other", "type !"]]:
+      page = initPage()
+      page.rest
+      for act in @["press 50 34 1", "type bcd"] & acts & @["key Escape"]: page.act act
+      check (acts, page.texts[0]) == (acts, "other") and page.focused == -1
+
+
+  test "fields of one name stand apart by their index, also where one of them leaves":
+    var
+      controls: Controls
+      fields: Fields
+      texts = @["one", "two", "three"]
+      now = 1.0
+
+    template frames() =
+      ## Draw each field until it answered.
+      for _ in 1..3:
+        now += SECONDS_FRAME
+        controls.begin(400, now)
+        for i in 0..<texts.len:
+          discard fields.text(
+            controls, "item", (20.0, 20.0 + 40 * float(i), 200.0, 28.0), FACES, STYLE, texts[i],
+            index = i
+          )
+        controls.finish
+
+    frames
+    for (i, letter) in [(1, "b"), (0, "a"), (1, "c")]:
+      controls.focus("item", i)
+      frames
+      check controls.takeLetters(letter)
+      frames
+    check texts == ["onea", "twobc", "three"]
+    for expected in [@["onea", "twob", "three"], @["one", "twob", "three"], @["one", "two", "three"]]:
+      check controls.takeKeyDown(KeyControl.Z, {Modifier.Control})
+      frames
+      check texts == expected
+    # Second one becomes third as first one goes, so Escape gives it no text of old second one.
+    controls.focus("item", 1)
+    frames
+    check controls.takeLetters("X")
+    frames
+    texts.delete 0
+    frames
+    check controls.takeKeyDown(KeyControl.Escape)
+    frames
+    check texts == ["twoX", "three"]
 
 
   test "an act waits for the frame that answers one which can lead elsewhere":
