@@ -38,8 +38,10 @@ const  #  Set how spots are found and followed.
   REACH = 10  ## Hold patch of so many points to each side of its middle.
   SIDE = 2 * REACH + 1
   CELLS_PATCH = SIDE * SIDE
+  SIDE_WIDE = SIDE + 2
   STEPS_MOST = 20  ## Let patch slide so many times in one picture.
   STEP_LEAST = 0.01'f32  ## Take patch as still once it slides by less, in points.
+  STEP_ROUGH = 0.1'f32  ## Take it so where smaller picture goes on from there, or none needs more.
   HOME_MOST = 0.5'f32  ## Drop spot that comes home further off than this, in points.
   FIRM_LEAST = 0.25'f32
     ## Ask patch for so much slope along its weakest way, squared, on mean of its points.
@@ -49,7 +51,10 @@ const  #  Set how spots are found and followed.
   BLOCK = 3  ## Weigh corner over so many points to each side.
   SHARE_LEAST = 0.004'f32  ## Take no corner weaker than this share of strongest.
 
-type Patch = array[CELLS_PATCH, float32]  ## Define shades about spot, row by row.
+type
+  Patch = array[CELLS_PATCH, float32]  ## Define shades about spot, row by row.
+  PatchWide = array[SIDE_WIDE * SIDE_WIDE, float32]
+    ## Define same, one point wider each way, so that slope at each point of patch lies in it.
 
 
 func `-`*(a, b: Spot): Spot {.inline.} = Spot(x: a.x - b.x, y: a.y - b.y)
@@ -88,48 +93,49 @@ func mix(row: var openArray[float32]; upper, lower: openArray[uint8]; u, v: floa
   ## Read one row of shades between two rows of points, by share across and share down.
   ##   Rows are handed in, so compiler keeps their places and takes many points at once.
   let (a, b, c, d) = ((1'f32 - u) * (1'f32 - v), u * (1'f32 - v), (1'f32 - u) * v, u * v)
-  for i in 0..<SIDE:
+  for i in 0..row.high:
     row[i] = a * float32(upper[i]) + b * float32(upper[i+1]) + c * float32(lower[i]) +
       d * float32(lower[i+1])
 
 
-func read(patch: var Patch; grey: Grey; middle: Spot; step = 1'f32) =
+func read(patch: var (Patch | PatchWide); grey: Grey; middle: Spot; step = 1'f32) =
   ## Read shades about spot, so many points apart.
   ##   Hot path: runs up to `STEPS_MOST` times for each spot, picture and size.
   ##     Allocates nothing.
   ##   At step of one all of patch shares one place between points, so its loop is straight.
   ##   Edge of picture goes on past itself: points that patch needs there are copied out first.
   ##     In small sizes most patches reach past edge.
+  const side = when patch is Patch: SIDE else: SIDE_WIDE
   let
-    reach = step * float32(REACH)
+    reach = step * float32(side div 2)
     (left, top) = (middle.x - reach, middle.y - reach)
   if step != 1'f32:
-    for down in 0..<SIDE:
-      for across in 0..<SIDE:
-        patch[down*SIDE+across] =
+    for down in 0..<side:
+      for across in 0..<side:
+        patch[down*side+across] =
           grey.shade(Spot(x: left + step * float32(across), y: top + step * float32(down)))
     return
   let
     (x, y) = (int(floor(left)), int(floor(top)))
     (u, v) = (left - float32(x), top - float32(y))
-  if x >= 0 and y >= 0 and x + SIDE < grey.width and y + SIDE < grey.height:
-    for down in 0..<SIDE:
+  if x >= 0 and y >= 0 and x + side < grey.width and y + side < grey.height:
+    for down in 0..<side:
       let row = (y + down) * grey.width + x
       mix(
-        patch.toOpenArray(down * SIDE, down * SIDE + SIDE - 1),
-        grey.cells.toOpenArray(row, row + SIDE),
-        grey.cells.toOpenArray(row + grey.width, row + grey.width + SIDE), u, v)
+        patch.toOpenArray(down * side, down * side + side - 1),
+        grey.cells.toOpenArray(row, row + side),
+        grey.cells.toOpenArray(row + grey.width, row + grey.width + side), u, v)
     return
-  var points {.noinit.}: array[(SIDE + 1) * (SIDE + 1), uint8]  # Every one written below.
-  for down in 0..SIDE:
+  var points {.noinit.}: array[(side + 1) * (side + 1), uint8]  # Every one written below.
+  for down in 0..side:
     let row = clamp(y + down, 0, grey.height - 1) * grey.width
-    for across in 0..SIDE:
-      points[down*(SIDE+1)+across] = grey.cells[row+clamp(x+across, 0, grey.width-1)]
-  for down in 0..<SIDE:
-    let row = down * (SIDE + 1)
+    for across in 0..side:
+      points[down*(side+1)+across] = grey.cells[row+clamp(x+across, 0, grey.width-1)]
+  for down in 0..<side:
+    let row = down * (side + 1)
     mix(
-      patch.toOpenArray(down * SIDE, down * SIDE + SIDE - 1), points.toOpenArray(row, row + SIDE),
-      points.toOpenArray(row + SIDE + 1, row + 2 * SIDE + 1), u, v)
+      patch.toOpenArray(down * side, down * side + side - 1), points.toOpenArray(row, row + side),
+      points.toOpenArray(row + side + 1, row + 2 * side + 1), u, v)
 
 
 func evened(patch: var Patch): float32 =
@@ -277,24 +283,23 @@ func corners*(grey: Grey; taken: openArray[Spot]; count: int; apart: float32): s
 
 #[ Spots Found Again ]#
 
-func slid(source, target: Grey; at, guess: Spot; step: float32): Option[Spot] =
+func slid(source, target: Grey; at, guess: Spot; step, still: float32): Option[Spot] =
   ## Slide patch of one picture over other until it differs least, from guess on.
   ##   Point of other picture is as wide as `step` points of this one.
   ##   Patches are evened out first, so picture that is brighter or paler is no other picture.
   ##   None where patch holds no corner, or where it slides out of picture or never rests.
   var
+    wide: PatchWide
     beside, shades, slopes_x, slopes_y: Patch
     (xx, xy, yy) = (0'f32, 0'f32, 0'f32)
-  shades.read source, at, step
+  wide.read source, at, step
+  for down in 0..<SIDE:
+    for across in 0..<SIDE:
+      let (i, k) = (down * SIDE + across, (down + 1) * SIDE_WIDE + across + 1)
+      shades[i] = wide[k]
+      slopes_x[i] = 0.5'f32 * (wide[k+1] - wide[k-1])
+      slopes_y[i] = 0.5'f32 * (wide[k+SIDE_WIDE] - wide[k-SIDE_WIDE])
   let differs = shades.evened
-  beside.read source, Spot(x: at.x + step, y: at.y), step
-  slopes_x = beside
-  beside.read source, Spot(x: at.x - step, y: at.y), step
-  for i in 0..<CELLS_PATCH: slopes_x[i] = 0.5'f32 * (slopes_x[i] - beside[i])
-  beside.read source, Spot(x: at.x, y: at.y + step), step
-  slopes_y = beside
-  beside.read source, Spot(x: at.x, y: at.y - step), step
-  for i in 0..<CELLS_PATCH: slopes_y[i] = 0.5'f32 * (slopes_y[i] - beside[i])
   for i in 0..<CELLS_PATCH:
     xx += slopes_x[i] * slopes_x[i]
     xy += slopes_x[i] * slopes_y[i]
@@ -319,7 +324,7 @@ func slid(source, target: Grey; at, guess: Spot; step: float32): Option[Spot] =
       y += miss * slopes_y[i]
     let slide = Spot(x: (xy * y - yy * x) / whole, y: (xy * x - xx * y) / whole)
     spot = spot + slide
-    if norm(slide) < STEP_LEAST: return some(spot)
+    if norm(slide) < still: return some(spot)
   if target.isWithin(spot, 1'f32): some(spot) else: none(Spot)
 
 
@@ -332,7 +337,7 @@ func pair(size: int; ratio: float32): tuple[source: int, step: float32] =
   (size + halvings, (if abs(step - 1'f32) < STEP_SAME: 1'f32 else: step))
 
 
-func slid(source, target: Halvings; at, guess: Spot; ratio: float32): Option[Spot] =
+func slid(source, target: Halvings; at, guess: Spot; ratio, still: float32): Option[Spot] =
   ## Slide patch through each size that both have, coarse one first.
   ##   Coarse picture may hold no corner there, and then says nothing.
   var spot = guess
@@ -342,7 +347,8 @@ func slid(source, target: Halvings; at, guess: Spot; ratio: float32): Option[Spo
     let
       share = 1'f32 / float32(1 shl size)
       found = source[from_size].slid(
-        target[size], at * (1'f32 / float32(1 shl from_size)), spot * share, step)
+        target[size], at * (1'f32 / float32(1 shl from_size)), spot * share, step,
+        if size == 0: still else: STEP_ROUGH)
     result = none(Spot)  # Finest size alone says where spot is.
     if found.isSome:
       spot = found.get * float32(1 shl size)
@@ -352,9 +358,9 @@ func slid(source, target: Halvings; at, guess: Spot; ratio: float32): Option[Spo
 func followed*(source, target: Halvings; at, guess: Spot; ratio = 1'f32): Option[Spot] =
   ## Find spot of one picture in other, near guess; none where it does not come home from there.
   ##   `ratio` says how many times larger source draws things, as zoom or longer lens does.
-  let there = source.slid(target, at, guess, ratio)
+  let there = source.slid(target, at, guess, ratio, STEP_LEAST)
   if there.isNone: return
-  let home = target.slid(source, there.get, at, 1'f32 / ratio)
+  let home = target.slid(source, there.get, at, 1'f32 / ratio, STEP_ROUGH)
   if home.isSome and norm(home.get - at) < HOME_MOST * max(ratio, 1'f32): there else: none(Spot)
 
 

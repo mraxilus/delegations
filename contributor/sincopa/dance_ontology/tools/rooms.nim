@@ -10,7 +10,8 @@
 ##     Decoder drops picture that is damaged, so `ffprobe` tells time of each one that is left.
 ##     They are read at half size: whole size took four times as long, and path came out same
 ##         within 0.5 cm on first real recording.
-##   Recording of 30 s with 14 s of film took 49 s on one core, 2026-12-31.
+##   Recording of 30 s with 14 s of film took 19 s, 2027-01-01: one core solves, and decoder uses
+##       more.
 
 {.experimental: "strictFuncs".}
 
@@ -37,10 +38,10 @@ proc named*(folder, file: string): Option[string] =
 proc times(path: string): seq[float] =
   ## Get seconds at which each picture of film stands that decoder can read.
   ##   Recorder writes first one at nought, so times stand where first one is damaged too.
-  ##   Cost: film is decoded twice, since raw pictures carry no time.
+  ##   Cost: film is decoded twice, since raw pictures carry no time. All cores share that.
   let told = execProcess("ffprobe", args = [
-    "-v", "quiet", "-select_streams", "v:0", "-show_entries", "frame=best_effort_timestamp_time",
-    "-of", "csv=p=0", path], options = {poUsePath})
+    "-v", "quiet", "-threads", "0", "-select_streams", "v:0", "-show_entries",
+    "frame=best_effort_timestamp_time", "-of", "csv=p=0", path], options = {poUsePath})
   for line in told.splitLines:
     let number = line.strip(chars = {',', ' '})
     if number.len == 0: continue
