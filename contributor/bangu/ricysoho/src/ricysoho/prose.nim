@@ -817,13 +817,14 @@ func toTerminal(piece: Piece, words: openArray[Occurrence]): Option[Terminal] =
   if piece.terminal.isSome: piece.terminal else: words[piece.head].reading.toTerminal
 
 
-func readText*(texts: var TextsKept, text: string): ReadingText =
+func readText(texts: var TextsKept, text: string, is_kept: bool): ReadingText =
   ## tcidu lo selci'a sepi'o le porsi be lo valsi be'o .e lo javni pe `CLL 19.16` zi'e poi galfi lo
   ##     valsi pe le selci'a ku'o .e le gerna pe `CLL 21.1`
   ##   .i to'e curmi bu'u le stuzi poi lo nu tcidu cu sisti bu'u ke'a ku'o gi'e cmene le javni
   ##
   ## ni'o `texts` cu ralte lo valsi .e lo pagbu pe ro selci'a poi pu se tcidu
-  ##   .i se ki'u bo pa nu sisku poi troci so'i simsa selci'a cu gunka so'u da
+  ##   .i va'o lo nu `is_kept` na jetnu kei lo pagbu poi vasru no nenri selci'a na se ralte
+  ##   .i ki'u bo pa selci'a poi se tcidu pa roi cu nitcu no da poi se ralte
   var stream = texts.words.readStream(text)
   if not stream.is_read: return refuse(RefusalText.Stream, stream.start, $stream.refusal)
   template words: untyped = stream.occurrences
@@ -848,7 +849,7 @@ func readText*(texts: var TextsKept, text: string): ReadingText =
     units.add Unit(words: move(piece.words), is_read: true, terminal: terminal.get)
     terminals.add terminal.get
   var trees: seq[Node]
-  let reading = texts.charts.readTree(terminals, trees)
+  let reading = texts.charts.readTree(terminals, trees, is_kept)
   if not reading.is_read:
     let start =
       # zo fa'o fanmo le selci'a
@@ -863,10 +864,16 @@ func readText*(texts: var TextsKept, text: string): ReadingText =
   result.tree.take(trees[0])
 
 
+func readText*(texts: var TextsKept, text: string): ReadingText =
+  ## tcidu pa selci'a gi'e ralte lo valsi .e lo pagbu be ri
+  ##   .i se ki'u bo pa nu sisku poi troci so'i simsa selci'a cu gunka so'u da
+  texts.readText(text, is_kept = true)
+
+
 func readText*(text: string): ReadingText =
   ## tcidu pa selci'a gi'e ralte no da ba la'e di'u
   var texts: TextsKept
-  texts.readText(text)
+  texts.readText(text, is_kept = false)
 
 
 

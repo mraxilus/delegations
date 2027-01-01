@@ -4553,7 +4553,7 @@ func assembleText(
 
 
 func readTree(
-    charts: var ChartsKept, terminals: openArray[Terminal], trees: var seq[Node]
+    charts: var ChartsKept, terminals: openArray[Terminal], trees: var seq[Node], is_kept: bool
 ): ReadingGrammar {.used.} =  # selpli ne'i `prose.nim`
   ## tcidu lo genvla pe le selci'a ja'i le gerna pe `CLL 21.1` gi'e zbasu lo tricu pe lo javni poi
   ##     selcme
@@ -4564,12 +4564,14 @@ func readTree(
   ##   .i le nu to'e curmi cu ckini le pagbu poi vasru le stuzi po'o
   ##   .i se ki'u bo no pagbu be lo srejge cu se sisku
   ##
-  ## ni'o `charts` cu ralte ro jalge pe ro pagbu poi pu se tcidu
+  ## ni'o `charts` cu ralte ro jalge pe ro pagbu poi vasru pa nenri selci'a
+  ##   .i va'o lo nu `is_kept` cu jetnu kei `charts` cu ralte ji'a le jalge pe ro drata
   ##   .i se ki'u bo re selci'a poi simsa cu se tcidu pa roi bu'u ro pagbu poi mintu
+  ##   .i pa selci'a poi se tcidu pa roi na nitcu la'e di'u
   charts.is_bare = true
   charts.startTurn
   var
-    marked = charts.mark(terminals, is_strict = true, is_joining = true)
+    marked = charts.mark(terminals, is_kept = is_kept, is_strict = true, is_joining = true)
     at = 0
   if marked.refused.isSome or marked.clash.isSome:
     if marked.clash.isSome: marked.refused.note(marked.clash.get)
@@ -4588,7 +4590,7 @@ func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
   var
     charts: ChartsKept
     trees: seq[Node]
-  result = charts.readTree(terminals, trees)
+  result = charts.readTree(terminals, trees, is_kept = false)
   if result.is_read: result.tree.take(trees[0])
 
 

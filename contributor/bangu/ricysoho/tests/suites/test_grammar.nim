@@ -2538,7 +2538,7 @@ suite "Internal: Grammar":
       checkpoint $terminals.mapIt($it)
       trees.setLen(0)
       let
-        kept = charts.readTree(terminals, trees)
+        kept = charts.readTree(terminals, trees, is_kept = true)
         alone = terminals.readGrammar
       check kept.is_read == alone.is_read
       inc counts[kept.is_read]
@@ -2553,8 +2553,24 @@ suite "Internal: Grammar":
 
     # lo jalge poi no nu tcidu cu pilno ke'a cu se vimcu va'o lo nu le te kancu cu dukse
     charts.parts.count_terminals = 3 * max(TERMINALS_KEPT_MOST, charts.parts.count_stayed)
-    discard charts.readTree(terminals, trees)
+    discard charts.readTree(terminals, trees, is_kept = true)
     check charts.parts.count_terminals < 2 * TERMINALS_KEPT_MOST  # `startTurn`
+
+
+  test "Sentence that stays is read once, though no quotation stands in it":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for is_kept in [true, false]:
+      checkpoint $is_kept
+      var
+        charts: ChartsKept
+        trees: seq[Node]
+      for (text, count) in [
+        ("mi klama .i do cadzu", 5), ("mi klama .i do sutra cadzu", 4), ("mi klama .i do cadzu", 0),
+      ]:
+        let before = charts.parts.count_terminals
+        check charts.readTree(text.terminalsStream.get, trees, is_kept).is_read
+        check charts.parts.count_terminals - before == (if is_kept: count else: 0)  # `readKept`
 
 
   test "Edit of a quotation past limit of kept trees drops no sentence that it does not change":
