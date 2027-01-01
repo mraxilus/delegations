@@ -1640,8 +1640,6 @@ proc colored(selector: cstring): cstring {.importjs:
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
-proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
-  ## vimcu le bangu .e ro se ciska poi le papri pu ralte ke'a
 proc isFramed(): bool {.importjs: "(window.parent !== window)".}
   ## jdice lo du'u le papri cu zvati pa korbi pe le cipra
 proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &

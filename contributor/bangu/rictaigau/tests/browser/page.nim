@@ -33,6 +33,8 @@ proc composed*(editor: JsObject, kind: cstring) {.importjs:
   ## rinka pa nu cfari ja fanmo lo nu jorne lo lerfu
 proc focused*(node: JsObject) {.importjs: "#.focus()".}
   ## punji le cuxna ne'i le dacti
+proc forgotten*() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
+  ## vimcu ro da poi le papri pu ralte ke'a
 proc heightPage*(): float {.importjs: "(document.documentElement.scrollHeight)".}
   ## le ni clani be le papri
 proc heightShown*(): float {.importjs: "(window.innerHeight)".}

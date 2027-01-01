@@ -85,8 +85,6 @@ proc fillsPlaced(): cstring {.importjs: "(Array.from(document.querySelectorAll("
   "'.editor .host > .fill'), function(f) { var r = f.getBoundingClientRect(); " &
   "return Math.round(r.left) + '+' + Math.round(r.width); }).join(' '))".}
   ## le zunle .e le ni ganra be ro linji poi cmene cu lidne ke'a ta'i `px`
-proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
-  ## vimcu ro da poi le papri pu ralte ke'a
 proc facesLeft(): cstring {.importjs: "Array.from(document.fonts).filter(function(f) { " &
   "return f.status !== 'loaded'; }).map(function(f) { return f.family + ' ' + f.weight; })" &
   ".join(', ')".}

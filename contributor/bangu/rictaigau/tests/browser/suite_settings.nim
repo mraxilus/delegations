@@ -35,8 +35,6 @@ proc stored(key: cstring): cstring {.importjs: "(localStorage.getItem(#) || '')"
   ## le vreji be `key` .a lo kunti
 proc storedTo(key, value: cstring) {.importjs: "localStorage.setItem(#, #)".}
   ## le samtci cu ralte `value`
-proc forgotten() {.importjs: "localStorage.clear()".}
-  ## vimcu ro da poi le papri pu ralte ke'a
 proc storageHeard(key: cstring) {.importjs:
   "window.dispatchEvent(new StorageEvent('storage', { key: # }))".}
   ## rinka le nu fasnu poi pa drata canko cu rinka

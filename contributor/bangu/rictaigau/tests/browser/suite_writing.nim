@@ -66,8 +66,6 @@ const  # lo stodi pe le cipra
   TOLERANCE_LINE = 6.0  ## le traji ni re lerfu be pa linji cu na dunli le gapru to `px` toi
 
 
-proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
-  ## vimcu ro da poi le papri pu ralte ke'a
 proc lengthUnits(text: cstring): int {.importjs: "#.length".}
   ## kancu lo pagbu pe `UTF-16` ne'i le selci'a
 proc isCaretDrawn(): bool {.importjs: "(function() { var n = getSelection().focusNode; " &

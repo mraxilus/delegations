@@ -49,8 +49,6 @@ const  # lo batke poi le cipra cu danre ke'a
   FIND: Press = ("k", "KeyK", false, true, false)
 
 
-proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
-  ## vimcu ro da poi le papri pu ralte ke'a
 proc clicksWatched() {.importjs: "(function() { window.CLICKED = []; " &
   "var was = EventTarget.prototype.addEventListener; " &
   "EventTarget.prototype.addEventListener = function(name) { " &
