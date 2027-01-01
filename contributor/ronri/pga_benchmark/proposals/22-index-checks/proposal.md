@@ -1,16 +1,16 @@
 # P22: Drop the index checks that the build already made
 
 **What it is.** One line, `{.push boundChecks: off.}`, stands at the top of `pga/operators.nim`. So
-no operator checks an index as it runs. Every signature and every result stays as at pin.
+no line of that module checks an index as it runs. Every signature and every result stays as at pin.
 
 **What it is for.** `nim js` keeps the check of each index, also where the index is a constant. So a
 geometric product at rga4d calls a check hundreds of times on a page. Without the checks, it takes
-0.61 µs in Chromium in place of 2.27, and at cga5d 1.01 in place of 10.22. In C, an operator built
-from others gains too: a support at rga4d takes ×0.55 to ×0.59 of pin.
+0.61 µs in Chromium in place of 2.27, and at cga5d 1.01 in place of 10.22. In C, some operators
+built from others gain too: a support at rga4d takes ×0.55 to ×0.59 of pin.
 
-**What it costs.** An index in this module that missed its array would no longer stop the program.
-The type of each place fits its array, so none can miss. Two projections at cga5d read ×1.05 of pin
-in C.
+**What it costs.** An index of this module that missed its array would no longer stop the program.
+On a page, its result would be `NaN`. In C, it would read or write other memory. None can miss
+today, since `m[b]` turns each basis into a place of its type.
 
 ## Problem
 
@@ -19,7 +19,8 @@ reads an array at a place that the build knows. The C backend works each place o
 check. Nim 2.4.4 with `-d:release` keeps `chckIndx(place, 0, 15)` on the JS backend for each one.
 
 V8 inlines a small function into its caller, up to a budget for each caller. An operator with
-hundreds of checks passes that budget, so V8 makes a real call for each check that is left.
+hundreds of checks passes that budget, so V8 makes a real call for each check that is left. At
+cga5d, an operator also passes the size that V8 optimises at all. Evidence, V8, shows both.
 
 In C, Nim marks a routine that indexes an array as one that can fail, also where each index is a
 constant (`compiler/sempass2.nim`, line 1790). So each caller tests an error flag after the call. An
@@ -32,15 +33,17 @@ again.
   each `push` of Nim does. So it reaches each operator that a macro writes there, and no code of a
   caller.
 - **Why no index can miss.** `m[b]` gives each place the type `range[0..B.card-1]`, which fits the
-  array of each basis-set type, narrow ones too. So the type of the place is the check. Where the
-  place is a constant that misses, Nim stops the build, with the switch and without it.
+  array of each basis-set type, narrow ones too. It also refuses a basis that the type lacks,
+  through a `doAssert` that the switch leaves in place. Where a constant misses, Nim stops the
+  build, with the switch and without it.
 
 ## Alternatives
 
 | Option | Why it lost |
 |--------|-------------|
-| The switch inside each body that a macro writes | It reads the same times, in two places |
-| The same line in `pga/multivectors.nim` too | It gains nothing there, and C loses two checks |
+| Mend the JS backend of Nim, which checks constants too | It waits for a release of Nim |
+| The switch inside each body that a macro writes | Two places for one rule, and the same counts |
+| The same line in `pga/multivectors.nim` too | C loses two checks that it needs there |
 | `--boundChecks:off` on the build of each caller | A caller loses the checks of its own code |
 | `-d:danger` | It drops the checks of the caller too |
 
@@ -48,9 +51,13 @@ again.
 
 - **A wrong index stays silent.** Code that someone later writes into this module with an index of
   another type gets no check. The comment beside the line says why the present code needs none.
+- **The partner `⊛` still checks.** It calls `grade`, which stands in `pga/multivectors.nim`. At
+  cga5d it makes 33 checks on a page for one element, against 1 357 at pin.
 - **A simple operator gains little in C.** Inlined, each of the six operators of `timing.nim` reads
   ×0.97 to ×1.06 of pin. Alone, one with little work gains the most: `★m` at rga4d takes 11.2 ns in
   place of 19.2.
+- **The gain of a real page is not measured.** In `pga_visualiser`, the library takes 22 to 31% of
+  the script at its largest demo. So its script there can run at most 1.28 to 1.45 times as fast.
 
 ## Open decisions
 
@@ -63,18 +70,27 @@ None.
 - **P14, `typed-sums`.** Its sums stand in `pga/multivectors.nim`, and it writes the same switch
   around the lines of each sum. So the two share no line.
 - **P21, `nimony-port`.** The port needs no such line. Nimony 6.0.0 proves each constant index, and
-  leaves its check out. In the C of a program under `-d:release`, `⟑` and `∧` at rga4d hold none.
+  leaves its check out. A program built with it on 2027-01-01 at rga4d, under `-d:release`, holds no
+  check in the C of `⟑` and of `∧`.
 
 ## Evidence
 
-`laws.nim` holds three laws, in C and on Node. Each basis has a place of its own inside a whole
-multivector, so no index of the module can miss. An index of a caller past the end of a `seq` still
-raises `IndexDefect`. On Node, none of 12 operators calls a check. At pin the last law fails: `∧`
-makes 178 checks at rga4d and 518 at cga5d.
+`laws.nim` runs every operator of the module on Node: 33 at a rigid algebra, and 44 at a conformal
+one. It holds three laws:
+
+- No operator checks an index, and `⊛` does so in `grade` alone. At pin this law fails at the first
+  operator.
+- No index misses its array. A trap counts each index past the end of an array, and a read that
+  misses a constant table gives `NaN`.
+- An index of a caller past the end of a `seq` still raises `IndexDefect`. This one holds in C too.
+
+The C backend compiles the same source, so the second law holds its indexes as well. Three mutants
+fail the laws at rga4d. One ends the switch before the last operators, one reads a table of 4
+numbers by basis, and one writes an array of 4 so.
 
 `timing.nim` times six operators over whole multivectors, as P14 times its sums. These are runs by
-hand on 2027-01-01, at pin `681633c`, on a Xeon of family 6 model 167. Each figure is the median of
-7 runs, in ns for one result.
+hand on 2027-01-01, at pin `681633c`, on a Xeon of family 6 model 167. They were built with Nim
+2.4.4, gcc 13.3.0 and `-d:release`. Each figure is the median of 7 runs, in ns for one result.
 
 On a page, in Chromium 159, with `-d:timing.objects=8192`, since the clock of a page is coarse:
 
@@ -87,13 +103,23 @@ On a page, in Chromium 159, with `-d:timing.objects=8192`, since the clock of a 
 | `m ∙ n` | 700 | 660 | 820 | 740 |
 | `★m` | 680 | 660 | 780 | 700 |
 
-Each row of this change is near the time of `★m`, which only moves numbers. So a new array for each
-result likely takes most of it (not measured).
+The runs of one cell spread by up to a third: `m ⟑ n` at cga5d takes 855 to 1 172 ns with this
+change. The issue, [the index checks (#2239)](https://github.com/mraxilus/delegations/issues/2239),
+gives 1 660 there, from three runs over 1 024 objects. With this change, each product of two at
+rga4d is near `★m`, which only moves numbers. So a new array for each result likely takes most of it
+(not measured).
 
-In C, alone and then inlined:
+**V8.** In Node 22.24 held to one core, I raised the budget for inlining alone. Then `m ⟑ n` of pin
+at rga4d falls from 1 901 to 305 ns, and this change gives 293. At cga5d that budget alone leaves it
+at 95.0 µs. With a larger limit on the size of an optimised function too, it falls to 0.73 µs, and
+this change gives 0.61. Each is the median of 3 runs on 2027-01-01. The flags are
+`--max-inlined-bytecode-size-cumulative`, `--max-inlined-bytecode-size` and
+`--max-optimized-bytecode-size`.
 
-| Operator | Pin, alone, rga4d | This change | Pin, alone, cga5d | This change |
-|----------|------------------:|------------:|------------------:|------------:|
+In C, over 1 024 objects, where nothing inlines the operator:
+
+| Operator | Pin, rga4d | This change | Pin, cga5d | This change |
+|----------|-----------:|------------:|-----------:|------------:|
 | `m ⟑ n` | 57.9 | 59.3 | 263.8 | 249.8 |
 | `m ⟑ n ⟑ ~m` | 91.8 | 91.0 | 507.4 | 493.4 |
 | `m ∧ n` | 34.8 | 30.2 | 74.3 | 67.0 |
@@ -101,13 +127,12 @@ In C, alone and then inlined:
 | `m ∙ n` | 19.5 | 12.2 | 26.1 | 21.6 |
 | `★m` | 19.2 | 11.2 | 22.2 | 14.9 |
 
-Inlined, each of the twelve ratios reads ×0.97 to ×1.06 of pin.
-
 Its evaluation of 2027-01-01, on that Xeon, passes each claim at rga3d, rga4d, cga4d and cga5d. The
-counts of multiplies and adds stay as at pin. The C of 11 functions at the rigid algebras loses each
-test of the error flag, and so does that of 15 at the conformal ones. The partner `⊛` keeps 101 of
-109 at cga5d. An operator built from others also clears less memory: a support at rga4d clears 256
-bytes in place of 384. These are the ratios of their times to pin, each over every kind of operand:
+counts of multiplies and adds stay as at pin. At the rigid algebras, the C of 11 functions loses
+each test of the error flag. So does that of 15 at the conformal ones, and the partner `⊛` keeps 101
+of 109 at cga5d. An operator built from others also clears less memory: a support at rga4d clears
+256 bytes in place of 384. These are the ratios of their times to pin, each over every kind of
+operand:
 
 | Operator | rga3d | rga4d | cga4d | cga5d |
 |----------|------:|------:|------:|------:|
@@ -116,8 +141,9 @@ bytes in place of 384. These are the ratios of their times to pin, each over eve
 | center `⊙` | | | ×0.53 to ×0.58 | ×0.77 to ×0.82 |
 | container `⊡` | | | ×0.45 to ×0.49 | ×0.99 to ×1.00 |
 | partner `⊛` | | | ×0.76 to ×0.83 | ×0.95 to ×0.98 |
+| four projections | ×0.99 to ×1.01 | ×0.94 to ×1.01 | ×1.00 | ×0.98 to ×1.05 |
 
-The other measurands read ×0.92 to ×1.08 of pin, and the two antiprojections at cga5d ×1.05. Much of
-that range is the clock of the processor, which steps by 8% while the bench runs, as [the clock of
-the processor (#2272)](https://github.com/mraxilus/delegations/issues/2272) shows. The cause at
-cga5d is not isolated.
+The other measurands read ×0.92 to ×1.08 of pin. Much of that range is likely the clock of the
+processor, which this evaluation did not read. It can step by 8% while the bench runs, as [the clock
+of the processor (#2272)](https://github.com/mraxilus/delegations/issues/2272) shows. The cause of
+×1.05 for two projections at cga5d is not isolated.

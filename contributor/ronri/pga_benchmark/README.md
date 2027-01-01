@@ -54,7 +54,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P19 Typed selection][p19] ![][p19.svg] | proposed | one grade, taken from a value of any type |
 | [P20 Typed queries][p20] ![][p20.svg] | proposed | values of any type, printed as in the book |
 | [P21 Nimony port][p21] ![][p21.svg] | proposed | the library on Nimony, the new compiler of Nim |
-| [P22 Index checks][p22] ![][p22.svg] | proposed | products on a page, at a third of their time |
+| [P22 Index checks][p22] ![][p22.svg] | proposed | geometric products, ×3.7 as fast on a page |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
 library, argued in its `proposal.md` and checked by its evaluation. Each proposal has the same
