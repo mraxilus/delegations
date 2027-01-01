@@ -49,6 +49,7 @@ const  # lo stodi pe le cipra
   COUNT_CHANGES = 12
     ## lo te kancu be lo nu le mlana cu kalri ja ganlo
     ##   .i pa muvdu poi zmadu pa `px` cu se viska va'o lo nu ro nu cenba cu muvdu pa xadba be `px`
+  TOP_COUNTED = 300.0  ## le stuzi be le jitfa dacti poi kancu ro nu tcidu to `placeCounted` toi
   COUNT_CHIPS = 6  ## lo rairterkancu be lo batke poi se jmina le gapru linji
   HEIGHT_LOW = 240  ## le ni clani be pa canko poi le gapru linji cu zmadu le xadba be ke'a
   WORD_LONG = "brivlabrivlabrivlabrivlabrivlabrivlabrivla"  ## pa valsi poi zmadu le mlana
@@ -391,10 +392,12 @@ proc wordAt(frame: JsObject, k: int): JsObject {.importjs:
   "(#.contentDocument.querySelectorAll('.word')[#])".}
   ## pa valsi ta'i le namcu be ri
 
-proc placeCounted(frame: JsObject): JsObject {.importjs: """(frame => ({
-  reads: 0, ownerDocument: frame.contentDocument,
-  getBoundingClientRect() { this.reads++; return {top: 10}; },
-}))(#)""".}
+proc placeCounted(frame: JsObject): JsObject {.importjs: """(frame => {
+  var node = frame.contentDocument.createElement('span');
+  node.reads = 0;
+  node.getBoundingClientRect = function() { this.reads++; return {top: """ & $TOP_COUNTED & """}; };
+  return node;
+})(#)""".}
   ## pa jitfa dacti poi kancu ro nu tcidu le stuzi be ke'a
 
 proc topAt(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
@@ -850,6 +853,32 @@ suite "Internal: Sidebar of what is selected":
         check abs(frame.contentWindow.scrollY.to(float) - at - button.topAt + top) <= 1  # `hasPart`
 
 
+  test "Press inside the sidebar scrolls nothing, since the sidebar does not move with the page":
+    var count_grown = 0
+    for frame, _, _ in frames():
+      frame.unanchored
+      frame.queued
+      for count in 0 .. COUNT_CHIPS:
+        checkpoint $count
+        frame.classed("page met")
+        frame.rowsAdded(count)
+        frame.pageAt.toggleSide(is_shown = true, is_behind = true)
+        for _ in 1 .. 2: discard frame.settled
+        discard frame.scrolled(0.5)
+        let
+          (at, low) = (frame.contentWindow.scrollY.to(float), frame.footBar)
+          button = frame.contentDocument.querySelector(cstring(".close"))
+        check button.topAt < low
+        for (is_shown, is_wide) in [(true, true), (false, true)]:
+          frame.pageAt.toggleSide(
+            is_shown = is_shown, is_behind = true, is_wide = is_wide, place = button
+          )
+          for _ in 1 .. 2: discard frame.settled
+          if is_shown: count_grown += ord(frame.footBar > low)
+          check frame.contentWindow.scrollY.to(float) == at  # `isAside`
+    check count_grown > 0  # `Article IX.3`
+
+
   test "Word being read stays on a page too short to scroll, and at the foot of a long one":
     var count_moved, count_stretched = 0
     for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_WORDS, true)]:
@@ -954,6 +983,23 @@ suite "Internal: Sidebar of what is selected":
           for _ in 1 .. 2: discard frame.settled
           check frame.hasClass("sided") == is_shown and frame.hasClass("met")  # `is_behind`
         check frame.countObserved == ord(has_bar)  # `watchBar`
+
+
+  test "Bar that stays costs no read of the layout, and a bar that grows costs one or two":
+    var count_stays, count_grown = 0
+    for frame, _, height in frames(COUNT_SHORT):
+      for count in 0 .. COUNT_CHIPS:
+        checkpoint $count
+        frame.classed("page met")
+        frame.rowsAdded(count)
+        let (counted, low) = (frame.placeCounted, frame.footBar)
+        frame.pageAt.toggleSide(is_shown = true, is_behind = true, place = counted)
+        let
+          is_grown = frame.footBar > low
+          is_hidden = TOP_COUNTED.toFree(low, frame.footBar, height) != TOP_COUNTED
+        check counted.reads.to(int) == 2 + ord(is_grown) + ord(is_hidden)  # `held`
+        if is_grown: inc count_grown else: inc count_stays
+    check count_stays > 0 and count_grown > 0  # `Article IX.3`
 
 
   test "Last request alone wraps the lines, and a page that asks for what it has reads no layout":
