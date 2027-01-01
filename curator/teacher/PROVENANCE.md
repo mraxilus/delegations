@@ -55,8 +55,8 @@ Verified by hand, 2026-12-28.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
   Refusals is out, and `README.md` says so.
-- **Cost:** the test takes 154 s for eleven parts, once, on the machine of Figures. Verified by
-  hand, 2026-12-31.
+- **Cost:** the test takes 168 s for twelve parts, once, on the machine of Figures. Verified by
+  hand, 2027-01-01.
 - **One part can need another one.** Settings goes with Lines, and a page with two languages needs
   Settings to keep the choice. `README.md` says so in the part.
 
@@ -147,6 +147,10 @@ speed of a machine. Its reference is the library itself, so a law of a picture s
   that. Tallier reads a clock until it moves, up to 200,000 times at each pick, and a stopped clock
   never does. Those reads took 14 of the 68 s of the mode `laws`, and 9 of the 25 s of each mode
   `words`. Measured by the profiler of Chromium 153, 2026-12-31.
+
+The suite of the window is `window/suite_window.nim`, which the same subcommand runs on a screen of
+its own (Window). It moves the time of the picture by hand too. Its keys and its wheel go through
+the queue of the system, and one test presses a key of the board through X11.
 
 **The drive asks Chromium for the true width of each glyph,** by `--font-render-hinting=none`. The
 headless browser of the store else rounds each one to whole pixels. A line then breaks in the drive
@@ -876,6 +880,50 @@ mean and the longest time of a row, and the pieces of both bars. It holds the cu
 2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
 panel, and each one fails that suite. Verified by hand, 2026-12-25.
 
+## Window
+
+**One picture of the works also stands in a window of the system, with no browser under it.**
+`app/window.nim` draws it with the same studio, and keeps the same picks. So the page and the window
+share each rule that says what a person sees, and each one brings its own way to show it. Verified
+by the suite of the window, which the drive runs at the scales 1 and 1.5 of the screen.
+
+- **`contributor/common/glazier` opens the window,** tells its events and shows the pixels. SDL3
+  stands under it, and the drive builds that once from the archive of its publisher.
+- **The picture takes the largest square of the window,** on its own ground. The suite compares it
+  with a second studio that draws the same acts. At the scale 1, a window of 512 pixels shows each
+  pixel of the picture. In other sizes the window smooths it, and glazier holds how. The suite
+  smooths its own picture too, and allows 2 of 255.
+- **The title says what the page says beside the picture:** its name, its faults and the time of its
+  frame. Glazier draws no words in a window yet ([the list of parts (#2025)][parts]). So the list of
+  stages, the curve and the buttons wait for that.
+- **A paused window draws nothing until the next event.** A window that plays draws at the pace of
+  the screen.
+
+**The keys are those of the settings file, so one file serves the page and the window.** A person
+saves the file on the page, and names it as the window starts. Ctrl+O asks for one in the dialog of
+the system, and takes it as a step that undo takes back.
+
+- **The window reads the file and never writes it.** A person changes the text on the page.
+  Rejected: a window that writes each change back. Two programs would then write one file.
+- **A line that nobody can read stops the program as it starts,** as in the terminal program. A file
+  that a person chooses later changes nothing then. The title names its first such line until the
+  next key.
+- **Two keys of a new person do nothing here:** the scale of the curve and the census. Both belong
+  to the panel of the page.
+- **The four faults of a browser cost nothing here,** since no browser draws the window. The title
+  counts them all the same, because the file plants them.
+- **The wheel turns the colours,** by as much at each notch as the key of a new person. The system
+  tells no end of such an act. So all turns up to the next act are one step of undo.
+- **Cost:** a person with a mouse or a finger alone can turn the colours, and nothing else. The
+  buttons that they need come with text in a window.
+
+**`SDL_SetWindowTitle` is bound in `app/window.nim`,** since glazier binds no such call. The line
+goes once glazier has one.
+
+Verified by hand, 2027-01-01: 26 errors were planted one at a time in the three modules of
+the window, and each one fails the suite. The window was seen on a screen without a card alone.
+Nobody tried a real screen, a real card, Windows or a screen reader.
+
 ## Contrast
 
 **One module replicates an authority, so that a project can see how a suite cites one.** It is the
@@ -943,8 +991,8 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 **Each dependency is a project of this repository.** `contributor/common/tallier` measures, and
 `curator/crier` prints the findings (Options). For the poster (Poster), `curator/knoller` gives a
 pool of threads, and `contributor/common/glazier` writes the file. Glazier also checks the shown
-words (Page). `contributor/common/tailor` reads the settings and the lines (Settings), and
-`curator/bouncer` checks each identifier (Views). One suite runs the parser of
+words (Page), and opens the window (Window). `contributor/common/tailor` reads the settings and the
+lines (Settings), and `curator/bouncer` checks each identifier (Views). One suite runs the parser of
 `contributor/bangu/ricysoho` (Languages).
 
 Atlas restores one clone from `atlas.lock`, and that clone holds all seven. So `atlas.config` names
@@ -1179,6 +1227,7 @@ here (Article XI.2).
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
 [lent]: https://github.com/mraxilus/delegations/issues/1998
+[parts]: https://github.com/mraxilus/delegations/issues/2025
 [list-w]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8064407645
 [list-c]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8062372235
 [list-k]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8050088682
