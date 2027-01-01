@@ -51,6 +51,9 @@ const
   APART = 0.2  ## Solve for pictures so many seconds apart.
   APART_MOST = 0.4
     ## Solve for them so far apart at most, where film is long: at 0.8 first real path broke.
+  MOMENTS_FIRST = 75
+    ## Learn what chip adds from so many moments first, 15 to 30 s of film: it can turn phone by
+    ##     quarter degree each second, which bends guess of longer film past mending.
   MOMENTS_FINE = 300.0  ## Keep them near each other up to so many, since time grows with cube.
   SIZES = 3  ## Keep picture at so many sizes.
   PACE = 30.0  ## Say so many times each second where camera was.
@@ -135,9 +138,17 @@ func settledInSteps(survey: Survey; room: Room; looks: var seq[Look]): Room =
 
 func rough*(survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]): Room =
   ## Solve room from marks that were followed alone.
+  ##   Long film is begun by what chip was found to add in its first part.
   looks = glimpses.looks(survey.takes, survey.chosen, survey.felt, float(survey.size.height))
+  let width = float(survey.size.width)
+  var bias: Bias
+  if survey.chosen.len > MOMENTS_FIRST:
+    var near = looks.filterIt(it.moment < MOMENTS_FIRST)
+    let begun = near.begun(
+      survey.takes, survey.chosen[0..<MOMENTS_FIRST], survey.felt, survey.told, width)
+    bias = survey.settledInSteps(begun, near).bias
   let begun = looks.begun(
-    survey.takes, survey.chosen, survey.felt, survey.told, float(survey.size.width))
+    survey.takes, survey.chosen, survey.felt, survey.told, width, bias)
   survey.settledInSteps(begun, looks)
 
 

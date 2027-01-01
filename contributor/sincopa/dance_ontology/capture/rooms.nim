@@ -512,9 +512,10 @@ func settled*(room: Room; looks: openArray[Look]; felt: Felt; rounds = ROUNDS_MO
 
 func begun*(
   looks: var seq[Look]; takes: openArray[Take]; chosen: openArray[int]; felt: Felt;
-  told: array[Lens, Told]; width: float
+  told: array[Lens, Told]; width: float; bias = default(Bias)
 ): Room =
   ## Guess room: turns off chip alone, then places, speeds, marks and weight by one linear solve.
+  ##   Turn that chip adds of its own grows with time, so caller gives `bias` where film is long.
   ##   Names marks by their place in room, and drops looks at marks that too few pictures show.
   # Give place to each mark that enough looks hold.
   var
@@ -535,6 +536,7 @@ func begun*(
 
   # Turn phone from moment to moment as its chip felt.
   result.width = width
+  result.bias = bias
   result.told = told
   for lens, known in told: result.glasses[lens] = known.glass
   result.marks = newSeq[Vector](result.names.len)
