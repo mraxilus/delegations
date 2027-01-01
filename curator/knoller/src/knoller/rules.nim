@@ -85,6 +85,8 @@ type Rule* {.pure.} = enum  ## Define one rule knoller fixes or reports, in orde
     ##     `Define`.
   LinesSentence = "sentence lines"
     ## Ask that sentence of comment takes at most two lines, line of code string alone aside.
+  AlignmentTable = "table alignment"
+    ## Ask that plain row of table in comment fills its columns, where plain row holds ASCII alone.
   ValueMessage = "message value"  ## Ask that message echoes its value in backticks.
   BracesInterpolation = "interpolation braces"
     ## Ask that interpolated string takes each value in braces, and joins none to it by `&`.
@@ -178,19 +180,19 @@ const  #  Classify each rule, and hold set of every rule.
             Rule.Notation, Rule.WordGlobal, Rule.HeadRepresentation, Rule.SuffixRoutine,
             Rule.SuffixGeneric, Rule.NameCollection, Rule.AliasLandmark, Rule.ArticleInComment,
             Rule.FormComment, Rule.OutlineDoc, Rule.SummaryDoc, Rule.VerbDoc, Rule.LinesSentence,
-            Rule.ValueMessage, Rule.BracesInterpolation, Rule.EchoMessage, Rule.AndWithOr,
-            Rule.NotOverBinary, Rule.ParenthesesNeedless, Rule.SubjectTarget, Rule.PrefixConversion,
-            Rule.CallGeneration, Rule.CommandDotted, Rule.ReturnResult, Rule.ImportBracket,
-            Rule.RankImport, Rule.BracketsImport, Rule.BracketModule, Rule.BindingsSingle,
-            Rule.StrictFuncs, Rule.ImportProfiler, Rule.KeysStub, Rule.ConsumerUsed,
-            Rule.PushForeign, Rule.FamilyCompileTime, Rule.StaticWhen, Rule.SeedRandom,
-            Rule.HeaderStub, Rule.OutputDebug, Rule.ReasonSkip, Rule.WaitFixed,
-            Rule.ListUnordered, Rule.BlockConfiguration, Rule.LinesBlankTest,
-            Rule.LinesBlankHelper, Rule.LinesBlankDefinition, Rule.PositionDoc,
-            Rule.DefaultLiteral, Rule.SpacingExpression, Rule.SeparatorsParameter,
-            Rule.SeparatorsTuple, Rule.WrappingSignature, Rule.WrappingCall,
-            Rule.WrappingOperator, Rule.IndentContinuation, Rule.DocMissing, Rule.CommentAbove,
-            Rule.CommentStage, Rule.Fence, Rule.FenceHeld: Class.Fast
+            Rule.AlignmentTable, Rule.ValueMessage, Rule.BracesInterpolation, Rule.EchoMessage,
+            Rule.AndWithOr, Rule.NotOverBinary, Rule.ParenthesesNeedless, Rule.SubjectTarget,
+            Rule.PrefixConversion, Rule.CallGeneration, Rule.CommandDotted, Rule.ReturnResult,
+            Rule.ImportBracket, Rule.RankImport, Rule.BracketsImport, Rule.BracketModule,
+            Rule.BindingsSingle, Rule.StrictFuncs, Rule.ImportProfiler, Rule.KeysStub,
+            Rule.ConsumerUsed, Rule.PushForeign, Rule.FamilyCompileTime, Rule.StaticWhen,
+            Rule.SeedRandom, Rule.HeaderStub, Rule.OutputDebug, Rule.ReasonSkip, Rule.WaitFixed,
+            Rule.ListUnordered, Rule.BlockConfiguration, Rule.LinesBlankTest, Rule.LinesBlankHelper,
+            Rule.LinesBlankDefinition, Rule.PositionDoc, Rule.DefaultLiteral,
+            Rule.SpacingExpression, Rule.SeparatorsParameter, Rule.SeparatorsTuple,
+            Rule.WrappingSignature, Rule.WrappingCall, Rule.WrappingOperator,
+            Rule.IndentContinuation, Rule.DocMissing, Rule.CommentAbove, Rule.CommentStage,
+            Rule.Fence, Rule.FenceHeld: Class.Fast
     lut
   RULES_EVERY*: set[Rule] = {Rule.low..Rule.high}  ## List every rule, experimental too.
 

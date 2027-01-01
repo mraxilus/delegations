@@ -328,6 +328,7 @@ each rule where the sentence ends, as in
 | `doc-summary` | A doc holds one summary line, whose sentence ends in a period. |
 | `doc-verb` | A doc opens with a verb that states its purpose. No fix reaches it. |
 | `sentence-lines` | A sentence of a comment takes at most two lines, a code string alone aside. |
+| `table-alignment` | A row of ASCII alone fills the columns of its table in a comment. |
 | `message-value` | A message echoes its value in backticks. |
 | `interpolation-braces` | An interpolated string takes each value in braces, never by `&`. |
 | `message-echo` | A message echoes each value in backticks, wherever it stands. |

@@ -48,6 +48,7 @@
 ##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
 ##   | `unitsByByte`     | le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i pa selci'a            |
 ##   | `toParagraphs`    | le stuzi be ro ju'agri be pa selci'a                                   |
+##   | `joinOpen`        | pa selci'a poi pa nenri selci'a cu zvati pa ju'agri po'o ne'i ke'a     |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a
@@ -64,6 +65,7 @@ import ricysoho/[layers, places, selmaho, tanru, terms]
 from ricysoho/dictionary import `$`, wordRafsi, wordsStem
 from ricysoho/lujvo import splitLujvo
 from ricysoho/names import namePlace, namesPlaces
+from ricysoho/samples import SAMPLES
 
 export terms.Language
 
@@ -79,6 +81,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Text  ## le cmene be le stuzi be lo nu ciska
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
     Blank  ## le selci'a poi le kunti tanxe cu jarco ke'a
+    Unfinished  ## le cmene poi lidne `unfinishedLine`
     Samples  ## le cmene be lo mupli
     Texts  ## le cmene be ro se ciska be le prenu
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
@@ -224,6 +227,7 @@ const  # ro cmene .e ro batke
     ["Lojban text", "lo jboselci'a"],
     ["Type Lojban, or open the menu for a sample.",
       "ko ciska lo jboselci'a gi'a kalri le liste be lo mupli"],
+    ["unfinished", "na mulno"],
     ["Samples", "mupli"],
     ["Your texts", "lo se ciska be do"],
     ["Show", "viska"],
@@ -615,6 +619,30 @@ func toParagraphs*(text: string): seq[Slice[int]] =
       last = at - 1
     line = at + 1
   if first >= 0: result.add first..last
+
+
+func joinOpen*(text: string): string =
+  ## basti ro kunti linji poi pa nenri selci'a ca'o kalri bu'u ke'a ta'i pa fanmo be pa linji
+  ##   .i pa nenri selci'a cu kalri zo lu .a zo to gi'e ganlo zo li'u .a zo toi
+  ##   .i ki'u bo `toParagraphs` cu fendi pa nenri selci'a to `#1277D4` toi
+  ##   .i se ki'u bo zo li'u ne'i le romoi ju'agri cu srera
+  ##   .i ti kancu lo valsi gi'e na tcidu ta'i le gerna
+  ##   .i se ki'u bo ti drani fi lo mupli po'o to `SAMPLES_SHOWN` toi
+  let parts = text.split("\n\n")
+  var depth = 0  # le klani be lo nenri selci'a poi ca'o kalri
+  for k, part in parts:
+    if k > 0: result.add (if depth > 0: "\n" else: "\n\n")
+    result.add part
+    for word in part.splitWhitespace:
+      case word.strip(chars = {'.'})
+      of "lu", "to": inc depth
+      of "li'u", "toi": dec depth
+
+
+const SAMPLES_SHOWN* = SAMPLES.mapIt((it[0], it[1].joinOpen))
+  ## ro mupli poi le papri cu jarco ke'a .e le cmene be ke'a
+  ##   .i ro ju'agri be ro mupli cu se tcidu ta'i lo nu sepli gi'e vasru no srera
+  ##       to `suites/test_samples.nim` toi
 
 
 func orderRead*(paragraphs: seq[Slice[int]], view: Slice[int]): seq[int] =
@@ -1026,15 +1054,15 @@ func waitedLine*(language: Language, wanted, expected: openArray[string]): strin
 
 func unfinishedLine*(language: Language, opened, rule: string,
     wanted, expected: openArray[string]): string =
-  ## le selci'a poi cusku pa jufra poi na mulno mu'u `Unfinished: le starts an argument and waits`
+  ## le selci'a poi cusku pa jufra poi na mulno mu'u `le starts an argument and waits for a brivla.`
   ##   .i `opened` cu du le valsi poi le javni po'u `rule` cu krasi bu'u ke'a
-  ##   .i lu na mulno li'u cu lidne ri ne'i ro bangu to `pages/editor.html` toi
-  ##   .i se ki'u bo la lojban. na rapcusku ri
+  ##   .i `Caption.Unfinished` cu lidne ri ne'i le papri
+  ##   .i se ki'u bo no bangu cu rapcusku ri
   let
     waited = language.waitedLine(wanted, expected)
     name = language.plain(rule)
   if language == Language.English:
-    "Unfinished: " & opened & " starts " & name.get("a part") & " and waits for " & waited &
+    opened & " starts " & name.get("a part") & " and waits for " & waited &
         (if waited.endsWith("…"): "" else: ".")
   else: "zo " & opened & " cfagau " & name.get("lo pagbu") & " gi'e denpa " & waited
 

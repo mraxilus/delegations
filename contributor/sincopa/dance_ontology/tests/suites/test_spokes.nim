@@ -55,7 +55,7 @@ suite "Internal: The spokes":
 
 
   test "a collect points up, a drop points down, and a compound move goes aside":
-    # Tower is built upwards, so taking hand climbs and letting one go
+    # Hasse diagram is built upwards, so taking hand climbs and letting one go
     #     falls.  Screen's y grows downwards, so climbing is negative rise.
     for here in FRAMES:
       for spoke in spokesFrame(here):

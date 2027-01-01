@@ -4,6 +4,8 @@
 ##     Setting goes by words of its table, in each language at once (`settings.nim`).
 ##   Line that lacks something is asked back, and next line can answer: `picture`, then `lace`.
 ##     Tailor holds that dialogue, so voice could give one half and keys other one.
+##   Line `next` walks over settings, and answer names one that `take` would open or run.
+##     So person who has two or three keys gives them these signals in file, and reaches each one.
 ##   Answer says in form of file what line did, so person learns that form.
 ##   Module makes its own elements, so project that leaves it out changes no other file but lines
 ##       that name it.
@@ -12,7 +14,7 @@
 
 import std/[jsffi, options, sequtils, strutils]
 
-import pkg/tailor/[amounts, dialogues, lines, parameters]
+import pkg/tailor/[amounts, dialogues, files, lines, parameters]
 from pkg/tailor/words as spoken import nil
 
 import ./[
@@ -35,10 +37,18 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   PART: string  ## Hold words that voice wrote into field last, before they were whole.
 
 
-proc answer(saying: Saying) =
-  ## Show answer in place of last one.
+proc show(saying: Saying) =
+  ## Show words in place of last answer.
   ANSWER_SAID = saying
   ANSWER.replaceChildren(make("span", text = saying(language())))
+
+
+proc answer(saying: Saying) =
+  ## Show answer in place of last one.
+  ##   Walk over settings ends as answer names it no more, since `take` would run what nobody sees.
+  ##     Its place stays, so next step asks for same setting again.
+  TALK.is_choosing = false
+  show(saying)
 
 
 proc answerForm(form: string) =
@@ -51,7 +61,7 @@ proc answerForm(form: string) =
 
 proc sayLine*() =
   ## Write answer anew, in language that page shows now.
-  if not ANSWER_SAID.isNil: answer(ANSWER_SAID)
+  if not ANSWER_SAID.isNil: show(ANSWER_SAID)
 
 
 proc buttonNamed(line: string): Option[tuple[button: JsObject, name: Saying]] =
@@ -85,8 +95,16 @@ proc numberStrange(line: string): Option[string] =
         return some(strange[0])
 
 
+proc isPressed(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
+  ## Tell whether person pressed key or mouse just now; browser that cannot tell says so.
+
+proc leadTo(button: JsObject) {.importjs: "#.focus({focusVisible: true})".}
+  ## Move focus to button with its ring, which browser leaves out once person used mouse.
+
 proc press(button: JsObject, name: Saying) =
   ## Press button for person, and answer by words that it shows.
+  ##   Voice is no press to browser, which then lists no file and says so to nobody.
+  ##     So page takes person to button, and next press of Enter there opens it.
   if button.getAttribute("aria-disabled").to(cstring) == "true":
     answer(proc (language: Language): string = language.idleShown(name(language)))
     return
@@ -94,6 +112,10 @@ proc press(button: JsObject, name: Saying) =
   let part = button.closest("details")
   if button.tagName.to(cstring) != "SUMMARY" and not part.isNull:
     part.open = true  # So person sees what button says there.
+  if not button.dataset.press.isUndefined and not isPressed():
+    answer(proc (language: Language): string = language.pressShown(name(language)))
+    button.leadTo
+    return
   discard button.click()
 
 
@@ -113,6 +135,11 @@ proc isTelling(message: spoken.Message): bool = TALK.told == some(spoken.words(m
   ## Tell whether dialogue answers by this message of tailor.
 
 
+func toForm(kept: Kept, setting: Setting): string =
+  ## Write setting with its value as file holds it, or button by its name alone.
+  toText($setting, if setting.described.has_value: @[kept.parameter(setting)] else: @[])
+
+
 proc sayAnswer() =
   ## Say what dialogue answers: what it did, what it asks, or why it cannot.
   if isTelling(spoken.Message.SayWhich):
@@ -122,13 +149,15 @@ proc sayAnswer() =
   elif TALK.told.isSome and not isTelling(spoken.Message.SayParameter):
     let told = TALK.told.get
     answer(proc (language: Language): string = told[language.toSpoken].answerShown)
-  elif TALK.last.isSome:
-    let setting = TALK.last.get.action
-    answerForm(toText($setting, [TALK.state.parameter(setting)]))
+  elif TALK.last.isSome: answerForm(TALK.state.toForm(TALK.last.get.action))
+  elif TALK.is_choosing:
+    let setting = TALK.choices[TALK.cursor].action  # Setting takes values at once, so none waits.
+    show(proc (language: Language): string = language.offerShown(setting.name(language)))
   elif TALK.action.isSome:
     let setting = TALK.action.get
     answer(proc (language: Language): string =
       language.choicesShown(setting.name(language), setting.choices(language)))
+  else: answerForm("")  # Person left what they began.
 
 
 proc obey(line: string, modality: Modality) =
@@ -163,10 +192,23 @@ proc hear(text: string, is_whole: bool) =
   if is_whole: obey(text, Modality.Voice)
 
 
+proc reveal(element: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
+  ## Scroll page just as far as element needs to stand in window.
+
+proc hearKey(signal: Signal) =
+  ## Do what key of file asks beside settings, as same word in brackets does.
+  ##   Person who steps has to see answer, since it says what `take` would run.
+  ##     Undo shows on page itself, so page stays where it stands.
+  obey("(" & $signal & ")", Modality.Keys)
+  if signal in {Signal.Redo, Signal.Undo}: return
+  ANSWER.reveal
+
+
 proc prepareLine*(read: proc (): Kept) =
   ## Add field for one line under acts of person.
   READ = read
   TALK = initDialogue[Kept, Setting](read())
+  hearSignals(hearKey)
   let (form, label, row) = (make("form", "line"), make("label"), make("div", "acts"))
   FIELD = make("input", "field")
   FIELD["type"] = cstring("text")

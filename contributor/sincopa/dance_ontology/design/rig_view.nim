@@ -84,8 +84,8 @@ proc onThemeSet(handler: proc ()) {.importjs: "new MutationObserver(#).observe("
   ## Run `handler` when page's own `data-theme` is set, which picks scheme over system's.
 
 
-const  #  Set strain margin, names of arms, start of camera and pace of play.
-  NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as strained.
+const  #  Set margin of joint's end, names of arms, start of camera and pace of play.
+  NEAR = 5.0 * PI / 180.0  ## Set margin: within this of either end, joint reads as near its end.
   SIDES = [cstring"left", cstring"right"]
   WHOSE = [cstring"lead", cstring"follow"]
   AZIMUTH_START = 0.6  ## Turn camera round world's up at start, radians.
@@ -333,9 +333,9 @@ proc showReadout() =
           upper = sweep_shown.upper[k].toFloat
           width = (if isNought(upper - lower, TAU): 1.0 else: upper - lower)  # Radians.
           at = (angle - lower) / width
-          is_strained = angle <= lower + NEAR or angle >= upper - NEAR
+          is_near = angle <= lower + NEAR or angle >= upper - NEAR
         html = html & cstring"<div class='dof" &
-            (if is_strained: cstring" strained" else: cstring"") & cstring"'><span>" &
+            (if is_near: cstring" near" else: cstring"") & cstring"'><span>" &
             dofs[dof].text & cstring"</span><div class='track'><b style='left:" &
             toFixed(max(0.0, min(1.0, at)) * 100.0, 1) & cstring"%'></b></div><em>" &
             toFixed(angle * 180.0 / PI, 0) & cstring"°</em><u>" &

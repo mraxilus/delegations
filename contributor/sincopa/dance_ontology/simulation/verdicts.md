@@ -59,14 +59,14 @@ to what a dancer does without pain.
 ## One hand held, the follow turned
 
 Counted from Face-to-face, in turns.  A turn anticlockwise, seen from above, is positive.  Each row
-is the pose that the arms carry to that turn.  *Strain* is how far the worst joint is into the last
-stretch before its edge, where 1 is the edge.
+is the pose that the arms carry to that turn.  *Discomfort* is how far the worst joint is into the
+last stretch before its edge, where 1 is the edge.
 
 ### L-l, low
 
 Blocks: -0.94, 0.40 m apart: follow's wrist; +0.84, 0.50 m apart: arm through arm.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -82,7 +82,7 @@ Blocks: -0.94, 0.40 m apart: follow's wrist; +0.84, 0.50 m apart: arm through ar
 
 Blocks: -1.26, 0.42 m apart: lead's wrist; +1.08, 0.50 m apart: lead's wrist.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -98,7 +98,7 @@ Blocks: -1.26, 0.42 m apart: lead's wrist; +1.08, 0.50 m apart: lead's wrist.
 
 Blocks: -: free to 2.50 turns, 0.44 m apart; +: free to 2.50 turns, 0.46 m apart.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | above | above | 0.26 | 1.37 m |
 | -1 1/2 | above | above | 0.00 | 1.77 m |
@@ -114,7 +114,7 @@ Blocks: -: free to 2.50 turns, 0.44 m apart; +: free to 2.50 turns, 0.46 m apart
 
 Blocks: -0.84, 0.50 m apart: arm through arm; +0.94, 0.40 m apart: follow's wrist.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -130,7 +130,7 @@ Blocks: -0.84, 0.50 m apart: arm through arm; +0.94, 0.40 m apart: follow's wris
 
 Blocks: -1.08, 0.50 m apart: lead's wrist; +1.26, 0.42 m apart: lead's wrist.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -146,7 +146,7 @@ Blocks: -1.08, 0.50 m apart: lead's wrist; +1.26, 0.42 m apart: lead's wrist.
 
 Blocks: -: free to 2.50 turns, 0.46 m apart; +: free to 2.50 turns, 0.44 m apart.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | above | above | 0.28 | 1.58 m |
 | -1 1/2 | above | above | 0.00 | 1.74 m |
@@ -162,7 +162,7 @@ Blocks: -: free to 2.50 turns, 0.46 m apart; +: free to 2.50 turns, 0.44 m apart
 
 Blocks: -0.96, 0.46 m apart: arm through arm; +0.76, 0.48 m apart: follow's wrist.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -178,7 +178,7 @@ Blocks: -0.96, 0.46 m apart: arm through arm; +0.76, 0.48 m apart: follow's wris
 
 Blocks: -1.32, 0.46 m apart: lead's wrist; +1.08, 0.52 m apart: follow's shoulder, twist.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -194,7 +194,7 @@ Blocks: -1.32, 0.46 m apart: lead's wrist; +1.08, 0.52 m apart: follow's shoulde
 
 Blocks: -: free to 2.50 turns, 0.46 m apart; +: free to 2.50 turns, 0.42 m apart.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | above | above | 1.00 (at edge) | 1.51 m |
 | -1 1/2 | above | above | 0.00 | 1.74 m |
@@ -210,7 +210,7 @@ Blocks: -: free to 2.50 turns, 0.46 m apart; +: free to 2.50 turns, 0.42 m apart
 
 Blocks: -0.76, 0.48 m apart: follow's wrist; +0.96, 0.46 m apart: arm through arm.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -226,7 +226,7 @@ Blocks: -0.76, 0.48 m apart: follow's wrist; +0.96, 0.46 m apart: arm through ar
 
 Blocks: -1.08, 0.52 m apart: follow's shoulder, twist; +1.32, 0.46 m apart: lead's wrist.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -242,7 +242,7 @@ Blocks: -1.08, 0.52 m apart: follow's shoulder, twist; +1.32, 0.46 m apart: lead
 
 Blocks: -: free to 2.50 turns, 0.42 m apart; +: free to 2.50 turns, 0.46 m apart.
 
-| turn | follow's arm | lead's arm | strain | hands at |
+| turn | follow's arm | lead's arm | discomfort | hands at |
 |---|---|---|---|---|
 | -2 | above | above | 0.18 | 1.36 m |
 | -1 1/2 | above | above | 0.00 | 1.76 m |
@@ -285,7 +285,7 @@ the other (rule 31).
 
 Blocks: -0.80, 0.48 m apart: follow's wrist; +0.80, 0.48 m apart: follow's wrist.
 
-| turn | follow's first arm | follow's second arm | over at each crossing | strain |
+| turn | follow's first arm | follow's second arm | over at each crossing | discomfort |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -302,7 +302,7 @@ Blocks: -0.80, 0.48 m apart: follow's wrist; +0.80, 0.48 m apart: follow's wrist
 Blocks: -1.20, 0.50 m apart: follow's shoulder, twist; +1.20, 0.50 m apart: follow's shoulder,
 twist.
 
-| turn | follow's first arm | follow's second arm | over at each crossing | strain |
+| turn | follow's first arm | follow's second arm | over at each crossing | discomfort |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -318,7 +318,7 @@ twist.
 
 Blocks: -1.26, 0.54 m apart: follow's hand off band; +1.26, 0.54 m apart: follow's hand off band.
 
-| turn | follow's first arm | follow's second arm | over at each crossing | strain |
+| turn | follow's first arm | follow's second arm | over at each crossing | discomfort |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -334,7 +334,7 @@ Blocks: -1.26, 0.54 m apart: follow's hand off band; +1.26, 0.54 m apart: follow
 
 Blocks: -0.68, 0.54 m apart: follow's shoulder, twist; +0.48, 0.36 m apart: follow's wrist.
 
-| turn | follow's first arm | follow's second arm | over at each crossing | strain |
+| turn | follow's first arm | follow's second arm | over at each crossing | discomfort |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -350,7 +350,7 @@ Blocks: -0.68, 0.54 m apart: follow's shoulder, twist; +0.48, 0.36 m apart: foll
 
 Blocks: -0.12, 0.36 m apart: follow's wrist; +0.10, 0.42 m apart: follow's wrist.
 
-| turn | follow's first arm | follow's second arm | over at each crossing | strain |
+| turn | follow's first arm | follow's second arm | over at each crossing | discomfort |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | blocked | | | |
@@ -366,7 +366,7 @@ Blocks: -0.12, 0.36 m apart: follow's wrist; +0.10, 0.42 m apart: follow's wrist
 
 Blocks: -1.66, 0.64 m apart: arm through arm; +1.80, 0.60 m apart: lead's wrist.
 
-| turn | follow's first arm | follow's second arm | over at each crossing | strain |
+| turn | follow's first arm | follow's second arm | over at each crossing | discomfort |
 |---|---|---|---|---|
 | -2 | blocked | | | |
 | -1 1/2 | above | above | 1, 1, 2 | 1.00 (at edge) |
@@ -386,7 +386,7 @@ are wound to the rung, and not built there, since a rung is a winding of the arm
 says.  So the couple are turned to it with the hands lifted, and then left to stand.  Each rung is
 asked from every distance that the couple may stand at, and shown from the first that holds.
 
-| level | rung | facing | holds | strain | crossings | standing |
+| level | rung | facing | holds | discomfort | crossings | standing |
 |---|---|---|---|---|---|---|
 | low | cross (0.50) | Face-to-back | no | | | no pose holds |
 | low | diamond (1.00) | Face-to-face | no | | | no pose holds |
