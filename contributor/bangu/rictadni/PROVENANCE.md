@@ -972,8 +972,8 @@ reads the same table, so one file serves both programs.
 - **The name of a setting alone gives the value that stands first.** So `Enter` at once changes
   nothing, where another order could raise what a run costs.
 - **The words of a line keep each mark that stands against them,** as the brackets of `(draft)
-  notes`. `tailor` drops the first and the last one, so `app/lines.nim` takes the words from the
-  line again.
+  notes`. Cost: one pair of quotes around all the words goes, straight or curved. A second pair, or
+  a word beside the pair, keeps both marks.
 - **The row of a typed line says what its setting does.** The row of the list says what its click
   changes now, as *Wrap text beside card*. The key of a setting works over the open menu, and that
   row follows it.
