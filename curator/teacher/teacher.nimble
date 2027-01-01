@@ -13,11 +13,11 @@
 #     So `nim.cfg` names folder of each project that clone of tallier serves.
 #   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.
 
-version = "0.5.2"
+version = "0.5.3"
 author = "Emmanuel M. Smith"
 description = "Domain-neutral worked example of every mechanism audit enforces."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "tallier#063f948a78330c5aaab47ea6fbfcc32c057b993a"
+requires "tallier#f6560169cd2a285cd2d35590d42c9709dbb74f94"
