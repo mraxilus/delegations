@@ -105,16 +105,16 @@ func toPlace(words: openArray[string]): Option[int] =
 
 func bare(line: string): string =
   ## Give line with no mark at its end, and with no courtesy at either end, unless it is all.
-  const MARKS = Whitespace + MARKS_CLOSING
-  result = line.strip(leading = false, chars = MARKS).strip
+  const marks = Whitespace + MARKS_CLOSING
+  result = line.strip(leading = false, chars = marks).strip
   for is_front in [true, false]:
     let (words, lower) = (result.toWords, result.toLowerAscii)
     if words.len < 2: return
     if is_front and words[0] == COURTESY and lower.startsWith(COURTESY):
-      result = result[COURTESY.len..^1].strip(chars = MARKS)
+      result = result[COURTESY.len..^1].strip(chars = marks)
     elif not is_front and words[^1] == COURTESY and lower.endsWith(COURTESY):
       result.setLen result.len - COURTESY.len
-      result = result.strip(chars = MARKS)
+      result = result.strip(chars = marks)
 
 
 func toHeard*(text: string, is_writing: bool): Heard =

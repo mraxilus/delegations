@@ -207,7 +207,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop, or " &
         "“scratch that” to take a line back."],
     Message.VoiceNothing: [Language.English: "Nothing here answers to that."],
-    Message.VoiceEnded: [Language.English: "Nobody listens any more. Press the microphone to go on."],
+    Message.VoiceEnded: [Language.English: "Nobody listens any more. Press the microphone to " &
+        "go on."],
     Message.VoiceFailed: [Language.English: "Nothing hears you: the microphone or the speech " &
         "service refused."],
     Message.VoiceClose: [Language.English: "Close"],

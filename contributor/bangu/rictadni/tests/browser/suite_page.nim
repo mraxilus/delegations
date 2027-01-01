@@ -1626,10 +1626,10 @@ proc checkVoice() =
     "page that hears nobody says nothing; got `" & saidState() & "`"
   byId("text").value = cstring(written_before)
   discard byId("voice").click()
-  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "next session writes nothing"
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "next one writes nothing"
   lateHearing("next")
   say("stop")
-  expectThat isShown("palette-back") and saidState().len == 0, "late line acts, and page hears nobody"
+  expectThat isShown("palette-back") and saidState().len == 0, "late line acts, and nobody hears"
   byId("query").press("Escape")
 
   # Stop by bar of heard words, which stands over menu, and as page goes out of sight.
