@@ -287,8 +287,9 @@ front as a thing of its name, with its text. The fifth, Alice, comes only after 
 subcommand `translations`, because this repository holds no copy of that translation.
 
 `Alt+L`, or the microphone in the bar, lets you speak. Say a line of the menu, as `find book`, or
-the words of a button, as `keep all`. `take two` takes the second row of a list. `write` puts what
-you say into the text, until you say `done`. Your browser can send your voice to its maker.
+the words of a button, as `keep all`. `take two` takes the second row of a list, or the second
+answer to a question. `sample` lists the samples. `write` puts what you say into the text, until you
+say `done`, and `scratch that` takes a line back. Your browser can send your voice to its maker.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
 `Try sizes` shows how that time grows with the index and with the text, the slowest of three runs

@@ -779,9 +779,10 @@ a short text on an idea, a longer one, a story and an article. The fifth is Alic
 translation by xorxes.
 
 A sample comes in front as a thing of its name, with its text in the field. So the next ask is for
-that text, and a tag kept goes to that thing. A query finds a sample by a part of its name. Cost: a
-text that the person typed goes, with its gismu, as with any other thing opened. A sample that holds
-a tag also stands in the list of things, and a thing opened from there brings no text.
+that text, and a tag kept goes to that thing. A query finds a sample by a part of its name, and the
+query `sample` lists each one. The text that the person typed goes behind the act `restore`, as with
+any other thing opened. Cost: its gismu go. A sample that holds a tag also stands in the list of
+things, and a thing opened from there brings no text.
 
 Git holds no copy of the translation of Alice, as D3 a on #819 ruled. So the subcommand
 `translations` fetches it into `build/translations/`, and checks its digest against the pin of
@@ -830,7 +831,7 @@ the same way.
 **What stands beside the thing in front follows that thing.** The button of an open card names the
 thing that it tags. A thing opened from the menu brings no text and no suggestion of the last one.
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
-thing goes, since the page keeps the text of no thing.
+thing leaves the field, since the page keeps the text of no thing. The act `restore` brings it back.
 
 An answer that comes after another thing came in front goes unread, and a refusal does too. So does
 one for a text that a sample replaced. The person can ask for the new text at once. Cost: the person
@@ -1010,7 +1011,8 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
 - **A browser that refuses to keep the text leaves it in force for the visit.** The card says so,
   and so does the page at each change.
 - Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
-- Cost: undo takes back tags alone, so a person takes a setting back by its opposite.
+- Cost: undo takes back tags alone. A setting comes back by its opposite, or by the button of the
+  card that goes round the texts of before.
 
 Verified by `suites/test_settings.nim` and `suites/test_chords.nim`, and in Chromium by
 `browser/suite_page.nim`. There a person types the text, saves it, opens a file and presses the keys
@@ -1020,20 +1022,35 @@ that saves the file. A second page in a frame changes the text too.
 ## Voice of the tag page
 
 **A person reaches each act and each button by voice alone (#1935D4).** A button in the bar, or
-`Alt+L`, starts to hear, and the same press stops. So a voice needs one press of a hand.
+`Alt+L`, starts to hear, and the same press stops. So a voice needs one press of a hand. Another
+button stands beside the heard words, over the menu too, where a finger reaches no bar.
 
 - **A line that a person says does what the same line of the menu does.** So voice has no list of
   acts of its own. A line that names nothing stands in the menu as a query, and `take two` opens the
   second thing that it finds.
 - **The words of a button press it,** and so does the gloss of a gismu suggested. That meets what
   criterion 2.5.3 of WCAG 2.2 asks a label for. The part of the page that stands on top goes first.
-  Where the words open the names of several buttons, the page asks which one.
+  Where the words open the names of several buttons, the page asks which one. `take two` answers it,
+  since the word that parts two names can be Lojban.
+- **A name can follow a word that opens, as in `open the menu`.** A thing of that name goes first.
+  `please` and an article count in no name. Speech writes `notes text` for `notes/text.md` in its
+  own way, so `open` takes the thing whose words are those. Cost: a voice makes no new thing that
+  has the name of a button.
 - **Few words name no act, and work the page:** `next`, `previous`, `take`, `keep it`, `drop it`,
   `close` and `stop`. `app/hearing.nim` holds them, and reads each way that speech writes a number,
   as `take to`. A word that a person says by chance, as `okay`, acts only where the menu is open.
-- **`write` puts words into the text, and each later line too, until `done`.** No word acts
-  meanwhile, since a text can hold `close`. Rejected: an end after silence, since a person who
-  thinks would lose the next line.
+  Cost: a gloss that they say by chance tags the thing, and `undo` takes that back.
+- **A place counts in the question, else in the menu, the open card or the gismu suggested.** An
+  open card stands for itself alone, so a place past its meanings tags nothing behind it. The page
+  says where nothing stands at a place. Cost: a person says `close` between two gismu suggested.
+- **`write` puts words into the text, and each later line too, until `done`.** Few other words act
+  meanwhile: `finish` ends it too, `scratch that` takes the last line back, and `stop` ends the
+  hearing. So a text can hold `close`. Each of them counts only alone, so `two three done` is text.
+- **Silence ends nothing that the person began.** Chromium ends a session by itself after some
+  seconds of it, so the page starts the next one. It stops after 20 silent ones in a row, and says
+  so. That is some 3 minutes, by a length of 8 s for each (recalled). The host of a page starts one
+  by a press alone. So the page stops as the host does, and says so. A page out of sight hears
+  nobody.
 - **`clear` empties the text, and `restore` brings it back.** So a word that speech heard wrong
   loses nothing. A sample that takes the place of a text leaves it behind the same act. `restore`
   goes round all such texts, as the button of the settings does (`app/asides.nim`).
@@ -1049,12 +1066,18 @@ copy from `curator/teacher`). Where neither hears, the page shows no button, and
 - **Cost:** neither one hears Lojban, so a gismu goes by its English, as `tag book`, then `take
   one`. `contributor/bangu/tsicrepu` hears Lojban syllables, and its voice can come later.
 - **Cost:** a voice opens no file, which is the exception of #1935D4. A browser lists files only
-  after a press, so the page moves the focus to that button and asks for `Enter`.
+  after a press, so the page moves the focus to that button and asks for `Enter`. A link waits for
+  `Enter` too, since a voice that left the page could not come back.
 
 Verified by `suites/test_hearing.nim` and `suites/test_asides.nim`, and in Chromium by
 `browser/suite_page.nim`. There a stand-in hears for the browser in one mode, for the host in
-another, and for neither in the rest. Unverified: a real microphone, the real host, and what real
-speech makes of these words.
+another, and for neither in the rest. It gives its last words after the press that stops, and ends
+by itself, as a real one can.
+
+Verified by hand, 2027-01-01, with six breaks at once, and each failed a check of its own. They are
+a button that never shows that the page hears, a place that reaches no gismu, a link and a fold that
+no voice names, and an end and a refusal of the host that the page drops. Unverified: a real
+microphone, the real host, and what real speech makes of these words.
 
 ## Undo on the tag page
 
