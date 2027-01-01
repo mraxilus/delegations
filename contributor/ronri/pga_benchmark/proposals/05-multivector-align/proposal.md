@@ -156,10 +156,10 @@ The gain is largest where an operation does little arithmetic for each byte that
 
   | Operation | Pin | This change | P14 alone | Both |
   |-----------|----:|------------:|----------:|-----:|
-  | `m + n`, rga4d | 5.53 | 3.27 | 5.53 | 3.27 |
-  | `m + n`, cga5d | 11.35 | 9.25 | 10.89 | 6.47 |
-  | `-m`, rga4d | 4.93 | 4.63 | 3.59 | 2.58 |
-  | `-m`, cga5d | 9.12 | 7.92 | 6.82 | 6.06 |
+  | `m + n`, rga4d | 5.53 | 3.27 | 5.54 | 3.27 |
+  | `m + n`, cga5d | 11.18 | 9.30 | 10.85 | 6.45 |
+  | `-m`, rga4d | 4.88 | 4.62 | 3.61 | 2.58 |
+  | `-m`, cga5d | 9.03 | 7.94 | 6.85 | 6.07 |
 
 - **64 bytes.** On this machine it reads within ×0.12 of 16 bytes at each cell but one. There
   `m ∙ n` at cga5d under AVX2 reads ×1.18 of pin, and 16 bytes ×0.99.

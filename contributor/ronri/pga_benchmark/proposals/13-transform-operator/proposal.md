@@ -120,8 +120,8 @@ is counted from its two tables, and the operator as the evaluation reads its C:
   2.9 s to the build of a program, and 86 MiB to the peak of the compiler. The three forms add
   3.6 s and 123 MiB there, on the same machine. At rga4d the call moves the build by less than the
   spread of the builds.
-- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 9.44 s at cga6d against
-  9.13 s at pin, so ×1.03, with P04 and P14 under it. P14 alone reads ×1.02 there, and the claim
+- **Build of `import pga`.** It builds no sum. In the evaluation, it takes 9.22 s at cga6d against
+  8.99 s at pin, so ×1.03, with P04 and P14 under it. P14 alone reads ×1.04 there, and the claim
   holds the build to ×1.2. At cga5d it peaks at 216.0 MiB, against 215.7 MiB at pin.
 - **Size.** At rga4d the function holds 134 lines of C, inline in each caller. The macro holds
   142 lines of Nim, and runs only when the code compiles.
@@ -192,11 +192,11 @@ type to full. Ten count claims hold the multiplies and the adds of each transfor
 82 and 113 at rga4d, and 23 and 16 at rga3d. The operator spends no zero fill, intermediate or
 error check there.
 
-Its evaluation of 2026-12-25 times the transforms at ×0.27 of pin at rga4d, 19.06 ns against 71.57
-to 71.60 ns. At rga3d they take ×0.27, 4.79 to 4.84 ns against 17.82 to 17.85 ns. The other
-measurands read ×0.92 to ×1.08. The suites pass at the four algebras, with the two tests of this
-proposal. It ran on a Xeon of family 6 model 167, and pin ran in the same run, so each ratio
-compares one machine.
+Its evaluation of 2027-01-01 times the transforms at ×0.27 of pin at rga4d, 18.06 ns against 68.18
+to 68.24 ns. At rga3d they take ×0.27, 4.79 to 4.84 ns against 17.82 to 17.85 ns. Negation at
+cga5d takes ×1.16, as P14 gives, and the other measurands read ×0.95 to ×1.08. The suites pass at
+the four algebras, with the two tests of this proposal. It ran on a Xeon of family 6 model 167, and
+pin ran in the same run, so each ratio compares one machine.
 
 **One example, from the macro to the assembly.** A point by a motor at rga3d is the smallest
 transform of Lengyel's reference. The motor 𝐧 = 0.25𝐞₁ + 0.5𝐞₂ + 0.6𝐞₃ + 0.8𝐞₃₂₁ rotates about a

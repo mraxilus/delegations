@@ -98,9 +98,9 @@ At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, 
   no such pointer exists, since it returns a multivector by value.
 - **Negation at cga5d.** gcc reads all 16 pairs of a whole multivector before it writes one, and
   keeps the mask of the sign too. SSE2 has 16 registers, so one pair goes through the stack. Where
-  the result goes to a fixed array, as in the bench, that costs ×1.14. Where it goes to a `seq`, Nim 2
-  copies the result of pin through the stack, and the line for each basis drops that copy. There
-  this change takes 6.9 ns against 9.1.
+  the result goes to a fixed array, as in the bench, that costs ×1.14. Where it goes to a `seq`, the
+  negation of pin passes through the stack, and one line for each basis drops that copy. There this
+  change takes 6.9 ns against 9.1.
 - **Overloads.** `+` and `-` of two whole multivectors, and each sum with a scalar, become
   instances of the generic forms.
 
