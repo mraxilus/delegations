@@ -453,8 +453,9 @@ suite "Internal: Sliders":
     for (least, most, value, width, x, is_moved) in [
       (-10.0, 30.0, 20.0, 116.0, 75.0, false), (-10.0, 30.0, 20.0, 116.0, 74.9, true),
       (-10.0, 30.0, 20.0, 116.0, 90.9, false), (-10.0, 30.0, 20.0, 116.0, 91.0, true),
-      # Handle that is wider than its slider has no room, so nothing moves it but keys.
+      # Handle that is as wide as its slider has no room, so nothing moves it but keys.
       (0.0, 1.0, 1.0, 10.0, 0.5, false), (0.0, 1.0, 0.0, 10.0, 9.5, false),
+      (0.0, 1.0, 0.5, THUMB, 3.0, false),
     ]:
       var
         controls: Controls
@@ -721,6 +722,20 @@ suite "Internal: Sliders":
     discard window.controls.takeButtonUp(ButtonMouse.Left, x(0.6), 300, window.now)
     window.frame
     check [window.said(0), window.said(1)] == [(false, true), (false, false)]
+
+
+  test "a tap on a slider that the mouse drags takes no keyboard":
+    var window = open()
+    discard window.controls.takeButtonDown(ButtonMouse.Left, x(0.8), 30, window.now)
+    window.frame
+    discard window.controls.takeKeyDown(KeyControl.Tab)
+    for _ in 1..2: window.frame
+    check window.told[1].press.is_focused
+    check window.controls.takeFingerDown(1, x(0.2), 30, window.now)
+    check window.controls.takeFingerUp(1, x(0.2), 30, window.now)
+    check not window.controls.isAnswering
+    window.frame
+    check window.told[1].press.is_focused and abs(window.values[0] - 0.8) < 1e-9
 
 
   test "sliders that move between two frames are each told":
