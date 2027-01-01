@@ -5212,6 +5212,17 @@ ni'o **`STYLE_SIDE` cu ralte le mlana poi jarco le se cuxna to `#1920` toi**
   .i `STYLE_SIDE` cu sepli `STYLE_SHARED` ki'u lo nu le papri pe lo tricu cu ponse no se cuxna
   .i `sidebar.nim` cu ralte le samtci pe le mlana
   .i ki'u bo pa papri poi pilno pa drata samtci cu nitcu le javni po'o
+  .i ro javni pe pa papri cu jinga le javni pe le mlana va'o lo nu ri bavla'i gi'e cmene pa klesi
+  .i ki'u bo `:where` cu dunda no ni jinga pe le javni be `STYLE_SIDE`
+  .i pa papri cu bilga lo nu vimcu ro vo'a javni poi punji le karda pa stuzi mu'u `position: fixed`
+  .i `fitSide` cu galfi no stuzi be pa karda poi zvati le bartu be le mlana
+
+ni'o **le gapru linji cu ponse so'o porsi va'o lo nu le mlana cu kalri**
+    Verified by `browser/suite_side.nim`.
+  .i ki'u bo da'i le mlana cu gapru so'o batke be ri ne'i pa fonxa
+  .i mupli fa le judri linji poi pa papri cu jgari ke'a pa linji
+  .i jdima fa lo nu le selci'a cu muvdu le dizlo
+  .i se ki'u bo `toggleSide` cu jgari le se cuxna ca lo nu kalri ji'a
 
 ni'o **le mlana cu clani le mulno se viska gi'e no roi se muvdu**
     Verified by `browser/suite_side.nim`.
@@ -5225,20 +5236,32 @@ ni'o **le mlana cu clani le mulno se viska gi'e no roi se muvdu**
 ni'o **ro linji cu se katna ba lo nu le mlana cu se pixra** to `toggleSide` toi
     Verified by `browser/suite_side.nim`.
   .i ki'u bo le nu katna cu masno ne'i pa clani selci'a
-  .i le se cuxna cu stali le se viska ca le nu katna
+  .i le se cuxna cu stali le se viska ca le nu kalri .e le nu katna
   .i ki'u bo ro linji poi gapru ri cu muvdu ri
   .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
   .i ku'i so'o samtci na go'i
   .i se ki'u bo le cipra cu ganlo le tadji pe `Chromium`
   .i va'o lo nu le se cuxna na se viska kei no da se jgari
+  .i le romoi nu cpedu po'o cu katna ja xruti ro linji
+  .i ki'u bo pa prenu ka'e cuxna re valsi ze'a pa pixra
+  .i va'o lo nu pa papri cu cpedu lo ca tarmi kei no stuzi cu se tcidu
+  .i `is_wide` cu cusku lo du'u le mlana cu vasru pa tricu gi'e se ki'u bo ganra zmadu
   .i jdima fa lo nu le mlana cu gapru le selci'a ze'a pa pixra
+
+ni'o le nu kalri .e le nu ganlo cu muvdu le papri fi re dunli namcu to `held` toi
+    Verified by `browser/suite_side.nim`.
+  .i `Chromium` cu muvdu le papri lo mulno namcu po'o gi'e basti pa xadba le zmadu
+  .i da'i secau `round` ro nu kalri ja ganlo cu muvdu le papri fi pa xadba gi'e na xruti
 
 ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
     Verified by `browser/suite_side.nim`.
   .i re papri cu nitcu le samtci to `#1920` toi
   .i `visualViewport` cu cusku le pagbu be le se viska be'o poi le jbobatke na gapru ke'a
   .i `fitSide` cu ciska le re namcu ca lo nu pa jbobatke cu kalri kei po'o
-  .i le ni clani be le papri cu klama `clientHeight`
+  .i le ni clani be le papri cu klama `clientHeight` .a `offsetHeight` pe le mlana
+  .i le traji be le re namcu cu se pilno
+  .i ki'u bo pa fonxa ka'e mipri pa pagbu be le samtci
+  .i ca la'e di'u le mlana cu clani zmadu le papri
   .i se to'e cuxna fa lo nu ri klama `innerHeight`
   .i ki'u bo le namcu cu cenba ca lo nu barda pixra le papri ne'i `iOS`
 
@@ -5260,6 +5283,13 @@ ni'o pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
       na zvati le skami
   .i jdima ji'a fa lo nu la'e di'u cu fasnu va'o lo nu le prenu pu ganlo gau le jbobatke gi'e na
       cliva le dacti
+
+ni'o va'o lo nu le papri cu cmalu binxo ca lo nu le prenu ka'e ciska kei `placeFree` na smadi
+    Verified by `suites/test_sidebar.nim`.
+  .i ki'u bo le bartu papri pu cmalu gau le papri ki'u le jbobatke
+  .i ca lo drata no jbobatke cu kalri
+  .i se ki'u bo le ca ni clani cu traji gi'e basti pa purci namcu poi zmadu
+  .i jdima fa lo nu pa drata krinu be lo nu cmalu cu rinka lo nu le jbobatke cu gapru le se vasru
 
 ni'o **pa nu pencu cu cusku le ni le bartu papri pu muvdu le papri** to `readCorner` toi
     Verified by `browser/suite_side.nim`.
