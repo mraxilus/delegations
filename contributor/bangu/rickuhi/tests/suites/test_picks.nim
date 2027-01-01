@@ -85,7 +85,9 @@ suite "Internal: Question":
     let
       count = COUNT_SENTENCES + 2
       text = "." & counted(1..count) & " .i mi nelci\n le do ." & counted(count + 1 .. 2 * count)
-      lines = text.question(text.faultsText[0]).splitLines
+      question = text.question(text.faultsText[0])
+      lines = question.splitLines
+    check question.count("mi klama li ") == 2 * COUNT_SENTENCES
     for line in [
       "Before: " & counted(3..count).replace("\n", ""), "Broken: i mi nelci le do",
       "After: " & counted(count + 1 .. 2 * count - 2).replace("\n", ""),
