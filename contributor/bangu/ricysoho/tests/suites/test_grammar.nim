@@ -423,6 +423,19 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_SENTENCES = 100  ## lo te kancu be lo jufra poi se jmina `TEXT_INCOMPLETE` .a `TEXT_EARLY`
   TEXT_EARLY = "lu do klama cu xamgu"
     ## lo jufra poi le nenri selci'a pe ke'a cu fanmo pu zo cu
+  TEXT_CLOSER = "lu to klama lu cu klama ni'o tu'e nu lu klama li'u"
+    ## lo selci'a poi zo li'u pe ke'a cu fanmo le pamoi me zo lu
+    ##   .i le jibni me zo lu cu fanmo pu zo klama
+  TEXTS_ENTIRE = [
+    "doi cu'e to klama ni'o", "lu lu le to klama ni'o klama mi klama vau klama li'u",
+  ]
+    ## lo selci'a poi `settle` na facki le fanmo be lo nenri selci'a pe ke'a
+  TEXT_JOINED = "lu do klama joi "
+    ## lo pagbu be lo jufra be'o poi le nenri selci'a pe ke'a cu fanmo pu zo joi
+  TEXT_LATE = "to na sutra"
+    ## lo selci'a poi le nenri selci'a pe ke'a ka'e fanmo pu zo sutra .a le fanmo be le selci'a
+  TEXT_INNER = "mi djica lo nu to do "
+    ## lo pagbu be lo jufra be'o poi le nenri selci'a pe ke'a na ka'e fanmo pu le bavla'i pagbu
   TEXT_CLOSED = "tu'e pu .i joi tu'u"
     ## lo selci'a poi le srera pe ke'a cu lidne zo tu'u
   TEXT_MOVED = "lu coi nu lu klama lu ko'a .i ko'a klama ni'o"
@@ -1926,7 +1939,7 @@ suite "Internal: Grammar":
       # `TRACES_MOST`
 
 
-  test "Limit of open quotations changes no nest of LU, and counts each one without its LIhU":
+  test "Limit of open quotations changes no nest of LU, and counts one without LIhU in a long part":
     # `DEPTH_MOST` cu curmi le mintu te kancu be zo lu poi lamji
     check "lu ".repeat(NESTS_MOST).terminalsStream.get.readWhole.is_read  # `DEPTH_MOST`
     let past = "lu ".repeat(NESTS_MOST + 1).terminalsStream.get.readWhole
@@ -1936,8 +1949,11 @@ suite "Internal: Grammar":
       ("klama be lu do broda be'o je ", true), ("klama be lu do broda li'u be'o je ", false),
     ]:
       checkpoint unit
-      check (unit.repeat(NESTS_MOST) & "klama").readText.is_read  # `NESTS_MOST`
-      let reading = (unit.repeat(NESTS_MOST + 1) & "klama").readText
+      for count in [NESTS_MOST, NESTS_MOST + 1]:
+        check (unit.repeat(count) & "klama").readText.is_read  # `endsEntire`
+      let
+        count_most = TERMINALS_ENTIRE_MOST div unit.splitWhitespace.len
+        reading = (unit.repeat(count_most + 1) & "klama").readText
       check reading.is_read != is_counted  # `NESTS_MOST`
       if is_counted: check reading.refusal == RefusalText.Depth  # `NESTS_MOST`
 
@@ -2333,8 +2349,9 @@ suite "Internal: Grammar":
 
 
   test "Closing word that an outer text needs is left to it, though an inner text is nearer":
-    # lo'u lu to klama lu cu klama ni'o tu'e nu lu klama li'u le'u cu se to'e curmi
-    skip()  # `textClosed` cu fanmo le jibni kravla pu lo nu `solve` cu sisku
+    # pa mulcmi cu tcidu ja'i le mintu fanmo
+    check TEXT_CLOSER.readText.is_read  # `startAgain`
+    check TEXT_CLOSER.terminalsStream.get.fault == Fault.None  # `startAgain`
 
 
   test "Refusal inside open `tu'e` names each word that can stand before its closing word":
@@ -2366,9 +2383,29 @@ suite "Internal: Grammar":
     check ("to " & text).readText.is_read  # `NESTS_MOST` pe `settle`
 
 
+  test "Text whose quotations end where the search does not look is read by one chart":
+    for text in TEXTS_ENTIRE:
+      checkpoint text
+      check text.readText.is_read  # `endsEntire`
+      check text.terminalsStream.get.fault == Fault.None  # `endsEntire`
+
+
   test "Texts that end early in one sentence are read, though more stand there than may be open":
-    # lo'u lu do klama joi le'u poi rapli li 27 cu se to'e curmi
-    skip()  # `settle` cu facki lo fanmo ca lo nu le jufra cu mulno
+    const count_most = (TERMINALS_ENTIRE_MOST - 1) div 4  # ro selci'a cu vasru vo genvla
+    for count in [NESTS_MOST, NESTS_MOST + 1, count_most]:
+      checkpoint $count
+      let text = TEXT_JOINED.repeat(count) & "mi"
+      check text.readText.is_read  # `endsEntire`
+      check text.terminalsStream.get.fault == Fault.None  # `endsEntire`
+    # ro fanmo cu zvati le romoi stuzi poi le gerna cu curmi
+    var charts: ChartsKept
+    let late = TEXT_LATE.terminalsStream.get
+    check charts.endsEntire(late, Joint.Empty, 0 .. late.high, late.high).len == 0  # `is_ending`
+    # lo na'e fanmo cu dukse ji'a
+    for text in [TEXT_JOINED.repeat(count_most + 1) & "mi", TEXT_INNER.repeat(NESTS_MOST + 1)]:
+      checkpoint text
+      let reading = text.readText
+      check not reading.is_read and reading.refusal == RefusalText.Depth  # `NESTS_MOST`
 
 
   test "Each error after a text that ends early has grammar read its own words alone":
