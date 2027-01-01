@@ -817,7 +817,7 @@ proc start*[S](
       if is_timed: Coverage.Whole else: Coverage.Absent
     tally.instrument.gaps[Measure.TimeProcessor] =
       if is_timed: {} elif HAS_PROCESSOR: {Gap.Choice} else: {Gap.Target}
-    if tally.instrument.ms_step.isNone: tally.instrument.ms_step = readStep()
+    if tally.count_starts == 0: tally.instrument.ms_step = readStep()  # Stopped clock has none.
     tally.now = default(Amounts)
     blocks = tally.levels.remake(DEPTH_MAX * LEVEL) +
       tally.totals.remake((ord(S.high) + 1) * COLUMNS) +

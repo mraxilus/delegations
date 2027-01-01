@@ -64,7 +64,7 @@ type  #  Define measures, their coverage, and figures.
     coverage*: Coverages
     gaps*: array[Measure, set[Gap]]
     unseen*: set[Unseen]  ## List what stays hidden, so silence is never read as health.
-    ms_step*: Option[float]  ## Give smallest step of clock, none where it stands still.
+    ms_step*: Option[float]  ## Give smallest step of clock, none where first start saw none.
     ms_stage*: Option[float]
       ## Give time that one stage costs tallier itself, none if unread.
       ##   On page, first start of tally that takes same things gives it, and later ones keep it.
