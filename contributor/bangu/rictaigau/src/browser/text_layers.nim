@@ -660,6 +660,8 @@ type  # lo klesi pe le se tcidu pe le papri
     steady: seq[Steady]
     lut_unit_by_bar: seq[int]  ## le pagbu poi le cmene be ro linji cu zvati ke'a .a li -1
     lut_line_by_bar: seq[int]  ## le linji poi le cmene be ro linji cu zvati ke'a .a li -1
+    unnamed: seq[UnitNamed]
+      ## ro pagbu poi stali gi'e denpa le cnino selci'a be lo linji be vo'a to `treesCounted` toi
     bars_placed: seq[int]  ## ro linji poi le cmene be ke'a cu ponse pa pagbu .e pa linji
     lut_slot_by_bar: seq[int]
       ## le stuna'u be ro linji ne'i le liste poi `namedUnits` cu zbasu ke'a .a li -1
@@ -673,6 +675,10 @@ type  # lo klesi pe le se tcidu pe le papri
     index: int  ## le stuna'u ne'i le ju'agri
 
   Slot = tuple[view: View, u: int]  ## pa pagbu .e le ju'agri be ri
+
+  UnitNamed = tuple[u: int, bars: seq[int], was: View, bars_was: seq[int]]
+    ## pa pagbu poi stali ku'o .e ro linji be ri be'o .e le pu ju'agri poi cmene ro linji
+    ##     to `unnamedTaken` toi
 
   Flow = ref object  ## le pixra pe ro ju'agri be le selci'a to `#1489D10 b` toi
     box: JsObject
@@ -721,7 +727,6 @@ type  # lo klesi pe le se tcidu pe le papri
     s: int  ## le stuzi pe le krasi be ri ne'i le ca selci'a
     e: int  ## le stuzi poi lidne le krasi be le bavla'i pagbu ne'i le ca selci'a
     is_drawn: bool  ## le dacti cu pixra gi'e na kunti
-    is_spanned: bool  ## pa linji cu zvati le pagbu .e pa drata pagbu to `unitsSpanned` toi
     is_kept: bool  ## pa cnino pagbu cu jgari le dacti
     height: float
     fills: seq[Fill]
@@ -2898,19 +2903,19 @@ proc isIntact(element: JsObject, unit: Unit): bool =
       element.hosts.len == tokens.foldl(a + b.shown.hosts.len + b.shown.breaks.len, 0)
 
 
-proc renumbered(element: JsObject, shift_word, shift_bar: int) =
+proc renumbered(element: JsObject, shift_word: int, bar_now: proc(bar: int): int) =
   ## muvdu le stuna'u be ro valsi .e ro linji ne'i le dacti be pa pagbu .e ro `Token` pe le dacti
   ##   .i ki'u bo `built` cu tcidu le stuna'u be ro linji ne'i `Token`
+  ##   .i `bar_now` cu dunda le cnino stuna'u be pa linji
   if shift_word != 0:
     for node in element.queryAll("[data-w]"):
       node.attribute("data-w", cstring($(node.attributeInt("data-w") + shift_word)))
-  if shift_bar != 0:
-    for node in element.queryAll("[data-b]"):
-      node.attribute("data-b", cstring($(node.attributeInt("data-b") + shift_bar)))
+  for node in element.queryAll("[data-b]"):
+    node.attributeKept("data-b", cstring($bar_now(node.attributeInt("data-b"))))
   for token in element.tokensOf:
     if token.word >= 0: token.word += shift_word
     for row in token.rows.mitems:
-      if row.bar >= 0: row.bar += shift_bar
+      if row.bar >= 0: row.bar = bar_now(row.bar)
     for line in token.lines.mitems:
       for host in line.hosts.mitems:
         if host.word >= 0: host.word += shift_word
@@ -5202,6 +5207,58 @@ proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
     if not view.isTyped(u): flow.shownUnits(@[(view, u)], should_name = true)
 
 
+func isSameSpelling(a, b: Option[Spelling]): bool =
+  ## jdice lo du'u re datni cu cmene pa bridi ta'i le mintu tadji
+  ##   .i le stuna'u be lo linji na se karbi ki'u lo nu ri cu cenba ca lo nu ro cmene cu stali
+  if a.isNone or b.isNone: return a.isNone == b.isNone
+  let (x, y) = (a.get, b.get)
+  x.compact == y.compact and x.kind == y.kind and x.gloss == y.gloss and x.spoken == y.spoken and
+      x.conversions == y.conversions and x.count == y.count and x.filled == y.filled and
+      x.letters == y.letters and x.names.len == y.names.len and zip(x.names, y.names).allIt(
+      it[0][0] == it[1][0] and it[0][1].isSome == it[1][1].isSome and it[0][2] == it[1][2])
+
+
+func isNamedSame(view: View, unit: UnitNamed): bool =
+  ## jdice lo du'u ro linji be `unit` cu ponse le pu selci'a be vo'a
+  for n, bar in unit.bars:
+    let bar_was = unit.bars_was[n]
+    if view.texts.rest[bar] != unit.was.texts.rest[bar_was] or
+        view.texts.chosen[bar] != unit.was.texts.chosen[bar_was] or
+        view.texts.places[bar] != unit.was.texts.places[bar_was] or
+        not isSameSpelling(view.texts.spellings[bar], unit.was.texts.spellings[bar_was]):
+      return false
+  true
+
+
+proc unitsNamedAmiss(view: View): seq[bool] =
+  ## jdice lo du'u ro pagbu cu vasru pa linji poi claxu le cmene be vo'a
+  ##   .i ji'a pa linji ka'e ponse pa cmene poi na se djica
+  ##   .i pa linji cu ponse pa cmene bu'u pa pagbu be vo'a po'o to `namedUnits` toi
+  result = newSeq[bool](view.units.len)
+  for fill in view.fills:
+    let is_wanted = view.is_named[fill.bar] and view.lut_unit_by_bar[fill.bar] == fill.unit and
+        view.lut_line_by_bar[fill.bar] == fill.line
+    if is_wanted == fill.host.labelOf.isNil: result[fill.unit] = true
+
+
+proc unnamedTaken(view: View): seq[int] =
+  ## ro pagbu pe `unnamed` poi su'o linji be ke'a cu cpacu pa cnino selci'a
+  ##   .i ro linji be ri cu cpacu le cnino selci'a be vo'a
+  ##   .i ro drata cu stali gi'e na se cmene za'u re'u
+  ##   .i ki'u bo so'i nu cenba pa jufra cu cenba no cmene ne'i lo drata jufra
+  ##   .i ti ciska le selci'a be pa tricu va'o lo nu no drata pu ciska ri to `treesCounted` toi
+  ##   .i mu'a pa jufra poi cfari ne'i pa prula'i pagbu cu cnino gi'e vasru lo linji be le pagbu
+  ##   .i pa cmene ka'e cliva pu la'e di'u ca lo nu lo drata jufra pe le ju'agri cu se cmene
+  if view.unnamed.len == 0: return
+  for unit in view.unnamed: view.labeled(unit.u)
+  let amiss = view.unitsNamedAmiss
+  for unit in view.unnamed:
+    if amiss[unit.u] or not view.isNamedSame(unit): result.add unit.u
+  view.unnamed.setLen 0
+  for u in result:
+    for token in view.elements[u].tokensOf: token.tokenKeyed(view.texts)
+
+
 proc unitsLoaded(flow: Flow)
 
 
@@ -5362,6 +5419,14 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
     return
   flow.ahead = none(tuple[view: View, u: int, element: JsObject, revision: int])
   if found.isNone:
+    # ro linji pe lo pagbu poi stali cu cpacu le cnino cmene be vo'a ba lo nu no da denpa
+    #   .i ki'u bo la'e di'u da'i cu rinka lo nu le pixra be le nu ciska cu masno
+    for view in flow.views:
+      let units = view.unnamedTaken
+      if units.len == 0: continue
+      flow.shownUnits(units.mapIt((view: view, u: it)))
+      flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+      return
     flow.is_looked = false
     flow.restsFreed
     flow.place_drawn = some(place)
@@ -5490,27 +5555,45 @@ func isSameWord(a: Word, base_a: int, b: Word, base_b: int): bool
 func indices[T](items: openArray[T], unit: Unit): Slice[int] =
   ## le stuna'u be ro cmima pe `items` poi cfari bu'u pa valsi pe le pagbu `unit` to `units` toi
   ##   .i ro linji .e ro stuzi .e ro brivla pe `converted` cu se porsi ta'i le pamoi valsi be vo'a
-  ##   .i pa linji cu ka'e pagbu re pagbu mu'u pa se sitna poi vasru re jufra to `unitsSpanned` toi
+  ##   .i pa linji cu ka'e pagbu re pagbu mu'u pa se sitna poi vasru re jufra to `barsAcross` toi
   ##   .i pa linji poi go'i cu cmima le pamoi pagbu po'o
   if unit.last < unit.first: return 0 ..< 0
   let first = items.lowerBound(unit.first, (item, at) => cmp(item.first, at))
   first ..< items.lowerBound(unit.last + 1, (item, at) => cmp(item.first, at))
 
 
-func isSameBar(a: BarView, word_a, bar_a: int, b: BarView, word_b, bar_b: int): bool =
-  ## jdice lo du'u re linji cu mintu va'o le pamoi valsi .e le pamoi linji be le pagbu be ri
+func isSameAt(a: int, unit_a: Unit, b: int, unit_b: Unit): bool =
+  ## jdice lo du'u re valsi cu zvati le mintu stuzi ne'i re pagbu
+  ##   .i ji'a re valsi poi bavla'i re pagbu .a re valsi poi lidne re pagbu cu mintu
+  a - unit_a.first == b - unit_b.first or (a > unit_a.last and b > unit_b.last) or
+      (a < unit_a.first and b < unit_b.first)
+
+
+func isSameLook(a: BarView, unit_a: Unit, b: BarView, unit_b: Unit): bool =
+  ## jdice lo du'u re linji cu mintu le ka se viska ne'i re pagbu
   a.category == b.category and a.height == b.height and a.depth == b.depth and
-      a.rule == b.rule and a.first - word_a == b.first - word_b and
-      a.last - word_a == b.last - word_b and (a.parent < 0) == (b.parent < 0) and
-      (a.parent < 0 or a.parent - bar_a == b.parent - bar_b)
+      a.rule == b.rule and isSameAt(a.last, unit_a, b.last, unit_b)
 
 
-func isSamePlace(a: PlaceView, word_a: int, b: PlaceView, word_b: int): bool =
+func isSameBar(a: BarView, unit_a: Unit, bar_a: int, across_a: seq[int], b: BarView,
+    unit_b: Unit, bar_b: int, across_b: seq[int]): bool =
+  ## jdice lo du'u re linji cu mintu va'o le pamoi valsi .e le pamoi linji be le pagbu be ri
+  ##   .i `across` cu vasru ro linji poi cfari pu le pagbu to `barsAcross` toi
+  ##   .i ki'u bo pa nu cenba pa prula'i pagbu cu muvdu ro linji pe le pagbu po'o
+  if not isSameLook(a, unit_a, b, unit_b) or a.first - unit_a.first != b.first - unit_b.first or
+      (a.parent < 0) != (b.parent < 0): return false
+  let at = across_a.find(a.parent)
+  a.parent < 0 or (if at >= 0: at == across_b.find(b.parent)
+    else: a.parent - bar_a == b.parent - bar_b)
+
+
+func isSamePlace(a: PlaceView, unit_a: Unit, b: PlaceView, unit_b: Unit): bool =
   ## jdice lo du'u re stuzi cu mintu va'o le pamoi valsi be le pagbu be ri
-  a.first - word_a == b.first - word_b and a.last - word_a == b.last - word_b and
-      a.head - word_a == b.head - word_b and a.unit_first - word_a == b.unit_first - word_b and
-      a.unit_last - word_a == b.unit_last - word_b and a.place == b.place and
-      a.position == b.position and a.basis == b.basis and a.name == b.name
+  template isSame(field: untyped): bool = isSameAt(a.field, unit_a, b.field, unit_b)
+    ## jdice lo du'u le re valsi pe `field` cu zvati le mintu stuzi
+  isSame(first) and isSame(last) and isSame(head) and isSame(unit_first) and
+      isSame(unit_last) and a.place == b.place and a.position == b.position and
+      a.basis == b.basis and a.name == b.name
 
 
 func isSameConverted(a: ConvertedView, word_a: int, b: ConvertedView, word_b: int): bool =
@@ -5519,28 +5602,32 @@ func isSameConverted(a: ConvertedView, word_a: int, b: ConvertedView, word_b: in
       a.conversions == b.conversions
 
 
-func isReadSame(was: Model, unit_was: Unit, model: Model, unit: Unit): bool =
+func isReadSame(was: Model, unit_was: Unit, model: Model, unit: Unit,
+    across_was: seq[int] = @[], across: seq[int] = @[]): bool =
   ## jdice lo du'u le se tcidu be le valsi pe `unit_was` pe `was` cu du le se tcidu be `unit`
   ##   .i re porsi be lo valsi cu ponse le mintu se tcidu .e le mintu linji
   ##   .i ji'a re porsi cu ponse le mintu stuzi be lo sumti .e le mintu brivla pe `converted`
   ##   .i ro stuna'u cu se jdice va'o le pamoi valsi .e le pamoi linji be le porsi
   ##   .i se ki'u bo ti tcidu ro da pe le se tcidu poi `labeledRoot` cu tcidu ke'a
   ##   .i ti na karbi lo stuzi be lo valsi
+  ##   .i `across` cu vasru ro linji poi cfari pu `unit` to `barsAcross` toi
   ##   .i ti sutra pluta ba ro kunti lerfu gi'e zbasu no dacti
   ##   .i le temci cu zenba ta'i le klani be lo valsi .e lo linji pe `unit`
   if unit.last - unit.first != unit_was.last - unit_was.first: return false
   for r in 0 .. unit.last - unit.first:
     if not isSameReading(was.words[unit_was.first + r], model.words[unit.first + r]): return false
   let (bars_was, bars) = (was.bars.indices(unit_was), model.bars.indices(unit))
-  if bars.len != bars_was.len: return false
+  if bars.len != bars_was.len or across.len != across_was.len: return false
   for r in 0 ..< bars.len:
-    if not isSameBar(was.bars[bars_was.a + r], unit_was.first, bars_was.a, model.bars[bars.a + r],
-        unit.first, bars.a): return false
+    if not isSameBar(was.bars[bars_was.a + r], unit_was, bars_was.a, across_was,
+        model.bars[bars.a + r], unit, bars.a, across): return false
+  for r in 0 ..< across.len:
+    if not isSameLook(was.bars[across_was[r]], unit_was, model.bars[across[r]], unit): return false
   let (places_was, places) = (was.places.indices(unit_was), model.places.indices(unit))
   if places.len != places_was.len: return false
   for r in 0 ..< places.len:
-    if not isSamePlace(was.places[places_was.a + r], unit_was.first, model.places[places.a + r],
-        unit.first): return false
+    if not isSamePlace(was.places[places_was.a + r], unit_was, model.places[places.a + r],
+        unit): return false
   let (converted_was, converted) = (was.converted.indices(unit_was),
       model.converted.indices(unit))
   if converted.len != converted_was.len: return false
@@ -5548,6 +5635,16 @@ func isReadSame(was: Model, unit_was: Unit, model: Model, unit: Unit): bool =
     if not isSameConverted(was.converted[converted_was.a + r], unit_was.first,
         model.converted[converted.a + r], unit.first): return false
   true
+
+
+func barsAcross(view: View, u: int): seq[int] =
+  ## ro linji poi cfari pu le pagbu `u` gi'e vasru lo valsi be ri ku'o ta'i le ni gapru
+  ##   .i mu'a pa se sitna poi vasru so'o jufra cu pagbu ro pagbu pe ro jufra
+  ##   .i ro ri cu vasru le pamoi valsi be le pagbu
+  let first = view.units[u].first
+  if view.units[u].last < first: return
+  for bar in view.lookups.chains[first]:
+    if view.model.bars[bar].first < first: result.add bar
 
 
 proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
@@ -5573,20 +5670,7 @@ proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
   for r in 0 .. unit.last - unit.first:
     if not isSameWord(was.model.words[old.first + r], old.s,
         view.model.words[unit.first + r], unit.s): return false
-  isReadSame(was.model, old, view.model, unit)
-
-
-func unitsSpanned(view: View): seq[bool] =
-  ## jdice lo du'u pa linji cu pagbu ro pagbu .e pa drata pagbu
-  ##   .i mu'a pa se sitna poi vasru so'o jufra cu pagbu ro pagbu pe ro jufra
-  ##   .i `isDrawnSame` cu karbi lo linji poi cfari ne'i le pagbu po'o
-  ##   .i se ki'u bo pa pagbu poi ponse pa drata linji cu se pixra za'u re'u
-  result = newSeq[bool](view.units.len)
-  if view.units.len < 2: return
-  for k in 0..<view.model.bars.len:
-    let reached = view.unitAt(view.model.bars[k].first) .. view.unitAt(view.model.bars[k].last)
-    if reached.len < 2: continue
-    for u in reached: result[u] = true
+  isReadSame(was.model, old, view.model, unit, was.barsAcross(i), view.barsAcross(j))
 
 
 func trees(model: Model, unit: Unit): seq[Unit] =
@@ -5676,36 +5760,59 @@ proc textsCarried(view, was: View, bars: seq[(int, int)], is_carried: var seq[bo
       if name[1].isSome: name[1] = some(name[1].get + bar - bar_was)
 
 
+proc treesCounted(view: View, is_carried: seq[bool]) =
+  ## pa tricu poi su'o linji be ke'a na cpacu le pu selci'a be vo'a cu denpa `labeled`
+  ##   .i ki'u bo `labeled` cu ciska ro linji be pa tricu ca le mintu temci
+  ##   .i mu'a pa nu cenba pa jufra ne'i pa se sitna cu cenba pa pagbu be le tricu po'o
+  ##   .i ro pagbu poi ro tricu be ke'a cu stali na nitcu lo cnino cmene
+  for bar, is_kept in is_carried:
+    if not is_kept: view.is_rooted[view.lookups.lut_root_by_bar[bar]] = false
+  view.always.keepItIf(view.is_rooted[view.lookups.lut_root_by_bar[it]])
+
+
 proc carried(view: View, j: int, shown: UnitShown, is_carried: var seq[bool]) =
   ## le pagbu `j` cu cpacu le pixra be `shown` .e ro tanxe .e ro cmene .e ro selci'a be ri
   ##     to `isDrawnSame` toi
   ##   .i ku'i le stuna'u be ro valsi .e ro linji be ri cu cnino
+  ##   .i ro linji poi cfari pu le pagbu cu ka'e cenba le stuna'u be vo'a ta'i lo drata namcu
+  ##       to `barsAcross` toi
   let
     (was, i) = (shown.view, shown.u)
     element = was.elements[i]
     bars_was = was.model.bars.indices(was.units[i])
     bars = view.model.bars.indices(view.units[j])
-    (shift_word, shift_bar) = (view.units[j].first - was.units[i].first, bars.a - bars_was.a)
+    (across_was, across) = (was.barsAcross(i), view.barsAcross(j))
+    shift_word = view.units[j].first - was.units[i].first
+  proc toBar(bar: int): int =
+    ## le cnino stuna'u be le linji poi pu se stuna'u `bar`
+    let at = across_was.find(bar)
+    if at >= 0: across[at] else: bar + bars.a - bars_was.a
   element.unitSet(view, j)
   element.start = view.units[j].s
-  if shift_word != 0 or shift_bar != 0: element.renumbered(shift_word, shift_bar)
+  if shift_word != 0 or bars.a != bars_was.a or across != across_was:
+    element.renumbered(shift_word, toBar)
   view.afterMarked(j, element)
   view.elements[j] = element
   (view.is_loaded[j], view.is_built[j], view.steady[j]) = (true, was.is_built[i], was.steady[i])
   view.rows_open[j] = was.rows_open[i]
-  view.textsCarried(was, toSeq(0..<bars.len).mapIt((bars_was.a + it, bars.a + it)), is_carried)
-  for r in 0..<bars.len:
-    if was.lut_unit_by_bar[bars_was.a + r] != i: continue
-    let bar = bars.a + r
-    (view.lut_unit_by_bar[bar], view.lut_line_by_bar[bar]) =
-        (j, was.lut_line_by_bar[bars_was.a + r])
+  view.textsCarried(was, was.model.treesKept(was.units[i], view.model, view.units[j]), is_carried)
+  let barred = toSeq(bars_was) & across_was
+  for bar_was in barred:
+    if was.lut_unit_by_bar[bar_was] != i: continue
+    let bar = bar_was.toBar
+    (view.lut_unit_by_bar[bar], view.lut_line_by_bar[bar]) = (j, was.lut_line_by_bar[bar_was])
     view.bars_placed.add bar
   for fill in shown.fills:
-    (fill.bar, fill.unit) = (fill.bar + shift_bar, j)
+    (fill.bar, fill.unit) = (fill.bar.toBar, j)
     view.fills.add fill
   for label in shown.labels:
-    (label.bar, label.unit) = (label.bar + shift_bar, j)
+    (label.bar, label.unit) = (label.bar.toBar, j)
     view.labels.add label
+  # pa pagbu poi denpa ca'o le prula'i nu cenba cu jarco le selci'a pe lo drata prula'i ju'agri
+  var named: UnitNamed = (j, barred.map(toBar), was, barred)
+  for unit in was.unnamed:
+    if unit.u == i: (named.was, named.bars_was) = (unit.was, unit.bars_was)
+  view.unnamed.add named
 
 
 proc unitsShown(flow: Flow, k, size: int): seq[UnitShown] =
@@ -5715,12 +5822,11 @@ proc unitsShown(flow: Flow, k, size: int): seq[UnitShown] =
   let
     view = flow.views[k]
     ending = if k < flow.views.high: flow.views[k + 1].s else: size
-    is_spanned = view.unitsSpanned
   for u, element in view.elements:
     let is_drawn = not element.hasClass("off")
     result.add UnitShown(view: view, u: u, s: view.s + element.start.to(int),
         e: if u < view.elements.high: view.s + view.elements[u + 1].start.to(int) else: ending,
-        is_drawn: is_drawn, is_spanned: is_spanned[u],
+        is_drawn: is_drawn,
         height: if is_drawn: element.rect.height.to(float) else: view.heights[u])
   for fill in view.fills: result[fill.unit].fills.add fill
   for label in view.labels: result[label.unit].labels.add label
@@ -5846,7 +5952,6 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
         else: height_read / float(count_read)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
-      let is_spanned = view.unitsSpanned
       var is_carried = newSeq[bool](view.model.bars.len)
       for j in 0..<view.units.len:
         let (s, e) = (view.s + view.units[j].s, view.s + view.units[j].e)
@@ -5874,8 +5979,8 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
             element = was.elements[i]
           old.is_kept = true
           view.heights[j] = old.height
-          if was.is_loaded[i] and was.isDrawnSame(i, view, j) and not is_spanned[j] and
-              not old.is_spanned and element.isIntact(view.units[j]):
+          if was.is_loaded[i] and was.isDrawnSame(i, view, j) and
+              element.isIntact(view.units[j]):
             view.carried(j, old, is_carried)
           else:
             if view.units[j].last >= view.units[j].first and
@@ -5893,6 +5998,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
           else: olds[n][0].view.elements[olds[n][0].u].placedBefore(view.elements[j])
         before = view.elements[j]
         changed.add before.parentNode
+      view.treesCounted(is_carried)
       view.namesRebuilt
     for old in olds[n]:
       let element = old.view.elements[old.u]
@@ -5943,6 +6049,10 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
   #   .i le pamoi be ri cu se pixra ca le bavla'i pixra
   #   .i ki'u bo le gunka be pa kunti lerfu cu pixra no pagbu poi jgari to `#1489` toi
   #   .i le se jdima cu du lo nu le valsi cu se skari ba pa pixra
+  #   .i ku'i le selci'a be lo linji pe le pagbu be le korbi cu se ciska ca le ca gunka
+  #   .i ki'u bo la'e di'u cu pencu no dacti gi'e da'i masno gasnu le bavla'i pixra
+  for (view, j) in stale:
+    if view.elements[j] == caret: view.labeled(j)
   flow.loadAsked
 
   # le karda .e le tricu cu jarco le ca cuxna
