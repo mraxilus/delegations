@@ -323,6 +323,53 @@ suite "Internal: Controls as on Page":
         check controls.isPressed == (is_pressing and key == KeyControl.Space)
 
 
+  test "a button that lifts, and a tap, end the hold of Space, as on the page":
+    # Each was asked of button, tick and choice there. Both press only where Space lifts first.
+    type Act {.pure.} = enum  #  Define acts; first two are of Space.
+      Strike, Lift, Down, Up, Right, Away, Tap
+    for (acts, pressed) in [
+      (@[Act.Strike, Act.Tap, Act.Lift], @[false, true, false]),
+      (@[Act.Strike, Act.Down, Act.Up, Act.Lift], @[false, false, true, false]),
+      (@[Act.Strike, Act.Down, Act.Lift, Act.Up], @[false, false, true, true]),
+      (@[Act.Strike, Act.Down, Act.Away, Act.Up, Act.Lift], @[false, false, false, false, false]),
+      (@[Act.Strike, Act.Right, Act.Lift], @[false, false, false]),
+      (@[Act.Down, Act.Strike, Act.Up, Act.Lift], @[false, false, true, false]),
+      (@[Act.Down, Act.Strike, Act.Lift, Act.Up], @[false, false, true, true]),
+    ]:
+      var
+        controls: Controls
+        now = 0.0
+        x = 30.0
+
+      proc frame(controls: var Controls): Press =
+        ## Lay one button out.
+        now += SECONDS_FRAME
+        controls.begin(SIZE.height, now)
+        result = controls.press("one", FRAME_ONE)
+        controls.finish
+
+      # Do each act, and read what frame after it says.
+      controls.focus("one")
+      discard controls.frame
+      for i, act in acts:
+        case act
+        of Act.Strike: discard controls.takeKeyDown(KeyControl.Space)
+        of Act.Lift: discard controls.takeKeyUp(KeyControl.Space)
+        of Act.Down: discard controls.takeButtonDown(ButtonMouse.Left, 30, 30, now)
+        of Act.Up: discard controls.takeButtonUp(ButtonMouse.Left, x, 30, now)
+        of Act.Right:
+          discard controls.takeButtonDown(ButtonMouse.Right, 30, 30, now)
+          discard controls.takeButtonUp(ButtonMouse.Right, 30, 30, now)
+        of Act.Away:
+          x = 300
+          controls.takeMotion(x, 30, now)
+        of Act.Tap:
+          discard controls.takeFingerDown(7, 30, 30, now)
+          discard controls.takeFingerUp(7, 30, 30, now)
+        checkpoint $acts & " " & $act
+        check controls.frame.is_pressed == pressed[i]
+
+
 
 suite "Internal: Controls":
   type Buttons = object  #  Define window with two buttons and sheet beside them.
