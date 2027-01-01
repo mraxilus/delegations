@@ -180,8 +180,9 @@ proc isFieldTyped*(): bool {.importc: "guiIsFieldTyped", sideEffect.}
   ## Report whether field of text or number is typed into; open list is none.
 
 proc isFocused*(): bool {.importc: "guiIsFocused", sideEffect.}
-  ## Report whether Tab brought keyboard to control, which then answers Space and Enter.
-  ##   Control that pointer pressed leaves keys to 3D view, as page's does.
+  ## Report whether control holds keyboard, which then answers Space and Enter.
+  ##   One that Tab reached does while it stands, and one that pointer presses does until it lifts.
+  ##     Else keys go to 3D view, as on page.
 
 proc ringField*(x, y, width, height, radius, offset: cfloat) {.
   importc: "guiRingField", sideEffect

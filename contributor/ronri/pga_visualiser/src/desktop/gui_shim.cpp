@@ -617,10 +617,6 @@ bool guiIsPopupOpen() { return ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopup);
 bool guiIsTyping() { return ImGui::GetIO().WantTextInput || guiIsPopupOpen(); }
 bool guiIsFieldTyped() { return ImGui::GetIO().WantTextInput && !guiIsPopupOpen(); }
 
-// Tell whether Tab has brought keyboard to control, which then answers Space and Enter.
-//   Control that pointer pressed holds it quietly, and leaves keys to 3D view.
-bool guiIsFocused() { return ImGui::IsAnyItemFocused(); }
-
 // Report drawable area, so caller can anchor something to corner of it.
 //   Changes with window, which is point.
 float guiViewportWidth() { return ImGui::GetIO().DisplaySize.x; }
@@ -1629,6 +1625,16 @@ static int placeOfId(const ImVector<Stop>& among, ImGuiID id) {
   for (int at = 0; at < among.Size; ++at)
     if (id != 0 && among[at].id == id) return placeOf(among, at);
   return -1;
+}
+
+// Tell whether control holds keyboard, which then answers Space and Enter.
+//   One that Tab reached does, while it stands. One that pointer presses does until it lifts, and
+//     then holds it quietly, and leaves keys to 3D view. Field under drag holds none.
+bool guiIsFocused() {
+  const ImGuiContext& g = *ImGui::GetCurrentContext();
+  const int pressed = placeOfId(stops, g.ActiveId);
+  return (pressed >= 0 && !stops[pressed % 0x10000].is_typed) ||
+    (ImGui::IsAnyItemFocused() && placeOfId(stops, g.NavId) >= 0);
 }
 
 // Keep stops while one of them holds keyboard, for Tab to go on from its place once it is gone.
