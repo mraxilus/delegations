@@ -110,4 +110,8 @@ suite "Internal: Films":
       check session.len > 0
       check toSeq(0..<session.len).allIt(session[it].name != "path of camera")
 
+  test "command says how high phone stood, or what person can do so that it is known":
+    check some((1.104, 0.021)).told == "Phone stood 1.10 m over floor, give or take 0.02 m."
+    check "No floor is known" in none(tuple[far, unsure: float]).told
+
   if has_decoder: removeDir(folder)
