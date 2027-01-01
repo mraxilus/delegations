@@ -33,7 +33,7 @@ const  #  Fix random scenes, and how far window may stand from both references.
     ## Name first scene whose shapes run far past window, and bound how far light stands then.
     ##   Page draws in tiles, and cuts sides of such shape at edge of each.
     ##     It then puts both ends at quarter of pixel, so whole side can stand eighth of pixel off.
-    ##   72 pixels of 13,200 stand more than 6 away.
+    ##   73 pixels of 13,200 stand more than 6 away.
   LIGHT_APART_LAYER = 1.5  ## Bound how far each thing moves light from that of painter.
     ##   Card rounds thing, what lies under it and their sum, each by half step at most.
 
