@@ -506,6 +506,7 @@ proc readProposals(findings: var seq[Finding]): seq[Proposal] =
     let
       argument = directory / "proposal.md"
       change = directory / "change.md"
+      change_nimony = directory / "change_nimony.md"
       claims = directory / "claims.json"
     var parsed: JsonNode = nil
     if fileExists(claims):
@@ -516,6 +517,7 @@ proc readProposals(findings: var seq[Finding]): seq[Proposal] =
       if fileExists(change): readFile(change) else: "",
       parsed,
       directory,
+      if fileExists(change_nimony): readFile(change_nimony) else: "",
     )
     findings.add why
     for node in proposal.body:
@@ -539,6 +541,7 @@ proc candidates(
   ##     Program may import program of base.
   ##   Frozen proposal shapes none: library holds or dropped its edits, so they no longer apply.
   ##   One for Nimony shapes one that evaluation leaves out, so its edits still hold to pin.
+  ##     So do edits to port that proposal carries beside those at pin, over port and its bases.
   for (name, change) in changes:
     result.add Candidate(
       name: name,
@@ -572,6 +575,16 @@ proc candidates(
       programs: programs,
       claims: proposal.claims,
       is_apart: proposal.isTestedApart,
+    )
+    if proposal.change_nimony.edits.len == 0: continue
+    let (below, why_nimony) = changesNimony(proposals, proposal)
+    findings.add why_nimony
+    result.add Candidate(
+      name: proposal.name & "-nimony",
+      path: directory / "change_nimony.md",
+      changes: below & @[proposal.change_nimony],
+      claims: newJArray(),
+      is_apart: true,
     )
 
 

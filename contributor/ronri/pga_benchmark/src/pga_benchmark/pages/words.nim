@@ -214,6 +214,7 @@ type
     NotesTitle
     LandingTitle
     FilesTitle
+    FilesNimonyTitle
     ChangeLacking
     # Marginalia.
     MarginaliaLead
@@ -547,6 +548,7 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
   Message.NotesTitle: [Language.English: "Notes"],
   Message.LandingTitle: [Language.English: "How it lands"],
   Message.FilesTitle: [Language.English: "Files"],
+  Message.FilesNimonyTitle: [Language.English: "Files on the Nimony port"],
   Message.ChangeLacking: [Language.English: "Proposal carries no change."],
   # Marginalia.
   Message.MarginaliaLead: [

@@ -327,6 +327,13 @@ func htmlProposal*(
             htmlCode(proposal.change, based)
       else:
         result.add "<p class=\"note\">" & words(Message.ChangeLacking) & "</p>"
+      if proposal.change_nimony.edits.len > 0:
+        var ported = files
+        for change in changesNimony(proposals, proposal)[0]:
+          discard applyChange(ported, change, proposal.directory)  # Misfit is `drive`'s finding.
+        result.add "<" & part & ">" & words(Message.FilesNimonyTitle) & "</" & part & ">" &
+            htmlBlocks(proposal.change_nimony.why, proposal.directory, figures, level) &
+            htmlCode(proposal.change_nimony, ported)
     else:
       result.add htmlBlocks(sections.blocks(id), proposal.directory, figures, level)
     result.add "</section>"
