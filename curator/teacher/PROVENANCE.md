@@ -143,6 +143,11 @@ also holds the panel (Panel). It moves the clock of the page by hand, so no verd
 speed of a machine. Its reference is the library itself, so a law of a picture stands in
 `suites_works.nim` alone.
 
+- **The clock moves by 10⁻⁶ ms once code read it 64 times in a row**, and no frame of the page holds
+  that. Tallier reads a clock until it moves, up to 200,000 times at each pick, and a stopped clock
+  never does. Those reads took 14 of the 68 s of the mode `laws`, and 9 of the 25 s of each mode
+  `words`. Measured by the profiler of Chromium 153, 2026-12-31.
+
 **The drive asks Chromium for the true width of each glyph,** by `--font-render-hinting=none`. The
 headless browser of the store else rounds each one to whole pixels. A line then breaks in the drive
 and not for a viewer, or the other way round. The suite fails where each width that it reads is a
@@ -369,16 +374,39 @@ problems of the settings text come from the table of tailor, and `app/shown.nim`
 - **Cost:** `make` takes the class and the text of an element, and the check knows one of them at a
   time. So a lone word in `make` passes the check of the sources, and the false language finds it.
 
-**The path of the page stands above its heading,** and links the page of the repository (#2008).
+**The path of the page stands above its heading,** and links the page of the repository and that of
+the curator projects (#2008).
 
 - It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
   here names the works, so it does not give that name.
+- **The build asks `koch name-pages` for each address**, and gives it to the link whose words are
+  that name. So the shell holds no address, and no link opens the page of another name.
+- **The build stops at a title that koch gives otherwise**, and at a page above that no link names.
+  The drive then holds that the path reads as that title.
 - Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
-- Cost: the drive compares the path with the title of the page alone. A test of `curator/overseer`
-  holds that title against the rule of paths, and it reads no copy of this project.
+
+**The card of this project shows a screenshot, `shot.png`,** which stands beside the page on
+claude.ai and in no commit (#2008).
+
+- Rejected: a subcommand that takes it by Chromium alone. `--screenshot` takes the first frame,
+  before any time stands in the panel. With `--virtual-time-budget`, no time stands there either.
+  Verified by hand on Chromium 153, 2026-12-31.
+- Cost: a delegate takes it by hand, and nothing says that it lags the page.
 
 **Build and drive.** `tools/build.nim` names each subcommand and each system package. `drive` takes
 Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
+
+**The drive runs as many pages at once as the machine has cores** (#2245). Each page has a Chromium,
+a server and a profile of its own, and one thread of Nim answers them all.
+
+- **The longest modes start first**, so no core waits for a long one at the end. The mode `names`
+  stands apart from `laws` for that reason too.
+- **The log keeps the order of the table**, and the lines of one mode together. Cost: a mode that
+  ended waits there for each mode before it.
+- **The costs of the page run alone after them**, and so does `measure`, which reads the real clock.
+- **What it gives:** 88 to 111 s over ten runs in a row, in place of 286 s, on 4 cores. All ten gave
+  the same log. Verified by hand, 2027-01-01.
+- **Cost:** each page with its suite stands in memory from the start, which takes 112 MB.
 
 `tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
 are copies of files of `contributor/bangu/rictadni`, and each header names its original. A curator
@@ -752,7 +780,8 @@ times of `contributor/bangu/ricysoho`. From them come three parts:
 
 - **The curve** gives the share of frames that end under each time. It has a mark at 240, 120, 60
   and 30 frames in a second, and a logarithmic scale of three decades. The time of one frame in 100
-  stands under it.
+  stands under it. A mark hides until the first figures give it a place, since each one would stand
+  at the same one.
 - **Two bars** split the mean frame and the slowest one by stage.
 - **The list** has one row for each stage, with its mean time and its longest.
 
@@ -1009,8 +1038,8 @@ The store of the repository holds each font face, with its address and its diges
 - **Noto Sans Math** 2.539, from the same source. It draws `⊕` and the mathematical letters.
 - **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
 
-Each one is under the SIL Open Font License 1.1. Each Noto file names that licence in its name
-table, and the package of Commit Mono names it in the npm registry. Verified by hand, 2026-12-24.
+Each one is under the SIL Open Font License 1.1, as its own name table says. Verified by hand,
+2026-12-31.
 
 ## Toolchain
 

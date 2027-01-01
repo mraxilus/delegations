@@ -570,6 +570,7 @@ ni'o lo cipra be le samtci cu cipra ro jdice pe le mupli pe `Tatoeba`
 
 [tricu]: https://claude.ai/artifact/9fNo34mRzibNSs3a8QX7k4
 [tricu.svg]: pages/pictures/ricysoho.svg
+[shot]: shot.png
 
 ni'o le vi selgu'a cu ponse pa papri po'o
   .i se ki'u bo ri cfari papri to `GUIDE.md` toi
