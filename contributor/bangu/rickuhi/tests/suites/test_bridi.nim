@@ -398,7 +398,12 @@ suite "Internal: Places of Bridi":
 
   test "Parenthesis that writer never closes hides what stands around it past its first sentence":
     # Such parenthesis goes on to end of text, so most of its sentences were written outside it.
-    check "la .alis. klama to lo vo'a zdani".wordsMain == ["la .alis"]
+    for start in ["", ".i ", "ni'o "]:
+      checkpoint start
+      check ("la .alis. klama to " & start & "lo vo'a zdani").wordsMain == ["la .alis"]
+      check ("la .alis. klama to " & start & "do cliva .i mi viska lo vo'a zdani").wordsMain ==
+        ["mi"]
+      check ("mi viska lo gerku poi do nelci to " & start & "ti viska ke'a").words == ["lo gerku"]
     for (after, sumti) in {
       ".i mi viska lo vo'a zdani": "mi",
       "ni'o mi viska lo vo'a zdani": "mi",
