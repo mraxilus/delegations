@@ -138,8 +138,9 @@ time.
 _Avoid_: time band, slack, margin, noise band
 
 **Spread**:
-The range that holds 99% of the time ratios in evaluations that use the current count of runs
-and change no library function. A time ratio outside it counts as moved.
+The range that holds 99% of the time ratios of functions that a change leaves alone while it moves
+others. It reads the evaluations of the current count of runs. A time ratio outside it counts as
+moved.
 _Avoid_: noise band, noise floor, jitter
 
 **Docket**:
