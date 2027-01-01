@@ -6267,11 +6267,16 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
   #   .i pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra to `unitsLoaded` toi
   #   .i ki'u bo pa nu muvdu le papri poi zmadu `SCREENS_KEPT` cu vimcu ro pagbu poi darno
   #   .i ti ciska le ni jibni po'o gi'e galfi no dacti
+  #   .i le ni gapru po'o cu jdice ki'u lo nu pa ganra valsi cu muvdu le girzu fi le zunle
   flow.watcher = intersections(proc(entries: JsObject) =
+    let reach = heightView() * float(SCREENS_KEPT)
     for entry in entries.to(seq[JsObject]):
       let c = entry.target.attributeInt("data-c")
       if c >= flow.chunks.len or entry.target != flow.chunks[c]: continue
-      let is_near = entry.isIntersecting.to(bool)
+      let
+        r = entry.boundingClientRect
+        is_near = entry.isIntersecting.to(bool) or (r.bottom.to(float) > -reach and
+            r.top.to(float) < heightView() + reach)
       if is_near == flow.is_chunk_near[c]: continue
       flow.is_chunk_near[c] = is_near
       flow.place_drawn = none((float, float, float))
@@ -6595,7 +6600,11 @@ const  # lo stodi pe lo nu muvdu le cuxna
     ##   .i le midju ni ri clani cu du `156 px` ne'i le pamoi 60000 lerfu be `Alice`
     ##       to se merli ne'i `headless Chromium` de'i `2026-12-28` toi
     ##   .i pa namcu poi zmadu cu jarco so'i linji gi'e mipri so'i valsi poi gapru ri
-
+  MARGIN_CARET_ASIDE = 60.0
+    ## lo ni le korbi cu darno le zunle .a le pritu ba lo nu `caretAside` cu muvdu le se ciska
+    ##     to `px` toi
+    ##   .i ji'i xa lerfu cu zvati ri
+    ##   .i se ki'u bo ro xa lerfu cu rinka pa nu muvdu po'o
 
 
 type  # lo stuzi .e lo linji poi le cuxna ka'e zvati ke'a
@@ -6726,6 +6735,17 @@ proc wideTyped() =
   if wordWide(): unitCaret().wideSet(true)
 
 
+proc caretAside(caret: JsObject) =
+  ## muvdu le se ciska fi le zunle .a le pritu lo nu le korbi cu zvati le se viska
+  ##   .i la'e di'u cu fasnu va'o lo nu pa valsi cu ganra zmadu le se ciska po'o
+  let
+    box = EDITOR.rect
+    (before, after) = (caret.left.to(float) - box.left.to(float),
+        caret.right.to(float) - box.right.to(float))
+  if before < 0: EDITOR.scrollLeft = EDITOR.scrollLeft.to(float) + before - MARGIN_CARET_ASIDE
+  elif after > 0: EDITOR.scrollLeft = EDITOR.scrollLeft.to(float) + after + MARGIN_CARET_ASIDE
+
+
 proc caretShown() =
   ## muvdu le papri lo nu le linji pe le korbi cu zvati le se viska to `#1561` toi
   ##   .i ki'u bo le samtci cu rivbi le nu le papri cu ciska ja muvdu le korbi ta'i vo'a
@@ -6736,6 +6756,7 @@ proc caretShown() =
   let rect = caretRect(EDITOR)
   if rect.isNil: return
   wideTyped()
+  caretAside(rect)
   let
     (top, bottom) = (viewTop(), viewBottom())
     third = (bottom - top) / 3.0
