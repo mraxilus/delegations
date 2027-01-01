@@ -2103,7 +2103,10 @@ suite "Internal: Request":
     check "Each of them types one search of one to three words." in
         prose  # search is short, so few gismu stand in it
     check "the numbers of all your tags together stay well below 300" in
-        prose  # bound that follows, which chance of each tag alone broke (#1042)
+        prose  # bound on sum, which chance of each tag alone broke (#1042)
+    check ("So 50 or more is for what every second search names, which few passages have more " &
+        "than once, and 2 is for what one search in fifty names.") in
+        prose  # high and low end of scale, each by its share of searches
     check ("Where the passage names or describes a work that you know well, tag what you know " &
         "of that work as well") in prose  # ruling: what person knows of work counts
     check "A tag holds no name, so give the gismu of what a name names" in
