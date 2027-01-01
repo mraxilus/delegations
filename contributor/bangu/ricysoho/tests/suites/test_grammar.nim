@@ -497,7 +497,7 @@ const  # lo stodi pe le cipra pe le gerna
     ("to tu'e ja ja", 3, 3), ("ko'a .i tu'e .i ja .i ni'o", 7, 7),
     ("lu re cu nanmu li'u prami do soi vo'a", 2, 4),
   ]
-    ## lo selci'a poi to'e se curmi ku'o .e `ReadingGrammar.at` .e le stuzi poi pa mulcmi cu sisti bu'u ke'a
+    ## lo selci'a poi to'e se curmi ku'o .e `ReadingGrammar.at` .e `reach`
     ##   .i le valsi poi cfari le srera cu nenri le kravla
     ##   .i ku'i le nenri selci'a ka'e fanmo pu le valsi
     ##   .i zo li'u ne'i le romoi selci'a cu fanmo le kravla
@@ -2447,7 +2447,10 @@ suite "Internal: Grammar":
       checkpoint text
       let terminals = text.terminalsStream.get
       check terminals.readGrammar.at == at  # `solveStopped`
-      check terminals.readWhole.at == count  # `readWhole`
+      check terminals.reach == count  # `reach`
+    for text in TEXTS_ENTIRE:
+      let terminals = text.terminalsStream.get
+      check terminals.reach == terminals.len  # `reach`
 
 
   test "Refusal inside `tu'e` stands at its own word, though that `tu'e` could end early":
