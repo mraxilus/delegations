@@ -5287,32 +5287,42 @@ ni'o **ro linji cu se katna ba lo nu le mlana cu se pixra** to `toggleSide` toi
   .i ki'u bo ro linji poi gapru ri cu muvdu ri
   .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
   .i ku'i so'o samtci na go'i
-  .i se ki'u bo le cipra cu ganlo le tadji pe `Chromium`
-  .i va'o lo nu le se cuxna na se viska kei no da se jgari
+  .i se ki'u bo `held` cu jgari
+  .i le cipra cu cipra lo samtci poi jgari .e lo samtci poi na jgari
+  .i va'o lo nu le se cuxna na se viska kei `held` cu jgari no da
   .i le romoi nu cpedu po'o cu katna ja xruti ro linji
   .i ki'u bo pa prenu ka'e cuxna re valsi ze'a pa pixra
   .i va'o lo nu pa papri cu cpedu lo ca tarmi kei no stuzi cu se tcidu
   .i `is_wide` cu cusku lo du'u le mlana cu vasru pa tricu gi'e se ki'u bo ganra zmadu
   .i jdima fa lo nu le mlana cu gapru le selci'a ze'a pa pixra
 
-ni'o le nu kalri .e le nu ganlo cu muvdu le papri fi re dunli namcu to `held` toi
+ni'o **le se danre cu stali le stuzi be ri va'o ro klani be lo nu kalri ja ganlo** to `held` toi
     Verified by `browser/suite_side.nim`.
-  .i `Chromium` cu muvdu le papri lo mulno namcu po'o gi'e basti pa xadba le zmadu
-  .i da'i secau `round` ro nu kalri ja ganlo cu muvdu le papri fi pa xadba gi'e na xruti
+  .i `Chromium` cu muvdu le papri lo mulno namcu po'o
+  .i se ki'u bo ro nu muvdu cu srera fi su'e pa xadba be pa `px`
+  .i ji'a `Chromium` ka'e muvdu le papri ta'i vo'a
+  .i se ki'u bo `held` cu merli pa stuzi be le papri gi'e na pilno pa ni muvdu
+  .i le papri cu morji le srera
+  .i se ki'u bo le bavla'i nu muvdu cu cikre le srera
+  .i da'i ro srera cu sumji ca lo nu le prenu cu danre so'i roi
 
 ni'o **pa papri poi na ka'e muvdu cu cpacu pa kunti stuzi** to `moved` toi
     Verified by `browser/suite_side.nim`.
   .i pa tordu papri na ka'e muvdu
   .i le fanmo be pa clani papri cu go'i ca lo nu le papri cu cmalu binxo
   .i da'i secau le kunti stuzi pa drata batke cu zvati le degji
-  .i le kunti stuzi cu cnita le selci'a gi'e cmalu binxo ca le bavla'i nu cpedu
+  .i le kunti stuzi cu fanmo bu'u le dizlo be le canko
+  .i ro nu cpedu cu vimcu le kunti stuzi pe le purci nu cpedu
+  .i le nu le ni ganra be le canko cu cenba cu go'i
+  .i ki'u bo da'i pa kunti stuzi poi stali cu clani zmadu le canko
+  .i se ki'u bo le prenu cu viska no selci'a
   .i se to'e cuxna fa lo nu le selci'a cu ponse pa kunti stuzi poi clani le se viska
   .i ki'u bo le prenu ka'e muvdu le papri fi lo nu no selci'a cu se viska
+  .i jdima fa lo nu le se danre cu muvdu va'o lo nu le prenu pu klama le krasi be le papri
+  .i ki'u bo no papri ka'e muvdu le gapru be le krasi be vo'a
   .i `toggleSide` cu punji `met` ji'a
   .i ki'u bo le klesi cu mipri `.start` gi'e cmalu gau le papri
   .i se ki'u bo `held` cu jgari le se danre ca la'e di'u ji'a
-  .i le nu muvdu cu pilno pa stuzi be le papri gi'e na pilno pa ni muvdu
-  .i ki'u bo lo nu vimcu le kunti stuzi cu muvdu le papri ji'a
 
 ni'o **pa dacti poi le samtci cu muvdu le papri ke'a cu cnita le gapru linji** to `watchBar` toi
     Verified by `browser/suite_side.nim`.
@@ -5320,6 +5330,8 @@ ni'o **pa dacti poi le samtci cu muvdu le papri ke'a cu cnita le gapru linji** t
   .i se ki'u bo le samtci cu merli le ni le linji cu clani gi'e ciska `--bar-room`
   .i se to'e cuxna fa lo nu pa stodi namcu cu banzu
   .i ki'u bo lo notci pe le papri cu jmina lo porsi
+  .i le kunti stuzi pe le nu muvdu na zmadu `45vh`
+  .i ki'u bo pa linji poi zmadu le xadba be pa cmalu canko da'i cu catke le dacti le bartu
   .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le cnino namcu
 
 ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
