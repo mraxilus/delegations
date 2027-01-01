@@ -901,8 +901,13 @@ bounds of the program. Glazier takes both halves, and its suite compares with th
   - During a drag it shows at once, and the drag goes on from there. So no way is lost past a bound.
 - **The program gets a number as it is typed, and never again as the edits end.** By then it can
   show another object under the same name, whose number that would be.
-  - So `is_changed` and `is_ended` are apart, as for a text. A program that waits for the end keeps
-    the number of the field beside its own until then.
+  - The answer holds it all the same, as `field.number`. The camera of
+    `contributor/ronri/pga_visualiser` follows a drag at once, and a typed number only once it is
+    done. Else the first letter of `120` would throw its view about. So `is_dragged` stands apart
+    from the letters too.
+- **A point is read in every language, and the text stays until the number moves.**
+  `curator/teacher` asked for both to be said. A browser reads a comma where its own language writes
+  one. The first user whose language does so decides whether the field shall too (Open questions).
 - **The number before the edits is the one that the text stood for**, and no later one of the
   program. So what the field shows and what the program holds agree once the edits end.
 - **Where the text of the program says no number, its number stands.** A unit in the text, or a
@@ -2086,6 +2091,10 @@ that requires glazier clones nothing more, and names no second package.
   description would remove most of that comparison. It would also replace the page of
   `pga_visualiser`. The small pattern of `curator/teacher` is the place to try it, once a window
   can be opened from here.
+- **Should a field of numbers read a comma for the point?** Chromium 159 does so once its own
+  language is German, whatever that of the page is (2027-01-01). This field drops the comma, so
+  `0,5` becomes 5. It takes the sign from the program, and a rule for text that came from elsewhere.
+  The first user whose language writes a comma decides it.
 - **Should a picture name its colour space?** The specification encourages an encoder that knows
   its samples are sRGB to say so (12.2). The canvas of Chromium does not, and the page and the
   window now agree. A person who sees other colours in a saved picture than on the screen would

@@ -566,6 +566,16 @@ if field.is_ended: keepStep()  # Once act is over, for one undo of yours.
     arrow goes on from the number that shows.
 - **Give each object an `index` of its own**, where one place shows the number of whichever object
   is chosen. Under one name, a letter that comes as you change the object lands in the new one.
+- **Take `field.number` where a typed number counts only once it is done**, as where each letter
+  would move a camera. Then hand over your number in each frame, and leave what the field makes of
+  it.
+
+  ```nim
+  var metres = camera.distance
+  let field = fields.number(controls, "distance", frame, FACES, STYLE, metres, inFigures)
+  if field.is_dragged or field.is_ended: camera.setDistance(field.number)
+  ```
+
 - **You say how the number is written.** `write` has to give text that a number field takes: digits,
   a sign, a point, a power of ten. Draw the word of a unit beside the field.
   - Text that somebody typed stays as it is, while you hold its number. So 1234.56 reads so, though
@@ -575,6 +585,9 @@ if field.is_ended: keepStep()  # Once act is over, for one undo of yours.
     move of a drag is rounded away, and the number stands still.
   - Where your text says no number, steps and drags go on from your number, and nobody can edit it
     in part.
+  - Write a point in every language, since text is read so. A person who types `0,5` gets 5.
+  - `write` is asked only where the number changed. Give the field another name where your language
+    changes, as `"width en"`, and its text is written anew.
 - **Text that says no number leaves your number alone**, as an empty field or `1e` does. Your number
   shows again at `Enter`, and once the field is left.
 - **A press opens the field with the whole number marked.** So the next letter takes its place. A
