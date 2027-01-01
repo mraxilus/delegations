@@ -71,6 +71,7 @@ type  #  Define text of field, what keys do to it, and what undo keeps of that.
     TextStart, TextEnd,
     LetterLeft, LetterRight,
     EraseLetterLeft, EraseLetterRight,
+    EraseTextLeft,  # All before caret, which browser does on Linux alone.
 
   Edit* {.pure.} = enum  ## Define what changed text.
     Letters,
@@ -259,7 +260,8 @@ func struck*(typed: Typed, stroke: Stroke, is_marking: bool, as_windows: bool = 
   of Stroke.WordRight: result.caret = typed.text.stopAfter(typed.caret, as_windows)
   of Stroke.TextStart: result.caret = 0
   of Stroke.TextEnd: result.caret = typed.len
-  of Stroke.EraseLeft, Stroke.EraseRight, Stroke.EraseLetterLeft, Stroke.EraseLetterRight:
+  of Stroke.EraseLeft, Stroke.EraseRight, Stroke.EraseLetterLeft, Stroke.EraseLetterRight,
+      Stroke.EraseTextLeft:
     let reach =
       if first < last: typed.start
       else:
@@ -267,6 +269,7 @@ func struck*(typed: Typed, stroke: Stroke, is_marking: bool, as_windows: bool = 
         of Stroke.EraseLeft: typed.text.stopBefore(typed.caret)
         of Stroke.EraseRight: typed.text.stopAfter(typed.caret, as_windows)
         of Stroke.EraseLetterLeft: typed.text.reachBefore(typed.caret)
+        of Stroke.EraseTextLeft: 0
         else: typed.stepRight
     result.erase(min(reach, typed.caret), max(reach, typed.caret))
     return
@@ -276,7 +279,7 @@ func struck*(typed: Typed, stroke: Stroke, is_marking: bool, as_windows: bool = 
 func toEdit*(stroke: Stroke): Option[Edit] =
   ## Say what key did to text; none for key that moves caret alone.
   case stroke
-  of Stroke.EraseLeft: some(Edit.EraseWord)
+  of Stroke.EraseLeft, Stroke.EraseTextLeft: some(Edit.EraseWord)
   of Stroke.EraseRight: some(Edit.EraseWordNext)
   of Stroke.EraseLetterLeft: some(Edit.Erase)
   of Stroke.EraseLetterRight: some(Edit.EraseNext)
@@ -285,16 +288,17 @@ func toEdit*(stroke: Stroke): Option[Edit] =
     none(Edit)
 
 
-func insert*(typed: Typed, text: openArray[char]): Typed =
+func insert*(typed: Typed, text: openArray[char], bytes_most = BYTES_TYPED - 1): Typed =
   ## Put text in place of what is marked, or at caret, which then stands after it.
   ##   What field has no room for is left out, from first letter on that does not fit.
+  ##     Field whose program gave it longer text than `bytes_most` keeps that, and takes no more.
   let
     (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
     length = typed.len
   var fitting = 0
   while fitting < text.len and text[fitting] != '\0':
     let size = text.letterAt(fitting).size
-    if length - (last - first) + fitting + size > BYTES_TYPED - 1: break
+    if length - (last - first) + fitting + size > min(bytes_most, BYTES_TYPED - 1): break
     fitting += size
   for i in 0..<first: result.text[i] = typed.text[i]
   for i in 0..<fitting: result.text[first+i] = text[i]
@@ -391,8 +395,9 @@ func stepBack*(steps: var Steps): Option[(uint32, Typed)] =
 
 func stepOn*(steps: var Steps): Option[(uint32, Typed)] =
   ## Redo step that was undone last: say which field takes which text.
-  steps.close()
+  ##   Key with nothing to redo ends no run of typing.
   if steps.done == steps.held: return
+  steps.close()
   inc steps.done
   some((steps.steps[steps.done-1].field, steps.steps[steps.done-1].after))
 

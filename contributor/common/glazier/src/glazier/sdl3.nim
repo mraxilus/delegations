@@ -285,6 +285,7 @@ const  #  Mirror flags and hints that window passes to SDL3.
   MODIFIER_SHIFT* = 0x0003'u16  ## Match either shift key among `modifiers`.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Match either control key.
   MODIFIER_ALT* = 0x0300'u16  ## Match either alt key.
+  MODIFIER_NUMPAD* = 0x1000'u16  ## Tell that keys of numpad write digits now.
   MODIFIER_COMMAND* = 0x0C00'u16
     ## Match either command key, which person on macOS holds where others hold control.
   SCANCODES_MODIFIER* = 224'u32..231'u32  ## Span `ControlLeft` to `MetaRight`.
@@ -496,8 +497,25 @@ proc startTextInput*(window: HandleWindow): bool {.discardable, importc: "SDL_St
 proc stopTextInput*(window: HandleWindow): bool {.discardable, importc: "SDL_StopTextInput".}
   ## Let them come as keys alone again.
 
+proc setTextInputArea*(window: HandleWindow, area: ptr Rect, caret: cint): bool
+  {.discardable, importc: "SDL_SetTextInputArea".}
+  ## Say where text is typed, so window in which system shows letters under way stands beside it.
+
 proc setClipboardText*(text: cstring): bool {.discardable, importc: "SDL_SetClipboardText".}
   ## Put text on clipboard; SDL3 keeps copy of its own.
+
+proc getClipboardText*(): cstring {.importc: "SDL_GetClipboardText".}
+  ## Read text on clipboard into memory of SDL3, which `freeText` gives back.
+
+proc setMarkedText*(text: cstring): bool {.discardable, importc: "SDL_SetPrimarySelectionText".}
+  ## Say what person marked last, which middle button pastes in any window on Linux.
+  ##   Other systems keep none, and SDL3 holds it there for its own program alone.
+
+proc getMarkedText*(): cstring {.importc: "SDL_GetPrimarySelectionText".}
+  ## Read what was marked last into memory of SDL3, which `freeText` gives back.
+
+proc freeText*(text: cstring) {.importc: "SDL_free".}
+  ## Give text back that one of these read.
 
 proc openAddress*(address: cstring): bool {.importc: "SDL_OpenURL".}
   ## Open address in browser of system, and report whether it took it.
@@ -556,6 +574,7 @@ const LUT_NAME_BY_FLAG = [
   (int64(MODIFIER_CONTROL), "SDL_KMOD_CTRL"),
   (int64(MODIFIER_ALT), "SDL_KMOD_ALT"),
   (int64(MODIFIER_COMMAND), "SDL_KMOD_GUI"),
+  (int64(MODIFIER_NUMPAD), "SDL_KMOD_NUM"),
   (int64(SCANCODES_MODIFIER.a), $Scancode.ControlLeft),
   (int64(SCANCODES_MODIFIER.b), $Scancode.MetaRight),
   (int64(INIT_VIDEO), "SDL_INIT_VIDEO"),

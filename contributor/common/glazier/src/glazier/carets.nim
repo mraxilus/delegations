@@ -23,14 +23,16 @@ const  #  Fix when text slides under pointer that holds it.
 
 type  #  Define acts of person on field, and what they leave.
   Act* {.pure.} = enum  ## Define what person does to field that has keyboard.
-    Press,  # Button goes down, or finger taps.
+    Press,  # Left button goes down, or finger taps.
+    PressOther,  # Right or middle button goes down.
     Drag,  # Pointer moves while that button is down.
     Lift,
     Stroke,
     Letters,
     MarkAll,
+    MarkByProgram,  # Mark all, as program asked, so no other window hears of it.
     Copy, Cut, Paste,
-    PasteMarked,  # Put in what person marked last in any window, as middle button does on Linux.
+    PasteMarked,  # Put in what person marked last in any window, as middle button lifts on Linux.
     Undo, Redo,
     Enter,
     Escape,
@@ -56,6 +58,8 @@ type  #  Define acts of person on field, and what they leave.
     is_stale: bool  ## Tell whether text changed since `stops` were laid out.
     is_revealing: bool  ## Tell whether text slides to its caret then.
     is_held*: bool  ## Tell whether button that pressed field is still down.
+    told: Option[array[BYTES_TYPED, char]]
+      ## Hold text before first edit whose end program was not told of.
     grain: Grain
     held: tuple[first, last: int]  ## Hold piece that press marked, from which drag goes on.
 
@@ -91,12 +95,18 @@ func reveal(caret: var Caret) =
   ## Slide text so its caret shows, and so that it leaves no room behind its end.
   let
     width = if caret.stops.len > 0: caret.stops[^1].x else: 0.0
-    x = caret.xAt(caret.typed.caret)
+    x = round(64 * caret.xAt(caret.typed.caret)) / 64  # Browser keeps places so.
   if caret.slide > width - caret.room: caret.slide = max(0.0, round(width - caret.room))
-  if x - caret.slide > caret.room: caret.slide = ceil(x - caret.room)
-  elif x < caret.slide: caret.slide = round(x)
+  if x - caret.slide >= caret.room: caret.slide = floor(x - caret.room) + 1
+  elif x < caret.slide: caret.slide = floor(x)
   else: return
   caret.slide = clamp(caret.slide, 0.0, max(0.0, floor(width - caret.room)))
+
+
+func revealNow(caret: var Caret) =
+  ## Slide text so its caret shows, once.
+  caret.reveal
+  caret.is_revealing = false
 
 
 func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
@@ -105,11 +115,10 @@ func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
   for stop in stops: caret.stops.add stop
   caret.room = room
   caret.is_stale = false
-  if caret.is_revealing: caret.reveal
+  if caret.is_revealing: caret.revealNow
   # Keep text at its end, where it got shorter or its field got wider.
   let width = if caret.stops.len > 0: caret.stops[^1].x else: 0.0
   if caret.slide > max(0.0, width - room): caret.slide = max(0.0, round(width - room))
-  caret.is_revealing = false
 
 
 
@@ -130,6 +139,7 @@ func press(caret: var Caret, act: ActField) =
   let place = caret.stopNear(act.x + caret.slide)
   caret.is_held = true
   if act.is_marking and caret.grain == Grain.Word: caret.follow(place)
+  elif act.is_marking and caret.grain == Grain.Text: discard  # Third press marked all, which stays.
   elif act.count <= 1:
     caret.grain = Grain.Letter
     caret.typed.caret = place
@@ -172,51 +182,129 @@ func pull*(caret: var Caret; x, seconds: float): bool =
 #[ Keys and Clipboard ]#
 
 func set*(caret: var Caret, typed: Typed) =
-  ## Put other text in field, or other caret, and slide nothing.
+  ## Put other text in field, or other marks, and slide nothing.
+  ##   Press with Shift then goes on by letters, where it went by words before.
+  if caret.typed == typed: return
   caret.is_stale = caret.is_stale or caret.typed.text != typed.text
-  caret.typed = typed
+  (caret.typed, caret.grain) = (typed, Grain.Letter)
+
+
+func mark(caret: var Caret; start, place: int) =
+  ## Mark from one place to other, and leave text as it is.
+  var typed = caret.typed
+  (typed.start, typed.caret) = (start, place)
+  caret.set typed
+
+func dropMarks*(caret: var Caret) = caret.mark(caret.typed.caret, caret.typed.caret)
+  ## Mark nothing, and leave caret where it is.
+
+
+func edit*(caret: var Caret, typed: Typed) =
+  ## Put text in field as person edits it, so its program is told of end of that later.
+  if caret.typed.text != typed.text and caret.told.isNone: caret.told = some(caret.typed.text)
+  caret.set typed
+
+
+func write*(caret: var Caret, typed: Typed) =
+  ## Put text of program in field, which ends no run of edits unless that left text as it was.
+  if caret.told == some(caret.typed.text): caret.told = none(array[BYTES_TYPED, char])
+  caret.set typed
+
+
+func tell*(caret: var Caret): bool =
+  ## End run of edits, and tell whether it left other text than it began with.
+  result = caret.told.isSome and caret.told.get != caret.typed.text
+  caret.told = none(array[BYTES_TYPED, char])
+
+
+func giveBack*(caret: var Caret) =
+  ## Put back text that field had before edits whose end program was not told of.
+  if caret.told.isSome: caret.set caret.told.get.toTyped(BYTES_TYPED, BYTES_TYPED)
+  caret.told = none(array[BYTES_TYPED, char])
+
+
+func leave*(caret: var Caret) =
+  ## Let button go and slide text back to its start, as field loses keyboard.
+  (caret.is_held, caret.slide, caret.is_revealing) = (false, 0.0, false)
+
+
+func show*(caret: var Caret) =
+  ## Slide text so its caret shows, now or once letters are laid out.
+  ##   Field that gets keyboard from its program does so, and one that Tab or press reached not.
+  caret.is_revealing = true
+  if not caret.is_stale: caret.revealNow
 
 
 func change(caret: var Caret, steps: var Steps, field: uint32, typed: Typed, edit: Edit) =
-  ## Take text that key left, and keep step of it where it is other one.
-  if caret.typed.text != typed.text: steps.note(field, caret.typed, typed, edit)
-  caret.set typed
+  ## Take text that key left, and keep step of it.
+  ##   Letter typed over same one is step too, and key that found nothing to do is none.
+  if caret.typed != typed: steps.note(field, caret.typed, typed, edit)
+  caret.edit typed
   caret.is_revealing = true
 
 
+func cut(caret: var Caret, steps: var Steps, field: uint32) =
+  ## Take marks out of text, as step of its own, and slide nothing to caret.
+  caret.change(steps, field, caret.typed.insert(""), Edit.Whole)
+  caret.is_revealing = false
+
+
 func take*(
-  caret: var Caret, steps: var Steps, field: uint32, act: ActField, pasted: openArray[char] = []
+  caret: var Caret,
+  steps: var Steps,
+  field: uint32,
+  act: ActField,
+  pasted: openArray[char] = [],
+  bytes_most = BYTES_TYPED - 1
 ): Option[(uint32, Typed)] =
   ## Do to text what act does, and give what undo or redo brings back: to this field or other one.
   ##   `pasted` is what clipboard holds, for act that pastes. Copying is for caller, before this.
+  ##     Clipboard that holds no text leaves nothing in place of what is marked, as on page.
   ##   Copy, Enter and Escape change no text here.
-  let (first, last) = caret.marked
-  if act.act notin {Act.Press, Act.Drag, Act.Lift}: caret.grain = Grain.Letter
+  let
+    (first, last) = caret.marked
+    (start_before, caret_before) = (caret.typed.start, caret.typed.caret)
   case act.act
-  of Act.Press:
-    steps.close
-    caret.press act
+  of Act.Press: caret.press act
+  of Act.PressOther:
+    let place = caret.stopNear(act.x + caret.slide)
+    if place < first or place > last or first == last: caret.mark(place, place)
   of Act.Drag: caret.drag act.x
   of Act.Lift: caret.is_held = false
   of Act.Stroke:
     let (typed, edit) = (caret.typed.struck(act.stroke, act.is_marking), act.stroke.toEdit)
     if edit.isNone:
-      steps.close
+      # Arrow with no way to go lets run of typing go on. Each other key ends it there too.
+      if act.stroke notin {Stroke.LetterLeft, Stroke.LetterRight}: steps.close
+      # Key that moves nothing slides nothing, also where caret stands out of view.
+      caret.is_revealing = typed != caret.typed
       caret.set typed
-      caret.is_revealing = true
-    # Key that erases what is marked joins steps as Backspace does, whichever key it is.
-    else: caret.change(steps, field, typed, if first < last: Edit.Erase else: edit.get)
-  of Act.Letters: caret.change(steps, field, caret.typed.insert(act.letters), Edit.Letters)
-  of Act.MarkAll:
-    steps.close
-    (caret.typed.start, caret.typed.caret) = (0, caret.typed.len)
+    elif first == last: caret.change(steps, field, typed, edit.get)
+    elif act.stroke in {Stroke.EraseLetterLeft, Stroke.EraseLetterRight}:
+      # Either key joins steps as one that erases backward, where it erases what is marked.
+      caret.change(steps, field, typed, Edit.Erase)
+    else: caret.cut(steps, field)  # Key that takes word takes marks as cut does.
+  of Act.Letters:
+    caret.change(steps, field, caret.typed.insert(act.letters, bytes_most), Edit.Letters)
+  of Act.MarkAll, Act.MarkByProgram:
+    caret.mark(0, caret.typed.len)
   of Act.Cut:
-    if first < last: caret.change(steps, field, caret.typed.insert(""), Edit.Whole)
-  of Act.Paste, Act.PasteMarked:
-    if pasted.len > 0: caret.change(steps, field, caret.typed.insert(pasted), Edit.Whole)
+    if first < last: caret.cut(steps, field)
+  of Act.PasteMarked:
+    # Leave marks that stayed as button went down on them, and go to where it lifts.
+    if first < last:
+      let place = caret.stopNear(act.x + caret.slide)
+      caret.mark(place, place)
+    caret.change(steps, field, caret.typed.insert(pasted, bytes_most), Edit.Whole)
+  of Act.Paste:
+    caret.change(steps, field, caret.typed.insert(pasted, bytes_most), Edit.Whole)
   of Act.Undo: result = steps.stepBack
   of Act.Redo: result = steps.stepOn
   of Act.Copy, Act.Enter, Act.Escape: discard
-  if caret.is_revealing and not caret.is_stale:
-    caret.reveal
-    caret.is_revealing = false
+  # End run of typing where caret or marks moved by themselves; press at same place ends none.
+  const acts_changing = {Act.Letters, Act.Cut, Act.Paste, Act.PasteMarked}
+  let is_changing = act.act in acts_changing or
+      (act.act == Act.Stroke and act.stroke.toEdit.isSome)
+  if not is_changing and (caret.typed.start, caret.typed.caret) != (start_before, caret_before):
+    steps.close
+  if caret.is_revealing and not caret.is_stale: caret.revealNow

@@ -7,11 +7,11 @@
 
 {.experimental: "strictFuncs".}
 
-import ./controls
+import ./controls {.all.}
 
 
 when not defined(js):
-  import std/options
+  import std/[math, options]
 
   import ./[sdl3, windows]
 
@@ -44,8 +44,40 @@ when not defined(js):
     else: ButtonMouse.Other
 
 
-  func toKeyControl(scancode: Scancode): KeyControl =
-    ## Name key as controls do.
+  func toKeyPrinting(keycode: uint32): KeyControl =
+    ## Name key as controls do that prints something, by what layout of person prints on it.
+    ##   SDL3 names letters of Latin also where layout has others, as Russian one.
+    const code_other = 1'u32 shl 29  # Keys that print nothing start here, by their place.
+    case keycode
+    of uint32('a'): KeyControl.A
+    of uint32('c'): KeyControl.C
+    of uint32('v'): KeyControl.V
+    of uint32('x'): KeyControl.X
+    of uint32('y'): KeyControl.Y
+    of uint32('z'): KeyControl.Z
+    of 0'u32..31'u32, 127'u32, code_other..high(uint32): KeyControl.Other
+    else: KeyControl.Letter
+
+
+  func toKeyNumpad(scancode: Scancode): KeyControl =
+    ## Name key of numpad as controls do, while it writes no digit.
+    case scancode
+    of Scancode.Numpad0: KeyControl.Insert
+    of Scancode.Numpad1: KeyControl.End
+    of Scancode.Numpad2: KeyControl.Down
+    of Scancode.Numpad3: KeyControl.PageDown
+    of Scancode.Numpad4: KeyControl.Left
+    of Scancode.Numpad6: KeyControl.Right
+    of Scancode.Numpad7: KeyControl.Home
+    of Scancode.Numpad8: KeyControl.Up
+    of Scancode.Numpad9: KeyControl.PageUp
+    of Scancode.NumpadDecimal: KeyControl.Delete
+    else: KeyControl.Other
+
+
+  func toKeyControl(key: KeyboardEvent): KeyControl =
+    ## Name key as controls do: by its place, but by what it prints where it does.
+    let scancode = key.scancode.toScancode
     case scancode
     of Scancode.Tab: KeyControl.Tab
     of Scancode.Space: KeyControl.Space
@@ -58,7 +90,15 @@ when not defined(js):
     of Scancode.PageDown: KeyControl.PageDown
     of Scancode.Home: KeyControl.Home
     of Scancode.End: KeyControl.End
-    else: KeyControl.Other
+    of Scancode.Backspace: KeyControl.Backspace
+    of Scancode.Delete: KeyControl.Delete
+    of Scancode.Insert: KeyControl.Insert
+    of Scancode.Escape: KeyControl.Escape
+    of Scancode.Numpad1..Scancode.NumpadDecimal:
+      if (key.modifiers and MODIFIER_NUMPAD) != 0: KeyControl.Letter else: scancode.toKeyNumpad
+    of Scancode.NumpadDivide..Scancode.NumpadAdd, Scancode.NumpadEqual, Scancode.NumpadComma:
+      KeyControl.Letter
+    else: key.keycode.toKeyPrinting
 
 
   func toModifiers(flags: uint16): set[Modifier] =
@@ -70,10 +110,26 @@ when not defined(js):
       if (flags and flag) != 0: result.incl modifier
 
 
+  proc listen(controls: var Controls, window: Window) =
+    ## Ask system for text of keys while field has keyboard, and say where its caret stands.
+    ##   Text comes for keys pressed from then on, so letter typed in same instant as press that
+    ##       gives field keyboard is lost.
+    controls.setAway (window.handle.getWindowFlags and WINDOW_INPUT_FOCUS) == 0
+    case controls.listenTo
+    of Listening.Start: window.handle.startTextInput
+    of Listening.Stop: window.handle.stopTextInput
+    of Listening.Move:
+      let area = controls.area
+      var place = Rect(x: cint(area.x), y: cint(area.y), w: cint(area.width), h: cint(area.height))
+      window.handle.setTextInputArea(addr place, 0)
+    of Listening.Stay: discard
+
+
   proc begin*(controls: var Controls, window: Window) =
     ## Begin frame of this window; program declares controls after it, then calls `finish`.
-    let height = float(window.sizeDrawn.height) / window.scale
-    controls.begin(height, float(getTicks()) / NANOSECONDS)
+    let scale = window.scale
+    controls.listen window
+    controls.begin(float(window.sizeDrawn.height) / scale, float(getTicks()) / NANOSECONDS, scale)
 
 
   proc takeFinger(controls: var Controls, window: Window, event: Event): bool =
@@ -109,7 +165,7 @@ when not defined(js):
       )
       result =
         if event.kind.toEventKind == EventKind.MouseButtonDown:
-          controls.takeButtonDown(button, x, y, now)
+          controls.takeButtonDown(button, x, y, now, getModState().toModifiers)
         else: controls.takeButtonUp(button, x, y, now)
     of EventKind.MouseWheel:
       result = controls.takeTurn(
@@ -118,18 +174,21 @@ when not defined(js):
       )
     of EventKind.KeyDown:
       result = controls.takeKeyDown(
-        event.key.scancode.toScancode.toKeyControl, event.key.modifiers.toModifiers,
-        event.key.is_repeated
+        event.key.toKeyControl, event.key.modifiers.toModifiers, event.key.is_repeated
       )
     of EventKind.KeyUp:
       # Press nothing by key that SDL3 lets go as window loses keyboard; loss itself comes after.
       if (window.handle.getWindowFlags and WINDOW_INPUT_FOCUS) == 0: controls.takeKeysLost
-      result = controls.takeKeyUp(event.key.scancode.toScancode.toKeyControl)
+      result = controls.takeKeyUp(event.key.toKeyControl)
+    of EventKind.TextInput:
+      let text = event.text.text
+      if not text.isNil: result = controls.takeLetters(text.toOpenArray(0, text.len - 1))
     of EventKind.FingerDown, EventKind.FingerMotion, EventKind.FingerUp,
         EventKind.FingerCanceled:
       result = controls.takeFinger(window, event)
     of EventKind.WindowMouseLeave: controls.takeLeave(now)
     else: discard
+    controls.listen window
 
   var IS_CUT = false
     ## Tell whether last round stopped at press, before end of queue.
@@ -147,11 +206,18 @@ when not defined(js):
       result = window.takeEvent(event)
 
 
-  proc awaitEvent*(controls: Controls, window: Window, event: var Event, milliseconds: int): bool =
+  proc awaitEvent*(
+    controls: var Controls, window: Window, event: var Event, milliseconds: int
+  ): bool =
     ## Take next event as `takeEvent` does, and wait for it so long at most.
     ##   It waits for nothing while controls move, so window that rests draws until they stand.
-    if controls.isMoving: controls.takeEvent(window, event)
-    else: window.awaitEvent(event, milliseconds)
+    ##   Caret of field that blinks ends wait too, and `isMoving` then asks for frame.
+    if controls.isMoving: return controls.takeEvent(window, event)
+    let rest = controls.secondsRest(float(getTicks()) / NANOSECONDS)
+    result = window.awaitEvent(
+      event, if rest.isSome: min(milliseconds, int(ceil(1e3 * rest.get))) else: milliseconds
+    )
+    controls.wake(float(getTicks()) / NANOSECONDS)
 else:
   const REFUSAL = "Page has controls of its browser; listen to events of its elements."
     ## Say what page does in place of this.
