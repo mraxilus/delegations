@@ -83,8 +83,8 @@ None.
 - **P15, `narrow-scale`.** P15 adds `rounding` and `boundZero` after `scale`, and changes
   `convertByBasis` and `grade`. This proposal quotes `==` and `=~` alone, so both apply together. A
   run by hand on 2026-12-17 applied this change to the library with P15 applied.
-- **P21, `nimony-port`.** The port copies `==` of pin, and its `=~` of one type and of a scalar.
-  Once this proposal lands, the copy keeps them until the port takes this change.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P07.
+  There one loop over 𝐦 − 𝐧 takes the place of three.
 
 ## Evidence
 
