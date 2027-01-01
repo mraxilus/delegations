@@ -26,7 +26,7 @@ import ../src/works
 
 const
   JBO = Language.Lojban
-  NAMES = {Message.Title, Message.NameRepository, Message.NameDomain, Message.NameProject}
+  NAMES = {Message.NameRepository, Message.NameDomain, Message.NameProject}
     ## List messages that name page and its place, which stay as they are in each language.
   WORDS_SAID = "xruti"  ## Stand for words that page puts into sentence.
   COUNTS = [0, 1, 2, 1_234]

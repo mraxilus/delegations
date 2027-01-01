@@ -16,8 +16,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       "--font-render-hinting=none",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 782_724, Words: 28_061_078, WordsFirst: 2_605_798,
-      WordsMiddle: 2_536_982, WordsMost: 2_554_074, Copies: 149_958, Nodes: 1_111, Styles: 11,
+      Calls: 11, CallsInside: 782_262, Words: 28_033_050, WordsFirst: 2_603_250,
+      WordsMiddle: 2_534_434, WordsMost: 2_551_526, Copies: 149_903, Nodes: 1_100, Styles: 11,
       Layouts: 11, ElementsStyled: 3_234,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
@@ -36,8 +36,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 2, ElementsStyled: 51,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 11_177_958, Words: 609_462_105, WordsFirst: 609_462_105,
-      WordsMiddle: 609_462_105, WordsMost: 609_462_105, Copies: 378_102, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 11_177_912, Words: 609_458_304, WordsFirst: 609_458_304,
+      WordsMiddle: 609_458_304, WordsMost: 609_458_304, Copies: 378_092, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [

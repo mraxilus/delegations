@@ -8,13 +8,14 @@
        their tag, and script changes their words with language. `@WORD:<Message>@` takes words that
        no element shows, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font face of
        store, `@ADDRESS@` address of page that link names, and `@SCRIPT@` script.
+       Title stays empty here, since build asks koch for it.
        Build replaces each before page ships (`tools/page.nim`).
        List of faults stays empty here, since script makes row for each fault of `faults.nim`.
        Veil over picture blurs it and then hides blur, so fault costs paint and changes nothing. -->
 <html lang="@LANGUAGE@">
 <head>
 <meta charset="utf-8">
-<title lang="en" data-word="Title"></title>
+<title lang="en"></title>
 <meta name="claude:search" content="@WORD:Search@">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
