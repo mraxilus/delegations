@@ -247,21 +247,12 @@ when not defined(windows):
     server.closeServer
     result = !$result
 else:
-  type Showing {.bycopy, header: "<windows.h>", importc: "CURSORINFO".} = object
-    ## Define how pointer looks on screen.
-    size {.importc: "cbSize".}: uint32
-    picture {.importc: "hCursor".}: pointer
+  proc getCursor(): pointer {.sideEffect, stdcall, dynlib: "user32", importc: "GetCursor".}
+    ## Read which picture this thread has for pointer.
 
-  proc readShowing(showing: ptr Showing): int32
-    {.dynlib: "user32", importc: "GetCursorInfo", sideEffect, stdcall.}
-    ## Read how it looks now.
-
-
-  proc picturePointer(): Hash =
-    ## Read what pointer looks like on screen, by handle of its picture.
-    var showing = Showing(size: uint32(sizeof(Showing)))
-    doAssert readShowing(addr showing) != 0, "System must tell how pointer looks."
-    hash(showing.picture)
+  proc picturePointer(): Hash = hash(getCursor())
+    ## Read what pointer looks like, by handle of its picture.
+    ##   `GetCursorInfo` tells what shows on screen, and names none on machine that has no mouse.
 
 proc readAttribute(attribute: uint32, value: ptr cint): bool
   {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetAttribute".}
@@ -567,15 +558,17 @@ proc hold() =
       check window.await(EventKind.MouseMotion).isSome
 
       var pictures = @[picturePointer()]
-      for shape in [PointerShape.Hand, PointerShape.Beam, PointerShape.Across]:
-        window.showPointer shape
-        let picture = window.awaitPicture(pictures, is_new = true)
-        check picture notin pictures
-        pictures.add picture
-        window.showPointer shape  # Asking again changes nothing.
-        check picturePointer() == picture
-      window.showPointer PointerShape.Arrow
-      check window.awaitPicture(pictures[0..0], is_new = false) == pictures[0]
+      if pictures[0] == hash(pointer(nil)): skip()  # Machine without mouse can have no pointer.
+      else:
+        for shape in [PointerShape.Hand, PointerShape.Beam, PointerShape.Across]:
+          window.showPointer shape
+          let picture = window.awaitPicture(pictures, is_new = true)
+          check picture notin pictures
+          pictures.add picture
+          window.showPointer shape  # Asking again changes nothing.
+          check picturePointer() == picture
+        window.showPointer PointerShape.Arrow
+        check window.awaitPicture(pictures[0..0], is_new = false) == pictures[0]
 
 
     test "a key says its place on the keyboard, and what it prints":
