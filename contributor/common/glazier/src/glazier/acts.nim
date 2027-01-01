@@ -94,6 +94,8 @@ when not defined(js):
   proc take*(controls: var Controls, window: Window, event: Event): bool =
     ## Give event to controls, and tell whether they took it, so scene leaves it alone.
     ##   Program that acted on event itself leaves this out. Key that lifts then presses nothing.
+    doAssert not controls.isAnswering,
+      "Frame must answer press before next event; take events by `takeEvent` of controls."
     let now = float(event.common.timestamp) / NANOSECONDS
     case event.kind.toEventKind
     of EventKind.MouseMotion:

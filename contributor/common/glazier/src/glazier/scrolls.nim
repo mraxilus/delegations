@@ -454,6 +454,9 @@ func isGliding(scroll: Scroll): bool =
   ## Tell whether wheel or key has part, or is about to, and no finger took it from them.
   scroll.asked.isSome or (scroll.glide.isSome and not scroll.glide.get.is_ending)
 
+func isHeld*(scroll: Scroll): bool = scroll.finger.isSome
+  ## Tell whether finger that part follows is down, so next one that lands moves nothing.
+
 
 func isMoving*(scroll: Scroll): bool =
   ## Tell whether next frame can show part elsewhere, so window has to draw it.

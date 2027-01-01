@@ -101,6 +101,7 @@ type  #  Define what frame declared.
   Looks = object  ## Define what changes how any control looks.
     over, focus, held, held_key: Option[Id]
     is_ringed: bool
+    place: Option[tuple[x, y: float]]  ## Hold where pointer stands while it holds control.
 
   Controls* = object
     ## Define controls of one window: where they stand, and what person does to them.
@@ -129,7 +130,9 @@ type  #  Define what frame declared.
     keys: set[KeyControl]  ## Hold keys whose way down controls took, so they take way up.
     wanted: Option[Id]  ## Name control that program gives keyboard to.
 
-    pressed: Option[Id]
+    pressed: Option[Id]  ## Name control that was pressed since last frame began.
+    answered: Option[Id]  ## Name control whose press frame under way answers.
+    has_answered: bool  ## Tell whether last frame answered press.
     tapped: Option[Id]  ## Name control that finger pressed last, while that shows.
     tapped_until: float
     fingers: seq[int]  ## Name fingers that came down on controls.
@@ -197,6 +200,8 @@ func boxMeant(controls: Controls; x, y: float): int =
   ##   Rule is `HybridDistanceFunction` of Chromium: how much of finger or control other one
   ##       covers, and how far away control is.
   ##   Box that covers finger whole hides each one under it.
+  ##   Row that part cuts counts whole, and so does one that part hides beside finger. So tap past
+  ##       last row that shows can press nothing.
   ##   Finger then counts at point inside winner, and what stands on top there takes it.
   ##     So scene that is `View` wins under whole finger, and control beside finger gets nothing.
   # Widen finger to whole pixels, and take its middle at one, as browser does.
@@ -213,21 +218,23 @@ func boxMeant(controls: Controls; x, y: float): int =
   # Score each control that shows under finger, topmost first, which wins where two are equal.
   for i in countdown(controls.shown.high, 0):
     let
-      shown = controls.shown[i].shown
-      shared = shown.cut(finger)
-    if shared.width <= 0 or shared.height <= 0: continue
+      (box, around) = (controls.shown[i].frame, controls.shown[i].around)
+      room = (if around >= 0: controls.shown[around].room else: ROOM).cut(finger)
+      shared = box.cut(finger)
+    if shared.width <= 0 or shared.height <= 0 or room.width <= 0 or room.height <= 0: continue
     if controls.shown[i].layer == Layer.Control:
+      # Weigh whole control, as browser does, also where part cuts it.
       let
-        across = x - clamp(x, shown.x, shown.right)
-        down = y - clamp(y, shown.y, shown.foot)
-        most = min(finger.width, shown.width) * min(finger.height, shown.height)
+        across = x - clamp(x, box.x, box.right)
+        down = y - clamp(y, box.y, box.foot)
+        most = min(finger.width, box.width) * min(finger.height, box.height)
         score = (across * across + down * down) / reach -
             shared.width * shared.height / max(1.0, most)
       if score < best:
         best = score
-        place = if shown.within(x, y).isSome: (x, y)
+        place = if box.within(x, y).isSome: (x, y)
           else: (shared.x + 0.5 * shared.width, shared.y + 0.5 * shared.height)
-    if shared == finger: break
+    if controls.shown[i].shown.cut(finger) == finger: break
   controls.boxAt(place.x, place.y)
 
 
@@ -259,10 +266,12 @@ func isStop(controls: Controls, at: int): bool =
 
 func takePart(controls: var Controls, at: int) =
   ## Move this part by `scroll` from here on; one that it leaves stands where it was sent.
+  ##   Finger that rests on that one moves nothing more, and presses nothing.
   let id = controls.shown[at].id
   if controls.part == some(id): return
   if controls.part.isSome: controls.sent.add (controls.part.get, controls.scroll.goal)
   controls.part = some(id)
+  controls.scroll = Scroll()
   controls.scroll.rest(controls.shown[at].top)
   controls.top_last = controls.shown[at].top
 
@@ -309,9 +318,14 @@ func reveal(controls: var Controls, at: int) =
   while around >= 0:
     let box = controls.shown[around]
     if box.layer == Layer.Part:
-      let top = clamp(box.top + frame.wayInto(box.frame), 0.0, box.most)
-      if top != box.top: controls.sent.add (box.id, top)
-      frame.y -= top - box.top
+      # Count from where part was sent since last frame, as by Tab that came before.
+      var top_now = box.top
+      for (part, top) in controls.sent:
+        if part == box.id: top_now = top
+      frame.y -= top_now - box.top
+      let top = clamp(top_now + frame.wayInto(box.frame), 0.0, box.most)
+      if top != top_now: controls.sent.add (box.id, top)
+      frame.y -= top - top_now
     around = box.around
 
 
@@ -485,7 +499,7 @@ func takeFingerDown*(controls: var Controls; finger: int; x, y, now: float): boo
     controls.focusAt(at)
     return false
   let part = controls.partAround(at)
-  if part >= 0 and controls.fingers.len == 0: controls.takePart(part)
+  if part >= 0 and not controls.scroll.isHeld: controls.takePart(part)
   controls.fingers.add finger
   controls.scroll.land(finger, x, y, now, is_scrolling = part >= 0)
   true
@@ -598,15 +612,20 @@ func looks(controls: Controls): Looks =
   Looks(
     over: controls.over, focus: controls.focus, held_key: controls.held_key,
     held: if controls.is_held_shown: controls.held else: none(Id),
-    is_ringed: controls.focus.isSome and controls.is_ringed
+    is_ringed: controls.focus.isSome and controls.is_ringed,
+    place: if controls.is_held_shown and controls.held.isSome: controls.place
+      else: none(tuple[x, y: float])
   )
 
 
 func isMoving*(controls: Controls): bool =
   ## Tell whether next frame can show controls elsewhere or otherwise, so window has to draw it.
-  ##   Window that rests asks it after each event: pointer that moves within one control says no.
-  controls.isAnswering or controls.looks != controls.looks_drawn or controls.sent.len > 0 or
-      controls.wanted.isSome or controls.tapped.isSome or controls.scroll.isMoving
+  ##   Window that rests asks it after each event: pointer that moves within one control says no,
+  ##       unless it holds that control, which then can follow it as bar does.
+  ##   Frame that answers press asks for one more, since answer can change what it drew before.
+  controls.isAnswering or controls.has_answered or controls.looks != controls.looks_drawn or
+      controls.sent.len > 0 or controls.wanted.isSome or controls.tapped.isSome or
+      (controls.part.isSome and controls.scroll.isMoving)
 
 
 func isPointerTaken*(controls: Controls): bool =
@@ -623,11 +642,13 @@ func place*(controls: Controls): Option[tuple[x, y: float]] = controls.place
 
 func begin*(controls: var Controls; height, now: float) =
   ## Begin frame of window of this height; frame that error ended half way is forgotten.
+  ##   Press that such frame answered stays answered, so nothing is done twice by it.
   controls.laid.setLen(0)
   controls.names.clear
   controls.around = -1
   controls.is_laying = true
   controls.looks_drawn = controls.looks
+  (controls.answered, controls.pressed) = (controls.pressed, none(Id))
   (controls.height, controls.now) = (height, now)
 
 
@@ -649,7 +670,7 @@ func answer(controls: Controls, id: Id): Press =
   let id = some(id)
   result.is_over = controls.over == id
   if result.is_over: result.rested = max(0.0, controls.now - controls.moved)
-  result.is_pressed = controls.pressed == id
+  result.is_pressed = controls.answered == id
   result.is_held = (controls.is_held_shown and controls.held == id) or
       controls.held_key == id or (controls.tapped == id and controls.now < controls.tapped_until)
   result.is_focused = controls.focus == id
@@ -741,7 +762,8 @@ func finish*(controls: var Controls) =
   doAssert controls.is_laying and controls.around < 0, "Each sheet and part must be closed."
   controls.is_laying = false
   swap(controls.shown, controls.laid)  # Boxes of frame before stand in `laid` until next one.
-  controls.pressed = none(Id)
+  controls.has_answered = controls.answered.isSome
+  controls.answered = none(Id)
   controls.sent.setLen(0)
 
   # Have Tab go on from nearest box before one that left.
@@ -762,7 +784,9 @@ func finish*(controls: var Controls) =
   let at = controls.shown.find(controls.focus)
   if at < 0 or not controls.isStop(at): controls.focus = none(Id)
   if controls.shown.find(controls.reading) < 0: controls.reading = none(Id)
-  if controls.shown.find(controls.part) < 0: controls.part = none(Id)
+  if controls.part.isSome and controls.shown.find(controls.part) < 0:
+    controls.part = none(Id)
+    controls.scroll = Scroll()  # Run that went on would take next tap for finger that stops it.
 
   # Give keyboard to control that program names.
   let wanted = controls.shown.find(controls.wanted)
