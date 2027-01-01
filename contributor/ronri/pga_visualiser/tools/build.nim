@@ -241,6 +241,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Nim's stands beside its compiler, and each font face holds its own.
     ##   AccessKit's covers Rust that program takes from its archive, which offers same licence.
     ##     One part is under zlib's instead, which asks nothing of binary.
+    ##   `checkLicences` refuses folder of SDL3 whose own licence no row names.
   PACKAGES_SYSTEM_WINDOWS = [
     ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),
     ("libz-mingw-w64-dev", "/usr/x86_64-w64-mingw32/lib/libz.a", "deflate pictures it writes"),
@@ -1433,6 +1434,15 @@ proc sourceBuilt(): string =
       (if execCmdEx("git status --porcelain")[0].len > 0: ", changed since" else: "")
 
 
+proc checkLicences() =
+  ## Refuse part of SDL3 that holds licence of its own where `LICENCES_WINDOWS` names none.
+  ##   So pin that moves brings its new part to person who builds, and not to one who gets zip.
+  let folders = toSeq(walkDirRec(DIRECTORY_SDL3 / "src"))
+    .foldersUnnamed(LICENCES_WINDOWS.mapIt(it[1]))
+  doAssert folders.len == 0,
+    "`LICENCES_WINDOWS` names no licence of `" & folders.join("`, `") & "`."
+
+
 proc windows() =
   ## Compile window for Windows on this machine, and zip folder of it with font faces and licences.
   ##   Release, unlike `desktop`: this one ships, and Windows has no sampler that reads stack.
@@ -1448,6 +1458,7 @@ proc windows() =
     folder = PATH_WINDOWS_BINARY.parentDir
     flags_sdl3 = sdl3Windows()
     version = versionPackage(readFile("pga_visualiser.nimble"))
+  checkLicences()
   removeDir folder
   createDir folder / "fonts"
   run("nim", @[
