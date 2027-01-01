@@ -81,6 +81,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Text  ## le cmene be le stuzi be lo nu ciska
     Typed  ## le cmene be le tanxe poi le prenu cu ciska ne'i ke'a
     Blank  ## le selci'a poi le kunti tanxe cu jarco ke'a
+    Unfinished  ## le cmene poi lidne `unfinishedLine`
     Samples  ## le cmene be lo mupli
     Texts  ## le cmene be ro se ciska be le prenu
     Show  ## le cmene be lo batke poi jarco lo pagbu be le pixra
@@ -226,6 +227,7 @@ const  # ro cmene .e ro batke
     ["Lojban text", "lo jboselci'a"],
     ["Type Lojban, or open the menu for a sample.",
       "ko ciska lo jboselci'a gi'a kalri le liste be lo mupli"],
+    ["unfinished", "na mulno"],
     ["Samples", "mupli"],
     ["Your texts", "lo se ciska be do"],
     ["Show", "viska"],
@@ -1052,15 +1054,15 @@ func waitedLine*(language: Language, wanted, expected: openArray[string]): strin
 
 func unfinishedLine*(language: Language, opened, rule: string,
     wanted, expected: openArray[string]): string =
-  ## le selci'a poi cusku pa jufra poi na mulno mu'u `Unfinished: le starts an argument and waits`
+  ## le selci'a poi cusku pa jufra poi na mulno mu'u `le starts an argument and waits for a brivla.`
   ##   .i `opened` cu du le valsi poi le javni po'u `rule` cu krasi bu'u ke'a
-  ##   .i lu na mulno li'u cu lidne ri ne'i ro bangu to `pages/editor.html` toi
-  ##   .i se ki'u bo la lojban. na rapcusku ri
+  ##   .i `Caption.Unfinished` cu lidne ri ne'i le papri
+  ##   .i se ki'u bo no bangu cu rapcusku ri
   let
     waited = language.waitedLine(wanted, expected)
     name = language.plain(rule)
   if language == Language.English:
-    "Unfinished: " & opened & " starts " & name.get("a part") & " and waits for " & waited &
+    opened & " starts " & name.get("a part") & " and waits for " & waited &
         (if waited.endsWith("…"): "" else: ".")
   else: "zo " & opened & " cfagau " & name.get("lo pagbu") & " gi'e denpa " & waited
 
