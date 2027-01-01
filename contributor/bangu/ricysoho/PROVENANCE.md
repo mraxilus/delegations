@@ -1708,6 +1708,8 @@ ni'o ro samtci cu to'e curmi bu'u pa stuzi
   .i se ki'u bo lo papri .e lo jbezba cu dunda pa mintu `NIF`
   .i lo selcu'a pe lo purci nu tcidu cu galfi no nu to'e curmi Verified by `suites/test_live.nim`.
   .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
+  .i le stuzi cu du le krasi be le jvasni poi dukse gi'e na du le krasi be le jufra
+      Verified by `suites/test_prose.nim`.
   .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
 
 ni'o **`NESTS_MOST` pe `grammar.nim` cu jimte lo te kancu be lo kravla poi ca'o kalri ne'i pa
@@ -2296,8 +2298,18 @@ ni'o **`TextsKept` cu ralte lo valsi .e lo pagbu pe so'i simsa selci'a** to `#22
   .i le tcidu be lo mivyselci'a pu ralte le mintu
   .i ca lo nu la ricku'i cu cikre 30 jufra le temci cu du `1.4 s` gi'e pu du `3.0 s` de'i
       `2027-01-01`
-  .i `WORDS_KEPT_MOST` .e `TERMINALS_KEPT_MOST` cu jimte le se ralte
+  .i `WORDS_KEPT_MOST` cu jimte le te kancu be lo valsi
+      Verified by `suites/test_stream.nim`.
+  .i `TERMINALS_KEPT_MOST` cu jimte le te kancu be lo genvla
       Verified by `suites/test_grammar.nim`.
+  .i no da jimte le ni pa valsi cu clani
+  .i ro pagbu cu se ralte
+      Verified by `suites/test_grammar.nim`.
+  .i pa pagbu poi vasru no nenri selci'a ji'a cu go'i
+  .i ki'u bo ca la'e di'u le temci be lo nu tcidu dau jufra cu du `77 µs` gi'e na du `190 µs` de'i
+      `2027-01-01`
+  .i `readText` poi no `TextsKept` cu kansa ke'a na ralte pa pagbu poi go'i
+  .i ki'u bo ca la'e di'u le temci be lo nu tcidu pa jufra cu zmadu fo `6%`
   .i se to'e cuxna fa lo nu le tcidu cu zbasu no tricu
   .i ji'a se to'e cuxna fa lo nu le tcidu cu ralte le jalge pe ro mulselci'a
   .i ki'u bo le temci na cenba ja'i re nu merli
