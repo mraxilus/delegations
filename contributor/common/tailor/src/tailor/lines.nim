@@ -86,6 +86,9 @@ type  #  Define what words give.
 
 const  #  List marks between words, and words that every program shares.
   MARKS = Whitespace + {',', '(', ')', '"', '!', '?', ';', ':', '%'}
+  MARKS_CLOSING = {',', ')', '!', '?', ';', ':', '%'}
+    ## List marks that belong to word before them, where no space parts it from next one.
+  MARKS_PARTING = {',', ';', ':'}  ## List marks that part name of action and its words.
   FILLERS = [
     "+", "-", "a", "all", "an", "and", "at", "be", "bu'u", "by", "cell", "column", "corner", "cu",
     "fa'a", "for", "gi'e", "give", "go", "goes", "i", "in", "into", "is", "it's", "its", "le", "li",
@@ -246,20 +249,59 @@ func toWords*(line: string): seq[string] = line.toTokens.mapIt(it.word)
   ## Split phrase as reader splits line, so that words of phrase meet words of line.
 
 
-func wordStart(line: string, tokens: openArray[Token], at: int): int =
-  ## Find where word opens in line, with each mark that touches it, as `(` of `(draft)`.
-  ##   Where no space parts two words, mark that closes belongs to first one, as in `note:milk`.
-  const closing = {',', ')', '!', '?', ';', ':', '%'}
-  let gap = line.rfind(Whitespace, tokens[at-1].stop, tokens[at].first - 1)
-  if gap >= 0: return gap + 1
+func wordsStart(line: string, tokens: openArray[Token], at: Positive): int =
+  ## Find where words of action start, before word there and past name of action.
+  ##   Mark that closes belongs to name where it touches name, as in `note:milk`.
+  ##   Colon or comma that stands alone parts name and words; every other mark is of words.
   result = tokens[at-1].stop
-  while result < tokens[at].first and line[result] in closing: inc result
+  while result < tokens[at].first and line[result] in MARKS_CLOSING: inc result
+  while result < tokens[at].first and (line[result] in Whitespace or
+      (line[result] in MARKS_PARTING and line[result+1] in Whitespace)): inc result
 
 
-func unquoted(words: string): string =
-  ## Drop quotes where one pair stands around all words, and keep every other one.
-  result = words.strip
-  for (opening, closing) in [("\"", "\""), ("“", "”")]:
+func wordsStop(line: string, tokens: openArray[Token], at: Positive): int =
+  ## Find where words of action stop, before place that word there opens.
+  ##   They stop at last space; without one, mark that closes is of words, as in `milk?(at 33)`.
+  let gap = line.rfind(Whitespace, tokens[at-1].stop, tokens[at].first - 1)
+  if gap >= 0: return gap
+  result = tokens[at-1].stop
+  while result < tokens[at].first and line[result] in MARKS_CLOSING: inc result
+
+
+func opened(text: string, pair: tuple[opening, closing: string]): int =
+  ## Count marks that open in text and do not close there; below zero where more of them close.
+  ##   Quote that opens as it closes counts one where its number is odd.
+  if pair.opening == pair.closing: text.count(pair.opening) mod 2
+  else: text.count(pair.opening) - text.count(pair.closing)
+
+
+func words(line: string, first, stop: int): string =
+  ## Read words that stand there in line, with marks of person.
+  ##   Quote or bracket at their edge goes where its partner stands outside, as in `"write milk"`.
+  ##   Pair of quotes around all of them goes too, since it tells where they stand.
+  const
+    quotes = [(opening: "\"", closing: "\""), ("“", "”")]
+    pairs = [quotes[0], quotes[1], ("(", ")")]
+  let (before, after) = (line[0 ..< first], line[stop .. ^1])
+  result = line[first ..< stop].strip
+
+  # Drop mark at edge whose partner stands outside, and is not taken by mark that stands there too.
+  for pair in pairs:
+    let within = result.opened(pair)
+    if within == 0: continue
+    let
+      is_partnered =
+        if pair.opening == pair.closing: before.opened(pair) != after.opened(pair)
+        elif within > 0: after.opened(pair) < 0
+        else: before.opened(pair) > 0
+      mark = if within > 0: pair.opening else: pair.closing
+    if not is_partnered: continue
+    if result.startsWith(mark): result.removePrefix(mark)
+    else: result.removeSuffix(mark)
+    result = result.strip
+
+  # Drop one pair of quotes around all words, and keep every other one.
+  for (opening, closing) in quotes:
     if result.len < opening.len + closing.len or
         not (result.startsWith(opening) and result.endsWith(closing)): continue
     let inner = result[opening.len ..< result.len - closing.len]
@@ -842,9 +884,9 @@ func toWritten[S, A](
   # Words keep case and marks of person.
   if stop > first:
     let
-      past = if stop == tokens.len: line.len else: line.wordStart(tokens, stop)
-      words = line[line.wordStart(tokens, first) ..< past]
-    result.add Given(parameter: initText(words.unquoted), by: modality)
+      past = if stop == tokens.len: line.len else: line.wordsStop(tokens, stop)
+      words = line.words(line.wordsStart(tokens, first), past)
+    result.add Given(parameter: initText(words), by: modality)
 
 
 func isWritten[S, A](
@@ -921,15 +963,19 @@ func say*[S, A](
   dialogue.is_refused = false
 
   # Read exact form, as file holds it; other line in brackets is words where action takes them.
+  #   Signal in brackets is never words, as `(no)`, so person who means it loses no step.
   if text[0] == '(':
     var problems: seq[Problem]
     let
       spans = text.readSpans(problems)
       read = readAction[A](spans, 0)
       signal = spans.toSignal(0, A)
-      is_exact = problems.len == 0 and (signal.isSome or read.value.isSome)
-    if not is_exact and dialogue.isWanting({Kind.Text}):
-      dialogue.give(initText(text.unquoted), modality, is_activating = not is_unsure)
+      tokens = text.toTokens
+      is_exact = problems.len == 0 and spans[0].stop == text.len and
+          (signal.isSome or read.value.isSome)
+    if not is_exact and dialogue.isWanting({Kind.Text}) and tokens.len > 0 and
+        card(dialogue.toScan(tokens, dialogue.state.phrases, modality).signals) == 0:
+      dialogue.give(initText(text), modality, is_activating = not is_unsure)
       ask()
     elif problems.len > 0: dialogue.told = some(problems[0].words)
     elif signal.isSome:
@@ -970,8 +1016,7 @@ func say*[S, A](
     is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
         scan.unknown.len == 0 and dialogue.state.toAction(others).isSome
   if dialogue.isWanting({Kind.Text}) and not is_other:
-    dialogue.give(
-      initText(text.unquoted), modality, is_activating = not is_unsure)
+    dialogue.give(initText(text.words(0, text.len)), modality, is_activating = not is_unsure)
     ask()
     return
   if dialogue.isWritten(
