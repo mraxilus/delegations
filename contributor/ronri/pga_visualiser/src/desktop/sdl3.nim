@@ -394,6 +394,10 @@ proc setWindowMinimumSize*(window: Window; width, height: cint): bool
   {.importc: "SDL_SetWindowMinimumSize", header: HEADER, discardable, sideEffect.}
   ## Bound how small person may make window.
 
+proc setWindowAlwaysOnTop*(window: Window; is_on_top: bool): bool
+  {.importc: "SDL_SetWindowAlwaysOnTop", header: HEADER, discardable, sideEffect.}
+  ## Keep window over those of other programs.
+
 
 
 #[ Binding Validation ]#

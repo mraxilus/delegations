@@ -114,6 +114,8 @@
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
 ##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
 ##   `--drive-glide` scrolls drawer by wheel and by key, reading how far it moved in each frame.
+##   `--drive-outside` opens drawer and turns wheel over it and over number, by mouse of Windows.
+##     It shows its window, since Windows gives mouse to none that is hidden.
 ##   `--drive-picks` picks by name, saves, opens `apply` and deletes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
@@ -142,6 +144,7 @@ import ./[
   arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
   screen, sdl3, speech, touch,
 ]
+when defined(windows): import ./outside
 
 
 
@@ -249,6 +252,8 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   CRUMBS_GLIDE_DRIVEN = 24  ## Send this many small parts of notch, one in each frame.
   TURN_CRUMB_DRIVEN = 0.003
     ## Turn wheel this far for each: less than half pixel, as slow touchpad does.
+  SIZE_OUTSIDE_DRIVEN: Extent = (900, 640)
+    ## Open its window at this size, which screen of 1024 by 768 pixels holds whole.
   SECONDS_FRAME_DRIVEN* = 1.0 / RATE_FRAME_LEAST
     ## Advance scripted run's clock by this much for each frame drawn, whatever machine takes.
     ##   One frame at `timings.RATE_FRAME_LEAST`, so scripted run shows what reader at that
@@ -465,6 +470,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_picks_driven: bool  ## Tell whether to pick, save, apply and remove, reading menu of picks.
     is_acts_driven: bool  ## Tell whether to undo, save, load and open list under open diagnostics.
     is_glide_driven: bool  ## Tell whether to scroll drawer by wheel and by key.
+    is_outside_driven: bool  ## Tell whether to open and scroll drawer by mouse of system.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
@@ -670,6 +676,25 @@ type  #  Define options of command line, and state of each scripted drive.
     degrees: array[4, float]
       ## Read lens as field opened, after wheel ran on over it, after it had rested, and at last.
 
+  AskOutside {.pure.} = enum  ## Define what `--drive-outside` does by mouse of system, in order.
+    Brand, View,  # Clicks that open drawer, and section that makes it longer than window.
+    Notch, Foot,  # Turns of wheel over drawer, by one notch and down to its foot.
+    Lens, Step,  # Click into number there, and turn over it.
+
+  ReadOutside = object  ## Define what each of them changes.
+    boxes: array[2, array[4, cfloat]]  ## Hold where heading of diagnostics and field of lens stand.
+      ##   First moves with drawer, and second stands once `view` is open.
+    degrees: float  ## Hold number that field of lens shows.
+    is_typing: bool  ## Tell whether field takes keys.
+
+  OutsideDrive = object  ## Define what `--drive-outside` reads, for its verdict.
+    count_begun: int  ## Count asks begun so far.
+    frames: int  ## Count frames since last of them.
+    reads: array[AskOutside, array[bool, ReadOutside]]  ## Keep what stood before ask, and after it.
+    frames_changed: array[AskOutside, array[bool, int]]
+      ## Count frames from ask to first change and to last one; 0 where nothing changed.
+    is_over: bool  ## Tell whether last ask came to rest, or one changed nothing in time.
+
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
       ##   Indexed by whether press was `add`'s, as rest here is.
@@ -816,6 +841,9 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-picks": options.is_picks_driven = true
   of "drive-acts": options.is_acts_driven = true
   of "drive-glide": options.is_glide_driven = true
+  of "drive-outside":
+    doAssert defined(windows), "Only window for Windows can move mouse of its system; got Linux."
+    options.is_outside_driven = true
   of "drive-alike": options.directory_alike = value
   of "drive-reveal":
     options.is_reveal_driven = true
@@ -832,8 +860,8 @@ proc applyOption(options: var Options; key, value: string) =
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-glide, drive-reveal, drive-turn, drive-speech, drive-touch, drive-alike or " &
-      "drive-help; " &
+      "drive-glide, drive-outside, drive-reveal, drive-turn, drive-speech, drive-touch, " &
+      "drive-alike or drive-help; " &
       &"got `--{key}`."
 
 
@@ -851,8 +879,8 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.is_glide_driven or options.is_turn_driven or options.is_touch_driven or
-      options.is_speech_driven or options.directory_alike.len > 0 or
+      options.is_glide_driven or options.is_outside_driven or options.is_turn_driven or
+      options.is_touch_driven or options.is_speech_driven or options.directory_alike.len > 0 or
       options.path_help_driven.isSome
 
 
@@ -3933,6 +3961,61 @@ proc driveGlide(
     drive.degrees[3] = camera.degrees_field_of_view
 
 
+when defined(windows):
+  proc driveOutside(
+    drive: var OutsideDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
+  ) =
+    ## Open drawer, scroll it and step number by mouse of Windows, for `--drive-outside`.
+    ##   Each ask waits for its change and for rest after it, since Windows carries acts between
+    ##     frames. So no ask counts on frame that act arrives in.
+    ##   Pointer reaches box some frames before button goes down, as hand brings it.
+    const
+      frame_first = 3  # Past startup, so first frame's layout has settled.
+      frame_down = 8
+      frame_up = 16
+      frames_still = 30  # Take drawer that stood for so many as come to rest.
+      frames_most = 300  # Wait so long for change, then give up.
+    if count_drawn < frame_first or drive.is_over: return
+    let
+      read = ReadOutside(
+        boxes: [panel.boxes_heading[Section.Diagnostics], panel.box_lens],
+        degrees: camera.degrees_field_of_view, is_typing: gui.isTyping(),
+      )
+
+    # Keep what last ask changed, and begin next one once that came to rest.
+    if drive.count_begun > 0:
+      let ask = AskOutside(drive.count_begun - 1)
+      inc drive.frames
+      if read != drive.reads[ask][true]:
+        if drive.frames_changed[ask][false] == 0: drive.frames_changed[ask][false] = drive.frames
+        drive.frames_changed[ask][true] = drive.frames
+        drive.reads[ask][true] = read
+      let
+        is_changed = drive.frames_changed[ask][false] > 0
+        is_still = drive.frames - drive.frames_changed[ask][true] >= frames_still
+      drive.is_over = (not is_changed and drive.frames >= frames_most) or
+          (is_changed and is_still and ask == AskOutside.high)
+      if drive.is_over: return
+      if is_changed and is_still: (drive.count_begun, drive.frames) = (drive.count_begun + 1, 0)
+    else: drive.count_begun = 1
+    let ask = AskOutside(drive.count_begun - 1)
+    if drive.frames == 0: drive.reads[ask] = [read, read]
+
+    # Act by mouse of system: pointer first, then button or wheel.
+    let box =
+      case ask
+      of AskOutside.Brand: panel.box_brand
+      of AskOutside.View, AskOutside.Notch, AskOutside.Foot: panel.boxes_heading[Section.View]
+      of AskOutside.Lens, AskOutside.Step: panel.box_lens
+    if drive.frames == 0:
+      let place = window.placeOnScreen(box[0] + 0.5 * box[2], box[1] + 0.5 * box[3])
+      outside.movePointer(place.x, place.y)
+    elif ask in {AskOutside.Notch, AskOutside.Foot, AskOutside.Step}:
+      if drive.frames == frame_down: outside.turnWheel(if ask == AskOutside.Foot: -20 else: -1)
+    elif drive.frames in [frame_down, frame_up]:
+      outside.pressButton(is_down = drive.frames == frame_down)
+
+
 func quoted(node, key: string): string =
   ## Read text that node holds under key, as library quotes it; empty where it holds none.
   let at = node.find(key & ": \"")
@@ -4845,6 +4928,7 @@ proc verdictDriven(
   picks_drive: PicksDrive;
   acts_drive: ActsDrive;
   glide_drive: GlideDrive;
+  outside_drive: OutsideDrive;
   reveal_drive: RevealDrive;
   alike_drive: AlikeDrive;
 ): int =
@@ -5719,6 +5803,33 @@ proc verdictDriven(
       way == 0.0 and degrees[3] > 0.0 and degrees[3] == degrees[2],
       &"{way} px, lens {degrees[3]}",
     )
+  if options.is_outside_driven:
+    let
+      (reads, frames) = (outside_drive.reads, outside_drive.frames_changed)
+      unheard = AskOutside.toSeq.filterIt(frames[it][false] == 0)
+      way = reads[AskOutside.Notch][false].boxes[0][1] - reads[AskOutside.Notch][true].boxes[0][1]
+      frames_glide = frames[AskOutside.Notch][true] - frames[AskOutside.Notch][false] + 1
+      steps = reads[AskOutside.Step][true].degrees - reads[AskOutside.Step][false].degrees
+      is_drawer_still =
+        reads[AskOutside.Step][true].boxes == reads[AskOutside.Step][false].boxes
+    report(
+      "the mouse of the system opens the drawer and a section, and takes up a number",
+      unheard.len == 0,
+      &"nothing changed on {unheard}, first change after " &
+      &"{AskOutside.toSeq.mapIt(frames[it][false])} frames",
+    )
+    # Drawer stands at whole pixels, so first and last frame of glide can show none of it.
+    report(
+      "a notch of its wheel over the drawer glides it over a fifth of a second",
+      abs(way - PIXELS_TURN_DRIVEN) <= 1.0 and
+          frames_glide in framesIn(SECONDS_WHEEL_LONG) - 3 .. framesIn(SECONDS_WHEEL_LONG),
+      &"{way} px in {frames_glide} frames of {1000.0 * SECONDS_FRAME_DRIVEN:.1f} ms",
+    )
+    report(
+      "a notch of it over the number in use steps that by one, and leaves the drawer",
+      steps == -1.0 and is_drawer_still,
+      &"{steps} degrees, drawer still {is_drawer_still}",
+    )
   if options.is_picks_driven:
     report(
       "a click on a name in the list picks it with its menu, and a second one drops both",
@@ -5890,6 +6001,8 @@ proc runInteractive(
     acts_drive = ActsDrive()
     # Record what `--drive-glide` reads.
     glide_drive = GlideDrive()
+    # Record what `--drive-outside` reads after each act of mouse.
+    outside_drive = OutsideDrive()
     reveal_drive = RevealDrive()
     # Record how far `--drive-alike` has walked its script.
     alike_drive = AlikeDrive()
@@ -5995,6 +6108,10 @@ proc runInteractive(
     if options.is_acts_driven:
       driveActs(acts_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_glide_driven: driveGlide(glide_drive, window, panel, camera, count_drawn)
+    when defined(windows):
+      if options.is_outside_driven:
+        driveOutside(outside_drive, window, panel, camera, count_drawn)
+        if outside_drive.is_over: is_running = false
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
@@ -6187,6 +6304,7 @@ proc runInteractive(
       picks_drive,
       acts_drive,
       glide_drive,
+      outside_drive,
       reveal_drive,
       alike_drive,
     )
@@ -6424,6 +6542,9 @@ proc main() =
       window.followScale(WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST):
     window.sizeWindow(PIXELS_WIDTH, PIXELS_HEIGHT)
   if not (options.is_hidden or options.isDriven): window.fitScreen(PIXELS_WIDTH, PIXELS_HEIGHT)
+  if options.is_outside_driven:
+    window.fitScreen(SIZE_OUTSIDE_DRIVEN.width, SIZE_OUTSIDE_DRIVEN.height)
+    sdl3.setWindowAlwaysOnTop(window, true)  # Mouse goes to whatever window stands on top.
 
   let context = sdl3.glCreateContext(window)
   doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
@@ -6510,12 +6631,12 @@ proc main() =
 when not defined(guiapp): main()
 else:
   proc mainUnseen() =
-    ## Run `main`, and write why it stopped where run that shows no window is read.
+    ## Run `main`, and write why it stopped where run that nobody attends is read.
     ##   Program without console has Nim show that in box, which nobody clicks in such run.
     try: main()
     except Exception as failure:
       stderr.write "Error: " & failure.msg & "\n"
       quit(1)
 
-  if "--hidden" in commandLineParams(): mainUnseen()
+  if commandLineParams().anyIt(it in ["--drive-outside", "--hidden"]): mainUnseen()
   else: main()

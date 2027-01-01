@@ -93,6 +93,12 @@ proc fitScreen*(window: Window; width, height: int) =
     window.stand((width, height).sizeScaled(UNITS_PIXEL).standing(room.middle, room))
 
 
+proc placeOnScreen*(window: Window; x, y: float): tuple[x, y: int] =
+  ## Find pixel of screen under place of layout in window, for mouse of system to go to.
+  let frame = window.frame
+  (frame.x + int(x * UNITS_PIXEL), frame.y + int(y * UNITS_PIXEL))
+
+
 proc sizeDrawn*(window: Window): Extent =
   ## Read size of window in pixels of screen.
   var width, height: cint

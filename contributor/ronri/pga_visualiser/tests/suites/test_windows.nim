@@ -3,6 +3,7 @@
 {.experimental: "strictFuncs".}
 
 import ./fixtures
+import ../../src/desktop/outside
 import ../../tools/[alike, windows]
 
 
@@ -34,3 +35,9 @@ suite "Windows":
     check "Source: commit 0123" in text
     check text.count('\n') == text.count("\r\n")  # No line ends as those of Linux do.
     for line in text.splitLines: check line.len <= 80
+
+
+  test "a place on the screen that the mouse is sent to falls back to its own pixel":
+    # Windows gives pixel that holds share, i.e. share * extent div 65536.
+    for extent in [768, 1024, 1900, 3000, 3840]:
+      for pixel in 0..<extent: check pixel.toShare(extent) * extent div SHARES_SCREEN == pixel
