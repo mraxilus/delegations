@@ -590,7 +590,8 @@ func toSentencesInner(text: string, sentence: Sentence): seq[SentenceInner] =
     reading = terminals.readGrammar
     is_faulty = not reading.is_read or sentence.anyIt(it.isUnread)
   template whole: untyped =
-    ## Give whole sentence as one; it takes long in quotation of many, so only where nothing else does.
+    ## Give whole sentence as one.
+    ##   It takes long in quotation of many, so only where nothing else does.
     @[SentenceInner(leaves: sentence, stop: terminals.stop, is_faulty: is_faulty)]
   if not is_faulty: return whole
   let (sentences, frames) = text.judged(sentence)

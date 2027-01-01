@@ -775,7 +775,7 @@ suite "Internal: Repairs inside Quotation":
       check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
 
 
-  test "Sentence with quotation that ends before word where parser stops takes no fault of other one":
+  test "Sentence with quotation that ends before word where parser stops takes no fault of other":
     for (text, sentence, repaired) in [
       ("mi cusku lu le nu lu do klama cu melbi .i mi nelci le do li'u", "i mi nelci le do li'u",
         "mi cusku lu le nu lu do klama cu melbi .i mi nelci do li'u"),
