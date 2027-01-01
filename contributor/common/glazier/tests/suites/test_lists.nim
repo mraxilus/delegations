@@ -503,6 +503,26 @@ suite "Internal: Lists":
     shown.draw
     check shown.lit == @[2]
 
+    # Blank with letter after it is no blank alone, so it opens nothing.
+    shown.key KeyControl.Escape
+    shown.rest 1.1
+    check shown.controls.takeLetters(" y")
+    shown.rest
+    check not shown.list.is_open
+
+    # Key that opened list leaves out its own text alone, also where that never came.
+    for is_text_sent in [true, false]:
+      shown.rest 1.1
+      check shown.controls.takeKeyDown(KeyControl.Space)
+      shown.draw
+      if is_text_sent: check shown.controls.takeLetters(" ")
+      else: check shown.controls.takeKeyDown(KeyControl.Home)
+      for letter in "new y":
+        check shown.controls.takeLetters($letter)
+        shown.draw
+      check (is_text_sent, shown.lit) == (is_text_sent, @[2])
+      shown.key KeyControl.Escape
+
 
   test "the pointer that moves asks for a frame only where it comes to another entry":
     var shown = show(NAMES)
