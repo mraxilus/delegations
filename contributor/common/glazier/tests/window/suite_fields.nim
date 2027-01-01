@@ -833,6 +833,8 @@ suite "Internal: Fields":
     page.rest
     for act in ["press 50 34 1", "type bcd", "key Escape"]: page.act act
     check page.texts == TEXTS and page.is_changed and page.ends == ""
+    let typed = page.fields.kept[page.told[0].rank].caret.typed
+    check (typed.start, typed.caret) == (TEXTS[0].len, TEXTS[0].len)
     check page.focused == -1 and not page.controls.isTyping
     # Undo finds nothing of it, in other field either.
     for act in ["press 50 94 1", "key Control+z"]: page.act act
@@ -1001,8 +1003,8 @@ suite "Internal: Fields":
         KeyControl.Letter, KeyControl.Space], {Modifier.Shift}, true),
       (@[KeyControl.A, KeyControl.C, KeyControl.X, KeyControl.Y, KeyControl.Delete],
         {Modifier.Control, Modifier.Shift}, false),
-      (@[KeyControl.Enter, KeyControl.Escape, KeyControl.Insert, KeyControl.PageUp,
-        KeyControl.PageDown, KeyControl.Other], {Modifier.Shift}, false),
+      (@[KeyControl.Escape, KeyControl.Insert, KeyControl.PageUp, KeyControl.PageDown,
+        KeyControl.Other], {Modifier.Shift}, false),
       (@[KeyControl.Insert, KeyControl.Other, KeyControl.PageDown], {}, false),
       (@[KeyControl.Enter, KeyControl.Escape, KeyControl.Tab], {Modifier.Control}, false),
       (@[KeyControl.Left, KeyControl.Home, KeyControl.Backspace, KeyControl.V], {Modifier.Alt},
@@ -1027,7 +1029,8 @@ suite "Internal: Fields":
     page.place(0, 5)
     for is_repeated in [false, true, true]:
       for key in [KeyControl.Left, KeyControl.Enter]:
-        page.give page.controls.takeKeyDown(key, is_repeated = is_repeated)
+        if page.controls.isAnswering: page.frame
+        check page.controls.takeKeyDown(key, is_repeated = is_repeated)
     page.rest
     check page.shown(0) == "Po|int a, b and c" and page.enters == 1
     # Sign that Control makes of letter is no text.
@@ -1079,6 +1082,11 @@ suite "Internal: Fields":
     page.now += rest.get
     page.frame
     check page.told[0].caret.width == 0 and not page.controls.isMoving
+    # So does program that gives keyboard to other field.
+    page.controls.focus("g")
+    page.frame
+    page.frame
+    check page.told[1].caret.width == 1 and page.controls.secondsRest(page.now).get > 0.4
 
 
   test "a field says where its text, its marks and its caret stand":
@@ -1814,6 +1822,16 @@ suite "Internal: Keys of Fields":
           (flags, letter, is_sign)
         shown.page.rest
         check shown.page.texts == TEXTS
+    # It is for program where no field has keyboard.
+    block:
+      var shown = openShown()
+      var event: Event
+      event.key = KeyboardEvent(
+        scancode: uint32(ord(Scancode.KeyQ)), keycode: uint32('q'), is_down: true,
+        modifiers: 0x0200'u16
+      )
+      event.kind = uint32(ord(EventKind.KeyDown))
+      check not shown.page.controls.take(shown.window, event)
     # Key that prints nothing goes with right Alt as with left one, so field leaves it alone.
     for scancode in [Scancode.ArrowRight, Scancode.Backspace, Scancode.Tab]:
       var shown = openShown()
