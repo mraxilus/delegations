@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-24 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f50886a52205522e |
+| Rules   | 43a6ef64002b9dd6 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #918. The parser `ricyso'o` checks
