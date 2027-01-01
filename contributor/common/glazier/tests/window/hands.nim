@@ -32,7 +32,7 @@ when defined(windows):
     ## Give keyboard to window.
   {.pop.}
 
-  const  #  TODO: Document.
+  const  #  Name keys as Windows does.
     EXTENDED = 1'u32  ## Mark key that stands beside numpad, and not in it.
     CODES: array[Hand, tuple[code, scan: uint8, flags: uint32]] = [
       (0x41'u8, 0x1E'u8, 0'u32), (0x43'u8, 0x2E'u8, 0'u32), (0x56'u8, 0x2F'u8, 0'u32),

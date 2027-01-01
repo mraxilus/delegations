@@ -14,6 +14,7 @@ import std/[importutils, math, options, os, sequtils, strutils, unicode, unittes
 
 import ../../src/glazier/[acts, controls, fields, glyphs, lines, sdl3, typing, windows]
 
+import ../suites/[font_faces, letter_faces]
 import ./[fields_page, hands]
 
 
@@ -73,11 +74,14 @@ proc lay(page: var Page) =
   for i, name in NAMES:
     page.told[i] = Field()
     if i == 0 and not page.is_standing: continue
-    page.told[i] = page.fields.text(
-      page.controls, name, FRAMES[i], FACES, STYLE, page.texts[i], inset = INSET,
-      is_enabled = i == 1 or page.is_enabled,
-      bytes_most = if i == 0: page.bytes_most else: BYTES_TYPED - 1
-    )
+    page.told[i] =
+      if i == 1:
+        page.fields.text(page.controls, name, FRAMES[i], FACES, STYLE, page.texts[i], inset = INSET)
+      else:
+        page.fields.text(
+          page.controls, name, FRAMES[i], FACES, STYLE, page.texts[i], inset = INSET,
+          is_enabled = page.is_enabled, bytes_most = page.bytes_most
+        )
     if page.told[i].is_ended: page.ends.add name
     if page.told[i].is_entered: inc page.enters
     page.is_changed = page.is_changed or page.told[i].is_changed
@@ -119,6 +123,26 @@ func marked(page: Page): string =
   if on < 0: return
   let typed = page.fields.kept[page.told[on].rank].caret.typed
   page.texts[on][min(typed.start, typed.caret)..<max(typed.start, typed.caret)]
+
+
+proc place(page: var Page; field, start: int; caret = -1; slide = 0) =
+  ## Give field keyboard, and put its caret and its slide where row of page had them.
+  page.controls.focus(NAMES[field])
+  page.rest
+  let rank = page.told[field].rank
+  (page.fields.kept[rank].caret.typed.start, page.fields.kept[rank].caret.typed.caret) =
+    (start, if caret < 0: start else: caret)
+  page.fields.kept[rank].caret.slide = float(slide)
+
+
+func shown(page: Page, field: int): string =
+  ## Write text of field with its caret, or with brackets around what is marked.
+  let
+    typed = page.fields.kept[page.told[field].rank].caret.typed
+    text = page.texts[field]
+    (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
+  if first == last: text[0..<first] & "|" & text[first..^1]
+  else: text[0..<first] & "[" & text[first..<last] & "]" & text[last..^1]
 
 
 func toKey(name: string): KeyControl =
@@ -237,6 +261,13 @@ proc state(page: Page): string =
   ].join(" ")
 
 
+proc readMarked(): string =
+  ## Read what was marked last in any window.
+  let text = getMarkedText()
+  result = $text
+  freeText text
+
+
 proc startClipboard(): Window =
   ## Open hidden window, since clipboard of system needs one.
   restPointer()
@@ -349,6 +380,117 @@ suite "Internal: Fields":
       discard window
 
 
+  test "a run of typing ends where the caret goes elsewhere, and at each key but a small arrow":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      for (at, key, left, undone) in RUNS:
+        var page = initPage()
+        page.texts[0] = if at == "inside": "abxy" else: "ab"
+        page.rest
+        page.place(0, if at == "start": 0 else: 2)
+        page.act "type c"
+        if at == "start": page.act "key Backspace"
+        page.act "key " & key
+        check (at, key, page.shown(0)) == (at, key, left)
+        page.act "type e"
+        page.act "key Control+z"
+        check (at, key, page.shown(0)) == (at, key, undone)
+
+
+  test "what erases marks begins a step of undo, and what joins that step is as on the page":
+    for (acts, first, second) in [
+      # Each row holds keys after `abcd|`, and what each of two undoes gives back.
+      (@["key Delete", "key Backspace"], "abc|", "abc[d]"),
+      (@["key Backspace", "key Backspace"], "abc[d]", "abc[d]"),
+      (@["key Delete", "type e"], "abc[d]", "abc[d]"),
+      (@["key Backspace", "type e"], "abc[d]", "abc[d]"),
+      (@["key Control+Backspace", "type e"], "abc|", "abc[d]"),
+      (@["key Control+Delete", "type e"], "abc|", "abc[d]"),
+      (@["key Control+x", "type e"], "abc|", "abc[d]"),
+      (@["type e", "key Backspace"], "abce|", "abc[d]"),
+    ]:
+      var page = initPage()
+      page.texts[0] = "abcd"
+      page.rest
+      page.place(0, 4)
+      for act in "key Shift+ArrowLeft" & acts: page.act act
+      for undone in [first, second]:
+        page.act "key Control+z"
+        check (acts, page.shown(0)) == (acts, undone)
+
+
+  test "a text slides as far as its caret needs, and back where it got shorter":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      let window = startClipboard()
+      for (start, caret, slide, act, slide_after) in SLIDES:
+        setClipboardText("zz")
+        var page = initPage()
+        page.rest
+        page.place(1, start, caret, slide)
+        page.act act
+        checkpoint $(start, caret, slide, act)
+        check round(28 - page.told[1].x) == float(slide_after)
+      discard window
+
+
+  test "marks go on by words after a second press, until something changes":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      for (acts, state) in [
+        (@["press 88 94 2", "extend 47 94"], "g 9,0"),
+        (@["press 88 94 2", "key Control+Shift+z", "extend 47 94"], "g 9,0"),
+        (@["press 88 94 2", "key Shift+ArrowRight", "extend 47 94"], "g 4,2"),
+        (@["press 66 94 3", "extend 145 94"], "g 0,47"), (@["words 125 94 107"], "g 10,15"),
+      ]:
+        var page = initPage()
+        page.rest
+        for act in acts: page.act act
+        check (acts, page.state) == (acts, state & " 0 0 -")
+
+
+  test "the middle and the right button keep marks that they go down on":
+    when not defined(linux): skip()  # No other system pastes by middle button.
+    else:
+      let window = startClipboard()
+      for (button, x, marks, held, text) in PRESSES:
+        var page = initPage()
+        page.rest
+        page.place(0, marks[0], marks[1])
+        setMarkedText("PP")
+        let button = if button == "middle": ButtonMouse.Middle else: ButtonMouse.Right
+        page.now += SECONDS_APART
+        discard page.controls.takeButtonDown(button, float(x), 34, page.now)
+        page.rest
+        let typed = page.fields.kept[page.told[0].rank].caret.typed
+        check (x, marks, (typed.start, typed.caret)) == (x, marks, held)
+        discard page.controls.takeButtonUp(button, float(x), 34, page.now)
+        page.rest
+        checkpoint $(button, x, marks)
+        check page.shown(0) == text
+      # Same holds where text slid, which takes place of pointer along.
+      for (x, text) in [
+        (60, "The quick brown fPP|ox, jumped over 3.14 lazy dogs"),
+        (120, "The quick brown fox, jumPP|ped over 3.14 lazy dogs"),
+        (180, "The quick brown fox, jumped overPP| 3.14 lazy dogs"),
+      ]:
+        var page = initPage()
+        page.rest
+        page.place(1, 10, 32, slide = 100)
+        setMarkedText("PP")
+        page.act "middle " & $x & " 94"
+        check (page.shown(1), page.told[1].x) == (text, -72.0)
+      # Marks that program made are for no other window, and those of person are.
+      var page = initPage()
+      page.rest
+      page.controls.focus("f", is_marking = true)
+      page.rest
+      check readMarked() == "PP"
+      page.act "key Tab"
+      check readMarked() == TEXTS[1]
+      discard window
+
+
   test "presses pair where they come soon and near each other, and third one marks all":
     for (seconds, x, y, marked) in [
       (0.49, 2.0, 2.0, WORD), (0.51, 0.0, 0.0, ""), (0.1, 2.5, 0.0, ""), (0.1, 0.0, -2.5, ""),
@@ -387,7 +529,10 @@ suite "Internal: Fields":
     for (act, ends, enters) in [
       ("key Enter", "", 1), ("type b", "", 1), ("key Enter", "f", 2), ("key Enter", "", 3),
       ("type c", "", 3), ("key Backspace", "", 3), ("key Tab", "", 3), ("key Shift+Tab", "", 3),
-      ("type d", "", 3), ("press 50 154 1", "f", 3),
+      ("type d", "", 3), ("press 50 154 1", "f", 3), ("press 50 34 1", "", 3), ("type e", "", 3),
+      ("write f new", "", 3), ("key Tab", "f", 3), ("key Shift+Tab", "", 3), ("type e", "", 3),
+      # Text that stood as before when program wrote it ends nothing.
+      ("key Control+z", "", 3), ("write f newer", "", 3), ("key Tab", "", 3),
     ]:
       page.act act
       check (act, page.ends, page.enters) == (act, ends, enters)
@@ -494,7 +639,13 @@ suite "Internal: Fields":
     page.act "key Shift+ArrowRight"
     check page.told[0].marked == (28.0, top, widths[2], height)
     check page.told[0].caret.width == 0  # Page shows none beside marks.
+    # Caret stands inside room at both ends: Chromium 159 put it at 28 and at 211, 2027-01-01.
+    page.act "press 28 94 1"
+    check page.told[1].caret.x == 28
+    page.act "key End"
+    check page.told[1].caret.x == 211 and page.told[1].x == -153
     # Text that slid takes both along.
+    page.act "key Home"
     page.act "press 50 94 1"
     page.act "key Shift+End"
     let told = page.told[1]
@@ -662,6 +813,109 @@ suite "Internal: Fields":
     check page.texts == ["new", "b" & TEXTS[1]]
 
 
+  test "acts that come between two frames are each done to what the one before it left":
+    var page = initPage()
+    page.rest
+    page.place(0, 0)
+    for _ in 1..2:
+      check page.controls.takeLetters("bbb")
+      discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+      discard page.controls.takeButtonUp(ButtonMouse.Left, 60, 34, page.now)
+      page.now += SECONDS_APART
+    check page.controls.takeLetters("X")
+    page.rest
+    # Pointer stands 32 pixels from start of text, and each `b` is 9.84 wide: so after third one.
+    check page.shown(0) == "bbbX|bbbPoint a, b and c"
+
+
+  test "a field of a font face that joins letters parts such a mark evenly":
+    const (first, joined_wide) = (32, 896)  # Font face has one glyph for `fi`, of this width.
+    let file = Built(
+      units: 1024,
+      ascent: 800,
+      descent: 200,
+      advances: newSeqWith(96, 512) & joined_wide,
+      glyphs: outlined([@[(0, 0, true), (9, 9, true)]]) & newSeqWith(96, newSeq[uint8]()),
+      letters: segmented([(first, 126, 1)]),
+      others: @{
+        "GSUB": layoutScripted(
+          {"DFLT": @[0]},
+          {"liga": @[0]},
+          [lookup(4, joined([(letters: @[ord('f') - 31, ord('i') - 31], mark: 96)]))]
+        )
+      }
+    ).build
+    var
+      faces: array[1, FontFace]
+      (controls, fields, told) = (Controls(), Fields(), Field())
+      text = "afib"
+      places: seq[float]
+    faces[0].read file
+    for i in 0..6:
+      controls.begin(400, SECONDS_FRAME * float(i))
+      told = fields.text(
+        controls, "f", (0.0, 0.0, 400.0, 60.0), faces, Style(size: 128), text, inset = 0
+      )
+      controls.finish
+      if i >= 2: places.add told.caret.x
+      if i == 0: controls.focus("f")
+      else: discard controls.takeKeyDown(if i == 1: KeyControl.Home else: KeyControl.Right)
+    check places == [0.0, 64.0, 120.0, 176.0, 240.0]  # `DejaVu Sans` in Chromium parts `fi` so.
+
+
+  test "a field lays out its text anew only where something of it changed":
+    var
+      (controls, fields, told) = (Controls(), Fields(), Field())
+      text = TEXTS[1]
+      now = 0.0
+
+    proc frame(width, size, scale: float; faces: openArray[FontFace]) =
+      ## Draw field once; with no font face, any layout stops program.
+      now += SECONDS_FRAME
+      controls.begin(400, now, scale)
+      told = fields.text(
+        controls, "f", (0.0, 0.0, width, 28.0), faces, Style(size: size), text, inset = 0
+      )
+      controls.finish
+
+    frame(184, 16, 1, FACES)
+    controls.focus("f")
+    for _ in 1..2: frame(184, 16, 1, FACES)
+    discard controls.takeKeyDown(KeyControl.End)
+    frame(184, 16, 1, FACES)
+    check told.x == -181
+    for _ in 1..3: frame(184, 16, 1, [])
+    check told.x == -181
+    frame(284, 16, 1, FACES)  # Wider one leaves no room behind end of text.
+    check told.x == -81
+    frame(284, 13, 1, FACES)
+    check fields.line(told).size == 13 and told.x == -13
+    frame(284, 13, 2, FACES)
+    check fields.line(told).scale == 2
+    text = "new"
+    frame(284, 13, 2, FACES)
+    check told.x == 0 and fields.line(told).letters.len == 3
+    # Field with no room shows nothing, and goes on.
+    frame(-4, 13, 2, FACES)
+    check told.frame.width == 0
+
+
+  test "pasted lines stand in one, and a full field takes what fits":
+    let window = startClipboard()
+    var page = initPage()
+    page.texts = ["", ""]
+    page.rest
+    setClipboardText("one\ntwo\r\n\nthree\tfour\n")
+    page.place(1, 0)
+    page.act "key Control+v"
+    check page.texts[1] == "one two  three\tfour"  # Chromium 159 did so, 2027-01-01.
+    setClipboardText(cstring("é".repeat(40)))
+    page.act "key Control+a"
+    page.act "key Control+v"
+    check page.texts[1] == "é".repeat((BYTES_TYPED - 1) div 2)
+    discard window
+
+
   test "undo leads to the field that it changes, and never to one that left":
     var page = initPage()
     page.rest
@@ -676,6 +930,38 @@ suite "Internal: Fields":
     page.rest
     page.act "key Control+z"
     check page.texts == ["b" & TEXTS[0], TEXTS[1]] and page.focused == 1
+    # Undo goes past steps of field that was away for one frame, which comes back as new one.
+    page = initPage()
+    page.rest
+    for act in ["press 28 94 1", "type c", "press 28 34 1", "type b", "press 50 94 1"]:
+      page.act act
+    page.is_standing = false
+    page.frame
+    page.is_standing = true
+    page.act "key Control+z"
+    check page.texts == ["b" & TEXTS[0], TEXTS[1]] and page.focused == 1
+    page.act "focus f"
+    check page.shown(0) == "b" & TEXTS[0] & "|"
+
+
+  test "undo that gives a field the keyboard slides nothing":
+    var page = initPage()
+    page.rest
+    page.place(1, TEXTS[1].len)
+    for act in ["type b", "press 28 34 1", "key Control+z"]: page.act act
+    check page.texts == TEXTS and page.state == "g 47,47 0 0 -"
+    # Keyboard that program gives later does slide it.
+    page.act "focus f"
+    page.act "focus g"
+    check page.state == "g 47,47 0 181 -"
+
+
+  test "a run of typing ends as the field loses the keyboard, also where its caret stays":
+    var page = initPage()
+    page.texts[0] = "ab"
+    page.rest
+    for act in ["focus f", "type c", "blur", "focus f", "type e", "key Control+z"]: page.act act
+    check page.shown(0) == "abc|"  # Chromium 159 did so, 2027-01-01.
 
 
   test "a finger puts the caret, and its second tap marks a word":
@@ -687,12 +973,24 @@ suite "Internal: Fields":
       discard page.controls.takeFingerUp(1, 50, 34, page.now)
       page.rest
       check page.focused == 0 and page.marked == marked
+    # Finger beside field takes it, where both stand on one sheet.
+    page = initPage()
+    for _ in 1..2:
+      page.now += SECONDS_FRAME
+      page.controls.begin(float(SIZE.height), page.now)
+      page.controls.sheet("sheet", (0.0, 0.0, 300.0, 300.0)): page.lay
+      page.controls.finish
+    discard page.controls.takeFingerDown(1, 50, 14, page.now)
+    discard page.controls.takeFingerUp(1, 50, 14, page.now)
+    check page.controls.isTyping
     # Finger that goes far marks nothing.
+    page = initPage()
+    page.rest
     discard page.controls.takeFingerDown(1, 50, 94, page.now)
     discard page.controls.takeFingerMotion(1, 120, 94, page.now)
     discard page.controls.takeFingerUp(1, 120, 94, page.now)
     page.rest
-    check page.focused == 0
+    check page.focused == -1
 
 
   test "a program gives a field the keyboard, and marks all where it says so":
