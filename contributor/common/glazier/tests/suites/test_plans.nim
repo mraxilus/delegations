@@ -3,11 +3,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, unittest]
+import std/[sequtils, strformat, unittest]
 
-import ../../src/glazier/[areas, extents, plans, stores]
+import ../../src/glazier/[areas, extents, glyphs, letters, lines, plans, stores]
+import ./letter_faces
 
 const INK = Colour(red: 1, alpha: 0.5)  ## Hold colour of each thing here.
+
+var FACE: array[1, FontFace]  ## Hold font face, since it is large.
 
 func begun(scale = 1.0): Plan = result.begin(scale, (300, 200))
   ## Give plan of frame on window of that size.
@@ -88,6 +91,44 @@ suite "Internal: Plans":
       plan.addBox((50.0, 50.0, 9.0, 9.0), StyleBox(ground: INK))
       plan.endFade
       check plan.steps.len == 1 and plan.quads.len == 1
+
+
+  test "a letter of parts shows all its ink, wherever each part stands":
+    let mark: seq[Dot] = @[(0, 0, true), (90, 0, true), (40, 80, true)]
+    FACE[0].read Built(
+      ascent: 800,
+      descent: 200,
+      advances: @[900],
+      glyphs: @[
+        outlined([mark]), composed([at(0, 300, -150), at(0, -200, 700)]),
+        composed([at(1, 400, 250), at(0, -350, -90), at(1, -60, 10)]),
+      ],
+      letters: segmented([(ord('a'), ord('c'), 0)]),
+    ).build
+    for letter in ["a", "b", "c"]:
+      for size in [20.0, 90.0]:
+        var
+          (line, plan) = (Line(), begun())
+          shown: array[300*200, int]
+          steps: seq[StepOutline]
+          area: Area
+        line.lay(FACE, Style(size: size), letter)
+        plan.addText(FACE, line, 100, 60, INK)
+        for quad in plan.quads:
+          for y in int(quad.box[1])..<int(quad.box[3]):
+            for x in int(quad.box[0])..<int(quad.box[2]):
+              let
+                across = int(quad.texel[0]) + int(quad.kind[0]) * (x - int(quad.box[0]))
+                down = int(quad.texel[1]) + int(quad.kind[1]) * (y - int(quad.box[1]))
+              shown[y*300+x] = int(plan.stores[Stay.Kept].pixels(0)[down*SIDE_PAGE+across])
+        FACE[0].outline(line.letters[0].glyph, steps)
+        var whole = newSeq[uint8](300 * 200)
+        area.inkLetter(
+          Patch(left: -100, top: -60 - int(line.baseline), width: 300, height: 200),
+          steps, Placing(scale: size / 1000), levelInk(1, 0, 0), whole
+        )
+        checkpoint &"{letter} at {size}"
+        check whole.mapIt(int(it)) == @shown and whole.anyIt(it > 0)
 
 
   test "a line that moves by whole pixels keeps its ink, and so does a colour that changes":

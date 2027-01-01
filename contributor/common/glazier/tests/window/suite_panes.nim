@@ -373,6 +373,54 @@ proc paint(painter: var Painter, pane: var Pane, depth: int, seen: Frame) =
 proc hold() =
   ## Run suite inside routine, so each window closes at end of its test.
   suite "Internal: Panes":
+    test "a pane gives its room back, and never that of a later window":
+      proc held(asking: cstring, name: Uint): bool =
+        ## Tell whether card still knows name, by call that asks for its kind.
+        addressed(asking, proc (name: Uint): Boolean {.stdcall.})(name) != FALSE
+
+      proc listNames(pane: Pane): seq[(cstring, Uint)] =
+        ## List each name that card gave it, with call that asks for it.
+        for pages in pane.names.pages:
+          for page in pages: result.add (cstring"glIsTexture", page)
+        for canvas in pane.names.canvases:
+          result.add [(cstring"glIsTexture", canvas.texture), (cstring"glIsFramebuffer",
+              canvas.canvas)]
+        result.add [
+          (cstring"glIsProgram", pane.names.program),
+          (cstring"glIsProgram", pane.names.program_group),
+          (cstring"glIsVertexArray", pane.names.vertices), (cstring"glIsBuffer", pane.names.buffer),
+        ]
+
+      proc outlive(): Pane =
+        ## Give pane whose window closes here.
+        let window = open()
+        result = initPane()
+        for scene in [6, 8]: result.addScene(scene)
+        window.draw(result)
+
+      var all: seq[(cstring, Uint)]
+      block:  # First window of program has number of its own too, so this test goes first.
+        let window = open()
+        block:
+          var pane = initPane()
+          for scene in [6, 8]: pane.addScene(scene)
+          window.draw(pane)
+          all = pane.listNames
+          check all.len == 2 + 2 + 4
+          for (asking, name) in all: check held(asking, name)
+        for (asking, name) in all: check not held(asking, name)
+
+      var old = outlive()
+      let window = open()
+      # One whose window is gone takes nothing with it, though card of next one gave same names.
+      var standing = initPane()
+      for scene in [6, 8]: standing.addScene(scene)
+      window.draw(standing)
+      check "Pane must belong" in refusal(old.addScene(6))
+      old = initPane()
+      for (asking, name) in standing.listNames: check held(asking, name)
+
+
     test "boxes, text, groups, cuts and lines stand as on the page":
       let window = open()
       var
@@ -615,6 +663,7 @@ proc hold() =
       var pane = initPane()
       for size in [(500, 300), (610, 390)]:
         window.resize(size)
+        window.present  # Driver can hand over buffers of new size only then, as Mesa on Windows.
         let drawn = window.sizeDrawn
         viewport(0, 0, Sizei(drawn.width), Sizei(drawn.height))
         var seen: array[2, seq[uint32]]
@@ -627,8 +676,11 @@ proc hold() =
             window.draw(fresh)
           window.draw(pane)
           seen[i] = window.readBack
-        let is_same = seen[0] == seen[1] and seen[0].deduplicate.len > 9
-        check is_same
+        var apart = 0
+        for i, pixel in seen[0]: apart += ord(pixel != seen[1][i])
+        checkpoint $size & " gave " & $drawn & ", " & $seen[0].deduplicate.len & " lights"
+        check apart == 0
+        check seen[0].deduplicate.len > 9
 
 
     test "a pane draws nothing where nothing was added, or where all of it is out of sight":
@@ -740,51 +792,6 @@ proc hold() =
       let second = open()
       check "Pane must belong" in refusal(second.draw(pane))
       check "Pane must belong" in refusal(first.draw(pane))
-
-
-    test "a pane gives its room back, and never that of a later window":
-      proc held(asking: cstring, name: Uint): bool =
-        ## Tell whether card still knows name, by call that asks for its kind.
-        addressed(asking, proc (name: Uint): Boolean {.stdcall.})(name) != FALSE
-
-      proc listNames(pane: Pane): seq[(cstring, Uint)] =
-        ## List each name that card gave it, with call that asks for it.
-        for pages in pane.names.pages:
-          for page in pages: result.add (cstring"glIsTexture", page)
-        for canvas in pane.names.canvases:
-          result.add [(cstring"glIsTexture", canvas.texture), (cstring"glIsFramebuffer",
-              canvas.canvas)]
-        result.add [
-          (cstring"glIsProgram", pane.names.program),
-          (cstring"glIsProgram", pane.names.program_group),
-          (cstring"glIsVertexArray", pane.names.vertices), (cstring"glIsBuffer", pane.names.buffer),
-        ]
-
-      proc outlive(): Pane =
-        ## Give pane whose window closes here.
-        let window = open()
-        result = initPane()
-        for scene in [6, 8]: result.addScene(scene)
-        window.draw(result)
-
-      var old = outlive()
-      let window = open()
-      var all: seq[(cstring, Uint)]
-      block:
-        var pane = initPane()
-        for scene in [6, 8]: pane.addScene(scene)
-        window.draw(pane)
-        all = pane.listNames
-        check all.len == 2 + 2 + 4
-        for (asking, name) in all: check held(asking, name)
-      for (asking, name) in all: check not held(asking, name)
-      # One whose window is gone takes nothing with it, though card of next one gave same names.
-      var standing = initPane()
-      for scene in [6, 8]: standing.addScene(scene)
-      window.draw(standing)
-      check "Pane must belong" in refusal(old.addScene(6))
-      old = initPane()
-      for (asking, name) in standing.listNames: check held(asking, name)
 
 
     test "a pane before any window is refused":
