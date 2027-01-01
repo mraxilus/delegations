@@ -8,7 +8,7 @@
 
 import std/[math, options, random, sequtils, strutils, unittest]
 
-import ../../src/glazier/[controls, lists, scrolls]
+import ../../src/glazier/[controls {.all.}, lists, scrolls]
 
 import ./[lists_page, recordings]
 
@@ -596,37 +596,85 @@ suite "Internal: Lists":
     check shown.list.is_open and shown.lit == @[2]
 
 
-  test "a list that leaves, turns grey or loses the keyboard shuts, and another one opens anew":
-    for way in ["leaves", "greys", "blurs", "away"]:
-      checkpoint way
-      var shown = show(NAMES)
-      shown.press(60, 42)
-      shown.key KeyControl.Down
-      case way
-      of "leaves": shown.is_there = false
-      of "greys": shown.is_enabled = false
-      of "blurs": shown.controls.blur
-      else: shown.controls.focus "beside"
-      shown.draw
-      check shown.open.isNone or way == "away"  # Keyboard goes over at end of frame.
-      shown.rest
-      check shown.open.isNone
-      check shown.chosen == 0
-      (shown.is_there, shown.is_enabled) = (true, true)
-      shown.rest
-      check not shown.list.is_open
-      shown.press(BESIDE.x, BESIDE.y)
-      check shown.beside.is_focused
+  test "a list that loses the keyboard or turns grey shuts, and keeps what a key lit last":
+    # Page takes it in each of these, though nobody pressed Enter.
+    for way in ["blur", "focus", "other window", "grey"]:
+      for is_by_key in [true, false]:
+        checkpoint way & " " & $is_by_key
+        var shown = show(NAMES)
+        shown.press(60, 42)
+        if is_by_key: (for _ in 1..2: shown.key KeyControl.Down)
+        else: shown.controls.takeMotion(60, 54 + 2.5 * HEIGHT_ROW, shown.now)
+        shown.rest
+        check shown.lit == @[2]
+        case way
+        of "blur": shown.controls.blur
+        of "focus": shown.controls.focus "beside"
+        of "other window": shown.controls.setAway true
+        else: shown.is_enabled = false
+        shown.rest
+        check not shown.list.is_open and shown.open.isNone
+        check (shown.chosen, shown.changes) == (if is_by_key: (2, 1) else: (0, 0))
+        shown.is_enabled = true
+        shown.rest
+        check not shown.list.is_open
+        shown.press(BESIDE.x, BESIDE.y)
+        check shown.beside.is_focused
 
 
-  test "a list that lost the keyboard takes no entry by a press that comes before its next frame":
+  test "a list that leaves while it is open chooses nothing, and comes back shut":
     var shown = show(NAMES)
     shown.press(60, 42)
     shown.key KeyControl.Down
-    shown.controls.blur
-    discard shown.controls.takeButtonDown(ButtonMouse.Left, BESIDE.x, BESIDE.y, shown.now)
+    shown.is_there = false
+    shown.draw
+    check shown.open.isNone
     shown.rest
-    check shown.chosen == 0 and not shown.list.is_open
+    shown.is_there = true
+    shown.rest
+    check not shown.list.is_open and shown.chosen == 0
+
+
+  test "an entry that somebody took is chosen, also where the keyboard goes before the next frame":
+    for way in ["blur", "focus"]:
+      checkpoint way
+      var shown = show(NAMES)
+      shown.press(60, 42)
+      let (x, y) = shown.rowPlace(3)
+      discard shown.controls.takeButtonDown(ButtonMouse.Left, x, y, shown.now)
+      discard shown.controls.takeButtonUp(ButtonMouse.Left, x, y, shown.now)
+      if way == "blur": shown.controls.blur else: shown.controls.focus "beside"
+      shown.rest
+      check (shown.chosen, shown.changes, shown.list.is_open) == (3, 1, false)
+
+
+  test "no frame stays on the screen that shows a list which is shut already":
+    for way in ["tap and blur", "Enter and blur", "unfold and focus", "unfold and no such control"]:
+      checkpoint way
+      var shown = show(NAMES)
+      if way == "unfold and focus": shown.controls.focus "beside"
+      if way == "Enter and blur": shown.controls.focus "list"
+      shown.rest
+      case way
+      of "tap and blur":
+        discard shown.controls.takeFingerDown(1, 60, 42, shown.now)
+        discard shown.controls.takeFingerUp(1, 60, 42, shown.now)
+        shown.controls.blur
+      of "Enter and blur":
+        discard shown.controls.takeKeyDown(KeyControl.Enter)
+        shown.controls.blur
+      of "unfold and focus":
+        shown.controls.unfold "list"
+        shown.controls.focus "beside"
+      else:
+        shown.controls.unfold "list"
+        shown.controls.focus "none"
+      # Draw as window that rests does, i.e. only while controls ask for it.
+      shown.draw
+      for _ in 1..FRAMES_MOST:
+        if not shown.controls.isMoving: break
+        shown.draw
+      check shown.open.isNone and not shown.list.is_open and shown.chosen == 0
 
 
   test "a grey list answers nothing":
