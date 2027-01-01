@@ -203,6 +203,21 @@ suite "Internal: Lines":
       check dialogue.state == DESK_FIRST.said(line).state
 
 
+  test "lojban answer counts as yes or no where question waits, and nowhere else":
+    for line in ["go'i", ".i go'i", "na go'i", "nago'i", ".i na go'i"]:
+      let dialogue = DESK_FIRST.said("remove the pictura", line)
+      checkpoint line
+      check dialogue.action.isNone and dialogue.told.isNone
+      check dialogue.state.thing("picture").isNone == ("na" notin line)
+      for before in ["cup", "move the cup"]:
+        let waiting = DESK_FIRST.said(before)
+        var other = waiting
+        other.say(line, Modality.Voice)
+        check other.state == waiting.state and other.action == waiting.action
+        check other.told.isSome
+      check DESK_FIRST.said("write", "33", line).state.things[^1].text == line
+
+
   test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state

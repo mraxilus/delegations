@@ -139,6 +139,9 @@ const  #  List marks between words, and words that every program shares.
     ("take", Signal.Take), ("take it", Signal.Take), ("undo", Signal.Undo),
     ("xruti", Signal.Undo), ("yes", Signal.Take),
   ]
+  ANSWERS = [("go'i", Signal.Take), ("na go'i", Signal.Leave), ("nago'i", Signal.Leave)]
+    ## List answers of lojban that count only where action waits for yes or no.
+    ##   Elsewhere `go'i` repeats last sentence, so it stays word that nobody knows.
   SIGNALS_AGREEING = {Signal.Take, Signal.Finish}
     ## List signals that line of action can hold, since they ask for what line says anyhow.
   LETTERS_NEAR = 5
@@ -258,8 +261,8 @@ func countPointing*(line: string): int =
 
 #[ Items ]#
 
-func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
-  ## List each phrase that every program shares.
+func initShared[A](is_asked: bool): seq[tuple[words: seq[string], item: Item[A]]] =
+  ## List each phrase that every program shares, and answers where question waits.
   template add(text: string, given: Item[A]) =
     ## Add phrase, split at its spaces.
     result.add (text.splitWhitespace, given)
@@ -276,6 +279,8 @@ func initShared[A](): seq[tuple[words: seq[string], item: Item[A]]] =
   for text in WORDS_THIS: add(text, Item[A](sign: Sign.This))
   for text in WORDS_HERE: add(text, Item[A](sign: Sign.Here))
   for (text, signal) in SIGNALS: add(text, Item[A](sign: Sign.Signal, signal: signal))
+  if is_asked:
+    for (text, signal) in ANSWERS: add(text, Item[A](sign: Sign.Signal, signal: signal))
 
 
 func toItems[A](phrases: seq[Phrase[A]], at: int, modality: Modality): seq[Item[A]] =
@@ -322,7 +327,7 @@ func toScan[S, A](
   dialogue: Dialogue[S, A], tokens: seq[Token], phrases: seq[Phrase[A]], modality: Modality
 ): Scan[A] =
   ## Read each word by longest phrase that holds it; phrase of program goes before shared one.
-  let shared = initShared[A]()
+  let shared = initShared[A](is_asked = dialogue.isReady)
   func isAt(words: seq[string], at: int): bool =
     ## Tell whether words stand in line from there on.
     if at + words.len > tokens.len: return false
