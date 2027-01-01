@@ -6,6 +6,7 @@
 ##     Keyboard of Cyrillic types no letter of list, and Alt on Mac writes other one: place counts.
 ##     Cost: tailor and teacher go by place alone, so on French keyboard their `Ctrl+K` can be other
 ##         key than here.
+##     Key that types nothing goes by its own name, so `Enter` of numeric pad is `Enter` too.
 ##   Shift counts where key types no sign, since sign can need it on one keyboard and not on other.
 
 {.experimental: "strictFuncs".}
@@ -16,7 +17,7 @@ import std/strutils
 const
   LUT_NAME_BY_SIGN = [
     (",", "Comma"), ("-", "Minus"), (".", "Period"), ("/", "Slash"), (";", "Semicolon"),
-    ("=", "Equal"), ("[", "BracketLeft"), ("\\\\", "Backslash"), ("]", "BracketRight"),
+    ("=", "Equal"), ("[", "BracketLeft"), ("\\", "Backslash"), ("]", "BracketRight"),
     ("'", "Quote"), ("`", "Backquote"), (" ", "Space"),
   ]
     ## Name key that types sign, as W3C names its place on keyboard of United States
@@ -25,8 +26,11 @@ const
     ("⏎", "Enter"), ("←", "Left"), ("↑", "Up"), ("→", "Right"), ("↓", "Down"), ("Esc", "Escape"),
   ]
     ## Name key that types nothing by mark that page shows for it.
-  PREFIXES_CODE = ["Key", "Digit", "Arrow"]
-    ## Hold what name of place opens with, before letter, digit or way of arrow.
+  NAMES_ARROW = ["Down", "Left", "Right", "Up"]
+    ## Hold arrows; browser and screen reader name each with `PREFIX_ARROW` before it.
+  PREFIX_ARROW = "Arrow"
+  PREFIXES_CODE = ["Key", "Digit"]
+    ## Hold what name of place opens with, before letter or digit.
   NAMES_OTHER = [
     "Backspace", "ContextMenu", "Delete", "Down", "End", "Enter", "Escape", "Home", "Insert",
     "Left", "PageDown", "PageUp", "Pause", "Right", "Tab", "Up",
@@ -43,9 +47,12 @@ func nameTyped(key: string): string =
 
 
 func toChord*(key, code: string; is_control, is_alt, is_shift: bool): string =
-  ## Write key that browser gives, by what it types and by its place, as file names it.
-  var name = key.nameTyped
+  ## Write key that browser gives, by what it types, by its own name or by its place, as file
+  ##   names it.
+  var (name, named) = (key.nameTyped, key)
   let is_sign = name.len > 1
+  named.removePrefix(PREFIX_ARROW)
+  if name.len == 0 and named in NAMES_OTHER: name = named
   if name.len == 0:
     name = if code.len > 0: code else: key  # Keyboard on screen of phone gives no place.
     for prefix in PREFIXES_CODE: name.removePrefix(prefix)
@@ -56,14 +63,17 @@ func toChord*(key, code: string; is_control, is_alt, is_shift: bool): string =
 
 func isOnBoard*(chord: string): bool =
   ## Tell whether keyboard has key of that name, with those held in their order.
-  ##   Cost: rarer key, as one of numeric pad, counts as unknown, and still acts.
-  var name = chord
-  for held in KEYS_HELD: name.removePrefix(held)
+  ##   Sign takes no Shift, since key that types it goes by sign alone.
+  ##   Cost: rarer key, as `+` of numeric pad, counts as unknown, and still acts.
+  var (name, is_shifted) = (chord, false)
+  for held in KEYS_HELD:
+    is_shifted = name.startsWith(held)  # Shift stands last, so its answer stays.
+    name.removePrefix(held)
   if name.len == 1: return name[0] in {'A'..'Z', '0'..'9'}
   if name.len in 2..3 and name[0] == 'F' and name[1..^1].allCharsInSet(Digits):
     return parseInt(name[1..^1]) in 1..12
   for (sign, known) in LUT_NAME_BY_SIGN:
-    if name == known: return true
+    if name == known: return not is_shifted
   name in NAMES_OTHER
 
 
@@ -84,6 +94,9 @@ func toShown*(chord: string): string =
 func toShortcut*(chord: string): string =
   ## Write key as attribute `aria-keyshortcuts` names it (WAI-ARIA 1.2, 6.6).
   result = chord.replace("Ctrl+", "Control+")
+  for name in NAMES_ARROW:
+    if result == name or result.endsWith("+" & name):
+      return result[0 ..< result.len-name.len] & PREFIX_ARROW & name
   for (sign, name) in LUT_NAME_BY_SIGN:
     if sign != " " and result.endsWith(name): return result[0 ..< result.len-name.len] & sign
 
