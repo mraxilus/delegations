@@ -508,6 +508,24 @@ suite "Internal: Fields of Numbers":
     check page.text(0) == "1.5" and page.numbers[0] == 1.5
 
 
+  test "a field that somebody entered, changed and left between two frames tells of that":
+    var page = initPage()
+    page.rest
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    discard page.controls.takeButtonUp(ButtonMouse.Left, 60, 34, page.now)
+    discard page.controls.takeLetters("7")
+    discard page.controls.takeKeyDown(KeyControl.Tab)
+    page.frame
+    check page.numbers[0] == 7 and page.changes == "f" and page.ends == "f"
+    # Nothing of it is left to come back later.
+    page.numbers[0] = 8
+    page.rest
+    page.act "press 60 34 1"
+    page.act "key Backspace"
+    page.act "key Enter"
+    check page.numbers[0] == 8 and page.text(0) == "8" and page.ends == ""
+
+
   test "Enter tells of itself each time, and of an end where the number is another one":
     var page = initPage()
     page.rest

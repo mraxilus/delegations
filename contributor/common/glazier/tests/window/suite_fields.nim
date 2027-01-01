@@ -735,6 +735,26 @@ suite "Internal: Fields":
       check (act, page.ends, page.enters) == (act, ends, enters)
 
 
+  test "a field that somebody entered, changed and left between two frames tells of that":
+    for last in ["key Tab", "key Shift+Tab"]:
+      var page = initPage()
+      page.rest
+      discard page.controls.takeButtonDown(ButtonMouse.Left, 28, 34, page.now)
+      discard page.controls.takeLetters("x")
+      discard page.controls.takeButtonUp(ButtonMouse.Left, 28, 34, page.now)
+      let (key, modifiers) = last[4..^1].toKeys
+      discard page.controls.takeKeyDown(key, modifiers)
+      page.frame
+      check (last, page.texts[0], page.ends) == (last, "x" & TEXTS[0], "f")
+      page.rest
+      check (last, page.ends) == (last, "f")
+    # Text that undo brought waits for keyboard, which its field gets later.
+    var page = initPage()
+    page.rest
+    for act in ["press 28 34 1", "type x", "press 50 94 1", "key Control+z"]: page.act act
+    check page.texts[0] == TEXTS[0] and page.focused == 0 and page.ends == ""
+
+
   test "Enter with Shift ends edits as Enter does, and one with other keys is for the program":
     for (modifiers, is_taken) in [
       ({Modifier.Shift}, true), ({Modifier.Control}, false), ({Modifier.Alt}, false),
