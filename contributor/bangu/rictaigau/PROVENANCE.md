@@ -738,18 +738,13 @@ ni'o **le mlana cu se pixra pu lo nu ro linji cu se katna bu'u ri to `placedLate
   .i se ki'u bo le mlana cu katna le tanxe be le se ciska
 
 ni'o **ro pagbu poi se viska cu se katna ca pa gunka to `reshaped` .e `#1489` toi**
-  .i vo drata tarmi cu se troci gi'e na se cuxna
+  .i re drata tarmi cu se troci gi'e na se cuxna
   .i le pamoi drata cu katna ro pagbu ta'i lo porsi ca so'o pixra
   .i le skami da'i cu pixra le mulno se viska ca ro ri
   .i se ki'u bo ro gunka cu temci `145–150 ms` va'o ri gi'e temci `110–124 ms` secau la'e di'u
   .i le remoi drata cu fendi le gunka be ro pagbu poi na se viska re pixra
   .i ro gunka be pa nu kalri .a pa nu ganlo cu temci lo ni zmadu `1–55 %` va'o la'e di'u
-  .i le cimoi drata cu fendi le gunka be ro barda pagbu po'o
-  .i le traji clani gunka cu temci `10.4–15.5 ms` va'o ri gi'e temci `9.5–16.9 ms` secau la'e di'u
-  .i le vomoi drata cu punji `contain: paint` .e `overflow-clip-margin` fi ro pagbu
-  .i `HitTest` cu temci `2.3 ms` va'o ri gi'e temci `7.5–7.8 ms` secau la'e di'u
-  .i ku'i ro gunka cu temci `130–146 ms` va'o ri gi'e temci `138–143 ms` secau la'e di'u
-  .i se ki'u bo no drata cu zmadu le frica be lo nu cipra le mintu papri
+  .i se ki'u bo ro barda pagbu po'o cu se fendi re pixra to `readied` toi
   .i ro namcu cu midju lo nu ganlo ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
 
 ni'o **pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra to
@@ -2098,6 +2093,60 @@ ni'o **pa jufra poi le valsi .e le linji be ke'a na cenba cu stali ca lo nu lo d
   | --- | --- | --- | --- | --- |
   | Kunti lerfu | 27–31 | 17–19 | 8.6–10.2 | 6.4–7.5 |
   | `Enter` | 26–31 | 15–18 | 5.5–6.1 | 6.2–7.0 |
+
+ni'o **ro pagbu cu ganra gi'e se pixra sepi'o no drata pagbu to `contain` .e `#1489` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i ze'a lo nu `transform` po'o cu zvati kei le skami cu pixra za'u re'u ro pagbu poi muvdu
+  .i mu'a pa cnino linji cu muvdu ro pagbu poi cnita ri
+  .i ji'a pa nu facki le dacti be le pevycpu cu tcidu so'i pagbu ze'a la'e di'u
+  .i pa pagbu poi vasru pa valsi poi ganra zmadu le se ciska na go'i to `.wide` .e `wideSet` toi
+  .i ki'u bo da'i le skami cu katna le valsi gi'e fanta lo nu muvdu fi le fanmo be ri
+  .i `measured` cu jdice la'e di'u
+  .i ze'a lo nu le valsi ca'o se ciska kei ro lerfu cu jdice ri to `wideTyped` toi
+  .i ze'a lo nu no linji cu jarco kei no da cu merli ro valsi
+  .i se ki'u bo no pagbu cu go'i ze'a la'e di'u
+  .i le se jdima cu du lo nu le skami cu jdice le romoi `px` ne'i ro pagbu
+  .i se ki'u bo ro linji pe pa pagbu cu ka'e muvdu `1 px` le valsi
+  .i ku'i ro dacti cu stali le tanxe be vo'a
+  .i la'e di'u cu se cipra ta'i lo nu karbi `158461` dacti ca so'i se jarco
+  .i pa samtci poi na jimpe `overflow-clip-margin` cu cpacu no nu katna
+  .i le tcidu poi cnita cu jarco le midju temci be le nu gunka poi traji lo ka clani ta'i `ms`
+  .i la'e di'u cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2027-01-01`
+
+  | Se zukte | `c4a2d047c` | Ca |
+  | --- | --- | --- |
+  | `Enter` | 9.8–12.1 | 6.7–7.2 |
+  | Vimcu | 7.8–8.4 | 6.1–6.7 |
+  | Lerfu | 4.4–4.8 | 3.3–3.7 |
+
+ni'o **pa barda pagbu poi na se viska cu se merli ca pa pixra gi'e se jarco ca le bavla'i to
+    `readied` .e `WORDS_READIED` .e `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i ki'u bo pa pixra cu temci ji'i `3.5 ms` .e `0.13 ms` ro valsi
+  .i se ki'u bo pa pagbu poi vasru 50 valsi da'i cu zmadu `8.33 ms`
+  .i le skami cu ganra ri ca le pamoi pixra
+  .i ba bo le skami cu pixra ri ca le remoi pixra po'o
+  .i le surla cu cpacu le cnino ni clani be vo'a
+  .i se ki'u bo ri muvdu no da ca lo nu ri sisti lo nu surla
+  .i lo nu le mintu cu fasnu ca lo nu muvdu le papri fi lo cnino pagbu cu se troci gi'e na se cuxna
+  .i ki'u bo le klani be lo pixra poi zmadu `8.33 ms` na cenba
+  .i le se jdima cu du lo nu ro gunka cu zenba ji'i `8 %`
+  .i le tcidu poi cnita cu jarco lo klani be lo pixra poi na se viska gi'e zmadu `8.33 ms`
+  .i ro tanxe cu vasru le midju be re girzu be lo nu cipra
+  .i zo traji cu sinxa le temci be le pixra poi traji lo ka clani ta'i `ms`
+  .i la'e di'u cu se merli ne'i `headless Chromium` de'i `2027-01-01`
+
+  | Se ciska | Se zukte | `c4a2d047c` | Ca | Traji, `c4a2d047c` | Traji, ca |
+  | --- | --- | --- | --- | --- | --- |
+  | `citri lo glibau` | Samcu'a | 7, 7 | 2, 2 | 13.4–13.7 | 10.2–10.6 |
+  | `citri lo glibau` | `Esc` | 5, 6 | 1, 2 | 11.1 | 8.9–9.2 |
+  | `cicyractu .e cakyrespa` | Samcu'a | 3, 4 | 0, 1 | 9.8–11.2 | 7.7–9.7 |
+  | `cicyractu .e cakyrespa` | `Esc` | 3, 4 | 1, 2 | 9.4–9.6 | 8.6–10.3 |
+
+ni'o **le korbi cu se viska ca lo nu pa valsi cu ganra zmadu le se ciska to `caretAside` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le samtci na muvdu le se ciska ca lo nu le papri cu ciska ro lerfu
+  .i le ni gapru po'o cu jdice lo du'u pa girzu cu jibni le se viska
+  .i da'i pa nu muvdu fi le pritu cu rinka lo nu le girzu cu darno gi'e kunti
 
 ni'o **ro ni gapru cu se ciska ta'i `px` le dacti be ro linji .e ro valsi to `rowsPlaced` .e
     `#1489` toi** Verified by `browser/suite_editor.nim`.
