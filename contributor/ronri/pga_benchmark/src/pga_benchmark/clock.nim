@@ -89,6 +89,8 @@ proc rest(read: proc (): float, clock_rested: var float): int =
   ##   One low reading alone is interrupt, and two in row are low clock.
   ##   Where limit comes first, core has rested all that it needs. So clock of its last readings is
   ##     clock that next rest waits for. First rest finds clock of host so.
+  ##   Else that clock only rises. So burst of host that outlasts limit lowers it for one rest, and
+  ##     not for all that follow.
   var
     count_high, count_low = 0
     readings: array[READINGS_LEAST, float]  # Last ones, as ring.
@@ -98,7 +100,9 @@ proc rest(read: proc (): float, clock_rested: var float): int =
     inc result
     count_low = if reading < clock_rested * (1.0 - CLOCK_APART): count_low + 1 else: 0
     count_high = if count_low > 1: 0 else: count_high + 1
-  if count_high < READINGS_LEAST: clock_rested = readings.median
+  clock_rested =
+    if count_high < READINGS_LEAST: readings.median
+    else: max(clock_rested, readings.median)
 
 
 proc restClock*() = discard rest(readClock, CLOCK_RESTED)
