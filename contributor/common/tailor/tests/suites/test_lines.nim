@@ -218,6 +218,49 @@ suite "Internal: Lines":
       check DESK_FIRST.said("write", "33", line).state.things[^1].text == line
 
 
+  test "words that action takes keep each mark of person, and lose one pair of quotes around all":
+    for (typed, kept) in [("(draft) notes", "(draft) notes"), ("\"a\" b", "\"a\" b"),
+        ("a \"b\"", "a \"b\""), ("\"a\" and \"b\"", "\"a\" and \"b\""), ("\"a b\"", "a b"),
+        ("“a b”", "a b"), ("“a” b", "“a” b"), ("\"(a) b\"", "(a) b"), ("(a", "(a"),
+        ("?why, me!", "?why, me!"), ("\"half", "\"half"), ("(5 and 6)", "(5 and 6)")]:
+      checkpoint typed
+      for dialogue in [DESK_FIRST.said("write " & typed & " at 33"),
+          DESK_FIRST.said("write " & typed, "33"), DESK_FIRST.said("write", "33", typed),
+          DESK_FIRST.said("write: " & typed & " (at 33)")]:
+        let (note, read) = (dialogue.state.things[^1], dialogue.state.toFile.toDesk.desk)
+        check note.text == kept and note.at.toDigits == "33"
+        check read.things[^1].text == kept
+
+
+  test "mark between name and words that no space parts belongs to one of them":
+    for (line, kept) in [("write:milk at 33", "milk"), ("write(draft) at 33", "(draft)"),
+        ("write\"milk\" at 33", "milk"), ("write:“milk” at 33", "milk"),
+        ("write - milk at 33", "milk"), ("write milk, at 33", "milk,"),
+        ("write milk(at 33)", "milk"), ("write \" at 33", "")]:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      if kept.len == 0: check dialogue.state == DESK_FIRST
+      else: check dialogue.state.things[^1].text == kept
+
+
+  test "line in brackets is exact form, and is words where action takes them and form is none":
+    let waiting = DESK_FIRST.said("write", "33")
+    for (line, kept) in [("(draft)", "(draft)"), ("(move the", "(move the"), ("(a) b", "(a) b")]:
+      var dialogue = waiting
+      dialogue.say(line, Modality.Text, is_unsure = true)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.SayYes.words)
+      dialogue.say("yes", Modality.Text)
+      check dialogue.state.things[^1].text == kept
+      check DESK_FIRST.said(line).state == DESK_FIRST and DESK_FIRST.said(line).told.isSome
+    var dialogue = waiting
+    dialogue.say("(move clock 45)", Modality.Text)
+    check dialogue.at("clock") == "45" and dialogue.state.things.len == DESK_FIRST.things.len
+    dialogue = waiting
+    dialogue.say("(leave)", Modality.Text)
+    check dialogue.state == DESK_FIRST and dialogue.action.isNone
+
+
   test "typed apostrophe of phone reads as plain one":
     for line in ["go’i", "na go’i", "na go‘i"]:
       let dialogue = DESK_FIRST.said("remove the pictura", line)
