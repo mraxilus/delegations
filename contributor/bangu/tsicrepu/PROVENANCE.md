@@ -955,8 +955,43 @@ one is a window of live speech. A count takes about 1 min on the machine of this
 - **The model is in none of them**, though it takes most of the time. Its library picks its code by
   the processor, so a count of it moves with the machine. What the project itself decides is how
   often the model runs and how late a syllable comes. The subcommand `drive` holds both exactly.
-- The page runs the same routines, compiled to JavaScript, and nothing counts those. `tallier` gets
-  a guard of pages (#1698), which cannot follow live speech yet.
+- **Seven routines of other projects have a reason there in place of a probe** (#2319). One run
+  reads the 582 words of the passage in 0.3 to 0.5 ms. It saves a file of 20 MB in 15 to 16 ms. Both
+  were timed on the machine of this delegate on 2027-01-01.
+
+**`tests/probes_page.nim` works the built page as a person does, and the guard of `tallier` counts
+each act.** Ten acts stand there. The page opens, draws a whole text, and draws one more piece of
+speech below it. A card opens, moves to an unclear syllable and closes, and the times open and
+close. The last two acts copy the NIF and clear the text. `tests/costs_page.nim` holds the counts,
+and the drive compares them by `tests/browser/guard_page.nim`.
+
+- **The text has 930 syllables**, and the passage has 926. To draw or to copy a longer text costs
+  more. A press costs about the same number of steps there, since the page searches by halves.
+- **A stand-in takes the place of the worker.** So no model is loaded, and no clock of a machine
+  decides a count. The guard counts nothing inside a worker, and `tests/probes.nim` counts the
+  listener as compiled.
+- **Each count is exact, so the guard takes no band.** Six runs on 2027-01-01 gave the same counts,
+  three of them beside six busy programs. One run takes 6 to 15 s.
+- **Where a change of cost is meant, `recount` writes the counts again.** The commit that holds them
+  says what the cost buys. A new Chromium in the store asks for a `recount` too. Where
+  `LOJBAN_CHROMIUM` names another one, the guard says that it did not run.
+- **Each act must leave its mark on the page**, or the guard stops. Else an act that broke would
+  only look cheaper, and the next `recount` would keep it so.
+- **Five faults were planted by hand on 2027-01-01, and the guard failed on each one.** The sidebar
+  was laid out twice. A style of each syllable hung on the open sidebar. Each piece of speech drew
+  the whole text again. A card closed, and left the sidebar open. The page sought the first syllable
+  in sight one by one.
+- **Most of what the times cost there is a search for the step of the clock.** The clock of a
+  guarded page stands still, so `tallier` reads it 200,000 times before it gives up. The clock of a
+  real page moves, so that search should end sooner, and nobody timed it here. Version 0.8.1 of
+  `tallier` should leave it out under the guard (#1698).
+- **It counts how often the browser lays the page out, and never how long that takes.** So a style
+  that makes each layout of a long text slower passes. The time to paint counts nowhere either.
+- **What a handler leaves to a promise counts nowhere**, as what the page does once the clipboard
+  answers, or once the browser decoded a recording.
+- **No act reaches the sound of a card, the microphone or a window as narrow as that of a phone.**
+  Nor does one reach the keys `Escape` and `Alt+P`, or the copy of the text. An answer of the worker
+  while the times are open has no act either.
 
 **`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
 way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of

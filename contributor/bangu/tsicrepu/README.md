@@ -208,6 +208,7 @@ nim r tools/build.nim live                        # from this folder: hear the m
 nim r tools/build.nim page                        # from this folder: build the page
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
 nim r tools/build.nim drive                       # from this folder: count sounds, drive the page
+nim r tools/build.nim recount                     # from this folder: write what the page costs
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file> [<best>]       # from this folder: name what to read again
 nim r tools/build.nim stress                      # from this folder: teach what tells stress
