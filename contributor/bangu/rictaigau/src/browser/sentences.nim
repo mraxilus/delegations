@@ -150,9 +150,24 @@ func shape(reading: ReadingMarked, opening: Terminal): tuple[is_headed, is_group
     inc k
 
 
+func stopFirst*(tree: Node): Option[StopNamed] =
+  ## le pamoi srera be le tricu .a no da
+  ##   .i pa srera cu ka'e zvati ro ni condi
+  ##   .i ki'u bo pa srera poi zvati pa nenri selci'a cu galfi no jgena poi bartu ri
+  ##   .i ku'i le jicmu jgena be so'o jufra cu cusku le pamoi srera ji'a
+  if tree.is_terminal: return none(StopNamed)
+  if tree.stop.isSome: return some((rule: tree.rule, stop: tree.stop.get))
+  for k in 0..<tree.children.len:
+    if tree.children[k].is_terminal: continue
+    result = tree.children[k].stopFirst
+    if result.isSome: return
+
+
 func toSentence*(reading: ReadingMarked): Sentence =
   ## le genvla .e le tarmi be pa jufra poi se tcidu ta'i lo nu sepli
-  let at = if reading.tree.stop.isSome: reading.tree.stop.get.at else: -1
+  let
+    first = reading.tree.stopFirst
+    at = if first.isSome: first.get.stop.at else: -1
   var
     terminals: seq[Terminal]
     words: seq[int]
@@ -314,8 +329,7 @@ func stopAfter*(before, sentence: Sentence, is_first: bool): Option[StopNamed] =
   terminals.add before.terminals
   let shift = terminals.len
   for k in 0..min(sentence.at_stop, sentence.terminals.high): terminals.add sentence.terminals[k]
-  let tree = terminals.readGrammarMarked
-  if tree.stop.isNone or tree.stop.get.at - shift != sentence.at_stop: return none(StopNamed)
-  var stop = tree.stop.get
+  result = terminals.readGrammarMarked.stopFirst
+  if result.isNone or result.get.stop.at - shift != sentence.at_stop: return none(StopNamed)
+  template stop: untyped = result.get.stop
   (stop.at, stop.opened) = (stop.at - shift, stop.opened - shift)
-  some((rule: tree.rule, stop: stop))

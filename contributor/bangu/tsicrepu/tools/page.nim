@@ -4,7 +4,7 @@
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
 ##   | page    | compile `app/page/speech.nim` to JavaScript, inline it, shared style, each |
-##   |         | font face of store and words of `app/page/words.nim` into                  |
+##   |         | font face of store, words of `app/page/words.nim` and path of page into    |
 ##   |         | `pages/speech.html`, and write `build/page/index.html`; put library and    |
 ##   |         | model beside it, model in parts (`app/page/files.nim`)                     |
 ##   | drive   | build page, run `tests/browser/suite_speech.nim` on it with recordings and |
@@ -21,6 +21,9 @@
 ##       assets).
 ##   Library and model stand beside page, since page loads them only once person asks for speech.
 ##     Cost: page works only where server gives those files, and never from file on disk.
+##   Koch gives path above heading, from `README.md` of repository, domain and project.
+##     So no address stands here.
+##     Cost: each page built runs koch once more.
 ##   Script may never hold `</script`, since it would close element it stands in; build refuses.
 
 {.experimental: "strictFuncs".}
@@ -86,6 +89,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in style: `@EMBED:<file>@`.
   TOKEN_STYLE* = "@STYLE@"  ## Hold token of shared style in shell.
   TOKEN_SCRIPT* = "@SCRIPT@"  ## Hold token of script in shell.
+  TOKEN_PATH* = "@PATH@"  ## Hold token of path that leads to page, in shell.
+  SEPARATOR_PATH = " › "  ## Hold what koch puts between two names of path.
   ATTRIBUTES_WORDS* = ["aria-label", "content"]
     ## Hold each attribute that shows words; mark `data-word-<attribute>` names its message.
 
@@ -186,14 +191,37 @@ func filledWords*(shell: string, language: Language, as_stretched = false): stri
     at = result.find(mark, start)
 
 
+func pathPrinted*(printed, title: string): string =
+  ## Read path that koch printed for page of title, as links; empty where it printed none.
+  ##   Koch prints three lines for each page: whole title, address, then path without page itself.
+  let lines = printed.splitLines
+  for i in 0 .. lines.high - 2:
+    if lines[i].endsWith(SEPARATOR_PATH & title): return lines[i+2].strip
+
+
+proc readPath(): string =
+  ## Ask koch for path of page of speech, as links.
+  ##   Siblings: `placePage` of `rictadni/tools/page.nim` and of `ricysoho/tools/page.nim` (II.9).
+  let
+    title = Message.PageTitle.words(LANGUAGE_PAGE)
+    root = PATH_KOCH.parentDir
+    project = getCurrentDir().relativePath(root.absolutePath)
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+        " name-pages " & quoteShell(project) & " " & quoteShell("--root:" & root))
+  if code == 0: result = output.pathPrinted(title)
+  if not result.startsWith("<nav>"):
+    raise newException(OSError, "Koch should print path of page `" & title & "`; got exit `" &
+        $code & "`: `" & output.strip & "`.")
+
+
 proc builtPage(script: string, as_stretched = false): string =
-  ## Fill shell: words, shared style, each font face as `data:` source, then script.
+  ## Fill shell: words, path, shared style, each font face as `data:` source, then script.
   ##   Refuse shell that holds token other than once, and font face left unfilled.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
   let shell = readFile(PATH_SHELL)
-  for token in [TOKEN_STYLE, TOKEN_SCRIPT]:
+  for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]:
     if shell.count(token) != 1:
       raise newException(ValueError, "Shell should hold token `" & token & "` once.")
   var style = STYLE_SHARED
@@ -202,6 +230,7 @@ proc builtPage(script: string, as_stretched = false): string =
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
   if TOKEN_EMBED in style: raise newException(ValueError, "Style should hold no token any more.")
   shell.filledWords(LANGUAGE_PAGE, as_stretched)
+    .replace(TOKEN_PATH, readPath())
     .replace(TOKEN_STYLE, style)
     .replace(TOKEN_SCRIPT, script)
 

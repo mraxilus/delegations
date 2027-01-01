@@ -5,8 +5,8 @@
 ##   | Mode        | What it holds                                                              |
 ##   |-------------|----------------------------------------------------------------------------|
 ##   | `laws`      | canvas shows what library draws, for each work, fault and turn of colours, |
-##   |             | and panel shows what frames took and what each fault did, on clock that    |
-##   |             | suite moves by hand                                                        |
+##   |             | and panel shows what frames took, on clock that suite moves by hand        |
+##   | `names`     | panel names each fault by what it did, over each picture                   |
 ##   | `still`     | page of person who asked for less motion opens paused, with contrast alike |
 ##   | `words`     | in each language, words of table stay inside their boxes, page never       |
 ##   |             | scrolls sideways, and cost of frame stays in view beside each fault        |
@@ -55,8 +55,6 @@ const  #  Fix steps of clock, and acts of suite.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
   HEIGHT_LOW = 560  ## Give height of window up to which panel scrolls away, since it takes 200.
   WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
-  ADDRESS_REPOSITORY = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-    ## Hold address of page of repository, which root `README.md` names.
   SELECTOR_WORDS = "body *:not(script):not(style):not([data-notation]):not(.heard)"
     ## Select elements whose text comes from table; notation of picture is no word.
 
@@ -265,7 +263,10 @@ proc cellsShown(message: Message): seq[string] =
 
 proc checkOpening() =
   ## Hold that page counts steps from its first frame on, before person picks anything.
+  ##   Until first figures, curve has no axis, so no mark of rate has place to stand at.
   var steps: array[Stage, int]
+  expectThat all(".mark").len > 0 and not all(".mark").anyIt(it.isShown),
+    "curve shows no mark before its first figures"
 
   template counted(stage: Stage, steps_stage: untyped) = steps[stage] = steps_stage
     ## Keep steps of stage in last frame; attractor takes same count in each one.
@@ -277,6 +278,7 @@ proc checkOpening() =
     let shown = cellsShown(LUT_NAME_BY_STAGE[stage])
     expectThat shown.len == 3 and shown[2] == SPOKEN.countShown(steps[stage]),
       "first figures give steps of `" & $stage & "`; got `" & $shown & "`"
+  expectThat all(".mark").anyIt(it.isShown), "first figures give marks their places"
   ended "Page counts steps from its first frame on"
 
 
@@ -370,7 +372,7 @@ proc checkNames() =
       #   Stage that took none in some frame gives none, as round of lace that comes seldom.
       var steps, steps_least: array[Stage, int]
       for stage in Stage: steps_least[stage] = high(int)
-      for frame in 1..FRAMES_PANEL:
+      for frame in 1..FRAMES_COUNTED:
         var steps_frame: array[Stage, int]
 
         template counted(stage: Stage, steps_stage: untyped) = steps_frame[stage] += steps_stage
@@ -774,7 +776,7 @@ proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands between marks, as table gives it.
   ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
-  let widths = all(".path a, .path span, .keys dt").mapIt(
+  let widths = all(".path > *, .keys dt").mapIt(
     it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) > 0.01),
     "browser keeps true width of each glyph; got `" & $widths & "`"
@@ -831,20 +833,23 @@ proc checkLanguage() =
 
 
 proc checkPath() =
-  ## Hold that path stands above heading, links page of repository, and reads as title of page.
+  ## Hold that path stands above heading, links each page above, and reads as title of page.
   ##   Mark between names comes from style sheet, so text of path holds none.
   let (path, heading) = (all(".path")[0], all("h1")[0])
   expectThat path.isShown and $path.styleOf.visibility.to(cstring) == "visible",
     "page shows its path"
-  for name in all(".path span"):
+  for name in all(".path > * + *"):
     expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
-  expectThat "underline" in $all(".path a")[0].styleOf.textDecorationLine.to(cstring),
-    "link of path looks as one"
+  for link in all(".path a"):
+    expectThat "underline" in $link.styleOf.textDecorationLine.to(cstring),
+      "link `" & link.text & "` looks as one"
   expectThat path.getBoundingClientRect().bottom.to(float) <=
     heading.getBoundingClientRect().top.to(float), "path stands above heading"
-  expectThat all(".path a").mapIt($it.getAttribute("href").to(cstring)) == @[ADDRESS_REPOSITORY],
-    "path links page of repository"
-  expectThat all(".path a, .path span").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
+  let addresses = all(".path a").mapIt($it.getAttribute("href").to(cstring))
+  expectThat addresses.len == 2 and addresses.deduplicate.len == 2 and
+    addresses.allIt(it.startsWith("https://claude.ai/artifact/")),
+    "path links page of repository and that of domain; got `" & $addresses & "`"
+  expectThat all(".path > *").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
     "path reads as title"
   ended "Path of page stands above its heading"
 
@@ -922,7 +927,6 @@ proc runSuite(mode: string) =
     checkReadings()
     checkTurns()
     checkCurve()
-    checkNames()
     checkSeldom()
     checkCensus()
     checkMove()
@@ -933,6 +937,7 @@ proc runSuite(mode: string) =
     checkCode()
     checkLanguage()
     checkUndo()
+  of "names": checkNames()
   of "still":
     checkStill()
     checkContrast()

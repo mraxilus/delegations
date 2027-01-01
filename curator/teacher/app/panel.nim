@@ -99,8 +99,10 @@ proc makeBar(name: Message): Bar =
 
 proc makeMarks() =
   ## Make mark of each rate: its line, its rate at top and its time at foot; and line of shares.
+  ##   Mark hides until first figures give axis, since each one would stand at same place.
   for i, rate in RATES:
     MARKS[i] = make("div", if rate == 120: "mark budget" else: "mark")
+    MARKS[i].hidden = true
     MARKS[i].append(make("b", text = $rate), make("b"))
     discard byId("marks").append(MARKS[i])
   for level in LEVELS.mitems:

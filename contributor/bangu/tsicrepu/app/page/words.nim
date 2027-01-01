@@ -27,7 +27,7 @@ type  #  Define words of page by message and language.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by part of page.
     # Name page, and hold its bar.
-    PageTitle  ## Name tab of browser, and page itself.
+    PageTitle  ## Name tab of browser, and page itself, as its row in `README.md` does.
     PageSearch  ## Describe page to who looks for it on claude.ai.
     BarTimes  ## Offer panel of times, on button that opens it.
 
