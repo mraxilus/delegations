@@ -411,6 +411,24 @@ suite "Lines: Breaks":
     check count == 212 * 212
 
 
+  test "each sign takes the group that the page puts it in":
+    # Each code stood in eight texts, and each answer is one bit beside code in FNV-1a of 64 bits.
+    #   Page gave same answers on 2027-01-01 for each code of scripts that line draws, but for those
+    #       that `PROVENANCE.md` names, in its section on breaks.
+    var digest = 0xcbf29ce484222325'u64
+    for codes in [0xa1..0x33ff, 0xf900..0xfffd, 0x1f000..0x1ffff]:
+      for code in codes:
+        let sign = $Rune(code)
+        var answers = 0
+        for i, (before, after) in [
+          ("a", sign), (sign, "a"), (sign, "中"), ("中", sign), (sign, "("), ("1", sign),
+          (sign, "1"), (sign, "$"),
+        ]:
+          if (before & after).isBreak(before.len): answers = answers or 1 shl i
+        digest = (digest xor uint64(code * 256 + answers)) * 0x100000001b3'u64
+    check digest == 0x1ee8d9453ead5f0a'u64
+
+
   test "each rule that looks further than two signs holds as in the page":
     for (text, wanted) in TEXTS_RULED:
       var found: seq[int]
