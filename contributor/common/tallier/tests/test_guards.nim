@@ -225,7 +225,7 @@ suite "Internal: Guards":
       reading = BEFORE.find("readNumber of guarded").counts
     check copying[Count.BytesRead] >= 8_000 and copying[Count.CallsLibrary] == 0
     check reading[Count.BytesReadLibrary] >= 4 and reading[Count.CallsLibrary] == 1
-    for inspected in inspect(PATH_PROGRAM, flags = FLAGS_GUARD & FLAG_WALKS).routines:
+    for inspected in PATH_PROGRAM.inspectApart(FLAGS_GUARD).routines:
       if not inspected.is_apart: continue
       let (whole, shared, allocator) =
         (inspected.share.whole, inspected.share.shared, inspected.share.allocator)
@@ -335,24 +335,33 @@ suite "Internal: Guards":
     check names == @["countUp of guarded"]
 
 
+  test "allocator stands apart, whatever lists program has, and nothing else goes with it":
+    # Compiler put it inline beside lists of three other kinds, where it had no name (#2266).
+    #   Objects by reference lost each of their calls into it so, also with no neighbour.
+    let grown = takeBaseline(PATH_GROWN)
+    check takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:is_crowded").costs == grown.costs
+    check grown.find("chainNodes of grown").counts[Count.CallsAllocator] == 2 * 100
+    # List of texts is routine of runtime too, and its name is that of one in allocator.
+    let longer = takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:grown.count=10_000")
+    for name in ["listTexts of grown", "listNumbers of grown"]:
+      checkpoint name
+      check longer.find(name).counts[Count.Instructions] >= 10_000
+      check longer.find(name).counts[Count.CallsAllocator] == 1
+
+
   test "each flag of guard keeps neighbour of one program from moving its probe":
-    # Fault of each program shows with gcc 13.3.0 on 2027-01-01, so other gcc can ask for other one.
+    # Fault of each program shows with gcc 13.3.0 on 2026-12-28, so other gcc can ask for other one.
     const
       flag_keep = " --passC:-fkeep-inline-functions"
       flag_whole = " --passC:-fno-partial-inlining"
       flag_inline = " --passC:--param=large-unit-insns=1000000000"
       flag_copies = " --passC:-fno-ipa-cp-clone"
-      flag_runtime = " --system.always:\"-fno-inline-functions -fno-inline-functions-called-once " &
-          "-fno-inline-small-functions\""
-    check FLAGS_GUARD ==
-      FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies & flag_runtime
+    check FLAGS_GUARD == FLAGS_DEFAULT & flag_keep & flag_whole & flag_inline & flag_copies
     for (path, flag_gone, names_moved) in [
       (PATH_PROGRAM, "", newSeq[string]()),
       (PATH_PROGRAM, flag_keep, @["mixTwo of guarded"]),
       (PATH_SPLIT, "", @[]),
       (PATH_SPLIT, flag_whole, @["runProbe of split"]),
-      (PATH_GROWN, "", @[]),
-      (PATH_GROWN, flag_runtime, @["growList of grown"]),
       (PATH_LIMITED, "", @[]),
       (PATH_LIMITED, flag_inline, @["runInline of limited"]),
       (PATH_LIMITED, flag_copies, @["runFixed of limited"]),
