@@ -59,20 +59,7 @@ type Sample = object  ## Define lojban text that person can try page on.
   text: cstring  ## Hold its text, in form of browser, since page only passes it on.
   source: string  ## Hold who wrote it and where; empty where `ricysoho/samples` holds text.
 
-const  #  Name acts of menu, place of name in storage, parts behind menu, and address of article.
-  LUT_MESSAGE_BY_ACTION: array[Action, Message] = [
-    Action.Service: Message.HelpService, Action.Model: Message.HelpModel,
-    Action.Effort: Message.HelpEffort, Action.Port: Message.HelpPort,
-    Action.Times: Message.HelpTimes, Action.Lines: Message.HelpLines,
-    Action.Find: Message.HelpFind,
-    Action.Open: Message.HelpOpen, Action.Read: Message.HelpRead,
-    Action.Sample: Message.HelpSample, Action.Tag: Message.HelpTag,
-    Action.Untag: Message.HelpUntag, Action.Ask: Message.TextSuggest,
-    Action.Copy: Message.MenuCopy, Action.KeepAll: Message.SuggestedKeep,
-    Action.Menu: Message.BarMenu, Action.Report: Message.MenuReport,
-    Action.Change: Message.MenuSettings, Action.Sizes: Message.ProfileTry,
-  ]
-    ## Hold message that names act in menu, or that says what line of it does.
+const  #  List acts of menu, and name key of storage, parts behind menu and address of article.
   ACTIONS_LISTED = @[Action.Copy, Action.Report, Action.Lines, Action.Times, Action.Change]
     ## List acts that menu shows before any query, in order.
   ACTIONS_FOUND = @[Action.Ask, Action.KeepAll, Action.Sizes]

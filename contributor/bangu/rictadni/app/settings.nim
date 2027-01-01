@@ -84,6 +84,20 @@ const  #  Fix root of file, bounds of its values, and which rows are what.
     ## Hold words of `tailor` that page answers by itself, as steps through changes of tags.
     ##   Table names no act so, since module reads these words in line and in file already.
   (OFF, ON) = ("off", "on")  ## Name values of switch, as `VALUES_SWITCH` does.
+  LUT_MESSAGE_BY_ACTION*: array[Action, Message] = [
+    Action.Service: Message.HelpService, Action.Model: Message.HelpModel,
+    Action.Effort: Message.HelpEffort, Action.Port: Message.HelpPort,
+    Action.Times: Message.HelpTimes, Action.Lines: Message.HelpLines,
+    Action.Find: Message.HelpFind,
+    Action.Open: Message.HelpOpen, Action.Read: Message.HelpRead,
+    Action.Sample: Message.HelpSample, Action.Tag: Message.HelpTag,
+    Action.Untag: Message.HelpUntag, Action.Ask: Message.TextSuggest,
+    Action.Copy: Message.MenuCopy, Action.KeepAll: Message.SuggestedKeep,
+    Action.Menu: Message.BarMenu, Action.Report: Message.MenuReport,
+    Action.Change: Message.MenuSettings, Action.Sizes: Message.ProfileTry,
+  ]
+    ## Hold message that names act in menu, or that says what line of it does.
+    ##   Row of act takes its words from here, so reader of lines and page say one thing.
 
 
 func toWords(english: string): spoken.Words = [spoken.Language.English: english, ""]
@@ -100,52 +114,50 @@ func toValues[E: enum](): seq[Value] =
   for member in E: result.add Value(name: $member, shown: ($member).toWords)
 
 
-func toSetting(action: Action, help: Message, kind: Kind, first: string): Described =
+func toSetting(action: Action, kind: Kind, first: string): Described =
   ## Begin row that holds value; name that person types is name that `tailor` shows too.
-  Described(shown: ($action).toWords, helps: help.toWords, kind: kind, first: first)
+  Described(shown: ($action).toWords, helps: LUT_MESSAGE_BY_ACTION[action].toWords, kind: kind,
+      first: first)
 
 
-func toWritten(action: Action; help: Message; said: seq[string] = @[]): Described =
+func toWritten(action: Action, said: seq[string] = @[]): Described =
   ## Describe act that takes words after its name.
-  Described(shown: ($action).toWords, helps: help.toWords, said: said,
+  Described(shown: ($action).toWords, helps: LUT_MESSAGE_BY_ACTION[action].toWords, said: said,
       has_value: false, kind: Kind.Text, high: LETTERS_WORDS_MAX)
 
 
-func toPressed(name: Message, said: seq[string] = @[]): Described =
+func toPressed(action: Action, said: seq[string] = @[]): Described =
   ## Describe act that takes nothing, by words that page shows for it.
-  Described(shown: name.toWords, said: said, has_value: false)
+  Described(shown: LUT_MESSAGE_BY_ACTION[action].toWords, said: said, has_value: false)
 
 
 func constructDescribed(): array[Action, Described] {.compileTime.} =
   ## Construct row of each setting and act.
-  result[Action.Service] =
-    Action.Service.toSetting(Message.HelpService, Kind.Thing, $asked.Service.Claude)
+  result[Action.Service] = Action.Service.toSetting(Kind.Thing, $asked.Service.Claude)
   result[Action.Service].values = toValues[asked.Service]()
-  result[Action.Model] = Action.Model.toSetting(Message.HelpModel, Kind.Text, "")
+  result[Action.Model] = Action.Model.toSetting(Kind.Text, "")
   result[Action.Model].high = LETTERS_MODEL_MAX
-  result[Action.Effort] =
-    Action.Effort.toSetting(Message.HelpEffort, Kind.Thing, $EFFORT_DEFAULT)
+  result[Action.Effort] = Action.Effort.toSetting(Kind.Thing, $EFFORT_DEFAULT)
   result[Action.Effort].values = toValues[asked.Effort]()
-  result[Action.Port] =
-    Action.Port.toSetting(Message.HelpPort, Kind.Amount, $PORT_SERVED_DEFAULT)
+  result[Action.Port] = Action.Port.toSetting(Kind.Amount, $PORT_SERVED_DEFAULT)
   (result[Action.Port].low, result[Action.Port].high) = (1.0, float(PORT_MAX))
-  result[Action.Times] = Action.Times.toSetting(Message.HelpTimes, Kind.Thing, OFF)
+  result[Action.Times] = Action.Times.toSetting(Kind.Thing, OFF)
   result[Action.Times].values = VALUES_SWITCH
-  result[Action.Lines] = Action.Lines.toSetting(Message.HelpLines, Kind.Thing, $Flow.Wrap)
+  result[Action.Lines] = Action.Lines.toSetting(Kind.Thing, $Flow.Wrap)
   result[Action.Lines].values = toValues[Flow]()
-  result[Action.Find] = Action.Find.toWritten(Message.HelpFind, @["search"])
-  result[Action.Open] = Action.Open.toWritten(Message.HelpOpen)
-  result[Action.Read] = Action.Read.toWritten(Message.HelpRead)
-  result[Action.Sample] = Action.Sample.toWritten(Message.HelpSample, @["try"])
-  result[Action.Tag] = Action.Tag.toWritten(Message.HelpTag)
-  result[Action.Untag] = Action.Untag.toWritten(Message.HelpUntag, @["drop"])
-  result[Action.Ask] = Message.TextSuggest.toPressed(@["suggest"])
-  result[Action.Copy] = Message.MenuCopy.toPressed
-  result[Action.KeepAll] = Message.SuggestedKeep.toPressed
-  result[Action.Menu] = Message.BarMenu.toPressed
-  result[Action.Report] = Message.MenuReport.toPressed
-  result[Action.Change] = Message.MenuSettings.toPressed
-  result[Action.Sizes] = Message.ProfileTry.toPressed
+  result[Action.Find] = Action.Find.toWritten(@["search"])
+  result[Action.Open] = Action.Open.toWritten
+  result[Action.Read] = Action.Read.toWritten
+  result[Action.Sample] = Action.Sample.toWritten(@["try"])
+  result[Action.Tag] = Action.Tag.toWritten
+  result[Action.Untag] = Action.Untag.toWritten(@["drop"])
+  result[Action.Ask] = Action.Ask.toPressed(@["suggest"])
+  result[Action.Copy] = Action.Copy.toPressed
+  result[Action.KeepAll] = Action.KeepAll.toPressed
+  result[Action.Menu] = Action.Menu.toPressed
+  result[Action.Report] = Action.Report.toPressed
+  result[Action.Change] = Action.Change.toPressed
+  result[Action.Sizes] = Action.Sizes.toPressed
 
 
 const LUT_DESCRIBED_BY_ACTION = constructDescribed()  ## Hold row of each setting and act.
