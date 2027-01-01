@@ -1213,6 +1213,27 @@ proc checkFocus() =
   ended "Keyboard keeps its place in tags, as each is removed"
 
 
+proc checkUndoKept() =
+  ## Keep every suggestion at once, and take that back as one change, with confidence of each.
+  ##   Test runs before first one that opens thing, since worked example goes with that.
+  let bare = INDEX_EXPECTED
+  expectThat tiles().len > 1, "law covers several suggestions"
+  byId("keep").clickFocused
+  INDEX_EXPECTED = storageText().readIndex.index
+  let kept = INDEX_EXPECTED.resource(NAME_TAGGED).get.kept
+  for suggestion in tiles():
+    expectThat kept.anyIt($it.tag == suggestion[0] and
+        $it.confidence.get(-1) & "%" == suggestion[2]), "`" & suggestion[0] & "` has its confidence"
+  let whole = INDEX_EXPECTED
+  for (key, index) in [("z", bare), ("y", whole), ("z", bare)]:
+    if key == "y": discard byId("keep").focus()
+    DOCUMENT.activeElement.press(key, Held.Control)
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+    if key == "y": expectThat byId("tiles").isFocused, "list takes focus of button that step hides"
+  ended "Every suggestion kept at once is one change, and comes back with its confidence"
+
+
 proc checkOpening() =
   ## Open thing in front again, then other thing, and check what stays of text and suggestions.
   ##   Test runs before each other that opens thing, since worked example goes with first.
@@ -1516,11 +1537,23 @@ proc checkUndo() =
     expectThat is_left != is_changed, "browser does nothing more at key that takes step"
     INDEX_EXPECTED = index
     checkTags(NAME_TAGGED)
-    expectThat all("#tags .remove").anyIt(it == DOCUMENT.activeElement),
-      "focus stays among tags, so next key goes on from there"
+    expectThat all("#tags .remove")[0].isFocused, "focus stays on first tag, where person left it"
     if is_changed:
       checkNotice(some(if key == "z": Message.NoticeUndone else: Message.NoticeRedone))
   ended "`Ctrl+Z` takes each change of tags back, and `Ctrl+Shift+Z` and `Ctrl+Y` do it again"
+
+  # Take change back from word of tag, which then keeps focus, and never its button `×`.
+  #   Enter would else remove tag that person only wanted to read.
+  for (at, left) in [(1, 1), (2, 1)]:
+    all("#tags .remove")[0].clickFocused
+    DOCUMENT.activeElement.press("z", Held.Control)
+    discard all("#tags .chip")[at].focus()
+    DOCUMENT.activeElement.press("Z", Held.Control, is_shift = true)
+    expectThat all("#tags .chip")[left].isFocused, "word of tag, or of last one, keeps focus"
+    DOCUMENT.activeElement.press("z", Held.Control)
+    expectThat all("#tags .chip")[left].isFocused, "word of tag at same place keeps focus"
+    checkTags(NAME_TAGGED)
+  ended "Step from word of tag leaves focus on word, so next Enter reads it and removes nothing"
 
   # Leave undo of field that holds text, that of text area and that of open menu to browser.
   #   Text area keeps it while empty too, since person who cleared it wants text back.
@@ -1970,6 +2003,7 @@ proc runSuite(mode: string) {.async.} =
     checkTagging()
     checkCard()
     checkFocus()
+    checkUndoKept()
     checkCostsTagging()
     checkOpening()
     checkMenu()
