@@ -15,8 +15,8 @@ import ./[extents, opengl]
 
 const  #  Say what card has to do and to leave.
   CAPABILITIES = [
-    COLOR_LOGIC_OP, CULL_FACE, DEPTH_TEST, FRAMEBUFFER_SRGB, RASTERIZER_DISCARD, SAMPLE_COVERAGE,
-    SAMPLE_MASK, STENCIL_TEST,
+    COLOR_LOGIC_OP, CULL_FACE, DEPTH_TEST, FRAMEBUFFER_SRGB, RASTERIZER_DISCARD,
+    SAMPLE_ALPHA_TO_COVERAGE, SAMPLE_ALPHA_TO_ONE, SAMPLE_COVERAGE, SAMPLE_MASK, STENCIL_TEST,
   ]
     ## List what would hide drawing or turn its light, so each is off meanwhile.
     ##   Blending and scissor are left out, since user of this module sets both.

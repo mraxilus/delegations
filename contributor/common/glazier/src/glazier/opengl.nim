@@ -120,6 +120,8 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   COLOR_LOGIC_OP* = 0x0BF2'u32
   FRAMEBUFFER_SRGB* = 0x8DB9'u32
   RASTERIZER_DISCARD* = 0x8C89'u32
+  SAMPLE_ALPHA_TO_COVERAGE* = 0x809E'u32
+  SAMPLE_ALPHA_TO_ONE* = 0x809F'u32
   SAMPLE_COVERAGE* = 0x80A0'u32
   SAMPLE_MASK* = 0x8E51'u32
   COLOR* = 0x1800'u32
