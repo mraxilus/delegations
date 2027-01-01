@@ -449,6 +449,38 @@ suite "Internal: Fields":
         check (acts, page.state) == (acts, state & " 0 0 -")
 
 
+  test "marks follow each stop of a drag, and keep their caret on the side where it was last":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      for row in DRAGS.strip.splitLines:
+        let
+          cells = row.split(" | ")
+          presses = cells[0].split(' ')
+          (count, first) = (presses[0].parseInt, presses[1].parseFloat)
+          stops = cells[1].split(' ').mapIt(it.parseFloat)
+        var page = initPage()
+        page.rest
+        page.now += SECONDS_APART
+        for i in 1..count:
+          page.give page.controls.takeButtonDown(ButtonMouse.Left, first, 94, page.now)
+          if i == count: break
+          page.give page.controls.takeButtonUp(ButtonMouse.Left, first, 94, page.now)
+        for i, marks in cells[2].split(' ').toSeq:
+          if i > 0: page.give page.controls.takeMotion(stops[i-1], 94, page.now)
+          page.rest
+          check (row, i, page.state) == (row, i, "g " & marks & " 0 0 -")
+
+
+  test "a text slides by whole pixels, where it ends at the edge of its field too":
+    for (text, slide) in EDGES:
+      var page = initPage()
+      page.texts[1] = text
+      page.rest
+      page.controls.focus("g")
+      page.act "key End"
+      check (text, 28 - page.told[1].x) == (text, float(slide))
+
+
   test "the middle and the right button keep marks that they go down on":
     when not defined(linux): skip()  # No other system pastes by middle button.
     else:
@@ -488,6 +520,32 @@ suite "Internal: Fields":
       check readMarked() == "PP"
       page.act "key Tab"
       check readMarked() == TEXTS[1]
+      discard window
+
+
+  test "other windows hear of marks once their button is up, and of those that undo brings back":
+    when not defined(linux): skip()  # No other system keeps what was marked last.
+    else:
+      let window = startClipboard()
+      setMarkedText("pp")
+      var page = initPage()
+      page.rest
+      page.now += SECONDS_APART
+      page.give page.controls.takeButtonDown(ButtonMouse.Left, 100, 94, page.now)
+      page.give page.controls.takeMotion(150, 94, page.now)
+      page.rest
+      check page.marked.len > 0
+      check readMarked() == "pp"
+      page.give page.controls.takeButtonUp(ButtonMouse.Left, 150, 94, page.now)
+      page.rest
+      check readMarked() == page.marked
+      # Undo leads to other field here, and gives back marks that letter stood for.
+      page.act "press 50 34 2"
+      page.act "type Q"
+      page.act "press 35 94 2"
+      check readMarked() == "The"
+      page.act "key Control+z"
+      check (page.shown(0), readMarked()) == ("[Point] a, b and c", "Point")
       discard window
 
 
@@ -821,6 +879,15 @@ suite "Internal: Fields":
       discard page.controls.takeMotion(30, 94, page.now)
       for _ in 1..FRAMES_MOST: page.frame
       check page.told[1].x == 28
+      check not page.controls.isMoving
+    # Text that fits stands still, and so do its controls.
+    for x in [20.5, 219.5]:
+      var page = initPage()
+      page.rest
+      page.give page.controls.takeButtonDown(ButtonMouse.Left, 100, 34, page.now)
+      discard page.controls.takeMotion(x, 34, page.now)
+      page.rest
+      check (x, page.told[0].x) == (x, 28.0)
 
 
   test "a key brings the line of the caret into view, by the nearer edge of each part around it":
@@ -1023,10 +1090,11 @@ suite "Internal: Fields":
     page.place(1, 0)
     page.act "key Control+v"
     check page.texts[1] == "one two  three\tfour"  # Chromium 159 did so, 2027-01-01.
-    setClipboardText(cstring("é".repeat(40)))
-    page.act "key Control+a"
-    page.act "key Control+v"
-    check page.texts[1] == "é".repeat((BYTES_TYPED - 1) div 2)
+    for (letter, count) in [("é", (BYTES_TYPED - 1) div 2), ("a", BYTES_TYPED - 1)]:
+      setClipboardText(cstring(letter.repeat(2 * BYTES_TYPED)))
+      page.act "key Control+a"
+      page.act "key Control+v"
+      check page.texts[1] == letter.repeat(count)
     discard window
 
 
