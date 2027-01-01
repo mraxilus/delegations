@@ -35,6 +35,10 @@ proc show(name: string, s: MultivectorScalars) =
   ## Print dual number coefficients.
   echo name, " ", bits(s[Basis.scalar]), " ", bits(s[Basis.scalarAnti])
 
+proc show(name: string, s: Option[MultivectorScalars]) =
+  ## Print dual number that change can make absent, as P10 does.
+  if s.isNone: echo name, " none" else: show(name, s.get)
+
 proc show(name: string, cayley: Cayley1D) =
   ## Print each signed term of 1D table, in `Basis` order.
   var line = name
