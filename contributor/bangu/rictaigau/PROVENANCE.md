@@ -715,11 +715,20 @@ ni'o **ro linji be pa se sitna poi vasru su'o re jufra cu jibni le zunle be ri t
   .i va'o lo nu mipri kei ro linji cu cnita ro valsi be le se sitna
   .i le linji pe le korbi cu stali le stuzi be vo'a ca la'e di'u
       Verified by `browser/suite_editor.nim`.
-  .i ro ju'agri poi se viska cu cenba ca pa nu gunka to `quotesTurned` toi
-  .i ki'u bo da'i va'o lo nu ri cenba ca lo bavla'i pixra kei ci pixra cu jarco re tarmi
-  .i ro drata ju'agri cu cenba ca lo bavla'i nu gunka poi temci ji'i `3 ms`
-  .i de'i `2027-01-01` ne'i `headless Chromium` le pamoi nu gunka cu temci `18–38 ms` ne'i `Alice`
-  .i ri zmadu le se terzu'e po'u `4 ms` pe `#1489`
+  .i pa ju'agri po'o cu cenba ca ro pixra to `quoted` .e `#1489` toi
+      Verified by `browser/suite_editor.nim`.
+  .i le traji jibni be le linji poi le prenu cu catlu ke'a cu pamoi
+  .i le gunka be le nu danre cu cenba no se sitna
+  .i ro darno ju'agri cu cenba ca lo bavla'i nu gunka poi temci ji'i `3 ms`
+  .i le linji poi le prenu cu catlu ke'a cu stali ze'a lo nu ro ju'agri cu cenba
+      Verified by `browser/suite_editor.nim`.
+  .i ki'u bo su'o samtci cu na jgari ri ta'i vo'a
+  .i pa ju'agri poi cenba cu stali lo ka ponse le cmene be ro linji be vo'a to `quoteTurned` toi
+  .i le gunka be le nu danre cu temci `2.0–2.5 ms` bu'u vo stuzi ne'i `Alice`
+  .i da'i va'o lo nu ro se viska cu cenba ca le gunka be le nu danre kei ri cu temci `14–24 ms`
+  .i le se jdima cu du lo nu su'o vo pixra cu jarco re tarmi
+  .i ji'a le pamoi pixra cu temci `10–12 ms` gi'e zmadu le se terzu'e po'u `8.33 ms` pe `#1489`
+  .i ro namcu pe di'u cu midju lo namcu be 12 nu danre ne'i `headless Chromium` de'i `2027-01-01`
   .i le se jdima cu du lo nu zo lu .e zo li'u cu cpacu su'e re linji be lo selci'a
   .i ji'a ro linji poi jibni le zunle cu cpacu `7 px` pe le ni ganra be ro jufra be le se sitna
   .i ku'i no linji poi vasru le mulno se sitna cu cnita pa jufra be ri
@@ -1723,6 +1732,12 @@ ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no
   .i le remoi namcu cu temci le traji masno nu danre
   .i ro tanxe cu vasru le namcu be lo nu vimcu kei be'o .e le namcu be lo nu xruti
   .i ro namcu cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
+  .i pa pixra cu vasru lo gunka be le papri be'o ze'a su'e `3 ms` to `MS_LOOKED_FRAME` toi
+  .i ba bo le skami cu pixra ze'a `3–5 ms`
+  .i da'i va'o lo nu ri du `5 ms` kei le pamoi pixra ba `Alt+G` cu temci `9–10 ms`
+  .i ca le ca namcu la'e di'u cu temci `6–8 ms` bu'u ci stuzi pe lo vo stuzi ne'i `Alice`
+  .i le se jdima cu du lo nu su'e ci drata pixra cu jarco re tarmi
+  .i ro namcu pe di'u cu midju lo namcu be 12 nu danre ne'i `headless Chromium` de'i `2027-01-01`
   .i `Alt+L` cu traji lo ka masno ki'u lo nu le papri cu cenba le bangu be vo'a to `lang` toi
   .i ki'u bo le samtci cu jdice le ka se viska be ro dacti be le papri ca la'e di'u
   .i `Alt+M` .e `Alt+L` cu galfi ro cmene po'o gi'e cenba ta'i le mintu porsi to `renamed` toi
