@@ -946,6 +946,15 @@ ni'o **le karda cu zvati le pagbu be le se viska be'o poi le jbobatke be pa fonx
   .i `Architect` pu viska le pu tarmi ne'i pa fonxa gi'e se ki'u bo cpedu le ca tarmi
   .i no da pu cipra le ca tarmi ne'i pa fonxa
 
+ni'o **pa nu pencu cu muvdu no da va'o lo nu le se pencu cu se viska to `wordClicked` .e `#1948`
+    toi** Verified by `browser/suite_editor.nim`.
+  .i pa clani linji cu ponse so'i pagbu
+  .i se ki'u bo le pamoi valsi be ri cu ka'e darno le pagbu poi le prenu cu pencu ke'a
+  .i le papri cu morji le valsi poi cpana le se pencu
+  .i ca ro nu kalri .e ro nu ganlo ri jgari le stuzi be le valsi
+  .i da'i le papri cu jarco le pamoi valsi gi'e muvdu `4061 px`
+  .i pa batke poi cuxna pa linji cu jarco le pamoi valsi ji'a
+
 ## ni'o ni'o ni'o le liste .e lo batke pe le papri
 
 ni'o **le papri cu jarco le se ciska .e pa linji be le gapru po'o to `#1561` toi**
