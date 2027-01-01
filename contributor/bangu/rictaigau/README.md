@@ -60,6 +60,7 @@ ni'o lo minde po'u `system` cu cusku ro bakfu poi lo minde .a lo cipra cu nitcu 
 
 [papri]: https://claude.ai/artifact/HVbw8sfw6yGWs99EPxjBrn
 [pixra]: pages/pictures/rictaigau.svg
+[shot]: shot.png
 
 ni'o le papri cu skari ro valsi ja'i le girzu be le selma'o be le valsi
   .i ri pixra lo linji pe le tricu ne'i le selci'a ji'a

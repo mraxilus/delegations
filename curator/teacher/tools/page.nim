@@ -5,8 +5,8 @@
 ##   | Command  | Effect                                                                    |
 ##   |----------|---------------------------------------------------------------------------|
 ##   | page     | compile `app/page.nim` to JavaScript, fill it, words of `app/shown.nim`   |
-##   |          | and each font face of store into `pages/works.html`, and write            |
-##   |          | `build/page/works.html`                                                   |
+##   |          | each font face of store and each address that koch gives into             |
+##   |          | `pages/works.html`, and write `build/page/works.html`                     |
 ##   | drive    | build page, and second one in false language, run                         |
 ##   |          | `tests/browser/suite_page.nim` in each mode, collect strings that both    |
 ##   |          | draw, and write `build/font-faces/written.json` for `koch drive`          |
@@ -34,11 +34,14 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[base64, json, os, osproc, strformat, strutils, tables, xmltree]
+import std/[base64, json, os, osproc, sequtils, strformat, strutils, tables, xmlparser, xmltree]
 
 import ../app/shown
 import ./drive
 
+
+type RunSuite = tuple[mode: string, is_false: bool, width, height: int]
+  ## Define one run of suite: its mode, whether page speaks false language, and its window.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive|" &
@@ -65,13 +68,15 @@ const  #  Fix paths, tokens and names of page build and drive.
   DIRECTORY_FILES = "files"  ## Hold directory of font files, under `DIRECTORY_FONT_FACES`.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_WORKS = "works"  ## Name `written.json` gives page of works.
-  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store.
+  PATH_KOCH = ".." / ".." / "koch.nim"  ## Hold koch, which serves store and names each page.
+  PROJECT = "curator/teacher"  ## Name folder of this project, as koch takes it.
   VARIABLE_CHROMIUM = "TEACHER_CHROMIUM"  ## Hold variable that names Chromium to drive with.
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
   DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
   PATH_CHROMIUM_UNPACKED = DIRECTORY_CHROMIUM / "chrome-headless-shell-linux64" /
       "chrome-headless-shell"
     ## Hold binary of Chromium of store, once unpacked.
+  TOKEN_ADDRESS = "@ADDRESS@"  ## Hold token of address of page that link names by its words.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shell: `@EMBED:<file>@`.
   TOKEN_WORD = "@WORD:"  ## Hold token of words that no element shows: `@WORD:<Message>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
@@ -83,7 +88,15 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold options of each script; header says why checks are off.
   OPTION_FALSE = "-d:works.is_false_language=true"  ## Hold option that dresses words of script.
   RUNS_SUITE = [
+    (mode: "names", is_false: false, width: 1280, height: 900),
     (mode: "laws", is_false: false, width: 1280, height: 900),
+    (mode: "words", is_false: false, width: 360, height: 780),
+    (mode: "words", is_false: false, width: 780, height: 360),
+    (mode: "words", is_false: false, width: 1180, height: 820),
+    (mode: "words", is_false: false, width: 1280, height: 900),
+    (mode: "words", is_false: false, width: 1280, height: 480),
+    (mode: "false", is_false: true, width: 360, height: 780),
+    (mode: "false", is_false: true, width: 1180, height: 820),
     (mode: "still", is_false: false, width: 1280, height: 900),
     (mode: "languages", is_false: false, width: 1280, height: 900),
     (mode: "settings", is_false: false, width: 1280, height: 900),
@@ -95,17 +108,11 @@ const  #  Fix paths, tokens and names of page build and drive.
     (mode: "poster_host", is_false: false, width: 1280, height: 900),
     (mode: "poster_none", is_false: false, width: 1280, height: 900),
     (mode: "poster_refused", is_false: false, width: 1280, height: 900),
-    (mode: "words", is_false: false, width: 360, height: 780),
-    (mode: "words", is_false: false, width: 780, height: 360),
-    (mode: "words", is_false: false, width: 1180, height: 820),
-    (mode: "words", is_false: false, width: 1280, height: 900),
-    (mode: "words", is_false: false, width: 1280, height: 480),
-    (mode: "false", is_false: true, width: 360, height: 780),
-    (mode: "false", is_false: true, width: 1180, height: 820),
   ]
     ## Hold each run of suite: mode, page and size of window.
-    ##   Phone comes first, then phone on its side, then narrowest window where panel stands
-    ##       under picture as whole.
+    ##   Longest runs come first, since drive starts runs in this order (`runPages`).
+    ##   Of words, phone comes first, then phone on its side, then narrowest window where panel
+    ##       stands under picture as whole.
 
 
 
@@ -176,8 +183,30 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
-proc filledPage(shell, script: string; faces: Table[string, string]; is_false: bool): string =
-  ## Fill shell: words, tag of language and font faces, then script; refuse token left unfilled.
+proc addressesAbove(): Table[string, string] =
+  ## Ask koch for address of each page that stands above this one, by its name.
+  ##   So record of each page holds its address, and nobody types one here.
+  ##   Refuse title that koch gives otherwise.
+  const title = Message.Title.words(LANGUAGE_FIRST)
+  let (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+      " name-pages " & PROJECT & " --root:" & quoteShell(PATH_KOCH.parentDir))
+  if code != 0:
+    raise newException(OSError, "`koch name-pages` should name page; got exit `" & $code & "`: `" &
+        output.strip & "`.")
+
+  # Take three lines of page: its title, its address, and path to it as links.
+  let lines = output.strip.splitLines
+  if lines.len != 3 or lines[0] != title:
+    raise newException(ValueError, "Koch should name one page, `" & title & "`; got `" &
+        output.strip & "`.")
+  for link in lines[2].strip.parseXml.findAll("a"): result[link.innerText] = link.attr("href")
+
+
+proc filledPage(
+  shell, script: string; faces, addresses: Table[string, string]; is_false: bool
+): string =
+  ## Fill shell: words, tag of language, addresses and font faces, then script.
+  ##   Refuse token left unfilled, and page above that no link of shell names.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
@@ -186,7 +215,7 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
   let (opens, closes) = (shell.find("<!--"), shell.find("-->"))
   result = shell[0..<opens] & shell[closes+4..^1]
 
-  # Fill words and tag of language, then font faces.
+  # Fill words and tag of language.
   #   Mark of element stays beside its words, since script reads it (`app/wording.nim`).
   for message in Message:
     let
@@ -202,12 +231,25 @@ proc filledPage(shell, script: string; faces: Table[string, string]; is_false: b
     if result.count(mark_label) != result.count(&"{mark_label} aria-label=\"{words}\""):
       raise newException(ValueError, &"Mark `{mark_label}` should take name for who hears page.")
   result = result.replace(TOKEN_LANGUAGE, $LANGUAGE_FIRST)
+
+  # Fill address of each link by name that link shows, so that no link opens page of other name.
+  for message in Message:
+    let
+      link = &"{TOKEN_ADDRESS}\" data-word=\"{message}\""
+      name = message.words(LANGUAGE_FIRST)
+    if name in addresses:
+      result = result.replace(link, link.replace(TOKEN_ADDRESS, xmltree.escape(addresses[name])))
+  for name, address in addresses:
+    if xmltree.escape(address) notin result:
+      raise newException(ValueError, "Shell should link `" & name & "`.")
+
+  # Fill font faces, which hold most bytes of page.
   for name, bytes in faces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
 
   # Fill script last, so that no text of it reads as token.
-  for token in [TOKEN_EMBED, TOKEN_WORD, TOKEN_LANGUAGE]:
+  for token in [TOKEN_ADDRESS, TOKEN_EMBED, TOKEN_WORD, TOKEN_LANGUAGE]:
     if token in result: raise newException(ValueError, "Token `" & token & "` should be filled.")
   if result.count(TOKEN_SCRIPT) != 1:
     raise newException(ValueError, "Shell should hold token `" & TOKEN_SCRIPT & "` once.")
@@ -227,9 +269,9 @@ proc writePages(kinds: openArray[bool]) =
   ## Build page of each kind from its compiled script, write it, and print its path and digest.
   let
     shell = readFile(PATH_SHELL)
-    faces = shell.fontFaces
+    (faces, addresses) = (shell.fontFaces, addressesAbove())
   for is_false in kinds:
-    let page = shell.filledPage(readFile(is_false.scriptPage.output), faces, is_false)
+    let page = shell.filledPage(readFile(is_false.scriptPage.output), faces, addresses, is_false)
     writeFile(is_false.path, page)
     echo is_false.path
     echo "sha256 ", page.digestText, ", bytes ", page.len
@@ -297,9 +339,8 @@ proc collected(chromium, page: string): JsonNode =
   run.posted["/collected"].parseJson
 
 
-proc runSuite(chromium, page, mode: string; width, height: int): bool =
-  ## Run suite on page in mode, before script of page, and print what it logged; tell whether it
-  ##     passed.
+proc withSuite(page, mode: string): string =
+  ## Put suite into page in mode, before script of page.
   ##   Suite runs inside function of its own.
   ##     It does so since each program Nim compiles to JavaScript declares same global names.
   ##     So second program on page would replace those of first.
@@ -307,15 +348,32 @@ proc runSuite(chromium, page, mode: string; width, height: int): bool =
     at = page.rfind("<script>")
     suite = "<script>(function () {\n" & readFile(DIRECTORY_DRIVE / "suite_page.js") &
         "\n})();</script>"
-    whole = page[0..<at].replace("<body>", "<body data-mode=\"" & mode & "\">") & suite &
-        page[at..^1]
-    run = chromium.runPage(whole, DIRECTORY_DRIVE, width, height)
-  echo "Mode `", mode, "`, window ", width, " by ", height, ":"
-  for line in run.lines: echo line
-  result = run.code == 0
-  if not result:
-    stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" & $run.code &
-        "`."
+  page[0..<at].replace("<body>", "<body data-mode=\"" & mode & "\">") & suite & page[at..^1]
+
+
+proc runSuite(chromium: string, runs: openArray[RunSuite]): bool =
+  ## Run suite in each mode, one page for each core at once, and print what each one logged.
+  ##   Tell whether all passed; each one runs, so that one run of drive shows each failure.
+  ##   No mode of drive waits span of real time, since suite holds clock.
+  ##     So slow core changes no verdict.
+  let
+    kept = @runs
+    sheets = kept.mapIt(Sheet(
+      page: readFile(it.is_false.path).withSuite(it.mode), width: it.width, height: it.height
+    ))
+  var is_passed = true
+  chromium.runPages(
+    DIRECTORY_DRIVE, sheets, max(1, countProcessors()),
+    proc (at: int, run: RunPage) =
+      let (mode, _, width, height) = kept[at]
+      echo "Mode `", mode, "`, window ", width, " by ", height, ":"
+      for line in run.lines: echo line
+      if run.code == 0: return
+      is_passed = false
+      stderr.writeLine "Suite of page should pass in mode `" & mode & "`; got exit `" &
+          $run.code & "`."
+  )
+  is_passed
 
 
 proc prepareDrive(): string =
@@ -373,10 +431,8 @@ proc runDrive(): int =
   let chromium = prepareDrive()
   if chromium.len == 0: return 1
 
-  # Run every mode, so that one run of drive shows each failure.
-  for run in RUNS_SUITE:
-    let page = readFile(run.is_false.path)
-    if not chromium.runSuite(page, run.mode, run.width, run.height): result = 1
+  # Run every mode, then count costs while nothing else runs.
+  if not chromium.runSuite(RUNS_SUITE): result = 1
   if chromium.runGuard != 0: result = 1
   if result != 0: return result
 
@@ -407,7 +463,7 @@ proc runMeasure(): int =
   ## Build page, and print time of its frame for each work and fault, on real clock.
   let chromium = prepareDrive()
   if chromium.len == 0: return 1
-  if chromium.runSuite(readFile(PATH_PAGE), "measure", 1280, 900): 0 else: 1
+  if chromium.runSuite([("measure", false, 1280, 900)]): 0 else: 1
 
 
 proc main(): int =
