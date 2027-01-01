@@ -29,9 +29,11 @@ from ../src/pga_benchmark/evaluations {.all.} import
   compileCost, CostBuild, digestEdits, ENTRY_LIBRARY, functionsChanged, PAIRS_STEADY, pairTimes,
   prepareBase, prepareCopy, readLibrary, Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/batches {.all.} import
-  BATCHES, isCountingProved, LUT_ROUTINE_BY_ROUND, nodeFigure, nodeMeasurand, Round, SUM_ROUND,
-  TALLY_ROUNDS
+  BATCHES, isCountingProved, LUT_ROUTINE_BY_ROUND, nodeFigure, nodeMeasurand, Round, runBatches,
+  SUM_ROUND, TALLY_ROUNDS
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
+from ../src/pga_benchmark/clock {.all.} import
+  CYCLES_MULTIPLY, READINGS_LEAST, READINGS_MOST, rest, STEPS_CHAIN
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/inspector {.all.} import countsFolded, DEPTH_CALLS_MOST
@@ -580,6 +582,43 @@ suiteInProc "Internal: Measurements":
       let cycles = 1000.0
       check abs(nsSteady(cycles / clock, clock) - cycles / CLOCK_TIMES) < 1e-9  # clock drops out
     check nsSteady(250.0, CLOCK_TIMES) == 250.0  # nothing to restate
+
+
+  test "core rests until clock is back, and as long as it may where clock never comes":
+    proc scripted(clocks: seq[float]): proc (): float =
+      ## Read clocks given in turn, then last one for ever.
+      var index = -1
+      result = proc (): float =
+        index = min(index + 1, clocks.high)
+        clocks[index]
+
+    const (high, low) = (3.88, 3.58)
+    var clock_rested = Inf
+    check rest(scripted(@[high]), clock_rested) == READINGS_MOST  # first rest finds clock of host
+    check clock_rested == high
+    for (clocks, count) in [
+      (@[high], READINGS_LEAST),  # light loop came before
+      (low.repeat(50) & high, 50 + READINGS_LEAST),  # heavy loop came before
+      (high.repeat(40) & @[0.9, high], READINGS_LEAST),  # one low reading is interrupt
+      (high.repeat(40) & @[low, low, high], 42 + READINGS_LEAST),  # loop lowered clock late
+      (@[high + 0.1], READINGS_LEAST),  # host raised clock
+    ]:
+      checkpoint $clocks.len & " readings given"
+      check rest(scripted(clocks), clock_rested) == count
+      check clock_rested == high
+    check rest(scripted(3.7.repeat(READINGS_LEAST) & low), clock_rested) == READINGS_MOST
+    check clock_rested == low  # host lowered clock for good, and last readings give it
+    check rest(scripted(@[low]), clock_rested) == READINGS_LEAST
+
+
+  test "longest rest outlasts low clock, and least one shows that none is on its way":
+    # Window of low clock and time to lower it were measured 2027-01-01, on `linux amd64, 4 cores`.
+    const
+      ms_reading = float(STEPS_CHAIN * CYCLES_MULTIPLY) / 4.08e6  # at highest clock of that host
+      (ms_window, ms_lowering) = (4.2, 0.11)
+    check float(READINGS_MOST - READINGS_LEAST) * ms_reading > ms_window
+    check float(READINGS_LEAST) * ms_reading > 2.0 * ms_lowering
+    restClock()  # real one ends, whatever clock it meets
 
 
   test "clock of round is higher of readings beside it, so interrupt of one shortens no round":
@@ -1461,10 +1500,15 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
         let times = f.body.count("getMonoTime")
         if times == 0: continue
         inc functions_timing
-        let clocks = f.body.count("readClock")
+        let
+          clocks = f.body.count("readClock")
+          rest = f.body.find("restClock")
         checkpoint f.name & " reads time " & $times & " times, and clock " & $clocks
         check times == 2  # one timed loop: time read before and after each round
         check clocks == 2  # clock read once before first round, and after each one
+        check f.body.count("restClock") == 1 and rest < f.body.find("readClock")
+          # core rests before clock is read, so loop before this one lowers no clock here
+        check rest < f.body.find("getAllocStats")  # rest can allocate, and its loop cannot
         check f.body.count("roundsSteady") == 1  # each round restated, and once
     let pairs_measured = CATALOGUE.len + CATALOGUE.countIt(it.reference.len > 0) +
         (if HAS_FORMS_DENSE: CATALOGUE.countIt(it.reference.len == 0) else: 0)
@@ -2035,6 +2079,21 @@ suiteInProc "Internal: Batches":
     TALLY_ROUNDS.start(is_counting = false)
     check not isCountingProved()  # counter that never moves proves nothing
     TALLY_ROUNDS.stop()
+
+
+  test "batches of measurand start once core has rested, and clock is read after each one":
+    TALLY_ROUNDS.start(is_counting = false)
+    check runBatches(Round.low).allIt(it > 0.0)  # clock of each batch
+    check nodeMeasurand(Round.low, is_counting = false)["ns_median"].getFloat > 0.0
+    TALLY_ROUNDS.stop()
+    var count_found = 0
+    for path in walkFiles(CACHE / "*batches.nim.c"):
+      for f in functionsIn(readFile(path)):
+        if not f.name.startsWith("runBatches"): continue
+        inc count_found
+        check f.body.count("restClock") == 1 and f.body.count("readClock") == 1  # one loop
+        check f.body.find("restClock") < f.body.find("readClock")  # as in `measurements.nim`
+    check count_found == 1
 
 
   macro listTwins(): untyped =
