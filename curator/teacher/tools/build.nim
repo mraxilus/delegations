@@ -1,21 +1,23 @@
 ## Answer every subcommand of this project: `nim r tools/build.nim <command>`, from project
 ##     directory.
 ##
-##   |----------|---------------------------------------------------------------------------|
-##   | Command  | Effect                                                                    |
-##   |----------|---------------------------------------------------------------------------|
-##   | page     | build page of works into `build/page/works.html` (`tools/page.nim`)       |
-##   | terminal | compile `app/terminal.nim`, in release mode, to `binaries/works`          |
-##   | blocks   | compile it once more, to `binaries/works_blocks`, which counts blocks of  |
-##   |          | memory and never ships                                                    |
-##   | window   | compile `app/window.nim` to `binaries/works_window` (`tools/window.nim`)  |
-##   | drive    | build page, run its suite and collect what it draws in Chromium, and      |
-##   |          | write `build/font-faces/written.json`, which `koch drive` judges          |
-##   |          | then do same for program of `app/window.nim`, on screen of its own        |
-##   | measure  | build page, and print time of its frame for each work and fault           |
-##   | recount  | build page, and write what its acts cost to `tests/costs_page.nim`        |
-##   | system   | print packages that subcommands and suites need, one to line              |
-##   |----------|---------------------------------------------------------------------------|
+##   |----------------|--------------------------------------------------------------------------|
+##   | Command        | Effect                                                                   |
+##   |----------------|--------------------------------------------------------------------------|
+##   | page           | build page of works into `build/page/works.html` (`tools/page.nim`)      |
+##   | terminal       | compile `app/terminal.nim`, in release mode, to `binaries/works`         |
+##   | blocks         | compile it once more, to `binaries/works_blocks`, which counts blocks of |
+##   |                | memory and never ships                                                   |
+##   | window         | compile `app/window.nim` to `binaries/works_window` (`tools/window.nim`) |
+##   | windows        | build program of `app/window.nim` for person on Windows                  |
+##   | drive          | build page, run its suite and collect what it draws in Chromium, and     |
+##   |                | write `build/font-faces/written.json`, which `koch drive` judges         |
+##   |                | then do same for program of `app/window.nim`, on screen of its own       |
+##   | measure        | build page, and print time of its frame for each work and fault          |
+##   | recount        | build page, and write what its acts cost to `tests/costs_page.nim`       |
+##   | system         | print packages that subcommands and suites need, one to line             |
+##   | system-windows | print those that SDL3 and its program for Windows need beside them       |
+##   |----------------|--------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
 ##   Subcommands of page and window run as own programs, so this build script imports nothing of
@@ -35,6 +37,7 @@ const  #  Fix usage, options of builds, and system packages.
   USAGE = "Usage: nim r tools/build.nim <page|terminal|blocks|drive|measure|" &
       "recount|" &
       "window|" &
+      "windows|system-windows|" &
       "system>\n"
     ## Hold text printed on usage error.
   PATH_TERMINAL = "binaries" / "works"
@@ -68,6 +71,11 @@ const  #  Fix usage, options of builds, and system packages.
     ##   Those of SDL3 are `PACKAGES` of `glazier/builds`, which script that imports nothing copies.
     ##   Inspection reads machine code of `gcc` too, and counts calls of script in `nodejs`.
     ##   `system` prints names alone.
+  SYSTEM_WINDOWS = [  # For SDL3, and for what stands on it.
+    ("g++-mingw-w64-x86-64-posix", "compiles SDL3 and program for Windows"),
+    ("libz-mingw-w64-dev", "gives licence of zlib, which glazier lays beside program"),
+  ]
+    ## Hold packages that `windows` needs beside those above, which runner installs there alone.
 
 
 
@@ -97,8 +105,12 @@ proc main(): int =
   of "measure": execCmd("nim r --hints:off tools/page.nim measure")
   of "recount": execCmd("nim r --hints:off tools/page.nim recount")
   of "window": execCmd("nim r --hints:off tools/window.nim window")
+  of "windows": execCmd("nim r --hints:off tools/window.nim windows")
   of "system":
     for (name, _) in SYSTEM: echo name
+    0
+  of "system-windows":
+    for (name, _) in SYSTEM_WINDOWS: echo name
     0
   else:
     stderr.write USAGE

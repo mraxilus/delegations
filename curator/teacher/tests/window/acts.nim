@@ -4,30 +4,26 @@
 ##   Checks stand in modules of their own beside this one, and share these acts.
 ##
 ##   Picture of window is held to that of other studio, which suite draws with same acts.
-##     Window smooths picture between four pixels as it grows or shrinks, and so does suite.
+##     Program holds both against each other itself, as in its own trial (`trial_window.nim`).
 
 {.experimental: "strictFuncs".}
 
-import std/[math, strformat]
-
 import glazier/[textures, windows]
-import glazier/opengl as gl
 import glazier/sdl3 except Event
 
 import ../../app/window as program {.all.}
-import ../../app/picks
+import ../../app/[picks, trial_window]
 import ../../src/works
 
 export picks, textures, windows, works
+export trial_window.ALIKE
 export program.PICKED, program.SEEN
 export sdl3.MODIFIER_ALT, sdl3.MODIFIER_COMMAND, sdl3.MODIFIER_CONTROL, sdl3.MODIFIER_SHIFT
 
 
-const  #  Fix frame of suite, and how near its picture window has to come.
-  SECONDS* = 1 / 64  ## Move picture by this in each frame, which binary holds whole.
-  LIGHT_APART_MOST = 2
-    ## Bound how far light of smoothed pixel stands from that of suite, of 255.
-    ##   Mesa cuts place between two pixels to 256ths, and rounds twice.
+{.passL: "-lGL".}  # Suite calls one entry of OpenGL itself (`colour`).
+
+const SECONDS* = 1 / 64  ## Move picture by this in each frame, which binary holds whole.
 
 type Bench* = object  ## Define window under test, and picture that it draws.
   window*: Window
@@ -97,6 +93,14 @@ proc await*(bench: Bench, milliseconds: int) =
   discard bench.window.awaitEvent(event, milliseconds)
 
 
+proc colour*(bench: Bench, is_let: bool) =
+  ## Let card write colours into frame, or keep it from that, as card that fails does.
+  proc colorMask(red, green, blue, alpha: bool)
+    {.header: "<SDL3/SDL_opengl.h>", importc: "glColorMask", sideEffect.}
+    ## Say which lights card writes; glazier leaves this call out.
+  colorMask(is_let, is_let, is_let, is_let)
+
+
 proc resize*(bench: var Bench; width, height: int) =
   ## Give window other size, as person does at its edge, and draw one frame in it.
   bench.window.resize((width, height))
@@ -105,16 +109,6 @@ proc resize*(bench: var Bench; width, height: int) =
 
 
 #[ Reading ]#
-
-proc pixels*(bench: Bench): seq[uint32] =
-  ## Read frame that window drew last, first row at top, each pixel with red in its lowest byte.
-  ##   Mesa copies frame to screen, so frame still stands where it was drawn.
-  ##     Window of new size loses its first one there, so `resize` draws one before.
-  let (width, height) = bench.window.sizeDrawn
-  var rows = newSeq[uint32](width * height)
-  gl.readPixels(0, 0, int32(width), int32(height), gl.RGBA, gl.UNSIGNED_BYTE, addr rows[0])
-  for row in countdown(height - 1, 0): result.add rows[row*width..<(row+1)*width]
-
 
 proc title*(bench: Bench): string =
   ## Read title that system shows.
@@ -131,41 +125,7 @@ proc drawReference*(work: WorkDrawn, frames: openArray[float], turn = 0.0) =
   REFERENCE.draw(work, 0, [turn], {}, is_census_open = false)
 
 
-func smoothed(pixels: Pixels; x, y: int; side: int): array[3, float] =
-  ## Give three lights of pixel of square with so many pixels to side, between four of picture.
-  let
-    (across, down) = ((float(x) + 0.5) * SIDE / float(side) - 0.5, (float(y) + 0.5) * SIDE /
-      float(side) - 0.5)
-    (column, row) = (int(floor(across)), int(floor(down)))
-    (share_across, share_down) = (across - float(column), down - float(row))
-  for (at, step_across, step_down, share) in [
-    (0, 0, 0, (1 - share_across) * (1 - share_down)), (1, 1, 0, share_across * (1 - share_down)),
-    (2, 0, 1, (1 - share_across) * share_down), (3, 1, 1, share_across * share_down),
-  ]:
-    let pixel = pixels[clamp(row + step_down, 0, SIDE - 1) * SIDE +
-      clamp(column + step_across, 0, SIDE - 1)]
-    for light in 0..2: result[light] += share * float(pixel shr (8 * light) and 0xff)
-
-
-proc apart*(bench: Bench, work: WorkDrawn): string =
-  ## Say where window parts from picture of reference in its largest square, or ground around it.
-  ##   Empty where both are alike. Square ends on whole pixels of screen, by rule of glazier.
-  template sheet: untyped = REFERENCE.sheet(work)
-  let
-    (width, height) = bench.window.sizeDrawn
-    shown = bench.pixels
-    side = min(width, height)
-    (left, top) = ((width - side) div 2, (height - side) div 2)
-  var apart, outside = 0
-  for i, pixel in shown:
-    let (x, y) = (i mod width - left, i div width - top)
-    if x in 0..<side and y in 0..<side:
-      let lights = sheet.pixels.smoothed(x, y, side)
-      for light in 0..2:
-        if abs(float(pixel shr (8 * light) and 0xff) - lights[light]) <= LIGHT_APART_MOST: continue
-        inc apart
-        break
-    elif x notin -1..side or y notin -1..side:  # Edge of odd window falls between two pixels.
-      if pixel != sheet.palette[0]: inc outside
-  if apart > 0: result.add &"{apart} of {side * side} pixels are others. "
-  if outside > 0: result.add &"{outside} pixels beside square are no ground. "
+proc apart*(bench: Bench, work: WorkDrawn): Apart = bench.window.apart(REFERENCE.sheet(work))
+  ## Count where window parts from picture of reference.
+  ##   Mesa copies frame to screen, so frame still stands where it was drawn.
+  ##     Window of new size loses its first one there, so `resize` draws one before.

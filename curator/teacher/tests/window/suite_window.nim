@@ -15,6 +15,7 @@ import std/[options, os, osproc, strutils, tempfiles, unittest]
 import glazier/sdl3 except Event
 
 import ../../app/window as program {.all.}
+import ../../app/trial_window
 import ./[
   acts,
   settings_window,
@@ -54,7 +55,7 @@ proc testPicture(bench: var Bench) =
         bench.step(frames = 3)
         drawReference(work, [SECONDS, SECONDS, SECONDS])
         checkpoint $work & " in window of " & $width & " by " & $height
-        check bench.apart(work) == ""
+        check bench.apart(work) == ALIKE
     check SCALE == bench.window.scale
     bench.resize(SIDE, SIDE)  # Tests below see figure at its full size.
 
@@ -64,7 +65,7 @@ proc testPicture(bench: var Bench) =
     bench.press(Scancode.Digit2)
     bench.step(seconds = 5)
     drawReference(Work.Julia, [0.1])
-    check bench.apart(Work.Julia) == ""
+    check bench.apart(Work.Julia) == ALIKE
 
 
   test "wheel turns colours by one twentieth for each notch, and stops at both ends":
@@ -76,7 +77,7 @@ proc testPicture(bench: var Bench) =
       check abs(PICKED.turn - place) < 1e-9
     bench.step(seconds = 0)  # No turn is answered twice.
     drawReference(Work.Lace, [], turn = 0.25)
-    check bench.apart(Work.Lace) == ""
+    check bench.apart(Work.Lace) == ALIKE
 
 
   test "turns of one frame come out alike, whether frame answers them once or each by itself":
@@ -86,7 +87,20 @@ proc testPicture(bench: var Bench) =
       for notches in [1.0, 2.0, -0.5]: bench.turnWheel(notches)
       bench.step(seconds = 0)
       drawReference(Work.Attractor, [], turn = 0.125)
-      check bench.apart(Work.Attractor) == ""
+      check bench.apart(Work.Attractor) == ALIKE
+
+
+  test "program that holds its own picture tells when it parts from studio":
+    program.restore(Picks(work: Work.Lace))
+    bench.step(seconds = 0)
+    check bench.window.isAsDrawn("Lace", STUDIO_WINDOW.lace.sheet)
+    check not bench.window.isAsDrawn("Lace", STUDIO_WINDOW.julia.sheet)
+
+
+  test "trial gives 1 where card draws nothing, and 0 once it draws again":
+    for (is_let, code) in [(false, 1), (true, 0)]:
+      bench.colour(is_let)
+      check program.tryPictures(bench.window) == code
 
 
 proc testTitle(bench: var Bench) =
@@ -144,6 +158,13 @@ proc testProgram() =
     process.terminate
     check process.waitForExit(MS_WAITED) == 0
     process.close
+
+
+  test "program shows each picture with nobody at it, and ends with 0 where card drew them all":
+    let (output, code) = execCmdEx(PATH_PROGRAM.quoteShell & " --try")
+    check code == 0
+    check output == "Attractor: window shows it as it was drawn.\n" &
+      "Julia: window shows it as it was drawn.\nLace: window shows it as it was drawn.\n"
 
 
   test "program that finds no screen says so, and ends with 1":

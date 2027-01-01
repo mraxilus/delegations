@@ -125,7 +125,7 @@ proc testFile(bench: var Bench, folder: string) =
     bench.step
     check PICKED.now.isShown(Work.Lace, {Fault.Copied, Fault.Filled}, 0.375)
     drawReference(Work.Lace, [], turn = 0.375)
-    check bench.apart(Work.Lace) == ""
+    check bench.apart(Work.Lace) == ALIKE
     bench.press(Scancode.KeyK, MODIFIER_SHIFT)
     bench.step
     check PICKED.faults == {}

@@ -11,14 +11,17 @@
 ##     Window keeps it still, as part of file that serves page too.
 ##   Glazier is package (Article II.8), in clone that holds tallier too (`nim.cfg`).
 ##     It opens window, hands on its events and shows pixels; SDL3 stands under it.
-##   Exit: 0 once person closes window, 1 where none opens, 2 where file or usage is wrong.
+##   Option `--try` asks for no person: window shows each picture once, holds what card drew against
+##       what studio gave, and closes (`trial_window.nim`).
+##   Exit: 0 once person closes window, 1 where none opens or card drew other picture, 2 where file
+##       or usage is wrong.
 
 {.experimental: "strictFuncs".}
 
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, monotimes, options, os, strformat, times]
+import std/[math, monotimes, options, os, sequtils, strformat, times]
 
 import glazier/[textures, windows]
 import glazier/opengl as gl
@@ -32,6 +35,7 @@ import ./[
   settings_window,
   shown,
   timeline,
+  trial_window,
   undo_window,
 ]
 
@@ -39,6 +43,7 @@ import ./[
 const  #  Fix window, its pace and its usage.
   USAGE = "Usage: works_window" &
       " [<file of settings>]" &
+      " [--try]" &
       "\n"
     ## Hold text printed on usage error.
   SIDE_OPENING = 720  ## Count pixels of layout to side as window opens, as picture of page has.
@@ -186,7 +191,7 @@ func square(size: windows.Extent): FrameLaid =
 
 
 proc drawFrame(window: Window, texture: var Texture, seconds: float) =
-  ## Draw next frame of picked picture, on ground of that picture, and show it.
+  ## Draw next frame of picked picture, on ground of that picture; `present` then shows it.
   ##   Time in title covers work on frame alone, and no wait for screen.
   TALLY_WINDOW.run:
     STUDIO_WINDOW.draw(PICKED.work, seconds, SEEN.turns, PICKED.faults, is_census_open = false)
@@ -202,7 +207,6 @@ proc drawFrame(window: Window, texture: var Texture, seconds: float) =
   gl.clear(gl.COLOR_BUFFER_BIT)
   texture.fill(SIDE, SIDE, sheet.pixels)
   window.draw(texture, window.sizeLaid.square)
-  window.present
 
 
 proc hear(window: var Window) =
@@ -219,6 +223,7 @@ proc step(window: var Window, texture: var Texture, seconds: float) =
   window.hear
   if not (SEEN.is_open and SEEN.isDue): return
   window.drawFrame(texture, if SEEN.is_paused: 0.0 else: min(seconds, SECONDS_MOST))
+  window.present
   if SEEN.is_paused or TALLY_WINDOW.len(Unit.Run) < FRAMES_TIMED: window.showTitle
   else: window.showTimes(seconds)
 
@@ -236,6 +241,19 @@ proc run(window: var Window) =
     let time_prev = time
     time = getMonoTime()
     window.step(texture, float(inNanoseconds(time - time_prev)) / 1e9)
+
+
+proc tryPictures(window: var Window): int =
+  ## Show each picture once with nobody at window, and tell what card drew; 1 where any one parts.
+  ##   Window is as large as picture in pixels of layout, so screen of scale 1 smooths nothing.
+  window.resize((SIDE, SIDE))
+  var texture = initTexture()
+  for work in WorkDrawn.low..WorkDrawn.high:
+    restore(Picks(work: work))
+    for frame in 1..FRAMES_TRIED:
+      window.drawFrame(texture, SECONDS_TRIED)
+      if frame == FRAMES_TRIED and not window.isAsDrawn($work, sheet): result = 1
+      window.present
 
 
 proc prepare(path_settings = ""): bool =
@@ -260,6 +278,8 @@ proc open(): Option[Window] =
 proc main(): int =
   ## Open window on what person named, and draw until they close it.
   var arguments = commandLineParams()
+  let is_trial = TRIAL in arguments
+  arguments.keepItIf(it != TRIAL)
   let path_settings = (if arguments.len > 0: arguments.pop else: "")
   if arguments.len > 0:
     stderr.write USAGE
@@ -271,6 +291,7 @@ proc main(): int =
     return 1
   var window = move opened.get
   window.show
+  if is_trial: return tryPictures(window)
   window.fit((SIDE_OPENING, SIDE_OPENING))
   window.run
 
