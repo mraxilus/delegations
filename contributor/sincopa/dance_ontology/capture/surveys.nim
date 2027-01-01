@@ -372,10 +372,10 @@ func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
 
 
 func grounded(
-  room: var Room; looks: openArray[Look]; felt: Felt
+  room: var Room; looks: openArray[Look]; takes: openArray[Take]; felt: Felt
 ): Option[tuple[far, unsure: float]] =
   ## Say how high phone stood over floor, and take floor away whose height nothing tells well.
-  result = room.height(looks, felt)
+  result = room.height(looks, takes, felt)
   if result.isSome and result.get.unsure <= HEIGHT_MOST * result.get.far: return
   result = none((float, float))
   room.floor = none(float)
@@ -397,7 +397,7 @@ func solved*(survey: Survey): Solution =
   result.room = survey.returned(result.room, looks)
   if result.room.isBare(looks): return
   result.room = result.room.tied(looks, survey.takes)
-  result.height = result.room.grounded(looks, survey.felt)
+  result.height = result.room.grounded(looks, survey.takes, survey.felt)
   let edges = result.room.edges(survey.takes, survey.pictures, survey.felt)
   result.verdict = result.room.judged(
     looks, glimpses, survey.takes, survey.chosen, edges, survey.felt, float(survey.size.height))

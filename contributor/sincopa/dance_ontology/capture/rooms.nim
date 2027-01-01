@@ -890,10 +890,10 @@ func isLoose*(room: Room, i: int): bool = i < room.loose.len and room.loose[i]
 
 
 func height*(
-  room: Room; looks: openArray[Look]; felt: Felt
+  room: Room; looks: openArray[Look]; takes: openArray[Take]; felt: Felt
 ): Option[tuple[far, unsure: float]] =
-  ## Say how high phone stood over floor, on mean over time, and how far that may be off: one
-  ##     spread, in metres. None where room has no floor.
+  ## Say how high phone stood over floor, on mean over time of its films, and how far that may be
+  ##     off: one spread, in metres. None where room has no floor.
   ##   Room may have any size while phone stands still, since chip then feels no way that it went.
   if room.floor.isNone: return
   let carries = room.carries(felt, room.rests(looks, felt))
@@ -901,10 +901,11 @@ func height*(
     slopes = Step(moments: newSeq[Own](room.moments.len), marks: newSeq[Vector](room.marks.len))
     far, lasted = 0.0
 
-  # Let each moment stand for half of time to each of its neighbours: they stand closer in hand.
+  # Let each moment stand for half of time to its neighbours in film: they stand closer in hand.
   for i in 0..<room.moments.high:
     let (before, after) = (room.moments[i], room.moments[i+1])
-    if not isCarried(before, after) or room.isLoose(i) or room.isLoose(i + 1): continue
+    if takes[before.take].film != takes[after.take].film or room.isLoose(i) or
+        room.isLoose(i + 1): continue
     for k in i..i+1: slopes.moments[k][AT_PLACE+2] += 0.5 * (after.at - before.at)
     lasted += after.at - before.at
   if lasted == 0.0: return  # Exact: room has one moment, or each stands alone.
