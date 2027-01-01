@@ -23,6 +23,7 @@
 ##   |---------------------------------|---------------------------------------------------------|
 ##
 ##   Line says one action: second one, parameter past those that action takes, or "no" stops line.
+##     So do two signals that disagree, as "yes no"; where action takes words, they are its words.
 ##     Cost: line of two actions runs neither, and person says each one alone.
 ##   Cost: grammar beyond parameters is not read, as `all but the clock`.
 ##   Cost: phrases are matched word by word at each line, which holds for hundreds of them.
@@ -367,6 +368,16 @@ func toScan[S, A](
       result.items.add Item[A](sign: Sign.Number, number: word, leads: leads, by: modality)
     elif word notin FILLERS and not tokens.isLead(at): result.unknown.add word
     at += max(1, most)
+
+
+func isSignal[A](scan: Scan[A]): bool =
+  ## Tell whether line is one signal and nothing else; two that agree, as "yes, done", are one.
+  ##   Signals that disagree, as "yes no" and "take it back", are none, so line runs nothing.
+  if scan.items.len == 0 or scan.unknown.len > 0: return false
+  template first: untyped = scan.items[0].signal
+    ## Alias first signal, which line then gives.
+  scan.items.allIt(it.sign == Sign.Signal) and
+      scan.items.allIt(it.signal == first or {it.signal, first} <= SIGNALS_AGREEING)
 
 
 func nearest[A](phrases: seq[Phrase[A]], word: string, modality: Modality): seq[Item[A]] =
@@ -917,10 +928,8 @@ func say*[S, A](
     known = dialogue.state.phrases
     tokens = text.toTokens
     scan = dialogue.toScan(tokens, known, modality)
-    is_signal = scan.items.len > 0 and scan.unknown.len == 0 and
-        scan.items.allIt(it.sign == Sign.Signal)
   if tokens.len == 0: return
-  if is_signal:
+  if scan.isSignal:
     if is_unsure: dialogue.answer(Message.SayAgain)
     else: dialogue.receive(scan.items[0].signal, modality)
     return
