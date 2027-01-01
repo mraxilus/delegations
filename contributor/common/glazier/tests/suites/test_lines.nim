@@ -8,7 +8,7 @@
 
 import std/[math, random, sequtils, strformat, strutils, unicode, unittest]
 
-import ../../src/glazier/[glyphs, lines]
+import ../../src/glazier/[glyphs, lines, texts]
 import ./[breaks_page, broken_texts, fixtures, font_faces, letter_faces]
 
 
@@ -159,6 +159,22 @@ suite "Lines: Letters":
     check glyphs() == [glyph('f'), glyph('i')] and places() == along([-99])
     lay "\u1160\uFFA0\uFFFC"  # Browser shows box for each of these.
     check glyphs() == [0, 0, 0]
+
+
+  test "a sign is hidden where Unicode says so, but for those that HarfBuzz shows":
+    # `Default_Ignorable_Code_Point` of Unicode 18, less U+1160, U+1BCA0 to U+1BCA3 and U+FFA0.
+    const hidden = [
+      0xad..0xad, 0x34f..0x34f, 0x61c..0x61c, 0x115f..0x115f, 0x17b4..0x17b5, 0x180b..0x180f,
+      0x200b..0x200f, 0x202a..0x202e, 0x2060..0x206f, 0x3164..0x3164, 0xfe00..0xfe0f,
+      0xfeff..0xfeff, 0xfff0..0xfff8, 0x1d173..0x1d17a, 0xe0000..0xe0fff,
+    ]
+    for codes in [
+      0xa0..0xd7ff, 0xe000..0xffff, 0x1bc00..0x1bcff, 0x1d100..0x1d1ff, 0xdff00..0xe10ff,
+    ]:
+      for code in codes:
+        lay "a" & $Rune(code) & "b"
+        if (LINE.letters.len == 2) != hidden.anyIt(code in it):
+          check code.toHex(6) == "hidden otherwise"
 
 
   test "a space that the font face lacks is as wide as its name says":
@@ -536,6 +552,24 @@ suite "Lines: Parts of Text":
       check lines[0] == lines[1] and parts[0] == parts[1]
 
 
+  test "bytes make a letter where they are its shortest form, and no half of UTF-16":
+    # Unicode 18, table 3-7: each first byte with each second one, and ends of others.
+    for first in 0x80..0xff:
+      let size = if first < 0xe0: 2 elif first < 0xf0: 3 else: 4
+      for second in 0..0xff:
+        for third in [0x7f, 0x80, 0xbf, 0xc0]:
+          var
+            text = @[first, second, third, 0x80].mapIt(char(it)).join[0..<size] & "a"
+            code = first and (0xff shr (size + 1))
+          for i in 1..<size: code = code shl 6 or (ord(text[i]) and 0x3f)
+          let is_letter = first < 0xf8 and code <= 0x10ffff and code notin 0xd800..0xdfff and
+              $Rune(code) & "a" == text
+          if (text.letterAt(0) == (letter: Rune(code), size: size)) != is_letter:
+            check text.escape == "read otherwise"
+          if is_letter:
+            for at in 1..size: check text.startFrom(at) == size and text.startBefore(size) == 0
+
+
   test "text with no font face stops the program":
     expectStop "Text must have one font face at least.": LINE.lay([], LARGE, "a")
 
@@ -563,11 +597,24 @@ suite "Lines: Parts of Text":
     check "a b\u00ADcd".listParts(LARGE, 2_235) == ["a", "b\u00AD", "cd"]
     # Page counts it there too.
     check "a b\u00AD cd".listParts(LARGE, 2_235) == ["a", "b\u00AD", "cd"]
+    # It stands at its own byte, and moves line on as far as sign of keyboard does, at each size.
+    for part in LINE.breakLines(FACES, LARGE, "xy a\u00ADb", 1_000):
+      if LINE.letters[^1].glyph == uint16(glyph('-')): check part.a + LINE.letters[^1].at == part.b
+    for size in [13.0, 17.3, 20.1, 33.7]:
+      lay("a-", Style(size: size))
+      let width = LINE.width
+      for part in LINE.breakLines(FACES, Style(size: size), "a\u00ADb", 1):
+        if part.a == 0: check LINE.width == width
     # Font face with bent hyphen of Unicode shows that one, and pair of `-` moves nothing.
     face[0].read face([(32, 126, 1), (0x2010, 0x2010, 50)], 800, 200, @{"GPOS": MOVES})
     for _ in LINE.breakLines(face, LARGE, "A\u00ADV", 1):
       if LINE.letters[0].glyph == uint16(glyph('A')):
         check glyphs() == [glyph('A'), 50] and places() == along([])
+    # First font face gives it, whatever others have.
+    face[0] = FACES[0]
+    face[1].read face([(32, 126, 2)], 800, 200)
+    for _ in LINE.breakLines(face, LARGE, "A\u00ADV", 1):
+      if LINE.letters[0].glyph == uint16(glyph('A')): check glyphs() == [glyph('A'), glyph('-')]
 
 
   test "signs of a part take the script and the brackets that the text before it left":

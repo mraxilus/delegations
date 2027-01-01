@@ -110,6 +110,13 @@ suite "cmap — Character to Glyph Index Mapping Table":
       checkpoint $code
       check letter(code) == glyph  # cmap, format 12: `startCharCode`, `startGlyphID`.
     check letter(0x1d404) == 14 and letter(0x1d405) == -1
+    # Bytes after last range name none, though they read as range of all letters.
+    read Built(
+      advances: @[500],
+      glyphs: blanks(40),
+      letters: ranging([(65, 66, 1)]) & words(0, 60, 16, 0xffff, 0, 5)
+    )
+    check letter(66) == 2 and letter(67) == -1
 
 
   test "a letter whose glyph the font face does not have is none":
@@ -193,6 +200,16 @@ suite "glyf — Glyph Data":
     )
     check said(0) == "M0,0 Q50,100,100,0 L0,0"
     check said(1) == "M0,50 q0,0,50,0 q100,0,100,50 q100,100,50,100 q0,100,0,50"
+
+
+  test "each part of an outline has its own points, and one with no part shows nothing":
+    let moved = TRIANGLE.mapIt((it.x + 200, it.y + 7, it.is_on))
+    read Built(
+      advances: @[500], glyphs: @[outlined([TRIANGLE, moved, TRIANGLE]), words(0, 0, 0, 0, 0, 0)]
+    )
+    check said(0) == SAID_TRIANGLE & " M200,7 L300,7 L250,87 L200,7 " & SAID_TRIANGLE
+      # glyf: `endPtsOfContours`.
+    check said(1) == ""  # glyf: `numberOfContours`.
 
 
   test "flags repeat, and short places and equal ones take less room":
@@ -351,6 +368,12 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
     ) == "M5,0"
 
 
+  test "B: a program puts forty-eight numbers aside, and one more is refused":
+    let many = numbers(0, 0) & op(21) & numbers(toSeq(1..48))
+    check drawn(many, op(5), op(14)).count('L') == 24
+    expect AssertionDefect: discard drawn(many, numbers(49), op(5), op(14))
+
+
   test "3.2: numbers stand in each of their forms":
     check drawn(op(139, 140), op(21), op(14)) == "M0,1"
     check drawn(op(32, 246), op(21), op(14)) == "M-107,107"
@@ -440,6 +463,11 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
   test "a font face says that its programs are of type 2, in each form of a number":
     for more in [numbers(2) & op(12, 6), op(141, 12, 6)]:
       FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)  # `CharstringType`.
+    # Place of programs stands past byte 364 where table names its font face at length.
+    for length in [100, 400, 600, 1_050]:
+      let table = cubicTable([program(numbers(1, 2), op(21), op(14))], length_name = length)
+      FACE.read cubicFace(table, 1)
+      check said(0) == "M1,2"  # Technical Note 5176, 4: numbers of two bytes.
     for more in [numbers(1) & op(12, 6), op(140, 12, 6)]:
       expect AssertionDefect: FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)
 
@@ -481,6 +509,13 @@ suite "GPOS and GSUB — Neighbours":
     check FACE.kern(Script.Latin, 1, 2) == -25  # GPOS: first subtable counts, and lookups add up.
     check FACE.kern(Script.Latin, 1, 3) == -8
     check FACE.kern(Script.Latin, 2, 1) == 0
+    # Each record can hold numbers for second glyph too, which move nothing (GPOS, `valueFormat2`).
+    let both = words(1, 12, 4, 4, 1, 18) & words(1, 1, 1) &
+        words(3, 2, -10 and 0xffff, 9, 3, -20 and 0xffff, 9, 4, -30 and 0xffff, 9)
+    read Built(advances: @[500], glyphs: blanks(5), others: @{"GPOS": layoutScripted(
+      {"DFLT": @[0]}, {"kern": @[0]}, [lookup(2, both)]
+    )})
+    check [2, 3, 4].mapIt(FACE.kern(Script.Common, 1, uint16(it))) == [-10, -20, -30]
 
 
   test "letters join into the first mark that names them all":

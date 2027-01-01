@@ -211,20 +211,24 @@ func cubicTable*(
   shared: openArray[seq[uint8]] = [],
   own: openArray[seq[uint8]] = [],
   more: seq[uint8] = @[],
+  length_name = 1,
 ): seq[uint8] =
   ## Write table `CFF ` of such programs, and of parts that they share.
   ##   `more` adds entries to its dictionary.
+  ##   Name that is longer moves programs on, whose place then takes two bytes.
   let
-    names = runs([@[uint8(ord('T'))]])
+    names = runs([newSeqWith(length_name, uint8(ord('T')))])
+    is_short = length_name > 64
     texts = runs([])
     parts = runs(shared)
-    length_top = 5 + 1 + 3 + 5 + 1 + more.len
+    length_top = (if is_short: 2 else: 5) + 1 + 3 + 5 + 1 + more.len
       # Place of programs, then length and place of private.
     at_programs = 4 + names.len + (2 + 1 + 4 + length_top) + texts.len + parts.len
     private = number(4) & op(19)
     at_private = at_programs + runs(programs).len
-    top = numberLong(at_programs) & op(17) & number(private.len) & numberLong(at_private) & op(18) &
-        more
+    (high, low) = ((at_programs - 108) div 256, (at_programs - 108) mod 256)
+    place = if is_short: @[uint8(247 + high), uint8(low)] else: numberLong(at_programs)
+    top = place & op(17) & number(private.len) & numberLong(at_private) & op(18) & more
   @[1'u8, 0, 4, 2] & names & runs([top]) & texts & parts & runs(programs) & private & runs(own)
 
 
