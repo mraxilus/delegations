@@ -8,7 +8,7 @@
     "sizeof_multivector": 64
   },
   "taken": {
-    "date": "2026-12-25",
+    "date": "2027-01-01",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 167",
     "nim": "fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
     "pga": "681633c6aa369902092d157e0cfa48ca1a4f6f39",
@@ -909,7 +909,7 @@
         "adds": 8,
         "subtractions": 0,
         "divides": 0,
-        "fills_zero": 1,
+        "fills_zero": 0,
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
@@ -922,7 +922,7 @@
         "adds": 8,
         "subtractions": 0,
         "divides": 0,
-        "fills_zero": 1,
+        "fills_zero": 0,
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
@@ -933,10 +933,10 @@
       "movement": {
         "bytes_read": 128,
         "bytes_written": 64,
-        "bytes_zeroed": 64,
+        "bytes_zeroed": 1,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 256
+        "bytes_moved": 193
       }
     },
     "denseAdd(Multivector,Multivector)": {
@@ -2365,10 +2365,10 @@
       "movement": {
         "bytes_read": 64,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 80,
         "bytes_copied": 0,
         "bytes_intermediates": 64,
-        "bytes_moved": 176
+        "bytes_moved": 224
       }
     },
     "index(Basis)": {
@@ -2537,10 +2537,10 @@
       "movement": {
         "bytes_read": 64,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 80,
         "bytes_copied": 0,
         "bytes_intermediates": 64,
-        "bytes_moved": 176
+        "bytes_moved": 224
       }
     },
     "denseNormWeight(Multivector)": {
@@ -2709,10 +2709,10 @@
       "movement": {
         "bytes_read": 64,
         "bytes_written": 16,
-        "bytes_zeroed": 80,
+        "bytes_zeroed": 176,
         "bytes_copied": 0,
         "bytes_intermediates": 128,
-        "bytes_moved": 288
+        "bytes_moved": 384
       }
     },
     "denseNorm(Multivector)": {
