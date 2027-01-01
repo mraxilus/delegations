@@ -305,6 +305,17 @@ suite "Internal: Lists":
       check shown.open.get.height == HEIGHT_ROW * 40
 
 
+  test "a list that opens in the frame which chose its entry shows that one":
+    var shown = show(MANY)
+    shown.controls.focus "list"
+    shown.rest
+    for key in [KeyControl.End, KeyControl.Enter]: discard shown.controls.takeKeyDown(key)
+    shown.draw
+    check shown.chosen == 39 and shown.list.is_open
+    check (shown.lit, shown.rows[0].index) == (@[39], 20)
+    check shown.rows.filterIt(it.is_chosen).mapIt(it.index) == @[39]
+
+
   test "a key brings the entry that it lights into view, and no further than it has to":
     var shown = show(MANY)
     shown.press(60, 42)
