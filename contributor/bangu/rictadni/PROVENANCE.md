@@ -81,8 +81,8 @@ the parser alone. That Atlas finds no such release is verified by hand with `atl
 - `tools/page.nim` holds its own list of works for the menu, and the routine that reads them. An
   import may take what parses, and no code that builds a page, as D1 on #1058 ruled (#2033). Cost:
   each copy names its original, and takes its fixes by hand.
-- The tag page also imports `ricysoho/style` and `ricysoho/samples`, which the parser keeps off its
-  umbrella for the pages of other projects.
+- The tag page also imports `style`, `sidebar` and `samples` of `ricysoho`, which the parser keeps
+  off its umbrella for the pages of other projects.
 - Rejected: an import by relative path into the folder of the parser. A move of either folder
   breaks each such import, and the curator writes no code inside this project.
 - Rejected: copies of the modules, which Article II.9 refuses where no constraint forces them.
@@ -883,10 +883,10 @@ command line, which XIII.2 keeps out. The page shows each one as the command lin
 marks it as English. Cost: in a second language, these reasons stay in English.
 
 **The tagging part can move into the editor.** `app/tagging.nim` draws into the elements that its
-host gives as `Hosts`, and wires their events itself. The host gives three calls: one keeps the
-index, one opens its search, and one closes it. So the editor can take the part over with elements
-of its own, as #1629 asks. Unverified: no other page imports the part yet. Cost: the part keeps one
-global, since each handler of the browser reaches it.
+host gives as `Hosts`, and wires their events itself. The host also gives the calls that keep and
+read the index, give the card its place, and open and close its search. So the editor can take the
+part over with elements of its own, as #1629 asks. Unverified: no other page imports the part yet.
+Cost: the part keeps one global, since each handler of the browser reaches it.
 
 **The index stays in the storage of the browser, as the text of an index file.** The page writes
 `toNif` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
@@ -913,9 +913,9 @@ refuses such a file too, and leaves it as it is. The page reads the text before 
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
-the gloss and the confidence of the gismu. A line in the place of the card says what the bar means,
-while no card is open. A click keeps the gismu as a tag of the thing in front, or drops it again,
-and opens its card. `Keep all` keeps each one.
+the gloss and the confidence of the gismu. A line under them says what the bar means, until the
+first card opens. A click keeps the gismu as a tag of the thing in front, or drops it again, and
+opens its card. `Keep all` keeps each one.
 
 Each of these runs `tag <name> -`, so the tag keeps the confidence of its suggestion. The card of
 such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
@@ -1002,6 +1002,49 @@ that changes the same thing. Verified by hand, 2027-01-01: six breaks each fail 
 - a step taken from a field that holds text, and a key there that the browser never gets;
 - a focus that is lost, and a focus that always goes to the first tag.
 
+## Sidebar of the tag page
+
+**A card stands in a sidebar that comes out at the right edge, and hides once the card closes
+(#1920).** The Architect asked for one such sidebar on each Lojban page. `ricysoho/style` holds its
+look and `ricysoho/sidebar` its routines, so this page repeats neither. While no card is open, the
+text takes the whole width of the window.
+
+- **The sidebar shows with the act, and the text wraps beside it one frame later.** The wrap of a
+  long text is the slow part, so the person reads the card first.
+- **The gismu that a person pressed stays under the finger.** A text that wraps grows over it, and
+  so do its tags once they fill a row more. So the page scrolls by as much. A short page has no room
+  for that, so the text has the height of one window under it while a card is open.
+- Without that room, the gismu moved down by two lines at 1280 pixels, and *Suggest gismu* came
+  under the finger. A second click then asks the model, which costs money.
+- **Where the thing has no name, the line that asks for it comes into view instead.** The press then
+  keeps no tag.
+- **A command and a report take up to 400 pixels of a small window.** A phone gives the sidebar 196
+  pixels, which hold some 20 letters of such a text on a line. The page behind stays as it is beside
+  a narrower one, so nothing moves.
+- **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
+  stays at the foot of the window until then.
+- `fitSide` of `ricysoho/sidebar` keeps the card over the keyboard of a phone. Cost: inside
+  `claude.ai` no page hears of a keyboard, so that routine guesses where it stands.
+- Cost: the top of the page can go behind the bar as the page scrolls, and the name of the thing
+  with it. The button of the card still names that thing.
+- Cost: with a text of 64 KiB at 390 pixels, the frame of the wrap takes 28 ms, and 32 ms at most.
+  Before the sidebar, the same frame took 15 ms. The card itself shows in 18 ms, as before. In a
+  window of 1280 pixels, and with a short text, no frame is longer. Measured by hand in Chromium
+  158, as the middle of 60, from the click, on a Linux machine of four cores, 2027-01-01.
+
+Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pixels. It reads the
+places of the sidebar, of the text and of the gismu pressed, while a card is open and after it. It
+also plays a keyboard that covers part of the window. Verified by hand, 2027-01-01: seven breaks
+each fail there:
+
+- no room to scroll, and no hold of the gismu while its tags change or while the text wraps;
+- a routine for the keyboard that nobody calls;
+- a report as narrow as a card, a gismu that breaks in two, and a first line that stays.
+
+Missing: the setting that lets the text run on behind the card, as #1920 asks. It comes with the
+table of settings of #1935, so a person gives it its key there. Unverified: a real phone with a real
+keyboard.
+
 ## Fields of the tag page
 
 **Each field says what is wrong with it in one form, under that field.** A line in red stands under
@@ -1050,9 +1093,9 @@ wins where both set one property. Verified by `suites/test_page.nim`, which also
 the page that repeats a shared one. Cost: a change of the shared style reaches this page only when
 the lock moves.
 
-The shared style holds no card. So the rules of the card copy `pages/editor.html` of `rictaigau`,
-and the comment of the shell names that original (II.9). A rule that differs from the original says
-so in the comment over it.
+The second part of that style holds the sidebar and its card (Sidebar of the tag page). This page
+changes one thing of the card. The first column of its table holds gismu, so they have the look of
+each other gismu, and none breaks in two. Verified in Chromium by `browser/suite_page.nim`.
 
 Cost: the shared style ships six font faces. Noto Serif 400 sets one line of the card alone here,
 and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 took 120 ms and
@@ -1121,10 +1164,9 @@ words, for a person who cannot tell its colours.
 Cost: where two acts overlap, the whole time of each one is true, and its parts are not. The act
 that waits shows the work of the other one as time of the browser.
 
-**The panel stands at the left, and never over the card.** The editor has its panel at the right,
-where the card of this page stands. The page scrolls further while the panel is open, so a person
-reaches each control. On a small window, the panel stands at the top. Cost: there, an open card and
-the panel fill the window, so a person closes one to reach the text.
+**The panel stands where the editor has it, and moves beside the sidebar while a card is open.** The
+page scrolls further while the panel is open, so a person reaches each control. Cost: in a window of
+at most 760 pixels, the sidebar covers the panel, so a person closes the card to read the times.
 
 **`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
 size. A cell shows the slowest run, and the middle one under it (VII.13). The index holds 10, 100,
@@ -1328,8 +1370,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 2026-12-28:
 
 - a literal in the shell, in an attribute or in a row of the menu, and a control added to the front;
-- a card that stays stale, that opens or takes the focus at the wrong time, or that is no sheet on a
-  small window;
+- a card that stays stale, or that opens or takes the focus at the wrong time;
 - a key that does nothing, that does two acts, or that asks twice while a person holds it;
 - a menu with its acts below its things, with two acts swapped, or that lists an act with nothing to
   act on;
