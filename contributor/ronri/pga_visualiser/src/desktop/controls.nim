@@ -93,6 +93,10 @@ func share*(slide: Slide, now: float): float =
   slide.share_from + way * easeOutCubic(along)
 
 
+func isTurning*(slide: Slide, now: float): bool = slide.share(now) != float(ord(slide.is_open))
+  ## Report whether control is still on its way.
+
+
 func turn*(slide: var Slide; is_open: bool; now: float) =
   ## Set control on its way to open or shut, from where it stands.
   if slide.is_open == is_open: return

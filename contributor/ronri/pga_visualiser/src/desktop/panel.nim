@@ -2951,6 +2951,10 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
 
 #[ Message ]#
 
+func isMessageTurning*(panel: Panel, now: float): bool = panel.toast.isTurning(now)
+  ## Report whether notice fades in or out, for scripted run that waits for it.
+
+
 proc layoutMessage*(panel: var Panel, now: float) =
   ## Float outcome of last action over scene, and take it away again by itself.
   ##   Top centre, clear of drawer, chips and `?`, and it takes no pointer.

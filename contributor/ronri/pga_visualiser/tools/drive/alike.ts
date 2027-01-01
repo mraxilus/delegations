@@ -21,10 +21,14 @@ const SIZE_WINDOW = { width: 1440, height: 900 };
 const PLACE_AWAY = { x: 1200, y: 120 };
 /** Height it waits at in narrower window, in middle of its width. */
 const TOP_AWAY = 90;
-/** Simulated span that each act is given: past every slide, and what window's act is given. */
+/** Simulated span that page is given to load in, and act of script: past every slide. */
 const MILLISECONDS_ACT = 500;
 /** Simulated span of one frame of window's script, which `rest` counts in. */
 const MILLISECONDS_FRAME_WINDOW = 1000 / 120;
+/** Frames that window gives each act, and one more that act begins in. */
+const FRAMES_ACT = MILLISECONDS_ACT / MILLISECONDS_FRAME_WINDOW + 1;
+/** Frames that window gives each press of Tab. */
+const FRAMES_TAB = 4;
 /** Frames of window's act that pass before its press lands: pointer comes first, then button. */
 const FRAMES_BEFORE_PRESS = 2;
 /** Same for act that is one event: window draws frame of its own before it counts any. */
@@ -33,10 +37,10 @@ const FRAMES_BEFORE_EVENT = -1;
 const FRAMES_SETTLE_MOST = 100;
 /** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
 const ATTRIBUTE_FRAME = 'frameAligned';
+/** Attribute of page that keeps moment its notice last began to show or to go. */
+const ATTRIBUTE_NOTICE = 'noticeTurned';
 /** Keys that turn or slow view while they are held, unless control takes them. */
 const KEYS_TURNING = /^(Arrow|Control|Shift\+(Arrow|Home))/;
-/** Simulated span that each press of Tab is given, as window's is. */
-const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
 /** Pixels that browser gives page for one turn of real wheel on Linux (`glide.PIXELS_TURN`). */
 const PIXELS_TURN = 120;
 
@@ -473,7 +477,31 @@ async function alignFrame(page: Page, milliseconds_paced: number): Promise<void>
   if (wait > 0) await advance(page, wait);
 }
 
-/** Walk script that stands in `directory`, and write log and picture of each state under it. */
+/** Keep moment that notice of page begins to show or to go, for `isNoticeFading`. */
+async function watchNotice(page: Page): Promise<void> {
+  await page.evaluate((attribute) => {
+    const notice = document.getElementById('toast');
+    if (notice === null) throw new Error('Page holds no notice.');
+    new MutationObserver(() => {
+      document.documentElement.dataset[attribute] = String(performance.now());
+    }).observe(notice, { attributes: true, attributeFilter: ['class'] });
+  }, ATTRIBUTE_NOTICE);
+}
+
+/** Tell whether notice fades in or out on clock of script, where its transition is hastened. */
+async function isNoticeFading(page: Page): Promise<boolean> {
+  return page.evaluate((attribute) => {
+    const turned = document.documentElement.dataset[attribute];
+    return turned !== undefined &&
+      performance.now() - Number(turned) < (nimMessageSeconds()[1] ?? 0) * 1000;
+  }, ATTRIBUTE_NOTICE);
+}
+
+/** Walk script that stands in `directory`, and write log and picture of each state under it.
+ *
+ *  Page's clock keeps step with window's, so what ends by itself ends in same state on both:
+ *    notice goes, and light round picked object stands at one place.
+ */
 export async function driveAlike(
   browser: Browser, url: string, directory: string,
 ): Promise<void> {
@@ -509,6 +537,22 @@ export async function driveAlike(
     !/none|SwiftShader/.test(driver), driver,
   );
 
+  await watchNotice(page);
+  // Hold span of act that shows slide under way; none where each act runs past every slide.
+  let milliseconds_paced: number | undefined;
+  let milliseconds_owed = 0; // What whole milliseconds of page's clock left over.
+  const pass = async (frames: number): Promise<void> => {
+    if (milliseconds_paced !== undefined) {
+      // Round up, as `alignFrame` reckons with.
+      await advance(page, frames * MILLISECONDS_FRAME_WINDOW);
+      return;
+    }
+    milliseconds_owed += frames * MILLISECONDS_FRAME_WINDOW;
+    const whole = Math.floor(milliseconds_owed);
+    milliseconds_owed -= whole;
+    await advance(page, whole);
+  };
+
   const missed: string[] = [];
   let is_chance = false; // Whether chance wrote script, whose acts can find nothing.
   const miss = async (act: string, text: string, index: string): Promise<void> => {
@@ -518,10 +562,8 @@ export async function driveAlike(
     }
     stops.push(`missed\t0\t0\t0\t0\t${act} ${text} ${index}\n`);
     // Take as long as act that finds something, as window does, so both clocks stay together.
-    await advance(page, MILLISECONDS_ACT);
+    await pass(FRAMES_ACT);
   };
-  // Hold span of act that shows slide under way; none where each act runs past every slide.
-  let milliseconds_paced: number | undefined;
   let count_states = 0;
   const stops: string[] = [];
   const fields_corrected = new Set<string>();
@@ -532,8 +574,12 @@ export async function driveAlike(
   };
   for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
     const [act = '', text = '', index = '0'] = line.split('\t');
+    let frames_before = 0; // Frames of act that pass before last event of it.
     if (act === 'state') {
-      if (milliseconds_paced === undefined) await settleTransitions(page);
+      if (milliseconds_paced === undefined) {
+        while (await isNoticeFading(page)) await pass(1);
+        await settleTransitions(page);
+      }
       const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
         await page.evaluate(logPointer, pointer);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
@@ -545,6 +591,7 @@ export async function driveAlike(
           ['search', 'text'].includes(one.type) &&
           (one.spellcheck || one.autocomplete !== 'off' || one.autocapitalize !== 'none'),
         ).map((one) => one.ariaLabel ?? one.id))) fields_corrected.add(field);
+      if (milliseconds_paced === undefined) await pass(1);
       continue;
     }
     if (act === 'chance') {
@@ -578,7 +625,8 @@ export async function driveAlike(
       await reach(place.x, place.y);
       if (act !== 'over') {
         // Rest over control as window's pointer does, since hover begins what press then ends.
-        await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
+        frames_before = FRAMES_BEFORE_PRESS;
+        await pass(frames_before);
         await page.mouse.down();
         await page.mouse.up();
         await reach(away.x, away.y);
@@ -590,7 +638,8 @@ export async function driveAlike(
         continue;
       }
       await touchAt(devtools, 'touchStart', [place]);
-      await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
+      frames_before = FRAMES_BEFORE_PRESS;
+      await pass(frames_before);
       await touchAt(devtools, 'touchEnd', []);
     } else if (act === 'touch' || act === 'slide') {
       const places = text.split(' ').map(Number);
@@ -628,7 +677,8 @@ export async function driveAlike(
       await sizeView(width, height);
       away = width > PLACE_AWAY.x ? PLACE_AWAY : { x: width / 2, y: TOP_AWAY };
       // Let page take its new size first: browser tells of pointer that left smaller window.
-      await advance(page, MILLISECONDS_ACT / 2);
+      frames_before = (FRAMES_ACT - 1) / 2;
+      await pass(frames_before);
       await reach(away.x, away.y);
     } else if (act === 'copy') {
       await page.context().grantPermissions(['clipboard-write']);
@@ -646,16 +696,17 @@ export async function driveAlike(
         const key = Number(text) < 0 ? 'Shift+Tab' : 'Tab';
         await page.keyboard.press(key);
         await comeAround(page, key);
-        await advance(page, MILLISECONDS_TAB);
+        await pass(FRAMES_TAB);
         const ring = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
           .map((logged) => logged.split('\t')).find((cells) => cells[0] === 'ring');
         const box = ring?.slice(1, 5) ?? [0, 0, 0, 0];
         stops.push(['stop', ...box, stops.length].join('\t') + '\n');
       }
+      await pass(1);
       continue;
     } else if (act === 'rest') {
-      await (milliseconds_paced === undefined ? advance : advanceHeld)(
-        page, Number(text) * MILLISECONDS_FRAME_WINDOW);
+      if (milliseconds_paced === undefined) await pass(Number(text) + 1);
+      else await advanceHeld(page, Number(text) * MILLISECONDS_FRAME_WINDOW);
       continue;
     } else {
       continue;
@@ -665,8 +716,8 @@ export async function driveAlike(
       await advanceHeld(page, milliseconds_paced - frames * MILLISECONDS_FRAME_WINDOW);
       continue;
     }
-    await advance(page, MILLISECONDS_ACT);
-    await waitUntil(page, () => !nimCameraCarrying(), null);
+    await pass(FRAMES_ACT - frames_before);
+    while (await page.evaluate(() => nimCameraCarrying())) await pass(1);
   }
   report(
     'the script of states that the window walks too finds each control that it names',

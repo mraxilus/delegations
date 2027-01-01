@@ -4491,6 +4491,10 @@ proc keepAlike(
       of ActAlike.Travel: abs(step.text.parseInt) * FRAMES_TAB_ALIKE
       of ActAlike.Pace: 0
       else: drive.frames_act
+    is_settled = drive.frames_act == FRAMES_ACT_ALIKE  # No slide is shown under way.
+  # Wait for notice that goes by itself, since page's walk shows none under way either.
+  if step.act == ActAlike.State and is_settled and
+    panel.isMessageTurning(float(count_drawn) * SECONDS_FRAME_DRIVEN): return
   if step.act == ActAlike.Pace: drive.frames_act = step.text.parseInt
   if step.act == ActAlike.State:
     writeFile(
@@ -4502,7 +4506,7 @@ proc keepAlike(
     drive.stops.setLen(0)
     discard exportFrameOrQuit(directory / "window" / step.text & ".png")
   # Wait for camera to arrive, but where script asks to see it under way.
-  let is_carried = drive.frames_act == FRAMES_ACT_ALIKE and
+  let is_carried = is_settled and
     panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
   if count_drawn - drive.frame < frames or is_carried: return
   inc drive.index
