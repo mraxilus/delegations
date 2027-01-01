@@ -229,6 +229,7 @@ checked against.
 [p19]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
 [p20]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
 [p21]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
+[p22]: https://claude.ai/artifact/EFxyPaMAB3U42dDP2TghnJ
 
 [home.svg]: pages/pictures/home.svg
 [progress.svg]: pages/pictures/progress.svg
