@@ -3357,7 +3357,7 @@ finding at the file, and it echoes the exit code.
 - Cost: a signal that stops koch stops no testament. So each one that runs goes on to its end, and
   a second run can meet it in the same `nimcache/`.
 - **Each file writes its temporary files to a folder of its own**, which koch makes and names in
-  `TMPDIR` (`testFiles`). Two files of `pga_visualiser` run one suite, and that suite writes fixed
+  `TMPDIR` (`runHeld`). Two files of `pga_visualiser` run one suite, and that suite writes fixed
   names there. In one folder, 3 of 42 pairs of the two programs broke each other, started 0 to 4 s
   apart. With a folder each, none of 42 did, by hand on 2026-12-28.
 - The folder goes once its file passed, or holds nothing. Else koch prints where it stays.
@@ -3393,6 +3393,30 @@ Each row is one run of the tests of one project, warm, on a container of four co
   holds 16 GB.
 - `ricysoho`, `pga_visualiser`, `rickuhi`, `rictadni` and `tsicrepu` gain little, since one file of
   each takes most of its time. `curator/wayfarer` and `glazier` take seconds either way.
+
+**The drives of three projects run at once too, and the drive of `pga_visualiser` runs alone after
+them** (`runDrives`). A drive waits on one browser at a time, and keeps about one core busy. So a
+change that touches several projects waits for the longest drive, and no longer for their sum. Each
+row is one run, warm, on a container of four cores at 2.30 GHz, 2027-01-01.
+
+| Drive | In turn | Three at once |
+| --- | ---: | ---: |
+| `curator/teacher` | 242 s | 248 s |
+| `dance_ontology` | 64 s | 67 s |
+| `curator/knower` | 16 s | 10 s |
+| All three | 322 s | 248 s |
+
+- Each drive gave the same verdict both ways, in one run each. Each server takes a free port, so two
+  drives meet on none.
+- Rejected: `pga_visualiser` beside others. Its checks judge calls of its page by the real clock,
+  and its record gives the times under load.
+- Rejected: drives beside the test files, which fill the four cores by themselves.
+- Cost: nothing finds a new drive that judges by the real clock. Article IX.12 asks such a check to
+  say so, and a row of `DRIVES_ALONE` then keeps its drive alone.
+- Cost: a drive with others beside it prints nothing until it ends. A `drive` job on the runner
+  holds one project, so it still prints as it goes.
+- Verified by `suites/test_projects.nim`, where two drives wait for each other, and one alone meets
+  none. Each of five faults planted in `projects.nim` failed it, by hand on 2027-01-01.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
