@@ -218,6 +218,14 @@ suite "Internal: Lines":
       check DESK_FIRST.said("write", "33", line).state.things[^1].text == line
 
 
+  test "typed apostrophe of phone reads as plain one":
+    for line in ["go’i", "na go’i", "na go‘i"]:
+      let dialogue = DESK_FIRST.said("remove the pictura", line)
+      checkpoint line
+      check dialogue.action.isNone and dialogue.told.isNone
+    check DESK_FIRST.said("write it’s late at 82").state.things[^1].text == "it’s late"
+
+
   test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
