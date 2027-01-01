@@ -26,6 +26,7 @@
 import std/[math, options, sequtils, tables]
 
 import ./[returns, rooms, transcripts, verdicts, walks]
+from ./lenses import median
 from ../src/dance_ontology/measure import cos, sin
 
 export rooms, transcripts, verdicts
@@ -71,8 +72,8 @@ const
     ##     rest bends it by 3 mrad, which is less than `LOOSE`.
   MOMENTS_SHARED = 10  ## Let piece hold so many moments of one before, so that it lies on that.
   MOMENTS_FINE = 300.0
-    ## Keep them near each other up to so many, since each costs time: film of 7 min came out 0.1 cm
-    ##     off where they stood as far apart as they may.
+    ## Keep them near each other up to so many, since each costs time. Past that they stand further
+    ##     apart, as far as they may in film of 7 min, which came out 0.4 cm off.
   SIZES = 3  ## Keep picture at so many sizes.
   MOMENTS_MOST = 3000
     ## Solve for so many of them at most, which is 20 min of film for phone that moves, and three
@@ -93,9 +94,9 @@ const
     ##     radians, and turns of long film come out bent by up to 0.033.
   ROUNDS_ROUGH = 4  ## Settle so many rounds while looks that stray are still among them.
   MOVED_MOST = 0.03
-    ## Find marks again where that moved path by more metres than this on mean. Mark 2 m away then
+    ## Find marks again where that moved half of path by more metres than this. Mark 2 m away then
     ##     lay past edge of what `returns` searches (`FAR`), so many marks were missed.
-    ##   Drawn film of 20 min moved by 24 cm, and short ones by 1 cm.
+    ##   Films of laws move by 1.2 cm at most, and rough path of film of 20 min was 26 cm off.
   RETURNS_MOST = 3  ## Find marks so many times at most: drawn film of 20 min took two.
   LOOSE = 12.0 / 1920.0  ## Drop look that misses by more than this once room is rough.
   TIGHT = 5.0 / 1920.0  ## Drop it past this once room is good.
@@ -369,9 +370,11 @@ func joined*(survey: Survey; room: var Room; looks: seq[Look]): seq[Glimpse] =
 
 
 func strayed(a, b: Room): float =
-  ## Say how many metres path of one room lies from path of other on mean, moment by moment.
-  for i, moment in a.moments:
-    result += distance(moment.place, b.moments[i].place) / float(a.moments.len)
+  ## Say how many metres path of one room lies from path of other at median, moment by moment.
+  ##   Film that shares no mark with others moves at no cost, so mean would say nothing of them.
+  var offs: seq[float]
+  for i, moment in a.moments: offs.add distance(moment.place, b.moments[i].place)
+  offs.median
 
 
 func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
