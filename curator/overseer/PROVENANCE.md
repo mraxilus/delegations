@@ -2510,9 +2510,10 @@ beside the section that each title comes from.
 - **Issues alone, and not pull requests.** A pull request title takes the commit form by rule,
   because the merge commit takes the title as its subject. An issue is no change, and its label
   and its template already say whose it is and what kind.
-- **The shape is read, and not the list of commit types.** `^[a-z]+(\([^)]*\))?!?: ` names
-  `bug:` and `koch:` as well as `feat(audit):`. Each one takes the commit form, and the
-  convention asks for none.
+- **The shape is read, and not the list of commit types.** `^[a-z0-9_]+(\([^)]*\))?!?: ` names
+  `bug:` and `pga_visualiser:` as well as `feat(audit):`. Each one takes the commit form, and the
+  convention asks for none. The hooks `body` and `bash` read the same shape as an issue opens
+  (`isTitledCommit`), so the ledger finds only a title that came another way.
 - **Case is kept.** A title in sentence case that holds a colon passes, such as
   `Rework the camera: free flight with no selection`. Cost: `Feat(audit): …` passes too, and
   holds by reading, as the positive half of the convention does.
@@ -4524,9 +4525,10 @@ that holds it. The events, each one a subcommand argument:
   and manager of packages (row 38 of #1525). Cost: an installer of another name passes. So does a
   skill that a plugin, `git clone` or `curl` brings (section Outside code).
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
-  refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
-  refuses a pull request body out of the form of the template, on each create and each update (Body
-  of a pull request). It refuses a closing keyword before an issue outside a line of its own.
+  refuses an issue titled as a commit, as `fix(pga):` or `pga:`. It refuses one with no role label,
+  or with the label `coordinator`. It refuses a pull request body out of the form of the template,
+  on each create and each update (Body of a pull request). It refuses a closing keyword before an
+  issue outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
   the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
   items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
