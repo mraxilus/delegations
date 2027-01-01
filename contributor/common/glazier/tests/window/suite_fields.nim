@@ -931,7 +931,8 @@ suite "Internal: Fields":
     # Each row holds where pointer stands, and how far page slid text in one frame of 60 in second.
     for (x, y, pixels) in [
       (150.0, 94.0, 0.0), (195.0, 94.0, 3.0), (210.0, 94.0, 18.0), (218.0, 94.0, 26.0),
-      (225.0, 94.0, 0.0), (210.0, 70.0, 0.0),
+      (225.0, 94.0, 33.0), (300.0, 94.0, 108.0), (210.0, 70.0, 18.0), (210.0, 300.0, 18.0),
+      (150.0, 300.0, 0.0),
     ]:
       var page = initPage()
       page.rest
@@ -941,12 +942,17 @@ suite "Internal: Fields":
       let slide = 28 - page.told[1].x
       check page.controls.isMoving or pixels == 0
       for _ in 1..3: page.frame
-      check abs(28 - page.told[1].x - slide - 3 * pixels) < 1e-6
+      check (x, y, abs(28 - page.told[1].x - min(slide + 3 * pixels, 181.0)) < 1e-6) == (x, y, true)
       # It ends at end of text, and nothing moves from there on.
       for _ in 1..FRAMES_MOST: page.frame
       check (x, 28 - page.told[1].x) == (x, if pixels > 0: 181.0 else: 0.0)
       check not page.controls.isMoving
-      if pixels > 0: check "lazy" in page.marked  # Marks go on to what pointer is over.
+      # Marks go on to what pointer is over: to start of text over its line, and to end under it.
+      let typed = page.fields.kept[page.told[1].rank].caret.typed
+      check (x, y, typed.start) == (x, y, 9)
+      if y < 80: check (x, y, typed.caret) == (x, y, 0)
+      elif y > 108 or x > 220: check (x, y, typed.caret) == (x, y, 47)
+      elif pixels > 0: check "lazy" in page.marked
       # Way back goes so too.
       discard page.controls.takeMotion(30, 94, page.now)
       for _ in 1..FRAMES_MOST: page.frame
@@ -962,8 +968,71 @@ suite "Internal: Fields":
       check (x, page.told[0].x) == (x, 28.0)
 
 
+  test "a pointer over the line of a text counts as at its start, and one under it as at its end":
+    # Each row gives size of text, height of field, first and last pixel of its line from top of
+    #     field, and where press at 100 and at 150 across put caret. Page did so, 2027-01-01.
+    for (size, height, first, last, start, place) in [
+      (16.0, 28.0, 3, 24, 9, 15), (16.0, 40.0, 9, 30, 9, 15), (16.0, 22.0, 0, 21, 9, 15),
+      (16.0, 16.0, -3, 18, 9, 15), (13.0, 24.0, 3, 20, 11, 19), (20.0, 28.0, 1, 27, 7, 13),
+      (14.0, 27.0, 4, 22, 11, 18),
+    ]:
+      for (y, side) in [(first - 1, 0), (first, place), (last, place), (last + 1, 47)]:
+        for is_drag in [false, true]:
+          if not is_drag and (y < 0 or y >= int(height)): continue  # No field stands there.
+          var
+            controls: Controls
+            fields: Fields
+            text = TEXTS[1]
+            style = STYLE
+            now = 1.0
+          style.size = size
+
+          template frames() =
+            ## Draw field until it answered.
+            for _ in 1..3:
+              now += SECONDS_FRAME
+              controls.begin(400, now)
+              discard fields.text(
+                controls, "g", (20.0, 80.0, 200.0, height), FACES, style, text, inset = INSET
+              )
+              controls.finish
+
+          frames
+          let middle = 80 + 0.5 * height
+          if is_drag:
+            discard controls.takeButtonDown(ButtonMouse.Left, 100, middle, now)
+            controls.takeMotion(150, 80 + float(y), now)
+          else: discard controls.takeButtonDown(ButtonMouse.Left, 150, 80 + float(y), now)
+          frames
+          let typed = fields.kept[0].caret.typed
+          check (size, height, y, is_drag, typed.start, typed.caret) ==
+            (size, height, y, is_drag, if is_drag: start else: side, side)
+    # Other buttons, press in row and press with Shift go by it too. Finger does not.
+    for (act, y, state) in [
+      ("press 150 82 2", 82, "g 0,3"), ("press 150 105 2", 105, "g 43,47"),
+      ("extend 150 82", 82, "g 0,0"), ("extend 150 105", 105, "g 0,47"),
+      ("right 150 82", 82, "g 0,0"), ("right 150 104", 104, "g 15,15"),
+      ("right 150 105", 105, "g 47,47"),
+    ]:
+      when defined(windows):
+        if act.endsWith(" 2"): continue  # Words end elsewhere there.
+      var page = initPage()
+      page.rest
+      page.place(1, 0)
+      page.act act
+      check (act, page.state) == (act, state & " 0 0 -")
+    for y in [81.0, 94.0, 107.0]:
+      var page = initPage()
+      page.rest
+      check page.controls.takeFingerDown(1, 150, y, page.now)
+      check page.controls.takeFingerUp(1, 150, y, page.now + 0.05)
+      page.rest
+      check (y, page.state) == (y, "g 15,15 0 0 -")
+
+
   test "text that slides under the pointer goes on from where it stands, after a pause too":
-    # Pointer leaves strip that slides text, or its button lifts, and comes back after second.
+    # Pointer leaves window or strip that slides text, or its button lifts, and comes back after
+    #     second.
     for way in ["leaves", "moves inside", "lifts"]:
       var page = initPage()
       page.rest
@@ -971,7 +1040,7 @@ suite "Internal: Fields":
       discard page.controls.takeMotion(195, 94, page.now)
       for _ in 1..3: page.frame
       case way
-      of "leaves": page.give page.controls.takeMotion(195, 300, page.now)
+      of "leaves": page.controls.takeLeave page.now
       of "moves inside": page.give page.controls.takeMotion(150, 94, page.now)
       else: page.give page.controls.takeButtonUp(ButtonMouse.Left, 195, 94, page.now)
       page.frame
