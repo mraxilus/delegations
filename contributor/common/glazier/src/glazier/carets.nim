@@ -269,11 +269,13 @@ func take*(
   of Act.Stroke:
     let (typed, edit) = (caret.typed.struck(act.stroke, act.is_marking), act.stroke.toEdit)
     if edit.isNone:
-      # Arrow with no way to go lets run of typing go on. Each other key ends it there too.
-      if act.stroke notin {Stroke.LetterLeft, Stroke.LetterRight}: steps.close
       # Key that moves nothing slides nothing, also where caret stands out of view.
       caret.is_revealing = typed != caret.typed
       caret.set typed
+      # Arrow with no way to go ends neither run of typing nor marking by words, as others do.
+      if act.stroke notin {Stroke.LetterLeft, Stroke.LetterRight}:
+        steps.close
+        caret.grain = Grain.Letter
     elif first == last or act.stroke in {Stroke.EraseLetterLeft, Stroke.EraseLetterRight}:
       caret.change(steps, field, typed, edit.get)
     else: caret.cut(steps, field)  # Key that takes word takes marks as cut does.
@@ -281,6 +283,7 @@ func take*(
     caret.change(steps, field, caret.typed.insert(act.letters, bytes_most), Edit.Letters)
   of Act.MarkAll, Act.MarkByProgram:
     caret.mark(0, caret.typed.len)
+    caret.grain = Grain.Letter
   of Act.Cut:
     if first < last: caret.cut(steps, field)
   of Act.PasteMarked:
