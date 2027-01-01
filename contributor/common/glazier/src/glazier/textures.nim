@@ -1,4 +1,4 @@
-## Show picture of plain pixels in window, as canvas of page shows one.
+## Show picture of plain pixels in window, as opaque canvas of page shows one.
 ##   Pixel is one number with red in its lowest byte, and first row is at top, as in `pictures.nim`.
 ##     So one buffer serves window and file. Alpha is left out in both.
 ##   Picture goes to card once, and window draws it at any size and in any number of frames.
@@ -6,6 +6,7 @@
 ##   Box of picture ends on whole pixels of screen, by rule of browser (`extents.nim`).
 ##   Picture that grows or shrinks is smoothed between four pixels, as canvas of page is.
 ##     Page and window then part by 1 of 255 at most, and by 2 at one pixel in million.
+##     Canvas that has alpha parts by more, since browser smooths it in coarser steps.
 ##     Cost: picture that shrinks past half of its size flickers, as it does on page.
 ##   Shader counts in whole numbers where each pixel stays square, so each card draws same squares.
 ##     Middle of screen's pixel can fall between two of picture: left or upper one is taken then.
