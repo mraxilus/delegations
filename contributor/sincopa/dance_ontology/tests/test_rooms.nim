@@ -76,6 +76,8 @@ const  #  Set what is drawn.
     ## Let hand that holds phone as still as it can sway by so many metres and radians, and go round
     ##     by so many radians in second: once in each time of which chip asks whether it lay still.
   HAND = [(0.6, 1600.6)]  ## Let hand that moves film for longer than is solved for.
+  MARKS_SHOWN = 500  ## Let each picture of it show so many marks.
+  MARK_LASTS = 10  ## Let each mark stay in so many pictures.
   DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
   PACE_DANCED = 10  ## Take so many pictures each second then, so that law takes less long.
   RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
@@ -386,6 +388,30 @@ suite "Internal: Rooms":
     check survey.chosen[^1] == survey.takes.high
     check survey.passed > 0 and
       survey.takes.len + survey.passed == chamber.recording.takes(SIZE).len
+
+
+  test "long film keeps some looks of each picture, and short one keeps all":
+    var rng = initRand(SEEDS[0])
+    let survey = rng.filmed(rng.swayed, films = HAND, pace = 2, is_drawn = false).recording
+      .initSurvey(SIZE)
+    for moments in [LOOKS_FILM div MARKS_SHOWN, survey.chosen.len]:
+      # Let each picture show some new marks, and each mark stay in some pictures.
+      let chosen = survey.chosen[0..<moments]
+      var glimpses: seq[Glimpse]
+      for k, take in chosen:
+        for i in 0..<MARKS_SHOWN:
+          glimpses.add Glimpse(
+            take: take, mark: (k + i mod MARK_LASTS) div MARK_LASTS * MARKS_SHOWN + i,
+            spot: Spot(x: 100'f32, y: 100'f32))
+      var counts = newSeq[int](moments)
+      for look in glimpses.looks(survey.takes, chosen, survey.felt, float(SIZE[1])):
+        inc counts[look.moment]
+      let mean = sum(counts) div moments
+      checkpoint &"`{moments}` moments keep `{min(counts)}` looks each, and `{mean}` on mean"
+      if moments * MARKS_SHOWN <= LOOKS_FILM: check min(counts) == MARKS_SHOWN
+      else:
+        check min(counts) >= LOOKS_EACH
+        check mean < 3 * LOOKS_EACH
 
 
   test "hand that holds phone as still as it can is not still, though it turns by nought on mean":

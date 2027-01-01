@@ -142,6 +142,12 @@ const  #  Set how solver goes.
     ##     `returns` does too.
     ##   Phone that lies still shows same few marks in all of film, and limit for each mark alone
     ##       then leaves each picture with too few to hold it.
+  LOOKS_FILM = 150_000
+    ## Take about so many looks in first rounds of any film, and share them out over its pictures:
+    ##     film of 60 s has fewer, and keeps all.
+  LOOKS_EACH = 150
+    ## Take so many in each picture at least, however long film is. Drawn film of 7 min was solved
+    ##     in 116 s so, and in 264 s with all of them: 0.35 cm off, and 0.25 cm.
   LOOSE = 0.5  ## Weigh look by so much for each metre that it passes mark by, in first guess.
   LOOSE_APART = 0.01  ## Weigh ties of moments that nothing carried into each other by so much.
   AWAY = (far: 2.5, loose: 0.005)
@@ -221,12 +227,33 @@ func lookAt*(
   takes.toLook(felt, room.moments[moment].take, moment, mark, spot, height)
 
 
+func thinned(looks: seq[Look], moments: int): seq[Look] =
+  ## Keep marks that most pictures show, until each picture has enough of them.
+  ##   Film is solved in time that grows with its looks, and long one has far more than path needs.
+  let most = max(LOOKS_FILM div max(moments, 1), LOOKS_EACH)
+  var places: seq[seq[int]]  # Hold places of looks at each mark.
+  for i, look in looks:
+    if look.mark >= places.len: places.setLen look.mark + 1
+    places[look.mark].add i
+  var
+    counts = newSeq[int](moments)
+    keeps = newSeq[bool](looks.len)
+  for list in places.sortedByIt(-it.len):
+    if list.allIt(counts[looks[it].moment] >= most): continue
+    for k in list:
+      keeps[k] = true
+      inc counts[looks[k].moment]
+  for i, look in looks:
+    if keeps[i]: result.add look
+
+
 func looks*(
   glimpses: openArray[Glimpse]; takes: openArray[Take]; chosen: openArray[int]; felt: Felt;
   height: float
 ): seq[Look] =
   ## Turn glimpses of chosen pictures into looks, and pass over those that say little more.
-  ##   Each mark keeps some of its pictures, and each picture some of its marks.
+  ##   Each mark keeps some of its pictures, and each picture some of its marks. In long film, each
+  ##       picture keeps fewer.
   ##   Marks keep numbers of film here, and `begun` gives them places of their own.
   var
     place_by_take = newSeq[int](takes.len)
@@ -252,6 +279,7 @@ func looks*(
     inc passed[glimpse.mark]
     if place mod every_picture == 0 or (moment + glimpse.mark) mod every_mark == 0:
       result.add takes.toLook(felt, glimpse.take, moment, glimpse.mark, glimpse.spot, height)
+  result = result.thinned(chosen.len)
 
 
 func leans(room: Room): array[Lens, Axes] =
