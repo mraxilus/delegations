@@ -10,12 +10,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import tallier/probes  # cuxna ro fancu poi se kancu gi'e sepli ro drata
 
 import ../src/browser/tree
-import ../src/ricysoho/[layers, live, samples, terms]
+import ../src/ricysoho/[grammar, layers, live, samples, stream, terms]
 
 
 const WIDTHS_LABEL = block:
@@ -87,6 +87,11 @@ func initStream(text: string): ReaderLive =
   discard result.push(text)
 
 
+func toTerminals(text: string): seq[Terminal] =
+  ## dunda ro genvla pe le selci'a noi ro valsi cu vasru pa genvla
+  text.readStream.occurrences.mapIt(it.reading.toTerminal.get)
+
+
 func countWrong(typing: Typing): int =
   ## kancu ro jufra poi le gerna cu to'e curmi ke'a
   for part in typing.parts: result += ord(part.faults.len > 0)
@@ -107,6 +112,8 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
   OPENED = SAID & OPENER
   CLOSER = "li'u"
   CLOSED = " " & CLOSER
+  LACKING = (OPENED & FIRST & " le").toTerminals
+    ## pa selci'a poi zo lu ca'o kalri ne'i ke'a zi'e poi no fanmo ka'e cikre ke'a
 
 
 var  # ro da cu cenba ki'u lo nu pa cipra cu ciska pa lerfu
@@ -160,6 +167,12 @@ proc readSentence() {.apart.} =
   WRITTEN += initTyping(FIRST).drawn.words.len
 
 
+proc judgeQuotation() {.apart.} =
+  ## jdice lo du'u pa selci'a poi zo lu ca'o kalri ne'i ke'a cu se to'e curmi
+  ##   .i lo samtci poi cikre pa selci'a cu troci so'i selci'a pu lo nu vo'a dafsku
+  WRITTEN += LACKING.readGrammar.at
+
+
 proc main() =
   ## gunka ro cipra pa roi gi'e fliba va'o lo nu pa cipra cu zbasu no jalge
   ##   .i ji'a fliba va'o lo nu pa lerfu cu rinka lo na'e se skicu
@@ -167,11 +180,12 @@ proc main() =
     quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
   for probe in [
     typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
-    readSentence,
+    readSentence, judgeQuotation,
   ]:
     let before = WRITTEN
     probe()
     if WRITTEN == before: quit "ro cipra cu bilga lo ka ce'u zbasu su'o jalge"
+  if LACKING.readGrammar.is_read: quit "`LACKING` cu bilga lo ka le gerna cu to'e curmi ce'u"
   discard TYPING_PLAIN.draw
   discard TYPING_BREAKING.draw
   if TYPING_PLAIN.countWrong + TYPING_QUOTED.countWrong > 0:
