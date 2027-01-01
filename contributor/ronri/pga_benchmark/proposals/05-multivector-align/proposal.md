@@ -173,7 +173,7 @@ The gain is largest where an operation does little arithmetic for each byte that
 - **Weight of one ratio.** The time of one operation moves with the layout of its storage, so one
   ratio inside the range of its runs is weak evidence.
 - **The evaluation.** The bench aligns its own pools and results, so the evaluation shows only what
-  intermediates inside the library gain. On 2026-12-31 it moves no function, and each claim passes.
-  Its 88 measurands at rga3d read ×1.00, and the 111 at rga4d ×0.99 to ×1.02. The 171 at cga4d read
-  ×0.99 to ×1.01, and the 211 at cga5d ×0.98 to ×1.05. `timing.nim` exits zero when it runs, so its
+  intermediates inside the library gain. On 2027-01-01 it moves no function, and each claim passes.
+  Its 88 measurands at rga3d and the 171 at cga4d read ×1.00. The 111 at rga4d read ×1.00 to
+  ×1.01, and the 211 at cga5d ×0.96 to ×1.01. `timing.nim` exits zero when it runs, so its
   figures never guard.

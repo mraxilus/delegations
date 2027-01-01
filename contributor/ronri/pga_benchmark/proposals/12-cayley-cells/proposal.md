@@ -73,7 +73,7 @@ in the layout of the compiler. So a plugin reads it only through an internal of 
 ## Costs
 
 - **Build.** Against pin, `import pga` peaks at ×1.48 of the memory at cga5d and ×1.24 at cga6d.
-  It takes ×1.83 of the time at cga5d and ×2.09 at cga6d. Each figure is the median of the ratios
+  It takes ×1.69 of the time at cga5d and ×1.99 at cga6d. Each figure is the median of the ratios
   of five rounds, in the evaluation (Evidence). Four build claims bound it: the peak at most ×1.6
   at both algebras, and the time at most ×2.25 and ×2.6. The expected cause is unmeasured.
   - The compile-time evaluator holds a value as nodes, and an empty `seq` is expected to be one
@@ -190,12 +190,12 @@ edits of this proposal.
   that commit. At cga6d, builds there gave it about half the time and memory of the form of this
   proposal then. No build measures it at pin.
 
-**Evaluation.** The evaluation of 2026-12-25 holds each of its 12 claims, on the machine that it
+**Evaluation.** The evaluation of 2027-01-01 holds each of its 12 claims, on the machine that it
 names. The tables claims read every table of pin at each of the nine algebras, through
 `cells.nim`. Each of the 388 tables equals pin in order. `laws.nim` holds at the nine algebras,
 and the suites of the library pass at rga4d and cga5d. No run holds the suites at pin at the other
-seven algebras. No function moves its counts at rga4d and cga5d, and each time reads ×0.99 to
-×1.01 of pin.
+seven algebras. No function moves its counts at rga4d and cga5d, and each time reads within 0.5%
+of pin.
 
 **Build.** Each build claim compiles `import pga` alone, with `--compileOnly`, `-d:release`, the
 defines of the algebra and `-d:pga_benchmark.has_forms_dense=false`. It runs five rounds of both
@@ -204,5 +204,5 @@ comes from the claims of the peak, and the seconds from the claims of the time.
 
 | Algebra | Peak, pin → here | Seconds, median of pin → here | Median ratio, peak and seconds |
 |---------|------------------|-------------------------------|--------------------------------|
-| cga5d | 215.7 → 318.7 MiB | 2.86 → 5.24 s | ×1.48 and ×1.83 |
-| cga6d | 627.8 → 776.7 MiB | 9.60 → 20.19 s | ×1.24 and ×2.09 |
+| cga5d | 215.7 → 318.8 MiB | 3.05 → 5.25 s | ×1.48 and ×1.69 |
+| cga6d | 627.9 → 776.9 MiB | 9.01 → 17.91 s | ×1.24 and ×1.99 |

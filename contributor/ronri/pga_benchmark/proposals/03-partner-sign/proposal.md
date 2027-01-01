@@ -185,9 +185,10 @@ Xeon at 2.10GHz, with Nim 2.4.0, at commit `034a84a40`:
 The bench inlines the partner into the loop of its measurand. So a call that does not inline can
 pay another cost, and no figure here measures that call.
 
-With the check, the partner runs at ×0.57 of pin at cga5d and at ×0.40 at cga4d, in the evaluation
-of 2027-01-01, on a Xeon of family 6 model 167. Three evaluations under Nim 2.4.0, on a Xeon of
-model 207, read ×0.45 to ×0.47 and ×0.39 to ×0.43.
+With the check, the partner takes ×0.52 of the cycles of pin at cga5d and ×0.38 at cga4d, in the
+evaluation of 2027-01-01, on a Xeon of family 6 model 167. At cga4d it runs at 3.58 GHz where pin
+runs at 3.88, so its wall time there is ×0.41 of that of pin. Three evaluations under Nim 2.4.0, on
+a Xeon of model 207, read ×0.45 to ×0.47 and ×0.39 to ×0.43.
 
 At cga5d, the place of the code in the binary makes that difference, and not its work. The machine
 code of the timed loop, and of the `grade` that it calls, is the same under Nim 2.4.0 and 2.4.4. Yet

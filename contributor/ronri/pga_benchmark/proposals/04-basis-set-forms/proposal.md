@@ -209,9 +209,9 @@ withdrawn.
 - **Memory manager.** No record tests a `seq` of basis-set types under `--mm:refc` or
   `--mm:markAndSweep`. The library at pin names no memory manager.
 - **Time.** The whole set aligns to 16 bytes from rga3d up at 64 bits, where pin aligns it to
-  8. In the evaluation, negation at cga5d takes ×1.15 of pin, as under P14 alone, which gives the
-  cause. The 88 measurands at rga3d read ×0.96 to ×1.05, and the 111 at rga4d ×0.93 to ×1.08. The
-  171 at cga4d read ×0.99 to ×1.01, and the other 210 at cga5d ×0.96 to ×1.05. The C of each row
+  8. In the evaluation, negation at cga5d takes ×1.16 of pin, as under P14 alone, which gives the
+  cause. The 88 measurands at rga3d read ×0.97 to ×1.02, and the 111 at rga4d ×0.98 to ×1.01. The
+  171 at cga4d read ×0.94 to ×1.06, and the other 210 at cga5d ×0.99 to ×1.04. The C of each row
   but three stays as at pin, so the place of the code in the binary likely spreads them.
 - **Aliases.** Each alias returns `auto`, which has no use at pin. So its signature no longer
   states its type, and a caller reads the type from its operator.

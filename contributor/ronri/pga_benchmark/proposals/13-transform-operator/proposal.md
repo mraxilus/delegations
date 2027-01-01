@@ -9,9 +9,9 @@ bases that the terms reach. A full operator takes the three steps of pin, whatev
 **What it is for.** At pin a transform spells three steps, two antiproducts and an antireverse,
 which is gap cause D08. With this proposal the transform by a motor type is one function. At rga4d
 it spends 82 multiplies and 113 adds and subtractions, where the chain spends 384 and 352. Each
-transform there then runs at ×0.27 of pin. A typed point and line at rga3d spend the
-multiplies and adds of Lengyel's code. At rga4d a typed point and plane spend his multiplies and 3
-adds more, and a line 1 multiply and 16 adds more.
+transform there then takes ×0.25 of the cycles of pin, and ×0.27 of its time. A typed point and line
+at rga3d spend the multiplies and adds of Lengyel's code. At rga4d a typed point and plane spend his
+multiplies and 3 adds more, and a line 1 multiply and 16 adds more.
 
 **What it costs.** Each pair of types builds its sum when a program first calls it, so
 `import pga` builds none. The macro writes out two orders of each sum, and keeps the order of
@@ -88,10 +88,10 @@ baselines.
 Each cell gives multiplies, and adds with subtractions, for a full 𝐦 by a motor type. The chain
 is counted from its two tables, and the operator as the evaluation reads its C:
 
-| Algebra | Chain | This proposal | Reference, point | Time of transforms, of pin |
-|---------|-------|---------------|------------------|----------------------------|
-| rga3d | 96 and 80 | 23 and 16 | 14 and 10 | ×0.27 |
-| rga4d | 384 and 352 | 82 and 113 | 35 and 40 | ×0.27 |
+| Algebra | Chain | This proposal | Reference, point | Cycles and time, of pin |
+|---------|-------|---------------|------------------|-------------------------|
+| rga3d | 96 and 80 | 23 and 16 | 14 and 10 | ×0.27 and ×0.27 |
+| rga4d | 384 and 352 | 82 and 113 | 35 and 40 | ×0.25 and ×0.27 |
 
 ## Alternatives
 
@@ -192,11 +192,16 @@ type to full. Ten count claims hold the multiplies and the adds of each transfor
 82 and 113 at rga4d, and 23 and 16 at rga3d. The operator spends no zero fill, intermediate or
 error check there.
 
-Its evaluation of 2027-01-01 times the transforms at ×0.27 of pin at rga4d, 19.06 ns against 71.53
-to 71.54 ns. At rga3d they take ×0.27, 4.84 to 4.85 ns against 17.82 to 17.85 ns. Negation at cga5d
-takes ×1.14, as P14 explains, and the other measurands read ×0.94 to ×1.08. The suites pass at the
-four algebras, with the two tests of this proposal. It ran on a Xeon of family 6 model 167, and pin
-ran in the same run, so each ratio compares one machine.
+Its evaluation of 2027-01-01 times the transforms at one clock of 4 GHz. At rga4d they take ×0.25 of
+the cycles of pin, 17.07 to 17.31 ns against 69.69 to 69.88 ns. Their code lowers the clock there,
+from 3.88 to 3.58 GHz. So in wall time they take ×0.27. At rga3d they take ×0.27, 4.28 to 4.33 ns
+against 16.05 to 16.09 ns, and the clock stays.
+
+Negation at cga5d takes ×1.16, as P14 explains. Of the other measurands, `dot` of two round points
+at cga4d reads ×0.83. Pin took 6.76 ns for it there, and 4.80 to 5.11 ns in each other evaluation of
+that day, so the change did not move it. The rest read ×0.94 to ×1.05. The suites pass at the four
+algebras, with the two tests of this proposal. It ran on a Xeon of family 6 model 167, and pin ran
+in the same run, so each ratio compares one machine.
 
 **One example, from the macro to the assembly.** A point by a motor at rga3d is the smallest
 transform of Lengyel's reference. The motor 𝐧 = 0.25𝐞₁ + 0.5𝐞₂ + 0.6𝐞₃ + 0.8𝐞₃₂₁ rotates about a

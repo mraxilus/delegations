@@ -159,10 +159,10 @@ measurand, whose code stays as it is:
 
 | Algebra | `+` | `-` | Negation | Other measurands |
 |---------|----:|----:|---------:|-----------------:|
-| rga3d | ×1.00 | ×1.00 | ×1.00 | ×0.95 to ×1.05 |
-| rga4d | ×1.00 | ×1.00 | ×1.00 | ×0.93 to ×1.08 |
-| cga4d | ×1.00 | ×0.99 | ×1.01 | ×0.99 to ×1.02 |
-| cga5d | ×1.00 | ×1.00 | ×1.16 | ×0.96 to ×1.08 |
+| rga3d | ×1.00 | ×1.00 | ×1.00 | ×0.97 to ×1.02 |
+| rga4d | ×1.01 | ×1.00 | ×1.01 | ×0.96 to ×1.01 |
+| cga4d | ×1.00 | ×1.00 | ×1.01 | ×0.94 to ×1.06 |
+| cga5d | ×1.00 | ×1.01 | ×1.16 | ×0.97 to ×1.04 |
 
 The bench adds whole multivectors alone, from fixed arrays to a fixed array. So it shows neither the
 gain on narrow types nor the copy through the stack that a `seq` costs at pin.

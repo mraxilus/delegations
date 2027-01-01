@@ -110,4 +110,4 @@ whole multivector as never mixed, and one reads the type of grade 1 so.
 
 The evaluation of 2027-01-01 moves the same functions by the same counts as that of P07, on which
 this proposal builds. So the change itself moves no measured function at rga4d or cga5d. The partner
-`⊛` reads ×1.23 to ×1.27 of pin at cga5d, as in the evaluation of P07.
+`⊛` reads ×1.10 to ×1.18 of pin at cga5d, and it reads the same in the evaluation of P07.
