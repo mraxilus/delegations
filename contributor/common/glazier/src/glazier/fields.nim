@@ -293,7 +293,7 @@ when not defined(js):
       result.marked.width = kept.caret.xAt(last) - kept.caret.xAt(first)
       result.caret.x = max(result.frame.x, min(left, result.frame.x + result.frame.width - width))
       if first == last and not controls.isCaretDark: result.caret.width = width
-      controls.keepArea (result.caret.x, result.y, width, height)
+      controls.keepArea(kept.id, (result.caret.x, result.y, width, height))
 else:
   const REFUSAL = "Page has fields of its browser; listen to events of its `<input>`."
     ## Say what page does in place of this.

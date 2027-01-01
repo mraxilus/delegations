@@ -213,7 +213,8 @@ type  #  Define what frame declared.
     acted_at: float  ## Hold when last act on field was answered, from which its caret blinks.
     frames: int  ## Count frames, so `fields.nim` knows which fields last one declared.
     scale: float  ## Hold pixels of screen for one of layout.
-    area: FrameLaid  ## Hold where caret of field stands, so window of system stands by it.
+    area: FrameLaid  ## Hold line of caret in field, so window of system stands by it.
+    area_owner: Option[Id]  ## Name that field.
     is_away: bool  ## Tell whether other window has keyboard of system, so caret here is hidden.
     is_listening: bool  ## Tell whether system sends text of keys.
     is_area_moved: bool  ## Tell whether `area` changed since system heard of it.
@@ -527,25 +528,6 @@ func slideBy(track: Track, key: KeyControl, value: float): Option[float] =
 
 
 
-#[ Fields ]#
-
-func actOn(controls: var Controls, at: int, act: ActField) =
-  ## Keep act on field of last frame until next one answers it.
-  ##   Of moves of pointer that follow each other, last one alone counts.
-  let field = controls.shown[at].id
-  if act.act == Act.Drag and controls.acts.len > 0 and controls.acts[^1].act.act == Act.Drag:
-    controls.acts[^1].act = act
-  else: controls.acts.add (field, act)
-
-
-func endMarking(controls: var Controls) =
-  ## Let button go that marks text of field in focus.
-  if controls.is_marking:
-    controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Lift))
-  controls.is_marking = false
-
-
-
 #[ Parts that Scroll ]#
 
 func takePart(controls: var Controls, at: int) =
@@ -594,10 +576,18 @@ func wayInto(box: FrameLaid, part: FrameLaid): float =
   else: box.y - part.y
 
 
-func reveal(controls: var Controls, at: int) =
+func wayNear(frame: FrameLaid, part: FrameLaid): float =
+  ## Say how far part has to go down until its nearer edge shows line of text.
+  if frame.y < part.y: frame.y - part.y
+  elif frame.foot > part.foot: frame.foot - part.foot
+  else: 0.0
+
+
+func reveal(controls: var Controls, at: int, line = none(FrameLaid)) =
   ## Bring box into view at once, in each part that holds it, innermost first.
+  ##   Field that is typed into brings `line` of its caret alone, and no further than it has to.
   var
-    frame = controls.shown[at].frame
+    frame = line.get(controls.shown[at].frame)
     around = controls.shown[at].around
   while around >= 0:
     let box = controls.shown[around]
@@ -607,10 +597,34 @@ func reveal(controls: var Controls, at: int) =
       for (part, top) in controls.sent:
         if part == box.id: top_now = top
       frame.y -= top_now - box.top
-      let top = clamp(top_now + frame.wayInto(box.frame), 0.0, box.most)
+      let
+        way = if line.isSome: frame.wayNear(box.frame) else: frame.wayInto(box.frame)
+        top = clamp(top_now + way, 0.0, box.most)
       if top != top_now: controls.sent.add (box.id, top)
       frame.y -= top - top_now
     around = box.around
+
+
+
+#[ Fields ]#
+
+func actOn(controls: var Controls, at: int, act: ActField) =
+  ## Keep act on field of last frame until next one answers it.
+  ##   Of moves of pointer that follow each other, last one alone counts.
+  ##   Key that moves caret or changes text brings its line into view, as on page.
+  let field = controls.shown[at].id
+  if act.act in {Act.Stroke, Act.Letters, Act.Paste} and controls.area_owner == some(field):
+    controls.reveal(at, some(controls.area))
+  if act.act == Act.Drag and controls.acts.len > 0 and controls.acts[^1].act.act == Act.Drag:
+    controls.acts[^1].act = act
+  else: controls.acts.add (field, act)
+
+
+func endMarking(controls: var Controls) =
+  ## Let button go that marks text of field in focus.
+  if controls.is_marking:
+    controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Lift))
+  controls.is_marking = false
 
 
 
@@ -1249,11 +1263,13 @@ func pullOn(controls: var Controls) {.used.} = controls.is_pulling = true  # Use
   ##   Internal of glazier: `fields.nim` slides it.
 
 
-func keepArea(controls: var Controls, area: FrameLaid) {.used.} =  # Used in `fields.nim`.
-  ## Keep where caret of field stands, for window in which system shows letters under way.
+# Used in `fields.nim`.
+func keepArea(controls: var Controls, field: Id, area: FrameLaid) {.used.} =
+  ## Keep line of caret in field that has keyboard.
+  ##   Window in which system shows letters under way stands by it, and part that scrolls shows it.
   ##   Internal of glazier: `fields.nim` says it, and `acts.nim` hands it on.
   controls.is_area_moved = controls.is_area_moved or controls.area != area
-  controls.area = area
+  (controls.area_owner, controls.area) = (some(field), area)
 
 func now(controls: Controls): float {.used.} = controls.now  # Used in `fields.nim`.
   ## Read moment of frame under way.

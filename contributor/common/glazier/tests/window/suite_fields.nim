@@ -558,6 +558,47 @@ suite "Internal: Fields":
       check page.told[1].x == 28
 
 
+  test "a key brings the line of the caret into view, by the nearer edge of each part around it":
+    # Each row holds where part stood, act, and where page of Chromium sent it. Chromium 159 ran it
+    #     on 2027-01-01, for part 100 high that holds field of 28 at 150.
+    for (top_before, act, top_after) in [
+      (0.0, "type b", 75.0), (70.0, "key ArrowLeft", 75.0), (120.0, "type b", 120.0),
+      (150.0, "key End", 150.0), (160.0, "key Backspace", 153.0), (400.0, "key Control+v", 153.0),
+      (400.0, "key Control+a", 400.0), (0.0, "key Enter", 0.0), (0.0, "key Control+c", 0.0),
+    ]:
+      var
+        page: Page
+        top = 150.0
+        text = TEXTS[0]
+
+      proc frame() =
+        ## Lay part and its field out once.
+        page.now += SECONDS_FRAME
+        page.controls.begin(float(SIZE.height), page.now)
+        page.controls.part("part", (20.0, 20.0, 240.0, 100.0), 600, top):
+          page.told[0] = page.fields.text(
+            page.controls, "f", (30.0, 170 - top, 150.0, 28.0), FACES, STYLE, text
+          )
+        page.controls.finish
+
+      # Send part where row has it, while field keeps keyboard.
+      frame()
+      page.controls.focus("f")
+      for _ in 1..3: frame()
+      top = top_before
+      for _ in 1..3: frame()
+      check top == top_before and page.told[0].press.is_focused  # It keeps keyboard out of view.
+      let words = act.split(' ')
+      if words[0] == "type": discard page.controls.takeLetters(words[1])
+      else:
+        let parts = words[1].split('+')
+        discard page.controls.takeKeyDown(
+          parts[^1].toKey, if parts.len > 1: {Modifier.Control} else: {}
+        )
+      for _ in 1..3: frame()
+      check (top_before, act, top) == (top_before, act, top_after)
+
+
   test "a grey field shows its text and takes nothing":
     var page = initPage()
     page.is_enabled = false
