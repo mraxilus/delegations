@@ -156,7 +156,7 @@ details:not([open])::details-content { content-visibility: visible; display: non
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
 button, input { font: inherit; color: inherit; }
 @property --bar-room { syntax: "<length>"; inherits: false; initial-value: 72px; }
-html { scroll-padding: var(--bar-room, 72px) 0 96px; }
+html { scroll-padding: min(var(--bar-room, 72px), 45vh) 0 96px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -171,8 +171,12 @@ html { scroll-padding: var(--bar-room, 72px) 0 96px; }
     ##   .i le se jdima cu du lo nu lo nu sisku pe le samtci cu na kalri pa `details`
     ##   .i `scroll-padding` cu punji pa linji poi se sisku ku'o le cnita be le gapru linji
     ##   .i `toggleSide` cu ciska `--bar-room` ca lo nu le gapru linji cu cenba le ni clani
+    ##   .i `45vh` cu rinka lo nu pa linji poi clani zmadu na catke pa dacti le bartu be le canko
+    ##   .i ki'u bo `45vh` `96px` cu sumji pa namcu poi mleca le ni clani be ro canko poi zmadu
+    ##       `175px`
     ##   .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le namcu
     ##   .i da'i pa nu ciska cu nitcu `14 ms` ne'i pa papri poi vasru 10000 valsi de'i `2027-01-01`
+    ##       ne'i `headless Chromium` pe le sabji skami
   BAR = """
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
   justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
