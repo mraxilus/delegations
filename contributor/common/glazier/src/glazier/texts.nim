@@ -92,15 +92,15 @@ func kind(letter: Rune): Kind =
   else: (if letter.isCombining: Kind.Mark else: Kind.Any)
 
 
-func clusterAround*(text: openArray[char], at: int): (int, int) =
-  ## Find letter as person sees it that holds this byte, with each sign that belongs to it.
-  ##   Caret of browser goes by it, and key that erases forward does too.
+iterator clusters*(text: openArray[char]): (int, int) =
+  ## Walk letters as person sees them, each with every sign that belongs to it, up to first zero.
+  ##   Caret of browser goes by them, and key that erases forward does too.
   ##   Rule is that of extended grapheme clusters in Unicode 18.0.0, annex 29, but for two parts.
   ##     Mark of Hebrew, Arabic, Thai or of script of India stands alone.
   ##       Cost: caret stops before it too, since `std/unicode` names none of them.
   ##     Joiner takes picture, half of flag or digit after it, as Chromium 159 has it.
   var
-    place = 0
+    (first, place) = (0, 0)
     regions = 0
     before = Kind.Any
   while place < text.len and text[place] != '\0':
@@ -115,13 +115,21 @@ func clusterAround*(text: openArray[char], at: int): (int, int) =
         (before in {Kind.Middle, Kind.Open} and kind in {Kind.Middle, Kind.Last}) or
         (before in {Kind.Last, Kind.Closed} and kind == Kind.Last)
       )
-    if not is_joined:
-      if place > at: break
-      result[0] = place
+    if not is_joined and place > 0:
+      yield (first, place)
+      first = place
     regions = if kind == Kind.Region: regions + 1 else: 0
     before = kind
     place += size
-    result[1] = place
+  if place > 0: yield (first, place)
+
+
+func clusterAround*(text: openArray[char], at: int): (int, int) =
+  ## Find letter as person sees it that holds this byte; last one where text ends before it.
+  ##   Cost: it walks from start of text, so whoever wants each letter walks `clusters`.
+  for letter in text.clusters:
+    result = letter
+    if at < letter[1]: break
 
 
 func kindBefore(text: openArray[char], place: int): (Kind, int) =

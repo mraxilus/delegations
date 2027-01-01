@@ -125,22 +125,24 @@ when not defined(js):
     var
       stops: array[BYTES_TYPED, Stop]
       (count, letter, known) = (0, 0, 0)
-      at = 0
-    while true:
-      while letter < kept.line.letters.len and kept.line.letters[letter].at < at: inc letter
-      let is_known = at == length or
-          (letter < kept.line.letters.len and kept.line.letters[letter].at == at)
-      stops[count] = (at, 0.0)
+
+    template stand(byte_next: int) =
+      ## Say where caret stands at this byte, and at each one before it that no letter starts at.
+      while letter < kept.line.letters.len and kept.line.letters[letter].at < byte_next: inc letter
+      let is_known = byte_next == length or
+          (letter < kept.line.letters.len and kept.line.letters[letter].at == byte_next)
+      stops[count] = (byte_next, 0.0)
       if is_known:
-        stops[count].x = if at == length: kept.line.width else: kept.line.letters[letter].x
+        stops[count].x = if byte_next == length: kept.line.width else: kept.line.letters[letter].x
         for i in known + 1 ..< count:
           let share = float(i - known) / float(count - known)
           stops[i].x = stops[known].x + share * (stops[count].x - stops[known].x)
         known = count
-      if at >= length: break
-      at = text.clusterAround(at)[1]
       inc count
-    kept.caret.lay(stops.toOpenArray(0, count), kept.room)
+
+    for (first, _) in text.toOpenArray(0, length - 1).clusters: stand first
+    stand length
+    kept.caret.lay(stops.toOpenArray(0, count - 1), kept.room)
     kept.is_laid = true
 
 
