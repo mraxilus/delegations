@@ -1360,9 +1360,10 @@ Verified by `test_rga4d.nim`, suite `Internal: Changes`.
 
 **A proposal is one directory, with one shape.** `proposal.md` argues the future state,
 `change.md` holds its candidate edits, and `claims.json` lists the proposals it builds on and the
-claims that its evaluation checks. A claim is data, so the page shows each verdict beside it. The
-kinds are `suites`, `tables`, `program`, `count` and `build`. Rejected: a proposal as prose
-alone, because nothing could then say whether it still holds at head.
+claims that its evaluation checks. A proposal above the port holds `change_nimony.md` too, as P21
+below says. A claim is data, so the page shows each verdict beside it. The kinds are `suites`,
+`tables`, `program`, `count` and `build`. Rejected: a proposal as prose alone, because nothing could
+then say whether it still holds at head.
 
 A program claim names its program relative to its proposal, so a new directory name moves no
 digest.
@@ -1728,6 +1729,15 @@ starts from the library at pin with the six in it, and `deviations.md` of P21 sa
 each one. So the port and the proposals above it need no wait for the library. Cost: P21 quotes
 whole files by their digests, so an edit of one of the six makes P21 stale, and `drive` then fails.
 
+**A proposal above the port carries its change twice, until an evaluation builds with Nimony.**
+`change.md` quotes the pin, and `change_nimony.md` quotes the port. `drive` applies the second one
+after P21 and its bases, and after the same file of each other base. So each layer moves alone, and
+the proposals above it keep the form that their evaluations can build. The page shows both.
+
+Cost: the two texts of one proposal can part, and no check compares them. So the second takes the
+place of the first once an evaluation builds with Nimony. Rejected: P04 for Nimony alone, since 11
+proposals for Nim 2 build on it.
+
 A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
 and of the others.
 
@@ -1750,7 +1760,8 @@ project then checks each proposal that is not frozen against that head, and upda
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, `Internal: Pages`
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
-status that freezes a proposal. They cover the page and the list row of a proposal tested apart too.
+status that freezes a proposal. They cover the page and the list row of a proposal tested apart too,
+and the changes that go before the edits to the port.
 
 ## Layers of proposals
 

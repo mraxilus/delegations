@@ -86,7 +86,7 @@ When the library adds a table, each proposal that the table concerns takes it in
 |-----------|---------------|---------|
 | `baseline/` | measurements at pin, and the docket of identifiers | docket, `gaps.md` |
 | `changes/` | one small change to the library for each file: why, then quoted edits | marginalia |
-| `proposals/<NN>-<name>/` | `proposal.md`, `change.md` if any, `claims.json`, programs | its page |
+| `proposals/<NN>-<name>/` | `proposal.md`, its edits if any, `claims.json`, programs | its page |
 | `evaluations/` | what each change or proposal measured when tried at pin | proposals |
 | `marginalia/notes.md` | notes on library source, each quoting the lines it is about | marginalia |
 | `pages/` | shell every page is built in, library map, publications | every page |
