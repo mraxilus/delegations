@@ -28,7 +28,7 @@ type  #  Define how box looks, as class of style sheet has it.
 
 
 when not defined(js):
-  import std/math
+  import std/[algorithm, math]
 
   import ./[areas, extents, glyphs, letters, lines, shapes, stores]
 
@@ -69,7 +69,7 @@ when not defined(js):
       area: Area
       pixels, pixels_other: seq[uint8]
       outline: seq[StepOutline]
-      points: seq[Place]
+      points, points_far: seq[Place]
 
   static:
     doAssert sizeof(Quad) == 36, "Quad must have no gap; got `" & $sizeof(Quad) & "` bytes."
@@ -223,40 +223,109 @@ when not defined(js):
 
   #[ Boxes ]#
 
-  iterator pieces(whole, corner: int): tuple[first, count, inked: int] =
-    ## Walk side of box: first corner, what lies between from one pixel of it, and last corner.
-    if whole <= 2 * corner + 1: yield (0, whole, whole)
-    else:
-      yield (0, corner, corner)
-      yield (corner, whole - 2 * corner, 1)
-      yield (whole - corner, corner, corner)
+  const  #  Bound what is inked of large box.
+    SIDE_BLOCK = 512  ## Set side of blocks that large corner comes in, 16 of them to page.
+    SIDE_INKED = 16_384  ## Bound side that is inked as long as it is, where `areas.nim` takes it.
+    SPREAD_MOST = 20_000.0  ## Bound spread of shadow, which then covers any window around its box.
+
+  type Piece = tuple[shown, wide, first, inked: int]
+    ## Define part of side: first pixel that it shows and count, then first one inked and count.
 
 
-  template framed(
-    plan: var Plan, key: Key, region: Patch, corner: int, has_second: bool, ink: untyped
-  ): Slice[int] =
-    ## Find tiles of box, or ink its corners and one pixel of each side, and keep them.
+  func mix(digest: var uint64, value: float) =
+    ## Add number to digest. Each step keeps digests apart that were, so two of them meet by chance.
+    digest = (digest xor uint64(cast[uint32](float32(value)))) * 0x9e3779b97f4a7c15'u64
+    digest = digest xor (digest shr 29)
+
+
+  func middle(side, region, corner: int): int =
+    ## Count pixels of long side that ink leaves out, all of them from its middle.
+    ##   `region` is how much box takes of window along that side, with its shadow.
+    if side <= SIDE_INKED: 0 else: clamp(region - (2 * corner + 1), 0, side - SIDE_INKED)
+
+
+  iterator pieces(side, more, corner: int; has_blocks: bool; seen: Slice[int]): Piece =
+    ## Walk side that shows `more` pixels than are inked: first corner, what lies between from one
+    ##     pixel of it, and last corner.
+    ##   Large corner comes in blocks, and those that nobody sees stay out.
+    let
+      whole = side + more
+      is_split = whole > 2 * corner + 1
+      parts: array[3, Piece] = [
+        (0, if is_split: corner else: whole, 0, if is_split: corner else: side),
+        (corner, whole - 2 * corner, corner, 1),
+        (whole - corner, corner, side - corner, corner),
+      ]
+    for i in 0..(if is_split: 2 else: 0):
+      let part = parts[i]
+      if part.inked == 1 or not has_blocks:
+        yield part
+        continue
+      for at in countup(0, part.inked - 1, SIDE_BLOCK):
+        let count = min(SIDE_BLOCK, part.inked - at)
+        if part.shown + at <= seen.b and part.shown + at + count > seen.a:
+          yield (part.shown + at, count, part.first + at, count)
+
+
+  template addFramed(
+    plan: var Plan;
+    key: Key;
+    region: Patch;
+    more: Extent;
+    corner: int;
+    has_second: bool;
+    x, y: int;
+    ground, border: Colour;
+    ink: untyped;
+  ) =
+    ## Draw box at that pixel by its corners and one pixel of each side, and ink what no frame had.
     ##   `ink` writes coverage of `piece` into `plan.pixels`; `piece` is part of whole box, since
     ##       browser rounds each edge by whole outline, and small box has other corners.
-    var tiles: Slice[int]
-    if not plan.stores[Stay.Moving].find(key, tiles):
-      let begun = plan.stores[Stay.Moving].rank
-      for (top, height, inked_y) in region.height.pieces(corner):
-        for (left, width, inked_x) in region.width.pieces(corner):
+    ##   All pieces share one key, but blocks of large corner have one each.
+    ##     So box that moves inks those alone that come into sight.
+    let
+      has_blocks = (1 + ord(has_second)) * (2 * corner + 1) >= SIDE_PAGE
+      seen = plan.cuts[^1]
+      (from_x, from_y) = (x + region.left, y + region.top)
+
+    template store: untyped = plan.stores[Stay.Moving]
+      ## Name where coverage of boxes stays.
+
+    var
+      tiles: Slice[int]
+      key_piece = key
+    if has_blocks or not store.find(key, tiles):
+      var begun = store.rank
+      for (top, high, first_y, inked_y) in pieces(
+        region.height, more.height, corner, has_blocks, seen.top - from_y ..< seen.foot - from_y
+      ):
+        for (left, wide, first_x, inked_x) in pieces(
+          region.width, more.width, corner, has_blocks, seen.left - from_x ..< seen.right - from_x
+        ):
+          if has_blocks:
+            key_piece.path = key.path
+            key_piece.path.mix float(first_x)
+            key_piece.path.mix float(first_y)
+            if store.find(key_piece, tiles):
+              plan.addTiles(Stay.Moving, tiles, x, y, ground, border)
+              continue
+            begun = store.rank
           let piece {.inject.} = Patch(
-            left: region.left + left, top: region.top + top, width: inked_x, height: inked_y
+            left: region.left + first_x, top: region.top + first_y, width: inked_x, height: inked_y
           )
           plan.pixels.setLen((if has_second: 2 else: 1) * inked_x * inked_y)
           ink
-          plan.stores[Stay.Moving].addStretched(
-            Patch(left: piece.left, top: piece.top, width: width, height: height),
+          store.addStretched(
+            Patch(left: region.left + left, top: region.top + top, width: wide, height: high),
             inked_x,
             inked_y,
             plan.pixels,
             has_second,
           )
-      tiles = plan.stores[Stay.Moving].keep(key, begun)
-    tiles
+          if has_blocks:
+            plan.addTiles(Stay.Moving, store.keep(key_piece, begun), x, y, ground, border)
+      if not has_blocks: tiles = store.keep(key, begun)
+    if not has_blocks: plan.addTiles(Stay.Moving, tiles, x, y, ground, border)
 
 
   func radiusSpread*(radius, spread: float; width, height: int): float =
@@ -268,37 +337,34 @@ when not defined(js):
     radius + spread * (1 - pow(1 - radius / spread, 3) * (1 - pow(coverage, 3)))
 
 
-  func mix(digest: var uint64, value: float) =
-    ## Add number to digest. Each step keeps digests apart that were, so two of them meet by chance.
-    digest = (digest xor uint64(cast[uint32](float32(value)))) * 0x9e3779b97f4a7c15'u64
-    digest = digest xor (digest shr 29)
-
-
   proc addShadow(plan: var Plan, box: Frame, style: StyleBox, radius: float) =
     ## Draw shadow of box, and leave out what lies under box, as browser does.
     ##   Under opaque box it leaves out one pixel less on each side, so no ground shows between.
     let
       shadow = style.shadow
       (x, y) = (shadow.x * plan.scale, shadow.y * plan.scale)
-      spread = shadow.spread * plan.scale
+      spread = min(shadow.spread * plan.scale, SPREAD_MOST)
       sigma = shadow.blur * plan.scale / 2
-      (wide, high) = (float(box.width), float(box.height))
+    # Browser draws none that shrinks to nothing, and none that is hidden.
+    if float(min(box.width, box.height)) + 2 * spread <= 0: return
+    if x == 0 and y == 0 and sigma == 0 and spread == 0: return
+    let
       radius_shadow = radius.radiusSpread(spread, box.width, box.height)
       reach = float(max(sigma.reachSoft, int(ceil(3 * sigma))) + 1)
       inset = if style.ground.alpha >= 1: 1.0 else: 0.0
       (left, top) = (int(floor(x - spread - reach)), int(floor(y - spread - reach)))
-      region = Patch(
-        left: left,
-        top: top,
-        width: int(ceil(wide + x + spread + reach)) - left,
-        height: int(ceil(high + y + spread + reach)) - top,
+      (width, height) = (
+        int(ceil(float(box.width) + x + spread + reach)) - left,
+        int(ceil(float(box.height) + y + spread + reach)) - top,
       )
       corner = 2 + int(
         ceil(2 * max(abs(x), abs(y)) + 2 * abs(spread) + max(radius, radius_shadow) + 2 * reach)
       )
-    if wide + 2 * spread <= 0 or high + 2 * spread <= 0: return
-    # Browser draws none that is hidden.
-    if x == 0 and y == 0 and sigma == 0 and spread == 0: return
+      more: Extent = (
+        box.width.middle(width, corner), box.height.middle(height, corner)
+      )
+      (wide, high) = (float(box.width - more.width), float(box.height - more.height))
+      region = Patch(left: left, top: top, width: width - more.width, height: height - more.height)
     var digest = 0'u64
     for value in [x, y, spread, radius_shadow, inset]: digest.mix(value)
     let
@@ -324,14 +390,15 @@ when not defined(js):
         foot: high - inset,
         radius: max(0.0, radius - inset),
       )
-    let tiles = plan.framed(key, region, corner, has_second = false):
+    plan.addFramed(
+      key, region, more, corner, has_second = false, box.x, box.y, shadow.colour, Colour()
+    ):
       # Take box itself out of shadow, by coverage of its edge.
       plan.area.inkShadow(piece, cast_shadow, sigma, plan.pixels)
       plan.pixels_other.setLen(plan.pixels.len)
       plan.area.inkBox(piece, hole, plan.pixels_other)
       for i, share in plan.pixels.mpairs:
         share = uint8((int(share) * (255 - int(plan.pixels_other[i])) + 127) div 255)
-    plan.addTiles(Stay.Moving, tiles, box.x, box.y, shadow.colour)
 
 
   proc addRound(
@@ -343,7 +410,15 @@ when not defined(js):
     let is_thin = kind == Kind.Border and amount <= 1  # Its ink holds alpha of colour.
     if is_thin: digest.mix(ground.alpha)
     let
-      (wide, high) = (float(box.width), float(box.height))
+      # Curve that ends between two pixels leaves trace past its edge, and page shows it.
+      #   Page cuts box whose border lets background through to its edge, so that one shows none.
+      past = if kind == Kind.Ring: 0 else: 1
+      corner = int(ceil(max(radius, amount))) + 2 + past
+      more: Extent = (
+        box.width.middle(box.width + 2 * past, corner),
+        box.height.middle(box.height + 2 * past, corner),
+      )
+      (wide, high) = (float(box.width - more.width), float(box.height - more.height))
       key = Key(
         kind: kind,
         width: int32(box.width),
@@ -360,17 +435,16 @@ when not defined(js):
         foot: high - amount,
         radius: max(0.0, radius - amount),
       )
-      # Curve that ends between two pixels leaves trace past its edge, and page shows it.
-      #   Page cuts box whose border lets background through to its edge, so that one shows none.
-      past = if kind == Kind.Ring: 0 else: 1
       region = Patch(
-        left: -past, top: -past, width: box.width + 2 * past, height: box.height + 2 * past
+        left: -past,
+        top: -past,
+        width: box.width - more.width + 2 * past,
+        height: box.height - more.height + 2 * past,
       )
-      corner = int(ceil(max(radius, amount))) + 2 + past
-    doAssert kind != Kind.Ring or 2 * (2 * corner + 1) < SIDE_PAGE,
-      "Border of box must take less of its corner; got radius of `" & $radius &
-      "` pixels of screen."
-    let tiles = plan.framed(key, region, corner, has_second = kind == Kind.Ring):
+      colour = if is_thin: ground.full else: ground
+    plan.addFramed(
+      key, region, more, corner, has_second = kind == Kind.Ring, box.x, box.y, colour, border
+    ):
       case kind
       of Kind.Border: plan.area.inkBorder(
         piece, edge, amount, plan.pixels, if is_thin: ground.alpha else: 1
@@ -386,9 +460,6 @@ when not defined(js):
           plan.pixels[at] = plan.pixels_other[i]
           plan.pixels[at+width] = plan.pixels_other[count+i]
       else: plan.area.inkBox(piece, within, plan.pixels)
-    plan.addTiles(
-      Stay.Moving, tiles, box.x, box.y, if is_thin: ground.full else: ground, border
-    )
 
 
   proc addBox*(plan: var Plan, frame: FrameLaid, style: StyleBox) =
@@ -540,6 +611,45 @@ when not defined(js):
 
   #[ Lines ]#
 
+  func addNear(points: var seq[Place]; a, b, least, most: Place) =
+    ## Add way from one place to next, and bring what lies outside of box to its edge.
+    ##   Each place outside goes to nearest one of box. So way inside stays as it is, and outline
+    ##       runs around each place inside as often as before.
+    ##   Way is parted where it crosses lines of edges, since it stays straight between them alone.
+    var shares = [1.0, 1.0, 1.0, 1.0, 1.0]
+    for i, (edge, at, length) in [
+      (least.x, a.x, b.x - a.x), (most.x, a.x, b.x - a.x),
+      (least.y, a.y, b.y - a.y), (most.y, a.y, b.y - a.y),
+    ]:
+      if length != 0 and (edge - at) / length > 0: shares[i] = min(1.0, (edge - at) / length)
+    shares.sort
+    for share in shares:
+      let place = if share >= 1: b else: Place(
+        x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y)
+      )
+      points.add Place(x: clamp(place.x, least.x, most.x), y: clamp(place.y, least.y, most.y))
+      if share >= 1: return
+
+
+  proc bringNear(plan: var Plan, past: float) =
+    ## Cut points to box that stands so far past window.
+    let
+      least = Place(x: -past, y: -past)
+      most = Place(x: float(plan.drawn.width) + past, y: float(plan.drawn.height) + past)
+    swap(plan.points, plan.points_far)
+    plan.points.setLen(0)
+    for i, point in plan.points_far:
+      plan.points.addNear(plan.points_far[max(0, i-1)], point, least, most)
+
+
+  func corners(points: openArray[Place]): tuple[least, most: Place] =
+    ## Find corners of box that holds each point.
+    result = (Place(x: Inf, y: Inf), Place(x: -Inf, y: -Inf))
+    for point in points:
+      result.least = Place(x: min(result.least.x, point.x), y: min(result.least.y, point.y))
+      result.most = Place(x: max(result.most.x, point.x), y: max(result.most.y, point.y))
+
+
   proc addPoints(
     plan: var Plan,
     points: openArray[Place],
@@ -556,14 +666,23 @@ when not defined(js):
       is_thin = kind == Kind.Line and thick <= 1  # Its ink holds alpha of colour (`inkLine`).
       reach = if kind == Kind.Inside: 0.0 elif is_thin: 1.0 else: thick * max(1.0, miter) / 2
     plan.points.setLen(0)
-    var (least, most) = (Place(x: Inf, y: Inf), Place(x: -Inf, y: -Inf))
     for point in points:
       let place = Place(x: point.x * plan.scale, y: point.y * plan.scale)
       if not (abs(place.x) < Inf and abs(place.y) < Inf): continue  # Canvas leaves it out too.
       plan.points.add place
-      (least.x, most.x) = (min(least.x, place.x), max(most.x, place.x))
-      (least.y, most.y) = (min(least.y, place.y), max(most.y, place.y))
     if plan.points.len < 2: return
+
+    # Cut what runs far past window, as browser cuts it at edge of its tile.
+    #   Ends of side stand at quarter of pixel, and its slope has 16 bits, in browser too. So side
+    #       that ends near window turns by first rule, and one that ends far off by second.
+    var (least, most) = plan.points.corners
+    let past = max(4_096.0, reach + 2)
+    if min(least.x, least.y) < -past or most.x > float(plan.drawn.width) + past or
+        most.y > float(plan.drawn.height) + past:
+      if is_closed: plan.points.add plan.points[0]  # Way back is cut too.
+      plan.bringNear(past)
+      if is_closed: plan.points.setLen(plan.points.high)
+      (least, most) = plan.points.corners
     let shown = Bounds(
       left: int(floor(max(least.x - reach, -1.0))) - 1,
       top: int(floor(max(least.y - reach, -1.0))) - 1,
