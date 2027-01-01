@@ -1286,6 +1286,7 @@ iterator actsOn(controls: Controls, field: Id): ActField {.used.} =  # Used in `
   for (id, act) in controls.acts_answered:
     if id == field: yield act
 
+
 func dropActs(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim`.
   ## Forget what field answered, so frame that error ends later has nothing done twice.
   ##   Internal of glazier.
@@ -1321,6 +1322,7 @@ func scale(controls: Controls): float {.used.} = controls.scale  # Used in `fiel
 
 func frames(controls: Controls): int {.used.} = controls.frames  # Used in `fields.nim`.
   ## Count frames that began, so one that is under way has number of its own.
+
 
 func framed(controls: Controls): tuple[prev, last: int] {.used.} =  # Used in `fields.nim`.
   ## Read numbers of last two frames that reached `finish`; error ended each other one.

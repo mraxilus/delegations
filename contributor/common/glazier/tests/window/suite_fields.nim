@@ -506,8 +506,8 @@ suite "Internal: Fields":
       page.now += SECONDS_APART
       page.give page.controls.takeButtonDown(ButtonMouse.Left, 115, 94, page.now)
       for (step, marks) in [
-        ("150", "11,15 0 0"), ("End", "47,47 0 181"), ("160", "41,41 0 181"), ("115", "34,34 0 181"),
-        ("150", "34,39 0 181"),
+        ("150", "11,15 0 0"), ("End", "47,47 0 181"), ("160", "41,41 0 181"),
+        ("115", "34,34 0 181"), ("150", "34,39 0 181"),
       ]:
         if step[0].isDigit: page.give page.controls.takeMotion(step.parseFloat, 94, page.now)
         else: page.strike step
@@ -536,7 +536,7 @@ suite "Internal: Fields":
           )
           page.rest
           check (start, caret, x, i, page.state) ==
-            (start, caret, x, i, "g " & expected & " 0 0 -")
+              (start, caret, x, i, "g " & expected & " 0 0 -")
         page.give page.controls.takeMotion(float(x + 50), 94, page.now)
         page.rest
         check (start, caret, x, page.state) == (start, caret, x, "g " & moved & " 0 0 -")
@@ -745,10 +745,10 @@ suite "Internal: Fields":
       page.rest
       for act in ["press 50 34 1", "type b"]: page.act act
       check (modifiers, page.controls.takeKeyDown(KeyControl.Enter, modifiers)) ==
-        (modifiers, is_taken)
+          (modifiers, is_taken)
       page.rest
       check (modifiers, page.ends, page.enters) ==
-        (modifiers, if is_taken: "f" else: "", if is_taken: 1 else: 0)
+          (modifiers, if is_taken: "f" else: "", if is_taken: 1 else: 0)
 
 
   test "a field that leaves while somebody edits it tells of that once":
@@ -877,7 +877,7 @@ suite "Internal: Fields":
       check controls.takeLetters(letter)
       frames
     check texts == ["onea", "twobc", "three"]
-    for expected in [@["onea", "twob", "three"], @["one", "twob", "three"], @["one", "two", "three"]]:
+    for expected in [["onea", "twob", "three"], ["one", "twob", "three"], ["one", "two", "three"]]:
       check controls.takeKeyDown(KeyControl.Z, {Modifier.Control})
       frames
       check texts == expected
@@ -1220,6 +1220,7 @@ suite "Internal: Fields":
               )
               controls.finish
 
+          # Press at 150 across, or drag there from 100.
           frames
           let middle = 80 + 0.5 * height
           if is_drag:
@@ -1229,13 +1230,12 @@ suite "Internal: Fields":
           frames
           let typed = fields.kept[0].caret.typed
           check (size, height, y, is_drag, typed.start, typed.caret) ==
-            (size, height, y, is_drag, if is_drag: start else: side, side)
+              (size, height, y, is_drag, if is_drag: start else: side, side)
     # Other buttons, press in row and press with Shift go by it too. Finger does not.
-    for (act, y, state) in [
-      ("press 150 82 2", 82, "g 0,3"), ("press 150 105 2", 105, "g 43,47"),
-      ("extend 150 82", 82, "g 0,0"), ("extend 150 105", 105, "g 0,47"),
-      ("right 150 82", 82, "g 0,0"), ("right 150 104", 104, "g 15,15"),
-      ("right 150 105", 105, "g 47,47"),
+    for (act, state) in [
+      ("press 150 82 2", "g 0,3"), ("press 150 105 2", "g 43,47"), ("extend 150 82", "g 0,0"),
+      ("extend 150 105", "g 0,47"), ("right 150 82", "g 0,0"), ("right 150 104", "g 15,15"),
+      ("right 150 105", "g 47,47"),
     ]:
       when defined(windows):
         if act.endsWith(" 2"): continue  # Words end elsewhere there.
@@ -1624,7 +1624,7 @@ suite "Internal: Fields":
       page.rest
       let marks = if is_marking: "0,47" else: $start & "," & $caret
       check (start, caret, is_marking, page.state) ==
-        (start, caret, is_marking, "g " & marks & " 0 " & $slide & " -")
+          (start, caret, is_marking, "g " & marks & " 0 " & $slide & " -")
     # Field shows its ring after press too, where button does not.
     page.act "press 50 34 1"
     check page.told[0].press.is_ringed
@@ -1712,7 +1712,7 @@ suite "Internal: Keys of Fields":
         shown.draw
         check shown.await(proc(page: Page): bool = page.is_changed)
         check (begun, is_marking, shown.page.texts) ==
-          (begun, is_marking, [TEXTS[0], if is_marking: "new" else: TEXTS[1] & "new"])
+            (begun, is_marking, [TEXTS[0], if is_marking: "new" else: TEXTS[1] & "new"])
     # Field that has keyboard already marks at once.
     var page = initPage()
     page.rest
@@ -1819,13 +1819,14 @@ suite "Internal: Keys of Fields":
         )
         event.kind = uint32(ord(EventKind.KeyDown))
         check (flags, letter, shown.page.controls.take(shown.window, event)) ==
-          (flags, letter, is_sign)
+            (flags, letter, is_sign)
         shown.page.rest
         check shown.page.texts == TEXTS
     # It is for program where no field has keyboard.
     block:
-      var shown = openShown()
-      var event: Event
+      var
+        shown = openShown()
+        event: Event
       event.key = KeyboardEvent(
         scancode: uint32(ord(Scancode.KeyQ)), keycode: uint32('q'), is_down: true,
         modifiers: 0x0200'u16

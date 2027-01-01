@@ -69,6 +69,7 @@ when not defined(js):
       pulled: tuple[frame: int, at: float]
         ## Hold in which frame text slid last under pointer that marks, and when.
 
+
   func line*(fields: Fields, field: Field): lent Line =
     ## Read line of text of field, to draw it at its place.
     ##   It stands here, since copy of it in each frame would take memory.
@@ -80,9 +81,9 @@ when not defined(js):
 
   func isEditCut*(fields: Fields, controls: Controls): bool =
     ## Tell whether field left in last frame, while person had changed its text and not ended that.
-    ##   No frame declares it then, so none can tell its end. Ask this after `finish`, and keep step.
+    ##   No frame declares it then, so none can tell its end. Ask after `finish`, and keep step.
     let framed = controls.framed
-    fields.kept.anyIt(it.frame_last in framed.prev ..< framed.last and it.caret.isEdited)
+    fields.kept.anyIt(it.frame_last in framed.prev..<framed.last and it.caret.isEdited)
 
 
   func begin(fields: var Fields, controls: Controls) =
