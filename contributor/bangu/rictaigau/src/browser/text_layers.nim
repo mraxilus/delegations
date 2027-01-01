@@ -142,11 +142,19 @@ const  # lo stodi pe le papri
     ##   .i le pamoi pixra cu temci `92–98 ms` ta'i li 0.5 .e `163–166 ms` ta'i li 2
     ##       ca lo nu 60 ju'agri cu cenba le smuni
     ##       to se merli ne'i `headless Chromium` de'i `2026-12-28` toi
-  WORDS_WOKEN = 120
+  WORDS_WOKEN = 80
     ## le traji klani be lo valsi poi lo pagbu be ri cu sisti lo nu surla ca pa pixra
     ##   .i le skami cu pixra 100 valsi ze'a `1–2 ms` to se merli ne'i `headless Chromium`
     ##       de'i `2027-01-01` toi
     ##   .i ro drata gunka pe pa pixra cu temci ji'i `3 ms`
+  WORDS_READIED = 24
+    ## le traji klani be lo valsi pe pa pagbu poi pa pixra cu merli gi'e pixra ke'a to `readied` toi
+    ##   .i pa barda pagbu cu se merli ca pa pixra gi'e se jarco ca le bavla'i
+    ##   .i pa pixra cu temci ji'i `3.5 ms` .e `0.13 ms` ro valsi
+    ##       to se merli ne'i `headless Chromium` de'i `2027-01-01` toi
+    ##   .i se ki'u bo pa pagbu poi vasru 50 valsi da'i cu temci `10 ms`
+    ##   .i le jimte cu du `8.33 ms` to `#1489` toi
+    ##   .i le se jdima cu du lo nu ro gunka be pa nu cuxna cu zenba ji'i `8 %`
   GROWTH_SIDE = 1.5
     ## le ni le se ciska cu banro ca lo nu le mlana cu kalri to `sided` toi
     ##   .i pa papri poi ganra `1200 px` cu cirko `400 px` ze'a lo nu le mlana cu kalri
@@ -822,6 +830,10 @@ proc isResting(node: JsObject): bool {.importjs: "(#.is_resting === true)".}
   ## jdice lo du'u le skami na ganra le se vasru be le dacti be pa pagbu to `rested` toi
 proc restingSet(node: JsObject, is_resting: bool) {.importjs: "(#.is_resting = #)".}
   ## ralte lo du'u le skami na ganra le se vasru be le dacti
+proc isReadied(node: JsObject): bool {.importjs: "(#.is_readied === true)".}
+  ## jdice lo du'u le dacti pu se merli gi'e pu se cmene gi'e surla to `readied` toi
+proc readiedSet(node: JsObject, is_readied: bool) {.importjs: "(#.is_readied = #)".}
+  ## ralte lo du'u le dacti pu se merli gi'e pu se cmene gi'e surla
 proc lookOf(node: JsObject): int {.importjs: "(#.look | 0)".}
   ## ro se jarco poi le dacti be pa pagbu cu mipri ke'a ta'i `HIDDEN`
 proc lookSet(node: JsObject, look: int) {.importjs: "(#.look = #)".}
@@ -4900,6 +4912,7 @@ proc rested(view: View, u: int) =
   ##   .i se ki'u bo `woken` cu zbasu no da
   let element = view.elements[u]
   element.restingSet(true)
+  element.readiedSet(false)
   element.styled("height", cstring($view.heights[u] & "px"))
   element.toggled("rest", true)
 
@@ -4909,9 +4922,28 @@ proc woken(element: JsObject) =
   ##   .i ro tanxe .e ro cmene be ri cu denpa `shownUnits`
   if not element.isResting: return
   element.restingSet(false)
+  element.readiedSet(false)
   element.unstyled("height")
   element.toggled("rest", false)
   element.toggled("free", false)
+
+
+proc readied(flow: Flow, slot: Slot) =
+  ## merli gi'e cmene le pagbu `slot` gi'e pixra ri no roi to `WORDS_READIED` toi
+  ##   .i le skami cu ganra re roi ca ti ki'u lo nu le tanxe cu muvdu
+  ##   .i ba bo le pagbu cu surla pu lo nu le skami cu pixra
+  ##   .i se ki'u bo le bavla'i pixra cu pixra ri po'o
+  ##   .i le surla cu ponse le cnino ni clani be vo'a
+  ##   .i se ki'u bo ri muvdu no da ca lo nu ri sisti lo nu surla
+  ##   .i da'i lo nu merli ri ze'a lo nu ri surla cu masno
+  ##   .i ki'u bo ro nu tcidu pa stuzi ne'i pa surla cu cpedu lo nu le skami cu ganra
+  let element = slot.view.elements[slot.u]
+  element.woken
+  flow.shownUnits(@[slot])
+  slot.view.heights[slot.u] = element.rect.height.to(float)
+  slot.view.rested(slot.u)
+  element.readiedSet(true)
+  flow.resting.add element
 
 
 proc restingNow(flow: Flow, slots: seq[Slot]) =
@@ -5418,11 +5450,23 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
         if words > WORDS_WOKEN: break
         waking.add slot
 
+  # pa barda pagbu cu se merli ca le ca pixra gi'e sisti lo nu surla ca le bavla'i
+  if waking.len == 1 and found.isSome and waking[0] == found.get and not flow.isBarless:
+    let (view, u) = waking[0]
+    if not view.is_built[u] and view.units[u].weight > WORDS_READIED:
+      flow.readied(waking[0])
+      flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+      return
+
   # pa pagbu poi denpa le cnino se jarco cu jarco le pu se jarco to `relooked` toi
-  for (view, u) in waking: view.loaded(u)
+  var named: seq[Slot]
+  for slot in waking:
+    let is_readied = slot.view.elements[slot.u].isReadied
+    slot.view.loaded(slot.u)
+    if not (is_readied or slot.view.isUnlooked(slot.u)): named.add slot
   waking.keepItIf(not it.view.isUnlooked(it.u))
   if waking.len > 0:
-    flow.shownUnits(waking)
+    if named.len > 0: flow.shownUnits(named)
     flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
     return
 
