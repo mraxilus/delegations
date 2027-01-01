@@ -23,7 +23,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, compilesettings, options, os, strutils]
+import std/[algorithm, compilesettings, options, os, sequtils, strutils]
 
 
 type
@@ -125,6 +125,8 @@ const
     ## List names there that runtime gives to other routines too, whose work is their caller's own.
     ##   So new list of texts counts each of them, and only its one call into allocator stands out.
     ##   Files of allocator call theirs inside routine that is on list, so nothing is lost by that.
+  NAMES_ALONE = NAMES_ALLOCATOR.filterIt(it notin NAMES_SHARED)
+    ## Hold names that runtime gives to allocator alone, so each name of trace asks one list.
   NUMBERS_OVERLOAD = 10
     ## Bound numbers that compiler gives routines of one name; 2 is most that any program here had.
   MODULES_SYSTEM = constructModulesSystem()  ## Hold modules that say nothing to reader.
@@ -286,8 +288,7 @@ func isAllocator*(symbol: string): bool =
   ##   What it runs depends on each block that program took before, and not on its caller alone.
   let routine = symbol.toRoutine
   if routine.isNone: return symbol in NAMES_ALLOCATOR  # Some have name of their own in C.
-  routine.get.module == "system" and routine.get.name in NAMES_ALLOCATOR and
-    routine.get.name notin NAMES_SHARED
+  routine.get.module == "system" and routine.get.name in NAMES_ALONE
 
 
 proc constructHeaderAllocator(): string {.compileTime.} =
@@ -297,8 +298,8 @@ proc constructHeaderAllocator(): string {.compileTime.} =
   ##   It names routine as C does, and name that program lacks says nothing.
   ##     Routine declared inline is left out, since no other file sees it, and none can be weak.
   ##     So is each `GC_…`, which program calls by itself, and which some collectors hold inline.
-  for name in NAMES_ALLOCATOR:
-    if name in NAMES_SHARED or name in NAMES_INLINE or name.startsWith("GC_"): continue
+  for name in NAMES_ALONE:
+    if name in NAMES_INLINE or name.startsWith("GC_"): continue
     for number in 0..<NUMBERS_OVERLOAD:
       result.add "#pragma weak " & name & "_u" & $number & "__system\n"
 
