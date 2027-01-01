@@ -1011,31 +1011,51 @@ text takes the whole width of the window.
 
 - **The sidebar shows with the act, and the text wraps beside it one frame later.** The wrap of a
   long text is the slow part, so the person reads the card first.
-- **The gismu that a person pressed stays under the finger.** A text that wraps grows over it, and
-  so do its tags once they fill a row more. So the page scrolls by as much. A short page has no room
-  for that, so the text has the height of one window under it while a card is open.
+- **The gismu that a person pressed keeps its height in the window.** A text that wraps grows over
+  it, and so do its tags once they fill a row more. So the page scrolls by as much. A short page has
+  no room for that, so the text has the height of one window under it while a card is open.
 - Without that room, the gismu moved down by two lines at 1280 pixels, and *Suggest gismu* came
   under the finger. A second click then asks the model, which costs money.
+- **Where nothing of the text opened the card, the first thing under the bar stays.** That is a card
+  from the menu, and a card that closes once its opener is gone. `placeRead` of `app/page.nim` finds
+  it.
+- **A press gives a button the focus in each browser.** Safari gives it none, which is recalled and
+  not tested there. The card then knows what opened it, and gives the focus back to it.
 - **Where the thing has no name, the line that asks for it comes into view instead.** The press then
   keeps no tag.
+- **A small window keeps 170 pixels for the bar where the page scrolls to something.** Beside the
+  sidebar, the bar has two rows there, and three with the longest notice. Those take 162 pixels at
+  320 pixels.
 - **A command and a report take up to 400 pixels of a small window.** A phone gives the sidebar 196
   pixels, which hold some 20 letters of such a text on a line. The page behind stays as it is beside
   a narrower one, so nothing moves.
 - **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
-  stays at the foot of the window until then.
+  leaves its room, so the page gets no shorter under the finger. It stands under the gismu, where
+  that of the editor sticks to the foot of the window. There it would cover two gismu on a phone.
 - `fitSide` of `ricysoho/sidebar` keeps the card over the keyboard of a phone. Cost: inside
   `claude.ai` no page hears of a keyboard, so that routine guesses where it stands.
-- Cost: the top of the page can go behind the bar as the page scrolls, and the name of the thing
-  with it. The button of the card still names that thing.
-- Cost: with a text of 64 KiB at 390 pixels, the frame of the wrap takes 28 ms, and 32 ms at most.
-  Before the sidebar, the same frame took 15 ms. The card itself shows in 18 ms, as before. In a
-  window of 1280 pixels, and with a short text, no frame is longer. Measured by hand in Chromium
-  158, as the middle of 60, from the click, on a Linux machine of four cores, 2027-01-01.
 
-Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pixels. It reads the
-places of the sidebar, of the text and of the gismu pressed, while a card is open and after it. It
-also plays a keyboard that covers part of the window. Verified by hand, 2027-01-01: seven breaks
-each fail there:
+What the sidebar costs a person:
+
+- A gismu whose row breaks moves sideways, by up to 751 pixels at 1280. A second press at the old
+  place then finds the sidebar or a gap. That held for 4 of 11 gismu there, and for 6 at 390.
+- The top of the page can go behind the bar as the page scrolls, and the name of the thing with it.
+  The button of the card still names that thing.
+- At its top, the page cannot scroll up. So a gismu moves up there, where a tag dropped empties a
+  row.
+- In a window of at most 400 pixels, a command or a report covers the whole page. A person closes it
+  to reach anything else.
+- With a text of 64 KiB at 390 pixels, the card shows in 18 ms in one run, and in 26 ms in the
+  other. Before the sidebar, it took 19 ms in both. The frame after it took 28 ms and 12 ms, against
+  15 ms. The slowest of all was 32 ms.
+- In a window of 1280 pixels, and with a short text, no frame is longer. Each figure is the middle
+  of 60, from the click. Measured by hand in Chromium 158 on a Linux machine of four cores,
+  2027-01-01.
+
+Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pixels. It presses
+gismu that have no focus, at the top and at the foot of the page. It opens a card from the menu, and
+closes one whose opener is gone. It also goes back to each control beside the sidebar, and plays a
+keyboard that covers part of the window. Verified by hand, 2027-01-01: seven breaks each fail there:
 
 - no room to scroll, and no hold of the gismu while its tags change or while the text wraps;
 - a routine for the keyboard that nobody calls;
@@ -1094,8 +1114,9 @@ the page that repeats a shared one. Cost: a change of the shared style reaches t
 the lock moves.
 
 The second part of that style holds the sidebar and its card (Sidebar of the tag page). This page
-changes one thing of the card. The first column of its table holds gismu, so they have the look of
-each other gismu, and none breaks in two. Verified in Chromium by `browser/suite_page.nim`.
+changes little of the card: the colour of a Lojban title, and the wrap and the width of a command or
+a report. The first column of its table holds gismu, so they have the look of each other gismu, and
+none breaks in two. Verified in Chromium by `browser/suite_page.nim`.
 
 Cost: the shared style ships six font faces. Noto Serif 400 sets one line of the card alone here,
 and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 took 120 ms and
