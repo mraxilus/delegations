@@ -154,8 +154,8 @@ func press(caret: var Caret, act: ActField) =
   (caret.is_held, caret.is_marking, caret.x_press) = (true, false, act.x)
   if is_going_on and caret.grain == Grain.Word: caret.follow(place)
   elif is_going_on and caret.grain == Grain.Text: discard  # Third press marked all, which stays.
-  elif act.is_marking and act.count == 2 and caret.typed.start != caret.typed.caret:
-    discard  # First press of row marked up to here.
+  elif act.count == 2 and caret.typed.start != caret.typed.caret:
+    discard  # First press of row marked up to here with Shift, or key did since.
   elif act.count <= 1:
     caret.grain = Grain.Letter
     caret.typed.caret = place
