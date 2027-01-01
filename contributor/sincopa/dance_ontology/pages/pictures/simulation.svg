@@ -1,15 +1,15 @@
 <!-- Couple of simulation, with joined hands above. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#a43e41"/>
-<circle cx="160" cy="100" r="78" fill="#7c2a2e"/>
-<path d="M98 124V200" stroke="#ffefe3" stroke-width="56" stroke-linecap="round"
+<rect width="320" height="200" fill="#b57324"/>
+<circle cx="160" cy="100" r="78" fill="#895412"/>
+<path d="M98 124V200" stroke="#fff0dd" stroke-width="56" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
-<path d="M222 124V200" stroke="#f7b953" stroke-width="56" stroke-linecap="round"
+<path d="M222 124V200" stroke="#632300" stroke-width="56" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
-<circle cx="98" cy="68" r="22" fill="#ffefe3"/>
-<circle cx="222" cy="68" r="22" fill="#f7b953"/>
-<path d="M104 112C136 112 136 40 160 32" stroke="#ffefe3" stroke-width="14"
+<circle cx="98" cy="68" r="22" fill="#fff0dd"/>
+<circle cx="222" cy="68" r="22" fill="#632300"/>
+<path d="M104 112C136 112 136 40 160 32" stroke="#fff0dd" stroke-width="14"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M216 112C184 112 184 40 160 32" stroke="#f7b953" stroke-width="14"
+<path d="M216 112C184 112 184 40 160 32" stroke="#632300" stroke-width="14"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>
