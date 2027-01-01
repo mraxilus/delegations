@@ -437,9 +437,9 @@ func isChanged(drag: Drag, box: Box, value: float): bool =
 func tellEnd(controls: var Controls, drag: int) =
   ## Tell program that act of drag ended, where that changed value since it was told of end last.
   if drag < 0: return
-  let at = controls.shown.find(some(controls.drags[drag].id))
-  if at < 0: return
-  let value = controls.valueNow(at)
+  let
+    at = controls.shown.find(some(controls.drags[drag].id))
+    value = controls.valueNow(at)
   if not controls.drags[drag].isChanged(controls.shown[at], value): return
   controls.moveTo(at, value, is_ended = true)
   controls.drags[drag].is_moved = false
@@ -1155,8 +1155,8 @@ func finish*(controls: var Controls) =
     elif before >= 0 and drag.isChanged(controls.laid[before], controls.laid[before].track.value):
       controls.is_drag_cut = true
     controls.drags.delete i
-    # Finger that went across never told scroll so, and its lift would pass for tap.
-    if drag.finger.isSome:
+    # Finger that rested or went across never told scroll so, and its lift would pass for tap.
+    if drag.finger.isSome and drag.way != Way.Down:
       discard controls.scroll.lift(
         drag.finger.get, controls.height, controls.now, is_cancelled = true
       )
