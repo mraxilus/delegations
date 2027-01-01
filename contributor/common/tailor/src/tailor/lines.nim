@@ -246,6 +246,26 @@ func toWords*(line: string): seq[string] = line.toTokens.mapIt(it.word)
   ## Split phrase as reader splits line, so that words of phrase meet words of line.
 
 
+func wordStart(line: string, tokens: openArray[Token], at: int): int =
+  ## Find where word opens in line, with each mark that touches it, as `(` of `(draft)`.
+  ##   Where no space parts two words, mark that closes belongs to first one, as in `note:milk`.
+  const closing = {',', ')', '!', '?', ';', ':', '%'}
+  let gap = line.rfind(Whitespace, tokens[at-1].stop, tokens[at].first - 1)
+  if gap >= 0: return gap + 1
+  result = tokens[at-1].stop
+  while result < tokens[at].first and line[result] in closing: inc result
+
+
+func unquoted(words: string): string =
+  ## Drop quotes where one pair stands around all words, and keep every other one.
+  result = words.strip
+  for (opening, closing) in [("\"", "\""), ("“", "”")]:
+    if result.len < opening.len + closing.len or
+        not (result.startsWith(opening) and result.endsWith(closing)): continue
+    let inner = result[opening.len ..< result.len - closing.len]
+    if opening notin inner and closing notin inner: return inner.strip
+
+
 func isNear(a, b: string): bool =
   ## Tell whether two words differ by one letter: changed, left out or added.
   if abs(a.len - b.len) > 1 or a == b: return false
@@ -821,9 +841,10 @@ func toWritten[S, A](
 
   # Words keep case and marks of person.
   if stop > first:
-    let text = line[
-      tokens[first].first ..< (if stop == tokens.len: line.len else: tokens[stop].first)]
-    result.add Given(parameter: initText(text.strip(chars = Whitespace + {'"'})), by: modality)
+    let
+      past = if stop == tokens.len: line.len else: line.wordStart(tokens, stop)
+      words = line[line.wordStart(tokens, first) ..< past]
+    result.add Given(parameter: initText(words.unquoted), by: modality)
 
 
 func isWritten[S, A](
@@ -899,14 +920,18 @@ func say*[S, A](
   dialogue.meant = @[]
   dialogue.is_refused = false
 
-  # Read exact form, as file holds it.
+  # Read exact form, as file holds it; other line in brackets is words where action takes them.
   if text[0] == '(':
     var problems: seq[Problem]
     let
       spans = text.readSpans(problems)
       read = readAction[A](spans, 0)
       signal = spans.toSignal(0, A)
-    if problems.len > 0: dialogue.told = some(problems[0].words)
+      is_exact = problems.len == 0 and (signal.isSome or read.value.isSome)
+    if not is_exact and dialogue.isWanting({Kind.Text}):
+      dialogue.give(initText(text.unquoted), modality, is_activating = not is_unsure)
+      ask()
+    elif problems.len > 0: dialogue.told = some(problems[0].words)
     elif signal.isSome:
       if is_unsure: dialogue.answer(Message.SayAgain)
       else: dialogue.receive(signal.get, modality)
@@ -946,7 +971,7 @@ func say*[S, A](
         scan.unknown.len == 0 and dialogue.state.toAction(others).isSome
   if dialogue.isWanting({Kind.Text}) and not is_other:
     dialogue.give(
-      initText(text.strip(chars = {'"'} + Whitespace)), modality, is_activating = not is_unsure)
+      initText(text.unquoted), modality, is_activating = not is_unsure)
     ask()
     return
   if dialogue.isWritten(
