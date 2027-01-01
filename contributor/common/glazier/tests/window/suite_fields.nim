@@ -463,6 +463,7 @@ suite "Internal: Fields":
   test "a key that comes during a drag leaves marks to go on from, or a caret that goes along":
     when defined(windows): skip()  # Words end elsewhere there.
     else:
+      let window = startClipboard()
       # Each row gives count of presses at 115, then key, text of program or place of pointer, each
       #     with marks after it. Page did so, 2027-01-01.
       for (count, steps) in [
@@ -483,7 +484,26 @@ suite "Internal: Fields":
         (1, @[("150", "11,15"), ("Control+a", "0,47"), ("160", "0,17")]),
         (1, @[("150", "11,15"), ("=short", "5,5"), ("60", "5,4")]),
         (1, @[("150", "11,15"), ("=a", "1,1"), ("60", "1,1")]),
+        # Key that erases leaves drag as it was: it goes on from caret, or carries that along.
+        (1, @[("60", "11,4"), ("Backspace", "4,4"), ("150", "4,16"), ("30", "4,0")]),
+        (1, @[("60", "11,4"), ("Delete", "4,4"), ("Delete", "4,4"), ("60", "4,4"),
+          ("170", "4,17")]),
+        (1, @[("60", "11,4"), ("Control+x", "4,4"), ("Enter", "4,4"), ("150", "4,16")]),
+        (1, @[("60", "11,4"), ("Control+Backspace", "4,4"), ("150", "4,16")]),
+        (1, @[("60", "11,4"), ("Backspace", "4,4"), ("150", "4,16"), ("60", "4,4"),
+          ("170", "18,18")]),
+        (1, @[("60", "11,4"), ("Backspace", "4,4"), ("150", "4,16"), ("ArrowLeft", "4,4"),
+          ("30", "0,0")]),
+        (1, @[("60", "11,4"), ("X", "5,5"), ("Backspace", "4,4"), ("150", "16,16")]),
+        (1, @[("60", "11,4"), ("Backspace", "4,4"), ("X", "5,5"), ("150", "16,16")]),
+        (1, @[("60", "11,4"), ("Backspace", "4,4"), ("Control+z", "11,4"), ("Backspace", "4,4"),
+          ("150", "4,16")]),
+        (1, @[("Backspace", "10,10"), ("60", "4,4"), ("170", "18,18")]),
+        (1, @[("Delete", "11,11"), ("60", "11,4")]),
+        (1, @[("150", "11,15"), ("Control+v", "13,13"), ("60", "4,4")]),
+        (2, @[("", "10,15"), ("Backspace", "10,10"), ("60", "10,4"), ("170", "10,19")]),
       ]:
+        setClipboardText("zz")
         var page = initPage()
         page.rest
         page.now += SECONDS_APART
@@ -513,6 +533,7 @@ suite "Internal: Fields":
         else: page.strike step
         page.rest
         check (step, page.state) == (step, "g " & marks & " -")
+      discard window
 
 
   test "presses in row with Shift keep their marks, and third one marks all":
