@@ -259,6 +259,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       ("ni'o " & SENTENCE_WRAPPED & "\n  .i do sipna ni'o mi sipna .i do sipna", @[0, 2, 0, 2]),
       ("mi sipna\n\n.i " & SENTENCE_WRAPPED & "\n\nni'o do sipna", @[0, 0, 0])]
     ## pa selci'a .e le stuzi be le pamoi linji be ro jufra be ri ta'i lo klani be lo kunti stuzi
+  TEXT_UNSAID = "mi klama .i do bajra gi'e cadzu"
+    ## re jufra poi le linji be lo bridi be ke'a cu mleca le mulno cmene be vo'a lo ka clani
+  NAMES_UNSAID = [(cstring("760px"), @["claim › come › ● ○ k2 destination ○ k3 origin ○ k4 route " &
+      "○ k5 means"]), (cstring("200px"), @["claim › come › ●○○○○"])]
+    ## le ni ganra be le korbi .e lo cmene be lo bridi pe `TEXT_UNSAID` to `#2311D3 a` toi
   TEXT_BROKEN = "mi klama\nle zarci\n  le zdani\n    le purdi .i do klama\nle zarci\n      le zdani"
     ## re jufra poi le prenu cu fendi ke'a lo linji
   NAME_ENDLESS = "ba" & "kla".repeat(30) & "ma"
@@ -747,8 +752,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa bridi poi le linji be ke'a cu clani zmadu le mulno selci'a be ke'a
     ##     to `D2 b` pe `#1256` toi
   TEXT_CRAMPED = "mi viska"
-    ## pa bridi poi le linji be ke'a cu clani mleca le mulno selci'a be ke'a
-    ##     to `D2 b` pe `#1256` toi
+    ## pa bridi poi le linji be ke'a cu clani mleca le mulno selci'a be ke'a to `#2311D3 a` toi
+  WIDTH_CRAMPED = "180px"
+    ## le ni ganra be le se ciska poi le mulno cmene pe `TEXT_CRAMPED` cu na mapti ke'a
   CHOSEN_LOJBAN = "come › ● k1 le se klama ● k2 le klama ○ k3 le te klama ○ k4 le ve klama " &
       "○ k5 le xe klama"
     ## le selci'a be le se cuxna selbri pe `TEXT_CLL` ta'i la lojban.
@@ -1975,6 +1981,11 @@ proc indentsFramed(frame: JsObject): seq[seq[float]] {.importjs: "(function(f) {
     "}); return lines.map(function(l) { return Math.round((l[1] - e) / n * 10) / 10; }); }); " &
     "})(#)".}
   ## le krasi be ro linji be ro pagbu ta'i lo klani be lo kunti stuzi
+proc namesRestFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { return " &
+    "Array.from(f.contentDocument.querySelectorAll('.editor .cell i b')).map(function(b) { " &
+    "return Array.from(b.children).map(function(c) { return c.dataset.c || ''; }).join(''); }); " &
+    "})(#)".}
+  ## ro cmene be ro linji
 proc stepFramed(frame: JsObject): float {.importjs: "parseFloat(#.contentDocument" &
     ".querySelector('.editor .flow').style.getPropertyValue('--step'))".}
   ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra ta'i `px`
@@ -2662,12 +2673,17 @@ proc dotsAmiss(selector: cstring, pitch: float, most: int, wholes: cstring): cst
     "return; } " &
     "if (found.length !== 1) { " &
     "out.push(k + ': ' + found.length + ' dots at ' + end + ' of ' + t); return; } " &
-    "var r = found[0].getBoundingClientRect(), " &
-    "at = end === 's' ? r.left - w.left : w.right - r.right, n = r.width / pitch; " &
+    "var r = found[0].getBoundingClientRect(), most_right = w.right; " &
+    "if (end === 'e') { var edge = found[0].closest('.unit').getBoundingClientRect().right; " &
+    "found[0].parentNode.querySelectorAll('b span[data-c]').forEach(function(n) { " &
+    "if (n.dataset.c && parseFloat(getComputedStyle(n).opacity) > 0.05) " &
+    "most_right = Math.max(most_right, Math.min(edge, " &
+    "n.getBoundingClientRect().right + 4 + r.width)); }); } " &
+    "var at = end === 's' ? r.left - w.left : most_right - r.right, n = r.width / pitch; " &
     "strips[end] = r; " &
     "if (Math.abs(at) > 1) " &
     "out.push(k + ': dots ' + at.toFixed(1) + ' from ' + end + ' of ' + t); " &
-    "if (r.left < w.left - 0.5 || r.right > w.right + 0.5) " &
+    "if (r.left < w.left - 0.5 || r.right > most_right + 1) " &
     "out.push(k + ': dots past piece at ' + end + ' of ' + t + ', ' + r.width + ' in ' + " &
     "(w.right - w.left)); " &
     "if (Math.abs(n - Math.round(n)) * pitch > 0.5 || Math.round(n) < 1 || Math.round(n) > most) " &
@@ -2751,14 +2767,16 @@ proc labelsInBar(selector: cstring): cstring {.importjs:
     "if (b.parentNode.getAttribute('data-x').split('\\n').indexOf(text) < 0) return; " &
     "var right = Math.max.apply(null, spans.map(function(s) { " &
     "return s.getBoundingClientRect().right; })), k = b.parentNode.getAttribute('data-b'), " &
-    "top = Math.round(b.parentNode.getBoundingClientRect().top), end = 0; " &
-    "document.querySelectorAll(sel + ' .cell i[data-b=\"' + k + '\"]').forEach(function(i) { " &
-    "var r = i.getBoundingClientRect(); if (Math.round(r.top) === top) " &
-    "end = Math.max(end, r.right); }); " &
+    "own = b.parentNode.getBoundingClientRect(), unit = b.closest('.unit'), " &
+    "end = unit.getBoundingClientRect().right; " &
+    "unit.querySelectorAll('.cell i[data-b]').forEach(function(i) { " &
+    "var r = i.getBoundingClientRect(); if (i.getAttribute('data-b') !== k && " &
+    "Math.abs(r.top - own.top) <= 2 && r.left > own.left) end = Math.min(end, r.left); }); " &
     "out.push(k + (right <= end + 0.5 ? ' in' : ' out ' + (right - end).toFixed(1))); }); " &
     "return out.join(', '); })(#)".}
   ## dunda le namcu be ro linji poi jarco pa cmene be `data-x` ca lo nu no da cu se cuxna
-  ##   .i ro namcu cu lidne `in` va'o lo nu le selci'a cu fanmo pu le fanmo be le linji
+  ##   .i ro namcu cu lidne `in` va'o lo nu le selci'a cu fanmo pu le bavla'i linji be le mintu ni
+  ##       gapru .e le fanmo be le se ciska to `#2311D3 a` toi
   ##   .i ro drata namcu cu lidne `out` .e lo ni le selci'a cu zmadu
 proc labelsPushed(selector: cstring): cstring {.importjs:
     "(function(sel) { var out = []; " &
@@ -4027,11 +4045,11 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "word of one letter starts next line alone: " & $key_digit & ", " & $top_digit & " at " &
       $width
   expectThat $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, " ") == "",
-      "piece of one letter that line cuts holds its dots inside it: " &
+      "piece of one letter that line cuts holds its dots inside it, or after its name: " &
       $dotsAmiss("#editor", PITCH_DOTS, DOTS_CUT, " ")
   text_column.style.maxWidth = cstring("")
   for k in 0 ..< 3: await nextFrame()
-  ended "Piece of one letter that line cuts holds its dots inside it"
+  ended "Piece of one letter that line cuts holds its dots inside it, or after its name"
 
   # pa cmene poi le fanmo be le se ciska cu fendi ke'a cu se katna to `#1186` toi
   #   .i le se katna cmene cu fanmo fi `MARK_MORE`
@@ -4473,8 +4491,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         word & ", " & $labelShown("#editor", bar)
     editor.keyed("Escape", "Escape", false, false)
     await settled()
-  # pa bridi cu jarco ro stuzi ta'i le cmene va'o lo nu ri mapti le linji be vo'a po'o to `D2 b`
-  #     pe `#1256` toi
+  # pa bridi cu jarco ro stuzi ta'i le cmene va'o lo nu ri mapti le kunti stuzi to `#2311D3 a` toi
   drawn(cstring(TEXT_ROOM).toModel(true), none((int, int, bool)))
   await settled()
   await rowsStilled()
@@ -4487,14 +4504,22 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   await settled()
   await rowsStilled()
   let cramped = barInnermost(Category.Bridi, wordAt("viska"))
-  expectThat labelsFitted(cramped).len > 0 and $labelShown("#editor", cramped) == labelAt(cramped),
-      "with no choice, bridi with no room on its bar shows kind and dots alone: " &
+  expectThat labelsFitted(cramped).len > 0 and
+      $labelShown("#editor", cramped) == labelsFitted(cramped)[0],
+      "with no choice, bridi whose line has room past its bar spells its places: " &
+      $labelShown("#editor", cramped)
+  text_column.style.maxWidth = cstring(WIDTH_CRAMPED)
+  await settled()
+  await rowsStilled()
+  expectThat $labelShown("#editor", cramped) == labelAt(cramped),
+      "with no choice, bridi whose line has no room shows kind and dots alone: " &
       $labelShown("#editor", cramped)
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $wordAt("viska") & "\"]")).click()
   await rowsStilled()
   expectThat $labelShown("#editor", cramped) == labelChosen(cramped),
       "with word chosen, bridi with no room spells each place: " & $labelShown("#editor", cramped)
   editor.keyed("Escape", "Escape", false, false)
+  text_column.style.maxWidth = cstring("")
   await settled()
   var (fitted, shortened) = (0, 0)
   for width in ["", WIDTH_WRAPPED]:
@@ -4505,7 +4530,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       await rowsStilled()
       let shown = ($labelsInBar("#editor")).split(", ").filterIt(it.len > 0)
       expectThat shown.allIt(it.endsWith(" in")),
-          "with no choice, spelled places of bridi end before end of its bar: " & width & ", " &
+          "with no choice, spelled places of bridi end before next bar or edge: " & width & ", " &
           text & ", " & shown.join(", ")
       if width.len > 0: continue
       fitted += shown.len
@@ -4566,7 +4591,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
   await settled()
   ended "Each bar shows text Architect chose in #1256, and selbri or bridi spells each place " &
-      "once when chosen, or where it fits on its bar"
+      "once when chosen, or where its line has room"
 
   # le liste be ro stuzi cu porsi ja'i le selbri poi zo se cu galfi ke'a to `D3 b` pe `#1186` toi
   #   .i le liste cu go'i ji'a va'o lo nu no sumti cu zvati pa stuzi be le brivla
@@ -8591,6 +8616,19 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         $frame.stepFramed & "` for `" & $step & "` in " & width
     if is_open: host_indented.keyed("Escape", "Escape", false, false)
   ended "Each line starts at indent that its sentence and its paragraph give"
+
+  # pa bridi poi fanmo ne'i le linji be lo selci'a cu jarco ji'a le cmene be ro kunti stuzi be vo'a
+  #   .i la'e di'u cu fasnu va'o lo nu le linji cu vasru lo kunti stuzi poi mapti to `#2311D3 a` toi
+  for (width, wanted) in NAMES_UNSAID:
+    frame.style.width = width
+    frame.drawnFramed(cstring(TEXT_UNSAID))
+    await frame.stilled
+    await frame.settledFramed
+    let names = frame.namesRestFramed.mapIt($it)
+    for name in wanted:
+      expectThat name in names, "claim names its open places where its line has room, and shows " &
+          "dots elsewhere; got `" & $names & "` without `" & name & "` at " & $width
+  ended "Claim names its open places where its line has room"
   frame.style.width = cstring(WIDTH_PHONE)
   await frame.stilled
 

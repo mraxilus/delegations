@@ -475,6 +475,7 @@ type  # lo klesi pe le se tcidu pe le papri
     lead: float  ## le ni ganra be le sferi pe le cfari va'o lo nu le se ciska cu katna ke'a
     tail: float  ## le ni ganra be le sferi pe le fanmo va'o lo nu le se ciska cu katna ke'a
     dots: seq[JsObject]  ## ro dasri be lo sferi pe le pagbu to `DOTS` toi
+    shift: float  ## le ni le sferi pe le fanmo cu muvdu fi le pritu ki'u lo nu le cmene cu clani
     right: float  ## le ni darno be le pritu be le pagbu le pritu be le valsi
     is_alive: bool  ## le romoi nu merli cu facki lo du'u `host` ca'o ponse le tanxe
 
@@ -4468,9 +4469,14 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
         text =
           if is_whole and view.texts.chosen[fill.bar].lengthUnits > 0: view.texts.chosen[fill.bar]
           else: view.texts.nameRest(fill.bar, Category(view.model.bars[fill.bar].category))
-        limit = if is_whole: Inf elif fill.tail > 0: fill.left + fill.width - fill.tail else: edge
-      # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le linji be vo'a to `#1256` toi
-      #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le fanmo be le linji .e le se ciska
+        ending = fill.left + fill.width - fill.tail
+        # pa linji poi le bavla'i linji be le selci'a ji'a cu vasru ke'a cu romoi ne'i le ca linji
+        #   .i se ki'u bo le cmene be ri cu pilno le kunti stuzi poi le korbi cu fanmo ke'a
+        room = if fill.tail > 0: max(ending, edge - fill.tail - GAP) else: edge
+        limit = if is_whole: Inf else: room
+      # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le kunti stuzi to `#2311D3 a` toi
+      #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le bavla'i linji .e le fanmo be le se ciska
+      #   .i se ki'u bo ri ka'e cliva le linji be vo'a fi le pritu
       #   .i ji'a ri jbini le bavla'i cmene lo ni zmadu `LABELS_APART`
       #   .i va'o lo nu no da mapti kei le bridi cu jarco `data-n`
       #   .i `data-x` pe ro pagbu be le linji cu liste le cmene mu'i le cipra
@@ -4485,6 +4491,8 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
       if not is_whole and view.texts.spellings[fill.bar].isSome:
         let
           next = if at + 1 < marked.len: marked[at + 1].left else: Inf
+          beside = list.filterIt(it.left > fill.left + 0.5).mapIt(it.left - LABELS_APART)
+          most = if fill.tail > 0 or beside.len == 0: room else: max(min(ending, edge), beside.min)
           forms = view.formsRest(fill.bar)
         if IS_DRIVEN:
           let list = cstring(forms.join("\n"))
@@ -4495,8 +4503,7 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
         for form in forms:
           fitted = lettersFitted(cstring(form), start, Inf)
           let right = if fitted[1].len > 0: fitted[1][^1] else: start
-          if right <= min(edge, fill.left + fill.width - fill.tail) + 0.5 and
-              right + LABELS_APART <= next + 0.5:
+          if right <= most + 0.5 and right + LABELS_APART <= next + 0.5:
             found_fitted = true
             break
       if not found_fitted:
@@ -4505,11 +4512,18 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
       label.el.lettered(fitted[0])
       runs[^1][1] = (if fitted[1].len > 0: fitted[1][^1] else: start) + GAP
     # le skari be pa pagbu cu cfari ba le cmene poi cpana ri
+    #   .i le sferi be le fanmo poi se katna cu bavla'i le cmene va'o lo nu ri clani zmadu le pagbu
     for fill in list:
-      var cut = fill.lead
+      var (cut, shift) = (fill.lead, 0.0)
       for run in runs:
-        if fill.left >= run[0] - 0.5 and fill.left < run[1]:
-          cut = max(fill.lead, min(fill.width - fill.tail, run[1] - fill.left))
+        if fill.left < run[0] - 0.5 or fill.left >= run[1]: continue
+        let ending = fill.width - fill.tail
+        cut = max(fill.lead, min(ending, run[1] - fill.left))
+        if fill.tail > 0: shift = clamp(run[1] - fill.left - ending, 0.0,
+            max(0.0, edge - fill.left - fill.width))
+      if shift != fill.shift:
+        fill.shift = shift
+        fill.dots[0].styled("right", if shift == 0.0: cstring("") else: cstring($(-shift) & "px"))
       if cut == fill.cut: continue
       fill.cut = cut
       fill.el.styled("left", cstring($cut & "px"))
