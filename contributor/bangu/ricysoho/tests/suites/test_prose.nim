@@ -389,6 +389,8 @@ const  # lo jdini sinxa .e lo namcu pe le cipra pe le prosa
     ## lo jufra poi ro sumti po'u `_` cu jdini klani
   WORDS_TRIED = "si zo zoi lo'u le'u bu zei y fa'o su sa lu li'u klama €5 xyzzq ba'e nai lo .i"
     ## lo valsi poi ka'e galfi le selci'a ja'i lo frica javni
+  DEEP_TRIED = NUS_READ & "nu klama mi cusku lu do klama li'u"
+    ## lo selci'a poi lo nu condi be ke'a cu dukse zi'e poi vasru pa nenri nu sitna
   SEED_TRIED = 2285
   COUNT_TRIED = 3000  ## lo te kancu be lo selci'a poi pa `TextsKept` cu ralte ke'a
   COUNT_AMOUNTS = 120  ## lo te kancu be lo jufra poi le flalu cu tcidu ke'a
@@ -445,7 +447,7 @@ suite "Internal: Prose":
       counts: array[bool, int]
       refusals: set[RefusalText]
     for n in 0 ..< COUNT_TRIED:
-      if n mod 64 == 0: words = (NUS_READ & "nu klama").split(' ')  # dukse lo nu condi
+      if n mod 32 == 0: words = DEEP_TRIED.split(' ')
       elif n mod 8 == 0: words = rng.sample(SENTENCES_TATOEBA).text.split(' ')
       else:
         let (at, extra) = (rng.rand(words.high), rng.sample(extras))
