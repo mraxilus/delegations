@@ -1,4 +1,5 @@
-## Replicate Article X.1, X.2, X.9 and VIII.5: form of source as static pass reads it, in each kind.
+## Replicate Article I.4, X.1, X.2, X.9 and VIII.5: form of source as static pass reads it.
+##   Each rule holds in each kind of file that it reads.
 ##   Fixers of form are held in `curator/knoller/tests/suites/test_form.nim`.
 
 {.experimental: "strictFuncs".}
@@ -15,6 +16,32 @@ const WIDTH = "; expect `at most 100`; help: break the line by hand, or put a bl
 func messages(path, source: string; kind: Kind): seq[string] =
   ## Read finding messages of source under kind.
   checkForm(path, source, kind.rule).mapIt(it.brief)
+
+
+
+suite "Article I":
+  test "I.4 plain row of comment table reads as koch prints it, in every kind of Nim":
+    # Domain is each kind of Nim syntax, and one of other syntax, which reads none.
+    #   `test_alignment.nim` of knoller holds each shape of table.
+    const
+      uneven = "## |----|\n## | ab|\n## | a  |\n"
+      symbol = "## |----|\n## | 𝐦|\n"
+    for (path, kind) in [
+      ("a.nim", Kind.Nim), ("a.nims", Kind.NimScript), ("a.nimble", Kind.Nimble)
+    ]:
+      check messages(path, uneven, kind) ==
+        @["cell of plain row fills its column of table (I.4); got `3`; expect `4`; help: end " &
+        "cell in spaces up to bar of its column, or widen column in each row"]
+      check messages(path, symbol, kind).len == 0  # Reading holds row with symbol.
+    check messages("nim.cfg", uneven, Kind.Configuration).len == 0
+
+
+  test "I.4 table inside fence passes, as command line of knoller passes by it":
+    const
+      row = "## |----|\n## | ab|\n"
+      fenced = "#!fix off\n" & row & "#!fix on\n"
+    check messages("a.nim", fenced, Kind.Nim).len == 0
+    check messages("a.nim", fenced & "\n" & row, Kind.Nim).len == 1  # Row past fence counts.
 
 
 
@@ -107,6 +134,16 @@ suite "Article X":
       @["banner takes one blank line after it (X.2); got `2`; expect `1`; help: put one " &
         "blank line after the banner"]  # two after
     check messages("nim.cfg", "#[ Section ]#\n", Kind.Configuration).len == 0  # Nim only
+
+
+  test "X.2 banner inside fence passes, as command line of knoller passes by it":
+    # Case held: static pass read banner of fenced lines, which no fixer reaches (#1915).
+    const
+      close = "x = 1\n#[ Section ]#\ny = 2\n"
+      fenced = "#!fix off\n" & close & "#!fix on\n"
+    check messages("a.nim", close, Kind.Nim).len == 2  # one count before, one after
+    check messages("a.nim", fenced, Kind.Nim).len == 0
+    check messages("a.nim", fenced & "\n" & close, Kind.Nim).len == 2  # Banner past fence counts.
 
 
   test "X.2 banner tiers":
