@@ -155,9 +155,9 @@ needs it, so an import links it.
 
 ## Picture of plain pixels
 
-**`textures.nim` shows plain pixels in the window as the canvas of a page shows them.** A program
-gives one number for each pixel, as it does to `pictures.nim`, so one buffer serves the window and
-the file. `curator/teacher` draws only such pictures.
+**`textures.nim` shows plain pixels in the window as an opaque canvas of a page shows them.** A
+program gives one number for each pixel, as it does to `pictures.nim`. So one buffer serves the
+window and the file. `curator/teacher` draws only such pictures.
 
 Chromium 159 and the window drew the same 80 pictures of 200 by 100 pixels, at five scales, on
 2026-12-31. Half of them grew or shrank smoothly, and half kept their squares.
@@ -167,6 +167,13 @@ Chromium 159 and the window drew the same 80 pictures of 200 by 100 pixels, at f
 | Smoothed | 4,569,632 | 1,343,105 | 5 | 0 |
 | Kept as squares | 4,569,632 | 2,128 | 2,177 | 4,869 |
 
+- **Each of those canvases was opaque, by `{alpha: false}`**, as the one of `curator/teacher` is. By
+  default a canvas has an alpha. Such a canvas and an `<img>` parted from the window by up to 10 of
+  255 where they were smoothed.
+  - The browser counts the way between two pixels in 16 steps there. That rule gives each pixel of
+    one such canvas within 1 of 255 (Chromium 159 with no graphics card, 2027-01-01).
+  - The window keeps the finer steps, which are nearer to the exact rule. Unverified: a browser that
+    draws by a graphics card.
 - **Each box stood on the same pixels of the screen**, and so did 2,964 boxes more, over nine
   scales. `frameDrawn` takes the rule of Chromium's own source (`layout_unit.h`, `SnapSizeToPixel`):
   - It holds a number in 32 bits, cuts it to 64ths of a pixel, then rounds each edge by itself.
