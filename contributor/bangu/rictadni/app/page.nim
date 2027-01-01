@@ -628,8 +628,9 @@ proc takeOther() =
 proc storageChanged(event: JsObject) =
   ## Take index or settings other page of browser kept, so page shows them at once.
   ##   Browser gives this event to each page of same storage but one that wrote.
+  ##     Event names no key where other page cleared storage, so both count then.
   ##     Page that browser brings back by its button Back heard none, and takes it at next act.
-  if event.key.isTruthy and event.key.toText == KEY_SETTINGS: joinSettings()
+  if not event.key.isTruthy or event.key.toText == KEY_SETTINGS: joinSettings()
   if event.key.isTruthy and event.key.toText != KEY_INDEX: return
   let (index, warning) = readKept()
   take(index, warning)
