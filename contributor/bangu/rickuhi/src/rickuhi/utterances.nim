@@ -80,7 +80,6 @@ const
   SELMAHO_LEVEL = [(Selmaho.Lu, Selmaho.Lihu), (Selmaho.To, Selmaho.Toi)]
     ## List what opens and closes each level.
   SELMAHO_ADDRESS = [Selmaho.Coi, Selmaho.Doi]
-  SELMAHO_BREAK = [Selmaho.I, Selmaho.Niho]
   SELMAHO_PASSED = [Selmaho.To, Selmaho.Toi, Selmaho.Tuhe, Selmaho.Tuhu]
     ## List words that say nothing of their sentence, so none begins or ends with them.
     ##   `li'u` begins none either, where nothing opens quotation that it ends.

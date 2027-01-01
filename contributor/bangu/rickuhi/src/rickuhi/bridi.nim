@@ -213,7 +213,7 @@ func visit(
       if is_joining: walk.words[k].aside = some(k)
       elif walk.asides.len > 0: walk.words[k].aside = some(walk.asides[^1])
       walk.words[k].frees = walk.count_frees + ord(is_joining)
-    if [Selmaho.I, Selmaho.Niho].anyIt(walk.terminals[node.at].isSelmaho(it)): walk.settle
+    if SELMAHO_BREAK.anyIt(walk.terminals[node.at].isSelmaho(it)): walk.settle
     return
   var (around, clauses, opener) = (around, clauses, opener)
   if node.isRule(RULE_SENTENCE):
