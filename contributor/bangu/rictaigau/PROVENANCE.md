@@ -597,6 +597,8 @@ ni'o **ro linji cu jarco pa selci'a ja'i le klesi be vo'a to `#1256` toi**
   .i pa selbri cu jarco le glico selci'a be vo'a po'o mu'u `see` .e `last bridi` to `D1 b` toi
   .i pa bridi cu jarco le selci'a be le selbri .e `›` .e pa sinxa ro stuzi mu'u `see › ●●○`
   .i pa jufra po'o cu jmina le klesi .e `›` pu le bridi mu'u `claim › see › ●●○` to `D3 b` toi
+  .i pa valsi poi se sitna gi'a zvati pa selci'a be zo to cu na galfi le klesi be le jufra poi sitna
+      Verified by `browser/suite_editor.nim`.
   .i ro se cuxna selbri .e le se cuxna bridi cu jarco ro stuzi pa roi ta'i le sinxa .e le namcu
       .e le cmene mu'u `see › ● v1 seer ● v2 seen thing ○ v3 conditions`
   .i ku'i pa stuzi poi ponse no cmene cu jarco le sinxa po'o mu'u `●●` pe zo du to `D6 a` toi
