@@ -215,10 +215,10 @@ nim r tools/build.nim teach <steps> <file>        # from this folder: teach the 
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
 
-Each verb that hears needs a model and ONNX Runtime for Linux on x86-64. `score` needs both models,
-and `drive` also needs the archive that `pack` builds. They fetch each file from the store of the
-repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead. Where
-that folder holds no package of LibTorch, the store still serves those.
+Each subcommand that hears needs a model and ONNX Runtime for Linux on x86-64. `score` needs both
+models, and `drive` also needs the archive that `pack` builds. They fetch each file from the store
+of the repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead.
+Where that folder holds no package of LibTorch, the store still serves those.
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
@@ -226,7 +226,7 @@ The microphone comes through PulseAudio, or through PipeWire in its place. `teac
 a C++ compiler that knows C++20, `unzip` and `zstd`, since both run the network that learns through
 LibTorch. The store serves that library, and `teach` fetches Kokoro and the open speech itself.
 
-Each verb that hears needs `protoc`, which puts the part that tells stress behind the model.
+Each subcommand that hears needs `protoc`, which puts the part that tells stress behind the model.
 The suites need `curl`, which posts in place of a page.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
