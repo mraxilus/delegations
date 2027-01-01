@@ -513,6 +513,11 @@ bool guiInit(SDL_Window* window, SDL_GLContext context, const char* path_interfa
   ImGui::StyleColorsDark();
   // Let keyboard press controls: Dear ImGui answers Space and Enter where `stepFocus` lands.
   ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+  // Take second press for one of pair as Chromium does on Linux and Windows.
+  //   It allows half second, and 2 pixels each way; circle holds same whole pixels.
+  ImGui::GetIO().MouseDoubleClickTime = 0.5f;
+  ImGui::GetIO().MouseSingleClickDelay = 0.6f;  // Dear ImGui wants longer one; nothing reads it.
+  ImGui::GetIO().MouseDoubleClickMaxDist = 2.9f;
   // Keep panel layout in memory only, so running visualiser leaves no file behind.
   ImGui::GetIO().IniFilename = nullptr;
   if (!ImGui_ImplSDL3_InitForOpenGL(window, context)) return false;
