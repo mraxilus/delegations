@@ -2586,7 +2586,7 @@ proc checkTexts() {.async.} =
   expectThat item.isConnected.to(bool), "list of same problems stays, so nobody hears it again"
   let notice = byId("notice").text
   DOCUMENT.body.press("F2", code = "F2")
-  expectThat byId("notice").text == notice, "key whose value setting refuses says nothing of keeping"
+  expectThat byId("notice").text == notice, "key with refused value says nothing of keeping"
   ended "Card names each line and key that does nothing"
 
   # Refuse each write: page says that it keeps no setting, and holds each change till write holds.
@@ -2619,7 +2619,8 @@ proc checkTexts() {.async.} =
     error.code = cstring(code)
     rejected(error)
   for is_granted in [true, false]:
-    claude.use = proc(name: cstring): JsObject = (if is_granted: resolved(host) else: rejected(host))
+    claude.use = proc(name: cstring): JsObject =
+      if is_granted: resolved(host) else: rejected(host)
     WINDOW.claude = claude
     choose("settings")
     for _ in 1..3: await nextFrame()
