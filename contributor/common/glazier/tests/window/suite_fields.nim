@@ -1565,6 +1565,24 @@ suite "Internal: Keys of Fields":
         check shown.await(proc(page: Page): bool = page.is_changed)
         check (begun, is_marking, shown.page.texts) ==
           (begun, is_marking, [TEXTS[0], if is_marking: "new" else: TEXTS[1] & "new"])
+    # Field that has keyboard already marks at once.
+    var page = initPage()
+    page.rest
+    page.act "focus f"
+    page.controls.focus("f", is_marking = true)
+    page.act "type new"
+    check page.shown(0) == "new|"
+    # Program that names control in each round gets its events too, be that control there or not.
+    for name in ["f", "button", "nothing"]:
+      var shown = openShown()
+      for _ in 1..2:
+        shown.page.controls.focus(name)
+        shown.draw
+      shown.page.controls.focus(name)
+      var event: Event
+      event.kind = uint32(ord(EventKind.WindowExposed))
+      pushEvent(addr event)
+      check (name, shown.page.controls.takeEvent(shown.window, event)) == (name, true)
 
 
   test "the middle button pastes what was marked last, on Linux alone":
