@@ -44,6 +44,7 @@ import std/[algorithm, math, options, os, sequtils, strutils, tables]
 from std/unicode import `==`, isWhiteSpace, lastRune, Rune, runeAt, runeLenAt
 import ../../../overseer/src/[checks, findings, transcripts]
 from ../../../overseer/src/markdown import BOLD, cellsRow, collapsed, isLineHeading, isRowSeparator
+import ./usages
 
 
 type  #  Define claim as block and reflection write it: its form, unit, value, estimate and row.
@@ -314,6 +315,15 @@ const  #  Spell columns, marks, rules and bounds of blocks, as GUIDE.md and reco
     "group after space (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of line `**Subagent:**` that gives no tokens or no cost.
     ##   Log writes field of neither then, and rows of call lose both.
+  SHARE_USAGE = 0.05
+    ## Bound how far tokens or cost of reflection lie from those of transcript, as share of latter
+    ##   (`D1 a` of #2203).
+  FLOOR_USAGE: array[UnitNumber, float] = [0.0, 0.0, 0.005, 0.0, 0.0]
+    ## Bound same distance from below in each unit: half cent for cost.
+    ##   So cost in whole cents passes.
+  RULE_USAGE = "Tokens and cost of reflection lie within " & $int(SHARE_USAGE * 100) &
+    "% of those that transcript of its subagent gives (GUIDE.md, Prediction, critic and reflection)"
+    ## State rule of finding of figure too far from that of transcript (`D1 a` of #2203).
   RULE_NUMBER = "Row of table of judgements or estimates of block opens with number of its own " &
     "under `#`, as digits alone, from 1 (GUIDE.md, Prediction, critic and reflection)"
     ## State rule of finding of row of block with no number, or number of other row.
@@ -971,6 +981,14 @@ func figuresLine*(text: string, labels: openArray[string]): FiguresLine =
     return
 
 
+func figuresCall*(text, kind, named: string): FiguresLine =
+  ## Read figures that text of reflection gives call of kind, where its first line names `named`.
+  ##   Critic that such line names not takes line `**Critic:**`.
+  ##     Each other call takes line `**Subagent:**`.
+  ##   Log and check of usage read same line, so check holds what log keeps.
+  text.figuresLine(if kind == KIND_CRITIC and kind != named: @LABELS_CRITIC else: @LABELS_SUBAGENT)
+
+
 func isHolding(header, columns: openArray[string]): bool =
   ## Decide whether header holds each of columns, in any order, as hook reads columns by name.
   columns.allIt(it in header)
@@ -1441,10 +1459,86 @@ func checkReflections(subagents: Subagents; kinds: openArray[string]): seq[Findi
     result.add subagents.findingsReflection(forecasts, reflection, kinds)
 
 
-func checkBlocks*(subagents: Subagents; kinds: openArray[string]): seq[Finding] =
+iterator quoting(
+  subagents: Subagents; kinds: openArray[string]
+): tuple[reflection: Block, call: Subagent, row: RowReflection, forecast: Forecast] =
+  ## Walk each row of each reflection of current model turn that quotes claim of block call took.
+  ##   Call is one that log gives row to (`forecastTaken`).
+  let forecasts = subagents.forecastsTaken(kinds)
+  for reflection in subagents.reflections:
+    if reflection.place.turn != subagents.turns - 1: continue
+    let
+      named = reflection.text.kindNamed(kinds)
+      rows = reflection.text.rowsReflection
+      counts = forecasts.mapIt(rows.countQuoting(it))
+    for row in rows:
+      let found = subagents.forecastTaken(forecasts, counts, reflection, row, named)
+      if found.isNone: continue
+      yield (reflection, subagents.calls[found.get.call], row, found.get.forecast)
+
+
+func agentsReflected*(subagents: Subagents; kinds: openArray[string]): seq[string] =
+  ## Read id of agent of each call that reflection of current model turn is about, each once.
+  ##   Hook reads transcript of these alone (`readUsages`), so stop with no reflection reads none.
+  for found in subagents.quoting(kinds):
+    if found.call.agent.len > 0 and found.call.agent notin result: result.add found.call.agent
+
+
+func isNearUsage(given, counted: float; unit: UnitNumber): bool =
+  ## Decide whether figure of unit lies as near count of transcript as `RULE_USAGE` asks.
+  let bound = max(SHARE_USAGE * counted, FLOOR_USAGE[unit])
+  abs(given - counted) <= bound or abs(given - counted).isNearly(bound)
+
+
+func checkUsages(
+  subagents: Subagents; kinds: openArray[string]; usages: Table[string, Usage]
+): seq[Finding] =
+  ## Report tokens or cost of reflection that lie too far from usage of its subagent.
+  ##   Each figure is held where it stands: on line of call, and under `Result` of its estimate.
+  ##     Log keeps both, and mark of estimate follows from latter.
+  ##   Call whose usage is unknown takes no check, and neither does one that table prices not.
+  ##   Cost: reflection whose rows quote no claim of call, as `No prediction`, takes none either.
+  var lines: seq[tuple[reflection: int, call: string]]  # Lines held already, once to call.
+  for (reflection, call, row, forecast) in subagents.quoting(kinds):
+    if call.agent notin usages or usages[call.agent].cost.isNone: continue
+    let
+      usage = usages[call.agent]
+      counted = [UnitNumber.Tokens: float(usage.tokens.count), UnitNumber.Cost: usage.cost.get]
+      gives = ", where transcript of `" & call.kind & "` gives " & usage.toPhrase & "."
+
+    # Hold line that gives figures of call, once; figure that it lacks is finding of `findingsLine`.
+    let place = (reflection.place.at, call.id)
+    if place notin lines:
+      lines.add place
+      let
+        figures = reflection.text.figuresCall(call.kind, reflection.text.kindNamed(kinds))
+        tokens = float(figures.tokens.get(usage.tokens.count))
+        cost = figures.cost.get(usage.cost.get)
+      if not tokens.isNearUsage(counted[UnitNumber.Tokens], UnitNumber.Tokens) or
+          not cost.isNearUsage(counted[UnitNumber.Cost], UnitNumber.Cost):
+        result.add finding("", 0, Check.LineReflection, RULE_USAGE & "; got `" & figures.line &
+          "`" & gives)
+
+    # Hold result of estimate of tokens or of cost.
+    if forecast.estimate.isNone or forecast.estimate.get.unit notin UNITS_SOLE: continue
+    let
+      unit = forecast.estimate.get.unit
+      outcome = row.result.outcomeResult(unit)
+    if outcome.isNone or outcome.get.isNearUsage(counted[unit], unit): continue
+    result.add finding("", 0, Check.TableReflection, RULE_USAGE & "; got `" & row.result &
+      "` for claim `" & $forecast.position & "`" & gives)
+
+
+func checkBlocks*(
+  subagents: Subagents;
+  kinds: openArray[string];
+  usages = initTable[string, Usage]()
+): seq[Finding] =
   ## Report what `stop` holds of prediction, critic and reflection at end of each model turn.
   ##   Report it whether or not turn pushed or posted.
-  subagents.checkPredictions(kinds) & subagents.checkTables & subagents.checkReflections(kinds)
+  ##   Usages are those of `agentsReflected`, by id of agent, as `readUsages` counts them.
+  subagents.checkPredictions(kinds) & subagents.checkTables & subagents.checkReflections(kinds) &
+    subagents.checkUsages(kinds, usages)
 
 
 func valueMatter(text, key: string): string =
