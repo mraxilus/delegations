@@ -287,6 +287,9 @@ proc saveScene(path: string, scene: Scene) =
   - A box can be far larger than the window, as the ground of a long list in a `cut`. So can a
     shadow that dims all around a part, by a spread of 9,999 px. A line can end far outside, as in a
     graph that a person magnifies.
+  - A graph that slides by whole pixels of the screen keeps its ink, and only what comes into sight
+    is inked. One that slides by part of a pixel is inked anew in each frame. So round its way, as
+    `round(way * window.scale) / window.scale` does.
   - A circle stays within 32,000 pixels of the screen, and a shadow ends within as many from its
     box. The pane stops the program past that, and where a blur is below zero or past 160 pixels.
   - A place or a size that is no number draws nothing, and a style with such a number counts it as

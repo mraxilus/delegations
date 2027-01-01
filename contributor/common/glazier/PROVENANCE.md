@@ -315,13 +315,30 @@ store, which held such a shape to some 1,000 pixels.
   than what comes into sight. A block that is full or empty takes no room.
 - **A side of more than 16,384 pixels leaves its middle out of the ink**, and the card stretches one
   pixel there. So both ends stand where numbers of 32 bits still tell a part of a pixel.
-- **A line is cut 4,096 pixels past the window.** Each place outside of that box goes to the nearest
-  one of it. So each side inside stays as it is, and an outline runs around each place as often as
-  before.
+- **A line is inked in blocks of 256 pixels, counted from its own corner.** A block is inked whole,
+  past the edge of the window or of a `cut` too, so it serves wherever the line slides to. The
+  digest of its places tells a line that slid from a new one.
+  - **All blocks that lack ink get it in one go, by the whole line.** Each pixel then is that of the
+    line inked whole, as 60 random curves on 1,400 by 900 pixels showed. Rejected: to leave out the
+    parts of a line that never come near a block. It is as fast, but 0.4% of the pixels stood off by
+    more than 2 of 255. The walk takes its steps from all sides in a row, so each of them counts.
+  - The digest counts 1,024 places in each pixel. The sum of a place and a way is rounded, so a
+    finer digest would take a line that slid for a new one.
+  - Cost: a large line in a small `cut` that changes in each frame inks past the cut. In a cut of
+    600 by 370 pixels, one took 2.0 ms in place of 0.8.
+  - Cost: a line that slides by part of a pixel is inked anew in each frame.
+  - Rejected: to ink only what shows at first sight, and blocks once the line slid. It saves that
+    cost, but the first slide inks all again, and each line has two kinds of ink.
+- **A line is cut 1,024 pixels past the blocks that are inked.** Each place outside of that box goes
+  to the nearest one of it. So each side inside stays as it is, and an outline runs around each
+  place as often as before.
   - Skia puts both ends of a side at a quarter of a pixel, and gives its slope 16 bits. A side that
-    is cut close turns by the first rule, and one that is cut far off by the second. Ink of a line
-    with its end at 500 to 1,000,000 px stood as far from the true area each time.
-  - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 38 of
+    is cut close turns by the first rule, and one that is cut far off by the second. The edges of
+    250 random lines stood 2.9 to 3.1 of 255 from the true area in mean, cut at 256 to 1,024 px. At
+    2,048 px it was 3.4, at 4,096 px 4.4, and at 12,000 px 6.8 (2027-01-01).
+  - Cost: two blocks that were inked in different frames can cut one long side at two places. So it
+    can have a step of up to a quarter of a pixel between them.
+  - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 40 of
     255, mostly by less than 7.
 - Cost: a circle of more than 32,000 pixels still stops the program, and so does a shadow so far
   from its box. No window shows one whole.
@@ -334,7 +351,11 @@ Each is a median, of 5 first frames and of 41 others:
 | Shadow that spreads by 9,999 px | 36 ms | under 0.1 ms | under 0.1 ms |
 | Circle of 2,200 px with a border | 46 ms | under 0.1 ms | under 0.1 ms |
 | Panel of 900 by 40,000 px with border and shadow | 3 ms | under 0.1 ms | under 0.1 ms |
-| Line of 5,000 points over 250,000 px | 18 ms | 0.3 ms | 16 ms |
+| Line of 5,000 points over 250,000 px | 11 ms | under 0.1 ms | under 0.1 ms |
+| Ten lines of 5,000 points over 5,000 px | 13 ms | 0.4 ms | 0.4 ms |
+
+Each of the last two was taken over 300 frames that slid by 7 px. The slowest one took 1.1 ms, where
+a new block came into sight. Inked anew in each frame, as before, they took 12 to 24 ms.
 
 ### Where the page and the pane still part
 
@@ -2069,8 +2090,10 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
 They draw a word, its halo, a panel, the top of a tall border and a curve.
 
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
-They declare the 120 controls of a list, and move the pointer over them. They lay out a list of 60
-names that stands open, and type a letter that only the last name begins with.
+They draw three more of a graph of 5,000 points. The first one inks it. One slid within the blocks
+that were inked, and one brings a new block into sight. They declare the 120 controls of a list, and
+move the pointer over them. They lay out a list of 60 names that stands open, and type a letter that
+only the last name begins with.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
@@ -2082,6 +2105,8 @@ make labels longer.
   - `readScriptLong` holds one long text, and many comments inside one write. A search that starts
     anew at each place takes time by the square of either one. Two such forms were planted. One made
     ten times the instructions, and one read 95 MB more.
+- **`addGraphSlid` holds that a graph which slides inks nothing.** It executed 0.75 million
+  instructions, where the first frame of the graph took 98 million (2027-01-01).
 - **`readOutlines` holds that no outline copies its font face.** A nested routine once captured the
   font face, and each call then copied 255 KB. The count of bytes showed it, and no test could.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
