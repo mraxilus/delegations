@@ -1247,7 +1247,7 @@ suite "Internal: Fields":
       for x in places:
         page.give page.controls.takeMotion(x, 94, page.now)
         page.frame
-      for _ in 1 .. 2 * FRAMES_MOST: page.frame
+      for _ in 1..2 * FRAMES_MOST: page.frame
       check not page.controls.isMoving
       check (count, places, page.told[1].x == -153) == (count, places, not is_sliding)
       if not is_sliding and not (defined(windows) and count == 2):  # Word ends elsewhere there.
@@ -1259,6 +1259,27 @@ suite "Internal: Fields":
       page.give page.controls.takeButtonDown(ButtonMouse.Left, 214, 94, page.now)
       page.rest
       check (count, places, 28 - page.told[1].x) == (count, places, slide)
+
+
+  test "a second press on text that is marked leaves it so, and marks go on from there by letters":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      # Chromium 159 did so on 2027-01-01. Keys marked between both presses.
+      for (key, marks, moved) in [
+        ("Control+a", "0,16", "0,6"), ("Shift+End", "3,16", "3,6"), ("End", "0,5", "0,7"),
+      ]:
+        var page = initPage()
+        page.rest
+        page.now += SECONDS_APART
+        page.give page.controls.takeButtonDown(ButtonMouse.Left, 50, 34, page.now)
+        page.give page.controls.takeButtonUp(ButtonMouse.Left, 50, 34, page.now)
+        page.strike key
+        page.give page.controls.takeButtonDown(ButtonMouse.Left, 50, 34, page.now)
+        page.rest
+        check (key, page.state) == (key, "f " & marks & " 0 0 -")
+        page.give page.controls.takeMotion(74, 34, page.now)
+        page.rest
+        check (key, page.state) == (key, "f " & moved & " 0 0 -")
 
 
   test "a pointer over the line of a text counts as at its start, and one under it as at its end":
