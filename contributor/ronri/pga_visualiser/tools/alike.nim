@@ -1849,6 +1849,13 @@ rest | 60
 key | /
 rest | 60
 state | search-reopened
+type | x
+click | objects | 0
+key | /
+key | Control+z
+rest | 30
+state | search-folded
+key | Escape
 key | Escape
 click | view | 0
 click | 𝐦⊖ | 0
