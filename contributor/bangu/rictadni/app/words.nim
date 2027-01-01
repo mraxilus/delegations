@@ -200,7 +200,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.VoiceStop: [Language.English: "Stop listening"],
     Message.VoiceListening: [Language.English: "Listening. Say a line of the menu, or the words " &
         "of a button."],
-    Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop."],
+    Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop, or " &
+        "“scratch that” to take a line back."],
     Message.VoiceFailed: [Language.English: "Nothing hears you: this page got no microphone."],
 
     Message.ThingRegion: [Language.English: "Thing to tag"],

@@ -5,7 +5,8 @@
 ##   Text stands on card, as report and command do, and takes effect at each letter.
 ##   Keys stand there too, so person gives any key to any act, or takes it away (WCAG 2.2, 2.1.4).
 ##   Text is work of person: each one that other text took place of stays behind one button.
-##     That holds for file, for first text, and for text that other page wrote unheard.
+##     That holds for file, for first text, for text that other page wrote unheard, and for change
+##         of one value, as line that speech heard wrong.
 ##     Cost: page forgets those texts at its end.
 ##   Pages of one browser share text, as they share index.
 ##   Browser that keeps nothing still lets settings hold for this visit, and page says so.
@@ -143,7 +144,9 @@ proc change*(action: Action, value: Parameter): Keeping =
   if outcome.problem.isSome: return Keeping.Refused
   let wanted = action.described.toParameter(outcome.state.values[action])
   if textUnheard().len > 0: joinSettings()
-  keep(TEXT.withSettings(ROOT, CHOSEN, CHOSEN.ran(action, [wanted]).state))
+  let text = TEXT.withSettings(ROOT, CHOSEN, CHOSEN.ran(action, [wanted]).state)
+  TEXTS_BEFORE.setAside(TEXT, next = text)
+  keep(text)
   if IS_KEPT: Keeping.Kept else: Keeping.Lost
 
 

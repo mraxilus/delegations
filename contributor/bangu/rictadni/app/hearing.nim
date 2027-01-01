@@ -6,6 +6,7 @@
 ##   | Person says           | Page does                                                 |
 ##   |-----------------------|-----------------------------------------------------------|
 ##   | `write …`             | adds words to text, and each later line until `done`      |
+##   | `scratch that`        | takes last line of text back                              |
 ##   | `next`, `previous`    | chooses other row of menu, which opens for it             |
 ##   | `take`                | presses row that menu has chosen                          |
 ##   | `take two`            | presses that one of list in front                         |
@@ -28,7 +29,7 @@ from std/unicode import Rune, `==`, isAlpha, runes, toLower, toUTF8
 
 type
   Asked* {.pure.} = enum  ## Define what words ask of page.
-    Line, Write, Done, Next, Previous, Take, Keep, Drop, Close, Stop
+    Line, Write, Scratch, Done, Next, Previous, Take, Keep, Drop, Close, Stop
 
   Heard* = object  ## Define what person said.
     asked*: Asked
@@ -38,7 +39,7 @@ type
 const
   MARKS_CLOSING = {'.', ',', '?', '!', ';', ':'}  ## Hold marks that speech writes at end of line.
   LUT_ASKED_BY_WORDS = {
-    "done": Asked.Done, "finish": Asked.Done, "stop writing": Asked.Done,
+    "scratch that": Asked.Scratch, "done": Asked.Done, "finish": Asked.Done, "stop writing": Asked.Done,
     "next": Asked.Next, "previous": Asked.Previous,
     "take": Asked.Take, "take it": Asked.Take, "okay": Asked.Take, "ok": Asked.Take,
     "keep it": Asked.Keep, "tag it": Asked.Keep, "drop it": Asked.Drop, "remove it": Asked.Drop,
@@ -47,6 +48,8 @@ const
   }
     ## Hold words that work page, those of signals of `tailor` where both have one.
     ##   Word that person says by chance, as `okay`, does something only where page asks.
+  ASKED_WRITING = {Asked.Done, Asked.Scratch, Asked.Stop}
+    ## Hold what words still ask while person writes; each other line is words of text then.
   NAMES_TAKING = ["take", "number", "pick"]  ## Hold words that open place in list.
   NAMES_PLACE = [
     @["1", "one", "won", "first"], @["2", "two", "to", "too", "second"], @["3", "three", "third"],
@@ -83,7 +86,7 @@ func toHeard*(text: string, is_writing: bool): Heard =
     words = line.toWords
   result = Heard(asked: if is_writing: Asked.Write else: Asked.Line, words: line)
   for (said, asked) in LUT_ASKED_BY_WORDS:
-    if said.splitWhitespace == words and (not is_writing or asked in {Asked.Done, Asked.Stop}):
+    if said.splitWhitespace == words and (not is_writing or asked in ASKED_WRITING):
       return Heard(asked: asked)
   if is_writing: return Heard(asked: Asked.Write, words: text.strip)
   if words.len > 0 and words[0] == "write":

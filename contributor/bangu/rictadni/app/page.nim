@@ -97,7 +97,7 @@ var  #  Hold what page has once: opener of menu, report, samples, count of thing
   VISITS_PAGE = 0
     ## Count times that page reset ask, so answer to ask before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
-  WRITTEN_BEFORE: Asides  ## Hold each text of field that act emptied, or that sample took place of.
+  WRITTEN_BEFORE: Asides  ## Hold each text of field that act, voice or other thing took place of.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -185,7 +185,8 @@ proc resetAsk() =
   ## Put ask back as it stood before person gave text: field empty, no report, and status ready.
   ##   Tagging part empties suggestions themselves (`openThing`).
   ##   Answer that is still to come goes unread, so person can ask for new text at once.
-  ##   Cost: text pasted for last thing goes, since page keeps text of no thing.
+  ##   Cost: text pasted for last thing goes, since page keeps text of no thing; `restore` has it.
+  WRITTEN_BEFORE.setAside(field("text").input.value.toText, next = "")
   field("text").input.value = cstring("")
   field("text").accept
   REPORT_PAGE = ""
@@ -393,13 +394,11 @@ proc restoreWritten() =
 
 
 proc addWritten(words: string) =
-  ## Add words to text in field, after space.
+  ## Add words to text in field, after space; text before them comes back by act `restore`.
   let
-    field = field("text")
-    written = field.input.value.toText
+    written = field("text").input.value.toText
     is_apart = written.len == 0 or written[^1] in Whitespace
-  field.input.value = cstring(written & (if is_apart: "" else: " ") & words)
-  field.accept
+  replaceWritten(written & (if is_apart: "" else: " ") & words)
 
 
 proc samplesNamed(words: string): seq[Sample] =
@@ -908,11 +907,12 @@ proc hear(text: string, is_whole: bool) =
   let
     heard = text.toHeard(IS_WRITING)
     is_open = not byId("palette-back").hidden.to(bool)
-  IS_WRITING = heard.asked == Asked.Write
+  IS_WRITING = heard.asked == Asked.Write or (IS_WRITING and heard.asked == Asked.Scratch)
   ask(if IS_WRITING: Message.VoiceWriting.words(LANGUAGE_PAGE) else: "")
   case heard.asked
   of Asked.Line: obeyLine(heard.words)
   of Asked.Write: (if heard.words.len > 0: addWritten(heard.words))
+  of Asked.Scratch: (if WRITTEN_BEFORE.len > 0: restoreWritten())
   of Asked.Done: discard
   of Asked.Next: (if is_open: stepRow(1) else: openMenu(""))
   of Asked.Previous: (if is_open: stepRow(-1) else: openMenu(""))
