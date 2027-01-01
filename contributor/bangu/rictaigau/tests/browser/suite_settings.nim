@@ -22,7 +22,7 @@ const  # lo stodi pe le cipra
     ## pa vreji poi pa prenu cu ciska ri
   LINE_BROKEN = 4  ## le linji be `TEXT_OWN` poi le cipra cu galfi
   WAIT_MOST = 300  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
-  ACTIONS_KEYLESS = {Action.View .. Action.Fresh, Action.Scale .. Action.Explain,
+  ACTIONS_KEYLESS = {Action.Font, Action.View .. Action.Fresh, Action.Scale .. Action.Explain,
       Action.CopyGloss, Action.CopyNif}
     ## ro se zukte poi no batke be le skami cu zukte ke'a ne'i le pamoi vreji
     ##   .i le prenu cu ka'e jmina pa batke ro ri
