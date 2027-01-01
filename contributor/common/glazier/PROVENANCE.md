@@ -1051,8 +1051,10 @@ keeps the place of the chosen entry.
   hold that it stays inside, and covers its field only where neither side has room.
 - **Real keys, a real pointer and a real loss of the keyboard go through a real window**, at each
   scale and on Windows.
-- **Cost: a frame with one shut list takes 0.5 µs, and with an open one 2.4 µs.** A letter adds up
-  to 0.8 µs in 60 names. Measured on the machine of a delegate, 2027-01-01.
+- **Cost: a frame with one shut list takes 0.5 µs, and with an open one 2.4 µs.** A letter that no
+  name begins with asks each of them, and takes 0.7 µs in 60 names and 58 µs in 5,040. Measured on
+  the machine of a delegate, 2027-01-01.
+  - Rejected: to fold each name whole before it is compared. That took 2.3 ms in 5,040 names.
 - **Unverified:** a finger on a real screen, and a list in a language that composes its letters.
 
 ## What scrolls
