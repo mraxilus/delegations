@@ -1515,7 +1515,7 @@ suite "Internal: Cayley routes":
   #    Direct constructor builds table by its own rule, as reference for library's route.
   #    Compare by net terms of each cell, i.e. same bases with signs summed, zero sums dropped.
   #      Two routes can hold terms in other order, or pairs of terms that cancel.
-  #      Reference cell holds `TERMS_CELL` terms, as library's does; more stops build at `add`.
+  #      Reference cell holds `TERMS_CELL` terms, as library's does; more stops run at `add`.
   #        Reference sum of orders holds pairs beyond it, so its cells are `seq`.
   #      Conjugate ⩔ₖ holds terms of direct sum in other order, in some cells of CGA.
   #    Compare as test runs, as count of differing cells, since each constant is build of its own.
