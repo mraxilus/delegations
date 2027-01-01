@@ -1470,9 +1470,9 @@ ni'o **pa pagbu poi le gunka cu cnino tcidu ke'a cu jgari le pu pixra be vo'a ze
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo `shownUnits` cu tcidu le pritu be le tanxe pu lo nu `built` cu ciska
       to `namedUnits` toi
-  .i ji'a `built` cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o
+  .i ji'a `built` cu tcidu le stuzi be ro dacti pe `.col` pa roi po'o
       Verified by `browser/suite_editor.nim`.
-  .i ca `08af4ef8c` le pixra cu ganra re roi gi'e tcidu le stuzi be pa dacti pe `.tk` re roi
+  .i ca `08af4ef8c` le pixra cu ganra re roi gi'e tcidu le stuzi be pa valsi re roi
   .i le temci pe le nu ganra pa roi po'o cu na se merli ki'u lo nu le klani cu cenba ca ro nu cipra
   .i pa pagbu poi le valsi .e le linji .e le stuzi be ke'a cu stali cu jgari le dacti be vo'a gi'e
       na se pixra to `isDrawnSame` toi Verified by `browser/suite_editor.nim`.
@@ -1956,15 +1956,36 @@ ni'o **pa linji cu ponse pa dacti po'o ne'i pa linji be lo selci'a to `pieceRead
   .i le se jdima cu du lo nu pa linji poi cfari bu'u pa drata valsi cu cpacu pa cnino dacti ca pa nu
       cenba le ni ganra
 
-ni'o **pa valsi .e le kunti stuzi poi bavla'i ri cu ponse 6 dacti po'o to `tokenBuilt` .e
-    `#1489` toi** Verified by `browser/suite_editor.nim`.
+ni'o **pa valsi .e le kunti stuzi poi bavla'i ri cu zvati pa tanxe gi'e ponse 4 dacti po'o
+    to `tokenBuilt` .e `#1489` toi** Verified by `browser/suite_editor.nim`.
   .i lo dacti be lo linji cu na se kancu
   .i le selma'o .e le glico valsi cu zvati `::before` .e `::after` gi'e ponse no dacti
       Verified by `browser/suite_editor.nim`.
   .i ki'u bo pa nu ganra .e pa nu pixra cu tcidu ro dacti
-  .i le pagbu poi vasru 90 valsi cu ponse 944 dacti gi'e pu ponse 1430 dacti ca `08d86c11e`
-  .i le pixra be ro 13 se jarco cu mintu ca re zbasu
-  .i la'e di'u cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
+  .i pa pagbu poi vasru 50 valsi cu ponse 446 dacti gi'e pu ponse 547 dacti ca `00e8a2b92`
+  .i le tcidu poi cnita cu jarco le midju temci be le nu gunka poi traji lo ka clani ta'i `ms`
+  .i la'e di'u cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2027-01-01`
+  .i ro se zukte cu se merli 20 roi
+
+  | Se zukte | `00e8a2b92` | Ca |
+  | --- | --- | --- |
+  | Kunti lerfu | 12.2–13.5 | 10.3–10.7 |
+  | Cnino linji | 12.3–13.6 | 9.5–9.7 |
+  | Vimcu | 8.7–9.7 | 7.4–7.5 |
+  | Samcu'a pa valsi | 12.8–14.8 | 10.8–11.7 |
+
+ni'o da'i va'o lo nu le kunti stuzi cu zvati no tanxe kei le temci cu simsa
+  .i ku'i da'i le se cuxna cu se skari bu'u ro linji poi cnita le valsi
+  .i ji'a da'i le samtci cu pixra pa korbi poi clani ro linji poi cnita le valsi
+
+ni'o **ro linji pe pa valsi cu lidne le valsi ki'u lo nu le samtci cu pixra le korbi to `#2273`
+    toi** Verified by `browser/suite_editor.nim`.
+  .i ki'u bo le samtci cu xruti le korbi pa prula'i stuzi poi no dacti cu sepli ri le ca stuzi
+  .i pa dacti poi le prenu na ka'e ciska ne'i ke'a cu sepli ri
+  .i da'i le korbi poi zvati le krasi be pa linji cu se pixra ne'i le linji poi gapru
+  .i la'e di'u cu se zgana ne'i `Chromium` po'o de'i `2027-01-01`
+  .i le cipra cu tcidu le linji pe le korbi gi'e na tcidu le pixra
+  .i se ki'u bo ri na facki pa korbi poi dukse lo ka clani
 
 ni'o **ro ni gapru cu se ciska ta'i `px` le dacti be ro linji .e ro valsi to `rowsPlaced` .e
     `#1489` toi** Verified by `browser/suite_editor.nim`.
