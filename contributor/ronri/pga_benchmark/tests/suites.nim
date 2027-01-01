@@ -5478,7 +5478,7 @@ suiteInProc "Internal: Proposal list":
     privateAccess(layers.Route)
     const
       seed = 1978  # Any seed serves.
-      count_graphs = 150
+      count_graphs = 350
       floor_tried_columns = 5000  # Floor of other orders that law must read.
       floor_tried_bands = 400  # Floor of other lanes that law must read.
     var
