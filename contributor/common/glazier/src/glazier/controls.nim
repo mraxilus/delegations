@@ -1366,8 +1366,7 @@ func field(
   name: string,
   frame: FrameLaid,
   index: int,
-  is_enabled: bool,
-  is_number = false
+  is_enabled, is_number: bool
 ): Press {.used.} =  # Used in `fields.nim`.
   ## Declare field of text or number in this frame, and say what person does to it.
   ##   Internal of glazier, as each routine here that `fields.nim` reaches: that one has its text.

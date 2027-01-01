@@ -352,8 +352,8 @@ func take*(
   of Act.Drag: caret.drag act.x
   of Act.Lift: caret.is_held = false
   of Act.Stroke:
-    # Word after number ends nowhere on page, so its marks stay there too.
-    if caret.is_number and act.stroke == Stroke.WordRight and not act.is_marking and
+    # No word ends past number on page, so its marks stay there too.
+    if caret.is_number and act.stroke == Stroke.WordRight and
         caret.typed.caret == caret.typed.len:
       return
     let (typed, edit) = (caret.typed.struck(act.stroke, act.is_marking), act.stroke.toEdit)
