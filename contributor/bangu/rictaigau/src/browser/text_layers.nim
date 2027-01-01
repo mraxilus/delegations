@@ -6137,6 +6137,9 @@ var  # lo selra'e pe le se ciska
     ##   .i pa nu samcu'a pa batke cu muvdu le korbi fi lo bartu be le selci'a
     ##   .i ki'u bo le tricu cu pilno le stuzi
   ANCHOR_KEPT = -1  ## le drata fanmo be le cuxna ca le mintu temci
+  IS_EARLY_KEPT = false
+    ## le korbi cu zvati le krasi be pa stuzi ca le mintu temci
+    ##   .i le fanmo be pa linji .e le krasi be le bavla'i linji cu du pa stuzi
   ANSWERS = 0  ## lo klani be lo se tcidu poi mulno gi'e se dunda le gunka
   PARTS = 0  ## lo klani be lo pagbu be lo se tcidu poi le gunka cu dunda ke'a to `#1430` toi
   PART_FIRST: tuple[reads, waiting: int, paragraphs: seq[JsObject]] = (-1, 0, @[])
@@ -7137,9 +7140,13 @@ proc topNow(offset: int, is_early: bool): float =
   ##   .i se ki'u bo le samtci cu jdice le linji be ri va'o lo nu le korbi cu zvati pa valsi
   ##   .i ba lo nu pa cnino selci'a cu klama kei le korbi cu zvati le tanxe be le selci'a
   ##   .i ku'i le gapru be le tanxe na du le gapru be le pamoi valsi
+  ##   .i va'o lo nu le liste be lo se zukte cu ponse le cuxna kei le linji cu du le linji poi
+  ##       `returned` cu xruti le korbi ke'a
   if not is_early and caretOffset() == offset and selection().focusNode.nodeType.to(int) == 3:
     return caretTop(EDITOR)
-  let (node, at) = toPoint(offset, is_early)
+  let
+    is_returning = IS_EARLY_KEPT and offset == CARET_KEPT and caretOffset() < 0
+    (node, at) = toPoint(offset, is_early or is_returning)
   node.rectAt(at).top.to(float)
 
 
@@ -7863,7 +7870,7 @@ proc replaced(text: cstring, key: cstring = "", caret = 0) =
   (KEPT_KEY, KEPT_TEXT) = (key, if key.lengthUnits == 0: cstring("") else: text)
   # le papri cu jarco le krasi be le cnino selci'a .a le linji pe le korbi
   #   .i ri jgari no pu linji
-  (ANCHOR_KEPT, CARET_KEPT, TIME_HELD_END) = (caret, caret, 0.0)
+  (ANCHOR_KEPT, CARET_KEPT, IS_EARLY_KEPT, TIME_HELD_END) = (caret, caret, false, 0.0)
   if ROOM > 0: roomSet(0)
   changed(text, caret, is_shown = true)
   SELF.scrollTo(0, 0)
@@ -8337,7 +8344,7 @@ proc returned(should_show = true) =
   #   .i se ki'u bo le stuzi be le cuxna cu se tcidu pu ri
   let is_outside = selectionOffsets().isNone
   EDITOR.focusedStill
-  if is_outside: selected(max(0, ANCHOR_KEPT), max(0, CARET_KEPT))
+  if is_outside: selected(max(0, ANCHOR_KEPT), max(0, CARET_KEPT), IS_EARLY_KEPT)
   # `caretWord` cu pixra le se tcidu poi denpa
   #   .i se ki'u bo le se cuxna cu se tcidu ba ri to `#1489` toi
   #   .i ki'u bo le cnino pixra cu ka'e ponse no se cuxna .a pa drata stuna'u be le valsi
@@ -10524,7 +10531,7 @@ proc wiredEditor() =
     if not IS_COMPOSING:
       settled()
       let chosen = selectionOffsets()
-      if chosen.isSome: (ANCHOR_KEPT, CARET_KEPT) = (chosen.get[0], chosen.get[1])
+      if chosen.isSome: (ANCHOR_KEPT, CARET_KEPT, IS_EARLY_KEPT) = chosen.get
       # pa nu muvdu le korbi fi lo bartu be le valsi poi ca'o se ciska cu mulno ri to `#1489D7` toi
       if CARET_TYPED >= 0 and (chosen.isNone or chosen.get[0] != CARET_TYPED or
           chosen.get[1] != CARET_TYPED): wordClosed()
@@ -10805,7 +10812,7 @@ proc opened*(held: Kept) =
   ##   .i ca la'e di'u le se viska cu stali
   let is_scrolled = scrolledAt() > 0
   (KEPT_KEY, KEPT_TEXT) = (held.key, held.text)
-  (ANCHOR_KEPT, CARET_KEPT) = (held.caret, held.caret)
+  (ANCHOR_KEPT, CARET_KEPT, IS_EARLY_KEPT) = (held.caret, held.caret, false)
   changed(held.text, held.caret, is_shown = true)
   if is_scrolled: EDITOR.focusedStill else: EDITOR.focused
   selected(held.caret, held.caret)
