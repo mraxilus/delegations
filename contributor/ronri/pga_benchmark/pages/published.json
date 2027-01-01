@@ -1,59 +1,59 @@
 {
   "docket": {
     "url": "https://claude.ai/artifact/XyT583x9RnTKixers2q4gT",
-    "digest": "6b66a2d3ab00f4e5"
+    "digest": "5f65f5eb8ff5de25"
   },
   "cayley-derivation": {
     "url": "https://claude.ai/artifact/2fi2hTpobqChXSTPq4vB6q",
-    "digest": "132bec9f6c0e9149"
+    "digest": "b5086cf6bcb27b09"
   },
   "typed-multivectors": {
     "url": "https://claude.ai/artifact/V34TAWXNvrHBGN9fNBWYWX",
-    "digest": "ba86e1683688c72e"
+    "digest": "31b17aacde302eed"
   },
   "partner-sign": {
     "url": "https://claude.ai/artifact/2fUYLonsQo7ejouCvCnpWf",
-    "digest": "06fedb3756b6a981"
+    "digest": "7d62a502de4136fa"
   },
   "basis-set-forms": {
     "url": "https://claude.ai/artifact/UPfjVLGbsVLBz756DMkPJe",
-    "digest": "5b2f4da291adc4a8"
+    "digest": "1f55ab8de760a975"
   },
   "multivector-align": {
     "url": "https://claude.ai/artifact/AB3BNtWPEzguWswwnx5ckh",
-    "digest": "903e82ed28435468"
+    "digest": "0c1fee3f5969e954"
   },
   "proposals": {
     "url": "https://claude.ai/artifact/CW9ZL5eotsVYrZPjMnTLoG",
-    "digest": "768803087278e830"
+    "digest": "05532bbcfc06c9f1"
   },
   "float-width": {
     "url": "https://claude.ai/artifact/Q3R1yz93Drk7Cwq5qhymDZ",
-    "digest": "ff9933f3f7e19eb4"
+    "digest": "6cf41e5a38304bce"
   },
   "part-scale": {
     "url": "https://claude.ai/artifact/6hW9rjiotnjdjBVwatW5Dj",
-    "digest": "4ac729c0ca5d75e1"
+    "digest": "e0944f62c72f81bf"
   },
   "compound-tables": {
     "url": "https://claude.ai/artifact/TczTs551nkXVaWiyHzfVAn",
-    "digest": "c7fef006f73c83eb"
+    "digest": "3aa8791850238e3c"
   },
   "object-names": {
     "url": "https://claude.ai/artifact/XtPy7LToDTT2P8S1FfGauX",
-    "digest": "6fd9e1fd4f3a683b"
+    "digest": "cc6959dc179aaf00"
   },
   "homogeneous-scalar": {
     "url": "https://claude.ai/artifact/5NwSv2YW9ZfDa5BbbVrv1D",
-    "digest": "597f3aa33fd958c8"
+    "digest": "82e004b35bee718e"
   },
   "unitize-general": {
     "url": "https://claude.ai/artifact/3P9PNEcD7JyH3YAb5GuUqy",
-    "digest": "991835934bdd6e99"
+    "digest": "20008e6caf7f09cf"
   },
   "progress": {
     "url": "https://claude.ai/artifact/TsUU8dwwthrgRvbAvCeinV",
-    "digest": "27e3bb00936e8720"
+    "digest": "19fae53500708c27"
   },
   "home": {
     "url": "https://claude.ai/artifact/UVdybSYjYs3oHkt6bsR1sU",
@@ -61,15 +61,15 @@
   },
   "cayley-cells": {
     "url": "https://claude.ai/artifact/Jjeg6CQWsiY3s8b8D7KWmE",
-    "digest": "b4c72e3c8ebd18b8"
+    "digest": "49ec994a50dd5aab"
   },
   "transform-operator": {
     "url": "https://claude.ai/artifact/G5en4TE1nRNxAuoCHHAhsw",
-    "digest": "e365bc248f229416"
+    "digest": "41571f5016d56e71"
   },
   "typed-sums": {
     "url": "https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB",
-    "digest": "5381a57b071deb23"
+    "digest": "85b4ed8a2f81b939"
   },
   "nimony-port": {
     "url": "https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9",
@@ -77,30 +77,30 @@
   },
   "narrow-scale": {
     "url": "https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz",
-    "digest": "84b04f5153955e89"
+    "digest": "7e6b43296c9e0ca9"
   },
   "typed-comparison": {
     "url": "https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5",
-    "digest": "fc9b32df4587d276"
+    "digest": "471377443e76899f"
   },
   "grade-in-place": {
     "url": "https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym",
-    "digest": "316d9b26098a51a8"
+    "digest": "2a3944c1ee8ebc05"
   },
   "alias-results": {
     "url": "https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF",
-    "digest": "63ea4f81a7e04d14"
+    "digest": "d9aebad2f2ae8b20"
   },
   "typed-selection": {
     "url": "https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb",
-    "digest": "e305c13e848c03be"
+    "digest": "2d408e16841e244d"
   },
   "typed-queries": {
     "url": "https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J",
-    "digest": "88b1f86c18cdb87b"
+    "digest": "8256453a4798a7bc"
   },
   "index-checks": {
     "url": "https://claude.ai/artifact/EFxyPaMAB3U42dDP2TghnJ",
-    "digest": "338b13ce14660e33"
+    "digest": "0f8d0996606e815a"
   }
 }
