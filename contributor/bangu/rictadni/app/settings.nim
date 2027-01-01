@@ -49,12 +49,16 @@ type
     Sample = "sample"
     Tag = "tag"
     Untag = "untag"
+    Write = "write"
     # Acts that take nothing.
     Ask = "ask"
+    Clear = "clear"
     Copy = "copy"
     KeepAll = "keepall"
+    Listen = "listen"
     Menu = "menu"
     Report = "report"
+    Restore = "restore"
     Change = "settings"
     Sizes = "sizes"
 
@@ -91,9 +95,11 @@ const  #  Fix root of file, bounds of its values, and which rows are what.
     Action.Find: Message.HelpFind,
     Action.Open: Message.HelpOpen, Action.Read: Message.HelpRead,
     Action.Sample: Message.HelpSample, Action.Tag: Message.HelpTag,
-    Action.Untag: Message.HelpUntag, Action.Ask: Message.TextSuggest,
+    Action.Untag: Message.HelpUntag, Action.Write: Message.HelpWrite,
+    Action.Ask: Message.TextSuggest, Action.Clear: Message.MenuClear,
     Action.Copy: Message.MenuCopy, Action.KeepAll: Message.SuggestedKeep,
-    Action.Menu: Message.BarMenu, Action.Report: Message.MenuReport,
+    Action.Listen: Message.VoiceStart, Action.Menu: Message.BarMenu,
+    Action.Report: Message.MenuReport, Action.Restore: Message.MenuRestore,
     Action.Change: Message.MenuSettings, Action.Sizes: Message.ProfileTry,
   ]
     ## Hold message that names act in menu, or that says what line of it does.
@@ -151,11 +157,15 @@ func constructDescribed(): array[Action, Described] {.compileTime.} =
   result[Action.Sample] = Action.Sample.toWritten(@["try"])
   result[Action.Tag] = Action.Tag.toWritten
   result[Action.Untag] = Action.Untag.toWritten(@["drop"])
+  result[Action.Write] = Action.Write.toWritten
   result[Action.Ask] = Action.Ask.toPressed(@["suggest"])
+  result[Action.Clear] = Action.Clear.toPressed
   result[Action.Copy] = Action.Copy.toPressed
   result[Action.KeepAll] = Action.KeepAll.toPressed
+  result[Action.Listen] = Action.Listen.toPressed
   result[Action.Menu] = Action.Menu.toPressed
   result[Action.Report] = Action.Report.toPressed
+  result[Action.Restore] = Action.Restore.toPressed
   result[Action.Change] = Action.Change.toPressed
   result[Action.Sizes] = Action.Sizes.toPressed
 
@@ -232,6 +242,7 @@ const
     initKey("Slash", Action.Menu, []),
     initKey("Ctrl+K", Action.Menu, []),
     initKey("Ctrl+Enter", Action.Ask, []),
+    initKey("Alt+L", Action.Listen, []),
     initKey[Action]("Ctrl+Z", Signal.Undo),
     initKey[Action]("Ctrl+Shift+Z", Signal.Redo),
     initKey[Action]("Ctrl+Y", Signal.Redo),

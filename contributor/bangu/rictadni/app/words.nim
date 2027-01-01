@@ -35,6 +35,11 @@ type  #  Define words of page by message and language.
     # Say in bar what page holds, and offer its menu.
     BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
+    VoiceStart  ## Offer to hear person, on button and in menu.
+    VoiceStop  ## Offer to stop, on that button while page listens.
+    VoiceListening  ## Say while page listens what person can say.
+    VoiceWriting  ## Say while it writes what they say into text how to stop.
+    VoiceFailed  ## Say that nothing hears person.
 
     # Name thing, list its tags, take its text, and offer gismu suggested for it.
     ThingRegion  ## Name whole column to screen reader.
@@ -74,6 +79,8 @@ type  #  Define words of page by message and language.
     MenuRedo  ## Offer to do change taken back again.
     MenuCopy  ## Offer to copy command that tags thing in front.
     MenuReport  ## Offer to read report of last ask.
+    MenuClear  ## Offer to empty text.
+    MenuRestore  ## Offer to put text back that act emptied, or that sample took place of.
     MenuProfile  ## Offer to show times of acts.
     MenuProfileHide  ## Offer to hide them, while they show.
     MenuBehind  ## Offer to let text run on behind card, while it wraps beside it.
@@ -83,12 +90,14 @@ type  #  Define words of page by message and language.
     KeyMenu  ## Say what key that opens menu does.
     KeyWalk  ## Say what keys that walk menu do.
     KeySuggest  ## Say what key that asks for gismu does.
+    KeyListen  ## Say what key that starts and stops to hear does.
     KeyUndo  ## Say what key that takes last change of tags back does.
     KeyRedo  ## Say what keys that do it again do.
     KeyProfile  ## Say what key that shows times of acts does.
     KeyLines  ## Say what key that changes what text does beside card does.
     KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
+    NoteVoice  ## Say in fold where voice goes.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
     NoteHistory  ## Name there link to authors of sample that is article.
 
@@ -105,6 +114,7 @@ type  #  Define words of page by message and language.
     HelpTag  ## Say what `tag` does with words after it.
     HelpTimes  ## Say what setting `times` changes.
     HelpUntag  ## Say what `untag` does with word after it.
+    HelpWrite  ## Say what `write` does with words after it.
 
     # Hold file of settings, on card.
     SettingsHint  ## Say what file holds, and that each change counts at once.
@@ -148,6 +158,7 @@ type  #  Define words of page by message and language.
     NoticeRedone  ## Say that change taken back was done again.
     NoticeCopied  ## Say that clipboard holds command.
     NoticeLost  ## Say that browser refuses to keep value of setting.
+    NoticePress  ## Say that browser lists files only after person presses key.
     NoticeSetting  ## Say that file of settings holds value that `suggester` reads.
 
     # Say beside button of text what ask does, or why it failed.
@@ -185,6 +196,12 @@ const  #  Fix words of each message without value, language page shows, and mark
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
+    Message.VoiceStart: [Language.English: "Speak"],
+    Message.VoiceStop: [Language.English: "Stop listening"],
+    Message.VoiceListening: [Language.English: "Listening. Say a line of the menu, or the words " &
+        "of a button."],
+    Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop."],
+    Message.VoiceFailed: [Language.English: "Nothing hears you: this page got no microphone."],
 
     Message.ThingRegion: [Language.English: "Thing to tag"],
     Message.ThingEntry: [Language.English: "name the thing: a path, a URL or a title"],
@@ -225,6 +242,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuRedo: [Language.English: "Redo last change of these tags"],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
     Message.MenuReport: [Language.English: "Report of last suggestion"],
+    Message.MenuClear: [Language.English: "Empty the text"],
+    Message.MenuRestore: [Language.English: "Bring your last text back"],
     Message.MenuProfile: [Language.English: "Show times of each act"],
     Message.MenuProfileHide: [Language.English: "Hide times of each act"],
     Message.MenuBehind: [Language.English: "Run text on behind card"],
@@ -234,6 +253,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.KeyMenu: [Language.English: "this menu"],
     Message.KeyWalk: [Language.English: "move in this menu, and choose"],
     Message.KeySuggest: [Language.English: "suggest gismu for the text"],
+    Message.KeyListen: [Language.English: "listen to you, or stop"],
     Message.KeyUndo: [Language.English: "undo last change of these tags"],
     Message.KeyRedo: [Language.English: "redo it"],
     Message.KeyProfile: [Language.English: "show times of each act, or hide them"],
@@ -241,6 +261,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.KeyClose: [Language.English: "close menu, card or times"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
         "of it shares them."],
+    Message.NoteVoice: [Language.English: "Your voice goes to whoever hears for this page, as " &
+        "the maker of this browser. They hear English alone."],
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
@@ -258,6 +280,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.HelpTag: [Language.English: "tag the thing in front with each of these words"],
     Message.HelpTimes: [Language.English: "how long each act takes, in a panel"],
     Message.HelpUntag: [Language.English: "take each of these tags from the thing in front"],
+    Message.HelpWrite: [Language.English: "add these words to the text"],
 
     Message.SettingsHint: [Language.English: "Each change counts at once. Suggester reads this " &
         "file too, so save it for your command line. Type a setting in the menu, as " &
@@ -304,6 +327,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeRedone: [Language.English: "Redone."],
     Message.NoticeCopied: [Language.English: "Copied."],
     Message.NoticeLost: [Language.English: "Not kept: this browser keeps no settings."],
+    Message.NoticePress: [Language.English: "Press Enter to choose the file."],
     Message.NoticeSetting: [Language.English: "Kept in settings, for suggester."],
 
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
@@ -504,6 +528,12 @@ func noteWork*(language: Language; name, source: string): string =
   case language
   of Language.English: given("The sample " & name.lojban & " is this translation, without most " &
       "of its punctuation, as quotation marks and brackets: " & source.plain & ".")
+
+
+func voiceWhich*(language: Language, names: openArray[string]): string =
+  ## Ask which of buttons person means, whose names open alike.
+  case language
+  of Language.English: given("Which one: " & names.join(", or ").plain & "?")
 
 
 func settingsKey*(language: Language; line: int; chord, known: string): string =

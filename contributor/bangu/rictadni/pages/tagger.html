@@ -160,6 +160,21 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
 @media (pointer: coarse) { .settings { font-size: 16px; } }
 .raw { white-space: pre-wrap; }
 
+/* Voice: button of bar, filled while page listens, and what it heard, over menu and card. */
+.voice { justify-content: center; min-width: 36px; padding: 4px; border-radius: 999px; }
+.voice.on { background: var(--accent); color: var(--bg); }
+.heard { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  z-index: 50; width: max-content; max-width: min(92vw, 560px); padding: 10px 16px;
+  border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.5;
+  transform: translateX(-50%); overflow-wrap: anywhere; }
+.heard p { margin: 0; }
+/* Bar with no words stays for screen reader, which hears first ones of region that stood before. */
+.heard:has(#heard-state:empty) { width: 1px; height: 1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); }
+.heard #heard-words { font-size: 17px; }
+/* Hint goes once page heard something, since bar covers buttons of phone; question stays. */
+.heard:not(.asking):has(#heard-words:not(:empty)) #heard-state { display: none; }
+
 /* Menu: rows of shared style, with things, acts and samples in one list, and words of query over
      it. Field of menu holds its words as each field of this page does.
    Chip of sample wraps, where shared style cuts it at end of its row. */
@@ -230,6 +245,11 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     </div>
     <div class="tools">
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      <button type="button" class="find voice" id="voice" aria-keyshortcuts="Alt+L"
+        data-shortcut="listen" data-word-aria-label="VoiceStart" hidden><svg width="18"
+        height="18" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor"
+        stroke-width="1.8" stroke-linecap="round"><rect x="7" y="2" width="6" height="10"
+        rx="3"/><path d="M4 9.5a6 6 0 0 0 12 0M10 15.5V18"/></svg></button>
       <button type="button" class="find" id="menu-open" aria-haspopup="dialog"
         aria-keyshortcuts="/ Control+K" data-shortcut="menu"><span data-word="BarMenu"></span> <span
         class="keys" data-key="menu" data-key-first aria-hidden="true"><kbd
@@ -303,6 +323,11 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
     <pre id="works" hidden>@WORKS@</pre>
   </main>
 
+  <div id="heard" class="heard">
+    <p id="heard-state" role="status"></p>
+    <p id="heard-words" translate="no" aria-hidden="true"></p>
+  </div>
+
   <div id="palette-back" class="palette-back" hidden>
     <div id="palette" class="palette" role="dialog" aria-modal="true"
       data-word-aria-label="MenuRegion">
@@ -333,6 +358,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
             <dt><kbd translate="no">↑ ↓</kbd> <kbd translate="no">⏎</kbd></dt>
             <dd data-word="KeyWalk"></dd>
             <dt data-key="ask"><kbd translate="no">Ctrl+⏎</kbd></dt><dd data-word="KeySuggest"></dd>
+            <dt data-key="listen"><kbd translate="no">Alt+L</kbd></dt><dd
+              data-word="KeyListen"></dd>
             <dt data-key="undo"><kbd translate="no">Ctrl+Z</kbd></dt><dd data-word="KeyUndo"></dd>
             <dt data-key="redo"><kbd translate="no">Ctrl+Shift+Z</kbd> <kbd
               translate="no">Ctrl+Y</kbd></dt><dd data-word="KeyRedo"></dd>
@@ -343,6 +370,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           </dl>
           <p class="credit" id="note-models"></p>
           <p class="credit" data-word="NoteStorage"></p>
+          <p class="credit" data-word="NoteVoice"></p>
           <p class="credit"><span data-word="NoteSource"></span> <a
             href="https://www.lojban.org/" translate="no">lojban.org</a></p>
           <p class="credit"><span id="note-article"></span> <a id="article-revision"></a> <a

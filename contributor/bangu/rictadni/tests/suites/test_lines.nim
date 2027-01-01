@@ -14,11 +14,12 @@ import ../../app/[lines, settings]
 const  #  Hold acts by what follows their name, written apart from table.
   ACTIONS_WRITTEN = [
     Action.Find, Action.Open, Action.Read, Action.Sample, Action.Tag, Action.Untag,
+    Action.Write,
   ]
     ## Hold each act that takes words.
   ACTIONS_PRESSED = [
-    Action.Ask, Action.Copy, Action.KeepAll, Action.Menu, Action.Report, Action.Change,
-    Action.Sizes,
+    Action.Ask, Action.Clear, Action.Copy, Action.KeepAll, Action.Listen, Action.Menu,
+    Action.Report, Action.Restore, Action.Change, Action.Sizes,
   ]
     ## Hold each act that takes nothing.
   WORDS_WRITTEN = [

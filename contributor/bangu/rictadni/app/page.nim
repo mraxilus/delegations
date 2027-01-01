@@ -49,8 +49,8 @@ import tallier
 
 import ../src/rictadni/[index, suggestions]
 import ./[
-  browser, changes, chords, keeping, lines, profile, settings, settings_page, shown, tagging, trial,
-  words,
+  browser, changes, chords, hearing, keeping, lines, profile, settings, settings_page, shown,
+  tagging, trial, voice_page, words,
 ]
 
 
@@ -62,7 +62,9 @@ type Sample = object  ## Define lojban text that person can try page on.
 const  #  List acts of menu, and name key of storage, parts behind menu and address of article.
   ACTIONS_LISTED = @[Action.Copy, Action.Report, Action.Lines, Action.Times, Action.Change]
     ## List acts that menu shows before any query, in order.
-  ACTIONS_FOUND = @[Action.Ask, Action.KeepAll, Action.Sizes]
+  ACTIONS_FOUND = @[
+    Action.Ask, Action.KeepAll, Action.Listen, Action.Clear, Action.Restore, Action.Sizes,
+  ]
     ## List acts that it shows once query names them, since page has button for each.
   LUT_MESSAGE_BY_STEP: array[Direction, Message] = [
     Direction.Back: Message.MenuUndo, Direction.Again: Message.MenuRedo,
@@ -74,7 +76,9 @@ const  #  List acts of menu, and name key of storage, parts behind menu and addr
   ]
     ## Hold word of `tailor` that line, key and file of settings say for step.
     ##   Table holds no act of that name, since module reads those words by itself.
-  ACTIONS_OVER = {Action.Menu, Action.Times, Action.Lines, Action.Find}
+  LAYERS = ["#palette", "#card", ".page"]
+    ## Hold parts of page whose buttons voice names, as they stand over each other.
+  ACTIONS_OVER = {Action.Listen, Action.Menu, Action.Times, Action.Lines, Action.Find}
     ## Hold acts that key runs while menu stands open; each other one waits, as page behind does.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
@@ -87,11 +91,14 @@ const  #  List acts of menu, and name key of storage, parts behind menu and addr
 
 var  #  Hold what page has once: opener of menu, report, samples, count of things and warning.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
+  IS_WRITING = false  ## Tell whether each line that person says goes into text.
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
   SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
   VISITS_PAGE = 0
     ## Count times that page reset ask, so answer to ask before is told apart.
   WARNING_PAGE: Warning  ## Hold warning page shows.
+  WRITTEN_BEFORE: cstring = ""
+    ## Hold text of person that act emptied, or that sample took place of; empty where none did.
 
 proc called(function: JsObject, prompt: cstring, options: JsObject): JsObject {.importjs:
     "#(#, #)".}
@@ -103,6 +110,21 @@ proc parsed(text: JsObject): JsObject {.importjs: "JSON.parse(#)".}
 proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
   ## Test element takes typing, so key there types rather than acts.
+
+proc isDrawn(element: JsObject): bool {.importjs: "(#.getClientRects().length > 0)".}
+  ## Test element takes room on page, so person can see it.
+
+proc isPressed(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
+  ## Test person pressed key or mouse just now; browser that cannot tell says so.
+
+proc focusShown(element: JsObject) {.importjs: "#.focus({focusVisible: true})".}
+  ## Give element focus with its ring, which browser leaves out once person used mouse.
+
+proc wordsShown(element: JsObject): cstring {.importjs:
+    "((e) => { const it = e.cloneNode(true); " &
+        "for (const mark of it.querySelectorAll('[aria-hidden=true], .chance, kbd')) mark.remove(); " &
+        "return it.textContent; })(#)".}
+  ## Read words that element shows, with no key and no number beside them.
 
 proc isControl(element: JsObject): bool {.importjs:
     "(#.closest('a, button, summary') !== null)".}
@@ -352,6 +374,25 @@ proc samplesOffered(): seq[Sample] =
         source: work.source.toText)
 
 
+proc replaceWritten(text: cstring) =
+  ## Put text into field in place of that of person, which act `restore` then brings back.
+  let field = field("text")
+  if field.input.value.to(cstring) == text: return
+  if field.input.value.to(cstring).len > 0: WRITTEN_BEFORE = field.input.value.to(cstring)
+  field.input.value = text
+  field.accept
+
+
+proc addWritten(words: string) =
+  ## Add words to text in field, after space.
+  let
+    field = field("text")
+    written = field.input.value.toText
+    is_apart = written.len == 0 or written[^1] in Whitespace
+  field.input.value = cstring(written & (if is_apart: "" else: " ") & words)
+  field.accept
+
+
 proc samplesNamed(words: string): seq[Sample] =
   ## List each sample whose name holds words, in order of menu; line and key name one alike.
   SAMPLES_PAGE.filterIt(words.toLowerAscii in it.name.toLowerAscii)
@@ -365,7 +406,7 @@ proc openSample(sample: Sample) =
   openThing(sample.name)
   suggest([])
   resetAsk()
-  byId("text").value = sample.text
+  replaceWritten(sample.text)
 
 
 proc wired(element: JsObject, sample: Sample): JsObject =
@@ -456,9 +497,12 @@ proc isOffered(action: Action): bool =
   ## Test act has something to act on: tag of thing in front, report, gismu suggested, or text.
   case action
   of Action.Ask: not byId("suggest").disabled.to(bool)
+  of Action.Clear: byId("text").value.to(cstring).len > 0
   of Action.Copy: commandFront().len > 0
   of Action.KeepAll: isKeeping()
+  of Action.Listen: isHearing()
   of Action.Report: REPORT_PAGE.len > 0
+  of Action.Restore: WRITTEN_BEFORE.len > 0
   else: true
 
 
@@ -482,13 +526,16 @@ proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
   case action
   of Action.Ask: discard byId("form").requestSubmit()
   of Action.Change: openSettings()
+  of Action.Clear: replaceWritten("")
   of Action.Copy: discard copyCommand()
   of Action.Find: timed(Work.Find, event, proc() = searchMenu($action & " " & words))
   of Action.KeepAll: timed(Work.Tag, event, proc() = keepSuggested())
+  of Action.Listen: turnVoice()
   of Action.Menu: timed(Work.Menu, event, proc() = openMenu(""))
   of Action.Open: timed(Work.Find, event, proc() = openThing(words))
   of Action.Read: timed(Work.Read, event, proc() = read(words.strip))
   of Action.Report: readReport(is_asked = true)
+  of Action.Restore: replaceWritten(WRITTEN_BEFORE)
   of Action.Sample:
     let samples = samplesNamed(words)
     timed(Work.Find, event, proc() =
@@ -498,6 +545,7 @@ proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
     discard byId("profile-try").click()
   of Action.Tag: timed(Work.Tag, event, proc() = tagTyped(words.splitWhitespace))
   of Action.Untag: timed(Work.Tag, event, proc() = untagWith(words.splitWhitespace))
+  of Action.Write: addWritten(words)
   else: discard
 
 
@@ -657,6 +705,12 @@ proc openMenu(query: string) =
   discard byId("query").focus()
 
 
+proc stepRow(by: int) =
+  ## Choose row that stands so many after chosen one, or before it, round whole list.
+  let (at, count) = (selected(), countRows())
+  if at.isSome: select((at.get + by + count) mod count)
+
+
 proc rowKeyPressed(event: JsObject) =
   ## Answer keys of field of menu: arrows walk rows, and Enter chooses row as click on it does.
   ##   Key held with Control or Alt belongs to text of settings, which can give it to act.
@@ -672,9 +726,7 @@ proc rowKeyPressed(event: JsObject) =
       is_thing = row.hasAttribute(cstring("data-name")).to(bool)
     discard row.click()
     if is_thing: discard byId("entry").focus()  # person who opens thing goes on to type its tags
-  else:
-    let count = countRows()
-    select((at.get + (if key == "ArrowDown": 1 else: count - 1)) mod count)
+  else: stepRow(if key == "ArrowDown": 1 else: -1)
 
 
 proc closeTop(): bool =
@@ -688,6 +740,8 @@ proc closeTop(): bool =
   if not byId("palette-back").hidden.to(bool): closeMenu()
   elif is_panel and (not is_card or panel.contains(DOCUMENT.activeElement).to(bool)): flipTimes()
   elif is_card: closeCard()
+  elif byId("heard-state").hasChildNodes().to(bool) and not isListening():
+    discard byId("heard-state").replaceChildren()
   else: result = false
 
 
@@ -730,6 +784,131 @@ proc keyPressed(event: JsObject) =
       (is_open and key.action.get notin ACTIONS_OVER): return
   discard event.preventDefault()
   if not event.repeat.to(bool): perform(key.action.get, key.parameters, event)
+
+
+
+#[ Voice ]#
+
+proc say(session: Session) =
+  ## Say on button and over page what came of hearing person.
+  ##   Words that say that nothing hears stay until next press, or until Escape.
+  let is_on = session == Session.Listening
+  IS_WRITING = false
+  discard byId("heard").classList.remove(cstring("asking"))
+  discard byId("voice").classList.toggle(cstring("on"), is_on)
+  discard byId("voice").setAttribute(cstring("aria-label"), cstring(
+    (if is_on: Message.VoiceStop else: Message.VoiceStart).words(LANGUAGE_PAGE)))
+  discard byId("heard-words").replaceChildren()
+  byId("heard-state").write(
+    case session
+    of Session.Silent: ""
+    of Session.Listening: Message.VoiceListening.words(LANGUAGE_PAGE)
+    of Session.Failed: Message.VoiceFailed.words(LANGUAGE_PAGE)
+  )
+
+
+proc ask(words: string) =
+  ## Say over page what it waits for, beside words that it heard; empty once it waits for nothing.
+  discard byId("heard").classList.toggle(cstring("asking"), words.len > 0)
+  byId("heard-state").write(
+    if words.len > 0: words else: Message.VoiceListening.words(LANGUAGE_PAGE))
+
+
+proc names(control: JsObject): seq[string] =
+  ## List each name by which person can call button: words that it shows, its label, and gismu and
+  ##   gloss of gismu suggested.
+  result = @[$control.wordsShown, control.getAttribute(cstring("aria-label")).toText]
+  for part in control.querySelectorAll(cstring("b, .gloss")).toArray.to(seq[JsObject]):
+    result.add part.textContent.toText
+
+
+proc controlsNamed(
+    words: openArray[string], is_whole: bool
+): seq[tuple[button: JsObject, name: string]] =
+  ## List buttons that person sees and that words name, with that name, from topmost part of page
+  ##   that has one.
+  for layer in LAYERS:
+    for button in DOCUMENT.querySelectorAll(cstring(layer & " :is(button, summary, a)")).toArray
+        .to(seq[JsObject]):
+      if not button.isDrawn or button.closest(cstring("[inert]")).isTruthy: continue
+      let names = button.names.filterIt(words.isNaming(it, is_whole))
+      if names.len > 0: result.add (button, names[0].strip)
+    if result.len > 0: return
+
+
+proc press(control: JsObject) =
+  ## Press button for person who said its name.
+  ##   Voice is no press to browser, which then lists no file, and says so to nobody.
+  ##     So page takes person to that button, and Enter there opens it.
+  if control.hasAttribute(cstring(MARK_PRESSED)).to(bool) and not isPressed():
+    control.focusShown
+    showNotice(some(Message.NoticePress))
+  else: discard control.click()
+
+
+proc takeAt(at: Option[int]) =
+  ## Press row of menu that person named by its place, or chosen one; else button of list in front.
+  ##   Card of English lists meanings, and card of word has its acts; gismu suggested come last.
+  var lists = @["#card .meanings button", "#card .actions button", "#tiles .tile"]
+  if not byId("palette-back").hidden.to(bool): lists = @["#found .row"]
+  for list in lists:
+    let found = DOCUMENT.querySelectorAll(cstring(list)).toArray.to(seq[JsObject])
+    if found.len == 0: continue
+    let place = at.get(if list == "#found .row": selected().get(0) else: 0)
+    if place < found.len: press(found[place])
+    return
+
+
+proc obeyLine(line: string) =
+  ## Do what line says: press button of that name, else run act, else find things in menu.
+  ##   Part of name presses button too, and page asks where several open so.
+  let
+    words = line.toWords
+    offers = CHOSEN.offers(line)
+    event = newJsObject()
+  event.timeStamp = WINDOW.performance.now()
+  var controls = words.controlsNamed(is_whole = true)
+  if controls.len == 0 and words.len > 1 and offers.len == 1 and offers[0].is_whole:
+    if not byId("palette-back").hidden.to(bool): closeMenu()
+    let offer = offers[0]
+    perform(offer.action, [offer.action.described.toParameter(offer.words)], event)
+    return
+  let is_whole = controls.len > 0
+  if not is_whole: controls = words.controlsNamed(is_whole = false)
+  if controls.len > 1 and not is_whole:
+    ask(LANGUAGE_PAGE.voiceWhich(controls.mapIt(it.name)))
+    return
+  if controls.len > 0:
+    press(controls[0].button)
+    return
+
+  # Act with no words answers to its name; every other line stands in menu, for person to go on.
+  searchMenu(line)
+  for row in DOCUMENT.querySelectorAll(cstring("#found .row[data-act]")).toArray.to(seq[JsObject]):
+    if words.isNaming($row.wordsShown, is_whole = true) or
+        words == row.getAttribute(cstring("data-act")).toText.toWords:
+      discard row.click()
+      return
+
+
+proc hear(text: string, is_whole: bool) =
+  ## Show words that voice brings while they come, and do what they say once they are whole.
+  byId("heard-words").textContent = cstring(text)
+  if not is_whole: return
+  let
+    heard = text.toHeard(IS_WRITING)
+    is_open = not byId("palette-back").hidden.to(bool)
+  IS_WRITING = heard.asked == Asked.Write
+  ask(if IS_WRITING: Message.VoiceWriting.words(LANGUAGE_PAGE) else: "")
+  case heard.asked
+  of Asked.Line: obeyLine(heard.words)
+  of Asked.Write: (if heard.words.len > 0: addWritten(heard.words))
+  of Asked.Done: discard
+  of Asked.Next: (if is_open: stepRow(1) else: openMenu(""))
+  of Asked.Previous: (if is_open: stepRow(-1) else: openMenu(""))
+  of Asked.Take: takeAt(heard.at)
+  of Asked.Close: discard closeTop()
+  of Asked.Stop: turnVoice()
 
 
 
@@ -809,6 +988,8 @@ proc load() =
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
+  byId("voice").listen("click", proc(event: JsObject) = turnVoice())
+  prepareVoice(proc() = byId("voice").hidden = false, say, hear)
   focusPressed()
   discard loadFaces()
 

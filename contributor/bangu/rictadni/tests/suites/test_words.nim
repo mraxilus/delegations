@@ -117,6 +117,8 @@ suite "Internal: Words of tag page":
         "tagger 1.0, storage 0.0, drawing 2.2, browser 1,000"
     for part in [Message.PartCode, Message.PartStorage, Message.PartElements, Message.PartBrowser]:
       check part.words(english) in english.splitNamed(1.0, 1.0, 1.0, 1.0)  # names of legend
+    check english.voiceWhich(["rabbit hole", "rabbit she follows"]) ==
+        "Which one: rabbit hole, or rabbit she follows?"
     check english.settingsKey(3, "Foo", "") == "Line 3: this page knows no key `Foo`."
     check english.settingsKey(3, "/", "Slash") ==
         "Line 3: this page knows no key `/`. Write `Slash`."

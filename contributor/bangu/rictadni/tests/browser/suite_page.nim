@@ -44,8 +44,8 @@ import ricysoho/samples
 import ricysoho/samples/citri_lo_glibau
 
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
-import ../../app/[shown, words]
-import ./[looks, report]
+import ../../app/[hearing, shown, words]
+import ./[looks, report, voice]
 
 
 type Held {.pure.} = enum  ## Define key held while suite presses other one.
@@ -135,7 +135,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
     ## Count runs behind each cell of trial; sibling of `ROUNDS_SIZES` of `app/trial.nim`.
   PARTS_ACT = ["Code", "Storage", "Elements", "Browser"]  ## Hold parts of act, as bar orders them.
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
-  CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
+  CONTROLS_FRONT = ["voice", "menu-open", "name", "entry", "text", "suggest", "keep"]
     ## Hold id of each control that front of page shows, beside its tags and gismu suggested.
   FIELDS_FRONT = ["name", "entry", "text"]
     ## Hold id of each field of front, from top; line of its problem closes id with `-problem`.
@@ -575,6 +575,8 @@ proc stub() =
   ##   It refuses with `CODE_STUB` where that holds code, else answers `ANSWER_STUB`.
   let claude = newJsObject()
   claude.use = proc(name: cstring): JsObject =
+    if name == "dictation": return resolved(makeDictation())
+    if name != "sample": return resolved(JsObject(nil))
     let sample = proc(prompt: cstring, options: JsObject): JsObject =
       inc COUNT_ASKED
       PROMPT_ASKED = $prompt
@@ -1406,6 +1408,191 @@ proc checkSide() {.async.} =
   typeInto("name", NAME_TAGGED)
   discard WINDOW.scrollTo(0, 0)
   ended "First card that closes at foot of page moves no gismu"
+
+
+proc say(text: string) = hear(cstring(text), is_whole = true)
+  ## Say line to page, as person who speaks does.
+
+
+proc saidState(): string = byId("heard-state").text
+  ## Read what page says over itself of hearing person.
+
+
+proc isHearing(): bool = byId("voice").attribute("aria-label") == Message.VoiceStop.words(LANGUAGE_PAGE)
+  ## Test button says that page listens.
+
+
+proc checkVoice() =
+  ## Say lines, buttons and places in lists, and do by voice what other tests do by hand.
+  ##   Stand-in hears for browser (`voice.nim`), so it holds page and no recognition of speech.
+  typeInto("name", NAME_BESIDE)
+
+  # Show guess of speech, which does nothing yet, then do line once it is whole.
+  expectThat isShown("voice") and not isHearing() and saidState().len == 0, "page hears nobody yet"
+  discard byId("voice").click()
+  expectThat isHearing() and startsHeard() == 1 and $languageHeard() == "en-US",
+    "page listens from press"
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "page says what to say"
+  let tags = texts("#tags .chip")
+  hear("tag per", is_whole = false)
+  expectThat byId("heard-words").text == "tag per" and texts("#tags .chip") == tags,
+    "guess shows, and does nothing"
+  look("with voice heard")
+  say("Tag purdi.")
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  let tagged = INDEX_EXPECTED
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  say("undo")
+  checkTags(NAME_BESIDE)
+  say("Redo.")
+  INDEX_EXPECTED = tagged
+  checkTags(NAME_BESIDE)
+  say("untag purdi")
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  closeCardSuite()
+  ended "Line that person says does what same line of menu does"
+
+  # Read English, take meaning by its place, then press button of card by part of its words.
+  say("read " & QUERY_ENGLISH)
+  let meanings = texts("#card .meanings [lang=\"jbo\"]")
+  expectThat meanings.len > 1, "law covers word with meanings to choose from"
+  say("take two")
+  expectThat texts("#card .title") == @[meanings[1]], "place in list names meaning"
+  say("take it")
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say(LANGUAGE_PAGE.cardDrop(NAME_BESIDE).bare.toWords[0..1].join(" "))
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say("close")
+  expectThat not isShown("card"), "voice closes card"
+  let
+    glosses = texts("#tiles .tile .gloss")
+    alike = glosses.filterIt(it.toWords[0] == glosses[2].toWords[0])
+    (gismu, gloss) = (texts("#tiles .tile b")[^1], glosses[^1])
+  expectThat alike.len == 2, "law covers two glosses that open alike; got `" & $glosses & "`"
+  say(alike[0].toWords[0])
+  expectThat saidState() == LANGUAGE_PAGE.voiceWhich(alike).bare and not isShown("card"),
+    "page asks which one; got `" & saidState() & "`"
+  look("with question of voice")
+  say(gloss)
+  expectThat texts("#card .title") == @[gismu] and gismu in texts("#tags .chip"),
+    "gloss names gismu suggested; got `" & $texts("#card .title") & "`"
+  say("undo")
+  checkTags(NAME_BESIDE)
+  say("never mind")
+  ended "Voice names each button that person sees, by its words or by its place"
+
+  # Walk menu, take row, and leave line that is none of act as query.
+  say("next")
+  expectThat isShown("palette-back"), "menu opens to choose from"
+  let chosen = byId("query").attribute("aria-activedescendant")
+  say("next")
+  say("previous")
+  expectThat byId("query").attribute("aria-activedescendant") == chosen, "row after row, and back"
+  say("take " & $(acts().find("settings") + 1))
+  expectThat texts("#card .title") == @[Message.MenuSettings.words(LANGUAGE_PAGE)],
+    "place names row of menu; got `" & $texts("#card .title") & "`"
+  say("close")
+  say("garden gnome")
+  expectThat isShown("palette-back") and $byId("query").value.to(cstring) == "garden gnome",
+    "line that names nothing stays query"
+  say("close")
+  expectThat not isShown("palette-back"), "voice closes menu"
+  ended "Voice walks menu, and what names nothing there is query"
+
+  # Write text by voice, in which no word acts till person ends it; empty text, and bring it back.
+  let written = $byId("text").value.to(cstring)
+  say("clear")
+  expectThat byId("text").value.to(cstring).len == 0, "voice empties text"
+  say("Write Alice was beginning")
+  expectThat saidState() == Message.VoiceWriting.words(LANGUAGE_PAGE), "page says how to end it"
+  for line in ["to get very tired.", "Close", "tag cukta"]: say(line)
+  say("done")
+  let dictated = "Alice was beginning to get very tired. Close tag cukta"
+  expectThat $byId("text").value.to(cstring) == dictated, "text holds each line; got `" &
+      $byId("text").value.to(cstring) & "`"
+  checkTags(NAME_BESIDE)
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "page listens again"
+  say("clear")
+  say(Message.MenuRestore.words(LANGUAGE_PAGE))
+  expectThat $byId("text").value.to(cstring) == dictated, "voice brings text back"
+  byId("text").value = cstring(written)
+  ended "Voice writes text, empties it and brings it back"
+
+  # Open settings, and list of files, which browser serves only after press of key.
+  say("settings")
+  expectThat texts("#card .title") == @[Message.MenuSettings.words(LANGUAGE_PAGE)], "act by name"
+  pressRecently(false)
+  say(Message.SettingsOpen.words(LANGUAGE_PAGE))
+  expectThat DOCUMENT.activeElement.text == Message.SettingsOpen.words(LANGUAGE_PAGE),
+    "page leads person to button that lists files"
+  checkNotice(some(Message.NoticePress))
+  pressRecently(true)
+  say(Message.CardClose.words(LANGUAGE_PAGE))
+  expectThat not isShown("card"), "label of button that shows no words names it"
+  ended "Voice opens settings, and asks for one press where browser lists files"
+
+  # End session by voice, by silence and by refusal; press that comes early waits for end.
+  say("stop")
+  expectThat not isHearing() and stopsHeard() == 1 and saidState().len == 0, "voice ends session"
+  slowHearing(true)
+  for _ in 1..3: discard byId("voice").click()
+  expectThat isHearing() and startsHeard() == 2, "press before end of session waits for it"
+  endHearing()
+  expectThat isHearing() and startsHeard() == 3, "next session starts once last one ended"
+  slowHearing(false)
+  endHearing()
+  expectThat not isHearing() and saidState().len == 0, "silence ends session"
+  for error in ["no-speech", "not-allowed"]:
+    discard byId("voice").click()
+    failHearing(cstring(error))
+    expectThat isHearing() == (error == "no-speech"), "page goes on after silence alone"
+    endHearing()
+  expectThat saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE), "page says nothing hears"
+  look("with voice refused")
+  DOCUMENT.body.press("Escape")
+  expectThat saidState().len == 0, "Escape takes that away"
+  refuseHearing(true)
+  DOCUMENT.body.press("l", Held.Alt, "KeyL")
+  expectThat not isHearing() and saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE),
+    "key starts session, and page says where it is refused"
+  refuseHearing(false)
+  DOCUMENT.body.press("Escape")
+  typeInto("name", NAME_TAGGED)
+  ended "Session ends by press, word, silence or refusal, and page says so"
+
+
+proc checkVoiceOpening() =
+  ## Find things by voice, and open one by its place in menu.
+  discard byId("voice").click()
+  say("find " & TAG_STORED)
+  let found = rows()
+  expectThat found.len > 0 and found == run(["find", TAG_STORED], INDEX_EXPECTED).printed
+      .mapIt(it.name), "voice finds as line does"
+  say("take one")
+  expectThat nameInFront() == found[0] and not isShown("palette-back"), "voice opens thing found"
+  say("open " & NAME_TAGGED)
+  expectThat nameInFront() == NAME_TAGGED, "voice names thing; got `" & nameInFront() & "`"
+  say("stop")
+  ended "Voice finds things, and opens one by its place or by its name"
+
+
+proc checkVoiceHost() =
+  ## Hear person through host of page, which has form of its own.
+  expectThat isShown("voice"), "page offers voice of host"
+  discard byId("voice").click()
+  expectThat isHearing() and startsHeard() == 1 and $languageHeard() == "en-US", "host listens"
+  hear("menu", is_whole = false)
+  expectThat not isShown("palette-back") and byId("heard-words").text == "menu", "guess shows"
+  say("menu")
+  expectThat isShown("palette-back"), "line of host acts"
+  say("close")
+  discard byId("voice").click()
+  expectThat not isHearing() and stopsHeard() == 1, "press ends session"
+  ended "Page hears through its host"
 
 
 proc checkFocus() =
@@ -2683,6 +2870,7 @@ proc runSuite(mode: string) {.async.} =
   of MODE_RUNTIME:
     await checkRefusals()
     await checkRuntime()
+    checkVoiceHost()
   of MODE_ANSWERED: checkAnswered()
   of MODE_NONE: checkKeptNone(Message.StatusRunNone)
   of MODE_UNREAD: checkKeptNone(Message.StatusRunUnread)
@@ -2695,11 +2883,13 @@ proc runSuite(mode: string) {.async.} =
     checkTagging()
     checkCard()
     await checkSide()
+    checkVoice()
     checkFocus()
     checkUndoKept()
     checkCostsTagging()
     checkOpening()
     checkMenu()
+    checkVoiceOpening()
     checkSamples()
     checkCostsFinding()
     checkRemoval()
@@ -2719,6 +2909,8 @@ let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `d
 initReporter()
 DOCUMENT.querySelector(cstring(".page")).lang = cstring("")  # shell names it, and script must too
 if MODE == MODE_RUNTIME: stub()
+if MODE in [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED, MODE_NONE, MODE_UNREAD]: standNothing()
+else: standBrowser()
 if MODE == MODE_SERVED:
   addServed("", REPORT_SERVED, CODE_SERVED)
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))

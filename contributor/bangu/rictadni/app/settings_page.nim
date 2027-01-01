@@ -31,6 +31,8 @@ type Keeping* {.pure.} = enum  ## Define what came of change of setting.
 
 const
   KEY_SETTINGS* = "rictadni settings"  ## Hold key storage keeps text of settings under.
+  MARK_PRESSED* = "data-pressed"
+    ## Mark button that browser serves only once person pressed key or mouse, so voice cannot.
   NAME_FILE = "settings.nif.txt"  ## Name file that person saves; host refuses `.nif`.
 
 var  #  Hold text of person, what it says, and elements of card while it is open.
@@ -219,8 +221,10 @@ proc openSettings*() =
   input.hidden = true
   input.listen("change", proc(event: JsObject) =
     input.readFile(proc(text: cstring) = openFile($text)))
-  discard acts.append(makeAct(Message.SettingsOpen, proc() = discard input.click()),
-      makeAct(Message.SettingsReset, proc() = replaceText(TEXT_FIRST)), BEFORE, input)
+  let open = makeAct(Message.SettingsOpen, proc() = discard input.click())
+  discard open.setAttribute(cstring(MARK_PRESSED), cstring(""))
+  discard acts.append(open, makeAct(Message.SettingsReset, proc() = replaceText(TEXT_FIRST)),
+      BEFORE, input)
   whenGiving(proc() = discard acts.prepend(makeAct(Message.SettingsSave, giveFile)))
   FIELD.listen("input", proc(event: JsObject) = follow($FIELD.value.to(cstring)))
   discard byId("card").append(hint, FIELD, LIST, acts, SAYING)
