@@ -24,10 +24,10 @@ gcc 13.3.0, zlib 1.3 and Chromium 159.0.8154.112.
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and six groups of parts are here. They open a window,
-write files, set text, draw letters and shapes, scroll and type, and test shown words.
-A browser gives a page its letters, its controls, its files and its words for a screen reader. A
-window has none of these, so its program has to bring them.
+Nobody can then tell the two apart. Intended, and seven groups of parts are here. They open a
+window, draw over its scene, write files, set text, draw letters and shapes, scroll and type, and
+test shown words. A browser gives a page its letters, its controls, its files and its words for a
+screen reader. A window has none of these, so its program has to bring them.
 
 - **A user brings its own looks, colours and words**, and glazier holds none of them. Presentation
   stays with each user, as repository issue 1986 asks. A default look was rejected, because two
@@ -61,7 +61,12 @@ with any version.
 - `programs.nim` is for `glyphs.nim`. It reads the outlines of a font face whose curves are cubic.
 - `scripts.nim` is for `lines.nim`. It tells the script of a letter.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
-- `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
+- `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim` and `views.nim`. It holds the
+  arithmetic of sizes.
+- `cards.nim` is for `textures.nim`, `panes.nim` and `views.nim`. It compiles shaders, and puts back
+  each setting of OpenGL.
+- `plans.nim` and `stores.nim` are for `panes.nim`. They say what the card draws in one frame, and
+  keep what was inked.
 - `faces.nim` is for `builds.nim`. It unpacks a font face of a page.
 - `texts.nim` is for `lines.nim` and `typing.nim`. It reads the letters of a text that can hold any
   byte.
@@ -228,6 +233,118 @@ nothing. One sets a filter that the shader never asks for. The other lets rows b
 where a row of whole pixels does so at each fourth. **Unverified:** a real graphics card, whose
 smoothing can round in another way.
 
+## Pane over the scene
+
+**`panes.nim` draws text, boxes, lines and pictures over the scene of a window, in the pixels that a
+page shows for the same style sheet.** A program adds them in each frame, in the order that they lie
+over each other.
+
+- **It gives the looks of an element, and no control.** `StyleBox` holds what a class of a style
+  sheet holds. Rejected: a button or a list here, since each user has its own looks and its own
+  ways.
+- **`plans.nim` says what to draw, and `panes.nim` gives it to the card.** The first asks neither
+  window nor card, so a probe counts it. `stores.nim` keeps what was inked.
+- **A program adds all of it in each frame.** Rejected: a tree of things that stay, as a page has.
+  It would hold the state of the program a second time, and each change would go into both.
+
+### By what rules it draws
+
+- **Each edge of a box ends on a whole pixel of the screen** (`extents.nim`), and so does its
+  border. A border is at least one pixel thick, and its thickness is cut down to whole ones.
+- **A round background keeps half the border's thickness off its edge**, under a border that lets
+  nothing through. Both soft edges would show through each other else.
+- **A border that lets its background through shares one layer with it.** The page cuts that layer
+  by the outer edge, and fills all that lies outside of the inner one. `inkOutside` does the same.
+- **A shadow leaves out what lies under its box**, and one pixel less on each side under an opaque
+  one. A corner of a shadow grows with its spread by the formula of the style sheets.
+- **A corner that ends between two pixels leaves a trace of up to 10 of 255 past its edge.** The
+  page shows it too, so each such patch is one pixel larger on each side.
+- **A thin line of a clear colour gets darker where it meets itself.** The page lays each part of a
+  line of one pixel or less over the part before it. So the ink of such a line holds the alpha of
+  its colour. Without that, up to 42 of 255 were missing where a line turns back.
+- **A point that is no number is left out**, as a canvas leaves it out.
+
+### Where the page and the pane still part
+
+Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01-01 (Chromium
+159.0.8154.112, Mesa 25.2.8). Three sets of six scenes stand behind each row.
+
+| Scenes | Pixels | Apart by 1 of 255 | By 2 | By 3 to 6 | By more |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Boxes, borders and shadows | 61.5 M | 688,951 | 15,748 | 216 | 13 |
+| Boxes and borders | 65.9 M | 448,802 | 4,499 | 178 | 26 |
+| Text | 82.1 M | 1,074,176 | 218,882 | 1,841 | 0 |
+| Lines and filled outlines | 66.0 M | 263,225 | 19,947 | 117 | 0 |
+| All of them, in cuts and groups | 61.0 M | 686,571 | 184,694 | 2,170 | 35 |
+
+- **Of the 74 pixels that part by more, 43 stand at round corners.** A round box has other pixels at
+  some places of the page, which Ink names. The other 31 make up one letter, which stands a quarter
+  of a pixel off (Text).
+- **The table leaves out each box, shadow and line that crosses a seam of the page.** A page is
+  drawn in tiles of 254 pixels, and an outline that crosses an edge of one is walked anew in each.
+  Such an outline comes out otherwise there, by up to 82 of 255 in a few pixels. A window has no
+  such tiles.
+- **Each layer over another one is rounded**, by the page and by the card, and not by one rule.
+  Cost: one step of 255 for each clear layer.
+- Cost: a round corner that an edge of `cut` runs through parts in a few pixels too.
+- Cost: no cut with round corners, no dashes, and no colour that changes across a box. No user asked
+  for one (repository issue 1986).
+
+### How the card draws it
+
+- **Each patch is coverage alone, in one byte for each pixel**, so one letter serves every colour.
+  Letters depend on the level of their colour too, as on the page (Ink).
+- **A box is inked as four corners and one pixel of each side**, which the card stretches. The
+  corners are those of the whole box, because a smaller box has other ones.
+- **Patches are cut into tiles of 128 pixels, and empty ones are left out.** So a thin line across
+  the window takes the room of its own pixels.
+- **Two stores keep them: letters in one, boxes and lines in the other.** So a line that somebody
+  drags pushes no letter out. Cost: 4 MB for each page of a store, and as much on the card.
+  - **A store keeps as many pages as one frame needs, and up to one more.** Six curves across 2,880
+    by 1,800 pixels fill three pages. A store of one page would ink them anew in each frame, for
+    62 ms.
+  - Once more pages than that are in use, it forgets all of them after the frame. The next frame
+    inks what still shows. At least half a page of new ink lies between two such frames.
+  - A frame ends where the window shows it, so several draws of a pane in one frame count as one.
+    Where a program shows none and reads each picture back, 16 draws count as a frame.
+- **A group is drawn on a canvas of its own, as large as the window**, with one more for each depth.
+- **A pane puts each setting back**, as a texture does. Cost: some 60 calls of OpenGL for each pane
+  and frame, and 10 for each step.
+
+In software on 4 cores, of 1,280 by 720 pixels (`-d:release`, 2027-01-01). The frame held a panel
+with 12 rows, 1,000 letters, a group and a curve:
+
+| Frame | Median | Slowest |
+| --- | ---: | ---: |
+| First one, which inks everything | 12.7 ms | 23.4 ms |
+| One that shows the same | 4.0 ms | 6.8 ms |
+| One whose curve moved | 6.8 ms | 7.6 ms |
+
+Of the second one, 0.1 ms is the work of `plans.nim`, and the software in place of a card takes the
+rest.
+
+*Checked.* `suite_panes.nim` of `tests/window` runs at each scale (Suites of the window). It holds
+24 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
+also holds that a frame that shows the same inks nothing and takes no memory, and that a program
+loses no setting. The scripts that drew the pages stand on repository issue 2025.
+
+400 faults were planted one at a time on 2027-01-01, in the five modules named `plans`, `stores`,
+`panes`, `views` and `cards`. 16 did not build and 251 failed a test. Later tests catch 49 more, and
+4 stood in lines that are gone. The last 80 show nowhere. They widen a margin, pack tiles in another
+way, round a share by one step, or ask the card for a name that nobody uses.
+
+**Unverified:** a real graphics card, whose blending can round in another way.
+
+## View of a scene
+
+**`views.nim` lets OpenGL draw in one box of the window**, since a program shows several views of
+one scene. It sets the canvas and the cut, and puts both back.
+
+- **A view within a view is cut to both**, and so is one under a scissor of the program.
+- **`within` of `extents.nim` says where in a box a pointer stands.** An edge that two boxes share
+  belongs to the right or the lower one. A page can ask it too.
+- Rejected: a canvas of its own for each view, as a page has. Each would cost a copy in each frame.
+
 ## Dialog for a file
 
 **`ask` opens the dialog of the system, and `answer` gives what the person said, some frames
@@ -390,7 +507,7 @@ read off SDL3.
   before a dialog has drawn itself.
 - **`koch test` opens no window**, so it needs no SDL3. Its suites import one module each, and
   `suite_dialogs.nim` imports the umbrella, so that one builds and links too.
-- **No probe counts a drawn frame yet**, because the window draws nothing itself.
+- **Probes count the plan of a drawn frame** (Probes), and nothing counts what the card does then.
 - **Verified by 107 faults planted one at a time on 2026-12-31**, of which 104 failed a test or the
   build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
   of the window. The third is the copy of the words (Dialog for a file).
@@ -1309,6 +1426,8 @@ cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a p
 form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
 They draw a word, its halo, a panel, the top of a tall border and a curve.
 
+They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
+
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
 make labels longer.
@@ -1339,6 +1458,7 @@ make labels longer.
   - a row compared byte by byte, an equal frame written whole, and the count of frames written
     twice;
   - a flush after each piece of a save, and a copy that goes over the old file in small pieces.
+- Cost: no probe holds what the card does for a pane, since a probe opens no window.
 - Cost: a wait for the disk stays unseen, since a probe counts the work of the program alone.
 - Cost: no probe holds the slowest content. A picture of four random levels took 2 to 2.5 times
   as long as this one, at the same size. Zlib then searches longer, and the check holds none of its

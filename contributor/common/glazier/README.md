@@ -3,9 +3,9 @@
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
 and a desktop window. Nobody can then tell the two apart.
 
-**Four groups of parts are here today.** The first opens a window of the system, shows pixels in it,
-and asks a person for a file. The second sets text, and draws letters, boxes and lines in the pixels
-of a browser.
+**Four groups of parts are here today.** The first opens a window of the system, draws a pane and a
+picture over its scene, and asks a person for a file. The second sets text, and inks letters, boxes
+and lines in the pixels of a browser.
 The third writes a picture and a film, and saves any file. The fourth tests the words that a person
 reads. The others stand in `contributor/ronri/pga_visualiser`.
 
@@ -22,6 +22,8 @@ which the other parts arrive.
 | --- | --- | --- |
 | `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
 | `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
+| `glazier/panes` | text, boxes, lines and pictures over the scene of a window | SDL3, OpenGL |
+| `glazier/views` | a scene in part of a window, and where the pointer is in it | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
 | `glazier/glyphs` | a font face: its letters, their widths and their outlines | nothing |
 | `glazier/lines` | a line of text as a page lays it out, and where a text breaks | nothing |
@@ -143,6 +145,31 @@ x += size * KERNING.move(before, letter)  # Share of em square, below zero towar
 ```
 
 ```nim
+import glazier
+
+const
+  INK = Colour(red: 0.1, green: 0.1, blue: 0.1, alpha: 1)
+  LOOK_PANEL = StyleBox(
+    radius: 8,
+    ground: Colour(red: 1, green: 1, blue: 1, alpha: 0.9),
+    border: Colour(alpha: 0.2),
+    thickness: 1,
+    shadow: Shadow(colour: Colour(alpha: 0.3), y: 4, blur: 12),
+  )  # As class of style sheet has it.
+
+# Once window stands open. `FACES` and `LINE` are those of text above, laid out for `window.scale`.
+var pane = initPane()
+while is_open:
+  window.view((0.0, 0.0, 640.0, 480.0)): drawScene()  # Your own OpenGL, in part of window.
+  pane.addBox((20.0, 20.0, 260.0, 300.0), LOOK_PANEL)
+  pane.cut((20.0, 20.0, 260.0, 300.0)):  # List that scrolls shows in its panel alone.
+    pane.addText(FACES, LINE, 32, 30 - scrolled, INK)
+  pane.fade(0.5): pane.addText(FACES, LINE, 32, 340, INK)  # Control that is switched off.
+  window.draw(pane)  # Pane is empty again, and next frame adds all of it anew.
+  window.present
+```
+
+```nim
 import glazier/[textures, windows]
 
 # Pixels that program computed, once window stands open. Same buffer goes to `writePng`.
@@ -228,12 +255,30 @@ proc saveScene(path: string, scene: Scene) =
   - Each edge and size of the box stays within 32,767 pixels of the screen. `draw` stops the program
     past that, as a picture of 512 px does at 64 times its size.
   - Its window has to stand open. A texture that outlives it is refused.
+- **A pane draws what you add, in that order, over what stands in the window.** It knows no button
+  and no list. Each place is in pixels of layout, and each pixel is one that a page shows.
+  - Add everything in each frame. What was inked before stays on the card, so a frame that shows the
+    same costs little.
+  - `StyleBox` holds the background, the border, the corners and the shadow of an element. The
+    border stands inside the box, as `box-sizing: border-box` has it.
+  - `addHalo` draws a ring under text, as `stroke` with `stroke-linejoin: round` does. Add the text
+    after it. Where the style sheet has `text-shadow`, a ring is the nearest part here.
+  - `cut` shows what you add inside a box alone, and `fade` makes one picture of it that lets
+    through what is below. One can stand inside the other.
+  - Lay a line out again where `followScale` changes the scale. The pane refuses one of another
+    scale.
+  - A shadow takes a blur of up to 160 pixels of the screen. A corner under a border that lets its
+    background through takes up to 500.
+  - The pane puts back each setting of OpenGL, and heeds your scissor and your mask of colours.
+- **`window.view(frame)` lets OpenGL draw in one box of the window**, and puts back its canvas and
+  its cut after that. `frame.within(x, y)` says where in that box a pointer stands.
 - **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
   once in each frame. A person can dismiss the dialog, and a system can have none.
   - One question stands at once. `ask` gives `false` while another one waits.
   - A name that a person types without an ending comes without one.
 - **One window for each program**, since the events of all windows come on one queue.
-- **On a page, both fail the build**, because its browser has the window and the dialog.
+- **On a page, these parts fail the build**, because its browser has the window, the dialog and the
+  elements. `within` alone serves a page too.
 - **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
   names into `system` of your build script, which imports no package.
 - **`fetchFaces` takes font faces from the store of the repository.** A `.woff2` also lands as
