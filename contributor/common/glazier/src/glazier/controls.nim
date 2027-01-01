@@ -1480,6 +1480,7 @@ func shape*(controls: Controls): PointerShape =
   ## Say how pointer looks where it stands, as browser does; `showPointer` of window shows it.
   ##   Topmost box under it says so, whatever button holds. Drag of number alone keeps its own.
   ##   It is arrow where no box stands. Program can show other one in its place, as over its scene.
+  ##   It changes with each motion, so program that draws no frame for one asks it right after that.
   if controls.carry.isSome and controls.carry.get.is_moved: return PointerShape.Across
   let at = controls.shown.find(controls.over)
   if at >= 0: result = controls.shown[at].shape
@@ -1726,6 +1727,7 @@ func press*(
   ##   One that is not enabled takes pointer and answers nothing, and Tab goes past it.
   ##   `is_chosen` says which `Choice` of group is chosen, so Tab finds it.
   ##   `shape` is that of pointer over it. Link alone shows hand where program says nothing.
+  ##     It counts for grey one too, as `cursor` of page does, so give that one arrow.
   let id = name.toId(index)
   controls.lay Box(
     id: id, layer: Layer.Control, kind: kind, is_enabled: is_enabled, is_chosen: is_chosen,
