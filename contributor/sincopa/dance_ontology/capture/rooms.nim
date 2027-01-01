@@ -348,7 +348,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
     if miss.isNone: continue
     let square = (miss.get.across * miss.get.across + miss.get.down * miss.get.down) /
       (spread * spread * stray * stray)
-    result += 0.5 * stray * stray * ln(1.0 + square)
+    result += stray * stray * ln(1.0 + square)
   for i, carry in carries:
     let
       miss = missed(room.moments[i], room.moments[i+1], carry)
@@ -549,6 +549,8 @@ func settled*(
 ): Room =
   ## Move room to where looks and chip agree best, in so many rounds at most.
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
+  ##     Next round starts longer only where this one led to better at once. Else each second try of
+  ##         phone that lies still would fail.
   ##   What last round kept serves next one, also where it settled same moments on other looks.
   ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
   ##       every look strays there, and none pulls.
@@ -566,7 +568,9 @@ func settled*(
           felt.slopes(result.moments[i].at, result.moments[i+1].at, result.bias, carry)
       kept.bias = result.bias
     let equations = result.claims(looks, carries, kept.slopes, stray)
-    var gain = 0.0
+    var
+      gain = 0.0
+      is_first = true
     while damping < DAMPING_MOST:
       let step = equations.solved(damping, kept.half)
       if step.isSome:
@@ -578,9 +582,10 @@ func settled*(
           gain = cost - cost_next
           result = next
           (carries, cost) = (carries_next, cost_next)
-          damping = max(0.2 * damping, 1e-7)
+          if is_first: damping = max(0.2 * damping, 1e-7)
           break
       damping *= 6.0
+      is_first = false
     if gain < GAIN_LEAST * cost: return
 
 
