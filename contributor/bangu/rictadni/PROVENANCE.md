@@ -63,8 +63,8 @@ the parser alone. That Atlas finds no such release is verified by hand with `atl
 2026-12-25. Cost: the pin of one moves the other.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `70ed18e937ce62cb7be997d6c6aec1ec6c94ac40` of
-  `main`, dated 2026-12-31. The licence is the Prosperity Public License 3.0.0, as
+  `contributor/bangu/ricysoho`. The commit is `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c` of
+  `main`, dated 2027-01-01. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
   Lojban sentence. The subcommands `lists` and `head` print one where a list is missing, and
