@@ -1968,6 +1968,16 @@ type | xx
 key | Control+z
 rest | 60
 state | number-refused-undone
+copy | 1,000
+key | Control+a
+key | Control+v
+rest | 60
+state | number-pasted-part
+copy | abc
+key | Control+a
+key | Control+v
+rest | 60
+state | number-pasted-none
 """.replace(" | ", "\t")
     ## Hold script of lists that fields open, by press, by keys and by letters, and of keys that
     ##     scroll panel after press in it.

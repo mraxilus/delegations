@@ -361,3 +361,17 @@ suite "Anchoring":
       var drawer = items.scrolled(60.0 * float(BLOCKS_MOST + 20))
       drawer.lay(items)
       check drawer.scroll == 60.0 * float(BLOCKS_MOST + 20)
+
+
+    test "a block that is taken back past the bound takes back none that is kept":
+      var anchoring = Anchoring()
+      for count_gone in [0, 0, 1]:
+        anchoring.begin(60.0 * float(BLOCKS_MOST - 1), VIEW, is_free = false)
+        var top = 0.0
+        for rank in count_gone..BLOCKS_MOST:
+          discard anchoring.hold(Block(piece: Piece.Row, rank: rank, top: top + anchoring.shift))
+          anchoring.note(Piece.Row, rank, 60.0)
+          top += 60.0
+        anchoring.forget()
+        anchoring.finish(top + 2_000.0)
+      check anchoring.shift == -60.0
