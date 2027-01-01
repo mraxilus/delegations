@@ -3367,7 +3367,7 @@ Unverified: a held key and the wheel, which move the camera inside the frame, a 
 move that the aim answers.
 
 The rule keeps sharing within one frame. The stance is read once and handed to every reader, each
-object is placed once, and every reader of the frame reads that placement. `OUTLINE_SHAPED` hands a
+object is placed once, and every reader of the frame reads that placement. `OUTLINE_SHAPED` hands an
 outline to the pulse that follows it, and the overlay calls of a frame share one extent.
 
 **Within a frame, the overlay takes the extent that the build derived.** Each frame build drops the
@@ -4835,7 +4835,7 @@ measured. On JS it is a 128-byte `Float64Array` that V8 allocates off its heap, 
 
 **The picture writes each value in place, one field at a time.** The six operators of `euclid.nim`
 that return a `Position` or a `Direction` set `x`, `y` and `z` in turn. `addRing`, `addDisc`,
-`addRibbon` and `addDome` write each field of their record into its slot, as `addOutline` writes its
+`addRibbon` and `addDome` write each field of their record into its slot, as `addPoint` writes its
 vertex. The JavaScript backend copies an object constructor through `nimCopy` wherever it assigns
 one to `result` or to a slot. A field write is a plain store.
 
@@ -4856,7 +4856,7 @@ library, against 10,224. On 2026-10-04, under SwiftShader at 1200 by 900 px, the
 took its median to 1.0 ms. It read 1.5 to 1.7 ms before.
 
 **An outline is written into its storage in place, and built whole only where its kind changes.** On
-JavaScript the literal of a `Outline` allocates 314 screen positions for the arrays of every kind,
+JavaScript the literal of an `Outline` allocates 314 screen positions for the arrays of every kind,
 and copies 302 of them one by one. So `initOutlineInto` builds it whole where the kind changes, and
 otherwise zeroes each count, flag and lone point. Each array keeps its points past its count, and
 every reader walks to the count (IV.6). Rejected: a zero fill of each array in each frame, which
