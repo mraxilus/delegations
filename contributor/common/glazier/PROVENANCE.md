@@ -823,7 +823,8 @@ The suite leaves these out of the comparison, each by name.
 - **Text that slides under the pointer goes by the time since the last frame.** A page goes by its
   own timer, which the recording does not hold. The suite holds the speed of nine places apart.
 - **Marks are drawn only while the field has the keyboard**, as on a page. One case parts: a script
-  takes the keyboard away, and the right button then goes down on the marks. A page keeps them.
+  takes the keyboard away, and another button than the left one goes down on the marks. A page keeps
+  them.
 - **A letter of an input method joins the run of typing around it.** A page ends the run after each
   one, so its undo takes back less. SDL3 does not tell which letters came that way.
 - **A tone goes with any picture before it**, as with a heart, which takes none. Chromium knows by a
@@ -836,8 +837,8 @@ The suite leaves these out of the comparison, each by name.
 - **The suite plays 1,104 random acts that a page of Chromium 159 was driven through**, on two
   fields. After each one it compares both texts, the field in focus, its marks and its caret. It
   also compares how far each text slid, and which field told of its end.
-  - 12,670 acts in 1,210 runs were compared so once, and the suite keeps 54 of those runs. 11 of the
-    1,210 part from the page. Each does so by a difference that stands above, or because the page
+  - 14,843 acts in 1,510 runs were compared so once, and the suite keeps 54 of those runs. 16 of the
+    1,510 part from the page. Each does so by a difference that stands above, or because the page
     had text marked outside its fields.
 - **It holds the pixels where text and caret stand**, for 60 pairs of size and height at five
   scales. 100 such pairs were compared once, and none parted where the room of the field cuts both.
