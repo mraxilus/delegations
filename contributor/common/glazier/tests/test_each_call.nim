@@ -103,6 +103,7 @@ when defined(linux):
     PATHS_SETTLED: seq[string]  # Name each file and folder that `fsync` was asked for.
     KINDS_STRUCK: seq[string]  # Name calls that are refused each time.
     IS_DEAF = false  # Say of each right that it is given, and give none, as disk without rights.
+    IS_FOREIGN = false  # Say that each file belongs to somebody else, as disk of one owner does.
     RIGHTS_SECOND: seq[int]  # Read rights of second file at each call that gives it name or copies.
 
   var SECOND = ""  ## Name second file of save under way; mutable, for routine below.
@@ -196,7 +197,6 @@ when defined(linux):
   lead(attributes, "listxattr", -1, int)
   lead(label, "getxattr", -1, int)
   lead(join, "fdopen", nil, pointer)
-  lead(ask, "fstat", -1, cint)
   lead(flush, "fflush", -1, cint)
 
   proc createWhole(path: cstring, flags: cint, rights: Mode): cint {.
@@ -233,6 +233,16 @@ when defined(linux):
   proc chmodLed(file: cint, rights: Mode): cint {.cdecl, exportc: "__wrap_fchmod".} =
     ## Give file rights, or only say so where disk has none.
     if isStruck("fchmod"): -1 elif IS_DEAF: 0 else: chmodWhole(file, rights)
+
+  proc askWhole(file: cint, status: ptr Stat): cint {.cdecl, importc: "__real_fstat".}
+    ## Ask what file is.
+
+
+  proc askLed(file: cint, status: ptr Stat): cint {.cdecl, exportc: "__wrap_fstat".} =
+    ## Ask what file is, or hear that it belongs to somebody else.
+    if isStruck("fstat"): return -1
+    result = askWhole(file, status)
+    if IS_FOREIGN: status.st_uid = Uid(int(status.st_uid) + 1)
 
 
   proc sleepLed(time, rest: ptr Timespec): cint {.cdecl, exportc: "__wrap_nanosleep".} =
@@ -532,18 +542,21 @@ suite "Internal: Each call":
     else:
       withFolder folder:
         let path = folder / "path"
-        for (is_deaf, error) in [(false, EIO), (true, EPERM)]:
+        for (is_deaf, is_foreign, error) in [
+          (false, false, EIO), (true, false, EPERM), (false, true, EPERM)
+        ]:
           for place in [Place.Free, Place.Plain]:
             prepare(folder, place, 5)
             let old = folder.things
 
             # Mask takes right to write from new file, so only call below gives it back.
             let mask = umask(0o277)
-            (IS_DEAF, KINDS_STRUCK) = (is_deaf, if is_deaf: @[] else: @["fchmod"])
+            (IS_DEAF, IS_FOREIGN) = (is_deaf, is_foreign)
+            KINDS_STRUCK = if is_deaf or is_foreign: @[] else: @["fchmod"]
             let failure = strike(Strike.Kinds, 1, Maker.Private, path)
-            IS_DEAF = false
+            (IS_DEAF, IS_FOREIGN) = (false, false)
             discard umask(mask)
-            checkpoint $(place, is_deaf, failure)
+            checkpoint $(place, is_deaf, is_foreign, failure)
             check failure == some(OSErrorCode(error))
             check folder.things == old
 

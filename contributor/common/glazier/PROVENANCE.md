@@ -742,6 +742,8 @@ to, and a link stays a link.
 
 - Its parts are joined as text. The library takes `..` away with the name before it, and that is
   wrong where the name is a link.
+- A program can stand in a folder that is gone. A path through `..` still leads on from there, and
+  so does a link at its end.
 - A file that its writer may not write is refused at once, since a rename passes over that right.
   Nobody asks to read it, since a person can be let write a file that they may not read.
 - A device or a pipe takes the bytes as they come, since a rename would put a file in its place. It
@@ -892,16 +894,25 @@ one.
 - **It replaces a plain file or a link, and nothing else.** A link is never followed, since somebody
   else could lead it to a file of theirs. A pipe, a device and a folder are refused, and so is a
   file that its writer may not write. The path is asked at the start, and once more at the end.
-- **Rights are given by number, and then read back.** The mask of a person can take the right to
-  write from a new file too. A disk can also say that it gave rights which it does not have. The
-  save is refused there.
-- **A folder can give each new file a list of more people who may read.** The file keeps that list,
-  but its rights leave those people none. Another user was refused such a file on 2027-01-01, and
-  read a common file beside it.
+- **Rights are given by number, and then read back with the owner.** The mask of a person can take
+  the right to write from a new file too. A disk can also say that it gave rights which it does not
+  have. Or it gives each file to one owner, as a disk of Windows mounted on Linux does, and that
+  owner would read it. The save is refused there.
+  - Cost: a network disk that maps the writer to another number refuses each private save. It does
+    so too where that number is only shown.
+- **On Linux, a folder can give each new file a list of more people who may read.** The file keeps
+  that list, but its rights leave those people none. Another user was refused such a file on
+  2027-01-01, and read a common file beside it.
+- **A folder that all share refuses a save over a name of somebody else, before its first byte.**
+  The system lets nobody take such a name away, as in the folder of temporary files. Else the save
+  would fail at its end, and the new bytes would be gone.
+- **A link to a device is replaced too.** So root can turn `/dev/stdout` into a file by this.
 - Cost: the new file loses the owner, the attributes and the second names of the old one. An old
   file with a second name keeps its bytes under that one, with the rights that it had.
 - Cost: on Windows, `is_private` changes nothing. A new file there takes the rights of its folder,
   and this writes no list of them. Rejected for now: such a list, since no user asks for it.
+- Cost: a file that is a mount of its own refuses the rename at the end, where a common save copies
+  over it.
 - The administrator of a machine reads each file all the same, and so does a program that the writer
   starts.
 
@@ -911,8 +922,15 @@ before each. Somebody else also acts before each call. Under Wine, random files 
 and nothing reads their rights.
 
 Verified by 26 faults planted one at a time on 2027-01-01. Tests catch 24 of them. One other leaves
-out the bits that name an owner to each run, and no new file had them. The last one is read only
-where the system refuses to look at the path, and such a save is refused anyway.
+out the bits that name an owner to each run, and no new file had them. The last one stood in a line
+that is gone. 12 more were planted after a review, in what it changed, and tests catch 11. The other
+one asks about the path after an earlier refusal, which no save here meets.
+
+A disk that gives each file to somebody else was mounted by `bindfs` on 2027-01-01. Root and another
+writer were refused there, and no file stayed. Their saves on a disk of their own went through.
+
+**Unverified:** macOS, where a list of a folder can name a person whom the rights do not bind
+(recalled). So is a disk of Windows or of a network, mounted for real.
 
 ## Pictures
 
