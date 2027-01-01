@@ -1058,15 +1058,32 @@ sets that rule.
 - **`FontFace` keeps the bytes of its file**, and reads each answer from there. It takes 0.06 ms to
   read Noto Sans of 610 KB, and 0.3 ms to read Commit Mono of 275 KB. Cost: 86 KB more for each, for
   the rules of `alternates.nim`. So a program keeps one of each as a global, and never copies it.
-- **A font face that is variable or packed is refused**, and so is one of several in its file. One
-  that lacks a table that letters need is refused too. It ships with the program, so the program
-  stops at once.
+- **The heights of a line come from `hhea`, or from `OS/2` where the font face asks for that.**
+  FreeType chooses so, and it asks `OS/2` too where `hhea` holds zeros. Liberation Sans and
+  Liberation Serif ask for a gap between lines, and FreeSans asks for `OS/2`. The font faces of the
+  store do neither.
+- **A font face that is variable, packed or made of bitmaps is refused**, and so is one of several
+  in its file. One that lacks a table that letters need is refused too. It ships with the program,
+  so the program stops at once.
+  - So is each one whose `calt` holds a rule that `alternates.nim` does not read. Inter and
+    JetBrains Mono are such font faces.
+  - Cost: in 4,500 files that were broken on purpose, a few stopped at the bounds of a list, with no
+    words of glazier. None was read past its end, and none looped.
 
 ### The line
 
 - **The first font face that has a letter draws it**, as `font-family` of a style sheet has it. A
-  letter that none has shows as the box of the first one. So does a byte that belongs to no letter,
-  as the name of a file can hold.
+  letter that none has shows as the box of the first one. So does a letter that is cut.
+  - Cost: a browser draws `Ž` by `Z` and a mark, where the first font face has both and no `Ž`. Here
+    the next font face draws it, and the line then takes the height of both. Noto Sans and Noto
+    Serif lack no such letter up to U+1FFF. Commit Mono lacks 58, and Noto Sans Math 500.
+- **Blanks count as one, and as none at both ends of a line**, as `white-space: nowrap` has it. The
+  end of a line and a tab are blanks too. A text field keeps each of them, which `is_typed` asks
+  for.
+- **A sign that a page hides takes no room**, as U+2060 or the selector after `✔`. Letters join and
+  move across it. U+200C alone keeps the letters beside it apart. Cost: between two capitals of
+  Commit Mono, a page gives U+00AD the room of one letter, and glazier gives it none.
+- **A space that the font face lacks is as wide as its name says**, by the rules of HarfBuzz.
 - **A text of Latin, Greek or Cyrillic takes the rules of its own script.** A sign that each script
   uses takes those of the letter before it, or of the first letter at the start. A closing bracket
   takes those of its opening one. Chromium never takes that one off its list, so a further closing
@@ -1079,6 +1096,10 @@ sets that rule.
   after that. Kerning takes the size before the second cut.
 - **A height counts in 32 bits**, since 900 units at 75 px are 67.5 px and go down to 67 there. The
   room under the line goes up where it was rounded down, and takes that pixel from above.
+  - The browser turns a multiple into percents first. It halves the room between lines toward zero
+    in 1/64 px, and then down to a whole pixel. `line_utils.cc` and `length_functions.cc` say so.
+  - A height in pixels goes to the nearest 1/64 px, where a multiple is cut down to it.
+- Cost: a line of no letters is as high as any other. A page gives a box with no text no height.
 - **A line keeps its lists**, so a program lays it out anew with no new room from the heap. 88 bytes
   take 22 µs.
 - **The script of a letter comes from `Scripts.txt` of Unicode 18.0.0.** Cost: Unicode gives some
@@ -1091,17 +1112,27 @@ sets that rule.
 
 ### The breaks
 
-- **A line breaks between two signs by one table of 26 groups**, which pages gave. Chromium has a
+- **A line breaks between two signs by one table of 29 groups**, which pages gave. Chromium has a
   table of its own for ASCII, and takes ICU for the rest. So the two part in rules that neither
   states alone, as for a number and its unit.
+  - A page was asked about each code point of Latin, Greek, Cyrillic, Chinese, Japanese and Korean,
+    and of signs and emoji, in eight texts each. Ten kinds of answer came back, and each code point
+    takes the group of its own, but for those that the costs below name.
   - Rejected: the Unicode Line Breaking Algorithm as it stands. It breaks `and/or` after the stroke,
     and Chromium does not.
+- **A part of a text keeps what the text before it says**: the script of its signs, and the brackets
+  that stand open. So a second line that begins with signs stands as on the page.
+- **A line that ends at a soft hyphen shows one**, by U+2010 where the first font face has it.
 - **`breakLines` lays a line out some four times, whatever it holds.** It lays out more than fits,
   takes the last break that the letters show, and asks the breaks beside that one. A text of 1,056
   bytes takes 1.0 ms at any width. To lay it out once for each word took 1.9 ms at 280 px, and 32 ms
   in one line. A window that a person resizes breaks each text anew in each frame.
-- Cost: two signs part from the page after some signs, `ˈ` and `（`. They break otherwise there in
-  pairs that no rule here explains, so each counts as its group does.
+  - A word that is longer than its line is cut where the line ends, and never read to its own end.
+    One of 50,000 bytes takes 81 ms in a box of 300 px.
+- Cost: a flag beside `%`, `°` or a sign of money breaks otherwise than on the page. So does a tone
+  of skin on what is no person. So do the signs of U+2E00 to U+2E5D and U+FE10 to U+FE6B, and marks
+  over two letters. So do the letters that syllables of Korean are built of, where they stand alone.
+- Cost: a box narrower than one letter takes `ffi` apart as `f`, `f`, `i`, and a page as `ff`, `i`.
 - Cost: Thai, Lao and Khmer break nowhere within words, where Chromium asks a dictionary.
 
 ### What holds the lines
@@ -1113,7 +1144,7 @@ sets that rule.
 - 5,054 letters in eight font faces, six sizes and four quarters have each pixel of the page;
 - 46 texts stand as on the page, 24 break as there, and 40 lines are as tall.
 
-`test_lines.nim` holds each two of 198 signs, 39,204 pairs, and 129 texts that a rule names.
+`test_lines.nim` holds each two of 212 signs, 44,944 pairs, and 211 texts that a rule names.
 `test_glyphs.nim` builds its font faces by the text of the specifications, and `test_scripts.nim`
 holds every code of Unicode by one digest.
 
@@ -1126,9 +1157,14 @@ holds every code of Unicode by one digest.
     pixels, where two letters touch and the comparison blended them by its own sum.
 - 35,411 texts at five scales: 10 have a letter 1/64 px from its place, which the page tells in such
   steps.
-- 17,699 heights of lines: five part, each of letters over 256 px (Ink).
-- 41,796 lines of 6,000 texts in boxes: one breaks elsewhere.
-- 60,000 random texts of the signs: two break elsewhere. 5,344 texts of numbers and units: 24 do.
+- 17,699 heights of lines: five part, each of letters over 256 px (Ink). 7,296 more, of plain sizes
+  and multiples in three font faces, all agree.
+- 576 lines in 48 font faces of the container: three part, by 0.12 px, in FreeSerif. Its `ccmp`
+  takes `éà` apart.
+- 41,796 lines of 6,000 texts in boxes: one breaks elsewhere. 3,000 texts with soft hyphens: one
+  does.
+- 60,000 random texts of the signs, and 5,344 of numbers and units: none breaks elsewhere. 28,400 of
+  Chinese, Japanese and emoji: 603 do, for the costs that The breaks names.
 
 The scripts that drew the pages stand on repository issue 2025.
 

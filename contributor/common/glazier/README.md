@@ -259,9 +259,17 @@ proc saveScene(path: string, scene: Scene) =
   letter stands on the baseline, at its `x`.
 - **Set a letter at the nearest quarter of a pixel of the screen, as the browser does.** There
   `floor(4 * x * scale + 0.5)` counts the quarters. The baseline stands at a whole pixel.
-- **`is_typed` lays out the text of a field.** Each blank counts then, and the forms that you named
-  in `read` stay out.
-- **Split a text at its line ends first.** A line end is a letter that no font face has.
+- **A height is a multiple of the size (`line`) or in pixels (`height`)**, as `line-height` has
+  both. With neither, a line is as high as its font faces ask for, even where it holds no letter.
+- **Blanks count as one, and as none at both ends of a line.** So put a blank between two lines that
+  you set beside each other yourself. `is_typed` lays out the text of a field: each blank counts
+  then, and the forms that you named in `read` stay out.
+- **Split a text at its line ends first, if you want to keep them.** A line end counts as a blank.
+- **Put a font face first that has your letters with marks**, as Noto Sans. A browser draws `ễ` by
+  letter and mark where the first font face lacks it. Glazier takes the next font face, which can
+  make the line higher. Commit Mono lacks 58 such letters.
+- **A font face stops the program as it is read where glazier cannot set it right.** Inter,
+  JetBrains Mono, and each one that is variable or made of bitmaps are such font faces.
 - **Text goes from left to right.** Arabic comes out in letters that stand alone, and a mark over a
   letter stands after it. Thai breaks nowhere within words.
 - **Nine letters with a mark part from the page in Noto Sans**, as `ṅ`. Their mark stands a fraction
