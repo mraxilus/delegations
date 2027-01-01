@@ -2301,10 +2301,26 @@ state | marks-form-far
 """.replace(" | ", "\t")
     ## Hold script of what becomes of marks as texts under them change, go, come or stand far away.
     ##   Places of pointer name texts of five objects that page opens with.
-  WALKS_ALIKE*: array[8, WalkAlike] = [
+  SCRIPT_HELD* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+click | search | 0
+rest | 30
+travel | -1
+rest | 30
+state | heading-ringed
+size | 1440 480
+rest | 60
+key | End
+rest | 120
+state | heading-ringed-scrolled
+""".replace(" | ", "\t")
+    ## Hold script of panel that keyboard scrolls.
+  WALKS_ALIKE*: array[9, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
     ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS), ("marks", "1", SCRIPT_MARKS),
-    ("marks_kept", "1", SCRIPT_MARKS_KEPT),
+    ("marks_kept", "1", SCRIPT_MARKS_KEPT), ("held", "1", SCRIPT_HELD),
     ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
   ]
     ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
