@@ -1206,8 +1206,7 @@ ni'o **ro jufra cu ponse pa pagbu be vo'a va'o lo nu lo kunti lerfu .a pa linji 
   .i ro mupli cu cfari pa linji bu'u ro jufra
   .i le linji fanmo cu fanmo le prula'i pagbu gi'e zbasu no kunti linji
       Verified by `browser/suite_editor.nim`.
-  .i le se jdima cu du lo nu pa nu cenba pa jufra ne'i pa se sitna cu pixra ro jufra be le se sitna
-  .i ro le jufra cu se pixra ca pa drata pixra
+  .i ji'a pa nu cenba pa jufra ne'i pa se sitna cu pixra le jufra po'o to `barsAcross` toi
   .i le re namcu be ro kuspe cu du le midju temci be le traji clani gunka ca 8 nu cipra ta'i `ms`
   .i ro papri cu se cipra re roi ta'i lo nu simxu ne'i `headless Chromium` de'i `2027-01-01`
 
@@ -1539,8 +1538,7 @@ ni'o **pa nu tcidu cu basti lo valsi poi cenba po'o ne'i le pu dacti be pa pagbu
   .i ki'u bo ro cnino dacti cu rinka lo nu le skami cu ganra gi'e pixra le dacti
   .i pa jufra poi le tricu .a le klesi be ke'a cu cenba cu cnino se cmene to `treesKept` toi
   .i ro drata jufra cu jgari ro cmene be vo'a
-  .i pa pagbu be le pixra poi pa linji cu vasru ke'a .e pa drata pagbu cu se cenba ji'a
-      to `unitsSpanned` toi
+  .i pa linji poi vasru pa pagbu .e pa drata pagbu cu se karbi ji'a to `barsAcross` toi
   .i le cipra cu cunso ciska 32 da gi'e karbi le pixra pa mulno pixra be le mintu selci'a
       Verified by `browser/suite_editor.nim`.
   .i ji'a le cipra cu danre so'i batke 40 roi ca pa gunka .a so'o pixra gi'e karbi ji'a le korbi
@@ -2009,6 +2007,31 @@ ni'o **pa nu cenba le ni ganra cu merli no pagbu poi ro linji be ke'a cu stali t
 
 ni'o ne'i `citri lo glibau` ro nu gunka be `Esc` cu cenba `121–129 ms` fi `104–112 ms`
   .i ki'u bo so'i jufra be ri cu clani gi'e cenba le linji be vo'a
+
+ni'o **pa jufra poi le valsi .e le linji be ke'a na cenba cu stali ca lo nu lo drata jufra be le
+    se sitna cu cenba to `isDrawnSame` .e `#1489` toi** Verified by `browser/suite_editor.nim`.
+  .i pa linji poi cfari pu le jufra cu se karbi ta'i le klesi .e le ni gapru .e lo nu ri fanmo
+      bu'u le mintu stuzi
+  .i le cmene be pa linji cu ka'e cenba ca lo nu le jufra poi vasru ri cu stali
+  .i mu'a le cmene be pa se sitna cu jersi le selbri poi lidne ri
+  .i se ki'u bo le papri cu karbi le selci'a be ro linji gi'e cmene ro linji pe le jufra poi cenba
+      to `unnamedTaken` toi
+  .i la'e di'u cu fasnu ba lo nu no jufra cu denpa lo nu pixra
+  .i ki'u bo ca lo nu ro cmene cu cnino ca le pamoi pixra kei le gunka cu temci `12 ms`
+  .i le remoi nu cenba cu ka'e lidne la'e di'u
+  .i se ki'u bo pa jufra poi denpa cu jgari le prula'i ju'agri poi cmene ri
+  .i le selci'a be ro linji pe le tricu be le jufra poi cenba cu se ciska pu le pamoi pixra
+  .i ki'u bo ri temci `3 ms` gi'e pencu no dacti
+  .i pa cmene ka'e cliva ca lo nu lo drata jufra pe le ju'agri cu se cmene
+  .i se ki'u bo le papri cu sisku ro cmene poi bilga lo nu zvati to `unitsNamedAmiss` toi
+  .i pa cunso cipra poi le sorcu na vasru ke'a cu cenba lo se sitna 2600 roi ta'i vo krasi
+  .i ri facki no drata be pa mulno pixra be le mintu selci'a
+  .i le tcidu poi cnita cu se merli ne'i `la .kits.` ne'i `headless Chromium` de'i `2027-01-01`
+
+  | Se zukte | Ro, `2f36331b8` | Ro, ca | Traji, `2f36331b8` | Traji, ca |
+  | --- | --- | --- | --- | --- |
+  | Kunti lerfu | 27–31 | 17–19 | 8.6–10.2 | 6.4–7.5 |
+  | `Enter` | 26–31 | 15–18 | 5.5–6.1 | 6.2–7.0 |
 
 ni'o **ro ni gapru cu se ciska ta'i `px` le dacti be ro linji .e ro valsi to `rowsPlaced` .e
     `#1489` toi** Verified by `browser/suite_editor.nim`.
