@@ -10,6 +10,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 ##   One room is drawn for each seed, and followed once, so each law reads what stands already.
 ##     First one is told of its lenses. Other one lacks end of first film and two pictures of
 ##         second, and camera told nothing of one more.
+##     Phone of one more film is laid down, and little of its view shows anything.
 ##   Built for speed, but with check of each index, which program itself drops
 ##       (`test_rooms.nim.cfg`).
 ##   Not covered: real phone. Record gives figures of first real recording.
@@ -19,7 +20,7 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[importutils, options, random, sequtils, unittest]
+import std/[algorithm, importutils, options, random, sequtils, unittest]
 
 import ./solves
 import ../capture/[equations {.all.}, rooms {.all.}]
@@ -36,6 +37,12 @@ const  #  Set what is drawn.
     ##     comes out by small gains alone.
   LONG = [(0.6, 120.6)]  ## Let one film last two minutes.
   FAR = [(0.6, 3.2), (33.6, 36.2)]  ## Let films part so far that nothing joins them.
+  STILL = (seed: 12, films: [(8.6, 32.6)], rests: 10.0, pace: 5, shown: 0.12)
+    ## Let phone be laid down after so many seconds, and film on through one lens, with only such
+    ##     share of its view not bare.
+  BARE = 90'u8  ## Paint what is bare so dark.
+  HELD_BY = 50
+    ## Ask half of its pictures for so many looks: limit for each mark alone gives some 40.
 
 const  #  Set how slope of cost is read.
   WAYS = 12  ## Read it along so many ways, each of which moves all unknowns at once.
@@ -189,6 +196,26 @@ suite "Internal: Rooms":
     for i in 0..asked.high:
       checkpoint $found[i] & " asked " & $asked[i]
       check abs(found[i] - asked[i]) < SLOPES_MOST * most
+
+
+  test "film of phone that lies still holds, though few marks are in view":
+    var
+      rng = initRand(STILL.seed)
+      sway = rng.swayed
+    sway.rests = STILL.rests
+    var chamber = rng.filmed(sway, films = STILL.films, pace = STILL.pace)
+    for picture in chamber.pictures.mitems:
+      for i, cell in picture.cells.mpairs:
+        if float(i mod picture.width) > STILL.shown * float(picture.width): cell = BARE
+    let
+      outcome = surveyed(chamber, chamber.recording)
+      laid = outcome.room.laid(sway)
+    var counts = newSeq[int](outcome.room.moments.len)
+    for look in outcome.looks: inc counts[look.moment]
+    checkpoint $laid & " " & $outcome.verdict & " " & $counts
+    check outcome.verdict.isHeld
+    check laid.off < APART_MOST
+    check counts.sorted[counts.len div 2] >= HELD_BY
 
 
   test "no film stands loose, and bend of main lens comes out as it was drawn":

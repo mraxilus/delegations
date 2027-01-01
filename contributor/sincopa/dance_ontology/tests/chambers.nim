@@ -20,6 +20,7 @@ type
   Sway* = object  ## Define hand that holds phone: slow waves in place and in turn.
     middle*: Vector
     sizes, rates, starts: array[6, float]
+    rests*: float  ## Hold second from which on phone is laid down; nought where it never is.
 
   Chamber* = object  ## Define what was drawn, and what phone wrote of it.
     sway*: Sway
@@ -46,6 +47,7 @@ const
   AFTER = 0.6  ## Let recording go on for so many seconds after last film.
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
+  LAYING = 1.5  ## Let phone take so many seconds to be laid down.
   SPOTS = 500  ## Cast so many spots of room where no picture is drawn; each shows some fifty.
 
 
@@ -62,7 +64,10 @@ func at*(sway: Sway, t: float): Limb =
   ## Say where phone is after so many seconds, and how it stands.
   ##   It is held upright, and its camera looks at far corner and floor before it.
   var waves: array[6, float]
-  for k in 0..5: waves[k] = sway.sizes[k] * sin(sway.rates[k] * t + sway.starts[k])
+  let
+    laid = if sway.rests > 0.0: clamp((t - sway.rests) / LAYING, 0.0, 1.0) else: 0.0
+    left = 1.0 - laid * laid * laid * (laid * (6.0 * laid - 15.0) + 10.0)  # No jerk at either end.
+  for k in 0..5: waves[k] = left * sway.sizes[k] * sin(sway.rates[k] * t + sway.starts[k])
   let
     (heading, dip) = (0.95 + 1.3 * waves[3], -0.45 + 0.5 * waves[4])
     ahead: Vector = (cos(dip) * cos(heading), cos(dip) * sin(heading), sin(dip))
