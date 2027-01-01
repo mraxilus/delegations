@@ -5,23 +5,25 @@ This is P10 written on P21 and P04. Each function and each absent value is that 
 - **The plugin derives each form under ⟇.** `defineAnti` takes a function as its block. The plugin
   writes it once as it stands, and once with each name that the complement swaps.
 - **The squares stand with the tables.** `constructSquares` builds ε² of both products in the one
-  constant that holds every table, and holds them to rev(n) det 𝖌 there. A constant of its own would
+  constant that holds every table, and holds them to rev(n) det 𝖌 there. It also holds that the
+  complement swaps 𝟏 and 𝟙 with no sign, which the plugin rests on. A constant of its own would
   build and run one more program.
 - **One `|⊘`.** The radius norm has one form for any type.
-- **No `hypot` of C.** Nimony has its own `sin`, `cos`, `exp` and `hypot`. So a result can differ
-  from Nim 2 in its last places.
+- **No mathematics of C.** Nimony has its own `sin`, `cos`, `exp` and `hypot`. So a result can
+  differ from Nim 2 in its last places.
 
 ### Evidence
 
-One program runs each function on a grid of 100 pairs and on 300 samples, at rga3d, rga4d, cga3d,
-cga4d and cga5d. It prints 6 801 lines in each RGA and 7 201 in each CGA. The same results are
-absent as in P10 for Nim 2, and 85 to 93% of the lines hold the same bits. The others lie within 6 ·
-10⁻¹⁵ of their size. Against it, 11 tangents at cga4d and at cga5d hold a part that is zero under
-one compiler, and at most 6 · 10⁻¹⁷ under the other.
+The program of `comparison.md` runs each function on a grid of 100 pairs and on 300 samples, at all
+nine algebras, and at cga3d with 32-bit floats. At 64 bits, it prints 6 801 lines in each RGA and 7
+201 in each CGA. The same results are absent as in P10 for Nim 2, and 85 to 93% of the lines hold
+the same bits. The others lie within 6 · 10⁻¹⁵ of their size. Against it, 11 tangents at cga4d and
+at cga5d hold a part that is zero under one compiler, and at most 6 · 10⁻¹⁷ under the other.
 
 The two programs of P04 agree with P10 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine. Equation 4.45 no longer skips in the conformal ones.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine. Equation
+4.45 no longer skips in the conformal ones.
 
 ## Edit `pga.nim`
 
@@ -120,7 +122,7 @@ export scalars
 
 ```nim
     carrier: constructCarrier(wedge.base),
-    squares_wedge_dot: constructSquares(wedge_dot, exomorphism_metric, reverse),
+    squares_wedge_dot: constructSquares(wedge_dot, exomorphism_metric, reverse, complement),
 ```
 
 ## Edit `pga/cayleys.nim`
@@ -186,9 +188,17 @@ func constructSquare(
 
 
 func constructSquares*(
-  wedge_dots: Spatial[Cayley2D], exomorphisms, reverses: Spatial[Cayley1D]
+  wedge_dots: Spatial[Cayley2D];
+  exomorphisms, reverses: Spatial[Cayley1D];
+  complements: Chiral[Cayley1D]
 ): Spatial[Coefficient] =
   ## Construct square of non-unit element under each product, which complement makes equal.
+  ##   Also hold that complement swaps 𝟏 and 𝟙 with no sign, as plugin swaps their names.
+  for (b, b_complement) in [(Basis.scalar, Basis.scalarAnti), (Basis.scalarAnti, Basis.scalar)]:
+    let element = b_complement.toSigned.toBasesSigned
+    doAssert complements.left[b] == element and complements.right[b] == element,
+      &("Complement must swap `", b, "` for `", b_complement, "`, unsigned; got `",
+        complements.right[b], "`.")
   result = Spatial[Coefficient](
     base: constructSquare(
       wedge_dots.base, exomorphisms.base, reverses.base, Basis.scalar, Basis.scalarAnti
@@ -704,7 +714,8 @@ defineAnti(
       let
         (tangent_hyperbolic_s, tangent_hyperbolic_t) = ((2.0 * s).tanh, (2.0 * t).tanh)
         decay = (-2.0 * abs(abs(s) - abs(t))).exp
-        (decay_s, decay_t) = if abs(s) >= abs(t): (1.0, decay) else: (decay, 1.0)
+        one = Coefficient(1.0)  # Literal in tuple is `float` at every width.
+        (decay_s, decay_t) = if abs(s) >= abs(t): (one, decay) else: (decay, one)
         weight_s = decay_s * (1.0 + abs(tangent_hyperbolic_t))
         weight_t = decay_t * (1.0 + abs(tangent_hyperbolic_s))
         total = weight_s + weight_t
