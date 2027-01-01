@@ -254,17 +254,17 @@ The last page is private, since it holds recordings of a person. No file here bu
 
 The page of the speech shows how speech becomes text. Press `Listen` and speak, or open a
 recording. Each syllable appears as the page hears it, and one that was not clear stands between
-marks. Press a syllable to read its time, its stress and the likely reasons. `Play it` gives its
-sound, with a quarter of a second on each side where the audio holds it. `Copy text` and `Copy NIF`
-give the syllables to the other projects.
+marks. Press a syllable to read its time, its stress and the likely reasons, in a sidebar. `Play it`
+gives its sound, with a quarter of a second on each side where the audio holds it. `Copy text` and
+`Copy NIF` give the syllables to the other projects.
 
 `Stop` ends your speech, and `Listen` goes on behind it, on a line of its own. So does each
 recording that you open. `Clear` alone removes text, and the microphone stays on if it was on. It
 also drops a recording that the page still reads or hears.
 
-`Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
-also shows how late the slowest syllable and the middle one came. `Escape` closes the open card, and
-then this panel.
+`Alt+P` shows in the same sidebar how long the model, the code around it and the drawing take for a
+second of speech. It also shows how late the slowest syllable and the middle one came. `Escape`
+closes the card of a syllable, and then these times.
 
 The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
 and then needs no network. Build it, then serve its folder:

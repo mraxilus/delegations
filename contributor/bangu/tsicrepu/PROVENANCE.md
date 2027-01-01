@@ -674,7 +674,7 @@ tree stands there, since other projects own them.
 
 - Its style is `ricysoho/style`, which each Lojban page shares (#1605D4). The page adds the place of
   its own parts. The words are in one table, `app/page/words.nim`, in English alone.
-- `tallier` measures the times that the panel shows, and only while the panel is open.
+- `tallier` measures the times that the sidebar shows, and only while it shows them.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
 - The build asks `koch name-pages` for the path above the heading, so no file here copies an
@@ -745,8 +745,8 @@ stands behind the text of the page, on a line of its own. The browser suite hold
   gone, and the page holds two states of it.
 - Rejected: the name `Listen anew`. It says what happens, and still leaves no way to go on after a
   stop.
-- `Escape` closes the card first and then the panel of times, or the panel first where the key is in
-  it. The page of `rictadni` does the same.
+- `Escape` closes the card first and then the times, or the times first where the key is in them.
+  The page of `rictadni` does the same with its panel.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
 model fails, and where the browser breaks the tap or ends the device. That holds also where one of
@@ -847,36 +847,41 @@ before the first speech stop at `60ch`, about 70 characters, since they are pros
 - A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
   each syllable is one.
 
-**The card of a syllable stands in the sidebar that all Lojban pages share (#1920).** It opens with
-a syllable and closes with it, and the lines end beside it. So it hides no syllable, and nothing of
-it stands on the page while no syllable is chosen. Its rules are `STYLE_SIDE` of `ricysoho/style`,
-and `toggleSide` of `ricysoho/sidebar` opens it.
+**The card of a syllable stands in the sidebar that all Lojban pages share (#1920), and the times
+stand below it.** The sidebar opens with the first of the two and closes with the last, and the
+lines end beside it. So nothing lies over the text, and nothing of the sidebar stands there while it
+holds nothing. Its rules are `STYLE_SIDE` of `ricysoho/style`, and `toggleSide` of
+`ricysoho/sidebar` opens it.
 
-- The chosen syllable keeps its place in the window as the lines change. Where the person scrolled
-  on before they close the card, the first syllable below the bar keeps its place instead.
 - The cost is width. The sidebar takes 400 pixels of 1,280, and 196 of 390, so a phone then shows
   two or three syllables to a line.
-- A page at its end can stop to follow live speech once the sidebar opens, since the longer text
-  puts its end further away. It follows again once the person scrolls to its end.
+- The other pages let the times float over the text, by the class `.frames` of the shared style.
+  Here a person watches the times while new syllables come, so the two must not cover each other.
 - Rejected: a card over the foot of the window. On 2026-12-27, it covered 45 syllables in the middle
   of a long text at 1,280 pixels.
+- Rejected: the times above the text. A person who scrolled down and pressed `Times` saw nothing.
+- Rejected: the times behind the text, stuck to the foot of the window. They hid the syllable that a
+  person chose there. On a phone, `Tab` went to 16 syllables of 100 that they hid (2027-01-01).
 - `fitSide` of the same module stays out. It makes room for the keyboard of a phone, and this page
   takes no typing.
 
-**A person sees the panel of times as they open it, and can read each syllable while it is open.**
-In a wide window with no sidebar, the text ends beside it, which costs 320 pixels of each line. On
-a phone, and beside the sidebar, it stands behind the text and sticks to the foot of the window.
-The cost is that it lies over the last lines of the window there, until the person scrolls on.
+**The text stays where the person reads it, as the lines change.** One syllable keeps its place in
+the window. It is the chosen one where the person sees it. At the end of the page it is the last
+one, so the page goes on to follow live speech. Elsewhere it is the first one below the bar.
 
-- The page gets longer or its lines change as the panel opens, so a page that stood at its end goes
-  there again. Else it would be too far from its end to follow live speech.
-- Rejected: the panel above the text. A person who scrolled down and pressed `Times` saw nothing.
-- Rejected: a longer page under a panel over the text, in a wide window. On 2026-12-27, such a page
-  stood too far from its end as well, and the panel still covered syllables further up.
+- The page remembers that syllable until the person scrolls. Another one starts the same line once
+  the lines changed. So the text would move by one line each time that the sidebar opens and closes.
+- A page at its end can stop to follow live speech once a card opens there. The chosen syllable
+  stays, and the longer text below it puts the end further away.
+- **The cost: a text shorter than the window can move, since nothing can scroll there.** On a phone,
+  the last of seven syllables goes down by 54 pixels, since the bar takes a second line beside the
+  sidebar. With four such phrases it goes down by 236, as the lines above it wrap (2027-01-01).
+- The buttons stay in one line beside the sidebar, and scroll there. On a phone they would take five
+  lines, and move that text by 200 pixels more.
 
-**A key that moves to a button scrolls nothing.** `×` of the panel gives the key back to the button
+**A key that moves to a button scrolls nothing.** `×` of the times gives the key back to the button
 `Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
-browser scrolled by up to 388 pixels at that act, although the button was in sight (2027-01-01).
+browser scrolled by 388 pixels at that act, although the button was in sight (2027-01-01).
 
 ## Pace of the page
 
@@ -926,9 +931,9 @@ The table counts the 717 sounds of Figures, and the delays are of 2026-12-28:
 - The cause is not known. On the machine of this delegate, the first window of 40 took 0.59 s, and
   the third one 0.49 s, as each later one did. So the compiler of Chromium explains it only if it
   takes longer on the runner.
-- A machine that cannot keep up falls behind, and the panel of times says so.
-- **The panel tells the slowest syllable first**, since a person notices that one. It counts only
-  speech that the page could hear at once. What came while the model opened, or while the page heard
+- A machine that cannot keep up falls behind, and the times on the page say so.
+- **They tell the slowest syllable first**, since a person notices that one. They count only speech
+  that the page could hear at once. What came while the model opened, or while the page heard
   a recording, waited by no fault of the listener.
 
 ## Tests
