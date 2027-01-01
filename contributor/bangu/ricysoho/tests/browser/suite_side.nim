@@ -30,6 +30,7 @@ const  # lo stodi pe le cipra
   TOP_KEYBOARD = 40.0  ## le ni le se viska cu muvdu le dizlo va'o lo nu pa jbobatke cu kalri
   SLACK = 0.6  ## lo ni re korbi ka'e frica ki'u lo nu le skami cu jibgau `px`
   GAP_LEAST = 16.0  ## le ni le linji cu darno le mlana
+  GAP_LIST = 8.0  ## le ni re valsi pe pa linji be pa liste cu sepli to `.top` pe `style.nim` toi
   TOUCH_LEAST = 44.0  ## le ni pa batke pe pa fonxa cu clani
   STYLE_PAGE = ".work { padding: 28px 16px 30vh; } " &
     ".word:nth-child(3n) { position: relative; z-index: 1; } " &
@@ -66,7 +67,8 @@ const  # lo stodi pe le cipra
 <div class="note"><p>$1</p><p>$1</p></div>
 <ol><li><i class="sw"></i><span class="top"><span class="kind">sumti</span><q>$1</q>
 <span class="en">argument</span></span><span class="sel">KOhA</span></li>
-<li><i class="sw dotted"></i><span class="what">klama</span></li></ol>
+<li><i class="sw dotted"></i><span class="what">klama</span></li>
+<li><i class="sw dotted"></i><span class="top"><b>cu</b><span class="sel">CU</span></span></li></ol>
 <ol class="plain"><li><button>klama do</button></li></ol>
 <div class="path"><button>klama</button></div>
 <div class="waited"><b class="heading">Expected</b><p>$1</p></div>
@@ -95,6 +97,14 @@ proc rectAt(frame: JsObject, selector: cstring): JsObject {.importjs:
 proc rectsAt(frame: JsObject, selector: cstring): seq[JsObject] {.importjs:
   "Array.from(#.contentDocument.querySelectorAll(#), n => n.getBoundingClientRect())".}
   ## le korbi be ro dacti poi `selector` cu cuxna ke'a
+
+proc linesAt(frame: JsObject, selector: cstring): seq[JsObject] {.importjs: """(function(frame,
+    selector) {
+  var range = frame.contentDocument.createRange();
+  range.selectNodeContents(frame.contentDocument.querySelector(selector));
+  return Array.from(range.getClientRects());
+})(#, #)""".}
+  ## le korbi be ro linji be le lerpoi pe le pamoi dacti poi `selector` cu cuxna ke'a
 
 proc styleAt(frame: JsObject, selector, name: cstring): cstring {.importjs:
   "(((frame, selector, name) => frame.contentWindow.getComputedStyle(" &
@@ -1098,6 +1108,23 @@ suite "Internal: Sidebar of what is selected":
           frame.endedAt(true)
           let last = frame.rectAt(".raw").toRect
           check last.isShown and last.bottom <= float(height) - foot + SLACK and last.top >= top
+
+
+  test "Number of a place stays whole, and each row of a list starts where its words are read":
+    for frame, _, _ in frames():
+      frame.classed(Lines.Wrap.toClasses)
+      for row in [cstring("tr:first-child"), "tr:last-child"]:
+        checkpoint $row
+        check frame.linesAt(row & " th").len == 1  # `nowrap`
+      # le cmene be pa stuzi cu zvati le pamoi linji be le valsi pe ri
+      let
+        name = frame.linesAt(".name")[0].toRect
+        filler = frame.linesAt(".filler button")[0].toRect
+      if filler.left >= name.right - SLACK:
+        check abs(name.bottom - filler.bottom) <= SLACK  # `display: block`
+      # ro valsi be pa linji be le liste cu jibni
+      let (word, class) = (frame.rectAt("li .top b").toRect, frame.rectAt("li .top .sel").toRect)
+      check class.left - word.right <= GAP_LIST + SLACK  # `flex-start`
 
 
   test "Each rule of the page that names one class wins over the shared rules of the card":

@@ -74,14 +74,15 @@ proc readPaths(): seq[Path] =
   if code != 0:
     raise newException(OSError, "Koch should name each page; got `" & output & "`.")
 
-  # Take each three lines: title, address, and path as links; home page links repository alone.
+  # Take each three lines: title, address, and path as links; home page stands first.
   for i, line in lines:
     if i + 2 > lines.high or line.startsWith(' '): continue
-    if not lines[i + 2].startsWith("  <nav>") or lines[i + 2].count("<a ") != 2: continue
+    if not lines[i + 2].startsWith("  <nav>"): continue
     result.add Path(
       title: line,
       links: lines[i + 2].strip.replace("<nav>", "<nav lang=\"en\" data-is=\"data\">"),
     )
+  if result.len > 0: result.delete 0
 
 
 func titleShort(shell: string): string =

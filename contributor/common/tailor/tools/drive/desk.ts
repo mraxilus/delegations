@@ -10,8 +10,8 @@ const PAGE = 'build/page/desk.html';
 const PAGE_FALSE = 'build/page/desk_false.html';
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz,. \'';
 
-/** Choices of board past its letters: end of words. */
-const FINISH = LETTERS.length + 1;
+/** Choices of board past its letters: end of words, and turn to next board. */
+const [FINISH, TURN] = [LETTERS.length + 1, LETTERS.length + 2];
 
 /** Actions of desk, in order of their names on page. */
 const ACTIONS = ['move', 'push', 'size', 'join', 'draw', 'write', 'remove'];
@@ -54,8 +54,16 @@ async function driveDeskTouch(browser: Browser): Promise<void> {
   await seat.pass(1000);
   await page.mouse.dblclick(...await seat.spot('98'));
   await page.click('#abc');
+  for (const hint of ['Capitals', 'Digits and signs', 'Small letters']) {
+    const turn = page.locator(choice(TURN));
+    report(`turn of board says that it leads to ${hint}`,
+      await turn.getAttribute('title') === hint, `${await turn.getAttribute('title')}`);
+    await turn.click();
+  }
+  report('turn of board keeps focus off desk',
+    await page.evaluate(() => document.activeElement?.id) !== 'desk', 'desk has focus');
   for (const letter of 'tea') await page.click(`#letters ${choice(LETTERS.indexOf(letter))}`);
-  await page.click(`#letters ${choice(FINISH)}`);
+  await page.click(`#strip ${choice(FINISH)}`);
   report('double tap and letters write note', /\(write tea \d+ "tea"\)/.test(await seat.file()),
     await seat.file());
   await seat.tap(await seat.spot('34'));
@@ -151,6 +159,16 @@ async function driveDeskText(browser: Browser): Promise<void> {
   await page.fill('#file', text);
   await seat.line('(move cup 88)');
   report('line in brackets works', await seat.holds('move cup 88)'), await seat.file());
+
+  // Letters that follow in quick turn are one step of undo, and no more than that.
+  await seat.pass(1000);
+  const [stood, written] = [await page.locator(card('cup')).getAttribute('style'),
+    await seat.file()];
+  for (const digits of ['33', '44'])
+    await page.fill('#file', written.replace('(move cup 88)', `(move cup ${digits})`));
+  await page.click('#undo');
+  const back = await page.locator(card('cup')).getAttribute('style');
+  report('typing in file is one step of undo', back === stood, `${stood}, then ${back}`);
   await page.setInputFiles('#pick', { name: 'other.nif', mimeType: 'text/plain',
     buffer: Buffer.from('(.nif27)\n(desk 1\n  (size cup 4)\n  (move cup 55)\n  (fly cup)\n)\n') });
   await page.waitForFunction(() =>
@@ -213,11 +231,22 @@ async function driveDeskEyes(browser: Browser): Promise<void> {
   await seat.restOn('#strip .choice');
   await seat.restOn(action('write'));
   await place('88');
+  await seat.restOn(`#strip ${choice(TURN)}`);
   for (const letter of 'tea') await seat.restOn(`#letters ${choice(LETTERS.indexOf(letter))}`);
-  await seat.restOn(`#letters ${choice(FINISH)}`);
+  await seat.restOn(`#strip ${choice(FINISH)}`);
+  report('eyes turn board to capitals', (await seat.file()).includes('"TEA"'), await seat.file());
   await seat.restOn(action('remove'));
   await seat.restOn(card('picture'));
   await seat.checkAlone('Eyes', ACTIONS.length);
+
+  // Eyes reach buttons of file, and are led to one that wants press.
+  await seat.restOn('#tab-text');
+  await seat.unpressed(true);
+  await seat.restOn('#open');
+  report('eyes are led to button that lists files', await page.isVisible('#open:focus-visible') &&
+    /after a press/.test(await seat.told()), await seat.told());
+  await seat.unpressed(false);
+  await seat.restOn('#tab-desk');
 
   // Eyes aim, and key takes: two keys move thing.
   await seat.look(await seat.spot('88'));
@@ -284,9 +313,13 @@ async function driveDeskSwipes(browser: Browser): Promise<void> {
   await begin('write');
   await seat.swipe(0, 1, 2);
   await tap();
-  for (const letter of 'hi') { await reach(LETTERS.indexOf(letter)); await tap(); }
-  await reach(FINISH);
-  await tap();
+  const [first_h, first_i] = [LETTERS.indexOf('h'), LETTERS.indexOf('i')];
+  for (const at of [first_h, first_i, TURN, first_h, FINISH]) {
+    await reach(at);
+    await tap();
+  }
+  report('swipes turn board to capitals', (await seat.file()).includes('"hiH"'),
+    await seat.file());
   await begin('remove');
   await seat.checkAlone('Swipes', ACTIONS.length);
 
@@ -317,8 +350,10 @@ async function driveDeskButton(browser: Browser): Promise<void> {
   for (const target of [action('move'), card('clock'), '#cell-45', action('push'), card('clock'),
     choice(0), action('size'), card('cup'), choice(2), action('join'), card('cup'), card('note'),
     action('draw'), '#cell-11', '#cell-19', '#strip .choice', action('write'), '#cell-82',
-    choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(FINISH), action('remove'),
-    card('picture')]) await take(target);
+    choice(LETTERS.indexOf('h')), choice(LETTERS.indexOf('i')), choice(TURN), choice(TURN),
+    choice(7), choice(FINISH), action('remove'), card('picture')]) await take(target);
+  report('one button turns board to digits', (await seat.file()).includes('"hi7"'),
+    await seat.file());
   await seat.checkAlone('Button', ACTIONS.length);
   await take('#undo');
   report('one button undoes', (await seat.file()).includes('picture'), await seat.file());
@@ -510,6 +545,18 @@ async function driveDeskWords(browser: Browser): Promise<void> {
     (await seat.text('#strip')).startsWith('muvdu'), await seat.text('#strip'));
   await seat.checkExample();
 
+  // Words on buttons of answer work as line, as voice says them and as phone types them.
+  for (const [button, left] of [['.leave', 1], ['.choice', 0]] as const) {
+    for (const form of ["'", '’']) {
+      await seat.line('vimcu pixro');
+      const words = (await seat.text(`#strip ${button}`)).replace("'", form);
+      await seat.line(words);
+      report(`“${words}” answers as its button does`,
+        await page.locator(card('picture')).count() === left, await seat.told());
+      if (left === 0) await seat.line('xruti');
+    }
+  }
+
   // Read each view in each language and width, then in false language, whose words are longer.
   for (const path of [PAGE, PAGE_FALSE]) {
     const is_dressed = path === PAGE_FALSE;
@@ -525,6 +572,21 @@ async function driveDeskWords(browser: Browser): Promise<void> {
           report(`words of ${view} stand in their boxes, ${is_dressed ? 'dressed, ' : ''}` +
             `${language}, ${width} wide`, loose.length === 0, loose.join('; '));
         }
+      }
+    }
+
+    // Board of letters is narrowest place for words, and stands open here alone.
+    await other.page.click('#tab-desk');
+    for (const line of ['write', '55']) await other.line(line);
+    await other.page.click('#abc');
+    for (const width of WIDTHS) {
+      await other.page.setViewportSize({ width, height: 844 });
+      for (const language of ['jbo', 'en']) {
+        await other.page.click(`[data-language="${language}"]`);
+        const loose = await findWordsLoose(other.page, is_dressed);
+        report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}` +
+          `${language}, ${width} wide`,
+        loose.length === 0 && await other.page.isVisible('#letters'), loose.join('; '));
       }
     }
   }

@@ -528,14 +528,14 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   :where(.places) caption { text-align: left; padding-bottom: 6px; }
   :where(.places) th { text-align: left; width: 30px; padding: 4px 8px 4px 0;
     font: 12px/1.4 var(--mono); color: var(--muted); vertical-align: baseline;
-    border-top: 1px solid var(--line); }
+    white-space: nowrap; border-top: 1px solid var(--line); }
   :where(.places) td { padding: 4px 8px 4px 0; vertical-align: baseline;
     border-top: 1px solid var(--line); }
   :where(.places td).name { color: var(--ink-soft); width: 108px; }
   :where(.places td).none { color: var(--muted); font-style: italic; }
   :where(.places td).filler { font-weight: 600; color: var(--c-sumti); }
-  :where(.places .filler) button { font: inherit; color: inherit; background: none; border: 0;
-    padding: 0; cursor: pointer; text-align: left; }
+  :where(.places .filler) button { display: block; font: inherit; color: inherit;
+    background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
   :where(.places .filler) button:hover { text-decoration: underline; }
   .note { margin: 0; font-size: 14px; line-height: 1.55; background: var(--note);
     border-radius: 8px; padding: 10px 12px; }
@@ -549,7 +549,8 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   :where(li) .sw { align-self: center; }
   :where(li) .sw:where(.dotted) { width: 5px; height: 5px; border-radius: 50%;
     background: var(--rule); justify-self: center; }
-  :where(li) .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  :where(li) .top { display: flex; flex-wrap: wrap; justify-content: flex-start;
+    align-items: baseline; gap: 2px 8px; }
   :where(li) .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
   :where(li) q { font: 12.5px/1.4 var(--mono); quotes: none; }
   :where(li) .sel { font: 12px/1 var(--mono); color: var(--muted); }
@@ -616,6 +617,10 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ##   .i ne'i pa cmalu mlana le pamoi kamju be `.places` cu ganra le traji cmene mu'u `cus1`
     ##   .i `overflow-wrap` cu klama ro pagbu be le karda
     ##   .i ki'u bo pa clani valsi cu ka'e zmadu pa cmalu mlana
+    ##   .i `nowrap` cu ralte ro cmene mu'u `cus1` pa linji
+    ##   .i ki'u bo da'i `overflow-wrap` cu katna pa cmene poi ganra zmadu `30 px`
+    ##   .i `display: block` cu punji le cmene be pa stuzi le pamoi linji be le valsi pe ri
+    ##   .i ki'u bo da'i pa batke cu cpacu le romoi linji
     ##   .i `:where` cu dunda no ni jinga
     ##   .i ro javni ti cu cmene su'e pa klesi bartu `:where`
     ##   .i se ki'u bo pa javni pe pa papri cu jinga va'o lo nu ri bavla'i gi'e cmene pa klesi

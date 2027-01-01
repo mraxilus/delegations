@@ -7,7 +7,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, strformat, strutils]
+import std/[options, sequtils, strformat, strutils]
 
 import ../src/tailor
 
@@ -19,7 +19,7 @@ type Framed* {.pure.} = enum  ## Define each message that both pages show, and t
   LineLabel, LanguagesLabel, LettersLabel, Space, Yes, No, MoreWays, Eyes, Swipes, OneButton,
   # What page answers.
   NotListening, MicrophoneRefused, HeardNothing, StoppedHidden, HearsNothing, Saved, NotSaved,
-  CannotSave, Copied, CannotCopy,
+  CannotSave, Copied, CannotCopy, PressOpen,
   # Grid of actions and modalities.
   AboutVoice, Alone, Together, NotYet,
   # Names of what stands beside modality that gave it.
@@ -72,6 +72,10 @@ const  #  Hold words that both pages show.
       "This view cannot copy. Select the text instead.",
       "lo papri cu na kakne lo nu fukpi .i ko cuxna lo lerpoi"
     ],
+    Framed.PressOpen: [
+      "Press the marked button yourself. A browser lists files only after a press.",
+      "ko danre lo batke .i lo samtci cu nitcu lo nu do danre"
+    ],
     Framed.AboutVoice: [
       "Voice needs a browser that can hear you, and it hears English alone. Your pointer stands " &
           "in for your eyes until a tracker moves it.",
@@ -116,10 +120,11 @@ func words*(framed: Framed): Words = LUT_WORDS_BY_FRAMED[framed]
 
 
 func bared*(line: string): string =
-  ## Write line in small letters, without marks that end sentence.
+  ## Write line in small letters, without marks that end sentence, and without articles.
   ##   Dot counts as space, so `la.lojban.` and `la .lojban.` read alike.
+  ##   So `open the file` names what page shows as `Open a file`.
   line.toLowerAscii.replace(".", " ").strip(chars = Whitespace + {'!', '?'}).splitWhitespace
-    .join(" ")
+    .filterIt(it notin ["a", "an", "the"]).join(" ")
 
 
 func toLanguage*(line: string): Option[Language] =
