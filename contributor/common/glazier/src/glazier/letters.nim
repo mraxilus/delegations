@@ -122,12 +122,14 @@ when not defined(js):
     POINTS = 64  ## Count parts of pixel that point of outline is kept in.
     SHARES = 65_536  ## Count parts of such part that size of one unit is kept in.
 
+  func share(placing: Placing): int64 = int64(round(placing.scale * POINTS * SHARES))
+    ## Round size of one unit of font face, before any point is.
+    ##   So 602 units of 1,000 at 18 pixels are 693.4997 parts. Else they are 693.504, and go up.
 
-  func toPoints(placing: Placing; x, y: int16): tuple[x, y: int] =
+
+  func toPoints(placing: Placing; share: int64; x, y: int16): tuple[x, y: int] =
     ## Round place in units of font face to parts of pixel, half away from zero.
-    ##   Size of unit is rounded first. So 602 units of 1,000 at 18 pixels are 693.4997 parts, and
-    ##       not 693.504, which would round up.
-    let share = int64(round(placing.scale * POINTS * SHARES))
+    ##   `share` is that of placing, which letter asks for once.
 
     template rounded(units: int16): int =
       ## Round one number.
@@ -153,6 +155,7 @@ when not defined(js):
     ##     Count of points matters: walk looks for no crossing in outline of many.
     type At = tuple[x, y: int]  #  Define point in 1/64 of pixel.
     const quadratics = {KindStep.Quadratic, KindStep.QuadraticStated}
+    let share = placing.share
     var
       begun: StepOutline
       start, now, origin: At
@@ -160,7 +163,7 @@ when not defined(js):
 
     template placed(across, up: int16): At =
       ## Round point, and then move it with its part, whose place is rounded by itself.
-      let at = placing.toPoints(across, up)
+      let at = placing.toPoints(share, across, up)
       (at.x + origin.x, at.y + origin.y)
 
     # Walk steps, each from end of one before it, and let parts of letter move those after them.
