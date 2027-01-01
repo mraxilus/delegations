@@ -322,6 +322,34 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo selci'a poi zo tu'e cu ca'o kalri ne'i ke'a zi'e poi vasru re srera
     ##   .i le remoi srera cu zvati zo cu .e nai zo ni'o
     ##   .i ki'u bo zo do cu jufra ne'i le selci'a pe zo tu'e
+  TEXTS_INNER = [
+    "tu'e sei klama je broda do .i je tu'e", "tu'e sei klama je broda do .i je tu'e vau",
+    "tu'e coi do joi do cu broda .i je tu'e", "tu'e coi do joi do cu broda .i je tu'e do cu",
+    "tu'e la lu ko'a broda pa lu li'u ko'a broda la .djan. .i ja la .djan. broda cu tu'u",
+  ]
+    ## lo selci'a poi zo tu'e da'i ka'e fanmo bu'u lo drata stuzi ne'i ke'a
+    ##   .i bu'u le pamoi .e le remoi zo'u zo tu'e cu fanmo pu le romoi jufra
+    ##   .i bu'u le cimoi .e le vomoi zo'u le romoi zo tu'e da'i ka'e cpacu le famvla pe le pamoi
+    ##   .i bu'u le romoi zo'u zo tu'u cu fanmo zo tu'e poi da'i ka'e fanmo pu ri
+  TEXTS_WANTING = ["tu'e cu", "tu'e .i toi joi je klama"]
+    ## lo selci'a poi zo tu'e ka'e fanmo pu le srera ne'i ke'a
+    ##   .i ji'a lo valsi poi ka'e bavla'i le fanmo be zo tu'e cu se denpa
+  PARTS_INNER = [
+    "be do", "coi do", "coi do joi do cu broda", "coi do joi do vau", "coi do vau", "cu", "do",
+    "doi do joi do", "mi klama", "mi klama le broda", "ni'o", "sei klama do",
+    "sei klama je broda", "sei klama je broda do", "sei klama je broda do vau", "to do", "tu'e",
+  ]
+    ## lo pagbu be lo cunso selci'a
+    ##   .i so'o ri ka'e cfari po'o lo nenri be zo tu'e .a lo mulno selci'a
+    ##   .i ki'u bo zo joi .a zo je cu jorne re valsi ne'i zo tu'e gi'e cfari lo mulno selci'a
+  JOINTS_INNER = [
+    "", ".i", ".i ba bo tu'e", ".i bo", ".i je", ".i je tu'e", ".i tu'e", "ni'o", "ni'o tu'e",
+    "tu'e", "tu'u", "tu'u .i",
+  ]
+    ## lo valsi poi jbini re pagbu pe `PARTS_INNER`
+  COUNT_INNER = 1000  ## lo te kancu be lo cunso selci'a poi lo pagbu pe `PARTS_INNER` cu cmima ke'a
+  COUNT_INNER_LEAST = 200
+    ## lo dzijimte be lo te kancu be lo se curmi .e lo te kancu be lo se to'e curmi
   TEXTS_WITH = [
     "mi klama ni'o coi broda", "lu mi klama ni'o coi broda li'u", "tu'e mi klama ni'o coi broda",
     "tu'e .i ni'o mi klama", "lu .i ni'o mi klama", "ni'o coi do .i mi klama",
@@ -418,12 +446,21 @@ const  # lo stodi pe le cipra pe le gerna
       "lu klama li'u",
       @[1 .. 22, 19 .. 22], @[(0, 23), (1, 15), (4, 13), (6, 11), (15, 16), (18, 23)]
     ),
-    ("ko'a tu'e lu ni'o .i bo tu'e", @[0 .. 6, 0 .. 1, 3 .. 6], @[(1, 2), (2, 7), (6, 7)]),
+    ("ko'a tu'e lu ni'o .i bo tu'e", @[0 .. 6, 0 .. 1, 2 .. 6], @[(1, 2), (2, 4), (6, 7)]),
+    ("tu'e sei klama je broda do .i je cu", @[0 .. 8], @[(0, 6)]),
+    (
+      "tu'e to do .i ni'o .i je tu'e tu'e sei do" &
+        " .i do".repeat(TERMINALS_ENTIRE_MOST div 2 - 5),
+      @[0 .. 208, 4 .. 208, 9 .. 10], @[(0, 1), (1, 209), (7, 209), (8, 209)]
+    ),
     ("lu to klama ni'o to klama toi .i je to do ni'o li'u", @[11 .. 11], @[(4, 5), (9, 12)]),
     ("tu'e li'u .i noi", @[0 .. 3, 1 .. 1, 2 .. 3], @[(0, 1)]),
     ("lu cu .i tu'e do .i bo", @[0 .. 6, 0 .. 1], @[(0, 1), (3, 5)]),
     ("ni'o to toi ni'o tu'e ni'o .i", @[0 .. 6], @[(4, 5)]),
-    (".i tu'e to lu ko'a joi coi coi ni'o .i", @[0 .. 9, 4 .. 7], @[(1, 2), (2, 8), (3, 8)]),
+    (
+      ".i tu'e to lu ko'a joi coi coi ni'o .i", @[0 .. 9, 4 .. 7, 8 .. 8],
+      @[(1, 2), (2, 10), (3, 10)]
+    ),
   ]
     ## lo selci'a poi vasru su'o srera .e lo kravla poi claxu lo famvla ku'o .e le genvla pe ro
     ##     srera ge'u .e le stuna'u be ro le kravla be'o .e le stuzi poi se lidne le nenri selci'a
@@ -431,6 +468,7 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i bu'u le remoi zo'u zo toi ka'e fanmo le pamoi me zo to po'o
     ##   .i ba bo le mulno jufra ku'i na mapti le gerna
     ##   .i se ki'u bo zo toi fanmo le jibni
+    ##   .i le selci'a poi vasru 209 genvla cu cipra `toRun`
     ##   .i le vo selci'a poi lidne le romoi cu cipra `isInner` .e `stops` .e `clean`
     ##   .i bu'u le romoi zo'u ro pagbu poi lidne zo ni'o cu se tcidu za'u re'u
   TEXT_RULE = "ga'o bi'i ga'o .i coi broda .i nai"
@@ -2136,6 +2174,40 @@ suite "Internal: Grammar":
       check terminals.fault == Fault.None  # `isInnerTuhe`
 
 
+  test "Part inside a tu'e keeps each word, though a later tu'e could take the closer of the first":
+    for text in TEXTS_INNER:
+      checkpoint text
+      check text.terminalsStream.get.fault == Fault.None  # `TERMINAL_INNER`
+
+
+  test "Refusal just inside an open tu'e has the rule and the wanted words of one pass":
+    privateAccess(ReadingGrammar)
+    for text in TEXTS_WANTING:
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        (reading, whole) = (terminals.readGrammar, terminals.readWhole)
+      check not reading.is_read and reading.at == whole.at  # `refusalAfter`
+      check reading.rule == whole.rule and reading.expected == whole.expected  # `refusalAfter`
+
+
+  test "Random text of parts that start only a tu'e, or a whole text, reads as one chart reads it":
+    var
+      rng = initRand(SEED_NESTED)
+      count_read, count_refused = 0
+    for _ in 0 ..< COUNT_INNER:
+      var text = (if rng.rand(3) == 0: "" else: "tu'e ") & rng.sample(PARTS_INNER)
+      for _ in 0 ..< rng.rand(4):
+        text.add " " & rng.sample(JOINTS_INNER) & " " & rng.sample(PARTS_INNER)
+      let terminals = text.terminalsStream.get
+      if Selmaho.Tuhe.toTerminal notin terminals: continue
+      checkpoint text
+      check terminals.fault == Fault.None  # `readInner`
+      if terminals.readGrammar.is_read: inc count_read else: inc count_refused
+    checkpoint $count_read & " " & $count_refused
+    check min(count_read, count_refused) >= COUNT_INNER_LEAST  # `Article IX.3`
+
+
   test "Part that reads only with sentence before it, or only past an open tu'e, is read so":
     for text in TEXTS_WITH:
       checkpoint text
@@ -2476,11 +2548,12 @@ suite "Internal: Grammar":
 
 
   test "Refusal inside `tu'e` stands at its own word, though that `tu'e` could end early":
-    # lo'u tu'e la lu ko'a broda pa lu li'u ko'a broda la .djan. .i ja la .djan. broda cu tu'u le'u
-    #   .i le srera cu zvati zo cu .e nai zo .i
+    # lo'u tu'e to do .i je ni'o tu'u le'u
+    #   .i zo tu'e ka'e fanmo pu zo .i
+    #   .i se ki'u bo le srera cu zvati zo tu'u .e nai zo je
     #   .i mupli ji'a fa lo'u tu'e lu klama .i bo .i je bo tu'u le'u
-    #   .i le srera cu zvati zo tu'u .e nai zo je ne'i ri
-    skip()  # `solveStopped` cu cuxna le fanmo ja'i lo tricu poi zo tu'e cu fanmo pu zo .i ne'i ke'a
+    #   .i le srera cu zvati zo tu'u .e nai le romoi me zo bo ne'i ri
+    skip()  # `buildPart` tcidu le nenri be zo tu'e ta'i lo nu sepli
 
 
   test "Open texts that each end early are read, though more of them stand in it than may be open":
