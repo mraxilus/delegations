@@ -299,7 +299,7 @@ suite "Internal: Plans":
         )
           ## Give numbers to style one by one.
 
-        # TODO: Describe stage's purpose.
+        # Expect number that is none to show as zero does, and box to show at all.
         check place.shown(numbers.filled) == place.shown(zeros.filled)
         check place.shown(zeros.filled).len > 0
       check place.shown(StyleBox(ground: INK), share = wrong).len == (if wrong == Inf: 8 else: 0)
