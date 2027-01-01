@@ -969,6 +969,9 @@ reads the same table, so one file serves both programs.
   `high` among them. One name alone, as `port`, gives its rows and stays a query too.
 - Cost: a query of two words that opens with a name of an act, as `read book`, needs `find` before
   it.
+- **The row of a typed line says what the setting does,** as `lines wrap`, and the row of the list
+  says what its click changes now, as *Wrap text beside card*. A key of a setting works over the open
+  menu, so the second row follows it.
 - **Rejected: the near misses of `tailor` for a typed line.** It offers an act for a word that is
   one letter off, and a query of the menu would often be one.
 
@@ -1072,7 +1075,11 @@ text takes the whole width of the window.
 - **A small window keeps 170 pixels for the bar where the page scrolls to something.** Beside the
   sidebar, the bar has two rows there, and three with the longest notice. Those take 162 pixels at
   320 pixels.
-- **A command and a report take up to 400 pixels of a small window.** A phone gives the sidebar 196
+- **The setting `lines` says what the text does: `wrap` beside the card, or run on `behind` it.**
+  `Alt+W` changes it, as in the editor, and so do the menu, a typed line and the file. What the
+  person reads stays where it stands then too. Cost: behind the card, the end of a line is out of
+  view until the card closes.
+- **A command, a report and the settings take up to 400 pixels of a small window.** A phone gives the sidebar 196
   pixels, which hold some 20 letters of such a text on a line. The page behind stays as it is beside
   a narrower one, so nothing moves.
 - **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
@@ -1100,16 +1107,16 @@ What the sidebar costs a person:
 
 Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pixels. It presses
 gismu that have no focus, at the top and at the foot of the page. It opens a card from the menu, and
-closes one whose opener is gone. It also goes back to each control beside the sidebar, and plays a
-keyboard that covers part of the window. Verified by hand, 2027-01-01: seven breaks each fail there:
+closes one whose opener is gone. It reads the places of the sidebar, of the text and of the gismu in
+both values of the setting. It also goes back to each control beside the sidebar, and plays a
+keyboard that covers part of the window. Verified by hand, 2027-01-01: nine breaks each fail there:
 
 - no room to scroll, and no hold of the gismu while its tags change or while the text wraps;
 - a routine for the keyboard that nobody calls;
-- a report as narrow as a card, a gismu that breaks in two, and a first line that stays.
+- a report as narrow as a card, a gismu that breaks in two, and a first line that stays;
+- a setting that changes nothing until the next card, and one whose two values do the opposite.
 
-Missing: the setting that lets the text run on behind the card, as #1920 asks. It comes with the
-table of settings of #1935, so a person gives it its key there. Unverified: a real phone with a real
-keyboard.
+Unverified: a real phone with a real keyboard.
 
 ## Fields of the tag page
 
