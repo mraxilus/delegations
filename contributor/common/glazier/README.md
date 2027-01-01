@@ -26,6 +26,7 @@ which the other parts arrive.
 | `glazier/controls` | what pointer, finger and keys do to a button, a row or a slider | nothing |
 | `glazier/acts` | each event of a window, for its controls or for its scene | SDL3, OpenGL |
 | `glazier/fields` | a field of a window that a person types text or a number into | SDL3 |
+| `glazier/lists` | a list that opens, from which a person chooses one name | nothing |
 | `glazier/views` | a scene in part of a window, and where the pointer is in it | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
 | `glazier/numbers` | a number in a field: its text, its steps and its letters | nothing |
@@ -603,6 +604,83 @@ if field.is_ended: keepStep()  # Once act is over, for one undo of yours.
 
 `glazier/numbers` holds the rules alone: which letters a number field takes, which number a text
 says, and where a step leads. A page needs them where its field lacks one, as for a drag.
+
+### Lists that open
+
+A list shows one of several names, and opens to let a person choose another one. It behaves as
+`<select>` of a page does. You draw both the field and the open list, so their looks are yours.
+
+```nim
+var lists: Lists  # One for each window, beside its controls.
+
+# In each frame, where the field stands:
+let list = lists.choose(controls, "operation", (20.0, 60.0, 200.0, 28.0), NAMES, chosen)
+if list.is_changed: chosen = list.index
+pane.addBox((20.0, 60.0, 200.0, 28.0), if list.press.is_ringed: LOOK_RINGED else: LOOK)
+pane.addText(FACES, lineOf(NAMES[list.index_shown]), 28, 63, INK)  # Line that you laid out.
+
+# After the last control of the frame:
+let open = lists.open(controls, (width, height), height_row = 24.0)
+if open.isSome:
+  pane.addBox(open.get.frame, LOOK_LIST)
+  pane.cut(open.get.frame):
+    for row in lists.rows(open.get):
+      if row.is_lit: pane.addBox(row.frame, LOOK_LIT)
+      pane.addText(FACES, lineOf(NAMES[row.index]), row.frame.x + 8, row.frame.y + 1, INK)
+```
+
+- **The place of the chosen entry stays in your variable**, as the value of a slider does. Give -1
+  where none is chosen.
+- **Draw the entry at `index_shown` in the field.** While the list stands open, that is the entry
+  which a key lit last, as on a page. Your own choice changes once the list shuts.
+- **Call `open` once in each frame, after the last control.** So the open list stands over all of
+  them, and nothing under it gets the pointer. A program that forgets it stops, and the message says
+  so.
+- **`greys` names the entries that nobody can choose**, as `[false, true]`. They show, and the keys
+  and the pointer go past them. Each entry past its end can be chosen.
+- **A row says all that its looks need**: `index`, `frame`, `is_lit`, `is_chosen` and `is_grey`.
+  Draw two lines of text in it if you like, and give `height_row` the room for both.
+- **Hand over a routine where the names are many, or cost time to make.** It is asked only as a
+  person types letters:
+
+  ```nim
+  let list = lists.choose(
+    controls, "operand", frame, objects.len, proc(entry: int): string = objects[entry].name, chosen
+  )
+  ```
+
+- **The list stands right under its field, or over it where it fits only there.** It stays inside
+  the window, and shows at most 20 entries, or `rows_most`. It is as wide as its field, or `width`
+  where that is more.
+- **The wheel, a finger and the keys scroll the list, and a bar is yours to draw.** `top` and
+  `height` of the open list say how far it is scrolled, and how tall it is as a whole. A press that
+  you declare after `open` stands over the list, and leaves it the keyboard:
+
+  ```nim
+  let bar = controls.press("bar of list", frame_bar, KindControl.Name)
+  if bar.is_held: lists.scrollTo(controls, topFor(controls.place.get.y))
+  ```
+
+- **A reader of the screen opens a list by `controls.unfold("operation")`.** Once it stands open,
+  `controls.takeEntry(3)` takes an entry of it. The next frame then tells `is_changed`.
+- **While a list has the keyboard, each letter is for it.** So ask `controls.isTyping` before you
+  take a plain letter for your own, as with a field of text.
+
+What a person does, as on a page:
+
+| On a shut list | It |
+| --- | --- |
+| press, `Enter`, `Space`, `F4`, `Alt` with an arrow up or down | opens the list |
+| an arrow | chooses the next entry, or the one before |
+| `PageUp`, `PageDown`, `Home`, `End` | go three entries, or to either end |
+| letters | choose the next name that begins so; letters within one second count as one word |
+
+| On an open list | It |
+| --- | --- |
+| the pointer, an arrow, a page key, `Home`, `End`, letters | light an entry, and change nothing |
+| a button that lifts over an entry, also after a drag from the field | takes that one |
+| `Enter`, `Tab` | take the lit entry, and the keyboard stays |
+| `Escape`, a press or a wheel beside the list | shut it, and take the entry that a key lit last |
 
 ### What scrolls, and what is typed
 

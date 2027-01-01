@@ -62,6 +62,7 @@ with any version.
   tables of a font face.
 - `programs.nim` is for `glyphs.nim`. It reads the outlines of a font face whose curves are cubic.
 - `scripts.nim` is for `lines.nim`. It tells the script of a letter.
+- `entries.nim` is for `lists.nim`. It says which entry a key or a letter leads to.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
 - `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim`, `views.nim` and `controls.nim`.
   It holds the arithmetic of sizes.
@@ -986,6 +987,73 @@ What parts a field of text from its page stands above (Fields), and counts here 
   At rest, one field and its frame take 0.6 µs, and it writes no text then. Measured on the machine
   of a delegate, 2027-01-01. A number that is none is written in each frame.
 - **Unverified:** what the record of Fields names so, and a touchpad over a number.
+
+## Lists that open
+
+**`lists.nim` gives a window the `<select>` of a page: a field that is shut, and a list that opens
+from it.** It says what the keys, the pointer and a finger do to both. The program draws both, and
+keeps the place of the chosen entry.
+
+- **The open list is declared last in each frame, apart from its field.** So it stands over every
+  control, whatever order those stand in. Rejected: a list that opens where its field is declared. A
+  later control would then stand over it, and take its clicks.
+  - Cost: a program has to make a second call. One that forgets it stops at the next frame, since
+    its keys would go to a list that nobody sees.
+- **A veil over the whole window takes each press beside the open list.** On a page, the system
+  swallows that press too. So the list shuts, and nothing under the press gets it.
+- **Two entries count while the list stands open.** The lit one is where the pointer or a key went
+  last, and `Enter` takes it. The set one is where a key went last. The field shows that one, and
+  `Escape` takes it, as a press beside the list does.
+  - This is what the browser does, though few would guess it. Somebody who walks with the arrows and
+    presses `Escape` has chosen.
+- **An entry that scrolls under a resting pointer is not lit.** Only a pointer that moves lights
+  one. Else each page key would lose its entry to the pointer.
+- **Letters on the open list and those on the shut one are two words.** The browser keeps them
+  apart. Four of the first 60 runs parted from the page before this was so.
+- **`Space` is no letter where it opens the list.** The system sends its text after the key, and
+  that text would begin a word with a blank. So the text is dropped where the key did all.
+  - A blank also comes without its key, as from a keyboard on the screen. It then does what the key
+    does. Windows under Wine showed that, since the hand of its suite enters text so.
+- **The list stays inside the window.** On a page it is a window of the system, and can stand past
+  the edge of its own. Here it goes over its field where it fits only there. Where it fits on
+  neither side, the larger one holds as many whole entries as fit.
+- **The program may hand over a routine in place of the names.** The list asks it for a name only
+  as letters seek one. So a list of 5,040 objects costs nothing at rest.
+  `contributor/ronri/pga_visualiser` has such a list.
+  - For the same reason, a row gives the place of its entry and no name.
+- **The bar that scrolls the list is the program's own.** A press that it declares after `open`
+  stands over the list, and takes no keyboard. `scrollTo` then moves the list.
+  - Cost: each program has to write the arithmetic of its bar, as for any other part.
+- **All entries have one height.** A browser makes a row higher where its font face is. That user
+  measured up to 3 px more in 11 of 14 rows, and gives the larger height.
+- **A list opens also for a program**, by `unfold`, and `takeEntry` takes an entry. A reader of the
+  screen asks for both.
+
+### Where a list and its page part
+
+- **A name with `ß` is found by `s`.** Chromium finds it so in one text and not in another, by how
+  it keeps the letters of that text.
+- **The ring stays on the field while its list stands open.** Chromium paints none of its own then.
+  A program that wants that asks `is_open`.
+- **A finger beside the open list shuts it as it lifts.** Not compared, since no tool here moves a
+  finger over a window of the system.
+
+### What holds the lists
+
+- **The suite plays 642 random acts that Chromium 159 was driven through**, by a real pointer and
+  real keys on a real window. After each act it compares the chosen entry, and whether the list
+  stands open.
+  - 3,576 acts in 450 runs were compared so once, and none parted. The lists have 1 to 40 entries,
+    of which one in five is grey.
+  - 900 random keys and letters on 150 shut lists were compared apart from those, and none parted.
+  - Nine pictures of the screen showed which entry the field shows while its list stands open.
+- **Random places of a field hold where its list stands.** 4,000 of them in windows of random size
+  hold that it stays inside, and covers its field only where neither side has room.
+- **Real keys, a real pointer and a real loss of the keyboard go through a real window**, at each
+  scale and on Windows.
+- **Cost: a frame with one shut list takes 0.5 µs, and with an open one 2.4 µs.** A letter adds up
+  to 0.8 µs in 60 names. Measured on the machine of a delegate, 2027-01-01.
+- **Unverified:** a finger on a real screen, and a list in a language that composes its letters.
 
 ## What scrolls
 
@@ -1957,7 +2025,8 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
 They draw a word, its halo, a panel, the top of a tall border and a curve.
 
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
-They declare the 120 controls of a list, and move the pointer over them.
+They declare the 120 controls of a list, and move the pointer over them. They lay out a list of 60
+names that stands open, and type a letter that only the last name begins with.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
