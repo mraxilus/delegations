@@ -163,10 +163,10 @@ proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
 proc initKeyDown(
-  key, code: cstring; is_control, is_meta, is_alt, is_shift = false
+  key, code: cstring; is_control, is_meta, is_alt, is_shift, is_repeat = false
 ): JsObject {.importjs:
     "new KeyboardEvent('keydown', {key: #, code: #, ctrlKey: #, metaKey: #, altKey: #, " &
-        "shiftKey: #, bubbles: true, cancelable: true})".}
+        "shiftKey: #, repeat: #, bubbles: true, cancelable: true})".}
   ## Make event of key pressed, with its place on keyboard and each key held beside it, as browser
   ##   makes it.
 
@@ -411,11 +411,15 @@ proc typeInto(id, value: string) =
   discard byId(id).dispatchEvent(initInput())
 
 
-proc press(element: JsObject; key: string; held = Held.None; code = ""; is_shift = false) =
+proc press(
+  element: JsObject; key: string; held = Held.None; code = ""; is_shift, is_repeat = false
+): bool {.discardable.} =
   ## Fire key pressed at element, with key held beside it or alone, and with Shift or not.
   ##   Code names place of key on keyboard, for shortcut that reads place and not letter.
-  discard element.dispatchEvent(initKeyDown(cstring(key), cstring(code), held == Held.Control,
-      held == Held.Meta, held == Held.Alt, is_shift))
+  ##   Key that person keeps down repeats.
+  ##   Tell whether page left key to browser, since event of script moves no text by itself.
+  element.dispatchEvent(initKeyDown(cstring(key), cstring(code), held == Held.Control,
+      held == Held.Meta, held == Held.Alt, is_shift, is_repeat)).to(bool)
 
 
 proc closeCardSuite() =
@@ -1508,7 +1512,8 @@ proc checkUndo() =
     ("z", false, Held.Control, before),
   ]:
     let is_changed = INDEX_EXPECTED != index
-    DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
+    let is_left = DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
+    expectThat is_left != is_changed, "browser does nothing more at key that takes step"
     INDEX_EXPECTED = index
     checkTags(NAME_TAGGED)
     expectThat all("#tags .remove").anyIt(it == DOCUMENT.activeElement),
@@ -1517,20 +1522,34 @@ proc checkUndo() =
       checkNotice(some(if key == "z": Message.NoticeUndone else: Message.NoticeRedone))
   ended "`Ctrl+Z` takes each change of tags back, and `Ctrl+Shift+Z` and `Ctrl+Y` do it again"
 
-  # Leave undo of field that holds text, and that of open menu, to browser.
-  byId("name").press("z", Held.Control)
-  checkTags(NAME_TAGGED)
+  # Leave undo of field that holds text, that of text area and that of open menu to browser.
+  #   Text area keeps it while empty too, since person who cleared it wants text back.
+  expectThat byId("name").press("z", Held.Control), "field of name keeps undo of browser"
   typeInto("entry", "datni")
-  byId("entry").press("z", Held.Control)
+  expectThat byId("entry").press("z", Held.Control), "field of tags with text keeps it"
   typeInto("entry", "")
+  let text = $byId("text").value.to(cstring)
+  for value in ["datni", ""]:
+    typeInto("text", value)
+    expectThat byId("text").press("z", Held.Control), "text area of `" & value & "` keeps it"
+  typeInto("text", text)
   checkTags(NAME_TAGGED)
   DOCUMENT.body.press("/")
-  byId("query").press("z", Held.Control)
+  expectThat byId("query").press("z", Held.Control), "field of menu keeps it"
   expectThat acts() == @["Undo", "Redo", "Copy", "Profile"],
     "menu offers both steps; got `" & $acts() & "`"
   byId("query").press("Escape")
   checkTags(NAME_TAGGED)
   ended "Field that holds text keeps undo of browser, and menu takes no step by key"
+
+  # Keep key down, or hold other keys beside it: no step follows.
+  expectThat DOCUMENT.body.press("z", Held.Control, is_repeat = true), "key kept down takes no step"
+  expectThat DOCUMENT.body.press("Y", Held.Control, is_shift = true), "Shift with `y` is no redo"
+  for key in ["y", "z"]:
+    expectThat DOCUMENT.body.press(key, Held.Alt), "Alt with `" & key & "` takes no step"
+    expectThat DOCUMENT.body.press(key), "`" & key & "` alone takes no step"
+  checkTags(NAME_TAGGED)
+  ended "Key of undo that stays down takes one step, and no key near it takes any"
 
   # Take change back from menu, then from empty field, where person tags next.
   choose("Redo")
