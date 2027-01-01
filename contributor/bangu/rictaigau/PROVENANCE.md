@@ -1394,6 +1394,8 @@ ni'o **le prenu cu cuxna pa lertai fi vo lertai to `font` .e `#2342D1` toi**
     Verified by `suites/test_settings.nim`.
   .i le pamoi cu du la'o gy. Balvi .gy.
   .i pa nu cuxna pa lertai cu galfi no da va'o lo nu le papri cu jarco lo latmo lerfu
+  .i le pamoi vreji cu ponse no batke be ti
+  .i ki'u bo le prenu cu cuxna pa lertai pa roi po'o
   .i la'o gy. Dunda .gy. na cmima le vo lertai
   .i ki'u bo no da cu cusku le crujva be le krasi be ri to `#2342D3` toi
 
