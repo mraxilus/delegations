@@ -406,7 +406,8 @@ type  # lo klesi pe le gerna
         ##   .i va'o lo nu ro cumtricu cu sisti bu'u lo fanmo be le selci'a kei le stuna'u cu du lo
         ##       te kancu be le gerna valsi
         ##   .i lo stuna'u ka'e mleca la'e di'u va'o lo nu lo famvla cu se ciska .a lo nu lo clani
-        ##       selci'a cu vasru lo kravla poi claxu lo famvla to `reach` toi
+        ##       selci'a cu vasru lo kravla poi claxu lo famvla .a lo nu le mulcmi cu dukse fi
+        ##       `ITEMS_ENTIRE_MOST` to `reach` toi
       rule*: string
         ## le cmene .e le namcu vu'o pe le javni poi selcme gi'e sisti vi gi'e traji lo ka ce'u
         ##     selvau
