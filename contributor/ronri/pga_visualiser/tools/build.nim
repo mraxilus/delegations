@@ -23,11 +23,14 @@
 ##   | desktop   | fetch SDL3, Dear ImGui and AccessKit, compile desktop front-end into   |
 ##   |           | `binaries/`                                                            |
 ##   | driven    | build desktop front-end, drive it through every scripted run, report   |
-##   | windows   | cross-compile window for Windows, and zip it with all that it needs    |
+##   | windows   | cross-compile window for Windows, zip it with all that it needs, and   |
+##   |           | list its scripted runs for runner of Windows                           |
 ##   | wine      | windows, then drive it under Wine, and compare it with page            |
 ##   | assets    | fetch vendored font faces page embeds, and verify each against its pin |
 ##   | head      | hold library's pin to head of its repository; finding where head moved |
 ##   | system    | print system packages build needs, one per line, for caller to install |
+##   | system-   | print those that `windows` needs beside them, likewise                 |
+##   |   windows |                                                                        |
 ##   | endian    | run C suite on big-endian host: cross-compile it for s390x, run it     |
 ##   |           | under QEMU                                                             |
 ##   | clean     | remove `build`, `binaries` and `nimcache`                              |
@@ -139,7 +142,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "acts", "turn", "speech",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
-    ##   Help's runs are not here: one per tab, and tabs are read from binary.
+    ##   Help's runs are not here: one per tab, and tabs are read from source of `help.nim`.
     ##     Tabs are not listed again, so `help.HelpPath` stays their one home (Article I.4).
   DIRECTORY_LOGS = BUILD / "logs"  ## Name directory where each of runs that go at once writes log.
   DIRECTORY_ALIKE = BUILD / "alike"
@@ -221,6 +224,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   BYTES_STACK_WINDOWS = 8 * 1024 * 1024
     ## Give window as much stack on Windows as Linux gives it, so runs there speak for both.
     ##   Linker gives 2 MiB where none is told, which full scene overruns.
+  PATH_RUNS_WINDOWS = BUILD_WINDOWS / "runs.txt"
+    ## Name list of scripted runs that job `drive-windows` of repository takes, one on each line.
   PATH_LICENCE = ".." / ".." / ".." / "LICENSE.md"
     ## Name licence of repository, whose terms want its text beside each copy of program.
   LICENCES_WINDOWS = [
@@ -365,7 +370,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
   USAGE = "Usage: nim r tools/build.nim " &
       "<declare|types|web|stretched|mockup|drive|desktop|driven|windows|wine|alike|assets|head|" &
-      "system|endian|clean|wander <seed>>\n"
+      "system|system-windows|endian|clean|wander <seed>>\n"
     ## Hold text printed on usage error.
 
 
@@ -638,6 +643,14 @@ proc system() =
   ##   Reason each carries stays in `PACKAGES_SYSTEM` above, where reader looks.
   ##     Keeping it out of this output is what makes output machine-readable.
   for (package, _) in PACKAGES_SYSTEM: echo package
+
+
+proc systemWindows() =
+  ## Print packages that `windows` needs beside those of `system`, one per line and nothing else.
+  ##   Wine is left out, since `wine` alone needs it, and no runner takes that.
+  ##   Repository finds project by line of its dispatch, and then builds and drives it on Windows.
+  for (package, program, _) in PACKAGES_SYSTEM_WINDOWS:
+    if program != "wine": echo package
 
 
 proc fontFacesFromStore(names: openArray[string]): seq[string] =
@@ -1159,17 +1172,6 @@ proc commandWindow(
   words.quoteShellCommand
 
 
-proc tabsHelp(host: Host): seq[string] =
-  ## Ask window of host which help tabs it has, one per line.
-  ##   Wine writes lines of its own among them, so line that spells no identifier is left out.
-  let (written, code) = execCmdEx(commandWindow(host, "1", ["--help-tabs"]) & " 2>/dev/null")
-  if code != 0:
-    raise newException(OSError, "Cannot read help tabs; got exit `" & $code & "`.")
-  for line in written.splitLines:
-    let name = line.strip
-    if name.len > 0 and name.allCharsInSet({'a'..'z', '-'}): result.add name
-
-
 func pathLog(index: int): string = DIRECTORY_LOGS / "run_" & $index & ".txt"
   ## Name log that run at this place of its list writes.
 
@@ -1192,51 +1194,55 @@ proc runAtOnce(names, commands: seq[string]): seq[string] =
   failed
 
 
-proc driveAll(host: Host) =
-  ## Drive window of host through every scripted run, and report every check each runs.
+proc runsDriven(): seq[RunDriven] =
+  ## List every scripted run of window that needs no hand from outside it, each window unseen.
   ##   Runs every scripted mode rather than one, since each drives different wiring.
   ##     No caller should have to know list.
-  ##   Help is driven once per tab binary reports.
-  ##   Every failure is reported before exit rather than first one raising.
-  ##     Run takes seconds, and knowing which three broke beats knowing that one did.
-  var names, commands: seq[string]
-  proc add(name: string; flags: openArray[string]; settings: seq[string] = @[]) =
-    ## Add run of window that shows nothing, for this name to report.
-    names.add name
-    commands.add commandWindow(host, "1", @["--hidden"] & @flags, settings)
+  ##   Help is driven once for each tab that its source declares, so run needs no window to ask.
+  proc runs(flags: openArray[string]; told = ""; settings: seq[string] = @[]): RunDriven =
+    ## Compose run of these flags, whose name adds what else is told of it.
+    (name: flags[0] & told, settings: settings, flags: @["--hidden"] & @flags)
 
-  for drive in DRIVES: add("--drive-" & drive, ["--drive-" & drive])
+  for drive in DRIVES: result.add runs(["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
-  add("--drive-touch", ["--drive-touch", "--frames:1100"])
+  result.add runs(["--drive-touch", "--frames:1100"])
   # Diagnostics settle for 220 frames in it, after drawer has glided twice.
-  add("--drive-diagnostics", ["--drive-diagnostics", "--frames:500"])
+  result.add runs(["--drive-diagnostics", "--frames:500"])
   # Drawer takes twelve asks, and has to come to rest after each.
-  add("--drive-glide", ["--drive-glide", "--frames:620"])
-  for tab in tabsHelp(host): add("--drive-help:" & tab, ["--drive-help:" & tab])
+  result.add runs(["--drive-glide", "--frames:620"])
+  for tab in readFile(PATH_HELP_NIM).keysEnum("HelpPath"):
+    result.add runs(["--drive-help:" & tab.toLowerAscii])
   # Scene at capacity, driven once, since panel's own layout is what fills first.
   #   `--fill` tops scene up before first frame, so list is longest this build can hold.
   #     So verdict about what fits under it has run to fire in.
   #   Keys drive is carrier: it asks nothing of list.
   #     So anything it reports about one is layout's doing rather than its.
-  add("--drive-keys, with the scene filled to capacity", ["--fill", "--drive-keys"])
+  const told_full = ", with the scene filled to capacity"
+  result.add runs(["--drive-keys", "--fill"], told_full)
   # List itself is driven there too, since rows left out are its whole question.
-  add(
-    "--drive-list, with the scene filled to capacity", ["--fill", "--drive-list", "--frames:1040"]
-  )
+  result.add runs(["--drive-list", "--fill", "--frames:1040"], told_full)
   # Asked for row stands thousands down list there, and full scene has no room for one more.
   for flag in ["--drive-reveal", "--drive-reveal:diagnostics"]:
-    add(flag & ", with the scene filled to capacity", ["--fill", flag, "--frames:700"])
+    result.add runs([flag, "--fill", "--frames:700"], told_full)
   # Machine carrying no font face, driven once, since that is machine this had never been run on.
   #   `PGA_FONT` names path no machine has rather than one this machine happens to lack.
   #     So run asks same question everywhere.
   #   Interface font face alone is hidden: it is one Dear ImGui asserted on.
   #     Other three are reached through same code.
-  add(
-    "--drive-keys, with no font face to load", ["--drive-keys"],
-    @[ENV_FONT & "=" & PATH_FONT_ABSENT],
+  result.add runs(
+    ["--drive-keys"], ", with no font face to load", @[ENV_FONT & "=" & PATH_FONT_ABSENT]
   )
 
-  let failed = runAtOnce(names, commands)
+
+proc driveAll(host: Host) =
+  ## Drive window of host through every scripted run, and report every check each runs.
+  ##   Every failure is reported before exit rather than first one raising.
+  ##     Run takes seconds, and knowing which three broke beats knowing that one did.
+  let
+    runs = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
+    failed = runAtOnce(
+      runs.mapIt(it.name), runs.mapIt(commandWindow(host, "1", it.flags, it.settings))
+    )
   if failed.len > 0:
     raise newException(OSError,
       "Driven runs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
@@ -1471,6 +1477,7 @@ proc windows() =
     "cmake", "-E", "tar", "cf", zip, "--format=zip", folder.lastPathPart,
   ])
   echo "Wrote ", BUILD_WINDOWS / zip, "."
+  writeFile(PATH_RUNS_WINDOWS, runsDriven().runsWindows.toLines)
 
 
 proc prepareWine(scale: string) =
@@ -1632,6 +1639,7 @@ proc main(): int =
     of "system": system()
     of "endian": endian()
     of "clean": clean()
+    of "system-windows": systemWindows()
     else:
       stderr.write USAGE
       return 2

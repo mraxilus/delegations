@@ -77,8 +77,9 @@ nim r tools/build.nim desktop
 ```
 
 **The window for Windows 11** is built on Linux too. `windows` writes a zip under `build/windows`,
-which a person extracts and starts. Its compiler and Wine are not in the list of `system`, so each
-verb names the package that is missing. See Window for Windows in `PROVENANCE.md`.
+which a person extracts and starts. `system-windows` prints the packages that it needs beside those
+of `system`. Wine is in neither list, and `wine` says so where it is missing. See Window for Windows
+in `PROVENANCE.md`.
 
 Atlas restores the `pga` library from `atlas.lock` into `dependencies/`, and it is never
 committed. `nim r koch fetch-deps contributor/ronri/pga_visualiser` restores it alone. It is
@@ -222,6 +223,7 @@ src/desktop/speech.nim        what each control says, to a screen reader and to 
 src/desktop/accesskit.nim     bindings to the library that answers a screen reader
 src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
+src/desktop/outside.nim       the mouse of Windows, for the one run that moves it
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend
 src/browser/mockup.nim        the open comparison, which `-d:mockup` alone includes
@@ -232,7 +234,7 @@ src/mockup/measure.ts         the panel's measure, which the drive harness check
 pages/shell.html              committed markup, with tokens the build fills
 tools/build.nim               the build driver: declare, types, web, stretched,
                               mockup, drive, desktop, driven, windows, wine, alike, assets,
-                              head, system, endian, clean, wander
+                              head, system, system-windows, endian, clean, wander
 tools/catalogue.nim           the catalogue of shown words, read as text
 tools/front_ends.nim          each word that the page or the window alone shows, and why
 tools/alike.nim               the states both front-ends walk, and what differs between them
@@ -241,7 +243,7 @@ tools/literals.nim            each word that a front-end writes itself, read pur
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
 tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
-tools/windows.nim             the text beside the window for Windows, and its scales, pure
+tools/windows.nim             the text beside the window for Windows, its scales and its runs, pure
 tools/woff2.nim               a font face of the page unpacked for the window
 tools/drive/                  the Playwright harness the drive verb runs
 tests/suites.nim              every law, over one seeded pool of objects

@@ -1,4 +1,4 @@
-## Compose what program for Windows carries beside itself, for driver's `windows` and `wine`.
+## Compose what program for Windows carries beside itself, and list runs that drive it there.
 ##   Pure over text, so suite reads it on both backends; compiler, zip and Wine stay in driver.
 ##   Module of its own for reason `declarations.nim` gives: driver compiles no project code.
 
@@ -8,6 +8,32 @@ import std/[math, strutils]
 
 
 const DENSITY_WHOLE = 96  ## Name dots to inch at which Windows calls scale of screen 100%.
+
+
+type RunDriven* = tuple  ## Define one scripted run of window, as this host and Windows take it.
+  name: string
+  settings: seq[string]  ## Give settings of its environment, as `NAME=value`.
+  flags: seq[string]
+
+
+func runsWindows*(runs: seq[RunDriven]): seq[RunDriven] =
+  ## Add to runs of every system one that only Windows can take, whose mouse program can move.
+  ##   It shows its window, since Windows gives mouse to none that is hidden.
+  runs & (
+    name: "--drive-outside", settings: default(seq[string]),
+    flags: @["--drive-outside", "--frames:2000"],
+  )
+
+
+func toLines*(runs: seq[RunDriven]): string =
+  ## Write one run on each line, settings first, as job `drive-windows` of repository reads them.
+  ##   Blank alone parts two words there, so no word may hold one.
+  for run in runs:
+    let words = run.settings & run.flags
+    for word in words:
+      doAssert word.len > 0 and not word.contains(Whitespace),
+        "Word of run must hold no blank; got `" & word & "`."
+    result.add words.join(" ") & "\n"
 
 
 func versionPackage*(package: string): string =

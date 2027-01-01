@@ -434,8 +434,6 @@ type  #  Define options of command line, and state of each scripted drive.
       ##     load.
       ##   `Option`, not `bool` and size: "no demo" and "demo at default size" differ.
       ##     Sentinel size would put absence inside value's range.
-    is_tabs_listed: bool  ## Tell whether to print help's tab names and quit, drawing nothing.
-      ##   Build driver reads them, so list of tabs has one home; see `help.HelpPath`.
     is_drag_driven: bool  ## Tell whether to script construction drag through event queue.
       ##   Headless run then shows drag mid-gesture; see `driveDrag`.
     is_key_driven: bool  ## Tell whether to script run of view keys through event queue.
@@ -816,7 +814,6 @@ proc applyOption(options: var Options; key, value: string) =
     doAssert options.scale_demo.isSome,
       "Demo size must be one of " & counts.join(", ") &
       &", or `--demo` alone for the default; got `{value}`."
-  of "help-tabs": options.is_tabs_listed = true
   of "drive-drag": options.is_drag_driven = true
   of "drive-keys": options.is_key_driven = true
   of "drive-select": options.is_select_driven = true
@@ -856,7 +853,7 @@ proc applyOption(options: var Options; key, value: string) =
   else:
     doAssert false,
       "Option must be one of screenshot, storyboard, load-scene, frames, hidden, " &
-      "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
+      "timings, novsync, fill, demo[:<objects>], drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
@@ -6506,10 +6503,6 @@ proc main() =
   ##   Kept whole past sixty lines: each `defer` undoes setup above it, and splitting
   ##   would hide that order.
   let options = parseOptions()
-  if options.is_tabs_listed:
-    # Print before SDL starts: caller wants names, not window, and headless machine has none.
-    for path in HelpPath: echo identifier(path)
-    return
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()
 

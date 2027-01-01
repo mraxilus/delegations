@@ -2,9 +2,11 @@
 
 {.experimental: "strictFuncs".}
 
+import std/sequtils
+
 import ./fixtures
 import ../../src/desktop/outside
-import ../../tools/[alike, windows]
+import ../../tools/[alike, catalogue, windows]
 
 
 const PACKAGE = """
@@ -35,6 +37,31 @@ suite "Windows":
     check "Source: commit 0123" in text
     check text.count('\n') == text.count("\r\n")  # No line ends as those of Linux do.
     for line in text.splitLines: check line.len <= 80
+
+
+  test "each run stands on one line, its settings first, and the mouse of the system has one":
+    let
+      runs = @[
+        (name: "a run", settings: @["PGA_FONT=/none.ttf"], flags: @["--hidden", "--drive-keys"]),
+        (name: "another", settings: default(seq[string]), flags: @["--hidden"]),
+      ]
+      lines = runs.runsWindows.toLines.splitLines
+    check lines[0] == "PGA_FONT=/none.ttf --hidden --drive-keys"
+    check lines[1] == "--hidden"
+    check lines[2].startsWith("--drive-outside ")
+    check "--hidden" notin lines[2]  # Windows gives mouse to no window that is hidden.
+    check lines[3..^1] == @[""]
+
+
+  test "a blank inside a word of a run is refused, since it would part that word":
+    for word in ["--load-scene:a b", ""]:
+      expect AssertionDefect:
+        discard @[(name: "a run", settings: default(seq[string]), flags: @[word])].toLines
+
+
+  test "the tabs of help that the runs open are those of the program":
+    const source = staticRead("../../src/pga_visualiser/help.nim")
+    check source.keysEnum("HelpPath").mapIt(it.toLowerAscii) == HelpPath.mapIt(it.identifier)
 
 
   test "a place on the screen that the mouse is sent to falls back to its own pixel":
