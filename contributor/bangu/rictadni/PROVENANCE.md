@@ -969,9 +969,9 @@ reads the same table, so one file serves both programs.
   `high` among them. One name alone, as `port`, gives its rows and stays a query too.
 - Cost: a query of two words that opens with a name of an act, as `read book`, needs `find` before
   it.
-- **The row of a typed line says what the setting does,** as `lines wrap`, and the row of the list
-  says what its click changes now, as *Wrap text beside card*. A key of a setting works over the open
-  menu, so the second row follows it.
+- **The row of a typed line says what its setting does.** The row of the list says what its click
+  changes now, as *Wrap text beside card*. The key of a setting works over the open menu, and that
+  row follows it.
 - **Rejected: the near misses of `tailor` for a typed line.** It offers an act for a word that is
   one letter off, and a query of the menu would often be one.
 
@@ -1079,9 +1079,9 @@ text takes the whole width of the window.
   `Alt+W` changes it, as in the editor, and so do the menu, a typed line and the file. What the
   person reads stays where it stands then too. Cost: behind the card, the end of a line is out of
   view until the card closes.
-- **A command, a report and the settings take up to 400 pixels of a small window.** A phone gives the sidebar 196
-  pixels, which hold some 20 letters of such a text on a line. The page behind stays as it is beside
-  a narrower one, so nothing moves.
+- **A command, a report and the settings take up to 400 pixels of a small window.** A phone gives
+  the sidebar 196 pixels, which hold some 20 letters of such a text on a line. The page behind stays
+  as it is beside a narrower one, so nothing moves.
 - **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
   leaves its room, so the page gets no shorter under the finger. It stands under the gismu, where
   that of the editor sticks to the foot of the window. There it would cover two gismu on a phone.
