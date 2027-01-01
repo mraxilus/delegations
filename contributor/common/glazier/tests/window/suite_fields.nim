@@ -1247,7 +1247,7 @@ suite "Internal: Fields":
       for x in places:
         page.give page.controls.takeMotion(x, 94, page.now)
         page.frame
-      for _ in 1..2 * FRAMES_MOST: page.frame
+      for _ in 1 .. 2 * FRAMES_MOST: page.frame
       check not page.controls.isMoving
       check (count, places, page.told[1].x == -153) == (count, places, not is_sliding)
       if not is_sliding and not (defined(windows) and count == 2):  # Word ends elsewhere there.

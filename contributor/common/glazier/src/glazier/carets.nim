@@ -61,6 +61,7 @@ type  #  Define acts of person on field, and what they leave.
     is_stale: bool  ## Tell whether text changed since `stops` were laid out.
     is_revealing: bool  ## Tell whether text slides to its caret then.
     is_held*: bool  ## Tell whether button that pressed field is still down.
+    is_marking: bool  ## Tell whether pointer marked anything since then.
     told, before: Option[array[BYTES_TYPED, char]]
       ## Hold text before first edit whose end program was not told of, and before first one since
       ##     program wrote last, which Escape gives back.
@@ -150,7 +151,7 @@ func press(caret: var Caret, act: ActField) =
   let
     place = caret.stopNear(act.x + caret.slide)
     is_going_on = act.is_marking and act.count <= 1
-  (caret.is_held, caret.x_press) = (true, act.x)
+  (caret.is_held, caret.is_marking, caret.x_press) = (true, false, act.x)
   if is_going_on and caret.grain == Grain.Word: caret.follow(place)
   elif is_going_on and caret.grain == Grain.Text: discard  # Third press marked all, which stays.
   elif act.is_marking and act.count == 2 and caret.typed.start != caret.typed.caret:
@@ -182,18 +183,22 @@ func drag(caret: var Caret, x: float) =
     caret.typed.caret = place
   of Grain.Word: caret.follow(place)
   of Grain.Text: discard
+  caret.is_marking = caret.is_marking or caret.typed.start != caret.typed.caret
   if caret.marked != marks_before: caret.is_extending = caret.typed.start != caret.typed.caret
 
 
 func pull*(caret: var Caret; x, along, seconds: float): bool =
   ## Slide text while pointer that marks stands at edge of field or past it, and tell whether it
   ##     goes on.
+  ##   It waits until pointer marked something since its button went down, so press that shakes there
+  ##       slides nothing.
   ##   `x` counts from start of room, and `seconds` from last slide. `along` is place that marks go
   ##       to, which pointer over line of text or under it has at its start or end.
   let
     most = max(0.0, floor(caret.slideMost))
     depth = min(x - PIXELS_PULL, 0.0) + max(x - caret.room + PIXELS_PULL, 0.0)
     slide = clamp(caret.slide + depth * FRAMES_PULL * seconds, 0.0, most)
+  if not caret.is_marking: return false
   if depth == 0 or (depth < 0 and caret.slide <= 0) or (depth > 0 and caret.slide >= most):
     return false
   caret.slide = slide
