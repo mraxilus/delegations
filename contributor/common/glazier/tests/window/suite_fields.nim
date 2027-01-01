@@ -751,6 +751,33 @@ suite "Internal: Fields":
     check texts == ["twoX", "three"]
 
 
+  test "a frame that an error ended keeps what a person typed, and answers nothing twice":
+    for is_declared in [false, true]:
+      var page = initPage()
+      page.rest
+      for act in ["press 50 34 1", "type ab", "key ArrowLeft"]: page.act act
+      for letter in ["X", "Y"]:
+        check page.controls.takeLetters(letter)
+        # Frame breaks off before program calls `finish`: before its first field, or after that one.
+        page.now += SECONDS_FRAME
+        page.controls.begin(400, page.now)
+        if is_declared:
+          discard page.fields.text(
+            page.controls, "f", FRAMES[0], FACES, STYLE, page.texts[0], inset = INSET
+          )
+      page.rest
+      check (is_declared, page.shown(0)) == (is_declared, "PoiaXY|bnt a, b and c")
+      page.act "key Enter"
+      check (is_declared, page.ends, page.enters) == (is_declared, "f", 1)
+      page.act "key Control+z"
+      check (is_declared, page.shown(0)) == (is_declared, "Poia|bnt a, b and c")
+      # Enter waits too, and is answered once.
+      check page.controls.takeKeyDown(KeyControl.Enter)
+      page.controls.begin(400, page.now)
+      page.rest
+      check (is_declared, page.enters) == (is_declared, 2)
+
+
   test "an act waits for the frame that answers one which can lead elsewhere":
     for (act, is_answering) in [
       ("type b", false), ("key ArrowLeft", false), ("key Control+a", false), ("key Enter", true),
