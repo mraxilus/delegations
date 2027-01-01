@@ -1001,6 +1001,7 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
   focus, whatever the text says.
 - **The card names each line and key that does nothing,** in the order of the text. Such a key has a
   name that the page does not know, calls nothing here, or gives a value that its setting refuses.
+  A key of the walk that types something does nothing either (Few keys on the tag page).
   Cost: a key that names a sample or a word is read only once a person presses it.
 - **The text goes out as a file, and comes in again.** A file, the first text, or the text of
   another tab can take the place of what a person wrote. Each text so replaced comes back by one
@@ -1080,6 +1081,45 @@ first two are a button that never shows that the page hears, and a place that re
 next two are a link and a fold that no voice names. The last two are an end and a refusal of the
 host that the page drops. Unverified: a real microphone, the real host, and what real speech makes
 of these words.
+
+## Few keys on the tag page
+
+**Three keys alone reach each control, each row and each letter (#1935D4).** A person gives them in
+the settings, as `(key "F2" (next))`, to the words `next`, `take` and `leave` of `tailor`. A fourth
+key can say `previous`. The first file holds none of them, since such a person has to choose which.
+
+- **`next` gives the focus to the next control, in the order of Tab, and `take` presses it.** So
+  each control that the page gets later is in the walk at once, and the walk has no list. Rejected:
+  a walk over the acts of the table alone, since the buttons of a card stand in no table.
+- **The rows of the open menu come after its field.** The step goes there by number, and asks the
+  browser of the controls alone. So a menu of 10,000 things costs no more steps to its first row.
+- **`take` in a field opens letters, which are buttons too.** So the same step and the same `take`
+  work them, and so does a tool of the system that steps over controls (`app/board_page.nim`). The
+  letters stand in twelve groups, and a person takes the group first.
+- **A name that completes the text comes before the letters,** once five or fewer are left. The
+  field of tags offers gismu, and the field of the thing offers names of the index. At most five
+  gismu share four letters, from `broda` to `brodu`. So four letters always lead to names, and three
+  do for most of them.
+- **`leave` goes back from the letters to their groups, then closes what stands on top,** as
+  `Escape` does.
+- **A key that types something can take no step,** and the card of the settings says so. Else the
+  walk would end in the first field, which takes that key for itself.
+- **Cost:** letters go to the end of a text, and come back from there. A person changes the middle
+  of a text by a keyboard or a voice.
+- **Cost:** the board holds the letters of ASCII alone, as that of `tailor` does. It also holds `"`,
+  which each key in the settings needs.
+
+To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
+step takes 0.7 ms at most on the page, and 3.4 ms in a menu of 10,007 rows. A letter of a name takes
+6.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters in two runs, in
+headless Chromium on a Linux machine of four cores, 2027-01-01.
+
+**Eyes, swipes and one button have no code here.** Each control is a native one, so a tool of the
+system that steps or rests on controls can press it, and the letters too. Nobody tried one.
+
+Verified by `suites/test_boards.nim`, and in Chromium by `browser/suite_page.nim`. There three keys
+go once round the page and compare each stop with each control that a person can use. They tag a
+thing, write two lines, open the menu, run a line of it, and name a thing of the index.
 
 ## Undo on the tag page
 
