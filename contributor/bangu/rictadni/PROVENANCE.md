@@ -991,7 +991,7 @@ is one change. A tag that comes back has its old place and its old confidence.
 
 At 10,000 things, an undo takes 27 ms and a tag 47 ms, as the middle one of 60. The slowest undo
 took 44 ms, and the slowest tag 84 ms, the worse of two runs. A tag took the same time before undo
-came. Measured by hand in Chromium 153, on a Linux machine of four cores, 2027-01-01, from the key
+came. Measured by hand in Chromium 158, on a Linux machine of four cores, 2027-01-01, from the key
 to the new layout.
 
 Verified by `suites/test_changes.nim`, over 200 random walks of 40 acts, against each state kept
@@ -1233,7 +1233,7 @@ in ms, from its event to the new layout:
 
 Each cell holds the slowest of 120 keys, then the middle one, and the worst of its runs. The middle
 column has four such runs, and each other one two. In each run, two builds of the page took turns.
-Measured by hand in Chromium 153 on the same machine, 2026-12-31. Cost: a key runs 11,851 words of
+Measured by hand in Chromium 158 on the same machine, 2026-12-31. Cost: a key runs 11,851 words of
 script, against 8,856 with a count by selector.
 
 **The guard fails where a key walks the rows again in the script, or an act writes a hidden card.**
