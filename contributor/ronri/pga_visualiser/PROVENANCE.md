@@ -405,6 +405,8 @@ tooltip of the browser, whose look the system decides.
 Dear ImGui says that nothing is under the pointer while a button is held on a control, and after a
 key moved its focus. The words would come back then, as if the pointer had left. So the window asks
 past both (`HOVERED_ALWAYS`), and the states `tip-held` to `tip-field-escaped` hold each case.
+Where one control lies over another one, as the cross over the search, the upper one alone decides.
+The state `search-clear-held` holds that.
 
 The page builds a row anew as its box is ticked. The browser then tells of the pointer as if it came
 there just now, and the words came back. So the page goes on with the same control of the same row
@@ -437,6 +439,57 @@ view that the step restored then slid away.
 *Checked.* The scripts of the next section hold both looks together.
 
 
+## Marked text outside fields
+
+**The mouse marks any text of the help and of the drawer, and `ctrl+c` copies it, on both
+front-ends.** `marking.nim` holds the rule: which line the pointer means, how far a mark grows, and
+what a copy holds. Each front-end measures its own lines and letters. The page shows marks by the
+selection of the browser. The window draws a wash of the accent behind the letters (`texts.nim`).
+
+**A pointer beside the text takes the line nearest in height, and then the nearest to its side.** So
+a drag to the right of a value marks up to its end. Rejected: the rule of the browser alone. Over a
+heading or beside the panel it jumps to the first text of the page, and marks all above. Cost: the
+page starts and stretches each mark itself.
+
+**The words of controls are no text to mark**, so a copy holds names, values and notes alone. The
+name of an object is both: a click on it picks the object, and a drag over it marks. A second press
+marks the word, a third one the text, and a press with shift moves the later end.
+
+**A place between two letters is named by its part, its object and a count of texts.** So marks
+follow the rows of the list as it changes, and go with the object that leaves it. They stay while
+their section is shut. A row of the diagnostics that unfolds counts the texts under it anew, so
+marks that end there go.
+
+**A copy holds the rows that stand out of view too.** Both lists write the rows near the view alone,
+so each side reads the others off the scene. A tab parts two texts of one row, and a new line all
+others. So the name and the figure of a row land in two cells of a sheet.
+
+**A drag at the edge of a panel scrolls it.** It goes as far as the pointer is past a line 20 pixels
+inside, and does so 60 times a second. Chromium 161 does it at each of its frames, read at 15 places
+around both edges on 2027-01-01. Here time counts and not frames, so a screen of 160 Hz scrolls no
+faster. The page takes the press from the browser for that, and gives the keyboard away as the press
+would.
+
+**`ctrl+a` outside a field marks all text of both panels**, that of a section which opens later
+included. A field that takes the keyboard drops the marks. While text is marked, `ctrl` sinks the
+view no more, because each copy would move it.
+
+**The window keeps its lines only in frames that need them**: a button is down, a key asks, or a log
+is kept. So a mark shows one frame after its press. Marks that stand cost one comparison for each
+text, and no mark costs one test.
+
+These differences stay:
+
+- a finger marks by a long press on the page, which is the browser's own, and nothing in the window;
+- while a drag scrolls, both sides stand up to 11 pixels apart, since their frames fall at other
+  times. Both reach the same end, and copy the same there;
+- the names in the 3D scene and the notice at the foot stay out of marks on both sides.
+
+*Checked.* Verified on 2027-01-01 by the suite of `marking`, on both backends. Each of 28 faults put
+into the module fails it. The 17 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
+front-ends against each other. Two of them drag through the whole list of 60 objects.
+
+
 ## Scripts that both front-ends walk
 
 **Both front-ends walk the same scripts of states, and each frame that a script names is compared.**
@@ -445,13 +498,14 @@ side finds them in its own log. So a script holds no place and no name of an ele
 it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
 a simulated clock, at 1440 by 900 pixels.
 
-Three more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+Four more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
 travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
 typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lists that fields open.
-Cost: each opens a page and a window more.
+`SCRIPT_MARKS` holds the text that the mouse marks outside fields, and its copy. Cost: each opens a
+page and a window more.
 
 Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 163 states came since.
+first two scripts apart, and 410 s with both in one. One run each, and 187 states came since.
 
 A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
 mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
@@ -596,10 +650,12 @@ again until it is repaired.
   screen, so both sides log what they missed, and the logs are compared.
 - **A few acts are left out**, and the header of the module says why each one is.
 
-*Checked.* Seeds 81, 84 and 87 to 90 agree in the log of each of their 180 states, on 2027-01-01.
-Each ran after the repairs that it had asked for. Their pictures part in 11 of those states. There
-an outline lies a quarter of a pixel off, or the light round a picked object stands one frame
-further.
+*Checked.* Seeds 101 to 105 agree in the log of each of their 150 states, on 2027-01-01. They mark
+text too. Seeds 81, 84 and 87 to 90 did so over 180 states before scripts marked any. Each ran
+after the repairs that it had asked for.
+
+The pictures part in 15 of those 330 states. There an outline lies a quarter of a pixel off, or the
+light round a picked object stands one frame further.
 
 **Unresolved**: seeds 91 and 92 were walked once, and each still parts:
 
@@ -941,9 +997,9 @@ page marks that by script. A second press on that number hands it on, as in a br
 button does nothing on either side there.
 
 **Pasted lines are joined by blanks, and breaks at their end go** (`typing.joinLines`). So a line
-that was copied whole from a terminal brings no blank with it. This holds for `ctrl+v` too.
-
-**`ctrl+a` outside a field does nothing.** A browser would mark each word of the page.
+that was copied whole from a terminal brings no blank with it. This holds for `ctrl+v` too. A tab
+becomes a blank as well, where a browser keeps it and shows a gap. A copy of two cells of one row
+holds one (Marked text outside fields).
 
 **`/` marks all that the search holds**, so what is typed next replaces it. Dear ImGui gave the
 field the caret that it was left with, and the text went on from there. It also brought the field to
@@ -976,7 +1032,16 @@ words beside it, as in a browser.
 
 **Text longer than its field moves by whole pixels, and only once the caret moves.** It stays where
 it is as `ctrl+a` marks all of it, and as undo brings marks back. Its last letter ends at the
-padding of the field, and the caret stays inside.
+padding of the field, and the caret stays inside. A caret further out is not drawn.
+
+**The text moves to its caret also where the field loses room.** An empty search is 335 pixels wide.
+Its count and its button then take 142 of them, so a paste that fitted stood with its caret out of
+view. The window looks again once the room shrinks. A browser looks after a paste of its own, and
+not after letters that a script gives. The page cuts a long paste by script, so `revealCaret` puts
+the text where the browser would.
+
+**A letter of an equation moves no text in its field.** Its font face asks for a taller line. So the
+page moved the text up by one pixel as somebody typed 𝐞₁. Now each field says its line height.
 
 **Windows ends words in another place**, and the program for Windows does so too. A step to the
 right goes to the start of the next word, and a second press marks the blanks behind the word. That
@@ -992,8 +1057,6 @@ These differences stay:
   at five scales of the screen. Rejected: a limit of 0.49 pixel, which failed 12 of them;
 - a press with shift held in a second field marks in the first one on the page, up to its end. In
   the window it goes to the start of the second field;
-- a drag marks any text of a panel on the page, so a person can copy it. The window marks none
-  (**open**, repository issue 2105);
 - a press of the middle button with `ctrl` held pastes on the page. In the window Dear ImGui drops
   each letter that comes under `ctrl`;
 - text that another program copied before the window opened stays out of its fields on Linux, until
@@ -1002,7 +1065,7 @@ These differences stay:
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
 the texts. The other 11 have scripts, accents or blanks that the window parts in another way. Seven
-faults put in on purpose each fail it. Verified by the walk of both front-ends, in 78 states of
+faults put in on purpose each fail it. Verified by the walk of both front-ends, in 86 states of
 `SCRIPT_TEXTS`, in their logs and their pictures.
 
 Eight faults put in on 2026-12-31 each fail one of those states:
@@ -1073,7 +1136,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 350 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 374 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
