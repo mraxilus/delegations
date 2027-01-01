@@ -573,6 +573,19 @@ suite "Internal: Font Face":
     expectStop "Font face must hold outlines, in table `glyf` or `CFF `.": FACE.read file
 
 
+  test "a font face is told from others by a digest of each byte of its file":
+    let file = cubicFace(cubicTable([program()]), 1)
+    FACE.read file
+    let digest = FACE.digest
+    FACE.read(file, features = ["ss01"])
+    check FACE.digest == digest
+    for more in 1..9:  # Bytes past last table, which nothing else reads.
+      FACE.read file & newSeq[uint8](more)
+      check FACE.digest != digest
+      FACE.read file & newSeq[uint8](more - 1) & 1'u8
+      check FACE.digest != digest
+
+
   test "a file that is no font face, or lacks what letters need, is refused":
     let whole = Built(advances: @[500], glyphs: @[outlined([TRIANGLE])]).build
     FACE.read(whole)

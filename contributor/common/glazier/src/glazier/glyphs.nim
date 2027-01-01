@@ -38,6 +38,7 @@ type  #  Define font face.
   FontFace* = object  ## Define font face, whose bytes it keeps.
     ##   Room is that of its file, so program keeps one for each.
     file: seq[uint8]
+    digest: uint64
     units: int
     reach: tuple[ascent, descent, gap: int]
     count: int  ## Count glyphs.
@@ -117,6 +118,17 @@ when not defined(js):
           if kind_part == kind: parts.add Part(lookup: lookup, at: at)
 
 
+  func toDigest(file: openArray[uint8]): uint64 =
+    ## Mix all bytes of file, eight at once.
+    ##   Each step keeps apart what was, so two files meet by chance alone, once in 2^64.
+    result = uint64(file.len)
+    for at in countup(0, file.high, 8):
+      var eight = 0'u64
+      for i in at..min(at + 7, file.high): eight = eight shl 8 or file[i]
+      result = (result xor eight) * 0x9e3779b97f4a7c15'u64
+      result = result xor (result shr 29)
+
+
   func findReach(file: openArray[uint8], line: int): tuple[ascent, descent, gap: int] =
     ## Find how far letters reach, by choice of FreeType between three pairs of numbers.
     ##   Font face can ask for those of `OS/2`. They stand in too where `hhea` holds none.
@@ -140,7 +152,7 @@ when not defined(js):
   proc read*(face: var FontFace, file: openArray[uint8], features: openArray[string] = []) =
     ## Read font face from bytes of its file, `.ttf` or `.otf`, and keep them.
     ##   `features` names forms that style asks for, as `font-feature-settings` of page does.
-    face = FontFace(file: @file)
+    face = FontFace(file: @file, digest: file.toDigest)
     let
       head = file.findNeeded("head")
       line = file.findNeeded("hhea")
@@ -178,6 +190,9 @@ when not defined(js):
       face.is_long = file.word(head.a + 50) == 1
       doAssert face.places.len >= (face.count + 1) * (if face.is_long: 4 else: 2),
         "Font face must state place of each outline."
+
+func digest*(face: FontFace): uint64 = face.digest
+  ## Read digest of its file, by which letters that were inked are told from those of others.
 
 func units*(face: FontFace): int = face.units
   ## Count units of em square, in which each number of font face counts.

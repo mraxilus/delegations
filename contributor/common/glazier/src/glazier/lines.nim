@@ -62,6 +62,7 @@ type  #  Define style of text, and line that is laid out.
   Line* = object  ## Define line that is laid out, whose room grows to longest one, once.
     letters: seq[Letter]
     width, width_fitting, height, baseline: float
+    size, scale: float  ## Hold size that letters are drawn at, and scale of screen.
     signs: seq[tuple[letter: Rune, script: Script]]
       ## Hold what each letter was in text while line is laid out.
     glyphs: seq[uint16]  ## Hold glyphs of one run of it then.
@@ -75,6 +76,12 @@ func width*(line: Line): float = line.width
 
 func height*(line: Line): float = line.height
   ## Read height of its box.
+
+func size*(line: Line): float = line.size
+  ## Read size that its letters are drawn at, in pixels of screen, as `sizeDrawn` gives it.
+
+func scale*(line: Line): float = line.scale
+  ## Read scale of screen that it was laid out for.
 
 func baseline*(line: Line): float = line.baseline
   ## Read how far letters stand under top of its box.
@@ -249,6 +256,7 @@ when not defined(js):
     ## Lay part of text out in one line, after what `begun` holds, and with hyphen where asked.
     ##   Longer than sixty lines: runs, letters in them and their places walk same lists.
     line.choose(faces, style, text)
+    (line.size, line.scale) = (style.sizeDrawn(scale), scale)
     let
       size_cut = float(style.sizeCut(scale))
       size_drawn = style.sizeDrawn(scale)

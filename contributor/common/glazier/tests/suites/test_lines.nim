@@ -305,6 +305,8 @@ suite "Lines: Places":
     ]:
       checkpoint &"{size} at {scale}"
       check Style(size: size).sizeDrawn(scale) * 64 == float(sixtyfourths)
+      lay("x", Style(size: size), scale)
+      check LINE.size == Style(size: size).sizeDrawn(scale) and LINE.scale == scale
 
 
   test "a pair moves by its share of the size before that cut, to 1/65536 of a pixel":
