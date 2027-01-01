@@ -40,8 +40,11 @@ type  #  Define style of text, and line that is laid out.
     size*: float  ## Set side of em square in pixels of layout, i.e. `font-size`.
     spacing*: float  ## Set room after each letter as share of it, i.e. `letter-spacing` in `em`.
     line*: float
-      ## Set height of line as multiple of it, i.e. `line-height`.
-      ##   Zero takes height of font faces that line draws with, i.e. `normal`.
+      ## Set height of line as multiple of it, i.e. `line-height` with no unit.
+      ##   Zero leaves it to `height`.
+    height*: float
+      ## Set height of line in pixels of layout, i.e. `line-height` in `px`.
+      ##   Zero in both takes height of font faces that line draws with, i.e. `normal`.
     is_typed*: bool
       ## Show text as field of page does, which person types into.
       ##   Each blank counts then, and forms that program asked for are left out.
@@ -321,16 +324,20 @@ when not defined(js):
 
     # Stand letters in middle of height that style sets, or take height that they need.
     #   Browser turns multiple into percents, and cuts product to 1/64 of pixel.
-    if style.line == 0.0:
+    if style.line == 0.0 and style.height == 0.0:
       (line.height, line.baseline) = (ascent + descent, ascent)
     else:
       (ascent, descent, gap) = faces[0].reach(style, scale)
-      let
-        size = float32(
-          round(float(float32(style.size) * float32(scale)) * PARTS_BOX) / PARTS_BOX
-        )
-        percent = float32(style.line * 100)
-      line.height = floor(float(size * percent / 100'f32) * PARTS_BOX) / PARTS_BOX
+      line.height =
+        if style.height != 0.0:
+          round(float(float32(style.height) * float32(scale)) * PARTS_BOX) / PARTS_BOX
+        else:
+          let
+            size = float32(
+              round(float(float32(style.size) * float32(scale)) * PARTS_BOX) / PARTS_BOX
+            )
+            percent = float32(style.line * 100)
+          floor(float(size * percent / 100'f32) * PARTS_BOX) / PARTS_BOX
       line.baseline = ascent + half(line.height - ascent - descent)
     line.height /= scale
     line.baseline /= scale
@@ -345,6 +352,9 @@ when not defined(js):
   ) =
     ## Lay text out in one line, for screen of such scale.
     doAssert faces.len > 0, "Text must have one font face at least."
+    doAssert style.line == 0.0 or style.height == 0.0,
+      "Style must set height of line once; got `line` of `" & $style.line & "` and `height` of `" &
+      $style.height & "`."
     line.begun.begin(text)
     line.layPart(faces, style, text, scale)
 

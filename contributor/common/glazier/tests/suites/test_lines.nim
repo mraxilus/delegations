@@ -379,6 +379,23 @@ suite "Lines: Heights":
       check round(LINE.baseline * scale, 6) == float(baseline)
 
 
+  test "a height in pixels goes to the nearest 1/64, and letters stand in its middle":
+    # Pages of Noto Sans said so.
+    var face: array[1, FontFace]
+    face[0].read face([(32, 126, 1)], 1_069, 293)
+    for (size, height, scale, sixtyfourths, baseline) in [
+      (12.0, 16.0, 1.0, 1_024, 12), (14.0, 20.0, 1.0, 1_280, 14), (14.0, 20.0, 1.25, 1_600, 18),
+      (14.0, 20.0, 2.0, 2_560, 30), (15.5, 22.5, 1.5, 2_160, 25), (14.0, 13.37, 1.0, 856, 11),
+      (14.0, 17.99, 2.0, 2_303, 28),
+    ]:
+      checkpoint &"{size} {height} {scale}"
+      LINE.lay(face, Style(size: size, height: height), "a", scale)
+      check round(LINE.height * scale * 64, 6) == float(sixtyfourths)
+      check round(LINE.baseline * scale, 6) == float(baseline)
+    expectStop "Style must set height of line once; got `line` of `1.5` and `height` of `20.0`.":
+      lay("a", Style(size: 16, line: 1.5, height: 20))
+
+
 
 suite "Lines: Breaks":
   test "each two signs part as in the page":
