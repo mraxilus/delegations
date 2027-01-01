@@ -401,8 +401,11 @@ proc createSystemCursor*(cursor: cint): HandleCursor {.importc: "SDL_CreateSyste
 proc getDefaultCursor*(): HandleCursor {.importc: "SDL_GetDefaultCursor".}
   ## Read arrow of system, which SDL3 owns.
 
+proc getMouseFocus*(): HandleWindow {.importc: "SDL_GetMouseFocus".}
+  ## Read which window of program pointer stands over; nil where it stands over none.
+
 proc setCursor*(cursor: HandleCursor): bool {.discardable, importc: "SDL_SetCursor".}
-  ## Show this pointer over each window of program.
+  ## Show this pointer over each window of program; one that shows already costs nothing.
 
 proc destroyCursor*(cursor: HandleCursor) {.importc: "SDL_DestroyCursor".}
   ## Let pointer go; arrow shows where it did.

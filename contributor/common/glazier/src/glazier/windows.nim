@@ -58,7 +58,6 @@ when not defined(js):
       scale: float  ## Hold pixels of screen for each pixel of layout.
       units: float  ## Hold units of SDL3 for each pixel of layout.
       number: int  ## Count windows of program up to this one, so none shares its number.
-      shape: PointerShape  ## Hold how pointer looks over it.
       cursors: array[PointerShape, HandleCursor]  ## Hold each picture that it asked system for.
 
     Pace = tuple[is_waiting, has_screen, has_shown: bool, ticks: uint64, count_early: int]
@@ -287,11 +286,11 @@ when not defined(js):
 
 
   proc showPointer*(window: var Window, shape: PointerShape) =
-    ## Show pointer of this shape over window, until other one is asked for.
+    ## Show pointer of this shape while it stands over window, until other one is asked for.
     ##   Call it in each frame, with `shape` of controls: system hears of it only as it changes.
+    ##   System has one pointer for all windows of program, so one that it is not over says nothing.
     ##   Shape that system has no picture for shows its arrow.
-    if shape == window.shape: return
-    window.shape = shape
+    if getMouseFocus() != window.handle: return
     if window.cursors[shape].isNil:
       window.cursors[shape] = createSystemCursor(cint(ord(LUT_CURSOR_BY_SHAPE[shape])))
     let cursor = window.cursors[shape]
