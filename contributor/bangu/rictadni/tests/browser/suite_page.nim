@@ -1600,8 +1600,27 @@ proc checkOtherPage() {.async.} =
   checkTags(NAME_TAGGED)
   ended "Tag kept by other page of browser shows here, and no undo and no next tag writes over it"
 
+  # Let other page write with no event of it heard, as while browser held this page for its Back.
+  #   First it changes thing in front, so step gives way, then other thing, so step goes on.
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "danlu"], INDEX_EXPECTED).index.get
+  writeStorage(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
+  DOCUMENT.body.press("z", Held.Control)
+  checkTags(NAME_TAGGED)
+  let stood = run(["tag", NAME_THIRD, "danlu"], INDEX_EXPECTED).index.get
+  writeStorage(cstring(KEY_INDEX), cstring(stood.toNif))
+  tagTyped("cladu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cladu"], stood).index.get
+  checkTags(NAME_TAGGED)
+  writeStorage(cstring(KEY_INDEX), cstring(run(["untag", NAME_THIRD, "danlu"],
+      INDEX_EXPECTED).index.get.toNif))
+  DOCUMENT.body.press("z", Held.Control)
+  INDEX_EXPECTED = run(["untag", NAME_THIRD, "danlu"], stood).index.get
+  checkTags(NAME_TAGGED)
+  ended "Change that other page kept unheard stays after next tag here, and after next step back"
+
   # Put text page cannot read into storage between two acts, as page of later version could.
   #   Page hears no event of it, so write itself must look at what storage holds.
+  let text_known = storageText()
   for (text, tag) in [(TEXT_UNREAD, "cinfo"), ("cukta", "xarju")]:
     writeStorage(cstring(KEY_INDEX), cstring(text))
     tagTyped(tag)
@@ -1609,7 +1628,7 @@ proc checkOtherPage() {.async.} =
     expectThat storageText() == text, "page never writes over text it cannot read; got `" &
         storageText() & "`"
     expectThat isShown("warning"), "page says that it keeps nothing"
-  writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
+  writeStorage(cstring(KEY_INDEX), cstring(text_known))
   tagTyped("tirxu")
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
@@ -1645,11 +1664,12 @@ proc checkCostsTagging() =
   ##   Test runs before first one that opens thing, since worked example goes with that.
   const
     quiet: Costs = (0, 0, 0)  # act that changes no index
-    kept: Costs = (1, 0, 1)  # act that does, which first looks at text there
+    looked: Costs = (1, 0, 0)  # act that could, which first looks at text there
+    kept: Costs = (1, 0, 1)  # act that does
     heard: Costs = (1, 1, 1)  # first act after other page wrote
   costs("tag typed", kept): tagTyped(TAG_NEW)
-  costs("tag that thing holds", quiet): tagTyped(TAG_NEW)
-  costs("tag refused", quiet): tagTyped(WORDS_REFUSED[1])
+  costs("tag that thing holds", looked): tagTyped(TAG_NEW)
+  costs("tag refused", looked): tagTyped(WORDS_REFUSED[1])
   typeInto("entry", "")
   costs("tag read", quiet): discard all("#tags .chip")[0].click()
   costs("tag removed", kept): discard all("#tags .remove")[^1].click()
