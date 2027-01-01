@@ -9,7 +9,7 @@
 import std/[math, random, sequtils, strformat, strutils, unicode, unittest]
 
 import ../../src/glazier/[glyphs, lines]
-import ./[breaks_page, fixtures, font_faces, letter_faces]
+import ./[breaks_page, broken_texts, fixtures, font_faces, letter_faces]
 
 
 const  #  Fix font faces that lines are set in.
@@ -397,6 +397,27 @@ suite "Lines: Parts of Text":
       count_broken += ord(parts.len > 1)
       check parts == text.listSlowly(width, should_cut)
     check count_broken > SAMPLES div 3
+
+
+  test "a byte that is no letter shows as one sign, and stops nothing":
+    # Name of file can hold any byte. Each wrong one counts as U+FFFD, which page shows for it.
+    for _ in 1..SAMPLES:
+      let broken = drawBroken()
+      checkpoint escape(broken.bytes)
+      var
+        lines: array[2, (seq[int], float)]  # Hold glyphs and width, and those of each part below.
+        parts: array[2, seq[seq[int]]]
+      for i, text in [broken.bytes, broken.clean]:
+        lay text
+        lines[i] = (glyphs(), LINE.width)
+        for (width, should_cut) in {700.0: false, 2_500.0: false, 2_501.0: true}:
+          for _ in LINE.breakLines(FACES, LARGE, text, width, should_cut = should_cut):
+            parts[i].add glyphs()
+      check lines[0] == lines[1] and parts[0] == parts[1]
+
+
+  test "text with no font face stops the program":
+    expectStop "Text must have one font face at least.": LINE.lay([], LARGE, "a")
 
 
   test "the line that is given is the one that shows the part":
