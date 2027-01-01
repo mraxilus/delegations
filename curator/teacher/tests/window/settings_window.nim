@@ -22,7 +22,7 @@ const  #  Fix what stands in for dialog, and waits for it.
 if [ "$1" = --version ]; then echo 4.0.1; exit 0; fi
 cat "$(dirname "$0")/answer.txt"
 """
-  ROUNDS_MOST = 3000  ## Bound waits for answer, each of `MS_ROUND`; answer ends them at once.
+  ROUNDS_MOST = 1000  ## Bound waits for answer, each of `MS_ROUND`; answer ends them at once.
   MS_ROUND = 20
   TEXT = """
 (.nif27)
@@ -169,10 +169,15 @@ proc testDialog(bench: var Bench, folder: string) =
 
   test "Ctrl+O asks for file, and window takes one that person chose as step of undo":
     check program.prepare()
+    bench.press(Scancode.Digit3)
+    bench.turnWheel(4)
+    bench.press(Scancode.Digit1)
     bench.step
     let before = PICKED.now
+    check before.turns[Work.Lace] > 0
     choose(TEXT.replace("lace", "julia"), PICKED.now != before)
     check PICKED.now.isShown(Work.Julia, {Fault.Filled}, 0.25)
+    check PICKED.now.turns[Work.Lace] == 0  # File speaks for each picture, so no old turn stays.
     bench.turnWheel(1)  # Wheel is step of its own, so undo ends at what file gave.
     bench.press(Scancode.KeyZ, MODIFIER_CONTROL)
     bench.step
@@ -190,6 +195,23 @@ proc testDialog(bench: var Bench, folder: string) =
     bench.press(Scancode.KeyX)
     bench.step
     check bench.title == "Attractor"
+
+
+  test "title says that nobody can read chosen file, and that no dialog opens, until next key":
+    let picks = PICKED.now
+    for (answer, path_programs, message) in [
+      (folder, getEnv("PATH"), Message.LineFileUnread),  # Folder is no file that opens.
+      (path, folder / "nowhere", Message.LineDialogAbsent),
+    ]:
+      let words = message.words(Language.English)
+      writeFile(folder / "answer.txt", answer & "\n")
+      putEnv("PATH", path_programs)
+      choose(TEXT, bench.title == words)
+      check bench.title == words
+      check PICKED.now == picks
+      bench.press(Scancode.KeyX)
+      bench.step
+      check bench.title == "Attractor"
 
 
 proc testSettings*(bench: var Bench) =

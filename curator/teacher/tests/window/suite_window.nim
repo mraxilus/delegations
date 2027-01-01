@@ -2,7 +2,10 @@
 ##   `tools/window.nim` runs suite on screen of its own, once for each scale of screen.
 ##     Last tests run program that it built, and not its routines (IX.6).
 ##   Rest of suite takes routines of program one by one, so that it moves time by hand.
-##   Not covered: real card and real screen, whose pace alone `run` of program waits for.
+##   Not covered: real card and real screen, whose pace `run` then takes.
+##   Not covered: window that person minimises or covers whole, since no window manager runs here.
+##   Not covered: screen too small for opening size (`fit`), and window that moves to screen of
+##       other scale (`followScale`); suite of glazier holds both.
 ##   Not covered: finger, since window has no act for it until buttons come (#2025).
 
 {.experimental: "strictFuncs".}
@@ -63,6 +66,8 @@ proc testPicture(bench: var Bench) =
         checkpoint $work & " in window of " & $width & " by " & $height
         check bench.apart(work) == ALIKE
     check SCALE == bench.window.scale
+    bench.resize(1, 1)
+    check bench.window.sizeLaid == (program.SIDE_LEAST, program.SIDE_LEAST)
     bench.resize(SIDE, SIDE)  # Tests below see figure at its full size.
 
 
@@ -194,6 +199,16 @@ proc testProgram() =
     process.terminate
     check process.waitForExit(MS_WAITED) == 0
     process.close
+
+
+  test "program names key of file that can never act, and opens all the same":
+    let (file, path) = createTempFile("teacher_", ".nif.txt")
+    file.write "(teacher 1 (key \"Nokey\" (copied flip)))\n"  # File of settings.
+    file.close
+    defer: removeFile(path)
+    let (output, code) = execCmdEx(PATH_PROGRAM.quoteShell & " --try " & path)
+    check code == 0
+    check output.startsWith("Key Nokey: No key has this name.")
 
 
   test "program shows each picture with nobody at it, and ends with 0 where card drew them all":
