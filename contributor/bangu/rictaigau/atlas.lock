@@ -3,7 +3,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "9be6d84bcbe49c20b6f1a77aad546751ea3bd26c",
+      "commit": "f6560169cd2a285cd2d35590d42c9709dbb74f94",
       "version": ""
     }
   },
@@ -14,14 +14,15 @@
     "#   .i `ricysoho` cu du le vasru po'u `contributor/bangu/ricysoho` ne'i le sorcu poi `Atlas` fukpi",
     "#   .i le nitcu cu cmene no vasru",
     "#   .i se ki'u bo le judri poi cnita cu selci'a sepi'o lo xance",
-    "#   .i le mintu sorcu cu vasru `crier` .e `tallier` ji'a",
+    "#   .i le mintu sorcu cu vasru `crier` .e `tailor` .e `tallier` ji'a",
     "#   .i `tests/probes.nim` po'o cu cpacu `tallier`",
     "#   .i `Atlas` cu fukpi pa sorcu pa roi po'o",
-    "#   .i se ki'u bo no drata nitcu cu cmene le re bakfu",
+    "#   .i se ki'u bo no drata nitcu cu cmene le ci bakfu",
     "#   .i `--noNimblePath` rinka lo nu no nu zbasu cu pilno lo bakfu poi `nimble` punji le skami",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
     "--path:\"dependencies/ricysoho/curator/crier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/tailor/src\"",
     "--path:\"dependencies/ricysoho/contributor/common/tallier/src\"",
     "",
     "",
@@ -50,7 +51,7 @@
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"ricysoho#9be6d84bcbe49c20b6f1a77aad546751ea3bd26c\"",
+      "requires \"ricysoho#f6560169cd2a285cd2d35590d42c9709dbb74f94\"",
       ""
     ]
   },
