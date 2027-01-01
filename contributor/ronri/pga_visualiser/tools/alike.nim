@@ -2083,6 +2083,12 @@ move | 300 470
 lift | left
 rest | 30
 state | marks-beside-lines
+move | 138 470
+press | left
+move | 300 470
+lift | left
+rest | 30
+state | marks-from-half
 click | view | 0
 rest | 60
 key | Control+a
