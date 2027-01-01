@@ -1960,8 +1960,8 @@ void guiRingField(float x, float y, float width, float height, float radius, flo
 // Take input over box, and draw nothing but ring where keyboard stands on it.
 //   Tab passes it by unless `is_stop`, as page's does what is no button there.
 //   Round corners belong to ring alone unless `is_cut`, where box is round on page too.
-//   Bits of answer are pressed 1, held 2, over 4, focused by keyboard 8, pressed by Enter 16
-//     and pressed by Space 32.
+//   Bits of answer are pressed 1, held 2, over 4, focused by keyboard 8, pressed by Enter 16,
+//     pressed by Space 32, pressed by pointer this frame 64, and under pointer itself 128.
 int guiPress(const char* id, float x, float y, float width, float height, float radius,
              float offset, bool is_hand, bool is_stop, bool is_cut) {
   ImGuiContext& g = *ImGui::GetCurrentContext();
@@ -1973,7 +1973,9 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
     isAsked(ImGui::GetItemID(), ASK_PRESS);
   const bool is_focused = ImGui::IsItemFocused() && g.NavCursorVisible;
   // Finger that tapped control leaves nothing over it, as on page (`hover: hover`).
-  const bool is_over = ImGui::IsItemHovered() && (is_focused || !guiIsTouched());
+  const bool is_under =
+    ImGui::IsItemHovered(ImGuiHoveredFlags_NoNavOverride) && !guiIsTouched();
+  const bool is_over = is_under || (is_focused && ImGui::IsItemHovered());
   const bool is_keyed = is_pressed && g.NavActivateId == ImGui::GetItemID();
   const bool is_entered =
     is_keyed && (g.NavActivateFlags & ImGuiActivateFlags_PreferInput) != 0;
@@ -1983,7 +1985,8 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
   if (is_focused) ringFocus(x, y, width, height, radius, offset);
   return (is_pressed ? 1 : 0) | (ImGui::IsItemActive() ? 2 : 0) | (is_over ? 4 : 0) |
          (is_focused ? 8 : 0) | (is_entered ? 16 : 0) | (is_keyed && !is_entered ? 32 : 0) |
-         (ImGui::IsItemActivated() && ImGui::IsMouseClicked(0) ? 64 : 0);
+         (ImGui::IsItemActivated() && ImGui::IsMouseClicked(0) ? 64 : 0) |
+         (is_under ? 128 : 0);
 }
 
 // Take pointer over box, so what lies under it takes none; for heading that rows pass under.
@@ -2242,6 +2245,10 @@ static bool keepStroke(const SDL_Event* event) {
   const SDL_Keymod commanding =
     g.IO.ConfigMacOSXBehaviors ? SDL_KMOD_CTRL | SDL_KMOD_GUI : SDL_KMOD_CTRL;
   const bool is_commanding = (held & commanding) != 0;
+  // Cut and copy nothing where nothing is marked, where Dear ImGui takes whole of field.
+  const bool is_taking = is_commanding ? key == SDLK_X || key == SDLK_C || key == SDLK_INSERT
+    : is_marking && key == SDLK_DELETE;
+  if (is_taking && !isMarked()) return true;
   if ((is_commanding ? key == SDLK_V : is_marking && key == SDLK_INSERT) && isMarked() &&
       isPastingNothing()) {
     if (strokes_count < IM_ARRAYSIZE(strokes_held))

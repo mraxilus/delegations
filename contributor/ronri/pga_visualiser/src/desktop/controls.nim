@@ -28,6 +28,7 @@ type
     is_entered*: bool  ## Tell whether Enter pressed it, which ticks no box in browser.
     is_spaced*: bool  ## Tell whether Space pressed it, which opens no link in browser.
     is_begun*: bool  ## Tell whether pointer pressed it this frame, before it lifts.
+    is_under*: bool  ## Tell whether pointer is over it, where `is_over` counts keyboard too.
 
   Edited* = object  ## Define what became of number in field this frame.
     is_typed*: bool  ## Tell whether reader typed, so number moved with each key.
@@ -366,6 +367,7 @@ proc press*(
     is_entered: (bits and 16) != 0,
     is_spaced: (bits and 32) != 0,
     is_begun: (bits and 64) != 0,
+    is_under: (bits and 128) != 0,
   )
 
 
@@ -523,7 +525,7 @@ proc tick*(
   ## Draw box that is ticked or not; report whether it was pressed.
   let state = press(id, x, y, SIDE_TICK, SIDE_TICK, is_hand = false, is_stop = is_enabled)
   gui.tick(
-    cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled, state.is_over, state.is_held
+    cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled, state.is_under, state.is_held
   )
   tip(x, y, SIDE_TICK, SIDE_TICK, told)
   Spoken.CheckBox.say(
