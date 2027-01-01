@@ -80,6 +80,20 @@ func isOnBoard*(chord: string): bool =
   name in NAMES_OTHER
 
 
+func toKnown*(chord: string): string =
+  ## Give name that page knows for key that text names by its sign, by small letter or with Shift
+  ##   that its sign takes no part of; empty where it knows none.
+  var (name, held_all) = (chord, "")
+  for held in KEYS_HELD:
+    if name.startsWith(held):
+      held_all.add held
+      name.removePrefix(held)
+  let named = name.nameTyped
+  if named.len > 0: name = named
+  for known in [held_all & name, held_all.replace("Shift+", "") & name]:
+    if known.isOnBoard: return known
+
+
 func toShown*(chord: string): string =
   ## Write key as page shows it: sign that it types, and arrow or mark that keyboards print.
   var name = chord

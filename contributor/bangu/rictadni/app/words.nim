@@ -117,6 +117,8 @@ type  #  Define words of page by message and language.
     SettingsGiven  ## Say that browser has file.
     SettingsFailed  ## Say that browser gave person no file.
     SettingsForeign  ## Say that file chosen holds no settings of this project.
+    SettingsReplaced  ## Say that other text took place of that of person.
+    SettingsLost  ## Say that browser refuses to keep text.
 
     # Show times of acts, in panel of profile.
     ProfileTitle  ## Name panel, over rows of acts and to screen reader.
@@ -145,6 +147,7 @@ type  #  Define words of page by message and language.
     NoticeUndone  ## Say that last change of tags was taken back.
     NoticeRedone  ## Say that change taken back was done again.
     NoticeCopied  ## Say that clipboard holds command.
+    NoticeLost  ## Say that browser refuses to keep value of setting.
     NoticeSetting  ## Say that file of settings holds value that `suggester` reads.
 
     # Say beside button of text what ask does, or why it failed.
@@ -254,7 +257,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.HelpService: [Language.English: "the service that suggester asks"],
     Message.HelpTag: [Language.English: "tag the thing in front with each of these words"],
     Message.HelpTimes: [Language.English: "how long each act takes, in a panel"],
-    Message.HelpUntag: [Language.English: "take this tag from the thing in front"],
+    Message.HelpUntag: [Language.English: "take each of these tags from the thing in front"],
 
     Message.SettingsHint: [Language.English: "Each change counts at once. Suggester reads this " &
         "file too, so save it for your command line. Type a setting in the menu, as " &
@@ -269,6 +272,11 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.SettingsFailed: [Language.English: "The file was not saved. Copy the text instead."],
     Message.SettingsForeign: [Language.English: "That file holds no settings of this page, so " &
         "nothing changed."],
+
+    Message.SettingsReplaced: [Language.English: "This text counts now. The button after the " &
+        "others brings back the one before it."],
+    Message.SettingsLost: [Language.English: "This browser does not keep this text, so it holds " &
+        "for this visit alone. Save it as a file."],
 
     Message.ProfileTitle: [Language.English: "Times in ms"],
     Message.ProfileTry: [Language.English: "Try sizes"],
@@ -295,6 +303,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeUndone: [Language.English: "Undone."],
     Message.NoticeRedone: [Language.English: "Redone."],
     Message.NoticeCopied: [Language.English: "Copied."],
+    Message.NoticeLost: [Language.English: "Not kept: this browser keeps no settings."],
     Message.NoticeSetting: [Language.English: "Kept in settings, for suggester."],
 
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
@@ -497,17 +506,37 @@ func noteWork*(language: Language; name, source: string): string =
       "of its punctuation, as quotation marks and brackets: " & source.plain & ".")
 
 
-func settingsKey*(language: Language; line: int; chord: string): string =
-  ## Say that key of file of settings has name that no keyboard has, on line of file.
+func settingsKey*(language: Language; line: int; chord, known: string): string =
+  ## Say that page knows no key of name that line of file of settings gives, and name that it
+  ##   knows; empty where it knows none.
   case language
   of Language.English:
-    given("Line " & $line & ": no keyboard has a key `" & chord.plain & "`.")
+    given(
+      if known.len > 0:
+        "Line " & $line & ": this page knows no key `" & chord.plain & "`. Write `" & known & "`."
+      else: "Line " & $line & ": this page knows no key `" & chord.plain & "`."
+    )
+
+
+func settingsMoving*(language: Language; line: int; chord: string): string =
+  ## Say that key on line of file of settings moves focus, so page gives it to no act.
+  case language
+  of Language.English:
+    given("Line " & $line & ": `" & chord.plain & "` moves from control to control, so no act " &
+        "can have it.")
 
 
 func settingsProblem*(language: Language; line: int; problem: string): string =
   ## Say what `tailor` finds wrong with line of file of settings; its words are in `language` too.
   case language
   of Language.English: given("Line " & $line & ": " & problem.plain)
+
+
+func settingsSignal*(language: Language; line: int; signal: string): string =
+  ## Say that key on line of file of settings calls word of `tailor` that page does nothing at.
+  case language
+  of Language.English:
+    given("Line " & $line & ": this page does nothing at `" & signal.plain & "`.")
 
 
 func statusFailed*(language: Language, reason: string): string =

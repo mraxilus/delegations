@@ -66,6 +66,15 @@ suite "Internal: Chords":
       check not name.isOnBoard
 
 
+  test "key that text names in other form has name that page knows":
+    for (chord, known) in [
+      ("/", "Slash"), ("ctrl+k", ""), ("Ctrl+k", "Ctrl+K"), ("Shift+Slash", "Slash"),
+      ("Ctrl+Shift+/", "Ctrl+Slash"), ("Foo", ""), ("Shift+Enter", "Shift+Enter"),
+    ]:
+      checkpoint chord
+      check chord.toKnown == known
+
+
   test "page shows key by sign that keyboard prints, and names it to screen reader by its form":
     for (chord, shown, shortcut) in [
       ("Slash", "/", "/"), ("Ctrl+K", "Ctrl+K", "Control+K"),

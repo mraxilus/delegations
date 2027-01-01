@@ -337,19 +337,19 @@ proc nameRows() =
     if not name.isNull: name.write(action.message.words(LANGUAGE_PAGE))
 
 
-proc applySettings(before: Chosen) =
+proc applySettings(before: Chosen; is_rekeyed: bool) =
   ## Show panel of times, or hide it, and let text wrap or run on, where settings changed that;
-  ##   name keys that text gives.
+  ##   name keys that text gives, where they changed.
   ##   Table of sizes stands empty until person tries them.
   if CHOSEN.isOn(Action.Times) != before.isOn(Action.Times):
     toggleProfile()
     if byId("profile-sizes").firstChild.isNull: drawSizes()
   if CHOSEN.isBehind != before.isBehind: placeSide()
   nameRows()
-  nameKeys()
+  if is_rekeyed: nameKeys()
 
 
-proc flipTimes() = change(Action.Times, initThing(FLIP))
+proc flipTimes() = discard change(Action.Times, initThing(FLIP))
   ## Show panel of times, or hide it, as setting that next visit takes too.
 
 
@@ -487,8 +487,10 @@ proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
   if not action.isOffered: return
   let words = if given.len > 0 and given[0].kind == Kind.Text: given[0].text else: ""
   if action.described.has_value:
-    change(action, given[0])
-    if action in ACTIONS_COMMAND: showNotice(some(Message.NoticeSetting))
+    let keeping = change(action, given[0])
+    if keeping == Keeping.Lost: showNotice(some(Message.NoticeLost))
+    elif keeping == Keeping.Kept and action in ACTIONS_COMMAND:
+      showNotice(some(Message.NoticeSetting))
     return
   case action
   of Action.Ask: discard byId("form").requestSubmit()

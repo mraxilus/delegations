@@ -4,10 +4,11 @@
 ##     Line that nobody can read loses itself alone, and list under text names it.
 ##   Text stands on card, as report and command do, and takes effect at each letter.
 ##   Keys stand there too, so person gives any key to any act, or takes it away (WCAG 2.2, 2.1.4).
-##   Text is work of person: file, or first text, that takes its place leaves it behind one button.
-##     Cost: page forgets that text at its end.
+##   Text is work of person: each one that other text took place of stays behind one button.
+##     That holds for file, for first text, and for text that other page wrote unheard.
+##     Cost: page forgets those texts at its end.
 ##   Pages of one browser share text, as they share index.
-##   Browser that keeps nothing still lets settings hold for this visit.
+##   Browser that keeps nothing still lets settings hold for this visit, and page says so.
 ##   Page gives routine that shows settings (`APPLY`), and asks this module for each act of key.
 
 {.experimental: "strictFuncs".}
@@ -23,17 +24,24 @@ from tailor/texts import Problem
 import ./[browser, chords, files_page, settings, tagging, words]
 
 
+type Keeping* {.pure.} = enum  ## Define what came of change of setting.
+  Refused  ## Tell that setting takes no such value, so nothing changed.
+  Lost  ## Tell that it holds for this visit alone, since browser keeps nothing.
+  Kept
+
 const
   KEY_SETTINGS* = "rictadni settings"  ## Hold key storage keeps text of settings under.
   NAME_FILE = "settings.nif.txt"  ## Name file that person saves; host refuses `.nif`.
 
 var  #  Hold text of person, what it says, and elements of card while it is open.
   TEXT = TEXT_FIRST
-  TEXT_BEFORE = ""  ## Hold text that other one took place of; empty where none did.
+  TEXTS_BEFORE: seq[string]  ## Hold each text that other one took place of, last one at end.
   CHOSEN*: Chosen  ## Hold settings as text gives them.
   KEYS: seq[Key[Action]]
   PROBLEMS: seq[string]  ## Say what is wrong with each line and key that page passes over.
-  APPLY: proc(before: Chosen)  ## Hold routine of page that shows settings as they stand now.
+  PROBLEMS_SHOWN: seq[string]  ## Hold those that list of card names now.
+  APPLY: proc(before: Chosen; is_rekeyed: bool)
+    ## Hold routine of page that shows settings as they stand now, and keys where they changed.
   IS_KEPT = true  ## Tell whether storage holds text, and did not refuse last write of it.
   FIELD, LIST, SAYING, BEFORE: JsObject  ## Hold parts of card; nil until person opens it.
 
@@ -50,69 +58,122 @@ proc say(text: string) =
 proc draw() =
   ## Show text and what page passes over in it, while its card is open.
   ##   Field that holds text already is left alone, so caret of person stays.
+  ##   List that names same problems is left alone too, since screen reader says each new one.
   if not isOpen(): return
   if $FIELD.value.to(cstring) != TEXT: FIELD.value = cstring(TEXT)
-  BEFORE.hidden = TEXT_BEFORE.len == 0
+  BEFORE.hidden = TEXTS_BEFORE.len == 0
+  let problems =
+    PROBLEMS & (if IS_KEPT: @[] else: @[Message.SettingsLost.words(LANGUAGE_PAGE)])
+  if problems == PROBLEMS_SHOWN: return
+  PROBLEMS_SHOWN = problems
   discard LIST.replaceChildren()
-  for problem in PROBLEMS:
+  for problem in problems:
     let item = make("li")
     item.innerHTML = cstring(problem.toMarkup)
     discard LIST.append(item)
 
 
+func problem(key: Key[Action]): string =
+  ## Say why key of text does nothing on page; empty where it does something.
+  ##   Key whose value setting refuses has words of `tailor`, as line of that setting has.
+  if not key.chord.isOnBoard:
+    return LANGUAGE_PAGE.settingsKey(key.line, key.chord, key.chord.toKnown)
+  if key.chord.isMoving: return LANGUAGE_PAGE.settingsMoving(key.line, key.chord)
+  if key.signal.isSome and key.signal.get notin SIGNALS_STEP:
+    return LANGUAGE_PAGE.settingsSignal(key.line, $key.signal.get)
+  if key.action.isNone: return
+  let refused = initSettings[Action]().ran(key.action.get, key.parameters).problem
+  if refused.isSome:
+    return LANGUAGE_PAGE.settingsProblem(key.line, refused.get[spoken.Language.English])
+
+
 proc take(text: string) =
-  ## Read text as settings, keys and problems.
+  ## Read text as settings, keys and problems, which stand in order of its lines.
   let read = text.readSettings(ROOT, CHOSEN)
   (TEXT, CHOSEN, KEYS) = (text, read.settings, read.keys)
-  PROBLEMS = read.problems.sortedByIt(it.line).mapIt(
-    LANGUAGE_PAGE.settingsProblem(it.line, it.words[spoken.Language.English]))
+  var found: seq[tuple[line: int, words: string]]
+  for it in read.problems:
+    found.add (it.line, LANGUAGE_PAGE.settingsProblem(it.line, it.words[spoken.Language.English]))
   for key in KEYS:
-    if not key.chord.isOnBoard: PROBLEMS.add LANGUAGE_PAGE.settingsKey(key.line, key.chord)
+    if key.problem.len > 0: found.add (key.line, key.problem)
+  PROBLEMS = found.sortedByIt(it.line).mapIt(it.words)
+
+
+proc show(text: string) =
+  ## Take text, and have card and page show what it says.
+  let (chosen, keys) = (CHOSEN, KEYS.mapIt((it.chord, it.action, it.signal)))
+  take(text)
+  draw()
+  APPLY(chosen, is_rekeyed = keys != KEYS.mapIt((it.chord, it.action, it.signal)))
+
+
+proc setAside(text: string) =
+  ## Hold text that other one takes place of, once, so button brings it back.
+  TEXTS_BEFORE.keepItIf(it != text)
+  TEXTS_BEFORE.add text
+
+
+proc textUnheard(): string =
+  ## Read text that other page kept with no event heard here; empty where none did.
+  ##   Browser that refused last write holds older text of this page, which is no such one.
+  let kept = stored(KEY_SETTINGS)
+  if IS_KEPT and kept != TEXT: result = kept
+
+
+proc keep(text: string) =
+  ## Keep text in storage, and have page show what it says.
+  IS_KEPT = store(KEY_SETTINGS, cstring(text))
+  show(text)
 
 
 proc follow(text: string) =
-  ## Take text of person, keep it, and have page show what it says.
-  let before = CHOSEN
-  take(text)
-  IS_KEPT = store(KEY_SETTINGS, cstring(TEXT))
-  draw()
-  APPLY(before)
+  ## Keep text that person wrote or chose; text that other page kept unheard goes aside for it.
+  let unheard = textUnheard()
+  if unheard.len > 0: setAside(unheard)
+  keep(text)
 
 
 proc joinSettings*() =
   ## Take text that other page of browser wrote, and show what it says.
-  let (kept, before) = (stored(KEY_SETTINGS), CHOSEN)
-  take(if kept.len > 0: kept else: TEXT_FIRST)
-  draw()
-  APPLY(before)
+  let kept = stored(KEY_SETTINGS)
+  show(if kept.len > 0: kept else: TEXT_FIRST)
 
 
-proc change*(action: Action, value: Parameter) =
+proc change*(action: Action, value: Parameter): Keeping =
   ## Give setting value, as person asked by menu, key or panel, and write it where text holds it.
   ##   Value follows from what person sees, as flip does.
   ##   Text that other page kept with no event heard here comes first, so it stays.
   let outcome = CHOSEN.ran(action, [value])
-  if outcome.problem.isSome: return
-  let
-    wanted = action.described.toParameter(outcome.state.values[action])
-    kept = stored(KEY_SETTINGS)
-  if IS_KEPT and kept.len > 0 and kept != TEXT: joinSettings()
-  follow(TEXT.withSettings(ROOT, CHOSEN, CHOSEN.ran(action, [wanted]).state))
+  if outcome.problem.isSome: return Keeping.Refused
+  let wanted = action.described.toParameter(outcome.state.values[action])
+  if textUnheard().len > 0: joinSettings()
+  keep(TEXT.withSettings(ROOT, CHOSEN, CHOSEN.ran(action, [wanted]).state))
+  if IS_KEPT: Keeping.Kept else: Keeping.Lost
 
 
 proc replaceText(text: string) =
-  ## Put whole other text in place of that of person, whose own one button then brings back.
+  ## Put whole other text in place of that of person, and say so, since field is not where they are.
   if text == TEXT: return
-  TEXT_BEFORE = TEXT
+  setAside(TEXT)
+  TEXTS_BEFORE.keepItIf(it != text)
   follow(text)
+  say(Message.SettingsReplaced.words(LANGUAGE_PAGE))
+
+
+proc bringBack() =
+  ## Put last text of before in place of that of now, which goes behind each other one.
+  ##   So each press gives next older text, and none is lost.
+  let text = TEXTS_BEFORE.pop
+  TEXTS_BEFORE.insert(TEXT, 0)
+  follow(text)
+  say(Message.SettingsReplaced.words(LANGUAGE_PAGE))
 
 
 proc openFile(text: string) =
   ## Take file that person chose, unless it holds no list of settings, as picture or other text.
   let is_foreign = text.readSettings(ROOT, CHOSEN).problems.anyIt(
     it.words == spoken.rootMissing(ROOT))
-  say(if is_foreign: Message.SettingsForeign.words(LANGUAGE_PAGE) else: "")
-  if not is_foreign: replaceText(text)
+  if is_foreign: say(Message.SettingsForeign.words(LANGUAGE_PAGE)) else: replaceText(text)
 
 
 proc giveFile() =
@@ -151,7 +212,8 @@ proc openSettings*() =
   LIST = make("ul", "problems")
   SAYING = make("p", "part")
   for element in [LIST, SAYING]: discard element.setAttribute(cstring("role"), cstring("status"))
-  BEFORE = makeAct(Message.SettingsBefore, proc() = replaceText(TEXT_BEFORE))
+  PROBLEMS_SHOWN = @[]
+  BEFORE = makeAct(Message.SettingsBefore, bringBack)
   input.`type` = cstring("file")
   input.accept = cstring(".nif,.txt")
   input.hidden = true
@@ -189,10 +251,7 @@ proc chords*(signal: Signal): seq[string] =
     if key.signal == some(signal) and key.chord.isOnBoard: result.add key.chord
 
 
-proc loadSettings*(apply: proc(before: Chosen)) =
+proc loadSettings*(apply: proc(before: Chosen; is_rekeyed: bool)) =
   ## Read text that storage keeps, or that of new person, and have page show what it says.
-  APPLY = apply
-  CHOSEN = initSettings[Action]()
-  let (kept, before) = (stored(KEY_SETTINGS), CHOSEN)
-  take(if kept.len > 0: kept else: TEXT_FIRST)
-  APPLY(before)
+  (APPLY, CHOSEN) = (apply, initSettings[Action]())
+  joinSettings()
