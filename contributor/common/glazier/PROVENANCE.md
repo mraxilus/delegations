@@ -773,6 +773,14 @@ each control.
 - **A key that moves the caret or changes the text brings its line into view**, by the nearer edge
   of each part around it. `Tab` brings the whole control, and to the middle where it was out of
   view.
+- **A program that gives a field the keyboard brings a lone caret to the middle of the field**,
+  where it was out of view. A key brings it to the edge. Marks slide nothing then. The page was
+  asked at 191 places of four texts, and every one of them stands so here.
+- **The right Alt key writes signs, so a field takes each key that prints with it.** In a German
+  layout it writes `@`. SDL3 names that key apart on X11 alone, so on Windows a program would get a
+  plain letter with Alt.
+  - Cost: where a layout gives that key no sign, it writes nothing, and the program does not hear
+    it.
 - **A field that no frame declares is forgotten**, with its caret and its steps, as an element that
   left a page.
 - **A text is no longer than `glazier.bytes_typed`** (What is typed). A longer one of the program is
@@ -803,8 +811,6 @@ The suite leaves these out of the comparison, each by name.
   text then slides to its end, though the same text stays marked.
 - **A blank typed over marks can leave the text one blank further on.** A page lays out the text
   once without the marks then, and not for any other letter.
-- **A field that the program gives the keyboard can stand one pixel off.** It does so where its
-  caret is at the end of a text that is wider than the field.
 - **Text that slides under the pointer goes by the time since the last frame.** A page goes by its
   own timer, which the recording does not hold. The suite holds the speed of six places apart.
 - **Marks are drawn only while the field has the keyboard**, as on a page. One case parts: a script
@@ -821,9 +827,9 @@ The suite leaves these out of the comparison, each by name.
 - **The suite plays 1,104 random acts that a page of Chromium 159 was driven through**, on two
   fields. After each one it compares both texts, the field in focus, its marks and its caret. It
   also compares how far each text slid, and which field told of its end.
-  - 9,277 acts in 760 runs were compared so once, and the suite keeps 54 of those runs. 13 of the
-    760 part from the page. Each does so by a difference that stands above, or because the page had
-    text marked outside its fields.
+  - 12,670 acts in 1,210 runs were compared so once, and the suite keeps 54 of those runs. 11 of the
+    1,210 part from the page. Each does so by a difference that stands above, or because the page
+    had text marked outside its fields.
 - **It holds the pixels where text and caret stand**, for 60 pairs of size and height at five
   scales. 100 such pairs were compared once, and none parted where the room of the field cuts both.
 - **Real keys go through a real window**, on Linux and under Wine: letters, marks, the clipboard,
