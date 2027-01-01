@@ -83,7 +83,7 @@ const
   LENS_PLACE: Vector = (0.02, 0.05, -0.005)
     ## Take lens to sit there where phone tells nothing. Expected, and unmeasured.
     ##   One short film cannot tell it either: drawn rooms gave it back 3 cm off.
-    ##     Cost: size of room is off by some 7% on first real recording, and path by 1 cm.
+    ##     Cost: first real room came out 2% too small.
   ZOOM_MOST* = 0.2  ## Take pictures as of one lens where focal differs by less than this.
   NUMBERS_NONE = {fcNan, fcInf, fcNegInf}  ## Name what stands in place of number.
   APART_FOCAL = 0.05  ## Take focal lengths within so many millimetres as one lens.
@@ -122,10 +122,11 @@ func numbers(text: string): seq[float] =
 func told*(recording: Recording; takes: openArray[Take]): array[Lens, Told] =
   ## Say how each lens bends and where it sits, and how far off that may be.
   ##   Focal comes in points of chip, so lens whose chip phone leaves out is told less well.
+  ##   Lens that nobody knows may bend by 0.05, since first real one bends by 0.07.
   for lens in Lens.low..Lens.high:
     result[lens] = Told(
       glass: Glass(place: LENS_PLACE), off_place: 0.03,
-      off_longer: 0.02, off_bends: 0.02, off_bend_last: 1e-4)
+      off_longer: 0.02, off_bends: 0.05, off_bend_last: 1e-4)
   for take in takes:
     if take.is_main: result[take.lens].off_longer = 0.005
   for fact in recording.facts:

@@ -54,9 +54,15 @@ const
   APART = 0.2  ## Solve for pictures so many seconds apart.
   APART_MOST = 0.4
     ## Solve for them so far apart at most, where film is long: at 0.8 first real path broke.
-  MOMENTS_FIRST = 75
-    ## Learn what chip adds from so many moments first, 15 to 30 s of film: it can turn phone by
-    ##     quarter degree each second, which bends guess of longer film past mending.
+  MOMENTS_PIECE = 25
+    ## Learn turns of phone over so many moments at once, 5 to 10 s of film.
+    ##   Chip can turn phone by quarter degree each second, which bends longer piece past mending.
+    ##   Of 40 drawn hands, none came out bent over two minutes, and one did with pieces of 40.
+  BEGUN_MOST = 5  ## Begin piece so many times at most.
+  TURN_LEAST = 0.0003
+    ## Begin it anew where it learned more turn of chip than this, in radians per second: over 10 s
+    ##     rest bends it by 3 mrad, which is less than `LOOSE`.
+  MOMENTS_SHARED = 10  ## Let piece hold so many moments of one before, so that it lies on that.
   MOMENTS_FINE = 300.0  ## Keep them near each other up to so many, since time grows with cube.
   SIZES = 3  ## Keep picture at so many sizes.
   FILMED_MOST = 360.0
@@ -69,6 +75,10 @@ const
     ## Say nothing of camera where it may be off by more metres: room is some few metres wide.
   PACE = 30.0  ## Say so many times each second where camera was.
   RETURNS = 3  ## Look for marks again so many times: each finds what last one put right.
+  STRAY_ROUGH = 8.0
+    ## Count look for half that is off by so many spreads, while guess is rough: that is 0.02
+    ##     radians, and turns of long film come out bent by up to 0.033.
+  ROUNDS_ROUGH = 4  ## Settle so many rounds while looks that stray are still among them.
   LOOSE = 12.0 / 1920.0  ## Drop look that misses by more than this once room is rough.
   TIGHT = 5.0 / 1920.0  ## Drop it past this once room is good.
 
@@ -190,28 +200,91 @@ func finish*(survey: var Survey) =
 
 func settledInSteps(survey: Survey; room: Room; looks: var seq[Look]): Room =
   ## Settle room from rough guess: strays go first, then floor is held level, then all settles.
-  result = room.settled(looks, survey.felt, 4)
+  result = room.settled(looks, survey.felt, ROUNDS_ROUGH, STRAY_ROUGH)
+  result = result.settled(looks, survey.felt, ROUNDS_ROUGH)
   looks = result.trimmed(looks, LOOSE)
-  result = result.settled(looks, survey.felt, 4)
+  result = result.settled(looks, survey.felt, ROUNDS_ROUGH)
   looks = result.trimmed(looks, TIGHT)
   for _ in 1..3: result = result.settled(looks, survey.felt, 5).floored
   result = result.settled(looks, survey.felt)
 
 
+func isBare(room: Room, looks: openArray[Look]): bool =
+  ## Say whether looks tell fewer numbers than room and phone hold, as in film that is black.
+  ##   Look tells two; mark holds three, and phone six at each moment.
+  2 * looks.len < 3 * room.marks.len + 6 * room.moments.len or looks.len == 0
+
+
+func piece(
+  survey: Survey; looks: openArray[Look]; moments: Slice[int]; bias: Bias
+): Option[Room] =
+  ## Solve piece of film as film of its own, roughly, since its turns alone are wanted.
+  ##   It is begun anew until turn that chip adds stays, since guess bends by rest of it.
+  ##   None where piece shows too little.
+  var all: seq[Look]
+  for look in looks:
+    if look.moment notin moments: continue
+    all.add look
+    all[^1].moment -= moments.a
+
+  # Keep turn that each round learned, and nothing else of it.
+  var learned = bias
+  for _ in 1..BEGUN_MOST:
+    var
+      near = all
+      room = near.begun(survey.takes, survey.chosen[moments], survey.felt, survey.told,
+        float(survey.size.width), learned)
+    if room.isBare(near): return
+    room = room.settled(near, survey.felt, ROUNDS_ROUGH)
+    near = room.trimmed(near, LOOSE)
+    if room.isBare(near): return
+    room = room.settled(near, survey.felt, ROUNDS_ROUGH)
+    let more = room.bias[Instrument.Turn] - learned[Instrument.Turn]
+    learned[Instrument.Turn] = room.bias[Instrument.Turn]
+    result = some(room)
+    if norm(more) < TURN_LEAST: return
+
+
+func turned(survey: Survey, looks: openArray[Look]): tuple[axes: seq[Axes], bias: Bias] =
+  ## Say which way phone pointed at each moment, piece of film by piece, and what chip adds.
+  ##   Each piece begins by turn that chip was found to add in one before, and learns it anew.
+  ##   Piece that shows too little is turned by chip alone.
+  let count = survey.chosen.len
+  template done: int = result.axes.len
+    ## Count moments that are turned.
+  while done < count:
+    let
+      first = clamp(done - MOMENTS_SHARED, 0, max(count - MOMENTS_PIECE, 0))
+      moments = first ..< min(first + MOMENTS_PIECE, count)
+      piece = survey.piece(looks, moments, result.bias)
+    if piece.isNone:
+      if done == 0: result.axes.add AXES_ROOM
+      for i in done..moments.b:
+        let (before, after) = (survey.takes[survey.chosen[i-1]], survey.takes[survey.chosen[i]])
+        result.axes.add result.axes[^1] *
+          survey.felt.carry(before.seenAtMiddle, after.seenAtMiddle, result.bias).axes
+      continue
+
+    # Lay it on moments before by one in middle of those that both hold.
+    let
+      room = piece.get
+      shared = (first + done - 1) div 2
+      lay =
+        if done == 0: AXES_ROOM
+        else: result.axes[shared] * room.moments[shared-first].axes.flipped
+    for i in done..moments.b: result.axes.add lay * room.moments[i-first].axes
+    result.bias[Instrument.Turn] = room.bias[Instrument.Turn]
+
+
 func rough*(survey: Survey; glimpses: openArray[Glimpse]; looks: var seq[Look]): Room =
   ## Solve room from marks that were followed alone.
-  ##   Long film is begun by turn that chip was found to add in its first part.
-  ##     Pull that it adds is left to guess, since that is where weight shows whether size is right.
+  ##   It is begun by turns that pieces of film tell. Pull that chip adds is left to guess, since
+  ##       that is where weight shows whether size is right.
   looks = glimpses.looks(survey.takes, survey.chosen, survey.felt, float(survey.size.height))
-  let width = float(survey.size.width)
-  var bias: Bias
-  if survey.chosen.len > MOMENTS_FIRST:
-    var near = looks.filterIt(it.moment < MOMENTS_FIRST)
-    let begun = near.begun(
-      survey.takes, survey.chosen[0..<MOMENTS_FIRST], survey.felt, survey.told, width)
-    bias[Instrument.Turn] = survey.settledInSteps(begun, near).bias[Instrument.Turn]
-  let begun = looks.begun(
-    survey.takes, survey.chosen, survey.felt, survey.told, width, bias)
+  let
+    (turns, bias) = survey.turned(looks)
+    begun = looks.begun(survey.takes, survey.chosen, survey.felt, survey.told,
+      float(survey.size.width), bias, turns)
   survey.settledInSteps(begun, looks)
 
 
@@ -230,12 +303,6 @@ func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
   result = result.settled(looks, survey.felt, 5)
   looks = result.trimmed(looks, TIGHT)
   result = result.floored.settled(looks, survey.felt)
-
-
-func isBare(room: Room, looks: openArray[Look]): bool =
-  ## Say whether looks tell fewer numbers than room and phone hold, as in film that is black.
-  ##   Look tells two; mark holds three, and phone six at each moment.
-  2 * looks.len < 3 * room.marks.len + 6 * room.moments.len or looks.len == 0
 
 
 func solved*(survey: Survey): Solution =

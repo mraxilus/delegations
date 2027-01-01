@@ -65,8 +65,12 @@ type  #  Define room, and what tells of it.
     width*: float  ## Hold width of pictures, in their points.
 
 const  #  Set how far each thing may be off. Each is one spread.
-  SPREAD_LOOK = 1.0 / 1920.0  ## Let mark fall off by so much, as share of width of picture.
-  STRAY = 2.0  ## Count look that is off by so many spreads for half.
+  SPREAD_LOOK = 4.0 / 1920.0
+    ## Let mark fall off by so much, as share of width of picture.
+    ##   One look misses by less. But looks at one mark miss alike, and up to 64 of them would
+    ##       outweigh chip, which alone tells size.
+    ##     At 1 point, drawn paths were 1.0 cm off, and at 4 they are 0.7.
+  STRAY = 0.5  ## Count look that is off by so many spreads for half.
   PULLED = 0.002
     ## Let speed that chip adds up stray so fast, in m/s for root of each second.
     ##   At 0.005, drawn rooms came out up to 4% too small, since pictures then outweigh chip.
@@ -287,15 +291,15 @@ iterator priors(room: Room): tuple[at: int, value, spread: float] =
   yield (AT_FLOOR, 0.0, 1e2)
 
 
-func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]): float =
+func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: float): float =
   ## Weigh how far all claims are from nought.
   let spread = SPREAD_LOOK * room.width
   for look in looks:
     let miss = room.missed(look)
     if miss.isNone: continue
     let square = (miss.get.across * miss.get.across + miss.get.down * miss.get.down) /
-      (spread * spread * STRAY * STRAY)
-    result += 0.5 * STRAY * STRAY * ln(1.0 + square)
+      (spread * spread * stray * stray)
+    result += 0.5 * stray * stray * ln(1.0 + square)
   for i, carry in carries:
     let
       miss = missed(room.moments[i], room.moments[i+1], carry)
@@ -310,7 +314,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]): float 
       result += STRAY_FLOOR * STRAY_FLOOR * ln(1.0 + off * off)
 
 
-func claim(equations: var Equations; room: Room; look: Look; spread: float) =
+func claim(equations: var Equations; room: Room; look: Look; spread, stray: float) =
   ## Add both claims of look, weighed by how far it strays.
   let shown = room.shown(look)
   if shown.z < AHEAD_LEAST: return
@@ -327,7 +331,7 @@ func claim(equations: var Equations; room: Room; look: Look; spread: float) =
     longer = 1.0 + glass.longer + square * (bends[0] + square * (bends[1] + square * bends[2]))
     # Say how that grows as ray goes outward.
     longer_further = 2.0 * (bends[0] + square * (2.0 * bends[1] + 3.0 * square * bends[2]))
-    weight = 1.0 / (1.0 + (across * across + down * down) / (STRAY * STRAY))
+    weight = 1.0 / (1.0 + (across * across + down * down) / (stray * stray))
     share = sqrt(weight)
     after = look.after + room.late
     lean = toAxes(room.glasses[look.lens].lean)
@@ -422,12 +426,13 @@ func claim(
 
 
 func claims(
-  room: Room; looks: openArray[Look]; carries: openArray[Carry]; slopes: openArray[Slopes]
+  room: Room; looks: openArray[Look]; carries: openArray[Carry]; slopes: openArray[Slopes];
+  stray: float
 ): Equations =
   ## Add up all claims about room.
   result = initEquations(room.moments.len, room.marks.len)
   let spread = SPREAD_LOOK * room.width
-  for look in looks: result.claim room, look, spread
+  for look in looks: result.claim room, look, spread, stray
   for i, carry in carries:
     result.claim i, room.moments[i], room.moments[i+1], carry, slopes[i]
   for prior in room.priors:
@@ -480,21 +485,25 @@ func carries(room: Room, felt: Felt): seq[Carry] =
     result.add felt.carry(room.moments[i].at, room.moments[i+1].at, room.bias)
 
 
-func settled*(room: Room; looks: openArray[Look]; felt: Felt; rounds = ROUNDS_MOST): Room =
+func settled*(
+  room: Room; looks: openArray[Look]; felt: Felt; rounds: int = ROUNDS_MOST; stray: float = STRAY
+): Room =
   ## Move room to where looks and chip agree best, in so many rounds at most.
   ##   Each round is step of Gauss and Newton, shorter each time that it leads to worse.
+  ##   Look that is off by `stray` spreads counts for half, so rough guess asks for wide one: else
+  ##       every look strays there, and none pulls.
   result = room
   var
     carries = result.carries(felt)
     slopes = newSeq[Slopes](carries.len)
     damping = 1e-4
-    cost = result.cost(looks, carries)
+    cost = result.cost(looks, carries, stray)
   for round in 0..<rounds:
     if round < ROUNDS_SLOPE:
       for i, carry in carries:
         slopes[i] =
           felt.slopes(result.moments[i].at, result.moments[i+1].at, result.bias, carry)
-    let equations = result.claims(looks, carries, slopes)
+    let equations = result.claims(looks, carries, slopes, stray)
     var gain = 0.0
     while damping < DAMPING_MOST:
       let step = equations.solved(damping)
@@ -502,7 +511,7 @@ func settled*(room: Room; looks: openArray[Look]; felt: Felt; rounds = ROUNDS_MO
         let
           next = result.moved(step.get)
           carries_next = next.carries(felt)
-          cost_next = next.cost(looks, carries_next)
+          cost_next = next.cost(looks, carries_next, stray)
         if cost_next < cost:
           gain = cost - cost_next
           result = next
@@ -515,10 +524,11 @@ func settled*(room: Room; looks: openArray[Look]; felt: Felt; rounds = ROUNDS_MO
 
 func begun*(
   looks: var seq[Look]; takes: openArray[Take]; chosen: openArray[int]; felt: Felt;
-  told: array[Lens, Told]; width: float; bias = default(Bias)
+  told: array[Lens, Told]; width: float; bias = default(Bias); turns: openArray[Axes] = []
 ): Room =
   ## Guess room: turns off chip alone, then places, speeds, marks and weight by one linear solve.
-  ##   Turn that chip adds of its own grows with time, so caller gives `bias` where film is long.
+  ##   Turn that chip adds of its own grows with time, so caller gives `turns` of each moment where
+  ##       film is long, with `bias` that they showed.
   ##   Gives room with no moment where claims do not hold together, as where phone told no number.
   ##   Names marks by their place in room, and drops looks at marks that too few pictures show.
   # Give place to each mark that enough looks hold.
@@ -548,6 +558,7 @@ func begun*(
   result.moments[0].axes = AXES_ROOM
   let carries = result.carries(felt)
   for i, carry in carries: result.moments[i+1].axes = result.moments[i].axes * carry.axes
+  for i, axes in turns: result.moments[i].axes = axes
 
   # Claim that each mark lies on line of each look, and that phone went as chip felt.
   var equations = initEquations(result.moments.len, result.marks.len)
