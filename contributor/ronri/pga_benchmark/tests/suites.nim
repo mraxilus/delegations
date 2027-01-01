@@ -5299,21 +5299,24 @@ suiteInProc "Internal: Proposal list":
     )  # trunk of P05 stands rightmost, so lines out of P01 and P02 pass it by
 
 
-  test "link alone of its base takes trunk of its card, so card of many bases keeps one line":
+  test "links alone of their base share trunk of their card, whatever its other bases serve":
     # Case: P21 builds on six proposals, four of which serve it alone. Each took line of its own
     #   beside trunk, so its gap tried 5040 orders in each layout tried, and pages took minutes.
-    let
-      overview = htmlLayers(
-        toSeq(1..6).mapIt(listed(it)) & @[listed(7, bases = toSeq(1..6))], urls
-      )
-      at_bands = overview.find("<div class=\"layers-bands\"")
-      (columns, bands) = (overview[0..<at_bands], overview[at_bands..^1])
-    for layout in [columns, bands]:
+    #   Second graph is mixed as that one is, since P01 serves P06 too.
+    # Columns alone show it, since bands give each selection nearest lane, by bus or by trunk.
+    for (bases, card, others, count_lines) in [
+      (toSeq(1..6), listed(7, bases = toSeq(1..6)), newSeq[Proposal](), 6),
+        # Base in row of card runs straight into it, so six of seven selections draw line down.
+      (toSeq(2..4), listed(5, bases = toSeq(1..4)), @[listed(1), listed(6, bases = @[1])], 4),
+    ]:
+      let
+        overview = htmlLayers(bases.mapIt(listed(it)) & @[card] & others, urls)
+        columns = overview[0..<overview.find("<div class=\"layers-bands\"")]
       var lefts: seq[string]  # Place across figure of each line that runs down it.
-      for selection in toSeq(1..7).mapIt("p" & $it):
-        lefts.add shownBy(layout, selection).filterIt(it.startsWith(" v\"")).mapIt(
+      for selection in bases.mapIt("p" & $it) & @[card.name]:
+        lefts.add shownBy(columns, selection).filterIt(it.startsWith(" v\"")).mapIt(
             left(it[it.find("style=\"") + 7..^2]))
-      check lefts.len >= 6  # each base but one in row of P07 draws line down; P07 draws its own
+      check lefts.len == count_lines
       check lefts.deduplicate.len == 1
 
 
