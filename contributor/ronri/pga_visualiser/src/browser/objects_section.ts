@@ -261,9 +261,11 @@ const index_of_row = new WeakMap<Element, number>();
 // Scene and session keys were last built against; unchanged means keys need no rebuilding.
 let stamp_keys_list = '';
 const spacer_top = document.createElement('div');
+const spacer_between = document.createElement('div'); // Parts far rows from those near view.
 const spacer_bottom = document.createElement('div');
-spacer_top.className = 'object-spacer';
-spacer_bottom.className = 'object-spacer';
+for (const spacer of [spacer_top, spacer_between, spacer_bottom]) {
+  spacer.className = 'object-spacer';
+}
 list_objects.append(spacer_top, spacer_bottom);
 // Drawer's one scroller, which window below is measured against.
 const scroller = document.querySelector('.drawer-scroll');
@@ -492,29 +494,26 @@ function renderObjectWindow() {
   // Walk to window's edges. Numbers, not map: five thousand adds is microseconds.
   const count = keys_list.length;
   let row_first = 0;
-  let top_first = 0;
-  while (
-    row_first < count && top_first + (heights_list[row_first] ?? PIXELS_ROW_ESTIMATE) <= from
-  ) {
-    top_first += heights_list[row_first] ?? PIXELS_ROW_ESTIMATE;
+  let top = 0;
+  while (row_first < count && top + (heights_list[row_first] ?? PIXELS_ROW_ESTIMATE) <= from) {
+    top += heights_list[row_first] ?? PIXELS_ROW_ESTIMATE;
     row_first += 1;
   }
   let row_after = row_first;
-  let top_after = top_first;
-  while (row_after < count && top_after < until) {
-    top_after += heights_list[row_after] ?? PIXELS_ROW_ESTIMATE;
+  while (row_after < count && top < until) {
+    top += heights_list[row_after] ?? PIXELS_ROW_ESTIMATE;
     row_after += 1;
   }
-  let top_end = top_after;
-  for (let at = row_after; at < count; at += 1) top_end += heights_list[at] ?? PIXELS_ROW_ESTIMATE;
+  const runs = runsStanding({ first: row_first, after: row_after });
+  const places = runs.flatMap(({ first, after }) =>
+    Array.from({ length: after - first }, (_, at) => first + at));
 
   // Rows outside window, or for keys scene no longer has, go; signatures with them.
   //   Snapshotted, not walked live: loop below inserts into this very collection.
-  const wanted = new Set<string>();
-  for (let at = row_first; at < row_after; at += 1) wanted.add(keys_list[at] ?? '');
+  const wanted = new Set(places.map((at) => keys_list[at] ?? ''));
   const standing = new Map<string, HTMLElement>();
   for (const node of Array.from(list_objects.children) as HTMLElement[]) {
-    if (node === spacer_top || node === spacer_bottom) continue;
+    if (node.classList.contains('object-spacer')) continue;
     const key = node.dataset.key ?? '';
     if (wanted.has(key)) standing.set(key, node);
     else dropRow(node, key);
@@ -525,7 +524,17 @@ function renderObjectWindow() {
   //   that changes nothing writes nothing, and tap on `hide` stays immediate. Built as diff
   //   rather than by making tap-driven callers call something narrower: list of `the cheap
   //   callers` is contract thirteenth caller breaks silently.
-  for (let at = row_first; at < row_after; at += 1) {
+  //   Spacer between both runs stands after first one, and goes where there is one run alone.
+  const [run_first, run_second] = runs;
+  if (run_second === undefined) spacer_between.remove();
+  let place = 1;
+  for (const at of places) {
+    if (at === run_second?.first) {
+      if (list_objects.children[place] !== spacer_between) {
+        list_objects.insertBefore(spacer_between, list_objects.children[place] ?? null);
+      }
+      place += 1;
+    }
     const key = keys_list[at] ?? '';
     const signature = signatureOfObjectRow(key);
     let node = standing.get(key);
@@ -540,23 +549,48 @@ function renderObjectWindow() {
     index_of_row.set(node, at);
     node.classList.toggle('first', at === 0);
     // Already in right place is common case; otherwise this moves it there.
-    const place = 1 + (at - row_first);
     if (list_objects.children[place] !== node) {
       list_objects.insertBefore(node, list_objects.children[place] ?? null);
     }
+    place += 1;
   }
-  const above = top_first + 'px';
-  const below = (top_end - top_after) + 'px';
-  if (spacer_top.style.height !== above) spacer_top.style.height = above;
-  if (spacer_bottom.style.height !== below) spacer_bottom.style.height = below;
+  const run_last = run_second ?? run_first;
+  writeHeight(spacer_top, 0, run_first?.first ?? count);
+  writeHeight(spacer_between, run_first?.after ?? 0, run_second?.first ?? 0);
+  writeHeight(spacer_bottom, run_last?.after ?? count, count);
   restoreFocus();
   restoreMarks();
 }
 
-// **Tab walks whole list, though rows out of view do not stand.** Row that holds focus goes with
-//   its window, or as it is built again, and browser then forgets it. So control that held focus is
-//   remembered, and takes it back once its row stands.
-//   Window keeps rows that Tab can reach laid out instead (`panel.nim`, `layoutRows`).
+/** Write height of rows that spacer stands in for. */
+function writeHeight(spacer: HTMLElement, first: number, after: number): void {
+  let height = 0;
+  for (let at = first; at < after; at += 1) height += heights_list[at] ?? PIXELS_ROW_ESTIMATE;
+  const written = height + 'px';
+  if (spacer.style.height !== written) spacer.style.height = written;
+}
+
+/** Name rows that stand, in one run or in two, by first one and by one after last. */
+interface Run { first: number; after: number }
+
+/** Add to rows near view row that holds keyboard, and one on either side for Tab to land in.
+ *    Browser forgets focus of row that goes, and keys would then move view: window keeps it.
+ */
+function runsStanding(near: Run): Run[] {
+  const row = document.activeElement?.closest<HTMLElement>('#objects-list [data-key]');
+  const at = row ? keys_list.indexOf(row.dataset.key ?? '') : -1;
+  if (at < 0) return [near];
+  const held = { first: Math.max(at - 1, 0), after: Math.min(at + 2, keys_list.length) };
+  if (near.after === near.first) return [held];
+  if (held.after < near.first) return [held, near];
+  if (near.after < held.first) return [near, held];
+  return [{
+    first: Math.min(held.first, near.first), after: Math.max(held.after, near.after),
+  }];
+}
+
+// **Row that holds focus goes as it is built again, and browser then forgets it.** So control that
+//   held focus is remembered, and takes it back once its row stands.
 interface Dropped { control: HTMLElement; key: string | undefined; at: number }
 let focus_dropped: Dropped | null = null;
 

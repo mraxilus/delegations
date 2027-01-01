@@ -337,6 +337,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ## Record width that those heights were read for, and scale of screen.
     handle_focused*: Option[int]  ## Name object whose row last held keyboard.
       ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same control.
+    is_row_focused: bool  ## Tell whether any row held it last frame, and took keys.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
     count_markers_hover*: int
       ## Count markers that hover and focus wore, last frame, for scripted run.
@@ -1053,6 +1054,7 @@ proc layoutRows(
     for stamp in panel.stamps_row.mitems:
       if stamp.isSome: stamp = some(STAMP_STALE)
   panel.count_rows_laid = 0
+  var is_focused = false
   # Walk by heights of last frame too, since page picks by those which rows it reads.
   let thickness = border()  # Same for each row, and list can hold thousands.
   var
@@ -1095,7 +1097,10 @@ proc layoutRows(
     if not (is_open or is_shown or is_end or is_beside_focus or panel.is_list_whole):
       y += height
       continue
-    enterRow(handle, panel.count_shown - 1 - position + ord(is_headed), is_far = not is_near)
+    enterRow(
+      handle, panel.count_shown - 1 - position + ord(is_headed),
+      is_far = not (is_near or (is_beside_focus and panel.is_row_focused)),
+    )
     let
       shift_row = panel.anchoring.shift
       laid = layoutRow(
@@ -1111,10 +1116,13 @@ proc layoutRows(
       panel.anchoring.note(Piece.Open, handle, laid.bottom + moved_form - y)
     inc panel.count_rows_laid
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
-    if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)): panel.handle_focused = some(handle)
+    #   Button that mouse pressed takes no keys, so page lets its row go; Tab still sets out there.
+    if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)):
+      (panel.handle_focused, is_focused) = (some(handle), gui.idFocused() != 0)
     y = if is_open: laid.bottom else: y + height
   result.bottom = y
   panel.bottom_rows = y - y_list
+  panel.is_row_focused = is_focused
 
 
 proc refreshShown(panel: var Panel, scene: Scene) =
