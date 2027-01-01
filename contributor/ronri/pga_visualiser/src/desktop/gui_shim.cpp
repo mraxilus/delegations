@@ -1798,6 +1798,11 @@ static ImVec2 pointerNext() {
 void guiFrameBegin(float scale, double now) {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL3_NewFrame();
+  // Move Dear ImGui by clock of program, which script moves too: backend reads real one, and
+  //   second press then counts as one of pair by how fast machine is.
+  static double now_last = -1.0;
+  if (now_last >= 0.0 && now > now_last) ImGui::GetIO().DeltaTime = float(now - now_last);
+  now_last = now;
   units_pixel = scale / ImGui::GetIO().DisplayFramebufferScale.x;
   if (scale != 1.0f) {
     // Lay out in pixels of screen at scale 1, and draw in those that screen has.
