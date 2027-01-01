@@ -35,6 +35,7 @@
 ##   `soi` with no bridi around it takes next one of its sentence (Example 7.61).
 ##   Quotation hides what stands around it; parenthesis of `to` and remark of `sei` hide nothing.
 ##     Cost: for sentence inside `to ... toi`, main bridi is still that around it.
+##     Parenthesis without `toi` goes on to end of text, so it hides that past its first sentence.
 ##     Cost: remark of `sei` holds bridi too, as `sei la .djan. cusku`, but parser reads none there.
 ##       So `vo'a` in remark takes bridi around it by both rules.
 ##   Prenex stands before its bridi in tree, so `vo'a` in it takes bridi around that one.
@@ -89,6 +90,7 @@ type  #  Define what walk over tree holds.
     asides: seq[int]  ## Mark first word of each free modifier and clause that walk stands in.
     count_frees: int  ## Count free modifiers among them.
     is_soi: bool  ## Tell that innermost free modifier of them opens with `soi`.
+    is_unclosed: bool  ## Tell that innermost parenthesis of `to` has no `toi`.
     pronouns: seq[Pronoun]
     count_settled: int  ## Count pronouns whose bridi can no longer follow them.
 
@@ -238,12 +240,25 @@ func visit(
     walk.is_soi = node.isOpening(Selmaho.Soi, walk.terminals)
 
   # Hide what stands around quotation from words inside it.
-  let is_quotation = node.isOpening(Selmaho.Lu, walk.terminals)
+  let
+    is_quotation = node.isOpening(Selmaho.Lu, walk.terminals)
+    is_unclosed = walk.is_unclosed
   if is_quotation:
     around.setLen 0
     clauses.setLen 0
     walk.is_soi = false
+  elif node.isOpening(Selmaho.To, walk.terminals):
+    walk.is_unclosed = node.children.allIt(
+      not it.is_terminal or not walk.terminals[it.at].isSelmaho(Selmaho.Toi)
+    )
   node.walkChildren(k, child):
+    # Hide it past first sentence of parenthesis too, where writer closes none.
+    if walk.is_unclosed:
+      let start = child.first
+      if start.isSome and SELMAHO_BREAK.anyIt(walk.terminals[start.get].isSelmaho(it)):
+        around.setLen 0
+        clauses.setLen 0
+
     let is_part = child.isRule(RULE_SENTENCE, RULE_SUBSENTENCE) and
       (node.isRule(RULE_JOINED) or (is_joined and node.isRule(RULE_SUBSENTENCE)))
     if not child.isRule(RULE_CLAUSES):
@@ -259,7 +274,7 @@ func visit(
     walk.asides.setLen walk.asides.high
   if is_quotation: walk.settle
   walk.asides.setLen count_asides
-  (walk.count_frees, walk.is_soi) = (count_frees, is_soi)
+  (walk.count_frees, walk.is_soi, walk.is_unclosed) = (count_frees, is_soi, is_unclosed)
 
 
 
