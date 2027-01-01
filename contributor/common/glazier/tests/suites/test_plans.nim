@@ -3,17 +3,49 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strformat, unittest]
+import std/[algorithm, math, random, sequtils, strformat, unittest]
 
-import ../../src/glazier/[areas, extents, glyphs, letters, lines, plans, stores]
+import ../../src/glazier/[areas, extents, glyphs, letters, lines, plans, shapes, stores]
 import ./letter_faces
 
-const INK = Colour(red: 1, alpha: 0.5)  ## Hold colour of each thing here.
+
+const  #  Fix window and what is drawn in it.
+  INK = Colour(red: 1, alpha: 0.5)  ## Hold colour of each thing here.
+  (WIDTH, HEIGHT) = (300, 200)
+  SAMPLES_LARGE = 60  ## Count random large shapes of each kind.
+  (APART_MOST_LINE, APART_MEAN_LINE) = (32, 3.0)
+    ## Bound how far ink of line stands from that of same line with nearer end, of 255.
+  SAMPLES_SIDE = 4
+    ## Count samples of pixel each way, for outline that is far too large to ink whole.
+
+type Shares = array[HEIGHT*WIDTH, int]  ## Define coverage of each pixel of window.
 
 var FACE: array[1, FontFace]  ## Hold font face, since it is large.
 
-func begun(scale = 1.0): Plan = result.begin(scale, (300, 200))
+func begun(scale = 1.0): Plan = result.begin(scale, (WIDTH, HEIGHT))
   ## Give plan of frame on window of that size.
+
+
+func inset(box: Box, by: float): Box =
+  ## Give box that stands so far within other one.
+  Box(
+    left: box.left + by, top: box.top + by, right: box.right - by, foot: box.foot - by,
+    radius: max(0.0, box.radius - by)
+  )
+
+
+func shown(plan: Plan, stay: Stay, is_second = false): Shares =
+  ## Read coverage that card would find for each pixel, where boxes of plan lie beside each other.
+  ##   `is_second` reads that of border, which stands beside first one.
+  for quad in plan.quads:
+    for y in int(quad.box[1])..<int(quad.box[3]):
+      for x in int(quad.box[0])..<int(quad.box[2]):
+        let
+          across = int(quad.texel[0]) + int(quad.kind[0]) * (x - int(quad.box[0])) +
+              (if is_second: int(quad.second[0]) else: 0)
+          down = int(quad.texel[1]) + int(quad.kind[1]) * (y - int(quad.box[1]))
+          page = plan.steps.filterIt(it.act == Act.Quads)[0].pages[stay]
+        result[y*WIDTH+x] += int(plan.stores[stay].pixels(page)[down*SIDE_PAGE+across])
 
 
 func countShadow(frame: FrameLaid, shadow: Shadow): int =
@@ -109,26 +141,18 @@ suite "Internal: Plans":
       for size in [20.0, 90.0]:
         var
           (line, plan) = (Line(), begun())
-          shown: array[300*200, int]
           steps: seq[StepOutline]
           area: Area
         line.lay(FACE, Style(size: size), letter)
         plan.addText(FACE, line, 100, 60, INK)
-        for quad in plan.quads:
-          for y in int(quad.box[1])..<int(quad.box[3]):
-            for x in int(quad.box[0])..<int(quad.box[2]):
-              let
-                across = int(quad.texel[0]) + int(quad.kind[0]) * (x - int(quad.box[0]))
-                down = int(quad.texel[1]) + int(quad.kind[1]) * (y - int(quad.box[1]))
-              shown[y*300+x] = int(plan.stores[Stay.Kept].pixels(0)[down*SIDE_PAGE+across])
         FACE[0].outline(line.letters[0].glyph, steps)
-        var whole = newSeq[uint8](300 * 200)
+        var whole = newSeq[uint8](WIDTH * HEIGHT)
         area.inkLetter(
-          Patch(left: -100, top: -60 - int(line.baseline), width: 300, height: 200),
+          Patch(left: -100, top: -60 - int(line.baseline), width: WIDTH, height: HEIGHT),
           steps, Placing(scale: size / 1000), levelInk(1, 0, 0), whole
         )
         checkpoint &"{letter} at {size}"
-        check whole.mapIt(int(it)) == @shown and whole.anyIt(it > 0)
+        check whole.mapIt(int(it)) == @(plan.shown(Stay.Kept)) and whole.anyIt(it > 0)
 
 
   test "a line that moves by whole pixels keeps its ink, and so does a colour that changes":
@@ -148,3 +172,169 @@ suite "Internal: Plans":
     let thin = count(0, 1, 0.5)
     check count(17, 1, 0.5) == thin
     check count(17, 1, 0.25) > thin  # Ink of thin line holds alpha of its colour.
+
+
+  test "a shape larger than any page of coverage shows what its whole ink would show":
+    # Each piece shares its page with others, so window here holds no more than one of them.
+    randomize(11)
+    var
+      area: Area
+      ink, hole = newSeq[uint8](WIDTH * HEIGHT)
+    for kind in ["box", "border", "both", "shadow"]:
+      for _ in 1..SAMPLES_LARGE:
+        let
+          (wide, high) = (rand(2_100..9_000), rand(2_100..9_000))
+          radius = float(rand(1_000 .. min(wide, high) div 2))
+          # Let some corner of box, or some side, stand in window.
+          x = if rand(1) == 0: rand(-600..250) else: rand(-600..250) - wide + 300
+          y = if rand(1) == 0: rand(-600..150) else: rand(-600..150) - high + 200
+          seen = Patch(left: -x, top: -y, width: WIDTH, height: HEIGHT)
+          edge = Box(right: float(wide), foot: float(high), radius: radius)
+          frame: FrameLaid = (float(x), float(y), float(wide), float(high))
+          thick = float(rand(2..9))
+        var
+          plan = begun()
+          count_apart = 0
+        checkpoint &"{kind} of {wide} by {high} at {x}, {y}, radius {radius}, {thick} thick"
+        case kind
+        of "box":
+          plan.addBox(frame, INK, radius)
+          area.inkBox(seen, edge, ink)
+        of "border":
+          plan.addBox(frame, StyleBox(radius: radius, border: INK, thickness: thick))
+          area.inkBorder(seen, edge, thick, ink)
+        of "both":
+          plan.addBox(frame, StyleBox(radius: radius, border: INK, ground: INK, thickness: thick))
+          area.inkBox(seen, edge, ink)
+          area.inkOutside(seen, edge.inset(thick), hole)
+          if plan.steps.len > 0:
+            # Nothing of border shows where box has no ink.
+            for i, share in plan.shown(Stay.Moving, is_second = true):
+              if ink[i] > 0: count_apart += int(share != int(hole[i]))
+        else:
+          let
+            (small, blur) = (float(rand(20..200)), rand(0.0..40.0))
+            spread = float(rand(600..9_000))
+            box: FrameLaid = (float(rand(-50..250)), float(rand(-50..150)), small, small)
+            seen = Patch(left: -int(box.x), top: -int(box.y), width: WIDTH, height: HEIGHT)
+            radius = float(rand(0 .. int(small) div 2))
+          plan.addBox(
+            box, StyleBox(radius: radius, shadow: Shadow(colour: INK, blur: blur, spread: spread))
+          )
+          area.inkShadow(
+            seen,
+            Box(
+              left: -spread, top: -spread, right: small + spread, foot: small + spread,
+              radius: radius.radiusSpread(spread, int(small), int(small))
+            ),
+            blur / 2,
+            ink
+          )
+          area.inkBox(seen, Box(right: small, foot: small, radius: radius), hole)
+          for i, share in ink.mpairs:
+            share = uint8((int(share) * (255 - int(hole[i])) + 127) div 255)
+        check plan.steps.len <= 1
+        check count_apart == 0
+        if plan.steps.len > 0: check @(plan.shown(Stay.Moving)) == ink.mapIt(int(it))
+        else: check ink.allIt(it == 0)
+
+
+  test "a large shape that moves is inked only where it comes into sight":
+    var plan: Plan
+    proc count(at: float): int =
+      ## Count tiles that are kept once frame with one large shape was added there.
+      plan.begin(1, (WIDTH, HEIGHT))
+      plan.addBox(
+        (at, -400.0, 3_000.0, 3_000.0),
+        StyleBox(radius: 1_500, border: INK, ground: INK, thickness: 4)
+      )
+      plan.clean
+      plan.stores[Stay.Moving].rank
+    let first = count(-200)
+    check first > 0 and count(-200) == first
+    check count(-203) == first  # Same blocks show.
+    check count(-700) in first + 1 .. first + 4
+    check count(-200) in first + 1 .. first + 4
+
+
+  test "a box longer than any number of Skia shows both its ends":
+    for (is_tall, style) in [
+      (true, StyleBox(radius: 12, ground: INK)),
+      (false, StyleBox(radius: 30, border: INK, thickness: 3)),
+      (true, StyleBox(radius: 5, shadow: Shadow(colour: INK, x: 2, y: 3, blur: 9, spread: 2))),
+    ]:
+      for (at, at_near) in [(20.0, 20.0), (-99_900.0, -900.0), (-50_000.0, -500.0)]:
+        # Longer one and shorter one stand with same end in window, or with middle there.
+        var (plan, near) = (begun(), begun())
+        if is_tall:
+          plan.addBox((40.0, at, 90.0, 100_000.0), style)
+          near.addBox((40.0, at_near, 90.0, 1_000.0), style)
+        else:
+          plan.addBox((at, 40.0, 100_000.0, 90.0), style)
+          near.addBox((at_near, 40.0, 1_000.0, 90.0), style)
+        check plan.shown(Stay.Moving) == near.shown(Stay.Moving)
+        check plan.shown(Stay.Moving).anyIt(it > 0)
+
+
+  test "a line that runs far past the window shows what it shows where it ends near":
+    randomize(12)
+    for _ in 1..SAMPLES_LARGE:
+      let
+        (x, y) = (rand(0.0..300.0), rand(0.0..200.0))
+        (turn, far) = (rand(0.0 .. 2 * PI), sample([40_000.0, 1e6, 1e9]))
+        thickness = sample([0.7, 1.0, 5.0])
+        # Line can begin at place that shows, and its third side passes far from window.
+        (first, is_closed) = (rand(2), rand(1) == 0)
+      var shares: array[2, Shares]
+      for i, length in [2_000.0, far]:
+        var
+          plan = begun()
+          points = @[
+            Place(x: x + length * cos(turn), y: y + length * sin(turn)),
+            Place(x: x, y: y),
+            Place(x: x - length * sin(turn), y: y + length * cos(turn)),
+          ]
+        if is_closed: points.rotateLeft(first)
+        plan.addLine(points, Colour(red: 1, alpha: 0.6), thickness, is_closed = is_closed)
+        shares[i] = plan.shown(Stay.Moving)
+      # Ink follows ends of side at quarter of pixel, so other end gives other rounding all along.
+      #   Both stood as far from true area: 2 to 5 of 255 in mean, and 18 to 32 at most.
+      var (most, sum, count) = (0, 0, 0)
+      for i, share in shares[0]:
+        let apart = abs(share - shares[1][i])
+        (most, sum) = (max(most, apart), sum + apart)
+        count += int(share > 0)
+      checkpoint &"{x}, {y}, {turn}, {far}, {thickness}: {most} of 255 apart, {sum / count} in mean"
+      check count > 0 and most <= APART_MOST_LINE and sum / count < APART_MEAN_LINE
+
+
+  test "an outline that runs around the window fills what it runs around":
+    randomize(13)
+    for _ in 1 .. SAMPLES_LARGE div 3:
+      var points: seq[Place]
+      for _ in 1..rand(3..7):
+        let reach = sample([100.0, 100.0, 50_000.0, 1e6])
+        points.add Place(x: 150 + rand(-reach..reach), y: 100 + rand(-reach..reach))
+      var plan = begun()
+      plan.addInside(points, INK)
+      let got = plan.shown(Stay.Moving)
+      var apart = 0.0
+      for y in 0..<HEIGHT:
+        for x in 0..<WIDTH:
+          if x mod 7 != 0 or y mod 7 != 0: continue  # One pixel of 49 tells enough.
+          var count = 0
+          for at in 0 ..< SAMPLES_SIDE * SAMPLES_SIDE:
+            # Count how often outline runs around sample, by its sides that ray to right meets.
+            let
+              at_x = float(x) + (float(at mod SAMPLES_SIDE) + 0.5) / float(SAMPLES_SIDE)
+              at_y = float(y) + (float(at div SAMPLES_SIDE) + 0.5) / float(SAMPLES_SIDE)
+            var turns = 0
+            for i, a in points:
+              let b = points[(i+1) mod points.len]
+              if (a.y <= at_y) == (b.y <= at_y): continue
+              if a.x + (at_y - a.y) / (b.y - a.y) * (b.x - a.x) > at_x:
+                turns += (if b.y > a.y: 1 else: -1)
+            count += int(turns != 0)
+          apart += abs(count / (SAMPLES_SIDE * SAMPLES_SIDE) - got[y*WIDTH+x] / 255)
+      checkpoint &"{points}: {apart}"
+      check apart / float(WIDTH * HEIGHT div 49) < 0.02
