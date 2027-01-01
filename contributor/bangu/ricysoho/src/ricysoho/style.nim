@@ -155,7 +155,8 @@ summary { counter-increment: none; }
 details:not([open])::details-content { content-visibility: visible; display: none; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
 button, input { font: inherit; color: inherit; }
-html { scroll-padding: 72px 0 96px; }
+@property --bar-room { syntax: "<length>"; inherits: false; initial-value: 72px; }
+html { scroll-padding: var(--bar-room, 72px) 0 96px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -169,6 +170,9 @@ html { scroll-padding: 72px 0 96px; }
     ##       pe le papri ca ro nu lo vasru cu cfari ja sisti lo ka se viska to `#1489` toi
     ##   .i le se jdima cu du lo nu lo nu sisku pe le samtci cu na kalri pa `details`
     ##   .i `scroll-padding` cu punji pa linji poi se sisku ku'o le cnita be le gapru linji
+    ##   .i `toggleSide` cu ciska `--bar-room` ca lo nu le gapru linji cu cenba le ni clani
+    ##   .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le namcu
+    ##   .i da'i pa nu ciska cu nitcu `14 ms` ne'i pa papri poi vasru 10000 valsi de'i `2027-01-01`
   BAR = """
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
   justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);

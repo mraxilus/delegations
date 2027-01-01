@@ -59,6 +59,10 @@ const  # lo namcu poi `placeFree` .e `readCorner` cu pilno ke'a
   SHARE_KEYBOARD = 0.85
     ## pa ni clani poi mleca le vi pagbu be le traji cu cusku lo nu pa jbobatke cu kalri
     ##   .i na se merli
+  GAP_BAR = 28.0
+    ## le ni pa dacti poi le samtci cu muvdu le papri ke'a cu darno le gapru linji to `px` toi
+    ##   .i `72px` pe `STYLE_SHARED` cu sumji `44px` `28px`
+    ##   .i `44px` cu du le ni pa porsi pe le linji cu clani
   SLACK_CORNER = 1.0
     ## lo ni le zunle be le papri cu ka'e cenba ca lo nu pa degji po'o cu pencu to `px` toi
     ##   .i le skami cu jibgau le stuzi be le degji pa mulno namcu
@@ -194,6 +198,11 @@ when defined(js):
     ## punji le cmarai ni clani be le papri
     ##   .i `100vh` cu cmarai ne'i `STYLE_SHARED`
     ##   .i ki'u bo le canko ka'e barda binxo ba la'e di'u
+  proc measured(bar: JsObject, handler: proc()) {.importjs:
+    "((bar, handler) => new bar.ownerDocument.defaultView.ResizeObserver(handler).observe(bar))" &
+    "(#, #)".}
+    ## gunka `handler` ca lo krasi .e ro lo nu le tarmi be `bar` cu cenba
+    ##   .i le skami cu cusku la'e di'u pu lo nu pixra
   proc topOf(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
     ## le stuzi be le gapru be pa dacti ne'i le se viska
   proc hasClass(page: JsObject, name: cstring): bool {.importjs: "(#.classList.contains(#))".}
@@ -337,6 +346,21 @@ when defined(js):
       for (name, is_on) in list: page.toggled(name, is_on))
 
 
+  proc watchBar(page: JsObject) =
+    ## ciska le ni clani be le gapru linji pe `page` le papri ca ro lo nu ri cenba
+    ##   .i le linji cu se katna ca lo nu le mlana cu kalri
+    ##   .i le papri cu pilno `--bar-room` lo nu le linji na gapru pa dacti poi le papri cu muvdu
+    ##       ke'a ki'u le samtci
+    ##   .i pa papri po'o cu ponse pa linji
+    let bar = page.querySelector(cstring(".bar"))
+    if bar.isNil: return
+    bar.measured(proc() =
+      let room = bar.offsetHeight.to(float) + GAP_BAR
+      discard page.ownerDocument.documentElement.style.setProperty(
+        cstring("--bar-room"), cstring($room & "px")
+      ))
+
+
   proc toggleSide*(
       page: JsObject, is_shown: bool, is_behind = false, is_wide = false, place: JsObject = nil
   ) =
@@ -357,6 +381,7 @@ when defined(js):
     let
       window = page.ownerDocument.defaultView
       (is_cut, request) = (is_shown and not is_behind, page.requested)
+    if request == 1: page.watchBar
     page.classed(place, [
       (cstring("sided"), is_shown), (cstring("structured"), is_shown and is_wide),
       (cstring("met"), page.hasClass("met") or (is_shown and not is_wide)),
