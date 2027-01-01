@@ -439,7 +439,7 @@ suite "Internal: Map of states":
         figure.place(route.guides[k].turned, route.poses[k])
         check figure.isHeld(route.poses[k], state)
 
-      # Look for what meets, strains or jumps on way.
+      # Look for what meets, overruns limit or jumps on way.
       if route.poses.len > MOMENTS_TURN div 2 + 1: inc count_lifted
       for k, pose in route.poses:
         figure.place(route.guides[k].turned, pose)

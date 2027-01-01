@@ -56,7 +56,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
       dancer's crown. Then it lets the pose settle. An orbit is the dancer at the centre
       turning the other way, so the hands go over their crown. Where that does not hold, it
       plans every arm through the turn, and the engine stands each moment of the plan. A wound still
-      keeps the distance where the pose carries the least strain, and a planned still keeps
+      keeps the distance where the pose carries the least discomfort, and a planned still keeps
       the distance of its plan.</p>
     <p class="lede">Click a card to put it on the stage. The arrow buttons or the arrow keys
       step from one card to the next. One list holds the stills first and the sweeps after
@@ -80,7 +80,7 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
       <div class="ref" id="ref"></div>
       <div class="reads" id="reads"></div>
       <p class="note">A joint within five degrees of either end of its range reads
-        <span class="strained-key">strained</span>. Every range here is the rig's own value
+        <span class="near-key">near its end</span>. Every range here is the rig's own value
         for that arm. A shoulder's twist is mirrored between left and right, so its two
         ends belong to the arm and not to this table.</p>
     </aside>
@@ -142,10 +142,10 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
   transform: translateX(-50%); }
 .dof em { font-style: normal; text-align: right; color: var(--ink); }
 .dof u { text-decoration: none; color: var(--faint); font-size: 0.9em; }
-.dof.strained { color: var(--right); }
-.dof.strained em { color: var(--right); font-weight: 700; }
-.dof.strained .track b { background: var(--right); width: 0.3rem; }
-.strained-key { color: var(--right); font-weight: 700; }
+.dof.near { color: var(--right); }
+.dof.near em { color: var(--right); font-weight: 700; }
+.dof.near .track b { background: var(--right); width: 0.3rem; }
+.near-key { color: var(--right); font-weight: 700; }
 .note { font: 0.68rem/1.5 var(--sans); color: var(--faint);
   margin: 0.9rem 0 0; }
 .cards { margin-top: 2rem; }
@@ -167,7 +167,7 @@ type  #  Define still card of Reference.
   Card = object  ## Define one still card of Reference, as built page holds it.
     id: string
     asks: seq[string]  ## List questions it stands for, as `design/asks` keys them.
-    classes: string  ## Hold its own classes, carrying kept and modelled.
+    classes: string  ## Hold its own classes, carrying approved and modelled.
     art: string  ## Hold inner markup of its drawing, badges and all.
     caption: string  ## Hold its caption, whole.
 

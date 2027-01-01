@@ -60,8 +60,8 @@ func htmlListing*(
 
   func chipClaims(proposal: Proposal, evaluation: JsonNode): string =
     ## Render claims that hold over claims checked, as chip; failing where any fails.
-    ##   Deferred proposal is tested apart, so its missing evaluation is no failure.
-    if evaluation.isNil and proposal.isDeferred: return chip(words(Message.TestedApart), "")
+    ##   Missing evaluation of proposal tested apart is no failure.
+    if evaluation.isNil and proposal.isTestedApart: return chip(words(Message.TestedApart), "")
     if evaluation.isNil: return chip(words(Message.EvaluationLacking), "fail")
     let
       claims = evaluation{"claims"}.getElems

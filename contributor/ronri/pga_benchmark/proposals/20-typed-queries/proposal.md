@@ -66,7 +66,7 @@ None.
   hand on 2026-12-24 applied all four to the library.
 - **`conformal-norms`.** That change fills `normCenter`, and quotes its stop. The second of the two
   to land takes the first by hand, and the norm then takes any type.
-- **P99, `nimony-port`.** The port copies the three routines of pin. It keeps them until it takes
+- **P21, `nimony-port`.** The port copies the three routines of pin. It keeps them until it takes
   this change.
 
 ## Evidence

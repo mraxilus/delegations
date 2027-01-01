@@ -40,7 +40,7 @@ import ../src/pga_benchmark/pages/evaluation as page_evaluation
 from tallier/inspections import nil
 from ../src/pga_benchmark/evaluations import
   BUILDS_EVALUATION, RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache,
-  digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
+  chosen, digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
 
 
 const  # Name directories, paths, entries, flags and titles every verb reads.
@@ -537,6 +537,7 @@ proc candidates(
   ##   Candidate's programs are program texts, its bases' first, so digest moves when one does.
   ##     Program may import program of base.
   ##   Frozen proposal shapes none: library holds or dropped its edits, so they no longer apply.
+  ##   One for Nimony shapes one that evaluation leaves out, so its edits still hold to pin.
   for (name, change) in changes:
     result.add Candidate(
       name: name,
@@ -569,6 +570,7 @@ proc candidates(
       changes: dependencies.mapIt(it.change) & @[proposal.change],
       programs: programs,
       claims: proposal.claims,
+      is_apart: proposal.isTestedApart,
     )
 
 
@@ -1125,7 +1127,7 @@ proc tried(
 
 proc evaluate(which: string, is_thorough: bool) =
   ## Try one change or proposal at pin, and write each evaluation document.
-  ##   `all` tries every one, and `stale` tries those `drive` would name.
+  ##   `all` tries every one that Nim 2 builds, and `stale` tries those `drive` would name.
   ##   Evaluate rga4d and cga5d alone, or all four algebras when thorough.
   var findings: seq[Finding]
   let
@@ -1136,19 +1138,17 @@ proc evaluate(which: string, is_thorough: bool) =
   let
     pin = commitPga()
     tried_before = readEvaluations()
-    selected = case which
-      of "all": candidates
-      of "stale": candidates.filterIt(
-        it.name notin tried_before or checkEvaluation(
-          tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
-      )
-      else: candidates.filterIt(it.name == which)
+    stale = candidates.filterIt(
+      it.name notin tried_before or checkEvaluation(
+        tried_before[it.name], pin, digestEdits(it.changes, it.claims, it.programs), "").len > 0,
+    )
+    selected = candidates.chosen(stale, which)
   if selected.len == 0 and which == "stale":
     echo "Every evaluation is current."
     return
   if selected.len == 0: raise newException(
     ValueError,
-    "No change or proposal named `" & which & "`.",
+    "No change or proposal that Nim 2 builds has name `" & which & "`.",
   )
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
     "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION}
@@ -1234,7 +1234,7 @@ proc restamp() =
     for name in document{"algebras"}.keys:
       if name notin names_algebra: names_algebra.add name
   tried(
-    candidates.filterIt(it.name in before and not before[it.name].isRestamped(
+    candidates.filterIt(not it.is_apart and it.name in before and not before[it.name].isRestamped(
       pin,
       digestEdits(it.changes, it.claims, it.programs),
     )),
@@ -1265,6 +1265,12 @@ proc pinnedChecked(pin: string, built: OrderedTable[string, string]): seq[Findin
     var copy = files
     for change in candidate.changes: result.add applyChange(copy, change, candidate.path)
     let path = DIRECTORY_EVALUATIONS / candidate.name & ".json"
+    if candidate.is_apart:
+      if candidate.name in evaluations: result.add Finding(
+        path: path,
+        message: "Evaluation leaves this proposal out, so its file is of older change; delete it.",
+      )
+      continue
     if candidate.name notin evaluations:
       result.add Finding(
         path: path,
@@ -1483,7 +1489,7 @@ proc showFunction(symbol, algebra: string) =
       inc seen
       let
         counts = function.body.count
-        movement_modelled = movement(function, counts, size)
+        moved = modelBytesMoved(function, counts, size)
       echo ""
       echo "── ", function.symbol, "(", function.parameters.join(","), ") → ", function.stem_result,
         "   ", algebra, ", ", size, "-byte multivector"
@@ -1501,12 +1507,12 @@ proc showFunction(symbol, algebra: string) =
       echo ""
       echo "   bytes moved = operands read + result written"
       echo "               + (zero fills + intermediates + copies) × width"
-      echo "     operands read     ", movement_modelled.bytes_read
-      echo "     result written    ", movement_modelled.bytes_written
-      echo "     zero fills        ", movement_modelled.bytes_zeroed
-      echo "     intermediates     ", movement_modelled.bytes_intermediates
-      echo "     copies            ", movement_modelled.bytes_copied
-      echo "     ───────────────── ", movement_modelled.bytes_moved
+      echo "     operands read     ", moved.bytes_read
+      echo "     result written    ", moved.bytes_written
+      echo "     zero fills        ", moved.bytes_zeroed
+      echo "     intermediates     ", moved.bytes_intermediates
+      echo "     copies            ", moved.bytes_copied
+      echo "     ───────────────── ", moved.bytes_moved
       echo ""
       echo "   emitted C"
       var printed = 0

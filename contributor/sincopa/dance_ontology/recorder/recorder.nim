@@ -23,7 +23,7 @@
 
 import std/[asyncjs, dom, math, options, strutils, times]
 
-import ./[bluetooth, places, strips, words]
+import ./[bluetooth, brushes, places, strips, words]
 import ../capture/[bands, packets, recalls, recordings, stops, tallies, waits]
 
 
@@ -64,10 +64,6 @@ const
   LANGUAGE_PAGE = Language.English  ## Name language of page, which has one so far.
   MS_SECOND = 1000  ## Write figures once each second, and look for lost band as often.
   MS_RETRY = 150  ## Wait so long before band is told its limb again.
-  TURN_MOST = 15.0  ## Draw turn up to so many radians per second: arm in fast spin.
-  LEVEL_LEAST = 40.0  ## Draw loudness from level of quiet room.
-  LEVEL_MOST = 165.0  ## Draw loudness up to clap by band.
-  SHARE_TURN = 0.62  ## Give turn so much of height of strip, and loudness rest.
 
 #  Hold page's mutable state, which handlers of browser read and change.
 #    Browser calls handlers with nothing of their own, so state lives here.
@@ -107,28 +103,6 @@ proc download(parts: seq[Data], name: cstring) {.importjs: """
 })(#, #)""".}
   ## Give file to browser, which saves it where it saves each download.
 
-proc colour(element: Element): cstring {.importjs: "getComputedStyle(#).color".}
-  ## Read colour that style sheet gives element, in theme that page shows now.
-
-type Brush {.importjs: "CanvasRenderingContext2D".} = ref object  ## Define what draws on canvas.
-
-proc brush(canvas: Element): Brush {.importjs: "#.getContext('2d')".}
-  ## Get what draws on canvas.
-
-proc dip(brush: Brush, colour: cstring) {.importjs: "#.fillStyle = #".}
-  ## Set colour that brush fills with.
-
-proc size(canvas: Element; width, height: int) {.
-  importjs: "{ const canvas = #; canvas.width = #; canvas.height = #; }"
-.}
-  ## Set how many points canvas has, which clears it too.
-
-proc fill(brush: Brush; x, y, width, height: float) {.importjs: "#.fillRect(#, #, #, #)".}
-  ## Fill rectangle.
-
-proc ratioScreen(): float {.importjs: "(window.devicePixelRatio || 1)@".}
-  ## Read how many points of screen one length of page has.
-
 
 
 #[ Words ]#
@@ -158,33 +132,8 @@ proc show(element: Element, is_shown: bool) {.importjs: "#.hidden = !#".}
 #[ Cards ]#
 
 proc drawStrip(place: Place) =
-  ## Draw last ten seconds of band, newest at right: turn upward, loudness below it.
-  ##   Turn takes root of its share, so slow limb still shows beside fast one.
-  let
-    canvas = place.element("strip")
-    (width, height) = (
-      int(float(canvas.clientWidth) * ratioScreen()),
-      int(float(canvas.clientHeight) * ratioScreen()))
-  canvas.size(width, height)
-  let
-    brush = canvas.brush
-    middle = float(height) * SHARE_TURN
-  func root(share: float): float = sqrt(clamp(share, 0.0, 1.0))
-  for (part, is_turn) in [("strip", true), ("sound", false)]:
-    brush.dip place.element(part).colour
-    for back in 0..<COLUMNS:
-      let
-        column = CARDS[place].strip[back]
-        x = floor(float(width * (COLUMNS - 1 - back)) / COLUMNS)  # Whole points leave no seam.
-        wide = floor(float(width * (COLUMNS - back)) / COLUMNS) - x
-      if is_turn:
-        let tall = root(float(column.turn) / TURN_MOST) * (middle - 1.0)
-        brush.fill(x, middle - tall, wide, tall)
-      else:
-        let
-          share = (float(column.level) - LEVEL_LEAST) / (LEVEL_MOST - LEVEL_LEAST)
-          tall = clamp(share, 0.0, 1.0) * (float(height) - middle - 2.0)
-        brush.fill(x, middle + 2.0, wide, tall)
+  ## Draw last ten seconds of band.
+  place.element("strip").draw(place.element("sound"), CARDS[place].strip)
 
 
 proc drawDirty(time: float) =
