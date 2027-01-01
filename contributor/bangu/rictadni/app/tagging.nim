@@ -195,8 +195,9 @@ proc itemTag(tag: Tag, at: int): JsObject =
 proc itemSuggested(suggestion: Suggestion): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
   ##   It stands as word of editor does: word, bar of its colour, and small label under both.
-  ##   It stays under finger as tags over it fill one row more, so second click drops it again.
+  ##   It keeps its height in window as tags over it fill one row more, or one row less.
   ##     Line that asks for name of thing comes into view instead, where thing has none.
+  ##     Cost: where row of gismu itself breaks, it stands further left or right than before.
   ##   Bar is filled as far as confidence goes, and label names it.
   ##     Where model gave none, bar stays empty and label holds gloss alone.
   result = make("li")

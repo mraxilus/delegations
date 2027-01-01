@@ -40,7 +40,7 @@
 .work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
     max(16px, env(safe-area-inset-left, 0px)); }
 @media (min-width: 761px) { .work { padding-inline: 32px; } }
-.text { min-width: 0; font-size: 23px; }
+.text { font-size: 23px; }
 
 /* Field whose words, while it is empty, are text over it: so they wrap, and field grows.
    Rule of this page: editor has one field on page, and writes words of it by its style.
@@ -127,8 +127,6 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
    there on small phone. */
 .start { position: static; }
 .page.met .start { display: block; visibility: hidden; }
-.card .part:empty { display: none; }
-.meanings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .meanings button { width: 100%; padding: 6px 0; text-align: left; border: 0;
   border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.45;
   cursor: pointer; }
@@ -142,8 +140,7 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
   cursor: pointer; }
 .actions button:hover { border-color: var(--accent); }
 .actions button:disabled { opacity: .55; cursor: progress; }
-.raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap;
-  overflow-wrap: anywhere; }
+.raw { white-space: pre-wrap; }
 
 /* Menu: rows of shared style, with things, acts and samples in one list, and words of query over
      it. Field of menu holds its words as each field of this page does.
