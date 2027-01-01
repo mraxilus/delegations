@@ -2334,8 +2334,46 @@ rest | 120
 move | 300 80
 rest | 60
 state | pinned-heading
+size | 1440 900
+rest | 60
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+click | search | 0
+rest | 30
+travel | 3
+rest | 30
+state | row-held
+key | PageDown
+rest | 120
+key | PageDown
+rest | 120
+state | row-held-far
+key | ArrowUp
+rest | 120
+state | row-held-far-moved
+key | Enter
+rest | 60
+state | row-held-pressed
+key | End
+rest | 240
+state | row-held-end
+travel | 2
+rest | 60
+state | row-held-tab
+key | End
+rest | 240
+travel | -3
+rest | 60
+state | row-held-back
+key | End
+rest | 240
+key | Home
+rest | 240
+state | row-held-home
 """.replace(" | ", "\t")
-    ## Hold script of panel that keyboard scrolls.
+    ## Hold script of panel that keyboard scrolls: ring of heading at its edge, step back from its
+    ##     end, what lies under pinned search, and row that holds keyboard far out of view.
   WALKS_ALIKE*: array[9, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
     ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS), ("marks", "1", SCRIPT_MARKS),
