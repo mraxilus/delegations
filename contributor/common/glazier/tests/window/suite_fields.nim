@@ -736,6 +736,64 @@ suite "Internal: Fields":
       check (act, page.ends, page.enters) == (act, ends, enters)
 
 
+  test "Enter with Shift ends edits as Enter does, and one with other keys is for the program":
+    for (modifiers, is_taken) in [
+      ({Modifier.Shift}, true), ({Modifier.Control}, false), ({Modifier.Alt}, false),
+      ({Modifier.Shift, Modifier.Control}, false),
+    ]:
+      var page = initPage()
+      page.rest
+      for act in ["press 50 34 1", "type b"]: page.act act
+      check (modifiers, page.controls.takeKeyDown(KeyControl.Enter, modifiers)) ==
+        (modifiers, is_taken)
+      page.rest
+      check (modifiers, page.ends, page.enters) ==
+        (modifiers, if is_taken: "f" else: "", if is_taken: 1 else: 0)
+
+
+  test "a field that leaves while somebody edits it tells of that once":
+    for (acts, is_cut) in [
+      (@["type b"], true), (@["type b", "key Enter"], false), (@["key End"], false),
+      (@["type b", "key Backspace"], false),
+    ]:
+      var page = initPage()
+      page.rest
+      page.act "press 50 34 1"
+      for act in acts: page.act act
+      check not page.fields.isEditCut(page.controls)
+      page.is_standing = false
+      page.frame
+      check (acts, page.fields.isEditCut(page.controls)) == (acts, is_cut)
+      page.frame
+      check not page.fields.isEditCut(page.controls)
+      # Last field of all tells it too.
+      page = initPage()
+      page.rest
+      page.act "press 50 34 1"
+      for act in acts: page.act act
+      for expected in [is_cut, false]:
+        page.now += SECONDS_FRAME
+        page.controls.begin(400, page.now)
+        page.controls.finish
+        check (acts, page.fields.isEditCut(page.controls)) == (acts, expected)
+
+
+  test "fields of one window refuse those of another, and an answer of an earlier frame":
+    var (page, other) = (initPage(), initPage())
+    page.rest
+    let old = page.told[0]
+    page.frame
+    expect AssertionDefect: discard page.fields.line(old)
+    expect AssertionDefect: discard page.fields.line(Field())
+    check page.fields.line(page.told[0]).width > 0
+    other.now = 0.5
+    other.controls.begin(400, other.now)
+    expect AssertionDefect:
+      discard page.fields.text(
+        other.controls, "f", FRAMES[0], FACES, STYLE, other.texts[0], inset = INSET
+      )
+
+
   test "a program that empties its field at Enter loses no letter that comes right after":
     var
       (controls, fields) = (Controls(), Fields())
