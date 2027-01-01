@@ -1720,7 +1720,9 @@ func press*(
   index = 0,
   is_enabled = true,
   is_chosen = false,
-  shape = (if kind == KindControl.Link: PointerShape.Hand else: PointerShape.Arrow)
+  shape = (
+    if kind == KindControl.Link and is_enabled: PointerShape.Hand else: PointerShape.Arrow
+  )
 ): Press =
   ## Declare control in this frame, and say what person does to it.
   ##   Its name stands for it from frame to frame, and `index` tells those of one name apart.
