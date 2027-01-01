@@ -2279,6 +2279,26 @@ proc checkLines() =
     byId("query").press("Escape")
   ended "Row of line that gives setting its value says what setting does"
 
+  # Press key of setting over open menu: its row says what it does now, and choice of row stays.
+  for (action, key, shown, hidden) in [
+    ("times", "P", Message.MenuProfileHide, Message.MenuProfile),
+    ("lines", "W", Message.MenuWrap, Message.MenuBehind),
+  ]:
+    DOCUMENT.body.press("/")
+    byId("query").press("ArrowDown")
+    let
+      row = byId("found").querySelector(cstring(".row[data-act=\"" & action & "\"]"))
+      chosen = byId("query").attribute("aria-activedescendant")
+    for message in [shown, hidden]:
+      byId("query").press(key.toLowerAscii, Held.Alt, "Key" & key)
+      expectThat row.querySelector(cstring("span")).text == message.words(LANGUAGE_PAGE),
+        "row of `" & action & "` follows key; got `" &
+            row.querySelector(cstring("span")).text & "`"
+      expectThat byId("query").attribute("aria-activedescendant") == chosen,
+        "choice of row stays"
+    byId("query").press("Escape")
+  ended "Row of setting in open menu follows key that changes it"
+
 
 proc checkSettings() {.async.} =
   ## Change text of settings on its card, by hand, by file and from other page, and use its keys.
