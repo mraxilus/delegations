@@ -284,13 +284,14 @@ LU PU TAhE TO UI VA VAU VEhA VIhA Y ZAhO ZEhA ZI ZOhU in place of `klma` in `i m
 mi klama le zarci .i mi cadzu 40
 ```
 
-- The question holds the broken sentence, the sentence on each side of it, and the repairs. No other
-  part of the text goes into it.
+- The question holds the broken sentence, 15 sentences on each side of it, and the repairs. No other
+  part of the text goes into it. So read a whole text at once, and not one sentence of it. The model
+  finds many of the lost words in the text around them.
 - `pick` takes the number of a repair, the new word, and the chance that the model gives it. It
   gives nothing where the word has another class, or where that sentence still does not read. Nor
   does it where the chance is no whole number from 1 to 100.
 - `chance` is a percent, and says how sure the model is that the writer meant this sentence. From 80
-  up, 94% of the picks were right on fresh sentences, and below 80 about half. So let code take a
+  up, 95% of the picks were right on damaged sentences, and below 80 about half. So let code take a
   pick from 80 up, and show a person the others.
 
 `rickuhi/service` asks a model of a service on the internet. The question leaves the machine then,
@@ -318,9 +319,9 @@ for fault in text.faults(text.readTextMarked.toNif):
 - The caller names each model, since the names change with each release of the service. The first
   one answers. Each other one takes over where the one before it refuses, as `PROVENANCE.md`
   explains.
-- The build option `-d:rickuhi.effort=low` gives faster answers. Fewer of them were right on 160
-  sentences, and as many on 40 later ones. The build takes `low`, `medium`, `high` and `xhigh`. It
-  refuses `max`, where one question of six got no answer.
+- The build option `-d:rickuhi.effort=low` saves 4% of the price. Its answers are about as
+  fast, and about as often right. The build takes `low`, `medium`, `high` and `xhigh`. It refuses
+  `max`, where one question of six got no answer.
 - A request waits 450 s at most. A machine without a network says so after 10 s.
 
 ## Slips that still read

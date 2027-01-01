@@ -872,10 +872,38 @@ on #918D2. `question`, `SCHEMA_PICK` and `pick` of `picks.nim` name no model and
 `service.nim` alone knows the service. So a local model replaces one file, and gets the same
 question and the same check.
 
-**The question holds the broken sentence, the sentence on each side of it, and the repairs.** So a
-short question goes out, and no other part of the text leaves the machine. Inside a quotation, those
-are sentences of the quotation. Cost: the model cannot see a subject that only an earlier sentence
-names. No run compared more sentences than these.
+**The question holds the broken sentence, 15 sentences on each side of it, and the repairs.** The
+model finds a lost word in the text around it, so more sentences bring back more words. No other
+part of the text leaves the machine. Inside a quotation, its sentences come first, and those around
+it follow.
+
+The rule for that stood on
+[#918](https://github.com/mraxilus/delegations/issues/918#issuecomment-8289236501) before the run.
+The large model picked at medium effort on 2027-01-01, for 383 sentences that lost a word or had one
+replaced. Each form was asked twice, and the first one three times:
+
+| Sentences on each side, in the trial | Right words | Median answer | Price of 1,000 |
+|---|---|---|---|
+| 1 | 62% | 5.2 s | $13.34 |
+| 4 | 69% | 4.7 s | $13.49 |
+| 12 | 73% | 4.3 s | $16.27 |
+| 30 | 75% | 4.4 s | $23.11 |
+
+- **The gain of 12 over 1 is 11 points, and at least 9 with 95% confidence.** It is 14 points in
+  the records of this repository, which date from November 2026 on, and 9 in two books. So it is
+  hardly recall of texts that the model knows.
+- It is 18 points where the word stands only in the sentences that 12 adds. It is 9 where the word
+  stands right beside the fault, and 6 where it stands in none of them.
+- **The code shows 15, since it counts shorter sentences than the trial did.** The trial cut at `.i`
+  alone, and the code cuts at `ni'o` too. Over 55 of the questions, 15 show 1.04 times the text of
+  the trial, and 12 show 0.8 times.
+- Cost: no run asked the question of the code itself. The credit of the key was used up by then.
+- Of 382 words that were added or misspelled, 12 sentences bring back 361, and 1 brings back 353.
+- Limit: chance made each fault, and a word put in at random can look strange beside its text. Of 27
+  real marks of Alice, 12 sentences give 16 right, and 1 gives 15. Those are too few to show the
+  gain.
+- Rejected: 30, since 1.6 points more do not pay for half the price again. The rule asked for 3.
+- Cost: a question has about twice the bytes, and more of the text goes to the service.
 
 A repair shows two words on each side of its
 place. Those stand once in their sentence at 99% of the places in the corpora and in two books. One
@@ -890,20 +918,21 @@ Verified by `suites/test_picks.nim`. Cost: where a word that no stage reads stan
 **A pick is a guess, so it holds the chance that the model gives it.** The rule for that stood on
 [#1975](https://github.com/mraxilus/delegations/issues/1975#issuecomment-8139409520) before the run.
 
-The large model picked at medium effort on 2026-12-28. The first column holds the 160 sentences of
-Figures, and the second one 160 others that no run had met. The third one holds 46 marks of A whole
-book, where the pick is the one that a reader judged. Nine other marks got a new pick, which nobody
+The large model picked at medium effort. The first column holds the 765 sentences of Figures, with
+12 sentences on each side, on 2027-01-01. Half of them were asked twice.
+
+The second column holds 46 marks of A whole book, with one sentence on each side, on 2026-12-28.
+There, the pick is the one that a reader judged. Nine other marks got a new pick, which nobody
 judged. A pick that stays the same is likely an easier one, so that column can flatter:
 
-| Chance stated | Right, sentences of Figures | Right, fresh ones | Right, Alice |
-|---|---|---|---|
-| Below 50 | 2 of 18 | 1 of 14 | 2 of 4 |
-| 50 to 79 | 40 of 54 | 32 of 57 | 18 of 25 |
-| 80 and more | 81 of 87 | 82 of 87 | 16 of 17 |
+| Chance stated | Right, sentences of Figures | Right, Alice |
+|---|---|---|
+| Below 50 | 18 of 65 | 2 of 4 |
+| 50 to 79 | 188 of 326 | 18 of 25 |
+| 80 and more | 714 of 751 | 16 of 17 |
 
-- The mean chance is 77% on the fresh sentences, and 73% of those picks are right.
-- The three bands had no rule before the run. A second run on the fresh sentences agrees: 5 of 17,
-  29 of 50, and 86 of 91.
+- The mean chance is 83%, and 84% of those picks are right, where each kind of damage counts alike.
+- The three bands had no rule before their first run, on 2026-12-28. Each later run agrees.
 - **`pick` drops no pick for its chance, and `slips` and `referent` drop unsure ones.** Those two
   change a sentence that reads, and here the sentence is broken either way. Cost: a caller that
   repairs by code has to choose a bar.
@@ -911,7 +940,7 @@ judged. A pick that stays the same is likely an easier one, so that column can f
   holds on damaged sentences and not on real ones. A repair that puts in a word of a class was right
   in 18 of 39 of those. In Alice, it was right at 25 of 30 marks. One that takes a word out was
   right in 37 of 39, and at 2 of 4 marks, which are too few to tell.
-- Rejected: to ask twice and compare. On the 158 fresh sentences that got a pick, its log loss is
+- Rejected: to ask twice and compare. On 158 other sentences that got a pick, its log loss is
   0.51, and that of the stated chance 0.38. One fixed share gives 0.59. It also doubles the price.
 - The question gained the chance and lost no right words. It gives back 123 of the 160 words, and
   the question without a chance gave 121 on 2026-12-22. The service changed between those days. So
@@ -938,7 +967,8 @@ one question of 160 got none. The classifier stopped the second model after it h
 
 Those counts are of 2026-12-22. On 2026-12-28, the large model refused 3 of the same 160. The
 service likely changed, and not the question. Of 60 sentences asked again without a chance, it
-refused 5 on that day, and 19 before.
+refused 5 on that day, and 19 before. On 2027-01-01, it refused 5 of 6,385 questions, and another
+model answered 4 of those.
 
 - The guide of the service asks for this. Its page Refusals and fallback, read at
   `platform.claude.com` on 2026-12-22, says to try a benign question on another model. It also says
@@ -958,16 +988,24 @@ Verified by `suites/test_service.nim`, but for the list of processes.
 same service for tags, and its request and its reading of a reply hold tags alone. Cost: two clients
 of one service stand in `bangu`, so a change of the service touches both.
 
-**The effort is `medium`, by a rule set before the runs.** The rule takes the lowest effort whose
-rate of right words is within 3 points of medium effort. A higher one needs a gain of 5 points.
-`low` is 6 points behind, and `high` gains nothing, as Figures shows. Cost: against `low`, an answer
-takes 1 s longer, and 1,000 answers cost $1.84 more.
+**The effort is `medium`, since `low` saves almost nothing.** On 2027-01-01, 765 damaged sentences
+were asked twice at each of the two, with one sentence on each side:
 
-The table below does not repeat that gap, since `low` did as well there. Its 40 sentences are too
-few to overturn 160.
+| Effort | Right words, each run | Median answer | Nine of ten | Price of 1,000 |
+|---|---|---|---|---|
+| Low | 582 and 581 | 4.7 s | 8.7 s | $12.31 |
+| Medium | 584 and 593 | 4.7 s | 9.0 s | $12.83 |
+
+- `low` is 0.9 points behind, and at most 1.9 with 95% confidence. That can be chance (p = 0.14).
+- [The rule before the
+  run](https://github.com/mraxilus/delegations/issues/918#issuecomment-8288849068) took `low` below
+  3 points, so `low` passed it. But it named no gain that `low` has to bring. At `low`, each right
+  word that is lost saves about 6 cents.
+- Limit: nobody asked `low` with 15 sentences on each side.
+- `high` gains nothing, as Figures shows.
 
 **`-d:rickuhi.effort` sets another level, and the build refuses `max`.** On 2026-12-28, the large
-model got 40 of the fresh sentences at each other level. It also got 23 passages for `slips` and 7
+model got 40 sentences at each other level. It also got 23 passages for `slips` and 7
 pronouns for `referent`, from the shared texts:
 
 | Effort | Right picks, of 40 | Questions without answer, of 70 | Slowest answer | Price of the 70 |
@@ -1723,17 +1761,27 @@ start of the sentence again. A reader that keeps that start saves half to two th
 a trial in a copy of an older parser. The saving matters once live text is repaired, and the parser
 gives no such reader yet.
 
-**The large model gives back the word of the writer in 72% to 77% of damaged sentences, at medium
-effort.** The same class of word comes back in 85% to 92%. There are two sets of 160 damaged
-sentences, and two runs on each. A set holds 40 of each kind: a word lost, a word added, a word
-replaced, and a word misspelled.
+**The large model gives back the word of the writer in 84% of damaged sentences, at medium effort.**
+The same class of word comes back in 91%. That is with 12 sentences on each side, on 2027-01-01.
+With one sentence on each side, the word came back in 77% of the same ones:
 
-On 2026-12-28, the runs gave 123 and 120 words on the first set, and 115 and 120 on the
-other. The median answer took 4.9 to 5.3 s, and nine of ten took 11 s at most. A thousand answers
-cost $12.38 to $12.64.
+| Damage | Sentences | Right words, 12 on each side | Right words, 1 on each side |
+|---|---|---|---|
+| A word misspelled | 191 | 96% | 94% |
+| A word added | 191 | 93% | 91% |
+| A word lost | 192 | 77% | 69% |
+| A word replaced | 191 | 69% | 54% |
 
-The choice of the model and of the effort rests on the first set and on the question without a
-chance:
+- 400 of the sentences come from the records of this repository, which a model wrote. 365 come from
+  two books, Alice and Oz, that people translated. With one sentence on each side, the word came
+  back in 72% of the first ones, and in 82% of the others.
+- The median answer took 4.2 s, and nine of ten took 7.8 s at most. A thousand answers cost about
+  $15.40.
+- The [scripts](https://github.com/mraxilus/delegations/issues/918#issuecomment-8289776222) give the
+  seed and the sources. The method is the one below.
+
+The choice of the model rests on 160 older sentences, with one sentence on each side and on a
+question without a chance:
 
 | Model  | Effort | Class | Word | Median  | Nine of ten | Price of 1,000 |
 |--------|--------|-------|------|---------|-------------|----------------|
@@ -1747,11 +1795,12 @@ chance:
   the sentence on each side. Each sentence had 4 to 12 words, with a quotation counted as one. The
   script kept only a change that the parser marks as wrong and that has a repair.
 - It then asked with `question` and scored with `pick`, on 2026-12-22, ten questions at a time. A
-  row counts an answer that `pick` refused as wrong, and so it counts a question with no answer. The
-  script is not kept.
+  row counts an answer that `pick` refused as wrong, and so it counts a question with no answer.
+  That first script is not kept.
 - The noise of one rate is about 4 points, as one standard error of 160 sentences. On 14 of the same
   sentences, the large model is right at medium effort alone. It is right on 4 at `low` alone (sign
-  test, p = 0.03). Against `high`, the counts are 8 and 3 (p = 0.23), so chance can explain those.
+  test, p = 0.03). The run of 765 sentences does not repeat that gap. Against `high`, the counts are
+  8 and 3 (p = 0.23), so chance can explain those.
 - At medium effort, the large model alone is right on 22 sentences, and the middle one alone on 1.
   Chance hardly explains that (p < 0.001).
 - Each row counts the answer of whichever model gave it. Another model of the same size answered 47
@@ -1771,6 +1820,8 @@ chance:
 
 ## Open questions
 
+- Do `slips` and `referent` gain from more sentences around the passage, as the pick does? No run
+  compared that, and one costs credit of the service.
 - How often does the pick match what a person meant? A whole book gives 40 of 63 marks, by one
   reader who is a model. A second reader, or the writer, would answer it better.
 - How many flags of `slips` does a person who knows lojban call real? Two readers who are models
