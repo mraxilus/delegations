@@ -759,7 +759,7 @@ func leave(controls: var Controls) =
     controls.is_left = true
     controls.is_marking = false
   controls.held_key = none(Id)
-  if controls.opened == controls.focus: controls.opened = none(Id)
+  if controls.opened == controls.focus: controls.actOnOpened Act.Escape  # Page takes set one too.
   controls.focus = none(Id)
 
 
@@ -1566,6 +1566,11 @@ func opened(controls: Controls): Option[Id] {.used.} = controls.opened  # Used i
   ## Read which list stands open.
 
 
+func isKeyed(controls: Controls, list: Id): bool {.used.} =  # Used in `lists.nim`.
+  ## Tell whether list has keyboard, or gets it by end of this frame.
+  some(list) in [controls.focus, controls.wanted]
+
+
 func setOpened(controls: var Controls, list: Option[Id]) {.used.} =  # Used in `lists.nim`.
   ## Keep which list stands open, or none. It has pointer and each key from end of frame on.
   controls.opened = list
@@ -1858,7 +1863,10 @@ func finish*(controls: var Controls) =
   if controls.isField(wanted) and controls.is_marking_wanted:
     controls.actOn(wanted, ActField(act: Act.MarkByProgram))
   controls.unmet = if controls.focus == controls.wanted: none(Id) else: controls.wanted
-  if controls.opened != controls.focus: controls.opened = none(Id)  # List left, or stands grey.
+  if controls.opened.isSome:
+    # Shut list that left at once. One that lost keyboard shuts in next frame, by which it is drawn.
+    if controls.shown.find(controls.opened) < 0: controls.opened = none(Id)
+    elif controls.opened != controls.focus: controls.actOnOpened Act.Escape
 
   # Let number go whose field stands grey or got keyboard, or left, which `fields.nim` tells.
   if controls.carry.isSome:

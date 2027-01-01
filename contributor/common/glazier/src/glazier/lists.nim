@@ -156,6 +156,8 @@ proc answer[N: Names](
     # Open list, unless Space goes on with word that person types, as in `New York`.
     if act.act == Act.Blank and lists.word[false].isUnderWay(controls.now): seek " "
     elif not is_open and (act.act == Act.Open or act.by > 0):
+      # Keep it shut where keyboard went elsewhere since.
+      if not controls.isKeyed(id): return
       controls.setOpened some(id)
       lists.word[true] = Word()
       (lists.lit, lists.set, lists.is_fresh, lists.is_revealing) = (entry, none(int), true, false)
@@ -205,12 +207,13 @@ proc declare[N: Names](
   if controls.opened == some(id) and lists.frame_declared == controls.framed.last:
     doAssert lists.frame_shown == controls.framed.last,
       "List that stands open must be shown: call `open` after last control of each frame."
-  while is_enabled:
+  while is_enabled or controls.opened == some(id):
+    # List that turns grey while it stands open answers last acts, and then shuts.
     let act = controls.actFirst(id)
-    if act.isNone: break
-    result.index = lists.answer(controls, id, act.get, names, count, greys, result.index)
+    if act.isNone and is_enabled: break
+    let asked = act.get(ActField(act: Act.Escape))
+    result.index = lists.answer(controls, id, asked, names, count, greys, result.index)
     controls.dropActFirst id
-  if not is_enabled and controls.opened == some(id): controls.setOpened none(Id)
 
   # Keep what `open` shows, and what acts before next frame need.
   result.is_open = controls.opened == some(id)
