@@ -421,6 +421,7 @@ proc runHook(root, event, input: string): int =
           if is_reply or is_coordinator: @[] else: findingsUnchecked(root, turn.calls),
           if is_coordinator: root.readTree.directoriesProject else: @[],
           landed,
+          data{"transcript_path"}.getStr.readUsages(turn.subagents.agentsReflected(kinds)),
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
@@ -460,6 +461,7 @@ proc runHook(root, event, input: string): int =
         numbers,
         session.readReminders,
         session.takeNotice,
+        data{"transcript_path"}.getStr.noticeUsage(data{"prompt"}.getStr, readKinds(root)),
       ]
         .filterIt(it.len > 0)
         .join("\n")
