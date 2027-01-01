@@ -211,6 +211,14 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
     ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
   TEXT_STOPPED = "lo mlatu cu cu klama"  ## pa jufra poi le gerna cu sisti bu'u le remoi zo cu
+  TEXT_STEADY = "mi klama le zarci .i do stali le zdani .i ko'a citka le plise " &
+      "\n  .i mi tavla do " & "le zarci .e ".repeat(12) & "le zdani , .i la .alis. cu melbi .i " &
+      "le verba cu kelci\n.i mi viska " & "le mlatu .e ".repeat(7) & "le gerku .i ri xagji"
+    ## lo jufra poi pa linji cu vasru ke'a ku'o .e lo jufra poi so'o linji cu vasru ke'a
+    ##   .i re jufra cu vasru pa linji fanmo .e lo kunti lerfu poi cfari le bavla'i linji
+  WIDTHS_STEADY = ["1200px", "1000px", "820px", "700px", "560px", "430px", "390px", "520px",
+      "760px", "1090px", "1200px"]
+    ## lo ni ganra be le korbi be'o poi jdika gi'e ba bo zenba to `isSteady` toi
   TEXT_WRAPPED = "mi klama " & "le zarci .e ".repeat(20) & "le zdani"
     ## pa jufra poi le klani be lo linji be ke'a cu srana le ni ganra be le korbi
   TEXT_APART = textApart(COUNT_ABOVE, [1])  ## lo ju'agri poi simxu lo ka frica
@@ -1659,6 +1667,26 @@ proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
     "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
     "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
   ## punji le korbi le krasi be `word` ta'i le samtci poi pa nu samcu'a cu rinka ke'a
+proc readsWatchedFramed(frame: JsObject) {.importjs: "(function(f) { " &
+    "var w = f.contentWindow; if (!w.colReads) { var p = w.Element.prototype, " &
+    "g = p.getBoundingClientRect; w.colReads = { on: false, words: new Set() }; " &
+    "p.getBoundingClientRect = function() { if (w.colReads.on && this.classList.contains('col')) " &
+    "w.colReads.words.add(this); return g.apply(this, arguments); }; } " &
+    "w.colReads.words.clear(); w.colReads.on = true; })(#)".}
+  ## cfari lo nu ralte ro valsi poi le papri pe le korbi cu tcidu le stuzi be ke'a
+proc unitsReadFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var w = f.contentWindow.colReads, units = new Set(); w.on = false; " &
+    "w.words.forEach(function(n) { var u = n.closest('.unit'); if (u) units.add(u); }); " &
+    "return Array.from(units).map(function(u) { return u.textContent; }); })(#)".}
+  ## sisti lo nu ralte gi'e dunda le selci'a be ro pagbu poi vasru pa valsi poi se tcidu
+proc unitsPlacedFramed(frame: JsObject): seq[(cstring, cstring)] {.importjs: "(function(f) { " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .unit:not(.off)'))" &
+    ".map(function(u) { var at = u.getBoundingClientRect(); return { Field0: u.textContent, " &
+    "Field1: Array.from(u.querySelectorAll('.w')).map(function(n) { " &
+    "var r = n.getBoundingClientRect(); " &
+    "return (r.left - at.left).toFixed(1) + ' ' + (r.top - at.top).toFixed(1); }).join() }; });" &
+    " })(#)".}
+  ## le selci'a be ro pagbu .e le stuzi be ro valsi be ri ne'i ri
 proc caretDrawnFramed(frame: JsObject): float {.importjs: "(function(f) { " &
     "var s = f.contentWindow.getSelection(), n = s.focusNode, k = s.focusOffset; " &
     "s.modify('move', 'backward', 'lineboundary'); " &
@@ -8016,6 +8044,30 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   page.getElementById("editor").keyed("Escape", "Escape", false, false)
   ended "Each option keeps line of caret in its place on screen, or first line where caret is " &
       "out of view"
+
+  # pa nu cenba le ni ganra cu merli no pagbu poi ro linji be ke'a cu stali to `isSteady` toi
+  #   .i ku'i ro tanxe .e ro cmene cu zvati le stuzi poi pa cnino pixra da'i cu punji ri ke'a
+  frame.style.width = cstring(WIDTHS_STEADY[0])
+  frame.drawnFramed(cstring(TEXT_STEADY))
+  await frame.settledFramed
+  await frame.stilled
+  for width in WIDTHS_STEADY[1 .. ^1]:
+    let places = frame.unitsPlacedFramed
+    frame.readsWatchedFramed
+    frame.style.width = cstring(width)
+    await frame.stilled
+    await frame.settledFramed
+    let
+      (read, state) = (frame.unitsReadFramed, frame.stateFramed)
+      moved = frame.unitsPlacedFramed.filterIt(it notin places).mapIt(it[0])
+    expectThat read.len == moved.len and read.allIt(it in moved), "width of " & width &
+        " measures sentences whose words move alone; got `" & $read & "` for `" & $moved & "`"
+    frame.drawnFramed(cstring(TEXT_STEADY))
+    await frame.stilled
+    await frame.settledFramed
+    expectThat state.len > 0 and state == frame.stateFramed, "each bar and name at width of " &
+        width & " stands where fresh draw puts it"
+  ended "Change of width measures no sentence whose lines stay, and bars stand as in fresh draw"
 
   # le fanmo be pa linji .e le krasi be le bavla'i linji cu du pa stuzi
   #   .i le liste be lo se zukte cu xruti le korbi le linji poi ri zvati ke'a pu lo nu kalri
