@@ -96,6 +96,10 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
       "  (key \"Alt+Enter\" (tag \"purdi\"))\n  (key \"Alt+T\" (times flip))\n" &
       "  (key \"F2\" (sample \"kits\"))\n  (key \"F4\" (find \"tag purdi\"))\n)\n"
     ## Hold text whose keys work page already, or name words that read as line of other act.
+  SETTINGS_IDLE = "(rictadni 1\n  (key \"F2\" (effort huge))\n  (key \"F5\" (next))\n" &
+      "  (key \"Tab\" (menu))\n  (key \"Shift+Slash\" (menu))\n  (effort huge)\n" &
+      "  (key \"/\" (ask))\n  (key \"Slash\" (menu))\n)\n"
+    ## Hold text whose lines 2 to 7 each do nothing on page.
   SETTINGS_OTHER = "(rictadni 1 (times off) (key \"F3\" (menu)))\n"
     ## Hold text of settings that other page keeps, and that file holds.
   TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
@@ -124,6 +128,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   WIDTH_SIDE_RAW = 400
     ## Hold px that sidebar takes at least for text of command line, where window has as many.
   PART_COVERED = 0.4  ## Hold part of window that keyboard of phone covers, in this suite.
+  FRAMES_FILE = 200  ## Bound frames that suite waits for file, which browser reads in one or two.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
   ROUNDS_TRIAL = 3
@@ -2518,6 +2523,123 @@ proc checkKeys() =
   ended "Key acts once, and names sample as line does"
 
 
+proc buttonSettings(message: Message): JsObject =
+  ## Find button of card of settings by its words; null where card offers none such.
+  for button in all("#card .actions button"):
+    if button.text == message.words(LANGUAGE_PAGE): return button
+
+
+proc checkTexts() {.async.} =
+  ## Replace text of settings twice, have storage refuse it, and have other page change it unheard.
+  let
+    kept = settingsKept()
+    mine = SETTINGS_KEPT.replace("(key", "(key \"Slash\" (menu)) (key")
+  typeSettings(mine)
+  choose("settings")
+  let
+    field = all("#card .settings")[0]
+    (list, said) = (all("#card .problems")[0], all("#card .part")[^1])
+  proc text(): string = $field.value.to(cstring)
+    ## Read text that card shows.
+  proc typeText(text: string) =
+    ## Put text into field, as typing does.
+    field.value = cstring(text)
+    discard field.dispatchEvent(initInput())
+  for status in [list, said]:
+    expectThat $WINDOW.getComputedStyle(status).display.to(cstring) != "none",
+      "region of status stands before its first words, so screen reader hears them"
+
+  # Start over, then open file: button brings each text back in turn, comments of person too.
+  discard buttonSettings(Message.SettingsReset).click()
+  let first = text()
+  expectThat said.text.len > 0, "card says that other text counts now"
+  all("#card input[type=\"file\"]")[0].chooseFile(cstring(SETTINGS_OTHER))
+  for _ in 1..FRAMES_FILE:
+    if text() == first: await nextFrame()
+  for expected in [first, mine, SETTINGS_OTHER, first, mine]:
+    discard buttonSettings(Message.SettingsBefore).click()
+    expectThat text() == expected and settingsKept() == expected,
+      "button brings next text back; got `" & text() & "` for `" & expected & "`"
+  ended "Each text that other one took place of comes back"
+
+  # Type after other page wrote text with no event heard here: that text comes back too.
+  let other = "# other #\n" & SETTINGS_OTHER
+  writeStorage(cstring(KEY_SETTINGS), cstring(other))
+  typeText(mine & " ")
+  expectThat settingsKept() == mine & " ", "text of person counts"
+  discard buttonSettings(Message.SettingsBefore).click()
+  expectThat text() == other, "text of other page comes back; got `" & text() & "`"
+  ended "Text that other page of browser wrote unheard comes back"
+
+  # Name each line that does nothing, in order of text, and say it once while person types on.
+  typeText(SETTINGS_IDLE)
+  expectThat all("#card .problems li").mapIt(it.text.strip(chars = {'['}).split(':')[0]) ==
+      (2..7).mapIt("Line " & $it), "card names each idle line; got `" &
+      $texts("#card .problems li") & "`"
+  look("with each idle line named on card")
+  let item = all("#card .problems li")[0]
+  typeText(SETTINGS_IDLE & " ")
+  expectThat item.isConnected.to(bool), "list of same problems stays, so nobody hears it again"
+  let notice = byId("notice").text
+  DOCUMENT.body.press("F2", code = "F2")
+  expectThat byId("notice").text == notice, "key whose value setting refuses says nothing of keeping"
+  ended "Card names each line and key that does nothing"
+
+  # Refuse each write: page says that it keeps no setting, and holds each change till write holds.
+  typeText(mine)
+  let (prototype, write) = (WINDOW.Storage.prototype, WINDOW.Storage.prototype.setItem)
+  prototype.setItem = refusal()
+  typeText(mine.replace("mine", "yours"))
+  expectThat texts("#card .problems li").len == 1, "card says that browser keeps nothing"
+  look("with settings that browser refuses to keep")
+  for line in ["effort low", "times off"]:
+    sayLine(line)
+    expectThat byId("notice").text notin ["", Message.NoticeSetting.words(LANGUAGE_PAGE)],
+      "page says that it did not keep `" & line & "`; got `" & byId("notice").text & "`"
+  for part in ["# yours #", "(effort low)", "(times off)"]:
+    expectThat part in text(), "text holds `" & part & "`; got `" & text() & "`"
+  prototype.setItem = write
+  sayLine("effort high")
+  checkNotice(some(Message.NoticeSetting))
+  expectThat texts("#card .problems li").len == 0 and "# yours #" in settingsKept(),
+    "text is kept once browser keeps it again"
+  closeCardSuite()
+  ended "Page says where browser refuses to keep settings, and loses none of them meanwhile"
+
+  # Give file through host, which asks person: card says what came of each answer.
+  var code = ""
+  let (host, claude) = (newJsObject(), newJsObject())
+  host.save = proc(options: JsObject): JsObject =
+    if code.len == 0: return resolved(newJsObject())
+    let error = newJsObject()
+    error.code = cstring(code)
+    rejected(error)
+  for is_granted in [true, false]:
+    claude.use = proc(name: cstring): JsObject = (if is_granted: resolved(host) else: rejected(host))
+    WINDOW.claude = claude
+    choose("settings")
+    for _ in 1..3: await nextFrame()
+    expectThat buttonSettings(Message.SettingsSave).isNull != is_granted,
+      "card offers file only where host takes it"
+    if not is_granted: break
+    for (answer, message) in [
+      ("", Message.SettingsGiven.words(LANGUAGE_PAGE)), ("declined", ""),
+      ("unavailable", Message.SettingsFailed.words(LANGUAGE_PAGE)),
+    ]:
+      code = answer
+      discard buttonSettings(Message.SettingsSave).click()
+      expectThat all("#card .part")[^1].text == Message.SettingsAsked.words(LANGUAGE_PAGE),
+        "card says that host asks"
+      for _ in 1..3: await nextFrame()
+      expectThat all("#card .part")[^1].text == message, "card says what came of file; got `" &
+          all("#card .part")[^1].text & "`"
+    closeCardSuite()
+  closeCardSuite()
+  WINDOW.claude = jsUndefined
+  typeSettings(kept)
+  ended "Text of settings goes out through host, and card says what came of it"
+
+
 proc checkPost() =
   ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
   var is_posted = false
@@ -2584,6 +2706,7 @@ proc runSuite(mode: string) {.async.} =
     checkLines()
     await checkSettings()
     checkKeys()
+    await checkTexts()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
