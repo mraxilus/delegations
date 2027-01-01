@@ -92,7 +92,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that table of project names each published page that its records link (#2008).
   RowPage = "page row"  ## Ask that row of page gives its title, its state and what it shows.
   PathPage = "page path"
-    ## Ask that title of published page is its whole path, which stands above its heading too.
+    ## Ask that title of published page is its whole path, which page to read links too.
   JustificationLanguage = "language justification"
     ## Ask that gated language carries justification.
   IndexEntry = "entry index"  ## Ask that index folder holds README and its member folders alone.

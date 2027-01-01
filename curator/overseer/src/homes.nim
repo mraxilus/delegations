@@ -9,7 +9,8 @@
 ##       Row right below it whose first cell is `en` gives its text in English.
 ##     First row is home page itself, and its title and text open that page.
 ##       Project of one page has one row, and that page is its home.
-##     So koch reads no word of table, and project writes it in its own language.
+##     Koch reads two words of table, so project writes rest in its own language.
+##       They are `en` above, and state `tool` of page that person uses as program (`isProgram`).
 ##   Pages of repository and of domains are in English whole, as Architect asked (#2008).
 ##     Row of project whose records keep other language gives its text in English too (`described`).
 ##     Rejected: control for language on those pages.
@@ -47,6 +48,8 @@
 ##     List of artifacts and tab show it, so page there says where it belongs.
 ##     Path comes from folder and table, so nobody types it.
 ##     Heading of page stays short, and path stands above it as links (`bar`).
+##       Page that person uses as program leaves them out, as Architect asked (#2008).
+##         Its row has state `tool`, also where it is home page.
 ##     Hook refuses call that publishes page under other title (`checkPublished`).
 ##     Cost: narrow tab cuts end of title, which is part that differs, so page takes icon too.
 ##   Page ships each font face that it draws whole, as Article X.8 asks, so it weighs 1.9 MB.
@@ -117,6 +120,7 @@ const  #  Name address, files and words that pages take.
   FOLDER_DRAWINGS = "curator/overseer/pages/pictures/"  ## Hold picture of each domain.
   FOLDER_SHOTS = "shots/"  ## Hold screenshot of each project beside published page of its domain.
   LABEL_SHOT = "shot"  ## Name definition by which project says that it publishes screenshot.
+  STATE_PROGRAM = "tool"  ## Name state of page that person uses as program, in each language.
   TEMPLATE = staticRead("../pages/home.html")  ## Hold page with tokens in place of its parts.
   SEPARATOR = " › "  ## Separate names in title of page, where slash reads as path of files.
   SEPARATOR_SHOWN = "<span aria-hidden=\"true\">" & SEPARATOR & "</span>"
@@ -238,6 +242,10 @@ func pages*(markdown, path: string): seq[Page] =
       path: path,
       line: i + 1,
     )
+
+
+func isProgram(page: Page): bool = page.state.replace("`", "") == STATE_PROGRAM
+  ## Decide whether person uses page as program, which shows no path.
 
 
 func pagesProject*(tree: Tree, directory: string): seq[Page] =
@@ -468,6 +476,7 @@ func placed(
   ## Read row that names page of address, title that page takes, and pages that its path links.
   ##   Title is empty where no table names page.
   ##   Page of repository links none, and page of domain links that of repository alone.
+  ##   Page that person uses as program links none either.
   let (page, repository) = (address.identity, tree.addressRepository)
   if page == repository.identity: return ("README.md", 0, Message.TitleRepository.said, @[])
   for group in tree.groups:
@@ -477,8 +486,10 @@ func placed(
     let pages = tree.pagesProject(directory)
     for i, row in pages:
       if row.address.identity != page: continue
-      let links = @[repository, tree.above(directory).domain] &
-        (if i > 0: @[pages[0].address] else: @[])
+      var links: seq[string]
+      if not row.isProgram:
+        links = @[repository, tree.above(directory).domain]
+        if i > 0: links.add pages[0].address
       return (row.path, row.line, directory.titlePath(pages, i), links.filterIt(it.len > 0))
 
 
@@ -495,6 +506,7 @@ func checkPublished*(
   ##     Cost: other call that leaves title out is refused, also where page keeps right one, since
   ##       hook cannot read page that is published.
   ##   Links count wherever they stand in markup, so page that hides them passes.
+  ##     So program that shows its path passes too, since link to same page can stand in its text.
   ##   Tool of harness itself takes title from page, so `title` element serves there.
   ##     Cost: its form is assumed, and call of it that names no file passes.
   let
@@ -527,8 +539,9 @@ func checkPublished*(
     if link.identity in linked: continue
     result.add finding(
       path, line, Check.PathPage,
-      "Path of page stands above its heading as links; got no link to `" & link & "`.",
-      help = help,
+      "Path of page to read stands above its heading as links; got no link to `" & link & "`.",
+      help = "give row state `tool` where person uses page as program, which shows no path; " &
+        "else " & help,
     )
 
 
