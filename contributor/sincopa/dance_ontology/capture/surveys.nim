@@ -369,11 +369,21 @@ func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =
   result = result.floored.settled(looks, survey.felt, kept)
 
 
+func grounded(
+  room: var Room; looks: openArray[Look]; felt: Felt
+): Option[tuple[far, unsure: float]] =
+  ## Say how high phone stood over floor, and take floor away whose height nothing tells well.
+  result = room.height(looks, felt)
+  if result.isSome and result.get.unsure <= HEIGHT_MOST * result.get.far: return
+  result = none((float, float))
+  room.floor = none(float)
+  room.on_floor.setLen 0
+
+
 func solved*(survey: Survey): Solution =
   ## Solve room and path from all pictures, and judge them.
   ##   Film that shows too little gets no verdict, so its path is refused.
   ##   Room is turned so that its edges run along its axes, and its floor lies at nought.
-  ##     Floor whose height nothing tells well is no floor.
   doAssert survey.isDone, "Survey must be finished before it is solved."
   if survey.takes.len == 0: return
   var looks: seq[Look]
@@ -385,10 +395,7 @@ func solved*(survey: Survey): Solution =
   result.room = survey.returned(result.room, looks)
   if result.room.isBare(looks): return
   result.room = result.room.tied(looks, survey.takes)
-  result.height = result.room.height(looks, survey.felt)
-  if result.height.isNone or result.height.get.unsure > HEIGHT_MOST * result.height.get.far:
-    (result.height, result.room.floor) = (none((float, float)), none(float))
-    result.room.on_floor.setLen 0
+  result.height = result.room.grounded(looks, survey.felt)
   let edges = result.room.edges(survey.takes, survey.pictures, survey.felt)
   result.verdict = result.room.judged(
     looks, glimpses, survey.takes, survey.chosen, edges, survey.felt, float(survey.size.height))
