@@ -223,10 +223,10 @@ proc declare[N: Names](
   if result.press.is_focused: controls.keepArea(id, frame)
   if not result.is_open: return
   (lists.frame_declared, lists.field) = (controls.frames, frame)
-  (lists.count, lists.chosen, lists.lit) = (count, chosen, min(lists.lit, count - 1))
-  if lists.set.isSome:
-    lists.set = some(min(lists.set.get, count - 1))
-    result.index_shown = lists.set.get
+  (lists.count, lists.chosen) = (count, chosen)
+  if lists.lit >= count: lists.lit = chosen  # Entry went while it was lit.
+  if lists.set.isSome and lists.set.get >= count: lists.set = none(int)
+  result.index_shown = lists.set.get(result.index)
   lists.greys.setLen(greys.len)
   for i, is_grey in greys: lists.greys[i] = is_grey
 
