@@ -973,8 +973,11 @@ is one change. A tag that comes back has its old place and its old confidence.
 - **The browser keeps its own undo in the text area, and in a field that holds text.** The field of
   tags is empty after each tag, so `Ctrl+Z` there takes the tag back. A key that stays down takes
   one step, so it never goes on from the letters of a field to the tags.
-- Cost: in an emptied field of tags, `Ctrl+Z` takes back a tag and not the letters. So `Ctrl+Y` can
-  do a tag again there, where the browser just took letters back.
+- **Everywhere else the browser never gets the key,** also where no change is left to take back.
+  Chromium would go on to the letters of the field that a person typed in last. That can be the
+  name, and then another thing comes in front. Verified by hand with real keys, 2027-01-01.
+- Cost: in an emptied field of tags, no key brings the letters back. `Ctrl+Y` can do a tag again
+  there, where the browser just took letters back.
 - **The focus stays where it was among the tags,** on the word of a tag or on its `×`. Enter reads a
   tag on the first and removes it on the second. Where that tag goes, its neighbour takes the focus.
 - **A screen reader hears which tags the thing has after a step,** since the line of the notice
