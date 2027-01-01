@@ -60,18 +60,31 @@ when defined(windows):
     ## Ask window for something, and wait until it answers.
 
 
-  proc textOfField*(): Option[string] =
-    ## Read text of field that has keyboard; none where no such field has it.
-    const message_text = 0x0D'u32  # That is `WM_GETTEXT`.
+  proc field(): Option[pointer] =
+    ## Find field of text that has keyboard; none where no such field has it.
     var
       focus = Focus(size: uint32(sizeof(Focus)))
       class: array[32, char]
-      text: array[1024, char]
     if readFocus(0, addr focus) == 0 or focus.focused == nil: return
     discard readClass(focus.focused, cast[cstring](addr class), int32(class.len))
-    if $cast[cstring](addr class) != "Edit": return
-    discard askWindow(focus.focused, message_text, uint(text.len), cast[cstring](addr text))
+    if $cast[cstring](addr class) == "Edit": result = some(focus.focused)
+
+
+  proc textOfField*(): Option[string] =
+    ## Read text of field that has keyboard; none where no such field has it.
+    const message_text = 0x0D'u32  # That is `WM_GETTEXT`.
+    let field = field()
+    if field.isNone: return
+    var text: array[1024, char]
+    discard askWindow(field.get, message_text, uint(text.len), cast[cstring](addr text))
     some($cast[cstring](addr text))
+
+
+  proc selectField*() =
+    ## Select whole text of field that has keyboard, so what is written next takes its place.
+    const message_select = 0xB1'u32  # That is `EM_SETSEL`, whose end -1 is that of text.
+    let field = field()
+    if field.isSome: discard askWindow(field.get, message_select, 0, cast[cstring](-1))
 
 
   proc press*(hand: Hand) =
