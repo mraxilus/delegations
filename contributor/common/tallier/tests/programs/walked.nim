@@ -27,6 +27,8 @@ var
   PARTS: seq[string]
   FOUND {.volatile.} = 0
   NUMBERS, NUMBERS_INTO: array[COUNT, int]
+  SIZE {.volatile.} = sizeof(NUMBERS)
+    ## Hide size from compiler, which would else write copy and fill into routine itself.
 
 
 proc splitText() {.apart.} = PARTS = TEXT.split(' ')
@@ -43,7 +45,7 @@ proc findWord() {.apart.} =
   FOUND += ord(equalMem(addr PAGES[START], addr WORD[0], WORD.len))
 
 
-proc copyBlock() {.apart.} = copyMem(addr NUMBERS_INTO, addr NUMBERS, sizeof(NUMBERS))
+proc copyBlock() {.apart.} = copyMem(addr NUMBERS_INTO, addr NUMBERS, SIZE)
   ## Copy long run by one call.
 
 proc copyEach() {.apart.} =
@@ -51,7 +53,7 @@ proc copyEach() {.apart.} =
   for index in 0..<COUNT: NUMBERS_INTO[index] = NUMBERS[index]
 
 
-proc compareBlock() {.apart.} = FOUND += ord(equalMem(addr NUMBERS, addr NUMBERS_INTO, 8 * COUNT))
+proc compareBlock() {.apart.} = FOUND += ord(equalMem(addr NUMBERS, addr NUMBERS_INTO, SIZE))
   ## Compare two equal runs by one call.
 
 proc compareEach() {.apart.} =
@@ -71,7 +73,7 @@ proc findEach() {.apart.} =
   FOUND += index
 
 
-proc fillBlock() {.apart.} = zeroMem(addr NUMBERS_INTO, sizeof(NUMBERS_INTO))
+proc fillBlock() {.apart.} = zeroMem(addr NUMBERS_INTO, SIZE)
   ## Clear long run by one call.
 
 proc fillEach() {.apart.} =

@@ -86,6 +86,22 @@ suite "Internal: Walks":
             require beside.read(size + 2) == @[0xee'u8] & bytes & @[0xee'u8]
 
 
+  test "copy or fill that passes its room stops program, as C library does":
+    for work in 0..2:
+      let child = fork()  # Program that stops is its own process, so suite goes on.
+      if child == 0:
+        discard close(STDERR_FILENO)  # Else it tells stop that is meant.
+        var into, source: array[2, uint64]
+        case work
+        of 0: discard copyChecked(addr into, addr source, 9, 8)
+        of 1: discard moveChecked(addr into, addr source, 9, 8)
+        else: discard fillChecked(addr into, 1, 9, 8)
+        exitnow(0)
+      var status: cint
+      check waitpid(child, status, 0) == child
+      check WIFSIGNALED(status) and WTERMSIG(status) == SIGABRT
+
+
   test "move gives each byte, however far both runs share their places":
     for size in SIZES:
       for shift in -SIZE_MAX..SIZE_MAX:
@@ -165,6 +181,14 @@ suite "Internal: Walks":
                 found = findByte(text, cint(value), csize_t(size))
               if index == size: require found == nil
               else: require cast[uint](found) == cast[uint](text) + uint(index)
+
+
+  test "search stops at its byte, though its size passes end of memory":
+    for size in SIZES:
+      for more in [csize_t(1), 64, csize_t.high - csize_t(size) - 1]:
+        let text = (size.numbered & @[0'u8]).put(END_A, 0)
+        require cast[uint](findByte(text, 0, csize_t(size) + 1 + more)) ==
+          cast[uint](text) + uint(size)
 
 
   test "search finds first place of part, as walk that tries each place does":

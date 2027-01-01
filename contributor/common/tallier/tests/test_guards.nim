@@ -21,6 +21,7 @@ const
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
   PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
   PATH_LINKED = FOLDER_PROJECT / "tests" / "programs" / "linked.nim"
+  PATH_QUALIFIED = FOLDER_PROJECT / "tests" / "programs" / "qualified.nim"
   PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
   PATH_WALKED = FOLDER_PROJECT / "tests" / "programs" / "walked.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
@@ -253,6 +254,10 @@ suite "Internal: Guards":
     putEnv("GLIBC_TUNABLES", "glibc.cpu.hwcaps=-AVX2,-AVX2_Usable,-EVEX,-MOVBE,-SSE4_2")
     defer: delEnv("GLIBC_TUNABLES")
     check takeBaseline(PATH_WALKED) == walked
+
+
+  test "program keeps each name of its modules, though Guard imports one of its own":
+    check takeBaseline(PATH_QUALIFIED).costs.mapIt(it.name) == @["countUp of walks"]
 
 
   test "library that program links walks memory of program by same routines":
