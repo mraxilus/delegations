@@ -23,6 +23,7 @@
 ##     Both sides build importer of base, in tree of base, so its counts move by what it imports.
 ##     Rise there is told and fails nothing, so importer holds no project back (ruling on #2310D1).
 ##     Importer that fails beside either side gives no count, and run says so and goes on.
+##   Routine that project imports and that none of its probes reaches is finding (`unprobed.nim`).
 ##   Cost: both sides are built and counted in each run, as many at once as machine holds cores.
 ##   Cost: probe that reads path, time or random number moves by itself (`guards.nim` of tallier).
 ##   Cost: probes see compiled program alone, and no page (#1951).
@@ -32,7 +33,7 @@
 import std/[algorithm, options, os, sequtils, strutils]
 from ../../knoller/src/knoller/pools import mapParallel
 import ../../../contributor/common/tallier/src/tallier/guards
-import ./[commits, findings, importers, layout, merge, package, plan, projects, tree]
+import ./[commits, findings, importers, layout, merge, package, plan, projects, tree, unprobed]
 
 
 const  #  Locate tree of base, and spell what run of probes prints and what commit answers.
@@ -319,3 +320,4 @@ proc runCosts*(
   for directory in importers_restored:
     result.importers.add compareImporter(directory, counted[next], counted[next+1])
     next += 2
+  for job in jobs_now: result.own.add checkUnprobed(root, job.directory)

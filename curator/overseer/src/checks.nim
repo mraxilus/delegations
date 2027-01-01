@@ -126,6 +126,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   CostCount = "cost count"  ## Ask that probes of project build and run, so they can be counted.
   CostRise = "cost rise"
     ## Ask that probe costs no more than at base, or that commit says what rise buys (#1949).
+  CostUnprobed = "cost unprobed"
+    ## Ask that some probe reaches each routine imported from other project, or that file of probes
+    ##     says why nobody waits for it (#2310).
   SubcommandProject = "project subcommand"  ## Ask that subcommand of project runs green.
   PackagesSystem = "system packages"  ## Ask that build script names system packages of project.
   PackageListed = "listed package"

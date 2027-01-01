@@ -96,12 +96,16 @@ const  #  Name checker, folders and marks that rules on checker read.
 
 
 func linesQuoted*(source: string): seq[bool] =
-  ## Mark each line opening inside multi-line string literal, whose text is data, never code.
+  ## Mark each line opening inside multi-line string literal or comment, whose text is no code.
   ##   Line literal opens on is code up to its quote, so it stays unmarked.
   result = newSeq[bool](source.count('\n') + 1)
   for t in source.tokens:
-    if t.kind == KindToken.Text:
+    if t.kind in {KindToken.Comment, KindToken.Text}:
       for line in t.line + 1 .. t.lineLast(source): result[line] = true
+
+
+func isRoutine*(line: string): bool = line.splitWhitespace(maxsplit = 1)[0] in ROUTINES
+  ## Tell whether line of code opens definition of routine.
 
 
 func nameExported*(line: string): string =
