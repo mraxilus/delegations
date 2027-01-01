@@ -64,6 +64,12 @@ func toChord*(key, code: string; is_control, is_alt, is_shift: bool): string =
   result.add name
 
 
+func isFunction(name: string): bool =
+  ## Tell whether name is that of function key, which types nothing in any field.
+  name.len in 2..3 and name[0] == 'F' and name[1..^1].allCharsInSet(Digits) and
+      parseInt(name[1..^1]) in 1..12
+
+
 func isOnBoard*(chord: string): bool =
   ## Tell whether keyboard has key of that name, with those held in their order.
   ##   Sign takes no Shift, since key that types it goes by sign alone.
@@ -73,8 +79,7 @@ func isOnBoard*(chord: string): bool =
     is_shifted = name.startsWith(held)  # Shift stands last, so its answer stays.
     name.removePrefix(held)
   if name.len == 1: return name[0] in {'A'..'Z', '0'..'9'}
-  if name.len in 2..3 and name[0] == 'F' and name[1..^1].allCharsInSet(Digits):
-    return parseInt(name[1..^1]) in 1..12
+  if name.isFunction: return true
   for (sign, known) in LUT_NAME_BY_SIGN:
     if name == known: return not is_shifted
   name in NAMES_OTHER
@@ -128,4 +133,6 @@ func isWorking*(chord: string): bool = chord in CHORDS_WORKING
 
 func isTyping*(chord: string): bool =
   ## Tell whether key types something in field, so page leaves it to field that has focus.
-  not chord.startsWith("Ctrl+") and not chord.startsWith("Alt+")
+  var name = chord
+  name.removePrefix(KEYS_HELD[^1])
+  not chord.startsWith("Ctrl+") and not chord.startsWith("Alt+") and not name.isFunction
