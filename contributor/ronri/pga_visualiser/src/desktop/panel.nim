@@ -3452,7 +3452,11 @@ proc layoutHeading(
   panel.boxes_heading[section] = toBox(x, y, width, heightHeading())
   gui.pinBegin()
   drawFill(x, y, width, heightHeading(), GROUND_HEADING)
-  if press(cstring(name), x, y, width, heightHeading(), look.radius, is_cut = false).is_pressed:
+  Control.Heading.drawBox(x, y, width, heightHeading())
+  # Ring covers edge of pill, since page cannot draw outside it over bar that scrolls drawer.
+  if press(
+    cstring(name), x, y, width, heightHeading(), look.radius, is_cut = false, offset = -2.0
+  ).is_pressed:
     panel.sections[section].turn(not panel.sections[section].is_open, now)
   var line: array[32, char]
   let held =
@@ -3464,7 +3468,6 @@ proc layoutHeading(
     x, y, width, heightHeading(), name, held,
     turned = some((State.Expanded, panel.sections[section].is_open)),
   )
-  Control.Heading.drawBox(x, y, width, heightHeading())
   # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
   Control.HeadingMark.drawMark(
     column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")),
