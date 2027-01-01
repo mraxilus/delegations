@@ -182,7 +182,7 @@ suite "Marking":
     var marking: Marking
     marking.press([above, above], Grain.Letter)
     marking.stretch([below, below])
-    check marking.handles.toSeq == @[9, 9, 8, 8]
+    check marking.rows.toSeq.mapIt(it.handle) == @[9, 8]  # Each row is looked for once.
     marking.follow(9, 1)
     marking.follow(8, 2)
     check marking.ends.mapIt(it.row) == @[1, 2]
@@ -192,14 +192,30 @@ suite "Marking":
     check marking.ends.mapIt(it.handle) == @[8, 9]
     marking.follow(8, -1)
     check not marking.isStanding
-    check marking.handles.toSeq.len == 0  # Nothing is left to follow.
+    check marking.rows.toSeq.len == 0  # Nothing is left to follow.
 
 
   test "marks outside rows name no object":
     var marking: Marking
     marking.press([TEXTS[0], TEXTS[0]], Grain.Letter)
     marking.stretch([TEXTS[1], TEXTS[1]])
-    check marking.handles.toSeq.len == 0
+    check marking.rows.toSeq.len == 0
+
+
+  test "marks in one row name its object once":
+    var marking: Marking
+    marking.press([TEXTS[2], TEXTS[2]], Grain.Letter)
+    check marking.rows.toSeq == @[TEXTS[2]]
+    marking.stretch([TEXTS[3], TEXTS[3]])
+    check marking.rows.toSeq == @[TEXTS[2]]
+
+
+  test "a row that heads the list has a name that no object and no other such row has":
+    var named: seq[int]
+    for head in Head:
+      check head.toHandle < HANDLE_NONE
+      check head.toHandle notin named
+      named.add head.toHandle
 
 
   test "marks go with the part that one of their ends stands in":
@@ -211,6 +227,29 @@ suite "Marking":
           marking.stretch([last, last.letter(1)])
           marking.leave(part)
           check marking.isStanding == (part notin [first.part, last.part])
+
+
+  test "a mark of everything stays as a part counts its texts anew":
+    for part in 0..3:
+      var marking: Marking
+      marking.takeAll()
+      marking.leave(part)
+      check marking.ends.marked.allIt(it)
+
+
+  test "a text of blanks alone counts as none":
+    for text in ["", " ", "   "]: check text.isBlank
+    for text in ["a", " a", "a ", "∧", "\u00A0"]: check not text.isBlank
+
+
+  test "a place inside a letter goes back to its first byte, and each other one stays":
+    const text = "a∧𝐦é z"
+    var at = 0
+    for rune in text.runes:
+      for inside in 0..<rune.size: check text.toLetter(at + inside) == at
+      at += rune.size
+    check text.toLetter(at) == text.len
+    check "".toLetter(0) == 0
 
 
   test "units of the page count each letter as UTF-16 writes it":
@@ -226,16 +265,27 @@ suite "Marking":
     check "".toUnits == @[0]
 
 
+  test "each unit of the page finds its letter, and one past the end finds the end":
+    const text = "a∧𝐦é\u0301 z"
+    let units = text.toUnits
+    for unit in 0..units[^1]:
+      let at = text.toByte(unit)
+      check text.toLetter(at) == at
+      check units[at] == unit or (units[at] == unit - 1 and text.runeLenAt(at) == 4)
+    for past in 1..3: check text.toByte(units[^1] + past) == text.len  # Text grew shorter.
+    check "".toByte(4) == 0
+
+
   test "a mark of everything takes each letter, in parts that open later too":
     var marking: Marking
     marking.takeAll()
     check marking.isStanding
     check marking.ends.marked.allIt(it)
-    check marking.handles.toSeq.len == 0  # No row that leaves list takes marks with it.
+    check marking.rows.toSeq.len == 0  # No row that leaves list takes marks with it.
     let later = Place(part: 99, handle: HANDLE_NONE, row: -1)
     check marking.ends.within(later, LETTERS_TEXT) == (0, LETTERS_TEXT)
     marking.press([PLACES[7], PLACES[7]], Grain.Letter, is_stretching = true)
-    check marking.ends == [PLACES[0], PLACES[7]]  # Shift moves later end.
+    check marking.ends.marked == marked([PLACES[0], PLACES[7]])  # Shift moves later end.
 
 
   test "a drag at the edge of a panel, or past it, scrolls by its way past the belt":
@@ -294,6 +344,19 @@ suite "Marking":
     check whole.copied(texts.reversed) == expected
     check [TEXTS[2].letter(1), TEXTS[4].letter(1)].copied(texts) == "∧\n3∧\n4"
     check [TEXTS[2].letter(1), TEXTS[2].letter(1)].copied(texts) == ""
+
+
+  test "a text that changed under its marks is copied by whole letters":
+    for (first, last) in [(1, 4), (2, 5), (3, 9), (4, 4)]:
+      let
+        ends = [TEXTS[2].letter(first), TEXTS[2].letter(last)]
+        copied = ends.copied([Copied(place: TEXTS[2], text: "a∧𝐦")])
+      check validateUtf8(copied) == -1
+      check copied == (case first
+        of 1: "∧"
+        of 2: "∧"
+        of 3: "∧𝐦"
+        else: "")
 
 
   test "a text out of view is copied on a line of its own":

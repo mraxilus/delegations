@@ -1544,7 +1544,7 @@ proc renderFrame(
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
       panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
-  panel.openMarks()
+  panel.openMarks(scene)
   # Lay sheets out from lowest to topmost, since each stands over those before it.
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
   layoutMessage(panel, now)

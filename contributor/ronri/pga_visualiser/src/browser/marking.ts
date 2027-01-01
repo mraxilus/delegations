@@ -19,10 +19,10 @@ interface MarkTaken { text: TextMarked; first: number; last: number }
 
 const SELECTOR_CONTROL = 'a, button, input, nav, select'; // Presses here start no mark.
 const PANELS_MARKED = [panel_help, elementWithin('.drawer-scroll')]; // In order of reading.
-const PART_DIAGNOSTICS = 2; // Rank of its section, as `part` counts it.
+const PART_HELP = 0; // Ranks of parts, as `part` counts them.
+const PART_DIAGNOSTICS = 2;
 const PART_OBJECTS = 3;
 const LETTERS_MOST = 1 << 20; // More than any text holds, to ask whether marks take any of it.
-const HANDLE_NOTE = -2; // Stand for note or new object, whose row names no object of scene.
 
 let has_marks = false; // Whether marks may stand, so frame asks core for none that never stood.
 let grain_marked = 0; // Ordinal of `marking.Grain` that mark under way grows by.
@@ -55,7 +55,7 @@ function textsMarked(panel: HTMLElement): TextMarked[] {
     texts.push({
       node,
       part: section === panel ? 0 : 1 + Array.from(panel.children).indexOf(section),
-      handle: row === null ? -1 : /^[0-9]+$/.test(key) ? Number(key) : HANDLE_NOTE,
+      handle: row === null ? -1 : handleOfKey(key),
       row: row === null ? -1 : keys_list.indexOf(key),
       index,
     });
@@ -111,7 +111,7 @@ function markAt(panel: HTMLElement, x: number, y: number): MarkTaken | null {
 /** Take rank that row of each end has in list now, since it moves as list changes. */
 function followRows(): void {
   for (const handle of nimMarkHandles()) {
-    nimMarkFollow(handle, handle === HANDLE_NOTE ? 0 : keys_list.indexOf(String(handle)));
+    nimMarkFollow(handle, keys_list.indexOf(KEYS_HEAD.get(handle) ?? String(handle)));
   }
 }
 
@@ -134,14 +134,18 @@ function showMarks(): void {
   const [top, bottom] = [marks[0], marks[marks.length - 1]];
   if (top === undefined || bottom === undefined) { getSelection()?.removeAllRanges(); return; }
   // Go on past last text that stands where marks do, so browser marks its end of line, as window.
+  //   They go up to next text, since browser would mark that one too.
   const { node, part, handle, row, index } = bottom.text;
-  const is_past = (nimMarkWithin(part, handle, row, index + 1, 1)[1] ?? 0) > 0;
+  const is_past =
+    (nimMarkWithin(part, handle, row, index, LETTERS_MOST)[1] ?? 0) > node.length;
   const panel = is_past ? PANELS_MARKED.find((one) => one.contains(node)) : undefined;
-  if (panel === undefined) {
-    getSelection()?.setBaseAndExtent(top.text.node, top.first, node, bottom.last);
-  } else {
-    getSelection()?.setBaseAndExtent(top.text.node, top.first, panel, panel.childNodes.length);
+  let [last, at]: [Node, number] = [node, bottom.last];
+  if (panel !== undefined) {
+    const texts = textsMarked(panel);
+    const next = texts[texts.findIndex((text) => text.node === node) + 1];
+    [last, at] = next === undefined ? [panel, panel.childNodes.length] : [next.node, 0];
   }
+  getSelection()?.setBaseAndExtent(top.text.node, top.first, last, at);
 }
 
 /** Show marks again once text that they end in was written, or list built its rows anew. */
@@ -171,7 +175,7 @@ function textOfMarks(): string {
   }
   keys_list.forEach((key, row) => {
     if (rows.has(row)) return;
-    const handle = /^[0-9]+$/.test(key) ? Number(key) : HANDLE_NOTE;
+    const handle = handleOfKey(key);
     const [first, last] = nimMarkWithin(PART_OBJECTS, handle, row, 0, LETTERS_MOST);
     const [first_line, last_line] = nimMarkWithin(PART_OBJECTS, handle, row, 1, LETTERS_MOST);
     if (first === last && first_line === last_line) return;
@@ -186,7 +190,7 @@ function textOfMarks(): string {
 
 /** Begin mark where pointer is, or stretch one that stands up to there. */
 function pressMark(e: MouseEvent, panel: HTMLElement): void {
-  if (!e.shiftKey) grain_marked = Math.min(e.detail, 3) - 1;
+  grain_marked = e.shiftKey ? nimMarkGrain() : Math.min(e.detail, 3) - 1;
   const taken = markAt(panel, e.clientX, e.clientY);
   if (taken === null) return;
   const { text: { part, handle, row, index }, first, last } = taken;
@@ -229,15 +233,16 @@ document.addEventListener('mousedown', (e) => {
   const panel = PANELS_MARKED.find((one) => one.contains(target));
   // Button keeps marks, and so does bar that scrolls panel, which stands past what panel shows.
   if (panel === undefined || target.closest(SELECTOR_CONTROL) !== null) return;
-  if (e.clientX >= target.getBoundingClientRect().left + target.clientLeft + target.clientWidth
-    && target === panel) return;
+  const scroller = target.closest('.drawer-scroll, .help-rows');
+  if (target === scroller && e.clientX >=
+    target.getBoundingClientRect().left + target.clientLeft + target.clientWidth) return;
   // Take press from browser: it would carry text away that is marked already, and would scroll
   //   panel too while drag stands at its edge, by frames and not by time.
   //   It lets go of keyboard by that press, so this does.
   e.preventDefault();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   panel_marked = panel;
-  scroller_marked = target.closest('.drawer-scroll, .help-rows');
+  scroller_marked = scroller;
   pointer_marked = { x: e.clientX, y: e.clientY };
   pressMark(e, panel);
 });
@@ -273,10 +278,14 @@ document.addEventListener('copy', (e) => {
   e.clipboardData.setData('text/plain', text);
   e.preventDefault();
 });
-// Row of diagnostics that unfolds counts texts after it anew, in window as here.
-document.querySelectorAll('.diagnostic-parent').forEach((button) => {
-  button.addEventListener('click', () => { nimMarkLeave(PART_DIAGNOSTICS); showMarks(); });
-});
+/** Drop marks that end in part once any of these is clicked, since it counts texts anew. */
+function leaveAt(buttons: Iterable<Element>, part: number): void {
+  for (const button of buttons) {
+    button.addEventListener('click', () => { nimMarkLeave(part); showMarks(); });
+  }
+}
+leaveAt(document.querySelectorAll('.diagnostic-parent'), PART_DIAGNOSTICS);
+leaveAt(strip_help.children, PART_HELP);
 
 /** Mark each text of both panels, for `ctrl+a` outside field. */
 function markAll(): void {

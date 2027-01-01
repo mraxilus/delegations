@@ -1048,14 +1048,7 @@ proc nimDemoWording(objects: cint, is_default: bool): cstring {.exportc.} =
 
 
 
-#[ Outcome Messages ]#
-
-# Every sentence page says about outcome window also reports, and how long either holds it.
-#   Page wrote its own copies and two drifted.
-#     One press of `delete` counted what it removed here.
-#     Same removal named whole selection instead there.
-#   Sentence page alone can reach -- its download routes, its zips -- crosses here too, since
-#   catalogue holds each word that reader meets.
+#[ Marked Text ]#
 
 proc nimMarkLine(boxes: seq[float]; x, y: cfloat): cint {.exportc.} =
   ## Find line that pointer means, by four numbers of each box; see `marking.nearest`.
@@ -1073,7 +1066,7 @@ proc nimMarkGrown(text: cstring; at, grain: cint; as_windows: bool): seq[cint] {
   ##   Page counts letters in UTF-16, and core in bytes; each other export passes page's through.
   let
     units = ($text).toUnits
-    (first, last) = grown($text, units.find(int(at)), Grain(grain), as_windows)
+    (first, last) = grown($text, ($text).toByte(int(at)), Grain(grain), as_windows)
   @[cint(units[first]), cint(units[last])]
 
 
@@ -1083,6 +1076,10 @@ func toEnds(part, handle, row, index, first, last: cint): Ends =
     result[side] = Place(
       part: int(part), handle: int(handle), row: int(row), index: int(index), at: int(at)
     )
+
+
+proc nimMarkGrain(): cint {.exportc.} = cint(ord(MARKING_PAGE.grain))
+  ## Tell what mark under way grows by, which press with shift keeps.
 
 
 proc nimMarkPress(
@@ -1104,9 +1101,13 @@ proc nimMarkWithin(part, handle, row, index, length: cint): seq[cint] {.exportc.
   @[cint(first), cint(last)]
 
 
+proc nimMarkHead(head: cint): cint {.exportc.} = cint(Head(head).toHandle)
+  ## Name row that heads list as its objects are named; see `marking.Head`.
+
+
 proc nimMarkHandles(): seq[cint] {.exportc.} =
   ## Name each object whose row holds end of marks.
-  for handle in MARKING_PAGE.handles: result.add cint(handle)
+  for place in MARKING_PAGE.rows: result.add cint(place.handle)
 
 
 proc nimMarkFollow(handle, row: cint) {.exportc.} = MARKING_PAGE.follow(int(handle), int(row))
@@ -1150,9 +1151,19 @@ proc nimMarkCopy(places: seq[cint]; texts: seq[cstring]; lines: seq[float]): cst
     )
     # Count letters of text that holds end in bytes, as core slices it.
     for place in ends.mitems:
-      if place.isSame(text.place): place.at = text.text.toUnits.find(place.at)
+      if place.isSame(text.place): place.at = text.text.toByte(place.at)
   cstring(ends.copied(texts_copied))
 
+
+
+#[ Outcome Messages ]#
+
+# Every sentence page says about outcome window also reports, and how long either holds it.
+#   Page wrote its own copies and two drifted.
+#     One press of `delete` counted what it removed here.
+#     Same removal named whole selection instead there.
+#   Sentence page alone can reach -- its download routes, its zips -- crosses here too, since
+#   catalogue holds each word that reader meets.
 
 proc nimMessageSeconds(): seq[float32] {.exportc.} =
   ## Report `[seconds_standing, seconds_fading]` outcome is shown for.

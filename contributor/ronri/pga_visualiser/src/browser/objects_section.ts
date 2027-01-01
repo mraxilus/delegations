@@ -129,6 +129,11 @@ function endEditSession() {
 const KEY_ROW_EMPTY = 'empty';
 const KEY_ROW_UNMATCHED = 'unmatched';
 const KEY_ROW_PENDING = 'pending';
+// Hold key of each of them by name that marks know its row by; see `marking.Head`.
+const KEYS_HEAD = new Map([
+  [nimMarkHead(Head.New), KEY_ROW_PENDING], [nimMarkHead(Head.Empty), KEY_ROW_EMPTY],
+  [nimMarkHead(Head.Unmatched), KEY_ROW_UNMATCHED],
+]);
 // What each standing row was picture of when it was built. Compared, never ordered; row that
 //   leaves window takes its entry with it, so map is exactly rows standing.
 let signatures_row = new Map<string, string>();
@@ -200,6 +205,12 @@ function buildRowFor(key: string) {
   return buildObjectRow(key === KEY_ROW_PENDING ? null : parseInt(key, 10));
 }
 
+/** Name row of this key as marks know it: by object, or as row that heads list. */
+function handleOfKey(key: string): number {
+  for (const [handle, head] of KEYS_HEAD) if (head === key) return handle;
+  return Number(key);
+}
+
 /** Read name that row of object shows: staged one while its form is open. */
 function labelOfRow(handle: number | null, is_open: boolean): string {
   return handle === null || is_open ? openSession().label : nimObjectLabel(handle);
@@ -211,13 +222,16 @@ function lineOfRow(handle: number | null, is_open: boolean): string {
     ? nimDescribeCoefficients(openSession().coefficients) : geometryTextFor(handle);
 }
 
-/** Read each text of row that is no word of control, in order; see `textOfMarks`. */
+/** Read each text of row that is no word of control, in order; see `textOfMarks`.
+ *    Nameless object shows no name, so none is counted.
+ */
 function textsOfRow(key: string): string[] {
   if (key === KEY_ROW_EMPTY) return [nimWording(Wording.NoteListEmpty)];
   if (key === KEY_ROW_UNMATCHED) return [nimWording(Wording.NoteListUnmatched)];
   const handle = key === KEY_ROW_PENDING ? null : parseInt(key, 10);
   const is_open = handle === null || isEditing(handle);
-  return [labelOfRow(handle, is_open), lineOfRow(handle, is_open)];
+  return [labelOfRow(handle, is_open), lineOfRow(handle, is_open)]
+    .filter((text) => text.trim() !== '');
 }
 
 // **Only rows near viewport exist.** List is window over its keys: two spacers stand in.

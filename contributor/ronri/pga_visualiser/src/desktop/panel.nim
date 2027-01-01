@@ -1095,7 +1095,7 @@ proc layoutRows(
     if not (is_open or is_shown or is_end or is_beside_focus or panel.is_list_whole):
       y += height
       continue
-    enterRow(handle, panel.count_shown - 1 - position + ord(is_headed))
+    enterRow(handle, panel.count_shown - 1 - position + ord(is_headed), is_far = not is_near)
     let
       shift_row = panel.anchoring.shift
       laid = layoutRow(
@@ -1270,16 +1270,16 @@ proc layoutObjects(
   ##   At most one removal per frame, since click lands on one button.
   ##   `now` is forwarded to whichever row commits fresh object, so it animates in.
   let is_composing = panel.session.isSome and panel.session.get.handle.isNone
-  proc note(key: Wording, top: float): float =
+  proc note(head: Head; key: Wording; top: float): float =
     ## Write why list is empty; report where note ends.
     let y = top + GAP_ROW
-    enterRow(HANDLE_NOTE, 0)
+    enterRow(head.toHandle, 0)
     defer: leaveRow()
     y + LUT_LOOK_BY_CONTROL[Control.Note].heightLine *
         float(Control.Note.writeLines(column.x, y, column.width, words(key)))
   if scene.len == 0 and not is_composing:
     panel.is_search_focus_wanted = false  # Nothing to search.
-    return note(NoteListEmpty, top)
+    return note(Head.Empty, NoteListEmpty, top)
 
   # Pin search under heading, until list itself leaves.
   let
@@ -1299,20 +1299,23 @@ proc layoutObjects(
   if is_composing:
     if panel.frames_row_wanted > 0: column.reveal(y)
     for piece in [Piece.Open, Piece.Head]: y -= panel.hold(column, piece, OBJECTS_MAX, y)
-    let (y_row, shift_row) = (y, panel.anchoring.shift)
-    enterRow(HANDLE_NOTE, 0)
+    let
+      (y_row, shift_row) = (y, panel.anchoring.shift)
+      is_far = y + float(panel.height_row_open) <= 2.0 * column.top - column.foot
+        # Page writes no row that stands more than one screen above view.
+    enterRow(Head.New.toHandle, 0, is_far)
     y = layoutRow(
       panel, scene, camera, history, none(int), column, y, 0.0, now, is_first = true
     ).bottom
     leaveRow()
-    panel.anchoring.note(
-      Piece.Open, OBJECTS_MAX, y + panel.anchoring.shift - shift_row - y_row
-    )
+    let height_row = y + panel.anchoring.shift - shift_row - y_row
+    panel.height_row_open = float32(height_row)
+    panel.anchoring.note(Piece.Open, OBJECTS_MAX, height_row)
     is_headed = true
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
   elif panel.count_matched == 0:
-    y = note(NoteListUnmatched, y)
+    y = note(Head.Unmatched, NoteListUnmatched, y)
     is_headed = true
 
   let
@@ -2802,7 +2805,9 @@ proc layoutHelpTabs(
       x_tab + border() + look.pad_x, y_tab + border() + look.pad_y, name,
       LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
     )
-    if state.is_pressed: panel.path_help = path
+    if state.is_pressed:
+      panel.path_help = path
+      leavePart(PartTold.Help)
   y_tab + height - y
 
 
@@ -3496,21 +3501,27 @@ proc place(panel: Panel; width_view, height_view, share: float): DrawerPlace =
   )
 
 
-func isListHeaded(panel: Panel): bool =
-  ## Tell whether list opens with row that names none of its objects: new object, or note.
-  (panel.session.isSome and panel.session.get.handle.isNone) or
-    (panel.count_matched == 0 and panel.count_shown > 0)
+func headList(panel: Panel, scene: Scene): Option[Head] =
+  ## Name row that list opens with where that names none of its objects.
+  if panel.session.isSome and panel.session.get.handle.isNone: some(Head.New)
+  elif scene.len == 0: some(Head.Empty)
+  elif panel.count_matched == 0: some(Head.Unmatched)
+  else: none(Head)
 
 
-proc openMarks*(panel: Panel) =
+proc openMarks*(panel: Panel, scene: Scene) =
   ## Begin frame of marks outside fields, before any panel writes its texts.
-  openTexts(panel.handles_shown.toOpenArray(0, panel.count_shown - 1), panel.isListHeaded)
+  openTexts(
+    panel.handles_shown.toOpenArray(0, panel.count_shown - 1), panel.headList(scene)
+  )
 
 
 proc textMarked*(panel: Panel, scene: Scene): string =
   ## Join what is marked, and with it rows of list that stand out of view now.
   ##   Row that is open for edit, or that heads list, is laid out always, so others are closed.
-  let ends = endsMarked()
+  let
+    ends = endsMarked()
+    row_last = panel.count_shown - 1 + ord(panel.headList(scene).isSome)
   var
     texts = textsTold()
     are_told: array[OBJECTS_MAX, bool]
@@ -3519,21 +3530,19 @@ proc textMarked*(panel: Panel, scene: Scene): string =
   if panel.is_objects_open:
     for position in 0..<panel.count_shown:
       let handle = panel.handles_shown[position]
-      if are_told[handle]: continue
-      var place = Place(
-        part: ord(PartTold.Objects), handle: handle,
-        row: panel.count_shown - 1 - position + ord(panel.isListHeaded),
-      )
-      for index in 0..1:
-        place.index = index
-        let (first, last) = ends.within(place, high(int) div 2)
-        if first == last: continue
-        var line: LineObject
-        texts.add Copied(
-          place: place,
-          text: if index == 0: scene[handle].label.toText
-            else: $describe(scene.geometryAt(handle), line),
-        )
+      # Object that this frame deleted stays in list until next one.
+      if are_told[handle] or not scene.isAlive(handle): continue
+      var
+        line: LineObject
+        place = Place(part: ord(PartTold.Objects), handle: handle, row: row_last - position)
+        place_past = place
+      place_past.index = 2
+      if not (ends[0] < place_past and place < ends[1]): continue
+      for text in [scene[handle].label.toText, $describe(scene.geometryAt(handle), line)]:
+        if text.isBlank: continue
+        let (first, last) = ends.within(place, text.len)
+        if first < last: texts.add Copied(place: place, text: text)
+        inc place.index
   ends.copied(texts)
 
 

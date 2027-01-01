@@ -33,13 +33,16 @@ const
     ##     Read off Chromium 161 on 2027-01-01, at 15 places of pointer around both edges.
   PACE_SCROLL = 60.0  ## Take such way so many times in second, which is its rate of frames there.
   SECONDS_SCROLL_MOST = 0.1  ## Scroll no further for frame that took longer, as after stall.
-  PART_PAST = int(high(int32))  ## Rank past each part, for mark that reaches to end of all texts.
+  PART_BEFORE = -1  ## Rank before each part, for mark that reaches from start of all texts.
+  PART_PAST = int(high(int32))  ## Rank past each part, for one that reaches to their end.
   HANDLE_NONE* = -1  ## Stand for object of text that is in no row of list.
-  HANDLE_NOTE* = -2
-    ## Stand for object of row that heads list and names none of scene: note, or new object.
-    ##   `marking.ts` of page holds it too, since keys of its rows are words there.
 
 type
+  Head* {.pure.} = enum  ## Define rows that head list and name no object of scene.
+    New,  ## Hold object that is being built.
+    Empty,  ## Say that scene holds none.
+    Unmatched,  ## Say that search found none.
+
   Grain* {.pure.} = enum  ## Define what mark grows by: count of presses that began it, less one.
     Letter,
     Word,
@@ -55,7 +58,9 @@ type
     index*: int  ## Count texts of same part, or of same row, before it.
     at*: int  ## Count bytes of text before it.
 
-  Ends* = array[2, Place]  ## Define what is marked, by place that is read first and by last one.
+  Ends* = array[2, Place]
+    ## Define what is marked, by place that is read first and by last one.
+    ##   Press and move take both within one text.
 
   Copied* = object  ## Define text that marks can take, as front-end gives it for copy.
     place*: Place  ## Name place before its first letter.
@@ -72,6 +77,23 @@ type
 
 
 #[ Places ]#
+
+func toHandle*(head: Head): int = HANDLE_NONE - 1 - ord(head)
+  ## Name row that heads list as its objects are named; no object of scene is below zero.
+
+
+func isBlank*(text: openArray[char]): bool =
+  ## Tell whether text shows nothing, as that of nameless object: page counts no such text.
+  for letter in text:
+    if letter != ' ': return false
+  true
+
+
+func toLetter*(text: openArray[char]; at: int): int =
+  ## Bring place inside letter back to its first byte, as where text changed under mark.
+  result = at
+  while result in 1..<text.len and (uint8(text[result]) and 0xC0'u8) == 0x80'u8: dec result
+
 
 func `<`*(a, b: Place): bool =
   ## Tell whether first place is read before second one.
@@ -100,8 +122,7 @@ func grown*(text: openArray[char]; at: int; grain: Grain; as_windows = false): (
   of Grain.Text: (0, text.len)
   of Grain.Word:
     # Cut text to what rule of fields holds, between two letters.
-    var (first, last) = (max(at - BYTES_AROUND, 0), min(at + BYTES_AROUND, text.len))
-    while first > 0 and (uint8(text[first]) and 0xC0'u8) == 0x80'u8: dec first
+    var (first, last) = (text.toLetter(max(at-BYTES_AROUND, 0)), min(at + BYTES_AROUND, text.len))
     while last < text.len and (uint8(text[last]) and 0xC0'u8) == 0x80'u8: inc last
     if first == last: return (at, at)
     let (before, after) = pieceAround(text.toOpenArray(first, last - 1), at - first, as_windows)
@@ -141,7 +162,7 @@ func stretch*(marking: var Marking, ends: Ends) =
 func takeAll*(marking: var Marking) =
   ## Mark each text of panels, and with it rows that list writes only once they come near view.
   let
-    first = Place(handle: HANDLE_NONE, row: -1)
+    first = Place(part: PART_BEFORE, handle: HANDLE_NONE, row: -1)
     last = Place(part: PART_PAST, handle: HANDLE_NONE, row: -1)
   marking.press([first, first], Grain.Letter)
   marking.stretch([last, last])
@@ -191,11 +212,11 @@ func scrolled*(marking: var Marking; y, top, height, seconds: float): int =
   marking.rest -= float(result)
 
 
-iterator handles*(marking: Marking): int =
-  ## Yield each object whose row holds end of marks.
-  for ends in [marking.anchor, marking.focus]:
-    for place in ends:
-      if marking.is_held and place.handle != HANDLE_NONE: yield place.handle
+iterator rows*(marking: Marking): Place =
+  ## Yield place in each row that holds end of marks, and each such row once.
+  let (anchor, focus) = (marking.anchor[0], marking.focus[0])
+  if marking.is_held and anchor.handle != HANDLE_NONE: yield anchor
+  if marking.is_held and focus.handle notin [HANDLE_NONE, anchor.handle]: yield focus
 
 
 func follow*(marking: var Marking; handle, row: int) =
@@ -235,12 +256,20 @@ func toUnits*(text: string): seq[int] =
   result.add units
 
 
+func toByte*(text: string, unit: int): int =
+  ## Count bytes before letter that unit of UTF-16 belongs to; all of text from its end on.
+  var least = -1
+  for at, count in text.toUnits:
+    if count > unit: break
+    if count > least: (result, least) = (at, count)
+
+
 
 #[ Copies ]#
 
 func joint*(before, after: Line): string =
   ## Say what stands between two texts that are copied: tab in one row, else new line.
-  ##   So name and figure of row land in two cells of sheet.
+  ##   So name and figure of reading land in two cells of sheet.
   ##   Takes last line of first text, and first line of second one.
   ##   Text out of view has no line, and each text of list is on line of its own.
   if before.height <= 0.0 or after.height <= 0.0: "\n"
@@ -250,11 +279,14 @@ func joint*(before, after: Line): string =
 
 func copied*(ends: Ends, texts: openArray[Copied]): string =
   ## Join what marks take of texts, in order of reading, whatever order they come in.
+  ##   Text that changed under its marks gives whole letters even so.
   func isRead(a, b: Copied): int =
     if a.place < b.place: -1 elif b.place < a.place: 1 else: 0
   var line_before = none(Line)
   for text in texts.sorted(isRead):
-    let (first, last) = ends.within(text.place, text.text.len)
+    let
+      (start, stop) = ends.within(text.place, text.text.len)
+      (first, last) = (text.text.toLetter(start), text.text.toLetter(stop))
     if first == last: continue
     if line_before.isSome: result.add joint(line_before.get, text.first)
     result.add text.text[first..<last]

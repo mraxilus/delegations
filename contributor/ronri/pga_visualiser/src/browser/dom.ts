@@ -40,7 +40,8 @@ function rewriteText(element: Element, text: string): void {
     are_marks_cut = true;
   }
 }
-// Tell that text was written since marks were shown last: browser moves end of mark in it to start.
+// Tell that text was written since marks were shown last, or that panel opened.
+//   Browser moves end of mark in such text to its start, and marks none that was hidden.
 let are_marks_cut = false;
 
 
@@ -117,6 +118,7 @@ function turnSwitch(control: Element, is_on: boolean) {
 // Say whether what control opens stands open, for screen reader; eye sees that part itself.
 function sayOpen(control: Element, is_open: boolean) {
   control.setAttribute('aria-expanded', String(is_open));
+  are_marks_cut = true; // Texts come or go between marks.
 }
 
 

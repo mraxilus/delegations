@@ -11,7 +11,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, options]
 
 import ../pga_visualiser/[look, marking, mesh]
 import ./gui
@@ -32,6 +32,8 @@ const
     Control.Shown,
   }
     ## Name kinds of text that person marks. Each other kind is word of control, or stands on scene.
+  CONTROLS_ROW = {Control.ObjectLine, Control.ObjectName}
+    ## Name kinds of text that row shows while it is shut.
   CONTROLS_CUT = {Control.ObjectName}
     ## Name kinds whose box cuts what runs past it, so that marks end at their last letter.
 
@@ -65,6 +67,7 @@ var
   SECONDS_LAST = 0.0  ## Remember when last frame was, since drag scrolls by time.
   PART_HERE = PartTold.Help
   (HANDLE_HERE, ROW_HERE) = (HANDLE_NONE, -1)
+  IS_ROW_FAR = false  ## Tell whether that row stands so far out of view that page would write none.
   (TOP_LINE, HEIGHT_LINE) = (0.0, 0.0)
     ## Hold line box of next line, where letters of other font face make it taller than its kind.
   IS_JOINED = false  ## Tell whether next text goes on in line of this one, with no blank to mark.
@@ -93,12 +96,13 @@ proc enterPart*(part: PartTold) = (PART_HERE, HANDLE_HERE, ROW_HERE) = (part, HA
   ## Say which part writes texts from here on.
 
 
-proc enterRow*(handle, row: int) =
+proc enterRow*(handle, row: int; is_far = false) =
   ## Say which object of list writes texts from here on, and where its row stands.
-  (HANDLE_HERE, ROW_HERE, COUNT_ROW) = (handle, row, 0)
+  ##   Row that is far gives its name and figure alone, though window lays its open form out.
+  (HANDLE_HERE, ROW_HERE, COUNT_ROW, IS_ROW_FAR) = (handle, row, 0, is_far)
 
 
-proc leaveRow*() = (HANDLE_HERE, ROW_HERE) = (HANDLE_NONE, -1)
+proc leaveRow*() = (HANDLE_HERE, ROW_HERE, IS_ROW_FAR) = (HANDLE_NONE, -1, false)
   ## Give texts from here on to list itself.
 
 
@@ -128,7 +132,8 @@ proc drawMarked(control: Control; x, top: float; text: cstring; first, count: in
   let
     look = LUT_LOOK_BY_CONTROL[control]
     (start, stop) = ENDS_MARKED.within(PLACE_LAST, high(int) div 2)
-    (from_line, to_line) = (max(start - first, 0), min(stop - first, count))
+    from_line = text.toOpenArray(0, count - 1).toLetter(max(start - first, 0))
+    to_line = text.toOpenArray(0, count - 1).toLetter(min(stop - first, count))
     is_past = stop > first + count and control notin CONTROLS_CUT and not IS_JOINED
   if from_line >= to_line and not (is_past and start < first + count): return
   let
@@ -155,9 +160,12 @@ proc tellLine*(
   ##   `first` counts bytes of its text before it; zero begins next text.
   ##   `count_shown` counts those that stand there, where box cuts rest: marks take them all.
   ##   `top` is that of its letters' box, as `writeAt` takes it.
-  if IS_HIDDEN or control notin CONTROLS_MARKED or not (IS_MARKED or IS_GATHERED): return
+  if not (IS_MARKED or IS_GATHERED): return
   let count = if count < 0: text.len else: count
-  if count == 0: return
+  if IS_HIDDEN or control notin CONTROLS_MARKED or (IS_ROW_FAR and control notin CONTROLS_ROW) or
+      text.toOpenArray(0, count - 1).isBlank:
+    (HEIGHT_LINE, IS_JOINED) = (0.0, false)
+    return
   if first == 0:
     let index = if HANDLE_HERE == HANDLE_NONE: COUNTS[PART_HERE] else: COUNT_ROW
     if HANDLE_HERE == HANDLE_NONE: inc COUNTS[PART_HERE]
@@ -200,23 +208,26 @@ proc leavePart*(part: PartTold) = MARKS.leave(int(ord(part)))
   ## Drop marks that end in part, as row of it unfolds and counts texts after it anew.
 
 
-proc openTexts*(handles: openArray[int], is_headed: bool) =
+proc openTexts*(handles: openArray[int], head: Option[Head]) =
   ## Begin frame: no text is told yet, and marks follow rows of their objects.
-  ##   `handles` are those of list from last row up, under row that heads it, if any.
-  for handle in MARKS.handles:
-    let position = handles.find(handle)
-    MARKS.follow(
-      handle,
-      if handle == HANDLE_NOTE: 0
-      elif position < 0: -1
-      else: handles.len - 1 - position + int(ord(is_headed)),
-    )
+  ##   `handles` are those of list from last row up, under `head` where one stands.
+  ##   List is searched only for object that left row it was in, since list can hold thousands.
+  let row_last = handles.high + int(head.isSome)
+  for place in MARKS.rows:
+    if place.handle < HANDLE_NONE:
+      let is_standing = head.isSome and head.get.toHandle == place.handle
+      MARKS.follow(place.handle, if is_standing: 0 else: -1)
+      continue
+    let position = row_last - place.row
+    if position in 0..handles.high and handles[position] == place.handle: continue
+    let moved = handles.find(place.handle)
+    MARKS.follow(place.handle, if moved < 0: -1 else: row_last - moved)
   if gui.isFieldTyped(): MARKS.drop()
   (ENDS_MARKED, IS_MARKED) = (MARKS.ends, MARKS.isStanding)
   IS_GATHERED = IS_ALL_ASKED or IS_COPY_ASKED or IS_MARKING or gui.isKept() or
       gui.countPresses() > 0
   (COUNTS, COUNT_LINES, COUNT_LETTERS) = (default(array[PartTold, int]), 0, 0)
-  IS_PRESS_FREE = false
+  (IS_PRESS_FREE, IS_JOINED, HEIGHT_LINE) = (false, false, 0.0)
 
 
 func isHelp(written: LineWritten): bool = written.place.part == int(ord(PartTold.Help))
@@ -320,8 +331,8 @@ proc settleTexts*(
     seconds = now - SECONDS_LAST
   SECONDS_LAST = now
   var is_ended = false
-  proc lineUnder(): int =
-    ## Find line that pointer means in panel where mark goes on.
+  template lineUnder(): int =
+    ## Find line that pointer means in panel where mark goes on; routine would allocate each frame.
     lineMeant(x, y, if PANEL_MARKED == PartTold.Help: view_help else: view_drawer)
   if count > 0 and sheet in [cint(ord(Sheet.HelpPanel)), cint(ord(Sheet.Drawer))]:
     PANEL_MARKED = if sheet == cint(ord(Sheet.Drawer)): PartTold.Objects else: PartTold.Help

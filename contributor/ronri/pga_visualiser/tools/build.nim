@@ -109,6 +109,8 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ## Name scene, whose kinds, operations and scene file outcomes reader meets.
   PATH_SHADERS_NIM = "src" / "pga_visualiser" / "shaders.nim"
     ## Name shaders both front-ends compile, read for enums page compiles them by; see `declare`.
+  PATH_MARKING_NIM = "src" / "pga_visualiser" / "marking.nim"
+    ## Name rule of marked text, read for rows that head list; see `declare`.
   PATH_TIMINGS_NIM = "src" / "pga_visualiser" / "timings.nim"
     ## Name stages of frame and sides of boundary, read for enums page's rows name; see `declare`.
   PATH_BRIDGE_JS = BUILD_BROWSER / "bridge.js"  ## Name compiled bridge, first script on page.
@@ -487,6 +489,7 @@ proc declare() =
     ("StageFrame", keysEnum(readFile(PATH_TIMINGS_NIM), "Stage")),
     ("SideFrame", keysEnum(readFile(PATH_TIMINGS_NIM), "Side")),
     ("Act", keysEnum(readFile(PATH_TIMINGS_NIM), "Act")),
+    ("Head", keysEnum(readFile(PATH_MARKING_NIM), "Head")),
   ]:
     enums.add "declare const enum " & name & " {\n"
     for ordinal, member in members: enums.add "  " & member & " = " & $ordinal & ",\n"

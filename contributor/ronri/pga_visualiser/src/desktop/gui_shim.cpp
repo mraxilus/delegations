@@ -2039,8 +2039,9 @@ int guiPress(const char* id, float x, float y, float width, float height, float 
          (is_under ? 128 : 0);
 }
 
-// Take pointer over box, so what lies under it takes none; for heading that rows pass under.
 static ImGuiID id_covered = 0;  // Cover that pointer is over, which is no control.
+
+// Take pointer over box, so what lies under it takes none; for heading that rows pass under.
 void guiCover(const char* id, float x, float y, float width, float height) {
   ImGui::SetCursorScreenPos(ImVec2(x, y));
   ImGui::InvisibleButton(id, ImVec2(width, height));
