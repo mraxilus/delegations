@@ -266,7 +266,7 @@ when not defined(js):
       # Grey field keeps its text, and step is used up, as on page.
       if is_enabled:
         kept.caret.edit fields.brought.get[1]
-        (kept.is_brought, is_acted, is_marked) = (true, true, true)
+        (kept.is_brought, is_marked) = (true, true)
       fields.brought = none((uint32, Typed))
     for act in controls.actsOn(kept.id):
       if kept.caret.isStale: kept.layOut(faces)
