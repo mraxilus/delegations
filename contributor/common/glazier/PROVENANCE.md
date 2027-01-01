@@ -4,7 +4,7 @@
 |---------|-------|
 | Harness | Claude Code |
 | Author  | Claude |
-| Date    | 2026-12-31 |
+| Date    | 2027-01-01 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
@@ -17,15 +17,15 @@ first. There is no vendored source. The modules that draw are ports of source of
 The name is that of a person who cuts glass and fits it into windows, as each project of `common`
 takes a trade.
 
-Each figure below comes from one container, with 4 cores, on 2026-12-28. Those of Ink and Text come
-from the same one on 2026-12-31. The builds are `-d:release` with Nim 2.4.4, gcc 13.3.0, zlib 1.3
-and Chromium 159.0.8154.112.
+Each figure below comes from one container, with 4 cores, on 2026-12-28. Those of Ink come from the
+same one on 2026-12-31, and those of Text on 2027-01-01. The builds are `-d:release` with Nim 2.4.4,
+gcc 13.3.0, zlib 1.3 and Chromium 159.0.8154.112.
 
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and five groups of parts are here. They open a window,
-write files, draw letters and shapes, scroll and type, and test shown words.
+Nobody can then tell the two apart. Intended, and six groups of parts are here. They open a window,
+write files, set text, draw letters and shapes, scroll and type, and test shown words.
 A browser gives a page its letters, its controls, its files and its words for a screen reader. A
 window has none of these, so its program has to bring them.
 
@@ -56,11 +56,15 @@ with any version.
   packs rows.
 - `areas.nim` is for `letters.nim` and `shapes.nim`, and stands on `outlines.nim`, `strokes.nim`
   and `walks.nim`. They hold an outline, draw a line around it, and fill it.
-- `tables.nim` is for `kerning.nim` and `alternates.nim`. It reads the tables of a font face.
+- `tables.nim` is for `glyphs.nim`, `programs.nim`, `kerning.nim` and `alternates.nim`. It reads the
+  tables of a font face.
+- `programs.nim` is for `glyphs.nim`. It reads the outlines of a font face whose curves are cubic.
+- `scripts.nim` is for `lines.nim`. It tells the script of a letter.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
 - `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
 - `faces.nim` is for `builds.nim`. It unpacks a font face of a page.
-- `texts.nim` is for `typing.nim`. It reads the letters of a text that can hold any byte.
+- `texts.nim` is for `lines.nim` and `typing.nim`. It reads the letters of a text that can hold any
+  byte.
 
 **The umbrella also leaves out five modules that a user takes by name.** Cost: their names stand in
 no umbrella, so the header of `src/glazier.nim` says where they are.
@@ -289,9 +293,8 @@ folder. Right after the set-up 3 of 3 failed, and after the wait none of 3.
 ### Font faces
 
 **`fetchFaces` gives page and window one file for each font face.** The store of the repository
-names each one with its digest, and `koch fetch-assets` checks it. A window reads its outlines by
-`stb_truetype`, which opens no `.woff2`. So `faces.nim` unpacks that form, and the letters stay the
-same.
+names each one with its digest, and `koch fetch-assets` checks it. Neither `glyphs.nim` nor
+`stb_truetype` opens a `.woff2`. So `faces.nim` unpacks that form, and the letters stay the same.
 
 - **Rejected: the `.otf` that the author of Commit Mono publishes.** It is of another version, and
   its figure 1 has another shape (`contributor/ronri/pga_visualiser/PROVENANCE.md`, Font faces).
@@ -381,6 +384,8 @@ read off SDL3.
 - **The suite of dialogs stands in for the queue in the same way.** It takes the answer in the
   moment that wakes the program. So an answer that stands only after the wake fails, though a slow
   program would never notice.
+- **One suite there opens no window.** `suite_lines.nim` holds text in the font faces of the store,
+  which no suite of `koch test` can fetch (Text). It takes 3 s, on Linux alone.
 - **A round of waiting takes 20 ms.** A wait of 1 ms is cut to none on Windows, so rounds of it end
   before a dialog has drawn itself.
 - **`koch test` opens no window**, so it needs no SDL3. Its suites import one module each, and
@@ -860,6 +865,10 @@ pixel. The program blends its own colours with them, so glazier holds none.
 Tables in the headers of the modules map each name to its source. The port takes the rounding along:
 heights go to a quarter of a pixel, and slopes to a table of inverses.
 
+**A point of a letter is rounded as FreeType rounds it, since Chromium reads font faces by it.** The
+size of one unit goes to 1/65,536 of 1/64 of a pixel first, and the point then to 1/64. The two
+steps part from one step in one letter of 200. `Y` of Noto Sans at 18 px is one of them.
+
 - Rejected: the exact area of each pixel, which `src/desktop/ink.nim` of `pga_visualiser` computes.
   It is half as long. In letters of 24 px and more, 0.6% to 0.8% of its pixels stand more than 16 of
   255 from those of the page. Some stand 130 away.
@@ -888,13 +897,15 @@ In each other place that was tried, every pixel is equal.
   - Of 744 cards, buttons, menus and the like, at densities 1 to 2, the worst was a ring of 3 px
     around a field. It parts in 520 pixels, by up to 78. A circle parts in 66, by up to 83.
   - The same shapes in tiles of 4,096 px lose that difference. Blurred shadows never have it.
-- **A letter of quadratic curves whose font face states a point midway between its neighbours.**
-  `stbtt_vertex` cannot tell that point from one that the font face leaves out. Up to 0.4% of the
-  pixels of a size part, by up to 48 of 255. Those are the figures of DejaVu Sans and DejaVu Sans
-  Mono.
-  - Noto Sans has such a point in 21 of its printed letters of ASCII, and Noto Serif in 26. Letters
-    of cubic curves, as those of Commit Mono, have none.
-  - A reader of the table `glyf` that marks these points would end this (Open questions).
+- **A letter whose outline comes from `stb_truetype`.** Its `stbtt_vertex` cannot tell a point that
+  the font face states midway from one that it leaves out. It also adds the place of a part before
+  anything is rounded. Up to 0.4% of the pixels of a size part, by up to 48 of 255. An outline of
+  `glyphs.nim` has neither fault.
+- **Nine letters of Noto Sans: `ǹ`, `ḿ`, `ṃ`, `ṅ`, `ṣ`, `ẹ`, `ị`, `ọ` and `ụ`.** The feature `ccmp`
+  takes each of them apart, and the browser then places the mark by an anchor of the font face. The
+  mark stands a fraction of a pixel from there. HarfBuzz named the nine, and no letter of the
+  other five Noto font faces of the store. It was asked for each letter that is no mark and goes
+  from left to right.
 - **A letter over 256 px.** Skia draws it as a shape, and gives it no contrast. In one letter of 257
   to 400 px, 719 to 1,390 pixels part, by up to 66. A letter of 256 px has each pixel.
 - **A letter that the desktop has its browser fit to the pixels, or give coloured edges.** The pages
@@ -1020,31 +1031,124 @@ ink.
 
 ## Text
 
-**`kerning.nim` and `alternates.nim` read what a browser reads of a font face to set a line.** Dear
-ImGui reads neither table. The authority is the OpenType Specification 1.9.1, and the header of
-each module gives the parts that it reads.
+**`glyphs.nim` reads a font face, and `lines.nim` lays out a line as a page of Chromium does.** So a
+window knows which glyph draws each letter, where each one stands, and where a text breaks. Nothing
+here draws: a program inks each glyph by `letters.nim`, and keeps its pixels.
+
+**A page has to ask for `text-rendering: geometricPrecision`.** Chromium on Linux bends letters to
+the pixels of a coarse screen otherwise, and rounds how far each one moves the line on. Glazier does
+not replicate that, because the same text then has another width on each screen. Cost: each page
+sets that rule.
+
+### The font face
+
+- **Glazier reads the outlines itself, and needs no `stb_truetype`.** The pixels of a letter depend
+  on points that its `stbtt_vertex` cannot tell apart (Ink, Where the page and the window still
+  part). The authority is the OpenType Specification 1.9.1. It leaves open an outline that begins
+  with a bend, and a glyph that begins elsewhere than its outline. FreeType decides both here.
+  - Rejected: FreeType itself. Each user would build or ship a library whose hints and rasteriser
+    nobody uses here.
+- **Outlines of both kinds are read**: quadratic ones of the table `glyf`, and cubic ones of the
+  table `CFF `, which Commit Mono has.
+- **A part of a letter keeps its place apart, as a step `Part`.** The browser rounds the place of
+  `´` in `é` by itself. Cost: a reader of the steps has to know a step that `stbtt_vertex` lacks.
+- **`FontFace` keeps the bytes of its file**, and reads each answer from there. It takes 0.06 ms to
+  read Noto Sans of 610 KB, and 0.3 ms to read Commit Mono of 275 KB. Cost: 86 KB more for each, for
+  the rules of `alternates.nim`. So a program keeps one of each as a global, and never copies it.
+- **A font face that is variable or packed is refused**, and so is one of several in its file. One
+  that lacks a table that letters need is refused too. It ships with the program, so the program
+  stops at once.
+
+### The line
+
+- **The first font face that has a letter draws it**, as `font-family` of a style sheet has it. A
+  letter that none has shows as the box of the first one. So does a byte that belongs to no letter,
+  as the name of a file can hold.
+- **A text of Latin, Greek or Cyrillic takes the rules of its own script.** A sign that each script
+  uses takes those of the letter before it, or of the first letter at the start. A closing bracket
+  takes those of its opening one. Chromium never takes that one off its list, so a further closing
+  bracket takes them again.
+- **`fi` joins by the feature `liga`, and letters lean or join by `calt`**, as a browser does
+  unasked. Room between letters turns both off, and a feature that the program names stays. Sources
+  of Chromium 159 say so too: `font_features.cc`, and `script_run_iterator.cc` for the brackets.
+- **Places are sums of whole parts of 1/65,536 px**, one for each advance and each pair, as
+  HarfBuzz gives them to the browser. The browser cuts the size to 1/100 px first, and to 1/64 px
+  after that. Kerning takes the size before the second cut.
+- **A height counts in 32 bits**, since 900 units at 75 px are 67.5 px and go down to 67 there. The
+  room under the line goes up where it was rounded down, and takes that pixel from above.
+- **A line keeps its lists**, so a program lays it out anew with no new room from the heap. 88 bytes
+  take 22 µs.
+- **The script of a letter comes from `Scripts.txt` of Unicode 18.0.0.** Cost: Unicode gives some
+  signs to a list of scripts, as `·`, and the browser heeds that list. Glazier does not, so 3 of
+  6,000 texts that mix such signs with four scripts part from the page.
+- Cost: no script whose letters join, as Arabic, no text from right to left, and no mark that is
+  placed over a letter.
+- Cost: a run of more than 512 letters keeps its plain forms, as `alternates.nim` bounds them.
+- Rejected: HarfBuzz. It is far more than these tables, and each user would have to build it.
+
+### The breaks
+
+- **A line breaks between two signs by one table of 26 groups**, which pages gave. Chromium has a
+  table of its own for ASCII, and takes ICU for the rest. So the two part in rules that neither
+  states alone, as for a number and its unit.
+  - Rejected: the Unicode Line Breaking Algorithm as it stands. It breaks `and/or` after the stroke,
+    and Chromium does not.
+- **`breakLines` lays a line out some four times, whatever it holds.** It lays out more than fits,
+  takes the last break that the letters show, and asks the breaks beside that one. A text of 1,056
+  bytes takes 1.0 ms at any width. To lay it out once for each word took 1.9 ms at 280 px, and 32 ms
+  in one line. A window that a person resizes breaks each text anew in each frame.
+- Cost: two signs part from the page after some signs, `ˈ` and `（`. They break otherwise there in
+  pairs that no rule here explains, so each counts as its group does.
+- Cost: Thai, Lao and Khmer break nowhere within words, where Chromium asks a dictionary.
+
+### What holds the lines
+
+*Checked.* `suite_lines.nim` holds the font faces of the store in `drive`:
+
+- every glyph of 11 font faces, with its outline, its advance and its letters, is the one that
+  fontTools 4 reads;
+- 5,054 letters in eight font faces, six sizes and four quarters have each pixel of the page;
+- 46 texts stand as on the page, 24 break as there, and 40 lines are as tall.
+
+`test_lines.nim` holds each two of 198 signs, 39,204 pairs, and 129 texts that a rule names.
+`test_glyphs.nim` builds its font faces by the text of the specifications, and `test_scripts.nim`
+holds every code of Unicode by one digest.
+
+**Verified by hand on 2027-01-01 against Chromium 159.0.8154.112:**
+
+- 78,667 letters alone: each pixel of each one is that of the page, but for the nine letters of Ink.
+- 371,154 letters in 5,459 lines, at five scales: 27 stand at the next quarter of a pixel, and the
+  reason is not known. Sums in 32 bits put 17 off in one set, where these put one.
+  - Each other pixel is that of the page, or parts by 1 of 255. That holds for 3,484 of 43.8 million
+    pixels, where two letters touch and the comparison blended them by its own sum.
+- 35,411 texts at five scales: 10 have a letter 1/64 px from its place, which the page tells in such
+  steps.
+- 17,699 heights of lines: five part, each of letters over 256 px (Ink).
+- 41,796 lines of 6,000 texts in boxes: one breaks elsewhere.
+- 60,000 random texts of the signs: two break elsewhere. 5,344 texts of numbers and units: 24 do.
+
+The scripts that drew the pages stand on repository issue 2025.
+
+### Kerning and forms for a program that sets text itself
+
+**`kerning.nim` and `alternates.nim` also serve a program that lays out its text in each frame**, as
+one with Dear ImGui does. Dear ImGui reads neither table.
 
 - **`read` of kerning takes the moves of all pairs of printed ASCII at once.** A line then costs one
-  lookup for each letter. It takes 0.1 to 0.3 ms for a whole font face of 600 to 780 KB.
+  lookup for each letter. It takes 0.7 ms for Noto Sans, once as the program starts.
+  - A reader of its own took 0.2 ms, by walking each part once. It was a second copy of the rules of
+    `glyphs.nim`, so both ask `tables.nim` now (Article II.9).
 - **`move` gives 0 for a pair with a letter past ASCII.** The teacher and `dance_ontology` answered
   on repository issue 1986 that this serves them. A word such as `café` then stands a fraction of a
   pixel wider than on a page.
 - **`read` of alternates takes `calt` always, as a browser does unasked.** The program names other
   features, as `ss01` and `ss02` of Commit Mono, which join `->` into one mark. `is_joining = false`
-  leaves those out, as a browser does in a field.
+  leaves those out, as a browser does in a field. `is_spaced = true` leaves `calt` out.
 - **A rule of another kind in a feature that is read stops the program as the font face is read.**
   Inter does, since its `calt` joins letters outright. Rejected: to leave such a rule out, because
   the window would part from the page with no word of it.
-- **A browser takes `liga` and `ccmp` unasked too, and glazier reads neither.** Most faces for text
-  join `fi` by `liga`. In Noto Sans, Noto Serif and DejaVu Sans, "office file" has other pixels for
-  it. A page stands alike with `font-variant-ligatures: no-common-ligatures`.
-  - A mark of `liga` is as wide as it likes, and not as wide as the letters that it takes. `shape`
-    puts a blank in place of each letter that a mark took, so a line would come out too wide.
-  - Rejected: to stop at such a font face. Its kerning and its other features serve as they are.
 - **Three rare moves of kerning are passed over**, as the header of `kerning.nim` says. 240 font
   faces of the container were read, and none stopped the program.
-- Rejected: HarfBuzz. It is far more than these two tables, and each user would have to build it.
-- Cost: no script whose letters join, as Arabic, and no mark that is placed over a letter.
 
 *Checked.* `test_kerning.nim` and `test_alternates.nim` build font faces by the text of the
 specification, and hold each form that the modules read. Verified by hand against HarfBuzz on
@@ -1159,8 +1263,11 @@ finds 40 words with one convention.
 **`tests/probes.nim` does once what a person waits on glazier for, so `koch check-costs` holds its
 cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
 form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
-They draw a word, its halo, a panel, the top of a tall border and a curve. They read a font face,
-and shape one line of figures. They read three sources for shown words, and make labels longer.
+They draw a word, its halo, a panel, the top of a tall border and a curve.
+
+They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
+out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
+make labels longer.
 
 - **A build waits for the check of shown words, so each of its kinds of source has a probe.** Each
   one reads one short part 60 times over, as long as a real file. The parts hold comments, quotes
@@ -1168,6 +1275,8 @@ and shape one line of figures. They read three sources for shown words, and make
   - `readScriptLong` holds one long text, and many comments inside one write. A search that starts
     anew at each place takes time by the square of either one. Two such forms were planted. One made
     ten times the instructions, and one read 95 MB more.
+- **`readOutlines` holds that no outline copies its font face.** A nested routine once captured the
+  font face, and each call then copied 255 KB. The count of bytes showed it, and no test could.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
   in a few rows and one not at all. One save takes the place of the old file by a rename, and one
   by a copy.
@@ -1249,17 +1358,13 @@ that requires glazier clones nothing more, and names no second package.
 
 ## Open questions
 
-- **Should glazier read the outlines of a font face itself?** The points that `stbtt_vertex` cannot
-  tell apart then go, and with them the last pixels of a letter that part from the page on Linux.
-  It costs a reader of the table `glyf`, where each window of today brings `stb_truetype` with Dear
-  ImGui. The part that opens a window decides it.
-- **Should `shape` join letters by `liga`, as `fi`?** Text in Noto Sans then stands alike with no
-  word in the style sheet. It costs a line that grows shorter as letters join, where each user of
-  today counts one glyph for each letter.
-  - A second way is to swap `f` and `i` for the character U+FB01 before the glyphs are looked up.
-    The window of `pga_visualiser` does so for its help. It reaches the five characters U+FB00 to
-    U+FB04 alone, and a face of fixed width must keep its letters apart.
-  - A second window that sets running text decides whether one of the two ways comes here.
+- **Should a line place marks over their letters?** It takes the features `ccmp` and `mark`, and
+  would end the nine letters of Noto Sans that part from the page (Ink). It would also show a letter
+  that has no glyph of its own with its mark. The first user whose text holds such a letter decides
+  it.
+- **Should `kerning.nim` stay, and the surface of `alternates.nim`?** A program that takes
+  `lines.nim` needs neither. Each user that sets its own text in each frame does. The last such user
+  that changes over decides it.
 - **Should a letter over 256 px be drawn as a browser draws it?** It takes a second way to ink an
   outline, without contrast. The first program that shows so large a letter decides it.
 - **Should somebody remove what a killed program leaves?** A second file then stays as

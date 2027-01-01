@@ -4,7 +4,8 @@ A glazier cuts glass and fits it into windows. With its parts, one core is to se
 and a desktop window. Nobody can then tell the two apart.
 
 **Four groups of parts are here today.** The first opens a window of the system, shows pixels in it,
-and asks a person for a file. The second draws letters, boxes and lines in the pixels of a browser.
+and asks a person for a file. The second sets text, and draws letters, boxes and lines in the pixels
+of a browser.
 The third writes a picture and a film, and saves any file. The fourth tests the words that a person
 reads. The others stand in `contributor/ronri/pga_visualiser`.
 
@@ -22,6 +23,8 @@ which the other parts arrive.
 | `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
 | `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
+| `glazier/glyphs` | a font face: its letters, their widths and their outlines | nothing |
+| `glazier/lines` | a line of text as a page lays it out, and where a text breaks | nothing |
 | `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
 | `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
 | `glazier/kerning` | how far a letter moves towards the one before it | nothing |
@@ -93,13 +96,36 @@ var ROOM: Area  # Room to draw in, which program keeps, since its lists grow onc
 let patch = Patch(left: -1, top: -12, width: 11, height: 16)
 var pixels = newSeq[uint8](patch.width * patch.height)
 
-# Outline is that of `stbtt_GetGlyphShape`; each pixel comes back as one byte of coverage.
+# Outline is that of `FontFace`, or of `stbtt_GetGlyphShape`; each pixel is one byte of coverage.
 let placing = Placing(scale: 14 / units_per_em, quarter: 2)  # Letter stands at half a pixel.
 ROOM.inkLetter(patch, outline, placing, levelInk(0.9, 0.9, 0.9), pixels)
 
 # Border of panel, one pixel thick; patch shows part of panel, or all of it.
 let panel = Box(left: 12, top: 12, right: 412, foot: 300, radius: 8)
 ROOM.inkBorder(Patch(left: 12, top: 12, width: 11, height: 16), panel, 1, pixels)
+```
+
+```nim
+import glazier/[glyphs, letters, lines]
+
+var
+  FACES: array[2, FontFace]  # Each keeps its file and 86 KB more, so globals hold them.
+  LINE: Line
+  STEPS: seq[StepOutline]
+FACES[0].read(text_regular)  # Bytes of `.ttf` or `.otf`.
+FACES[1].read(text_symbols)  # This one draws letters that first one lacks.
+
+# One line, in pixels of layout; `scale` is that of screen.
+let style = Style(size: 14, line: 1.4)
+LINE.lay(FACES, style, "point p ∧ q", scale)
+for letter in LINE.letters:
+  FACES[letter.face].outline(letter.glyph, STEPS)  # Once, where program has no pixels of it yet.
+  let units = float(FACES[letter.face].units)
+  let placing = Placing(scale: style.sizeDrawn(scale) / units, quarter: quarter)
+  ROOM.inkLetter(patch, STEPS, placing, level, pixels)
+
+# Text in box 280 pixels wide. `LINE` holds each part as loop reaches it.
+for part in LINE.breakLines(FACES, style, text, width = 280, scale): show(text[part], LINE)
 ```
 
 ```nim
@@ -223,6 +249,25 @@ proc saveScene(path: string, scene: Scene) =
   - The version of the zip is that of your nimble file.
   - The program is not signed, so Windows warns a person before its first run.
 
+### Text
+
+- **Give the page `text-rendering: geometricPrecision`.** Chromium on Linux bends letters to the
+  pixels of a coarse screen else, and a line then has another width.
+- **Lay a line out once, and keep it** until its text, its style or the scale of the screen changes.
+  A line that you lay out again takes no new room.
+- **`width`, `height` and `baseline` are those of the box on the page**, in pixels of layout. Each
+  letter stands on the baseline, at its `x`.
+- **Set a letter at the nearest quarter of a pixel of the screen, as the browser does.** There
+  `floor(4 * x * scale + 0.5)` counts the quarters. The baseline stands at a whole pixel.
+- **`is_typed` lays out the text of a field.** Each blank counts then, and the forms that you named
+  in `read` stay out.
+- **Split a text at its line ends first.** A line end is a letter that no font face has.
+- **Text goes from left to right.** Arabic comes out in letters that stand alone, and a mark over a
+  letter stands after it. Thai breaks nowhere within words.
+- **Nine letters with a mark part from the page in Noto Sans**, as `ṅ`. Their mark stands a fraction
+  of a pixel away.
+- **On a page, each of them fails the build**, and names what sets text there.
+
 ### Letters and shapes
 
 - **A pixel is coverage from 0 to 255, and the program blends its own colour with it.** `levelInk`
@@ -244,11 +289,13 @@ proc saveScene(path: string, scene: Scene) =
   the page and the window still part, lists each difference. A desktop can have its browser fit
   letters to the pixels, or give them coloured edges. A browser on Windows or macOS lets its system
   draw letters.
-- **A pair with a letter past ASCII is not moved.** The header of `src/glazier/kerning.nim` names
-  three rare moves that are passed over too.
-- **A browser joins letters as `fi` unasked, and glazier does not.** Most faces for text state that
-  in the feature `liga`. Give the page `font-variant-ligatures: no-common-ligatures`, and both stand
-  alike.
+- **`kerning` and `alternates` are for a program that sets its text itself, in each frame.** With
+  `lines` you need neither.
+  - `kerning` moves no pair with a letter past ASCII. Its header names three rare moves that are
+    passed over too.
+  - `alternates` joins no letters as `fi`, which a browser does unasked. Give the page
+    `font-variant-ligatures: no-common-ligatures`, and both stand alike.
+  - Say `is_spaced` where letters have room between them. A browser leaves `calt` out there.
 - **A font face can state a rule that `read` of the alternates does not know**, as Inter does. It
   then stops the program as it is read.
 - **A line of more than 512 glyphs keeps each letter as it stands.**
@@ -398,9 +445,12 @@ func shown(message: Message): string =
 
 - **Letters and shapes:** [Skia](https://skia.org) at its milestone 159, as Chromium draws with it
   on Linux.
-- **Kerning and alternates:** the [OpenType Specification
+- **Font faces, kerning and alternates:** the [OpenType Specification
   1.9.1](https://learn.microsoft.com/en-us/typography/opentype/spec/), for the forms that the
-  headers of both modules name.
+  headers of the modules name. Cubic outlines follow Technical Notes
+  [5176](https://adobe-type-tools.github.io/font-tech-notes/pdfs/5176.CFF.pdf) and
+  [5177](https://adobe-type-tools.github.io/font-tech-notes/pdfs/5177.Type2.pdf) of Adobe.
+- **Lines of text:** Chromium 159 on Linux, in what its pages said and in its sources.
 - **Packed font faces:** the [WOFF File Format
   2.0](https://www.w3.org/TR/2024/REC-WOFF2-20240808/), but for tables that it transforms.
 - **What scrolls:** Chromium 159, in its sources and in frames of its pages on Linux.
