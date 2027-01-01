@@ -3569,12 +3569,14 @@ func judge(
   ##   .i dunda no da va'o lo nu le gerna cu to'e curmi le pagbu .a lo nu le pagbu na ka'e jorne
   if last < piece.start: return some(piece.before)
   let
-    run = terminals.toOuter(piece.start .. last, ends).terminals
-    place = charts.readJoined(piece.before, run)
+    outer = terminals.toOuter(piece.start .. last, ends)
+    place = charts.readJoined(piece.before, outer.terminals)
   template tree: untyped = charts.parts.parts[place].tree
     ## datcme le tricu pe le pagbu
-  if charts.isRead(place): return piece.before.joined(run, tree)
-  if charts.parts.parts[place].reading.is_deep: deep = some(piece.start)
+  template reading: untyped = charts.parts.parts[place].reading
+    ## datcme le jalge pe le pagbu
+  if charts.isRead(place): return piece.before.joined(outer.terminals, tree)
+  if reading.is_deep: deep = some(outer.places.placeAt(reading.at, last + 1))
 
 
 func add(run: var Run, terminal: Terminal, place: int) =
