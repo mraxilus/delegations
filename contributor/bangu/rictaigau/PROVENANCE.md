@@ -2105,10 +2105,12 @@ ni'o **le minde po'u `drive` cu cipra so'i papri ca pa temci to `runPages` .e `#
   .i pa papri cu cipra pa pagbu po'o ki'u lo nu le cipra be ro re pagbu cu jdice le mulno temci
   .i le remoi pagbu cu cpacu no da poi le pamoi pagbu cu pixra ke'a
   .i ro temci cu se merli de'i `2027-01-01` ne'i pa skami poi ponse vo pagbu
+  .i 10 nu pilno le minde cu dunda le mintu jalge de'i `2027-01-01`
 
 | Le nu cipra | Pu | Ca |
 | --- | ---: | ---: |
 | le mulno minde | `781 s` | `241 s` |
+| le mulno gunka bu'u `GitHub` | `819 s` | `369 s` |
 | le clani papri | `303 s` | `183 s` |
 
 ni'o se to'e cuxna fa lo cilta ki'u lo nu pa pruce poi denpa cu ka'e spuda ro papri
