@@ -28,7 +28,8 @@
 ##   |           | and machine measurements hold zero band                              |
 ##   | evaluate  | try one change or proposal at pin, `stale` ones, or `all`, and       |
 ##   |           | record what each measured as `evaluations/<name>.json`; typed        |
-##   |           | algebras alone, or all four after `--thorough`                       |
+##   |           | algebras and those that last record holds, or all four after         |
+##   |           | `--thorough`                                                         |
 ##   | restamp   | move every timed record to pin where its builds emit C it was        |
 ##   |           | timed on, keep its times, and take every other figure of each        |
 ##   |           | evaluation again; finding where C differs (`head.nim`)               |

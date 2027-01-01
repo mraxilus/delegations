@@ -1074,14 +1074,14 @@ proc publishedAt(name, url: string) =
 
 proc tried(
   selected: seq[Candidate],
-  names_algebra: seq[string],
+  names_algebra: Table[string, seq[string]],
   taken: JsonNode,
   before: Table[string, JsonNode],
   findings: var seq[Finding],
 ) =
-  ## Try each candidate at pin on algebras named, and write each evaluation document.
-  ##   Candidate `before` names keeps times of that evaluation, on its own algebras, with its
-  ##     stamp moved to pin. Every other candidate is timed, stamped `taken`.
+  ## Try each candidate at pin on algebras named for it, and write each evaluation document.
+  ##   Candidate `before` names keeps times of that evaluation, with its stamp moved to pin.
+  ##     Every other candidate is timed, stamped `taken`.
   let toolchain = Toolchain(
     library: LIBRARY,
     work: BUILD / "evaluations",
@@ -1096,7 +1096,7 @@ proc tried(
     baselines: Table[string, JsonNode]
     pristine: Table[string, string]
   for (name, dimensions, is_conformal) in CONFIGS:
-    if name notin names_algebra: continue
+    if not selected.anyIt(name in names_algebra[it.name]): continue
     let algebra =
       evaluations.Algebra(name: name, dimensions: dimensions, is_conformal: is_conformal)
     algebras.add algebra
@@ -1111,7 +1111,7 @@ proc tried(
       (document, why) = runEvaluation(
         toolchain,
         candidate,
-        algebras.filterIt(earlier.isNil or earlier{"algebras"}.hasKey(it.name)),
+        algebras.filterIt(it.name in names_algebra[candidate.name]),
         baselines,
         pristine,
         suites_pin,
@@ -1129,7 +1129,8 @@ proc tried(
 proc evaluate(which: string, is_thorough: bool) =
   ## Try one change or proposal at pin, and write each evaluation document.
   ##   `all` tries every one that Nim 2 builds, and `stale` tries those `drive` would name.
-  ##   Evaluate rga4d and cga5d alone, or all four algebras when thorough.
+  ##   Evaluate rga4d and cga5d, each algebra that last evaluation holds, and all four when
+  ##     thorough.
   var findings: seq[Finding]
   let
     changes = readChanges(findings)
@@ -1154,7 +1155,10 @@ proc evaluate(which: string, is_thorough: bool) =
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
     "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION,
     "clock": CLOCK_TIMES}
-  tried(selected, algebrasEvaluated(is_thorough), taken, initTable[string, JsonNode](), findings)
+  var names_algebra: Table[string, seq[string]]
+  for candidate in selected: names_algebra[candidate.name] =
+    algebrasEvaluated(is_thorough, tried_before.getOrDefault(candidate.name))
+  tried(selected, names_algebra, taken, initTable[string, JsonNode](), findings)
   report(findings)
 
 
@@ -1231,10 +1235,8 @@ proc restamp() =
     proposals = readProposals(findings)
     candidates = candidates(changes, proposals, findings)
     before = readEvaluations()
-  var names_algebra: seq[string]
-  for document in before.values:
-    for name in document{"algebras"}.keys:
-      if name notin names_algebra: names_algebra.add name
+  var names_algebra: Table[string, seq[string]]
+  for name, document in before.pairs: names_algebra[name] = document{"algebras"}.keys.toSeq
   tried(
     candidates.filterIt(not it.is_apart and it.name in before and not before[it.name].isRestamped(
       pin,

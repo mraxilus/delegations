@@ -128,10 +128,12 @@ func chosen*(candidates, stale: openArray[Candidate], which: string): seq[Candid
     if which in ["all", "stale", candidate.name]: result.add candidate
 
 
-func algebrasEvaluated*(is_thorough: bool): seq[string] =
+func algebrasEvaluated*(is_thorough: bool, earlier: JsonNode = nil): seq[string] =
   ## Name algebras one evaluation measures: typed ones, and untyped ones too when thorough.
+  ##   Each algebra that earlier evaluation holds stays, so no evaluation drops one in silence.
   result = @ALGEBRAS_EVALUATED
-  if is_thorough: result.add ALGEBRAS_THOROUGH
+  for name in ALGEBRAS_THOROUGH:
+    if is_thorough or not earlier.isNil and not earlier{"algebras", name}.isNil: result.add name
 
 
 
