@@ -462,7 +462,11 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   if turn.is_ended: keepStep()  # Once for one drag, and once for each key.
   ```
 
+  - Take the value at each change, and not at the end alone. The slider goes on from what you give.
   - A drag that comes back to where it began ends with no step, since nothing changed.
+  - Ask `controls.isDragCut` after `finish`, and keep the step then. It says that a slider left
+    while somebody dragged it, as where a panel shuts. No frame declares that one, so none tells its
+    end.
   - Give a `step` where not each value counts. It counts from `least`.
 - **Draw a control as pressed in where `is_held`**, as `:active` of a page does. It stays so while
   the pointer leaves with the button down, and `Space` and a finger hold one that no pointer stands

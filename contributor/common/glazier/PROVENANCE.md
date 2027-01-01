@@ -618,6 +618,7 @@ its own. The header of the module maps its names to those of a page.
   shows what its data says, and nothing has to be told that a row left.
   - Cost: a row out of view is declared too, so that `Tab` finds it. A frame of 3,000 controls takes
     0.15 ms on the machine of a delegate, and the time grows with their count (2027-01-01).
+  - 3,000 groups of one choice each take 0.31 ms there.
 - **An act is answered by the boxes of the last frame.** A person acted on what that frame showed.
   So the order of layers needs no second pass.
 - **One frame answers one press, and later acts wait for it.** Two controls are answered in the
@@ -647,12 +648,16 @@ its own. The header of the module maps its names to those of a page.
   go on with. So undo sets it as any other number.
   - It hears of each change, and apart from that of the end of each act. So a drag is one step of
     undo, and its colours follow the handle meanwhile.
-  - The mouse and each finger drag a slider of their own, as on a page.
+  - The mouse and each finger drag a slider of their own.
+  - An end is told only where the person moved the slider since the last one. So a slider that shows
+    how far a film went keeps no step, where a person holds its handle and lets it go.
+  - A slider that leaves in mid of its drag has nobody left to tell its end. So the window says it
+    (`isDragCut`). A page sends the end to the slider itself as it goes.
   - A value is a float, where a page counts in decimals. So a value that differs from a step by less
     than a millionth of that step counts as that step. Else the key for `End` at 0.9 would tell a
     change, since three times 0.3 is one bit less.
-- **The group recalls which one of it had the keyboard last**, in its box of the last frame. So a
-  group that no frame declares recalls nothing, as one that left a page.
+- **A group recalls which one of it had the keyboard last.** One that no frame declares recalls
+  nothing, as one that left a page.
 
 ### Where the page and the window part
 
@@ -685,6 +690,10 @@ The suite leaves these out of the comparison, each by name.
 - **A finger that the system takes back from a slider ends its drag.** A page says nothing then,
   though the value stays changed. A program would keep no step for undo.
 - **A second finger on one slider does nothing.** On a page it stops the first one too.
+- **Each finger ends the act of its own slider.** On a page, one finger that lifts ends that of the
+  slider under the other one.
+- **A slider no wider than its handle stays where it is under the pointer.** On a page each press
+  sends it to its least value.
 - **The handle takes the whole height of its slider.** A page gives it a height of its own, above
   and below which a press moves the value at once.
 - **A tap right after a finger went across a slider presses.** Chromium drops about half of such
@@ -730,9 +739,10 @@ The suite leaves these out of the comparison, each by name.
   not build. 389 were made by a script, as each `<` turned to `<=` and each line left out. None of
   the 14 that pass can show, as -2 in place of -1 where a search finds nothing.
   - One of them fails on Windows alone, which is the only system that says how far a wheel goes.
-- **Verified by 200 more in the lines of groups and sliders, by the same script and on the same
-  day.** Tests catch 186 of them, and one does not build. Of the 13 that pass, one only makes `Tab`
-  slower, and one counts for a finger that went exactly 15.05 px. The others can change nothing.
+- **Verified by 246 more in the lines of groups and sliders, on the same day.** The script made 222
+  of them, and 24 were planted by hand, as a group that ends at a part inside it. Tests catch 231,
+  and one does not build. Of the 14 that pass, one only makes `Tab` slower, and one counts for a
+  finger that went exactly 15.05 px. The others can change nothing.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
 
 ## What scrolls
