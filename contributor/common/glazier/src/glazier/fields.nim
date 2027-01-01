@@ -249,8 +249,8 @@ when not defined(js):
     if press.is_focused and not kept.is_on and not (is_acted or kept.is_brought): kept.caret.reveal
     if press.is_focused: kept.is_brought = false
     when defined(linux):
-      # Give other windows what person marked, once button that marked it is up.
-      if is_acted and not kept.caret.is_held:
+      # Give other windows what person marked, during drag too.
+      if is_acted:
         let marked = kept.caret.textMarked
         if is_marked and marked.len > 0 and marked != kept.marked: setMarkedText(cstring(marked))
         kept.marked = marked
