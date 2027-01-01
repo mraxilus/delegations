@@ -780,6 +780,10 @@ each control.
 - **A pointer over the line of a text counts as at its start, and one under it as at its end.** So
   does one on the room that a high field has over and under its line. A finger counts by its place
   across alone. The page was asked in seven pairs of size and height, and for a finger in one.
+- **A text slides under the pointer only once that marked something**, and then until its button
+  lifts. So a click near the edge of a long text moves nothing, however long it lasts.
+  - 260 random presses at both edges were compared with the page. One slides by a pixel less, which
+    is a matter of time.
 - **The right Alt key writes signs, so a field takes each key that prints with it.** In a German
   layout it writes `@`. SDL3 names that key apart on X11 alone, so on Windows a program would get a
   plain letter with Alt.
@@ -826,6 +830,8 @@ The suite leaves these out of the comparison, each by name.
 - **A drag whose first move already leaves the field slides its text.** On a page it slides nothing
   then, and does where the pointer moved inside first, as a person's pointer does.
 - **`Tab` in the last field goes to the first control**, as for each control (Controls).
+- **A key that marks before the pointer ever moved leaves the button working.** On a page that press
+  then marks nothing more, wherever the pointer goes.
 - **The first key that marks on to the end after `Control` and `a` slides nothing.** On a page the
   text then slides to its end, though the same text stays marked.
 - **A blank typed over marks can leave the text one blank further on.** A page lays out the text
@@ -862,7 +868,8 @@ The suite leaves these out of the comparison, each by name.
 - **60 drags of several stops stand there too**, of 1,400 that were recorded. In 61 of those the
   pointer stood where the text slides, which goes by time. The other 1,339 all end as on the page.
 - **A script planted 801 faults in the new lines, one at a time** (2027-01-01). Tests catch 715 of
-  them, and 45 do not build. After the last repairs, 35 stand.
+  them, and 45 do not build. After the last repairs, 35 stand. Of seven more in the rule of a slide
+  under the pointer and of a second press, none does.
   - Ten of those change which of two equal numbers wins. Nine cost time alone. In the other 16,
     another piece of the code gives the same answer.
 - **Unverified:** an input method, a layout of keys other than that of the United States on a real
