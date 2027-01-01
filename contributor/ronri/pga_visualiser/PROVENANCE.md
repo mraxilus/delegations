@@ -1207,6 +1207,7 @@ because lengths are whole there. Each one was read off Chromium 161 at 1.25, 1.5
 |--------|-------------------|-------|
 | Border of one pixel | Down to whole pixels, one at least | `look.border` |
 | Edge of a box | To the nearest whole pixel, half of one up | `look.roundScreen` |
+| Way that a part scrolls | Its content less its view, each to a whole pixel | `look.scrollMost` |
 | Size of letters | Down to 1/100 pixel, then down to 1/64 | `look.sizeDrawn` |
 | Kerning | From the size cut to 1/100 pixel alone | `look.sizeCut` |
 | Room after a letter | From the size that the style sheet gives | `look.spaced` |
