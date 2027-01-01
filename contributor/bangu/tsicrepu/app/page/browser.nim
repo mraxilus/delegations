@@ -48,12 +48,12 @@ proc isInWindow*(element: JsObject): bool {.importjs: """((element) => {
   return box.bottom > 0 && box.top < innerHeight;
 })(#)""".}
   ## Tell whether window shows part of element at least.
-proc firstBelow*(selector: cstring, element: JsObject): JsObject {.importjs: """((selector, bar) => {
+proc firstBelow*(selector: cstring, bar: JsObject): JsObject {.importjs: """((selector, bar) => {
   const foot = bar.getBoundingClientRect().bottom;
   return [...document.querySelectorAll(selector)].find(
     element => element.getBoundingClientRect().top >= foot);
 })(#, #)""".}
-  ## Find first element of selector that starts below other element; `undefined` where none does.
+  ## Find first element of selector that starts below bar; `undefined` where none does.
 proc isByKey*(event: JsObject): bool {.importjs: "(#.detail === 0)".}
   ## Tell whether key made click, which browser then counts as none.
 proc logError*(message: cstring) {.importjs: "console.error(#)".}

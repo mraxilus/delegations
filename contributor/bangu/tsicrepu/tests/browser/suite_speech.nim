@@ -75,7 +75,8 @@ const  #  Fix what each mode reads, and what it expects.
   SHARE_QUIET = 0.5
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
-  WIDTH_PHONE = 760  ## Hold widest window where panel of times stands in column, as shared style has.
+  WIDTH_PHONE = 760
+    ## Hold widest window where panel of times stands in column, as shared style has it.
   ASKS_SILENT = 3  ## Count pieces of microphone that suite reads while card plays.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
