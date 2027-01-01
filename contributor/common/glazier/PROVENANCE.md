@@ -672,7 +672,8 @@ its own. The header of the module maps its names to those of a page.
     the first. Cost: one condition in each program whose scene keeps its shape.
   - Each shape was read from the X server on 2027-01-01, over 19 kinds of element that Chromium 159
     showed. 15 values of `cursor` served to tell the pictures apart.
-  - Glazier has four shapes. SDL3 has no open or closed hand, which `grab` and `grabbing` show.
+  - Glazier has six shapes, which are all that its users named on repository issue 1986. SDL3 has no
+    open or closed hand, which `grab` and `grabbing` show.
   - **The suite of the window reads the picture of the pointer back from the system.** On Linux it
     asks the X server. On Windows it asks for the picture that the thread of the program has, since
     a machine without a mouse shows none.

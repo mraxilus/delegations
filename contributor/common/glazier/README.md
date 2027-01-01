@@ -507,6 +507,8 @@ let save = controls.press("save", (36.0, 36.0, 120.0, 32.0), shape = PointerShap
 | `Hand` | `pointer` | over a `Link` that is not grey |
 | `Beam` | `text` | over a field of text or of a number that is not grey |
 | `Across` | `ew-resize` | while a drag moves a number, wherever the pointer goes |
+| `Down` | `ns-resize` | nowhere: it is for an edge that a drag moves up or down |
+| `Free` | `move` | nowhere: it is for a thing that a drag moves any way |
 
 - **Give a `press` any other shape by `shape`**, as a style sheet gives `cursor`. It counts for a
   grey control too, as on a page. So give that one the arrow, if you want it there:
