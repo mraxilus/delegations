@@ -289,13 +289,18 @@ proc widthsProse(): seq[float] {.importjs: """(Array.from(
   ## le ni ro pagbu poi vasru lo prosa cu ganra
   ##   .i li 0 cu sinxa lo pagbu poi ganlo
   ##   .i lo korbi be `JS`
-proc widthsWords(): seq[float] {.importjs: """(Array.from(
-  document.querySelectorAll('.bar a, .bar h1, .bar button')).map(function(host) {
-    var range = document.createRange();
-    range.selectNodeContents(host);
-    return range.getBoundingClientRect().width;
-  }))""".}
-  ## le ni le valsi pe ro dacti pe le gapru linji cu ganra
+proc widthsFaces(): seq[float] {.importjs: """(['--sans', '--serif', '--mono'].map(function(face) {
+  var host = document.createElement('span');
+  host.textContent = '100%';
+  host.style.cssText = 'position: absolute; letter-spacing: 0; font: 14px var(' + face + ')';
+  document.body.appendChild(host);
+  var width = host.getBoundingClientRect().width;
+  host.remove();
+  return width;
+}))""".}
+  ## le ni pa stodi selci'a cu ganra ta'i ro ci klesi be lo lerfu
+  ##   .i no tarmi pe le papri cu galfi le selci'a
+  ##   .i ki'u bo da'i `letter-spacing` cu jmina pa pagbu be pa `px`
   ##   .i lo korbi be `JS`
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
@@ -1670,8 +1675,8 @@ proc runSuite() {.async.} =
 
   # pa `Chromium` ka'e jibgau le ni ganra be ro lerfu pa mulno namcu
   #   .i da'i pa selci'a poi cliva le tanxe ne'i le samtci pe pa prenu cu snada vi
-  let widths = widthsWords()
-  expectThat widths.anyIt(it != round(it)),
+  let widths = widthsFaces()
+  expectThat widths.allIt(it != round(it)),
       "ro lerfu cu ponse le jetnu ni ganra be vo'a .i ku'i `" & widths.join(", ") & "` cu mulno"
   ended "Letters keep their true widths, so a text that leaves its box for a person leaves it here"
 
