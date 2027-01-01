@@ -1043,6 +1043,9 @@ ni'o **ro se zukte pe le pevycpu cu ponse pa batke poi rinka le mintu to `#1561`
   .i `Esc` .a pa nu ciska cu xruti le prenu le se ciska Verified by `browser/suite_keys.nim`.
   .i le korbi .e le se cuxna cu stali le stuzi be vo'a ca le nu xruti to `returned` toi
       Verified by `browser/suite_keys.nim`.
+  .i le fanmo be pa linji .e le krasi be le bavla'i linji cu du pa stuzi pe le selci'a
+  .i se ki'u bo le papri cu ralte ji'a lo du'u le korbi cu zvati le krasi be pa linji
+      to `IS_EARLY_KEPT` toi Verified by `browser/suite_editor.nim`.
   .i no batke cu ciska pa kunti stuzi pe `Tab` ki'u lo nu `Tab` cu muvdu fi le bavla'i batke
   .i `Ctrl+↑` .e `Ctrl+↓` na se jarco ne'i lo skami pe `macOS` ki'u lo nu ri pilno le re batke
 
@@ -2090,6 +2093,28 @@ ni'o **`runPage` cu tcidu ro se ciska be `Chromium` gi'e vimcu ri to `drained` t
 ni'o **le drata krinu be `tools/drive.nim` cu zvati `PROVENANCE.md` pe `ricysoho`**
   .i ki'u bo `tools/drive.nim` pe `ricysoho` cu krasi le fukpi to `Article II.9` toi
   .i le krinu poi le papri cu rinka ke'a po'o cu zvati ti
+
+ni'o **le minde po'u `drive` cu cipra so'i papri ca pa temci to `runPages` .e `#2243` toi**
+  .i ro papri cu ponse pa `Chromium` .e pa sabji samtci .e pa vreji
+  .i se ki'u bo no papri cu galfi lo drata Verified by `suites/test_drive.nim`.
+  .i le klani be lo papri poi se cipra ca pa temci cu na zmadu le klani be lo pagbu be le skami
+      to `COUNT_PASSES` toi Verified by `suites/test_drive.nim`.
+  .i ro linji pe pa papri cu kansa ne'i le vreji Verified by `suites/test_drive.nim`.
+  .i le masno papri cu pamoi cfari to `SUITES` toi
+  .i `suite_editor.nim` cu ponse re pagbu po'u `textTested` .e `screenTested`
+  .i pa papri cu cipra pa pagbu po'o ki'u lo nu le cipra be ro re pagbu cu jdice le mulno temci
+  .i le remoi pagbu cu cpacu no da poi le pamoi pagbu cu pixra ke'a
+  .i ro temci cu se merli de'i `2027-01-01` ne'i pa skami poi ponse vo pagbu
+
+| Le nu cipra | Pu | Ca |
+| --- | ---: | ---: |
+| le mulno minde | `781 s` | `241 s` |
+| le clani papri | `303 s` | `183 s` |
+
+ni'o se to'e cuxna fa lo cilta ki'u lo nu pa pruce poi denpa cu ka'e spuda ro papri
+  .i ji'a se to'e cuxna fa lo nu `suite_editor.nim` cu binxo re datnyvei
+  .i ki'u bo ro re datnyvei cu nitcu le mintu fancu
+  .i le se jdima cu du lo nu no papri cu se spuda ca lo nu le samtci cu cpacu lo fanmo be lo pruce
 
 ni'o **lo nu cipra poi cusku no fanmo pu `900 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
