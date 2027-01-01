@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[random, sequtils, unittest]
+import std/[math, random, sequtils, unittest]
 
 import ../../src/glazier/[areas, stores]
 import ./fixtures
@@ -157,25 +157,69 @@ suite "Internal: Stores":
       for _ in store.fresh(page): fail()
 
 
-  test "a store of one page keeps all at the end of a frame, and one of more begins anew":
+  test "what one frame needs stays, however many pages that takes":
+    let crowded = newSeqWith(SIDE_TILE * SIDE_TILE, 9'u8)
+    for (count, pages) in {10: 1, 300: 2, 800: 4}:
+      var
+        store: Store
+        tiles: Slice[int]
+        inked: seq[int]  # Count patches that each frame had to ink.
+      for frame in 1..5:
+        store.clean  # Frame that shows nothing can stand between.
+        inked.add 0
+        for i in 0..<count:
+          if store.find(key(i), tiles): continue
+          inc inked[^1]
+          store.keepPatch(key(i), Patch(width: SIDE_TILE, height: SIDE_TILE), crowded)
+        check store.count == pages
+        store.clean
+      check inked == [count, 0, 0, 0, 0]
+
+
+  test "a store forgets what no frame shows, and never in each frame":
+    # Frame shows patches that stay, and as many new ones each time, as curve that somebody drags.
+    let crowded = newSeqWith(SIDE_TILE * SIDE_TILE, 9'u8)
+    for (staying, moving) in {20: 10, 250: 4, 260: 30, 500: 100}:
+      var
+        store: Store
+        tiles: Slice[int]
+        again, most = 0
+      const frames = 200
+      for frame in 0..<frames:
+        let begun = store.rank
+        for i in 0 ..< staying + moving:
+          let rank = if i < staying: i else: frame * moving + i
+          if store.find(key(rank), tiles): continue
+          if i == 0: inc again
+          store.keepPatch(key(rank), Patch(width: SIDE_TILE, height: SIDE_TILE), crowded)
+        check begun <= store.rank
+        most = max(most, store.count)
+        store.clean
+      let
+        pages = (staying + moving) / 240  # Each holds so many of these, under row of its corner.
+        room = 100 / moving  # Half page lies between two beginnings at least.
+      checkpoint $staying & " and " & $moving & ": " & $again & " times, " & $most & " pages"
+      check float(again) <= frames / room + 1
+      check float(most) <= ceil(pages) + 2
+
+
+  test "a store that began anew inks right over what it held, and card gets that":
     var
       store: Store
       tiles: Slice[int]
-      i = 0
+      i = 1
     let
       patch = Patch(left: 2, top: 3, width: 9, height: 11)
       pixels = newSeqWith(99, uint8(rand(1..254)))
-    store.clean  # Store with no page yet has nothing to forget.
-    store.keepPatch(key(i), patch, pixels)
+    store.keepPatch(key(0), patch, pixels)
     store.clean
     check store.find(key(0), tiles) and store.count == 1
-    while store.count < 2:
+    while store.count > 0:
       inc i
       let (patch, pixels) = draw(SIDE_TILE)
       store.keepPatch(key(i), patch, pixels)
-    store.clean
-    check not store.find(key(0), tiles) and not store.find(key(i), tiles) and store.count == 0
-    # What is inked next stands right, over what page held before.
+      store.clean
+    check not store.find(key(0), tiles) and not store.find(key(i), tiles)
     tiles = store.keepPatch(key(0), patch, pixels)
     check store.shown(tiles, patch) == pixels and store.count == 1
     var sent: seq[Patch]

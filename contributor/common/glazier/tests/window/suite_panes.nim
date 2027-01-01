@@ -455,28 +455,61 @@ proc hold() =
       check pane.plan.stores.mapIt(it.rank).foldl(a + b) == kept
 
 
-    test "patches that fill more than one page stand right, and the next frame begins anew":
+    test "what one frame draws stays inked, in several draws and on several pages, and no more":
       let window = open()
       var
         pane = initPane()
-        frames: array[2, seq[uint32]]
-      proc add(pane: var Pane) =
+        pictures: seq[seq[uint32]]
+        ranks, pages: seq[int]
+      proc add(pane: var Pane, first: int) =
         ## Add many crowded outlines, each of which fills most of its tiles in part.
-        for i in 0..<150:
+        for i in first ..< first + 75:
           pane.addInside(
             (0..<60).mapIt(areas.Place(
               x: float(it * 9 + i), y: (if it mod 2 == 0: 3.0 else: 380.0 - float(i)))),
-            gray(255 - i, 0.02)
+            gray(255 - i mod 150, 0.02)
           )
-      for i in 0..1:
+      for frame in 0..<12:
         clearAll(0)
-        pane.add
-        check pane.plan.stores[Stay.Moving].count > 1
+        for half in 0..1:  # Later frames show another second half, each one its own.
+          pane.add(if half == 0 or frame < 4: 75 * half else: 75 * frame)
+          window.draw(pane)
+        if frame < 4: pictures.add window.readBack
+        ranks.add pane.plan.stores[Stay.Moving].rank
+        pages.add pane.plan.stores[Stay.Moving].count
+        window.present
+      check pictures.allIt(it == pictures[0]) and pictures[0].deduplicate.len > 20
+      check pages[0] > 1 and ranks[0..3].deduplicate.len == 1
+      # Store forgets what no frame shows any more, and stands right after that.
+      check pages.max <= pages[0] + 2 and ranks.max < 4 * ranks[0]
+      clearAll(0)
+      for half in 0..1:
+        pane.add 75 * half
         window.draw(pane)
-        frames[i] = window.readBack
-        check pane.plan.stores[Stay.Moving].count == 0
-      let is_same = frames[0] == frames[1]
-      check is_same and frames[0].deduplicate.len > 20
+      let is_same = window.readBack == pictures[0]
+      check is_same
+
+
+    test "a program that presents no frame, since it reads each one back, takes no endless room":
+      let window = open()
+      var
+        pane = initPane()
+        each, pages = 0
+      const draws = 200
+      for i in 0..<draws:
+        pane.addLine(
+          (0..<150).mapIt(areas.Place(
+            x: float(it * 4) + sqrt(float(i)), y: (if it mod 2 == 0: 3.0 else: 380.0))),
+          gray(9),
+          1.5
+        )
+        if i == 0: each = pane.plan.stores[Stay.Moving].rank
+        window.draw(pane)
+        pages = max(pages, pane.plan.stores[Stay.Moving].count)
+      # Page holds 240 tiles. Pane counts 16 draws as one frame, keeps what one needs and page more,
+      #     and next one adds as much before it forgets any.
+      check each * draws > 12 * 240  # So all of them would fill more.
+      check pages <= 2 * each * 16 div 240 + 3
 
 
     test "each setting of OpenGL that a program made stays, and hides nothing of the pane":
