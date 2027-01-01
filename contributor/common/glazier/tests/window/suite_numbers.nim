@@ -424,6 +424,63 @@ suite "Internal: Fields of Numbers":
       check page.ends == ""
 
 
+  test "the program holds the number that a field shows once its edits end, whoever set it last":
+    # Program sets 8 while person is in field. They then leave text that field had, or another one.
+    for (acts, number) in [
+      (@["key End", "key Backspace", "type 5"], 1.5), (@["type 5", "key Control+z"], 1.5),
+      (@["type 5", "key Escape"], 1.5), (@["type 9"], 9.0), (@["key Backspace"], 8.0),
+      (@["type x"], 8.0), (@["type 5", "key Backspace"], 1.5),
+    ]:
+      for last in ["key Enter", "press 400 300 1"]:
+        var page = initPage()
+        page.rest
+        page.act "press 60 34 1"
+        page.act "give f 8"
+        check page.text(0) == "1.5"
+        for act in acts: page.act act
+        if page.focused == 0: page.act last
+        check (acts, last, page.numbers[0], page.text(0)) == (acts, last, number, number.toFour)
+    # Letters that all come between two frames count too, though they leave text as it was.
+    var page = initPage()
+    page.rest
+    page.act "press 60 34 1"
+    page.act "give f 8"
+    for letter in "1.5": discard page.controls.takeLetters($letter)
+    page.frame
+    check page.numbers[0] == 1.5
+
+
+  test "a field tells its number as it is typed, and never again to what stands there at the end":
+    # Press on scene picks other object, whose number stands under same name from then on.
+    var page = initPage()
+    page.rest
+    page.act "press 60 34 1"
+    page.act "type 5"
+    check page.numbers[0] == 5
+    page.changes = ""
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 400, 300, page.now)
+    page.numbers[0] = 77
+    page.rest
+    check page.numbers[0] == 77 and page.text(0) == "77" and page.changes == ""
+
+
+  test "a bound of the program waits for the end of what is typed right after a step":
+    var page = initPage()
+    page.numbers[1] = 100
+    page.rest
+    page.act "press 60 94 1"
+    discard page.controls.takeKeyDown(KeyControl.Down)
+    page.frame
+    check page.numbers[1] == 75
+    discard page.controls.takeKeyDown(KeyControl.Up)
+    discard page.controls.takeKeyDown(KeyControl.A, {Modifier.Control})
+    for letter in "-9000": discard page.controls.takeLetters($letter)
+    for _ in 1..3: page.frame
+    check page.text(1) == "-9000" and page.numbers[1] == BOUNDS[0]
+    page.act "key Enter"
+    check page.text(1) == "-500"
+
+
   test "a number of the program that reads alike leaves the caret where it is, and undo too":
     var page = initPage()
     page.rest
