@@ -460,6 +460,88 @@ suite "Internal: Fields":
         check (acts, page.state) == (acts, state & " 0 0 -")
 
 
+  test "a key that comes during a drag leaves marks to go on from, or a caret that goes along":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      # Each row gives count of presses at 115, then key, text of program or place of pointer, each
+      #     with marks after it. Page did so, 2027-01-01.
+      for (count, steps) in [
+        (2, @[("", "10,15"), ("120", "10,15"), ("ArrowLeft", "10,10"), ("150", "15,15"),
+          ("160", "17,17")]),
+        (2, @[("", "10,15"), ("ArrowLeft", "10,10"), ("90", "8,8"), ("116", "11,11"),
+          ("150", "11,15")]),
+        (2, @[("", "10,15"), ("ArrowRight", "15,15"), ("160", "17,17")]),
+        (1, @[("150", "11,15"), ("ArrowLeft", "11,11"), ("160", "11,17"), ("116", "11,11"),
+          ("150", "11,15")]),
+        (1, @[("ArrowLeft", "10,10"), ("ArrowRight", "11,11"), ("150", "11,15")]),
+        (1, @[("X", "12,12"), ("150", "15,15"), ("160", "16,16")]),
+        (1, @[("X", "12,12"), ("ArrowLeft", "11,11"), ("150", "11,15")]),
+        (3, @[("", "0,47"), ("ArrowLeft", "0,0"), ("150", "15,15"), ("160", "17,17")]),
+        (3, @[("150", "0,47"), ("X", "1,1"), ("160", "1,1")]),
+        (1, @[("150", "11,15"), ("Shift+ArrowLeft", "11,14"), ("160", "11,17")]),
+        (1, @[("150", "11,15"), ("Control+c", "11,15"), ("160", "11,17")]),
+        (1, @[("150", "11,15"), ("Control+a", "0,47"), ("160", "0,17")]),
+        (1, @[("150", "11,15"), ("=short", "5,5"), ("60", "5,4")]),
+        (1, @[("150", "11,15"), ("=a", "1,1"), ("60", "1,1")]),
+      ]:
+        var page = initPage()
+        page.rest
+        page.now += SECONDS_APART
+        for i in 1..count:
+          page.give page.controls.takeButtonDown(ButtonMouse.Left, 115, 94, page.now)
+          if i < count: page.give page.controls.takeButtonUp(ButtonMouse.Left, 115, 94, page.now)
+        page.rest
+        for i, (step, marks) in steps:
+          if step == "": discard
+          elif step[0].isDigit: page.give page.controls.takeMotion(step.parseFloat, 94, page.now)
+          elif step[0] == '=': page.texts[1] = step[1..^1]
+          elif step.len == 1: page.write step
+          else: page.strike step
+          page.rest
+          let typed = page.fields.kept[page.told[1].rank].caret.typed
+          check (count, steps, i, $typed.start & "," & $typed.caret) == (count, steps, i, marks)
+      # Text that slid since counts as it stands under press now.
+      var page = initPage()
+      page.rest
+      page.now += SECONDS_APART
+      page.give page.controls.takeButtonDown(ButtonMouse.Left, 115, 94, page.now)
+      for (step, marks) in [
+        ("150", "11,15 0 0"), ("End", "47,47 0 181"), ("160", "41,41 0 181"), ("115", "34,34 0 181"),
+        ("150", "34,39 0 181"),
+      ]:
+        if step[0].isDigit: page.give page.controls.takeMotion(step.parseFloat, 94, page.now)
+        else: page.strike step
+        page.rest
+        check (step, page.state) == (step, "g " & marks & " -")
+
+
+  test "presses in row with Shift keep their marks, and third one marks all":
+    when defined(windows): skip()  # Words end elsewhere there.
+    else:
+      # Each row gives marks before, place of presses, marks after each, and after move of 50.
+      for (start, caret, x, marks, moved) in [
+        (12, 12, 60, @["12,4", "12,4"], "12,11"), (2, 2, 140, @["2,14", "2,14"], "2,21"),
+        (4, 9, 60, @["4,4", "4,9"], "4,15"), (4, 9, 75, @["4,6", "4,6"], "4,12"),
+        (9, 4, 60, @["9,4", "9,4"], "9,11"), (12, 12, 75, @["12,6", "12,6", "0,47"], "0,47"),
+        (4, 9, 60, @["4,4", "4,9", "0,47"], "0,47"),
+      ]:
+        var page = initPage()
+        page.rest
+        page.place(1, start, caret)
+        page.now += SECONDS_APART
+        for i, expected in marks:
+          if i > 0: page.give page.controls.takeButtonUp(ButtonMouse.Left, float(x), 94, page.now)
+          page.give page.controls.takeButtonDown(
+            ButtonMouse.Left, float(x), 94, page.now, {Modifier.Shift}
+          )
+          page.rest
+          check (start, caret, x, i, page.state) ==
+            (start, caret, x, i, "g " & expected & " 0 0 -")
+        page.give page.controls.takeMotion(float(x + 50), 94, page.now)
+        page.rest
+        check (start, caret, x, page.state) == (start, caret, x, "g " & moved & " 0 0 -")
+
+
   test "marks follow each stop of a drag, and keep their caret on the side where it was last":
     when defined(windows): skip()  # Words end elsewhere there.
     else:
