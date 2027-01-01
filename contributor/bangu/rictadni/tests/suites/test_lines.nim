@@ -50,7 +50,8 @@ suite "Internal: Lines":
 
   test "setting takes each value that its table lists, and no other":
     for (line, expected) in [
-      ("times on", @["times on"]), ("times flip", @["times on"]), ("effort xhigh", @["effort xhigh"]),
+      ("times on", @["times on"]), ("times flip", @["times on"]),
+      ("effort xhigh", @["effort xhigh"]),
       ("port 9000", @["port 9000"]), ("port 65535", @["port 65535"]), ("port 65536", @["port …"]),
       ("port x", @["port …"]), ("service chat", @["service chat"]), ("service bard", @[]),
       ("model anthropic/claude-opus-5.5", @["model anthropic/claude-opus-5.5"]),

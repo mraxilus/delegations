@@ -458,7 +458,7 @@ proc tagTyped(words: string) =
 
 
 proc sayLine(line: string) =
-  ## Type line in menu, and press Enter there.
+  ## Put line in menu as typing does, and press Enter there.
   DOCUMENT.body.press("/")
   typeInto("query", line)
   byId("query").press("Enter")
@@ -1860,7 +1860,7 @@ proc checkProfile() {.async.} =
 
 
 proc checkLines() =
-  ## Type each act as line in menu, and check what row it gives and what it does.
+  ## Check what row each act gives as line of menu, and what it does.
   INDEX_EXPECTED = storageText().readIndex.index  # last test tagged things without `run`
   typeInto("name", NAME_TAGGED)
 

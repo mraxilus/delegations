@@ -211,4 +211,4 @@ const
     ## Hold keys of new person, those of editor of `rictaigau` where both do one thing.
   TEXT_FIRST* = initSettings[Action]().toFile(ROOT, [Action.Times], KEYS_FIRST)
     ## Hold file of new person: setting of page, then each key.
-    ##   Settings of `suggester` stand not there, so its own first values count until person chooses.
+    ##   It holds none of `suggester`, so first values of that one count until person chooses.

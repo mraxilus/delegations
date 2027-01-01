@@ -404,7 +404,8 @@ proc message(action: Action): Message =
 
 
 proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
-  ## Do act that menu or key names, with what it gives after name; act that lacks means does nothing.
+  ## Do act that menu or key names, with what it gives after name.
+  ##   Act that lacks means does nothing.
   if not action.isOffered: return
   let words = if given.len > 0 and given[0].kind == Kind.Text: given[0].text else: ""
   if action.described.has_value:

@@ -53,11 +53,12 @@ func toOffer(chosen: Chosen, line: string): Option[Offer] =
   var dialogue = initDialogue[Chosen, Action](chosen)
   dialogue.say(line, Modality.Text)
   if dialogue.last.isNone: return
-  let ran = dialogue.last.get
-  let words =
-    if ran.action.described.has_value: dialogue.state.values[ran.action]
-    elif ran.given.len > 0: ran.given[0].parameter.text
-    else: ""
+  let
+    ran = dialogue.last.get
+    words =
+      if ran.action.described.has_value: dialogue.state.values[ran.action]
+      elif ran.given.len > 0: ran.given[0].parameter.text
+      else: ""
   some(Offer(action: ran.action, words: words, is_whole: true))
 
 

@@ -56,7 +56,7 @@ func toChord*(key, code: string; is_control, is_alt, is_shift: bool): string =
 
 func isOnBoard*(chord: string): bool =
   ## Tell whether keyboard has key of that name, with those held in their order.
-  ##   Cost: rarer key, as one of numeric pad, counts as unknown, and acts all the same.
+  ##   Cost: rarer key, as one of numeric pad, counts as unknown, and still acts.
   var name = chord
   for held in KEYS_HELD: name.removePrefix(held)
   if name.len == 1: return name[0] in {'A'..'Z', '0'..'9'}
