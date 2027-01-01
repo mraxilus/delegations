@@ -11,6 +11,9 @@
 ##
 ##   Page listens from one press until next one, so nobody is heard who did not ask for it.
 ##     Session can take moment to end, and words said before press still come then.
+##     Browser ends session by itself as person is silent, so page starts next one.
+##       After many such ones in row it stops, and says so, since person may have gone.
+##     Host starts session from press alone, so page stops as host does, and says so.
 ##     Cost: browser can send sound to server of its maker, which page cannot tell.
 ##   Page asks for English, since neither one hears Lojban; gismu goes by its English there.
 ##   Words come in pieces, which page shows; it does what they say once piece is whole.
@@ -25,15 +28,21 @@ import std/jsffi
 import ./browser
 
 
-const LANGUAGE_HEARD = "en-US"  ## Hold language that page asks for, as both ways name it.
+const  #  Fix language, and how long silence lasts before page stops.
+  LANGUAGE_HEARD = "en-US"  ## Hold language that page asks for, as both ways name it.
+  SESSIONS_SILENT_MAX = 20
+    ## Bound sessions in row that hear nothing, after which page stops.
+    ##   Chromium ends each one after some 8 s of silence, so that is some 3 min (recalled).
 
 type
   Listener = object  ## Define way to hear person, whichever one page found.
     start, stop: proc()
+    is_lasting: bool  ## Tell whether page can start next session itself, with no press.
 
   Session* {.pure.} = enum  ## Define what came of session, for page to say.
-    Silent  ## Tell that nobody is heard.
+    Silent  ## Tell that nobody is heard, as person asked.
     Listening
+    Ended  ## Tell that nobody is heard any more, though person did not ask for that.
     Failed  ## Tell that nobody is heard, since browser, host or person refused it.
 
 var  #  Hold state of module; browser calls each handler with event alone, so it is global.
@@ -43,6 +52,7 @@ var  #  Hold state of module; browser calls each handler with event alone, so it
   IS_WANTED = false  ## Tell whether person asked page to hear, which button says.
   IS_RUNNING = false  ## Tell whether session runs, from its start until its own word of its end.
   IS_STOPPING = false  ## Tell whether page asked session to end, which takes moment.
+  COUNT_SILENT = 0  ## Count sessions in row that heard nothing.
 
 proc askDictation(give: proc(dictation: JsObject)) {.importjs:
     "((give) => { const host = window.claude; if (!host || !host.use) return give(null); " &
@@ -86,6 +96,7 @@ proc start() =
 proc turnVoice*() =
   ## Start hearing, or end it; press that comes before end of last session waits for that end.
   ##   Browser refuses second session beside first one.
+  COUNT_SILENT = 0
   want(not IS_WANTED, if IS_WANTED: Session.Silent else: Session.Listening)
   if IS_WANTED and not IS_RUNNING: start()
   elif not IS_WANTED and not IS_STOPPING:
@@ -94,11 +105,15 @@ proc turnVoice*() =
 
 
 proc ended() =
-  ## Take word that session ended, and start next one where person pressed again meanwhile.
-  let is_again = IS_STOPPING and IS_WANTED
+  ## Take word that session ended, and start next one while person wants to be heard.
+  ##   That is where they pressed again meanwhile, or where session ended by silence alone.
+  let is_silence = IS_WANTED and not IS_STOPPING
+  if is_silence: inc COUNT_SILENT
   (IS_RUNNING, IS_STOPPING) = (false, false)
-  if is_again: start()
-  elif IS_WANTED: want(false, Session.Silent)
+  if not IS_WANTED: return
+  if is_silence and (not HEARING.is_lasting or COUNT_SILENT >= SESSIONS_SILENT_MAX):
+    want(false, Session.Ended)
+  else: start()
 
 
 proc refused() =
@@ -111,6 +126,12 @@ proc broke() =
   ## Take word that session breaks, and let page say so; word of its end still comes.
   IS_STOPPING = true
   want(false, Session.Failed)
+
+
+proc taken(heard: proc(text: string, is_whole: bool), text: string, is_whole: bool) =
+  ## Give page words that came, and begin to count silence anew.
+  COUNT_SILENT = 0
+  heard(text, is_whole)
 
 
 proc prepareVoice*(
@@ -126,9 +147,9 @@ proc prepareVoice*(
         stop: proc() = discard dictation.stop(),
       )
       discard dictation.onPartial(proc(event: JsObject) =
-        heard(event.text.toText, is_whole = false))
+        heard.taken(event.text.toText, is_whole = false))
       discard dictation.onFinal(proc(event: JsObject) =
-        heard(event.text.toText, is_whole = true))
+        heard.taken(event.text.toText, is_whole = true))
       discard dictation.onState(proc(event: JsObject) =
         if event.state.toText == "idle" and IS_RUNNING: ended())
     else:
@@ -137,6 +158,7 @@ proc prepareVoice*(
       HEARING = Listener(
         start: proc() = recognition.startRecognition(refused),
         stop: proc() = discard recognition.stop(),
+        is_lasting: true,
       )
       recognition.lang = cstring(LANGUAGE_HEARD)
       recognition.continuous = true
@@ -144,7 +166,7 @@ proc prepareVoice*(
       recognition.onresult = proc(event: JsObject) =
         for at in event.resultIndex.to(int)..<event.results.length.to(int):
           let piece = event.results[at]
-          heard(piece[0].transcript.toText, piece.isFinal.to(bool))
+          heard.taken(piece[0].transcript.toText, piece.isFinal.to(bool))
       recognition.onerror = proc(event: JsObject) =
         if event.error.toText notin ["no-speech", "aborted"]: broke()
       recognition.onend = proc(event: JsObject) = ended()

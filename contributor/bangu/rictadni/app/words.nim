@@ -39,7 +39,9 @@ type  #  Define words of page by message and language.
     VoiceStop  ## Offer to stop, on that button while page listens.
     VoiceListening  ## Say while page listens what person can say.
     VoiceWriting  ## Say while it writes what they say into text how to stop.
+    VoiceEnded  ## Say that page hears person no more, though they did not ask for that.
     VoiceFailed  ## Say that nothing hears person.
+    VoiceClose  ## Offer to take away what page said last of voice.
 
     # Name thing, list its tags, take its text, and offer gismu suggested for it.
     ThingRegion  ## Name whole column to screen reader.
@@ -202,7 +204,10 @@ const  #  Fix words of each message without value, language page shows, and mark
         "of a button."],
     Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop, or " &
         "“scratch that” to take a line back."],
-    Message.VoiceFailed: [Language.English: "Nothing hears you: this page got no microphone."],
+    Message.VoiceEnded: [Language.English: "Nobody listens any more. Press the microphone to go on."],
+    Message.VoiceFailed: [Language.English: "Nothing hears you: the microphone or the speech " &
+        "service refused."],
+    Message.VoiceClose: [Language.English: "Close"],
 
     Message.ThingRegion: [Language.English: "Thing to tag"],
     Message.ThingEntry: [Language.English: "name the thing: a path, a URL or a title"],

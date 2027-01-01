@@ -334,6 +334,7 @@ proc message(action: Action): Message =
   ## Name act in menu; that of setting with two values says what it does now.
   case action
   of Action.Lines: (if CHOSEN.isBehind: Message.MenuWrap else: Message.MenuBehind)
+  of Action.Listen: (if isListening(): Message.VoiceStop else: Message.VoiceStart)
   of Action.Times: (if CHOSEN.isOn(action): Message.MenuProfileHide else: Message.MenuProfile)
   else: LUT_MESSAGE_BY_ACTION[action]
 
@@ -737,6 +738,20 @@ proc rowKeyPressed(event: JsObject) =
   else: stepRow(if key == "ArrowDown": 1 else: -1)
 
 
+proc showHeard(words: string) =
+  ## Show over page what became of hearing person, and take bar away where that is nothing.
+  ##   Words that stand there already stay, since screen reader says each new one.
+  discard byId("heard").classList.toggle(cstring("open"), words.len > 0)
+  if byId("heard-state").textContent.toText != words: byId("heard-state").write(words)
+
+
+proc closeHeard(): bool =
+  ## Stop hearing person, or take away what page said last of it; tell whether either stood there.
+  result = byId("heard-state").hasChildNodes().to(bool)
+  if isListening(): turnVoice()
+  else: showHeard("")
+
+
 proc closeTop(): bool =
   ## Close menu, else card, else panel of times, and tell whether one of them stood open.
   ##   Panel goes before card where it holds focus.
@@ -748,9 +763,7 @@ proc closeTop(): bool =
   if not byId("palette-back").hidden.to(bool): closeMenu()
   elif is_panel and (not is_card or panel.contains(DOCUMENT.activeElement).to(bool)): flipTimes()
   elif is_card: closeCard()
-  elif byId("heard-state").hasChildNodes().to(bool) and not isListening():
-    discard byId("heard-state").replaceChildren()
-  else: result = false
+  else: result = not isListening() and closeHeard()
 
 
 proc stepPressed(key: Key[Action], event: JsObject) =
@@ -799,27 +812,32 @@ proc keyPressed(event: JsObject) =
 
 proc say(session: Session) =
   ## Say on button and over page what came of hearing person.
-  ##   Words that say that nothing hears stay until next press, or until Escape.
+  ##   Words that say that nobody is heard stay until next press, or until person closes them.
+  ##   Last words of session can come after its end, so they still go into text that person writes.
   let is_on = session == Session.Listening
-  IS_WRITING = false
+  if is_on: IS_WRITING = false
   discard byId("heard").classList.remove(cstring("asking"))
   discard byId("voice").classList.toggle(cstring("on"), is_on)
   discard byId("voice").setAttribute(cstring("aria-label"), cstring(
     (if is_on: Message.VoiceStop else: Message.VoiceStart).words(LANGUAGE_PAGE)))
+  byId("heard-stop").write(
+    (if is_on: Message.VoiceStop else: Message.VoiceClose).words(LANGUAGE_PAGE))
   discard byId("heard-words").replaceChildren()
-  byId("heard-state").write(
+  showHeard(
     case session
     of Session.Silent: ""
     of Session.Listening: Message.VoiceListening.words(LANGUAGE_PAGE)
+    of Session.Ended: Message.VoiceEnded.words(LANGUAGE_PAGE)
     of Session.Failed: Message.VoiceFailed.words(LANGUAGE_PAGE)
   )
 
 
 proc ask(words: string) =
   ## Say over page what it waits for, beside words that it heard; empty once it waits for nothing.
+  ##   Page that hears nobody any more asks for nothing, though last words still come.
+  if not isListening(): return
   discard byId("heard").classList.toggle(cstring("asking"), words.len > 0)
-  byId("heard-state").write(
-    if words.len > 0: words else: Message.VoiceListening.words(LANGUAGE_PAGE))
+  showHeard(if words.len > 0: words else: Message.VoiceListening.words(LANGUAGE_PAGE))
 
 
 proc names(control: JsObject): seq[string] =
@@ -1001,6 +1019,9 @@ proc load() =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
   byId("voice").listen("click", proc(event: JsObject) = turnVoice())
+  byId("heard-stop").listen("click", proc(event: JsObject) = discard closeHeard())
+  DOCUMENT.listen("visibilitychange", proc(event: JsObject) =
+    if DOCUMENT.hidden.to(bool) and isListening(): turnVoice())
   prepareVoice(proc() = byId("voice").hidden = false, say, hear)
   focusPressed()
   discard loadFaces()

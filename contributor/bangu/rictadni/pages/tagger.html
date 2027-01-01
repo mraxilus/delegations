@@ -164,16 +164,21 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
 .voice { justify-content: center; min-width: 36px; padding: 4px; border-radius: 999px; }
 .voice.on { background: var(--accent); color: var(--bg); }
 .heard { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px));
-  z-index: 50; width: max-content; max-width: min(92vw, 560px); padding: 10px 16px;
-  border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; line-height: 1.5;
-  transform: translateX(-50%); overflow-wrap: anywhere; }
+  z-index: 50; display: flex; align-items: center; gap: 16px; width: max-content;
+  max-width: min(92vw, 560px); padding: 10px 16px; border-radius: 12px; background: var(--ink);
+  color: var(--bg); font-size: 14px; line-height: 1.5; transform: translateX(-50%);
+  overflow-wrap: anywhere; }
 .heard p { margin: 0; }
-/* Bar with no words stays for screen reader, which hears first ones of region that stood before. */
-.heard:has(#heard-state:empty) { width: 1px; height: 1px; padding: 0; overflow: hidden;
-  clip-path: inset(50%); }
+/* Bar with no words stays for screen reader, which hears first ones of region that stood before.
+     Class says that it has some, since `:has` styles each part of page again at each change. */
+.heard:not(.open) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.heard:not(.open) button { display: none; }
+.heard button { flex: none; min-height: 36px; padding: 6px 12px; border: 1px solid currentColor;
+  border-radius: 8px; background: none; color: inherit; font-size: 13px; cursor: pointer; }
+.heard div { display: flex; flex-direction: column-reverse; }
 .heard #heard-words { font-size: 17px; }
 /* Hint goes once page heard something, since bar covers buttons of phone; question stays. */
-.heard:not(.asking):has(#heard-words:not(:empty)) #heard-state { display: none; }
+.heard:not(.asking) #heard-words:not(:empty) + #heard-state { display: none; }
 
 /* Menu: rows of shared style, with things, acts and samples in one list, and words of query over
      it. Field of menu holds its words as each field of this page does.
@@ -324,8 +329,11 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
   </main>
 
   <div id="heard" class="heard">
-    <p id="heard-state" role="status"></p>
-    <p id="heard-words" translate="no" aria-hidden="true"></p>
+    <div>
+      <p id="heard-words" translate="no" aria-hidden="true"></p>
+      <p id="heard-state" role="status"></p>
+    </div>
+    <button type="button" id="heard-stop"></button>
   </div>
 
   <div id="palette-back" class="palette-back" hidden>
