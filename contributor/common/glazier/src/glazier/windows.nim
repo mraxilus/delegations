@@ -6,7 +6,7 @@
 ##     Browser does so too. Window that fills its screen keeps size that system gave.
 ##   Window has one owner, and closes as that one lets it go.
 ##   Fingers and pens come as themselves, since SDL3 would send first one as mouse too.
-##   Cost: two reads of SDL3 for each frame, and few multiplications for each event of mouse
+##   Cost: seven reads of SDL3 for each frame, and few multiplications for each event of mouse
 ##       where scale is no 1.
 ##   Cost: one window for each program, since events of all windows come on one queue.
 ##
@@ -50,9 +50,10 @@ when not defined(js):
       units: float  ## Hold units of SDL3 for each pixel of layout.
       number: int  ## Count windows of program up to this one, so none shares its number.
 
-    Pace = tuple[is_waiting, has_screen, has_shown: bool, ticks: uint64]
+    Pace = tuple[is_waiting, has_screen, has_shown: bool, ticks: uint64, count_early: int]
       ## Define what keeps frames apart: wish of program, answer of driver, and whether window was
       ##     ever shown. `ticks` tells when last frame went out, by clock of SDL3.
+      ##   `count_early` counts frames in row that came too early for any screen.
 
     Standing = tuple[number: int, handle: HandleWindow, scale: float, frame: int, pace: Pace]
       ## Define what other modules ask of window that OpenGL draws in; number 0 says none stands.
@@ -190,9 +191,14 @@ when not defined(js):
     ##   Window waits from its opening on, so no frame is torn and none is drawn for nobody.
     ##   Without wait, program draws as fast as it can, as its measure of speed wants.
     ##   Driver in software can have no screen to wait for, and `present` counts time then.
+    ##   Window that OpenGL no longer draws in changes nothing, since driver waits for other one.
+    if window.number != WINDOW_STANDING.number: return false
     result = glSetSwapInterval(if is_waiting: 1 else: 0)
-    if window.number == WINDOW_STANDING.number:
-      (WINDOW_STANDING.pace.is_waiting, WINDOW_STANDING.pace.has_screen) = (is_waiting, result)
+
+    template pace: untyped = WINDOW_STANDING.pace
+      ## Name what keeps frames apart.
+
+    (pace.is_waiting, pace.has_screen, pace.count_early) = (is_waiting, result, 0)
 
 
   const  #  Fix what context of OpenGL has to have.
@@ -270,7 +276,7 @@ when not defined(js):
   proc isSeen*(window: Window): bool =
     ## Tell whether person can see window, as far as system says so.
     ##   One that is hidden, minimised or covered whole is not.
-    ##     Windows and X11 tell nothing of last one.
+    ##     Windows and X11 tell nothing of last one, and compositor of Wayland decides itself.
     ##   Answer changes as events are taken, so program that rests calls `awaitEvent`.
     (window.handle.getWindowFlags and (WINDOW_HIDDEN or WINDOW_MINIMIZED or WINDOW_OCCLUDED)) == 0
 
@@ -281,6 +287,18 @@ when not defined(js):
   const  #  Count time of screen.
     NANOSECONDS = 1e9  ## Count them in second.
     RATE_GUESSED = 60.0  ## Guess frames that screen shows in second, where nobody tells.
+    RATE_LEAST = 20.0
+      ## Take lower rate for none: film has 24, and screens of today show no fewer.
+      ##   Windows tells 0 or 1 where driver keeps it to itself, and loop would stand still then.
+    SLACK = 1_000_000'u64
+      ## Let rest of frame under so many nanoseconds go.
+      ##   Pause ends late by part of it, so screen that waits after all would lose frames else.
+    SHARE_EARLY = 5'u64
+      ## Take frame that came within this part of its time for one that no screen held back.
+      ##   Window can stand between screens of 60 and 240, and driver waits for one of them.
+    FRAMES_EARLY = 30
+      ## Stop to trust driver after so many of those in row.
+      ##   Driver that queues frames gives few at once, and then waits.
 
 
   proc timeFrame(window: Window): uint64 =
@@ -288,7 +306,7 @@ when not defined(js):
     let
       mode = window.handle.getDisplayForWindow.getCurrentDisplayMode
       rate = if mode.isNil: 0.0 else: float(mode.refresh_rate)
-    uint64(NANOSECONDS / (if rate > 0: rate else: RATE_GUESSED))
+    uint64(NANOSECONDS / (if rate >= RATE_LEAST: rate else: RATE_GUESSED))
 
 
   proc present*(window: Window) =
@@ -297,6 +315,7 @@ when not defined(js):
     ##     That is recalled, and measured nowhere here, since driver in software waits for none.
     ##   Where no driver waits, this waits for rest of one frame, and so it does where nobody sees
     ##       window that was shown before. Else loop of program takes whole core for nobody.
+    ##     Driver can say that it waits, and not do so. Frames that come far too early tell.
     ##     `waitScreen(false)` ends that, and window that was never shown waits for nothing.
     window.handle.glSwapWindow
     if window.number != WINDOW_STANDING.number: return
@@ -306,9 +325,12 @@ when not defined(js):
     template pace: untyped = WINDOW_STANDING.pace
       ## Name what keeps frames apart.
 
-    if pace.is_waiting and pace.has_shown and not (pace.has_screen and window.isSeen):
+    if pace.is_waiting and pace.has_shown:
       let (past, whole) = (getTicks() - pace.ticks, window.timeFrame)
-      if past < whole: delay(whole - past)
+      if pace.has_screen and window.isSeen:
+        pace.count_early = if past < whole div SHARE_EARLY: pace.count_early + 1 else: 0
+        pace.has_screen = pace.count_early < FRAMES_EARLY
+      elif past + SLACK < whole: delay(whole - past)
     pace.ticks = getTicks()
 
 
