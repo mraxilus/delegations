@@ -3,7 +3,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "0318f022c03e0186c7b42f4d93d73028cab38706",
+      "commit": "ff17b99967952e08fd57c6c6b984c56596f919bc",
       "version": ""
     }
   },
@@ -14,13 +14,13 @@
     "#     whole, and requirement names no folder, so path below names it by hand.",
     "#   `crier` is folder `curator/crier` of same clone, which second path names.",
     "#     Only reader of records of parser imports it, and so law test (`tests/suites/test_laws.nim`).",
-    "#   `tallier` is folder `curator/tallier` of same clone, which third path names.",
+    "#   `tallier` is folder `contributor/common/tallier` of same clone, which third path names.",
     "#     Probes of cost alone import it (`tests/probes.nim`).",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
     "--path:\"dependencies/ricysoho/curator/crier/src\"",
-    "--path:\"dependencies/ricysoho/curator/tallier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/tallier/src\"",
     "",
     "",
     "############# begin Atlas config section ##########",
@@ -39,14 +39,14 @@
       "#   Parser is package, at commit of `main` that `atlas.lock` holds.",
       "#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.",
       "",
-      "version = \"0.2.1\"",
+      "version = \"0.2.2\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Judge meaning of lojban text that its grammar cannot see.\"",
       "license = \"Prosperity-3.0.0\"",
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"ricysoho#0318f022c03e0186c7b42f4d93d73028cab38706\"",
+      "requires \"ricysoho#ff17b99967952e08fd57c6c6b984c56596f919bc\"",
       ""
     ]
   },

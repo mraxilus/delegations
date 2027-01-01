@@ -17,7 +17,7 @@
 ##     Whole remark of `sei` and word of attitude never are.
 ##     Words that parser marks as wrong are, even where grammar joins none of them.
 ##       So remark that breaks some rule is too, as `sei` alone.
-##       Cost: quotation that parser breaks off gives as its last sentence one before break.
+##       Parser marks one sentence alone, so quotation around it goes on to its end.
 ##   Quotation of `lu` and parenthesis of `to` hold sentences on level of their own.
 ##   `di'u` past first sentence of its level repeats sentence before it there.
 ##   `di'u` in first sentence of quotation repeats last one that somebody said before.
@@ -83,7 +83,7 @@ const
   SELMAHO_BREAK = [Selmaho.I, Selmaho.Niho]
   SELMAHO_PASSED = [Selmaho.To, Selmaho.Toi, Selmaho.Tuhe, Selmaho.Tuhu]
     ## List words that say nothing of their sentence, so none begins or ends with them.
-    ##   `li'u` begins none either, as where parser breaks off text that quotation holds.
+    ##   `li'u` begins none either, where nothing opens quotation that it ends.
 
 
 func current(level: Level): Option[Slice[int]] =

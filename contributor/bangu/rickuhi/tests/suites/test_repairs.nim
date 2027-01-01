@@ -650,7 +650,12 @@ suite "Internal: Repairs inside Quotation":
       check fault.repairs.allIt(it.span.a >= fault.span.a or it.span.a in start..start + 40)
 
     # Sentence that opens quotation and one that closes it can change `.i` between them.
-    let repairs = "cusku lu pai .i je to i toi je vasxu ki tavla".faultsText[0].repairs
+    #   Grammar stops there before sentence that closes one, though words before that read alone.
+    let
+      text_joined = "cusku lu pai .i je to i toi je vasxu ki tavla"
+      faults_joined = text_joined.faultsText
+      repairs = faults_joined[0].repairs
+    check faults_joined.mapIt(text_joined[it.span]) == ["cusku lu pai .i je to"]
     check repairs.len > 0
     check repairs.deduplicate == repairs
 
@@ -713,7 +718,7 @@ suite "Internal: Repairs inside Quotation":
       check texts.allIt(it.isReading)
 
 
-  test "Repair leaves no end of quotation to grammar, which can end it at any word":
+  test "Repair leaves no end of quotation to grammar, which can move it to earlier word":
     # Quotation is `lu mi` in first one, and ends before `do` in second one.
     for (text, reading) in [
       ("mi cusku le lu mi klama .i do sipna li'u", "mi cusku le lu mi klama .i do sipna"),
@@ -740,17 +745,21 @@ suite "Internal: Repairs inside Quotation":
 
 
   test "Whole quotation is one unit where fault lies in no sentence of it alone":
-    for (text, reading) in [
-      # Quotation holds no `.i ni'o`, though each of both reads there.
-      ("mi cusku lu .i ni'o mi klama li'u", "mi cusku lu .ni'o mi klama li'u"),
-      # Grammar ends quotation before `cu`, so fault that it marks lies past that.
-      ("le nu lu do klama .i do cadzu cu sipna .i mi nelci le do",
-        "le nu lu do klama .i do cadzu cu sipna .i mi nelci do"),
-    ]:
-      let faults = text.faultsText
-      checkpoint text
-      check faults.mapIt(it.span) == [0 .. text.high]
-      check reading in text.textsRepaired(faults[0])
+    # Quotation holds no `.i ni'o`, though each of both reads there.
+    let
+      text = "mi cusku lu .i ni'o mi klama li'u"
+      faults = text.faultsText
+    check faults.mapIt(it.span) == [0 .. text.high]
+    check "mi cusku lu .ni'o mi klama li'u" in text.textsRepaired(faults[0])
+
+
+  test "Fault past end that grammar gives to open quotation stays in its own sentence":
+    # Quotation ends before `cu`, and next sentence stands outside it.
+    let
+      text = "le nu lu do klama .i do cadzu cu sipna .i mi nelci le do"
+      faults = text.faultsText
+    check faults.mapIt(text[it.span]) == ["i mi nelci le do"]
+    check "le nu lu do klama .i do cadzu cu sipna .i mi nelci do" in text.textsRepaired(faults[0])
 
 
   test "Bridi that waits for word after quotation has fault, though text ends inside quotation":
