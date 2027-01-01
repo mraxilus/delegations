@@ -530,6 +530,33 @@ ni'o **lo srera .e lo jufra poi na mulno cu se sinxa ne'i le se ciska to le cimo
       Verified by `browser/suite_editor.nim`.
   .i le sarji cu kancu ro ju'agri poi na mulno Verified by `browser/suite_editor.nim`.
 
+ni'o **le papri cu pixra ro canlu poi lidne pa linji gi'e na galfi le se ciska to `#2311` toi**
+    Verified by `browser/suite_editor.nim`.
+  .i le pamoi jufra be pa ju'agri cu cfari le zunle
+  .i ro drata jufra be ri cu cfari re kunti stuzi ba le zunle
+  .i pa linji poi le papri .a le prenu cu fendi ke'a cu cfari vo kunti stuzi ba le krasi be le
+      jufra
+  .i se ki'u bo le prenu cu viska le krasi be ro jufra va'o lo nu no linji be lo selci'a cu se pixra
+  .i zo ni'o cu cfari pa ju'agri ji'a va'o lo nu no kunti linji cu lidne ri
+  .i ro kunti stuzi poi le prenu cu ciska ke'a le krasi be pa linji cu se kancu
+  .i se ki'u bo pa mupli poi vasru re kunti stuzi pu zo .i cu simsa pa selci'a poi vasru no ri
+  .i ku'i ro kunti stuzi poi zmadu le javni cu se jarco ki'u lo nu le prenu cu ciska ri ki'u su'o da
+  .i da'i va'o lo nu le papri cu ciska lo kunti stuzi le selci'a kei ro nu fukpi cu vasru ri
+  .i le selci'a poi le gunka na pu tcidu ke'a cu ponse no canlu Verified by `browser/suite_shell.nim`.
+  .i ki'u bo ri stali le stuzi be vo'a pe le pamoi pixra
+  .i pa kunti stuzi pe le krasi cu ganra su'e `10 px` to `stepped` toi
+  .i ki'u bo le kunti stuzi pe le lerfu cu ganra `6 px` po'o gi'e na se zgana pu pa jufra
+  .i ri cu ganra `7 px` ne'i pa fonxa
+  .i ri cu ganra `4 px` ne'i pa fonxa ca lo nu le mlana cu katna le se ciska
+  .i ri cu du pa mulno klani be `px`
+  .i ki'u bo ro nu cenba be ri cu muvdu ro jufra
+  .i da'i va'o lo nu `vw` cu jdice ri kei ro cmalu nu cenba le ni ganra cu muvdu ro jufra
+  .i le se jdima cu du lo nu pa linji cu vasru lo mleca valsi
+  .i de'i `2027-01-01` ne'i `Chromium` le selci'a pe la .alis. cu clani `52696 px` va'o lo nu le
+      papri cu ganra `390 px`
+  .i ri pu clani `48886 px`
+  .i va'o lo nu le papri cu ganra `1280 px` kei ri cu clani `17810 px` gi'e pu clani `17630 px`
+
 ni'o **pa nu cenba le ni ganra be le se ciska cu vimcu no se cuxna**
   .i lo cmene pe lo linji cu se pixra ca le bavla'i nu pixra Verified by `browser/suite_editor.nim`.
   .i se ki'u bo `ResizeObserver` cu jarco no srera
