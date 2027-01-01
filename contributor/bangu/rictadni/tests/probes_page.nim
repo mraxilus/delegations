@@ -61,7 +61,8 @@ proc pressControl(element: Element, key: cstring, is_shift: bool) {.importjs:
 
 
 proc keepOther(key, text: cstring) {.importjs:
-    "(localStorage.setItem(#, #), window.dispatchEvent(new Event('storage')))".}
+    "((key, text) => { localStorage.setItem(key, text); " &
+        "window.dispatchEvent(new StorageEvent('storage', {key})); })(#, #)".}
   ## Keep text in storage, and tell page so, as browser does once other page of it kept text.
 
 
