@@ -3780,7 +3780,9 @@ proc driveLoad(
 
 
 const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
-  FRAMES_STEP_PICKS = 8  ## Spend this many frames on each step: click takes three.
+  FRAMES_STEP_PICKS = framesIn(0.3) + 2
+    ## Spend this many frames on each step: click takes three, and next one is no second of pair.
+    ##   Dear ImGui takes two clicks within 0.3 s for pair, which marks word of name.
   OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
   OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
 
