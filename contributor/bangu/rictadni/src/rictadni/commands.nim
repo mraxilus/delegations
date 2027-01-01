@@ -5,7 +5,7 @@
 ##   |---------------------------|-------------------------------------------------------------|
 ##   | tag <name> <word>...      | tag resource with each word; refuse all where one is no tag |
 ##   | tag <name> -              | tag resource with each suggestion of input, as NIF          |
-##   |                           | `suggester --nif` prints, and keep confidence of each       |
+##   |                           | `suggester --nif` prints, with gloss and confidence of each |
 ##   | untag <name> <word>...    | remove each tag; resource with none left leaves index       |
 ##   | find <term>...            | print each resource satisfying any term, most terms first;  |
 ##   |                           | report each term, and each finding nothing in index         |
@@ -24,8 +24,8 @@
 ##   Resource prints as name, tab, then each tag in form 4.12 prefers, space apart.
 ##   It is line any other tool splits at tab.
 ##     Cost: line says nothing of how many terms of `find` its resource satisfies.
-##     Cost: line leaves confidence of each tag out.
-##   Flag `--nif` before subcommand prints resources as NIF (`nif.nim`), not lines, confidence too.
+##     Cost: line leaves gloss and confidence of each tag out.
+##   Flag `--nif` before subcommand prints resources as NIF (`nif.nim`), not lines, each tag whole.
 ##     Program then reads them as it reads index file, which `show` prints whole.
 ##     `find` prints by rank, so its text is no index file, whose names are in order.
 ##     Subcommand exiting 0 prints whole text, header alone where it prints no resource.
@@ -34,7 +34,10 @@
 ##     `find` names each term finding nothing in index.
 ##     Such term empties no result (`search.nim`), so output alone cannot show it.
 ##     Test reads resources found alone, since they hold every resource any term satisfies.
-##     Term reading as neither tag nor English says so on its own line already.
+##     It counts what gloss of suggestion alone shows for term too.
+##       Gismu that lists give for term then stand in no tag of thing, so list would puzzle reader.
+##     Term reading as neither tag nor English of lists says so on its own line, and gloss of
+##         suggestion can still hold it.
 ##     Term of query of several ranks only among resources satisfying same count of terms.
 ##     So its report says so.
 
@@ -115,8 +118,9 @@ func describe(term: Term, is_alone = true): string =
         else: ""
     return text & " reads as tag `" & tanru & "`" & ranking & ".\n"
   if term.meanings.len == 0:
-    return text & " reads as neither tag nor English of lists, so finds nothing; " &
-        term.reading.explain & "\n"
+    return text & " reads as neither tag nor English of lists, so " &
+        (if term.tokens.len > 0: "only gloss of suggestion can hold it" else: "finds nothing") &
+        "; " & term.reading.explain & "\n"
   var shown: seq[string]
   for meaning in term.meanings[0..<min(term.meanings.len, COUNT_MEANINGS_SHOWN)]:
     shown.add meaning.words.mapIt($it).join("+") & " (" & meaning.textEnglish & ")"
@@ -129,7 +133,7 @@ func describe(term: Term, is_alone = true): string =
 #[ Subcommands ]#
 
 func readWords(words: openArray[string]): tuple[kept: seq[TagKept], report: string] =
-  ## Read each word as tag that person typed, i.e. with no confidence; report names every refusal.
+  ## Read each word as tag that person typed, i.e. tag alone; report names every refusal.
   for text in words:
     let reading = text.readTag
     if reading.is_tag: result.kept.add TagKept(tag: reading.tag)
@@ -169,20 +173,32 @@ func explainWord(text: string): string =
 
 
 func readInput(input: string): tuple[kept: seq[TagKept], report: string] =
-  ## Read suggestions of input as tags, each with its confidence; report says why input gives none.
+  ## Read suggestions of input as tags, each with its gloss and confidence; report says why input
+  ##   gives none.
   let read = input.readSuggestions
   if not read.is_read: return (@[], read.problem & "\n")
   if read.suggestions.len == 0:
     return (@[], "Input should hold one suggestion at least; got none.\n")
   for suggestion in read.suggestions:
-    result.kept.add TagKept(tag: Tag(words: @[suggestion.gismu]),
-        confidence: suggestion.confidence)
+    result.kept.add TagKept(
+      tag: Tag(words: @[suggestion.gismu]),
+      gloss: suggestion.gloss,
+      confidence: suggestion.confidence,
+    )
 
 
 func placeSubcommand(arguments: openArray[string]): int =
   ## Find place of subcommand: after flag `--nif` where arguments open with it, else first.
   ##   Place can be past last argument, where none names subcommand.
   if arguments.len > 0 and arguments[0] == FLAG_NIF: 1 else: 0
+
+
+func countGlossed(resources: openArray[Resource], term: Term): int =
+  ## Count resources that gloss of some tag alone shows for term, as report says why it shows them.
+  ##   Term that reads as tag counts none, and walks nothing.
+  if term.tokens.len == 0: return 0
+  for at in 0..<resources.len:
+    if resources[at].isGlossedAlone(term): inc result
 
 
 func subcommand(arguments: openArray[string]): Option[Subcommand] =
@@ -266,8 +282,13 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     result.printed = index.find(terms)
     for term in terms:
       result.report.add term.describe(is_alone = terms.len == 1)
-      if term.alternatives.len > 0 and not result.printed.anyIt(it.isSatisfying(term)):
+      if (term.alternatives.len > 0 or term.tokens.len > 0) and
+          not result.printed.anyIt(it.isSatisfying(term)):
         result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
+      let count = result.printed.countGlossed(term)
+      if count > 0:
+        result.report.add "`" & term.reading.text & "` finds " & $count &
+            (if count == 1: " thing" else: " things") & " by gloss of suggestion alone.\n"
     result.code = (if result.printed.len > 0: 0 else: 1)
   of Subcommand.Show:
     if rest.len == 0:

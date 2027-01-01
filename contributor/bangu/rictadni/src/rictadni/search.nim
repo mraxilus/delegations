@@ -10,6 +10,17 @@
 ##     Cost: order and relation of gismu are lost.
 ##     Tanru `patfu mamta` and lujvo `mampa'u` hold one set, so each finds other.
 ##     CLL 4.5 calls tanru ambiguous for same reason.
+##   Term that reads as no tag is satisfied by gloss too: English that came with suggestion of
+##       tag, where one gloss holds each of its words whole.
+##     So `wind` finds thing tagged `brife` whose suggestion said `wind`, though lists call `brife`
+##         breeze.
+##     Gloss counts as gismu do: it adds no rank, and thing that both find counts once.
+##     Lojban term reads no gloss, since it names its gismu itself.
+##     Rejected: gloss as meaning of its gismu everywhere, which would let sense of one text name
+##         gismu of every other.
+##     Cost: thing tagged by hand, or before index kept glosses, is found by its gismu alone.
+##     Cost: words of two glosses of one thing satisfy no phrase.
+##     Cost: no stemming, as in lists, so `winds` finds no `wind`.
 ##   Query finds each resource satisfying any of its terms, most terms first.
 ##   That is resources satisfying every term, then those satisfying one fewer, down to one.
 ##   Architect ruled so: term finding nothing, as English word no list holds, then empties no
@@ -50,7 +61,7 @@
 ##     Each tier is in order of index.
 ##     Ranked resource comes after every resource satisfying more.
 ##   Term reading as neither lojban nor known English holds no alternative.
-##   So it satisfies no resource, and query shows what its other terms find.
+##   So gloss alone can satisfy it, and else query shows what its other terms find.
 ##   Caller reports term, so report says why it adds nothing.
 ##   Cost: every resource tested against every term, with no early exit at first term it fails.
 ##   Index of shell tool is read whole anyway.
@@ -79,6 +90,9 @@ type  #  Define one term of query, as read.
     reading*: ReadingTag  ## Hold term read as lojban tag, refused or not.
     meanings*: seq[Meaning]  ## Hold meanings term leads to as English; empty where lojban read.
     alternatives*: seq[seq[Word]]  ## Hold gismu sets, any one of which satisfies term.
+    tokens*: seq[string]
+      ## Hold words of term that one gloss holds where it satisfies term.
+      ##   Empty where term reads as tag, or holds function words alone: then gloss satisfies none.
     specific*: seq[TanruUnit]
       ## Hold tanru units of lojban term holding cmavo, which rank resources first.
       ##   Empty where term holds none, or where its cmavo all fold away.
@@ -94,6 +108,7 @@ func readTerm*(text: string): Term =
     result.alternatives = @[tag.gismu.deduplicate.sorted]
     if folded.anyIt(it.links.len > 0 or it.part.word.kind == Kind.Cmavo): result.specific = folded
     return
+  result.tokens = text.toTokens.deduplicate
   result.meanings = text.meanings
   for meaning in result.meanings:
     let alternative = meaning.words.filterIt(it.kind == Kind.Gismu).deduplicate.sorted
@@ -111,11 +126,28 @@ func isSatisfying(held: openArray[Word], term: Term): bool =
   term.alternatives.anyIt it.allIt(it in held)
 
 
+func isGlossed(resource: Resource, term: Term): bool =
+  ## Test gloss of some tag of resource holds each word of term.
+  ##   Loop walks places, since `for` over tags copies each one in JavaScript.
+  if term.tokens.len == 0: return false
+  for at in 0..<resource.kept.len:
+    if resource.kept[at].gloss.isHolding(term.tokens): return true
+  false
+
+
 func isSatisfying*(resource: Resource, term: Term): bool =
-  ## Test resource holds every gismu of some alternative of term.
+  ## Test resource holds every gismu of some alternative of term, or gloss that holds its words.
   var held: seq[Word]
   held.gather(resource)
-  held.isSatisfying(term)
+  held.isSatisfying(term) or resource.isGlossed(term)
+
+
+func isGlossedAlone*(resource: Resource, term: Term): bool =
+  ## Test gloss of resource holds words of term, and its gismu satisfy no alternative of term.
+  if not resource.isGlossed(term): return false
+  var held: seq[Word]
+  held.gather(resource)
+  not held.isSatisfying(term)
 
 
 func isRanked*(resource: Resource, terms: openArray[Term]): bool =
@@ -144,7 +176,7 @@ func find*(index: Index, terms: openArray[Term]): seq[Resource] =
   for at in 0..<index.resources.len:
     template resource: untyped = index.resources[at]
     held.gather(resource)
-    let count = terms.countIt(held.isSatisfying(it))
+    let count = terms.countIt(held.isSatisfying(it) or resource.isGlossed(it))
     if count == 0: continue
     if resource.isRanked(terms): tiers[count].ranked.add at
     else: tiers[count].rest.add at

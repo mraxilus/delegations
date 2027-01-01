@@ -59,15 +59,17 @@ proc name(at: int): string = "trial/" & align($at, 5, '0')
 
 proc initIndexTrial(count: int): Index =
   ## Make index of so many things, each with 1 to 8 gismu of list, same at each run.
-  var tags: seq[Tag]
+  ##   Each gismu has gloss and confidence, as one that came from suggestion has.
+  var tags: seq[TagKept]
   for entry in LIST_GISMU:
     let reading = entry.word.readTag
-    if reading.is_tag and entry.word != TAG_TRIAL: tags.add reading.tag
+    if reading.is_tag and entry.word != TAG_TRIAL:
+      tags.add TagKept(tag: reading.tag, gloss: entry.keyword, confidence: some(50))
   var next = 0
   for at in 0..<count:
     var kept: seq[TagKept]
     for _ in 0 .. at mod TAGS_THING_MOST:
-      kept.add TagKept(tag: tags[next], confidence: some(50))
+      kept.add tags[next]
       next = (next + STRIDE_TAGS) mod tags.len
     result.resources.add Resource(name: name(at), kept: kept)
 

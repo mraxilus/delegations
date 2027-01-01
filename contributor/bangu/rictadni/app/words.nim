@@ -22,7 +22,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unicode]
+import std/[options, strutils, unicode]
 
 from ../src/rictadni/suggestions import escapeMarkup
 
@@ -488,10 +488,18 @@ func cardSpelled*(language: Language, rafsi: string): string =
   of Language.English: given("spelled " & rafsi.lojban)
 
 
-func cardSure*(language: Language, value: int): string =
-  ## Say with what confidence tag was suggested, on card.
+func cardSuggested*(language: Language; gloss: string; confidence: Option[int]): string =
+  ## Say with what gloss and what confidence tag was suggested, on card.
+  ##   Gloss is empty where index kept none, and confidence is none where model gave none.
+  ##   Gloss is English in every language of page, so quote marks set it apart.
   case language
-  of Language.English: given("suggested at " & language.percent(value))
+  of Language.English:
+    let chance = if confidence.isSome: "at " & language.percent(confidence.get) else: ""
+    given(
+      if gloss.len == 0: "suggested " & chance
+      elif chance.len == 0: "suggested as “" & gloss.plain & "”"
+      else: "suggested as “" & gloss.plain & "”, " & chance
+    )
 
 
 func noticeTags*(language: Language, tags: string): string =
