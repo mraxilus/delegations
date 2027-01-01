@@ -103,9 +103,16 @@ const  #  Name subcommands of build script of project, and packages of koch, and
   DRIVES_BESIDE = 3
     ## Count projects whose drives run at once.
     ##   Drive waits on one browser at time, so it leaves most of four cores idle.
-  DRIVES_ALONE* = ["contributor/ronri/pga_visualiser"]
+  DRIVES_ALONE* = ["contributor/bangu/tsicrepu", "contributor/ronri/pga_visualiser"]
     ## List projects whose drive runs with no other one beside it.
-    ##   Each times calls of its page by real clock, so load of others moves its verdict.
+    ##   Each holds its page to times of real clock, so load of others moves its verdict.
+  FOLDER_CACHES = "nimcache/drive"
+    ## Locate caches of drive that runs beside others, in its project, where git reads none.
+  VARIABLE_CACHE = "XDG_CACHE_HOME"
+    ## Name variable that gives folder of each default cache of Nim.
+  VARIABLE_CACHE_KOCH = "KOCH_CACHE_DIR"  ## Name variable that gives cache of koch (`koch.nims`).
+  VARIABLE_BROWSERS = "PLAYWRIGHT_BROWSERS_PATH"
+    ## Name variable that gives browsers of Playwright, which it seeks in folder of caches else.
 
 
 type
@@ -124,6 +131,7 @@ type
     root: string
     target: Target
     name: string  ## Name run in lines that tell its start and its end.
+    caches: string  ## Locate its caches of builds, relative to project; empty leaves those given.
     program: string
     arguments: seq[string]
 
@@ -148,18 +156,25 @@ proc pathNim*(bin: string): string =
   if bin.len == 0: findExe(NIM) else: bin / NIM
 
 
-proc envChild(bin: string; folder_temporary = ""): StringTableRef =
+proc envChild(bin: string; folder_temporary, folder_caches = ""): StringTableRef =
   ## Build environment putting toolchain first on PATH; `nil` inherits this process's own.
-  ##   Folder is where child writes its temporary files; empty leaves that to machine.
+  ##   Folders are where child writes its temporary files and its caches.
+  ##     Empty leaves either to machine.
+  ##   Browsers of Playwright lie in folder of caches by default, so they stay where they were.
   ##   Naming tool by path is not enough: Atlas resolves `nim` through PATH.
   ##     So toolchain's own Atlas still reads whichever compiler PATH holds.
   ##     It reports environment mismatch against lock.
   ##       Measured 2026-09-06, same Atlas warning appearing under one PATH and silent under other.
-  if bin.len == 0 and folder_temporary.len == 0: return nil
+  if bin.len == 0 and folder_temporary.len == 0 and folder_caches.len == 0: return nil
   result = newStringTable(modeCaseSensitive)
   for key, value in envPairs(): result[key] = value
   if bin.len > 0: result["PATH"] = bin & PathSep & getEnv("PATH")
   if folder_temporary.len > 0: result["TMPDIR"] = folder_temporary
+  if folder_caches.len == 0: return
+  let caches_given = getEnv(VARIABLE_CACHE, getHomeDir() / ".cache")
+  result[VARIABLE_BROWSERS] = getEnv(VARIABLE_BROWSERS, caches_given / "ms-playwright")
+  result[VARIABLE_CACHE] = folder_caches
+  result[VARIABLE_CACHE_KOCH] = folder_caches / "koch"
 
 
 proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""): int =
@@ -177,10 +192,12 @@ proc runIn*(directory, program: string; arguments: openArray[string]; bin = ""):
 
 
 proc runCaptured*(
-  directory, program: string; arguments: openArray[string]; bin = ""; folder_temporary = ""
+  directory, program: string;
+  arguments: openArray[string];
+  bin, folder_temporary, folder_caches = ""
 ): tuple[output: string, code: int] =
   ## Run program with arguments in directory, and hold all that it prints, with its exit code.
-  ##   Temporary files of program go to folder, where caller gives one.
+  ##   Temporary files of program go to one folder and its caches to other, where caller gives one.
   ##   It reads no input, since nobody writes any.
   ##   Threads may call it side by side, so shell moves into directory and writes to file.
   ##     `workingDir` of `startProcess` moves whole process, so other thread would start there too.
@@ -196,7 +213,7 @@ proc runCaptured*(
   let process = startProcess(
     "cd " & directory.quoteShellPosix & " && exec " & words & " < " & DEVICE_EMPTY & " > " &
       path.quoteShellPosix & " 2>&1",
-    env = envChild(bin, folder_temporary),
+    env = envChild(bin, folder_temporary, folder_caches),
     options = {poEvalCommand, poParentStreams},
   )
   defer: process.close
@@ -212,16 +229,25 @@ proc runHeld(running: Running): int {.gcsafe.} =
   ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
   ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
   ##     Folder of run that failed stays where it holds anything, for reader of what it left.
+  ##     So does one that program left behind, as browser that dies, still writes to.
+  ##       Removal raises there, and verdict of each run beside it would go too.
+  ##   Run that names caches builds there, and each other one in those of machine.
   let
     folder = createTempDir("koch_", "_run")
     bin = running.target.bin
+    directory = running.root / running.target.directory
+    caches = if running.caches.len > 0: directory.absolutePath / running.caches else: ""
   echo "== " & running.name & " starts"
   let (output, code) = runCaptured(
-    running.root / running.target.directory, running.program, running.arguments, bin, folder
+    directory, running.program, running.arguments, bin, folder, caches
   )
-  var said = "== " & running.name & "\n" & output
-  if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
-  else: said.add "Temporary files of `" & running.name & "` stay in `" & folder & "`.\n"
+  var
+    said = "== " & running.name & "\n" & output
+    is_kept = code != 0 and toSeq(walkDir(folder)).len > 0
+  if not is_kept:
+    try: removeDir(folder)
+    except OSError: is_kept = true
+  if is_kept: said.add "Temporary files of `" & running.name & "` stay in `" & folder & "`.\n"
   stdout.write said
   stdout.flushFile
   code
@@ -267,6 +293,11 @@ proc runSubcommand(
   ## Run one subcommand of each project's build script, on toolchain its pin names.
   ##   Exit other than 0 is finding against build script, carrying that code.
   ##   At most `threads` run at once, and each prints whole as it ends (`runHeld`).
+  ##     Each then builds in caches of its own project.
+  ##       Nim names default cache after file, so pages of two projects share `page_d`.
+  ##       Each drive calls koch too, which Nim links again for each folder that calls it.
+  ##       Two builds at once in one cache mix their objects, and one fails to link.
+  ##     Cost: first such drive of project builds koch from cold.
   ##     One that has no other beside it prints as it goes, so job of one project shows progress.
   let arguments = @ARGUMENTS_SCRIPT & subcommand
   var codes: seq[int]
@@ -279,6 +310,7 @@ proc runSubcommand(
         name: target.directory,
         program: target.bin.pathNim,
         arguments: arguments,
+        caches: FOLDER_CACHES,
       )
     codes = runs.mapParallel(runHeld, threads)
   else:

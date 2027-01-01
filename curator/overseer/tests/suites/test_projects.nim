@@ -194,12 +194,12 @@ for _ in 1..POLLS:
 
   test "IX.6 drives of several projects run at once, but one that reads clock runs alone":
     # Each drive leaves mark, looks for mark of each other one, and writes how many it met.
-    #   Drives at once meet, since each waits for other one, for 60 s at most.
+    #   Drives at once meet, since each waits for other ones, for 60 s at most.
     #   Drive by itself takes its mark away as it ends, and meets none in second that it looks.
     let root = createTempDir("delegations_", "_drives")
     defer: removeDir(root)
     const
-      besides = ["contributor/ronri/one", "contributor/ronri/two"]
+      besides = ["contributor/ronri/one", "contributor/ronri/three", "contributor/ronri/two"]
       alone = DRIVES_ALONE[0]
     proc writeDrive(directory: string; count_met, polls, code: int) =
       ## Write build script whose `drive` looks for marks of others in root.
@@ -222,19 +222,86 @@ quit(CODE)
         ("COUNT", $count_met),
         ("CODE", $code),
       ))
-    for directory in besides: directory.writeDrive(1, COUNT_POLLS, 0)
+    for directory in besides: directory.writeDrive(besides.high, COUNT_POLLS, 0)
     alone.writeDrive(-1, 20, 0)  # No count is met, so it looks all of its second.
     let targets = (@[alone] & @besides).mapIt(Target(directory: it))
     check root.runDrives(targets).len == 0
-    for directory in besides: check readFile(root / directory / "met.txt") == "1"
+    for directory in besides: check readFile(root / directory / "met.txt") == $besides.high
     check readFile(root / alone / "met.txt") == "0"
 
     # Each drive that fails is named itself, and one that passes is not.
-    besides[0].writeDrive(1, 1, 0)  # One look alone, since this half asks for no meeting.
-    besides[1].writeDrive(1, 1, 3)
+    for k, directory in besides:  # One look alone, since this half asks for no meeting.
+      directory.writeDrive(1, 1, if k == 1: 3 else: 0)
     alone.writeDrive(-1, 1, 3)
-    check root.runDrives(targets).mapIt(it.path) ==
-      [besides[1] & "/" & FILE_SCRIPT, alone & "/" & FILE_SCRIPT]
+    let failed = root.runDrives(targets)
+    check failed.mapIt(it.path) == [besides[1] & "/" & FILE_SCRIPT, alone & "/" & FILE_SCRIPT]
+    for each in failed: check "got exit `1`" in each.brief  # `nim r` gives 1 for each failure
+
+
+  test "IX.6 each drive beside others builds in caches of its own, and one alone in those given":
+    # Case as found: page of each project is `tools/page.nim`, so Nim gives all one cache.
+    #   Two drives at once then mixed their objects there, and 20 of 28 rounds failed to link.
+    #   Each drive builds koch too, which has one cache in its checkout.
+    let root = createTempDir("delegations_", "_caches")
+    defer: removeDir(root)
+    const directories = ["contributor/ronri/one", "contributor/ronri/two"]
+    for directory in directories:
+      root.writeInto(directory & "/tools/page.nim", "discard\n")
+      root.writeInto(directory & "/" & FILE_SCRIPT, """
+import std/[os, osproc, sequtils, strutils]
+writeFile("caches.txt", ["XDG_CACHE_HOME", "KOCH_CACHE_DIR"].mapIt(getEnv(it)).join("\n"))
+writeFile("browsers.txt", getEnv("PLAYWRIGHT_BROWSERS_PATH"))
+quit(execCmd("nim c --hints:off --compileOnly tools/page.nim"))
+""")
+    # Machine of runner names no folder of browsers, and this one can, so test takes that name away.
+    let
+      variables = ["XDG_CACHE_HOME", "KOCH_CACHE_DIR", "PLAYWRIGHT_BROWSERS_PATH"]
+      before = variables.mapIt((it, existsEnv(it), getEnv(it)))
+    defer:
+      for (name, is_set, value) in before:
+        if is_set: putEnv(name, value) else: delEnv(name)
+    for name in variables: delEnv(name)
+    putEnv("XDG_CACHE_HOME", root / "given")
+    check root.runDrives(directories.mapIt(Target(directory: it))).len == 0
+    for directory in directories:
+      let own = root / directory / "nimcache" / "drive"
+      check readFile(root / directory / "caches.txt").splitLines == [own, own / "koch"]
+      check fileExists(own / "nim" / "page_d" / "page.json")  # Nim itself built there.
+      check readFile(root / directory / "browsers.txt") == root / "given" / "ms-playwright"
+
+    # Drive by itself meets no other one, so it keeps warm caches of machine.
+    check root.runDrives([Target(directory: directories[0])]).len == 0
+    check readFile(root / directories[0] / "caches.txt").splitLines == [root / "given", ""]
+
+
+  test "IX.6 program that still writes as its drive ends costs no verdict of any drive":
+    # Case as found by review: child of browser wrote to temporary folder as koch removed it.
+    #   Removal raised, so finding of drive that failed beside it went too.
+    let
+      root = createTempDir("delegations_", "_leaves")
+      temporary = getTempDir()
+    defer: removeDir(root)
+    const
+      leaves = "contributor/ronri/leaves"
+      fails = "contributor/ronri/fails"
+    root.writeInto(leaves & "/" & FILE_SCRIPT, """
+import std/[os, osproc]
+const LOOP = "i=0; until [ -e stop ] || [ $i -ge 1000000 ]; do i=$((i+1)); " &
+  ": > \"$TMPDIR/$((i % 1000))\"; done; : > stopped"
+discard startProcess("/bin/sh", args = ["-c", LOOP])
+sleep(50)  # Child writes before drive ends, and goes on past it.
+""")
+    root.writeInto(fails & "/" & FILE_SCRIPT, "quit(3)\n")
+    putEnv("TMPDIR", root)  # So folder that stays goes with root.
+    defer: putEnv("TMPDIR", temporary)
+    for _ in 1..3:
+      try:
+        check root.runDrives([leaves, fails].mapIt(Target(directory: it))).mapIt(it.path) ==
+          [fails & "/" & FILE_SCRIPT]
+      finally:  # Writer stops where check fails too, and holds few names and steps in any case.
+        const stop = ": > stop; until [ -e stopped ]; do :; done; rm stop stopped"
+        check runIn(root / leaves, "timeout", ["60", "sh", "-c", stop]) == 0
+    check toSeq(walkDirs(root / "koch_*_run")).len > 0  # Folder did stay, so child wrote in time.
 
 
   test "each project whose drive runs alone stands in tree and has drive":

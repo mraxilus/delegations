@@ -3311,16 +3311,17 @@ link into each path. No source imports it. So #2224 linked five domains, and the
 drove no project whose page got the new link. The drive of `rictadni` then failed on `main`, since
 its test held that a path has one link.
 
-- A source that names `name-pages` or `homes.nim` tells of such a page, in a comment too. A project
-  that spells its path by hand says there what it copies, and the same change breaks it. On
-  2027-01-01 these were seven contributor projects.
+- A Nim source or a page that names `name-pages` or `homes.nim` tells of it, in a comment too. A
+  project that spells its path by hand says there what it copies, and the same change breaks it. On
+  2027-01-01 these were eight contributor projects.
 - Rejected: a list of them by hand. A project that gains a page would wait for a line of that list.
 - Cost: a source that names one of the two for another reason runs for each such change. Four
   commits touched the `README.md` of a contributor domain from 2026-12-24 to 2026-12-31.
 - Cost: a change to `homes.nim` selects none of them, though the path takes its form there. Each
-  change of the home pages would else drive all seven, and `suites/test_homes.nim` holds the form.
-- Cost: the root `README.md` gives the link of the page of the repository, and selects none either.
-- Verified by `suites/test_plan.nim`, over the tree of this repository too. Each of five faults
+  change of the home pages would else drive all eight, and `suites/test_homes.nim` holds the form.
+- Cost: the root `README.md` gives the link of the page of the repository, and selects none for it.
+  It selects a project whose source reads that file as it compiles, as `dance_ontology` does.
+- Verified by `suites/test_plan.nim`, over the tree of this repository too. Each of six faults
   planted in `plan.nim` failed it, by hand on 2027-01-01.
 
 **A project that requires another project as a package is no importer of it.** It imports by the
@@ -3412,10 +3413,10 @@ Each row is one run of the tests of one project, warm, on a container of four co
 - `ricysoho`, `pga_visualiser`, `rickuhi`, `rictadni` and `tsicrepu` gain little, since one file of
   each takes most of its time. `curator/wayfarer` and `glazier` take seconds either way.
 
-**The drives of three projects run at once too, and the drive of `pga_visualiser` runs alone after
-them** (`runDrives`). A drive waits on one browser at a time, and keeps about one core busy. So a
-change that touches several projects waits for the longest drive, and no longer for their sum. Each
-row is one run, warm, on a container of four cores at 2.30 GHz, 2027-01-01.
+**The drives of three projects run at once too, and each drive that holds a time of the real clock
+runs alone after them** (`runDrives`). A drive waits on one browser at a time, and keeps about one
+core busy. So a change that touches several projects waits for the longest drive, and no longer for
+their sum. Each row is one run, warm, on a container of four cores at 2.30 GHz, 2027-01-01.
 
 | Drive | In turn | Three at once |
 | --- | ---: | ---: |
@@ -3425,16 +3426,35 @@ row is one run, warm, on a container of four cores at 2.30 GHz, 2027-01-01.
 | All three | 322 s | 248 s |
 
 - Each drive gave the same verdict both ways, in one run each. Each server takes a free port, so two
-  drives meet on none.
-- Rejected: `pga_visualiser` beside others. Its checks judge calls of its page by the real clock,
-  and its record gives the times under load.
+  drives meet on no port.
+- **Each drive beside others builds in `nimcache/drive` of its own project** (`envChild`). Five
+  projects name their page `tools/page.nim`, so Nim gives all of them the cache `page_d` of the home
+  directory. Most drives call koch too, and Nim links koch again where another folder calls it. Two
+  builds at once in one cache mix their objects, and one of them fails.
+  - Two pages built at once from cold, 2027-01-01: 6 of 8 rounds failed in one cache, and 0 of 8
+    with a cache for each. They were the pages of knower and teacher.
+  - Three projects that called koch at once: 3 of 90 calls failed, by a review on 2027-01-01.
+  - `XDG_CACHE_HOME` moves the caches of Nim, and `KOCH_CACHE_DIR` that of koch (`koch.nims`).
+    Playwright seeks its browsers in the first folder, so `PLAYWRIGHT_BROWSERS_PATH` names the
+    folder of before.
+  - Rejected: `--nimcache` in each build script. Each new page would need it, and no check asks.
+  - Cost: the first such drive of a project builds koch from cold. All three drives took 271 s so,
+    and 206 s once warm, in one run each. Each cache holds about 60 MB.
+- `pga_visualiser` runs alone, since its checks judge calls of its page by the real clock, and its
+  record gives the times under load. So does `tsicrepu`, which refuses a syllable that comes later
+  than 4 s. Its record gives 1.8 s for one phrase, and no load beside it.
 - Rejected: drives beside the test files, which fill the four cores by themselves.
 - Cost: nothing finds a new drive that judges by the real clock. Article IX.12 asks such a check to
   say so, and a row of `DRIVES_ALONE` then keeps its drive alone.
 - Cost: a drive with others beside it prints nothing until it ends. A `drive` job on the runner
   holds one project, so it still prints as it goes.
-- Verified by `suites/test_projects.nim`, where two drives wait for each other, and one alone meets
-  none. Each of five faults planted in `projects.nim` failed it, by hand on 2027-01-01.
+- **A program that still writes to the temporary folder of its drive costs no verdict.** A child of
+  a browser can do so as it dies. The folder then stays, and the run names it. Else its removal
+  raises, and the findings of each run beside it go too.
+- Verified by `suites/test_projects.nim`, where three drives wait for each other, and one alone
+  meets none. It also reads where Nim built each page. `suites/test_plan.nim` holds one finding for
+  each drive that fails, and `suites/test_merge.nim` the folder of koch. Each of 11 faults planted
+  in `projects.nim`, `plan.nim` and `koch.nims` failed one of them, by hand on 2027-01-01.
 
 Each project carries a `Target`: its directory, and the `bin` of the toolchain that serves its
 pin. Tools come from that `bin` rather than from `PATH`, because two projects on two pins
