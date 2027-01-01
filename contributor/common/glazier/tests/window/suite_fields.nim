@@ -1380,6 +1380,20 @@ suite "Internal: Fields":
     check page.shown(0) == "b" & TEXTS[0] & "|"
 
 
+  test "undo leaves a grey field as it is, and goes past its step":
+    # Page did so, 2027-01-01.
+    var page = initPage()
+    page.rest
+    for act in ["press 28 94 1", "type c", "press 28 34 1", "type b", "press 28 94 1", "type d"]:
+      page.act act
+    page.is_enabled = false
+    page.rest
+    for text in ["cThe", "cThe", "The"]:
+      page.act "key Control+z"
+      check page.texts[0] == "b" & TEXTS[0] and page.texts[1].startsWith(text & " ")
+      check page.focused == 1
+
+
   test "undo that gives a field the keyboard slides nothing":
     var page = initPage()
     page.rest
