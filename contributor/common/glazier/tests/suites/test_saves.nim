@@ -10,10 +10,10 @@ import ../../src/glazier/saves {.all.}
 import ./fixtures
 
 when defined(linux):
-  from std/posix import alarm, chmod, close, dup2, EEXIST, EMFILE, exitnow, fcntl, FD_CLOEXEC,
-    F_DUPFD, F_GETFD, fork, F_UNLCK, F_WRLCK, getrlimit, mkfifo, Mode, O_NONBLOCK, open, O_RDONLY,
-    O_RDWR, pipe, read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit, SIG_IGN, signal, usleep, waitpid,
-    WEXITSTATUS, WIFEXITED, write
+  from std/posix import alarm, chmod, close, dup2, EACCES, EEXIST, EMFILE, exitnow, fcntl,
+    FD_CLOEXEC, F_DUPFD, F_GETFD, fork, F_UNLCK, F_WRLCK, getrlimit, lstat, mkfifo, Mode, Nlink,
+    O_NONBLOCK, open, O_RDONLY, O_RDWR, pipe, read, RLimit, RLIMIT_NOFILE, seteuid, setrlimit,
+    SIG_IGN, signal, S_ISREG, umask, usleep, waitpid, WEXITSTATUS, WIFEXITED, write
 
 
   let  #  Name what standard library leaves out.
@@ -70,8 +70,9 @@ suite "Saves":
           removeFile path
           path.writeFile bytesRandom()
           createHardlink(path, other)
+        let is_private = rand(3) == 0
         var
-          save = initSave(path)
+          save = initSave(path, is_private)
           at = 0
         for _ in 1..rand(PARTS_MOST):
           let past = rand(at..bytes.len)
@@ -81,7 +82,7 @@ suite "Saves":
         check save.move.finish.isNone
         check path.readFile == bytes
         if other.fileExists:
-          check other.readFile == bytes  # Both names still name one file.
+          if not is_private: check other.readFile == bytes  # Both names still name one file.
           removeFile other
         check folder.names == @["file"]
 
@@ -529,6 +530,120 @@ suite "Internal: Places":
           folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
 
 
+  test "a private file is that of its writer alone from its first byte, whatever stood there":
+    when not defined(linux): skip()  # Rights are numbers of Linux here.
+    else:
+      withFolder folder:
+        let (path, other) = (folder / "file", folder / "other")
+        for mask in [0, 0o22, 0o77, 0o277, 0o777]:
+          for place in ["free", "plain", "shared", "owned", "listed", "link", "link to nothing"]:
+            case place
+            of "free": discard
+            of "link", "link to nothing":
+              if place == "link": other.writeFile "old"
+              createSymlink(other, path)
+            else:
+              path.writeFile "old"
+              doAssert chmod(cstring(path), 0o666) == 0
+              if place == "shared": createHardlink(path, other)
+              if place == "owned" and geteuid() == 0:
+                doAssert chown(cstring(path), OWNER_OTHER, Gid(OWNER_OTHER)) == 0
+              if place == "listed": discard isGiven(cstring(path), "user.note", "kept", 4)
+            let other_old = if other.fileExists: some(other.readFile) else: none(string)
+
+            # Nobody else reads second file at any time, and mask of person takes nothing more.
+            let mask_before = umask(Mode(mask))
+            var save = initSave(path, is_private = true)
+            checkpoint place & " under " & mask.toOct(3)
+            check save.failure.isNone and save.path_second.rightsWhole == 0o600
+            save.add "new"
+            check save.move.finish.isNone
+            discard umask(mask_before)
+            var status: Stat
+            check lstat(cstring(path), status) == 0 and S_ISREG(status.st_mode)
+            check path.rightsWhole == 0o600 and path.readFile == "new"
+            check (status.st_uid, status.st_nlink) == (geteuid(), Nlink(1))
+            check path.attribute("user.note").isNone
+            check (if other.fileExists: some(other.readFile) else: none(string)) == other_old
+            check folder.names.len == 1 + int(other_old.isSome)
+            for one in [path, other]: removeFile one
+
+        # Path from folder of program is that of file, though program goes elsewhere.
+        let folder_before = getCurrentDir()
+        setCurrentDir folder
+        var save = initSave("file", is_private = true)
+        setCurrentDir folder_before
+        save.add "new"
+        check save.move.finish.isNone and path.readFile == "new"
+
+        # List of folder lets somebody else read each new file there, and not this one.
+        if folder.isGivenList:
+          save = initSave(path, is_private = true)
+          save.add "newer"
+          check save.move.finish.isNone and path.readFile == "newer"
+          check path.attribute("system.posix_acl_access").isSome and path.rightsWhole == 0o600
+          other.writeFile "other"
+          check (other.rightsWhole and 0o070) != 0
+
+
+  test "a private file takes the place of no folder and no pipe, and goes to no other folder":
+    when not defined(linux): skip()  # Numbers of errors are those of Linux here.
+    else:
+      withFolder folder:
+        let (path, other) = (folder / "file", folder / "other")
+        createDir path
+        check initSave(path, is_private = true).failure == some(OSErrorCode(EISDIR))
+        for wrong in ["", folder / "none" / "file", folder / "none/"]:
+          check initSave(wrong, is_private = true).failure == some(OSErrorCode(ENOENT))
+        check folder.names == @["file"]
+        removeDir path
+        doAssert mkfifo(cstring(path), 0o600) == 0
+        discard alarm(SECONDS_WAITED)  # Pipe that nobody reads holds its writer for ever.
+        check initSave(path, is_private = true).failure == some(OSErrorCode(EEXIST))
+        discard alarm(0)
+        check folder.names == @["file"] and path.getFileInfo.isSpecial
+        removeFile path
+
+        # Folder that takes no new file refuses, and file that others may look at stays as it is.
+        path.writeFile "old"
+        doAssert chmod(cstring(path), 0o666) == 0
+        withoutRoot folder:
+          folder.setFilePermissions {fpUserRead, fpUserExec}
+          let save = initSave(path, is_private = true)
+          check save.failure == some(OSErrorCode(EACCES)) and save.path_second.len == 0
+          folder.setFilePermissions {fpUserRead, fpUserWrite, fpUserExec}
+          check path.readFile == "old" and path.rightsWhole == 0o666
+
+          # So does file that its writer may not write.
+          path.setFilePermissions {fpUserRead}
+          check initSave(path, is_private = true).failure.isSome
+          check path.readFile == "old" and folder.names == @["file"]
+          path.setFilePermissions {fpUserRead, fpUserWrite}
+
+        # What takes path meanwhile is asked for once more: pipe stays, and link is replaced.
+        for place in ["pipe", "folder", "link"]:
+          removeFile path
+          var save = initSave(path, is_private = true)
+          save.add "new"
+          case place
+          of "pipe": doAssert mkfifo(cstring(path), 0o600) == 0
+          of "folder": createDir path
+          else:
+            other.writeFile "theirs"
+            createSymlink(other, path)
+          let failure = save.move.finish
+          checkpoint place
+          if place == "link":
+            check failure.isNone and not path.symlinkExists and path.readFile == "new"
+            check other.readFile == "theirs"
+          else:
+            check failure.isSome
+            check (if place == "pipe": path.getFileInfo.isSpecial else: path.dirExists)
+            if place == "folder": removeDir path
+          for name in folder.names:
+            if name.endsWith(".part"): removeFile folder / name
+
+
   test "a save to an open file that was removed is refused":
     when not defined(linux): skip()  # Names of open files are those of Linux here.
     else:
@@ -600,7 +715,10 @@ suite "Internal: Places":
       withFolder folder:
         let (path, other) = (folder / "file", folder / "other")
         for (is_old, is_shared) in [(false, false), (true, false), (true, true)]:
-          for (count_free, is_robbed) in [(0, false), (1, false), (2, false), (2, true)]:
+          for (count_free, is_robbed, is_private) in [
+            (0, false, false), (1, false, false), (2, false, false), (2, true, false),
+            (0, false, true), (1, false, true), (2, false, true), (2, true, true)
+          ]:
             if is_old: path.writeFile "old"
             if is_shared: createHardlink(path, other)
 
@@ -615,7 +733,7 @@ suite "Internal: Places":
             var during = before
             during.rlim_cur = bound
             doAssert setrlimit(RLIMIT_NOFILE, during) == 0
-            var save = initSave(path)
+            var save = initSave(path, is_private)
             let is_refused = save.failure.isSome
             save.add "new"
             if is_robbed: removeFile save.path_second
@@ -623,7 +741,7 @@ suite "Internal: Places":
             doAssert setrlimit(RLIMIT_NOFILE, before) == 0
 
             # Hold that save is refused at its start or not at all, and leaves no file of its own.
-            checkpoint $(is_old, is_shared, count_free, is_robbed, failure)
+            checkpoint $(is_old, is_shared, count_free, is_robbed, is_private, failure)
             check is_refused == (count_free < 2)
             check failure == (if is_refused: some(OSErrorCode(EMFILE)) else: none(OSErrorCode))
             if not is_refused: check path.readFile == "new"
