@@ -15,7 +15,7 @@
 ##     Model finds lost word in text around it, so more sentences bring back more words.
 ##     Model reads no other part of text, so rest of long one never leaves machine.
 ##     Cost: model misses subject that only text further away names.
-##     Rejected: one sentence on each side, which brought back fewer words (`COUNT_SENTENCES`).
+##     Rejected: one sentence on each side, which brought back fewer words (`SENTENCES_AROUND`).
 ##   Answer is number of repair, new word and its chance, so it is short and names one repair.
 ##     Text that tells model to do other thing gets one such repair at most.
 ##     Rejected: answer is whole repaired sentence, which code compares with broken one.
@@ -43,7 +43,7 @@ type Pick* = object  ## Define repair that answer names, i.e. `text.mend(pick.re
 
 
 const  #  Fix what model reads.
-  COUNT_SENTENCES* = 15
+  SENTENCES_AROUND* = 15
     ## Count sentences that question shows on each side of broken one; its test reaches it.
     ##   Trial counted what stands between two `.i`, and `ni'o` opens sentence here too.
     ##     So fifteen show as much text as twelve of trial, by 1.04 times over 55 of its questions.
@@ -86,9 +86,9 @@ func around(text: string, fault: Fault): tuple[before, after: string] =
     before = lines.filterIt(it.b < fault.span.a)
     after = lines.filterIt(it.a > fault.span.b)
   if before.len > 0:
-    result.before = text[before[max(0, before.len - COUNT_SENTENCES)].a .. before[^1].b].shown
+    result.before = text[before[max(0, before.len - SENTENCES_AROUND)].a .. before[^1].b].shown
   if after.len > 0:
-    result.after = text[after[0].a .. after[min(after.high, COUNT_SENTENCES - 1)].b].shown
+    result.after = text[after[0].a .. after[min(after.high, SENTENCES_AROUND - 1)].b].shown
 
 
 func isFixed(repair: Repair): bool = repair.terminal.isNone or repair.word.len > 0

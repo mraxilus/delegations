@@ -15,6 +15,7 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ../../src/rickuhi/picks
 import ./digests
 
 
@@ -83,11 +84,11 @@ suite "Internal: Question":
     # Two sentences more than question shows stand on each side, and each one names its number.
     func counted(numbers: Slice[int]): string = numbers.mapIt("i mi klama\n li " & $it).join(" .")
     let
-      count = COUNT_SENTENCES + 2
+      count = SENTENCES_AROUND + 2
       text = "." & counted(1..count) & " .i mi nelci\n le do ." & counted(count + 1 .. 2 * count)
       question = text.question(text.faultsText[0])
       lines = question.splitLines
-    check question.count("mi klama li ") == 2 * COUNT_SENTENCES
+    check question.count("mi klama li ") == 2 * SENTENCES_AROUND
     for line in [
       "Before: " & counted(3..count).replace("\n", ""), "Broken: i mi nelci le do",
       "After: " & counted(count + 1 .. 2 * count - 2).replace("\n", ""),
@@ -113,7 +114,7 @@ suite "Internal: Question":
 
   test "Question counts each sentence of quotation, so long one shows part beside fault alone":
     let
-      told = (1 .. COUNT_SENTENCES + 2).mapIt("mi klama li " & $it)
+      told = (1 .. SENTENCES_AROUND + 2).mapIt("mi klama li " & $it)
       text = "do cusku lu " & told.join(" .i ") & " li'u .i mi nelci le do"
       question = text.question(text.faultsText[0])
     check "\nBefore: i " & told[2..^1].join(" .i ") & " li'u\n" in question
