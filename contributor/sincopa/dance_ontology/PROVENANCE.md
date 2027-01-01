@@ -5935,7 +5935,8 @@ adds of its own.
 3. **Films are joined by marks that both show** (`capture/returns.nim`). Marks of two films that
    look alike join nothing by themselves, since the pattern of a floor or a door repeats. Two
    pictures at least have to stand at one place among the marks of the other film.
-4. **Each mark is then looked for in every picture,** three times over.
+4. **Each mark is then looked for in the pictures that should show it,** up to 32 of them, and the
+   room is solved once more.
 
 **Nothing about the camera is taken as fixed.** Lens, zoom, focus, exposure and pace are read for
 each picture, since the hand that films changes them. A mark is found through another lens and at
@@ -5952,20 +5953,21 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
 
 ### What holds the answer to the truth
 
-- **Drawn rooms, whose path is known** (`tests/chambers.nim`). Over six rooms that the phone told no
-  lens of, the path was off by 0.6 to 0.8 cm at the median. Its size was off by 0.7 to 2.4%, and its
-  height over the floor by 2 to 3 cm. Measured 2027-01-01.
+- **Drawn rooms, whose path is known** (`tests/chambers.nim`). The phone told no lens of 24 rooms.
+  Their paths were off by 0.6 cm on average, each at its median, and by 1.6 cm in the worst one.
+  Their size was off by 0.9% on average, and by 2.2% at most. Their height over the floor was off by
+  2.5 cm on average. Measured 2027-01-01.
 - **Seven measures, each with a bound** (`capture/verdicts.nim`). On the first real recording, of 30
   s with three films and two lenses:
 
 | Measure | What it asks | Value | Bound |
 | --- | --- | ---: | ---: |
 | Weight | is the pull of the ground, which nobody tells, right? | 0.4% off | 3% |
-| Unseen | do marks fall right in pictures that were left out? | 4.0 px of 1,920 | 6 px |
-| Gap | do chip and film agree across time with no film? | 0.20 spreads | 3 |
-| Upright | do upright edges stand upright? | 0.4 degrees | 1 degree |
+| Unseen | do marks fall right in pictures that were left out? | 3.3 px of 1,920 | 6 px |
+| Gap | do chip and film agree across time with no film? | 0.17 spreads | 3 |
+| Upright | do upright edges stand upright? | 0.3 degrees | 1 degree |
 | Blind | how long did too few marks hold the phone? | 0.4 s | 1.5 s |
-| Late | do the clocks of film and chip agree? | 3.3 ms | 12 ms |
+| Late | do the clocks of film and chip agree? | 3.2 ms | 12 ms |
 | Silent | how long did the chip say nothing? | 0 s | 0.2 s |
 
 - Cost: the solver makes Gap and Late small itself. So they show a fault only where it could not.
@@ -6005,13 +6007,13 @@ lens. A probe outside the tree fitted 252 straight edges, with nothing of the ro
 It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths stronger.
 
 - **The first real room comes out 2% too small.** One thing in it has a known width and height,
-  which nobody told the solver. Its width came out 1.8% short, and its height 2.3%. Measured
+  which nobody told the solver. Its width came out 1.9% short, and its height 2.4%. Measured
   2027-01-01.
 - **A lens that nobody knows may bend by some 0.05,** since a real one bends by 0.07. At 0.02, and
   with looks that weigh more, the same thing came out 4.6% and 5.2% short.
 - The size stays unsure by some 2%, where the phone does not tell where its lens sits. That place
-  and the size look alike in one short film. Over six drawn rooms, the size was off by 0.7 to 2.4%,
-  and the place of the lens by up to 5 cm.
+  and the size look alike in one short film. Over 24 drawn rooms, the size was off by up to 2.2%.
+  Over six of them, the place of the lens was off by up to 5 cm.
 - From version 13 on, the app asks the phone how each lens bends and where it sits. The solver
   starts from that (`told` of `capture/lenses.nim`). Unresolved: whether a real phone tells it.
 - The chip is trusted to 2 mm/s for the root of a second. At 5, the pictures outweighed it, and
@@ -6025,9 +6027,26 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
 
 ### What it costs, and what it leaves
 
-- It takes 54 s for that recording on one core, some 17 of them to follow marks. The films are read
-  at half their size. The path came out the same within 0.5 cm at whole size, in four times the
-  time.
+- It takes 19 s for that recording, whose films last 14 s. Some 13 of them go to the decoder and to
+  following marks, and the decoder alone uses more than one core. The films are read at half their
+  size. The path came out the same within 0.5 cm at whole size, in four times the time.
+- **Marks are looked for once, and no mark counts for more than 32 looks.** Looks at one mark miss
+  alike, so many of them outweigh the chip, which alone tells the size. Three rounds in place of one
+  put the path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up
+  to 128 looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
+- **The big equation is split once in some rounds,** and not in each. The split of an earlier round
+  eases the step of those that follow to the same place (`eased` of `capture/equations.nim`).
+  Verified by the law "step is same one by split of round before, and by one that fits nothing".
+  - Cost: up to three copies of the sums are held at once. A drawn film of 4 minutes took 1.3 GB.
+  - Rejected: to stop each solve ten times earlier. Drawn rooms came out the same. But one long film
+    that shows few marks came out 4.5 cm off and 14% too large. As it is, that one is 1.1 cm off and
+    1.5% too large. It is the third hand of the law on long films.
+- Rejected: to follow marks in every second picture alone. It saves 3 of those 19 s.
+- **A mark is compared whole only where 16 numbers leave it open.** They are how far its look goes
+  along 15 directions, and what is left. Two marks are never more alike than those allow. Two
+  laws verify this:
+  - "no two faces are more alike than their gists allow";
+  - "mark that looks most like one asked is same one that plain search finds".
 - **A long film is solved at fewer pictures.** Time grows with the cube of the moments. So up to 300
   moments stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths,
   the first real recording was refused. Verified by the law "long film is solved at pictures further
@@ -6045,23 +6064,20 @@ It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths 
   - The pull that the chip adds is left open in that guess. To take it off first would hide a chip
     that weighs too much.
   - A mark that strays far still pulls in the first four rounds. Without that, 3 of 7 such films
-    came
-    out 7 to 21 cm off, since good marks were dropped before the places had settled. With it, 11 of
-    13 come out within 1.3 cm, and the worst 8 cm off. Those films show 20 to 60 marks in each
+    came out 7 to 21 cm off, since good marks were dropped before the places had settled. With it,
+    11 of 13 come out within 1.2 cm, and the worst 8 cm off. Those films show 20 to 60 marks in each
     picture, where the follower holds some 150 or more in a drawn one.
 - Drawn films, whose path is known, on one core, 2027-01-01. No law holds these, since each run
   takes minutes:
 
 | Film | Moments | Time to follow and solve | Off at the median | Size off | Verdict |
 | ---: | ---: | ---: | ---: | ---: | --- |
-| 1 min | 246 | 429 s | 0.7 cm | 0.4% | holds |
-| 2 min | 287 | 587 s | 0.5 cm | 0.3% | holds |
-| 4 min | 575 | 1,382 s | 0.4 cm | 0.3% | not judged |
+| 1 min | 246 | 55 s | 0.2 cm | 0.1% | holds |
+| 2 min | 287 | 78 s | 0.3 cm | 0.1% | holds |
+| 4 min | 575 | 213 s | 0.2 cm | 0.1% | holds |
 
-- Cost: other jobs ran beside each of them, so each alone is faster. A probe solved the longest one
-  step by step, and the verdict was no step of it.
-- Cost: two steps take most of that time. One compares each mark of a film with each mark of the
-  others. The other one solves one equation for all moments at once, again in each round.
+- Cost: a real film is read at twice the width of a drawn one, so to follow its marks takes longer.
+  No long real film exists yet.
 - Cost: films more than 16 s apart are not laid beside each other, so only the largest group of them
   has a path. Unresolved: a night of many films.
 - Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
