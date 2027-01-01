@@ -13,7 +13,7 @@ proposals above P04 still build on the form for Nim 2.
   `emitScaledByBasis`.
 - **Each operator carries its terms as text.** The plugin reads a table once, where the operator is
   defined. It then writes `16 0*0+0 0*1+1 …` into the function, and each use hands over that text.
-  A use that handed over the table itself took 109 kB at rga4d, and filled the disk at rga5d.
+  Where each use handed over the table itself, a build at rga5d filled the disk.
 - **Each alias states its type.** `func bulk*[B: static Bases](m: MultivectorOf[B]): typeof(∙m)`
   takes the place of `auto`, which Nimony lacks.
 - **The supports stand in `pga/compounds.nim`.** Their types name operators that the plugin writes.
@@ -22,6 +22,10 @@ proposals above P04 still build on the form for Nim 2.
 - **A type of no bases takes no bytes.** Under Nim 2 it takes 8. Its value still widens to zero.
 - **No alignment.** Nimony starts each block of its allocator at 16 bytes, as for P05. So
   `alignment` of the form for Nim 2 stays out.
+- **The tests spell their own chains.** One function serves whole and typed operands here, so a whole
+  result is no reference for a typed one. The suite spells each operator built from others over
+  whole multivectors. One more test holds the exact type that each gives for a
+  vector.
 
 ### Evidence
 
@@ -29,13 +33,14 @@ Two programs run against P04 for Nim 2 and against this text, on the same sample
 
 - **Each operator and alias over each named type.** All nine algebras give the same bits, in 272 to
   452 lines each. Only the size of the type of no bases differs, as above. At rga4d, each pair of
-  named types gives the same bits too.
+  named types gives the same bits too, in 1 068 lines.
 - **Each operator over whole multivectors.** All nine algebras give the same bits. So do a release
-  build, a build with no checks, and a build of 32-bit floats. JavaScript, WebAssembly and native
-  code with no C library give the same bits at rga4d, cga3d and cga5d.
+  build and a build with no checks at rga4d, and a build of 32-bit floats at cga3d. JavaScript,
+  WebAssembly and native code with no C library give the same bits at rga4d, cga3d and cga5d.
 
-The suites of the library pass at all nine algebras, with the six tests of the suite `Typed
-operators`.
+The suites of the library pass at all nine algebras, with the seven tests of the suite
+`Typed operators`. Each of three planted faults fails one test: a sign of the partner, a sign of the
+horizon, and a support that is too wide.
 
 **Run time.** Each time below is in ns for one call, on an Intel Xeon at 2.10 GHz, on 2027-01-01. It
 is the least of 7 runs in C, and of 3 runs in Node for the other two. The results are equal.
@@ -54,6 +59,17 @@ The last row reads the same on P21 alone. So the compiler makes that difference,
 on P21. At cga5d it takes 14.1 s against 15.7, inside the spread. The suite at rga4d takes 35 s,
 where Nim 2 takes 16 s for the suite of its form. Each pair of types in the suite runs the plugin
 twice. Each figure is the median of 3 to 5 clean builds in turns, on 2027-01-01.
+
+## Edit `pga.nim`
+
+```nim
+## This file serves as documentation for underlying operators provided in `operators.nim`.
+```
+
+```nim
+## This file serves as documentation for underlying operators provided in `operators.nim`.
+##   Those built from others stand in `compounds.nim`.
+```
 
 ## Edit `pga.nim`
 
@@ -1029,7 +1045,7 @@ import ./[algebra, constructions]
 
 ```nim
   all*, scalars*, even*, odd*: Bases
-  origin*, horizon*, infinity*: Bases  # One basis each, as supports and compounds name them.
+  origin*, horizon*, infinity*: Bases  # One basis each. In RGA, `infinity` is 𝐞ₙ too.
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -1073,6 +1089,20 @@ template combineOperands*(
 ## Edit `pga/operators.nim`
 
 ```nim
+import std/[math, options]
+
+import ./[algebra, cayleys, constructions, multivectors]
+```
+
+```nim
+import std/math
+
+import ./[algebra, cayleys, multivectors]
+```
+
+## Edit `pga/operators.nim`
+
+```nim
 # TODO: Can actually filter operands/product at cayley table step.
 #   That way can filter by grade or basis.
 #   Similar to merge/negate.
@@ -1085,7 +1115,7 @@ template defineFunction(
 ```nim
 template reached(terms: static[string]; a, b: Bases): Bases {.plugin: "deps/emitters".}
   ## Gather bases that operator reaches from those of its operands, as parameter of type.
-  ##   Map takes its set twice. Whole operands reach every basis, so they keep whole type.
+  ##   Map takes its set twice. Whole operands keep whole type, also where table reaches few bases.
   ##   Sets are no `static` parameters, since type of 𝐧 ∨ (𝐦 ∧ 𝐧★) names call inside call.
 
 
@@ -1261,7 +1291,7 @@ func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, n
   let
     norm_bulk_m = (`|∙²`m).coefficientOr(Basis.scalar).sqrt
     reciprocal = if norm_bulk_m != 0.0: 1.0 / float(norm_bulk_m) else: 1.0  # As Nim 2 widens.
-  for i in 0..<B.len:  # Position, since walk over bases took 7 times as long for line at 4D.
+  for i in 0..<B.len:  # By position, since walk over bases is slower in C.
     result.stored[i] = Coefficient(float(m.stored[i]) * reciprocal)
 
 
@@ -1324,7 +1354,7 @@ when IS_CONFORMAL:
 ```nim
     norm_weight_m = (`|∘²`m).coefficientOr(Basis.scalarAnti).sqrt
     reciprocal = if norm_weight_m != 0.0: 1.0 / float(norm_weight_m) else: 1.0  # As Nim 2 widens.
-  for i in 0..<B.len:  # Position, since walk over bases took 7 times as long for line at 4D.
+  for i in 0..<B.len:  # By position, since walk over bases is slower in C.
     result.stored[i] = Coefficient(float(m.stored[i]) * reciprocal)
 
 template `^`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] = ^∘m
@@ -1366,15 +1396,15 @@ template checkSame(typed, full: untyped) {.untyped.} =
     for b in Basis: check t[b] == f[b] or (t[b].isNaN and f[b].isNaN)
 
 
-template checkTyped(operator, a: untyped; as_exact: bool) {.untyped.} =
-  ## Check `operator` on samples over `a` equals it on full samples, exactly at each basis.
+template checkTyped(operator, reference, a: untyped; as_exact: bool) {.untyped.} =
+  ## Check `operator` on samples over `a` equals `reference` on full samples, exactly at each basis.
   ##   Also check its type holds each basis that it reaches there, and with `as_exact` no other.
   block:
     var reached = default(Bases)
     for _ in 0..<SAMPLES:
       let
         m = sampleOf[static(a)]()
-        full = operator(m.toMultivector).toMultivector
+        full = reference(m.toMultivector).toMultivector
       checkSame(operator(m), full)
       for b in Basis:
         if full[b] != 0.0: reached.incl(b)
@@ -1399,38 +1429,72 @@ template checkTyped(operator, a, b: untyped) {.untyped.} =
     check basesType(operator(sampleOf[static(a)](), sampleOf[static(b)]())).mask == reached.mask
 
 
+# Spell each operator built from others over full multivectors, with basis elements of its own.
+#   One generic function serves typed and full operands, so it gives no reference for itself.
+when IS_RIGID:
+  func chainSupport(m: Multivector): Multivector =
+    ## Spell right support, i.e. 𝐦 ∨ (𝐞ₙ ∧ 𝐦☆).
+    m ∨ (initElement(Basis.origin) ∧ ☆m)
+
+  func chainSupportAnti(m: Multivector): Multivector =
+    ## Spell right antisupport, i.e. 𝐦 ∧ (𝐞̄ₙ ∨ 𝐦★).
+    m ∧ (/initElement(Basis.origin) ∨ ★m)
+
+
+when IS_CONFORMAL:
+  func chainCarrierCo(m: Multivector): Multivector = ☆m ∧ initElement(Basis.infinity)
+    ## Spell cocarrier, i.e. 𝐦☆ ∧ 𝐞ₙ.
+
+  func chainCenter(m: Multivector): Multivector = chainCarrierCo(m) ∨ m
+    ## Spell center, i.e. 𝐦⊞ ∨ 𝐦.
+
+  func chainContainer(m: Multivector): Multivector = m ∧ ☆(⊟m)
+    ## Spell container, i.e. 𝐦 ∧ (𝐦⊟)☆.
+
+  func chainPartnerVector(m: Multivector): Multivector = chainContainer(☆m) ∨ ⊟m
+    ## Spell partner of vector, whose sign is (-1)², i.e. (𝐦☆)⊡ ∨ 𝐦⊟.
+
+  func chainPartnerBivector(m: Multivector): Multivector = -chainPartnerVector(m)
+    ## Spell partner of bivector, whose sign is (-1)³.
+
+
 template checkTypedCompounds(a: untyped) {.untyped.} =
-  ## Check each operator built from others on samples over `a`, partner aside.
+  ## Check each operator built from others on samples over `a` equals its chain, partner aside.
   ##   Its terms can cancel, so its type can hold basis that it never reaches.
   when IS_RIGID:
-    checkTyped(`∩`, a, as_exact = false)
-    checkTyped(`∪`, a, as_exact = false)
+    checkTyped(`∩`, chainSupport, a, as_exact = false)
+    checkTyped(`∪`, chainSupportAnti, a, as_exact = false)
   when IS_CONFORMAL:
-    checkTyped(`⊞`, a, as_exact = false)
-    checkTyped(`⊙`, a, as_exact = false)
-    checkTyped(`⊡`, a, as_exact = false)
+    checkTyped(`⊞`, chainCarrierCo, a, as_exact = false)
+    checkTyped(`⊙`, chainCenter, a, as_exact = false)
+    checkTyped(`⊡`, chainContainer, a, as_exact = false)
+
+
+template checkTypedMap(operator, a: untyped) {.untyped.} =
+  ## Check map on samples over `a` equals it on full samples, and its type is exact.
+  checkTyped(operator, operator, a, as_exact = true)
 
 
 template checkTypedMaps(a: untyped) {.untyped.} =
   ## Check each map on samples over `a`.
-  checkTyped(`∙`, a, as_exact = true)
-  checkTyped(`∘`, a, as_exact = true)
-  checkTyped(`/`, a, as_exact = true)
-  checkTyped(`\`, a, as_exact = true)
-  checkTyped(`~`, a, as_exact = true)
-  checkTyped(`~∘`, a, as_exact = true)
-  checkTyped(`★`, a, as_exact = true)
-  checkTyped(`☆`, a, as_exact = true)
-  checkTyped(`⊖`, a, as_exact = true)
-  checkTyped(`|∙²`, a, as_exact = true)
-  checkTyped(`|∘²`, a, as_exact = true)
+  checkTypedMap(`∙`, a)
+  checkTypedMap(`∘`, a)
+  checkTypedMap(`/`, a)
+  checkTypedMap(`\`, a)
+  checkTypedMap(`~`, a)
+  checkTypedMap(`~∘`, a)
+  checkTypedMap(`★`, a)
+  checkTypedMap(`☆`, a)
+  checkTypedMap(`⊖`, a)
+  checkTypedMap(`|∙²`, a)
+  checkTypedMap(`|∘²`, a)
   when IS_CONFORMAL:
-    checkTyped(`■`, a, as_exact = true)
-    checkTyped(`□`, a, as_exact = true)
-    checkTyped(`⊟`, a, as_exact = true)
-    checkTyped(`|■²`, a, as_exact = true)
-    checkTyped(`|□²`, a, as_exact = true)
-    checkTyped(`|⊘²`, a, as_exact = true)
+    checkTypedMap(`■`, a)
+    checkTypedMap(`□`, a)
+    checkTypedMap(`⊟`, a)
+    checkTypedMap(`|■²`, a)
+    checkTypedMap(`|□²`, a)
+    checkTypedMap(`|⊘²`, a)
 
 
 template checkTypedProducts(a, b: untyped) {.untyped.} =
@@ -1525,7 +1589,8 @@ suite "Typed operators":
       check typeof(⊡m) is Multivector
 
 
-  test "Operators built from others: equal full forms exactly":
+  test "Operators built from others: equal their chains over full forms exactly":
+    checkTypedCompounds(SETS_NAMED.all)
     checkTypedCompounds(VECTORS)
     checkTypedCompounds(BIVECTORS)
     checkTypedCompounds(SETS_NAMED.even)
@@ -1533,8 +1598,22 @@ suite "Typed operators":
     checkTypedCompounds(SETS.scattered)
     when IS_CONFORMAL:
       # Partner reads grade of its operand, so k-vectors alone.
-      checkTyped(`⊛`, VECTORS, as_exact = false)
-      checkTyped(`⊛`, BIVECTORS, as_exact = false)
+      checkTyped(`⊛`, chainPartnerVector, VECTORS, as_exact = false)
+      checkTyped(`⊛`, chainPartnerBivector, BIVECTORS, as_exact = false)
+
+
+  test "Operators built from others: take type of grade that vector gives":
+    let
+      v = sampleOf[static(VECTORS)]()
+      hyperplanes = SETS_NAMED.by_grade[Grade(DIMENSIONS - 1)]
+    when IS_RIGID:
+      check typeof(∩v) is Multivector1
+      check basesType(∪v).mask == hyperplanes.mask
+    when IS_CONFORMAL:
+      check basesType(⊞v).mask == SETS_NAMED.by_grade[Grade(DIMENSIONS)].mask
+      check typeof(⊙v) is Multivector1
+      check basesType(⊡v).mask == hyperplanes.mask
+      check typeof(⊛v) is Multivector1
 
 
   test "Scaling, norms and unitizing: equal full forms exactly, scaling keeps type":
