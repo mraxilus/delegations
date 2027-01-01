@@ -297,7 +297,11 @@ function refreshObjectsUI() {
   refreshAddButton();
   refreshUndoRedoButtons();
   row_search.hidden = nimSceneCount() === 0 && !isComposing(); // Nothing to search, as in window.
-  if (!isDrawerObjectsOpen()) { is_list_shown_last = false; return; }
+  if (!isDrawerObjectsOpen()) {
+    if (is_list_shown_last) forgetTyping([field_search, ...list_objects.querySelectorAll('input')]);
+    is_list_shown_last = false;
+    return;
+  }
   // Time list as it comes into view, from here: click that opens it runs little before this.
   const is_opening = !is_list_shown_last;
   is_list_shown_last = true;

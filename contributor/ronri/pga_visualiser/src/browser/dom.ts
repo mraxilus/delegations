@@ -89,6 +89,19 @@ function labelElement(key: Wording): HTMLLabelElement {
 }
 
 
+// Have browser forget steps of typing in fields that leave view, as window does.
+//   It builds field anew for another type, and steps of field that is gone do nothing.
+//   Rejected: other text written and taken back, since empty field still takes its steps.
+function forgetTyping(fields: Iterable<HTMLInputElement>) {
+  for (const field of fields) {
+    const kind = field.type;
+    if (!['number', 'search', 'text'].includes(kind)) continue;
+    field.type = kind === 'text' ? 'search' : 'text';
+    field.type = kind;
+  }
+}
+
+
 // Turn switch on or off, for eye and for screen reader alike.
 function turnSwitch(control: Element, is_on: boolean) {
   control.classList.toggle('on', is_on);
