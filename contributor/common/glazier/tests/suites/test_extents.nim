@@ -89,9 +89,8 @@ suite "Internal: Extents":
         numbers[rank] = wrong
         let frame = (numbers[0], numbers[1], numbers[2], numbers[3]).frameDrawn(1.5)
         check frame.width == 0 and frame.height == 0
-    # Browser keeps each number in 32 bits, as 64ths of pixel.
-    let most = (1e30, -1e30, 1e30, 5.0).frameDrawn(2.0)
-    check (most.x, most.y) == (33_554_432, -33_554_432) and most.width > 33_000_000
+    # Place and size add up in 32 bits, which whole number has on page.
+    check (1e30, -1e30, 1e30, 5.0).frameDrawn(2.0) == (8_388_608, -8_388_608, 8_388_608, 10)
 
 
   test "boxes that share an edge leave no gap and cover nothing twice, where the scale is whole":
