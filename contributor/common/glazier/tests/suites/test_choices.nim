@@ -687,11 +687,16 @@ suite "Internal: Sliders":
       controls: Controls
       told: Slide
       value = 0.5
+      (is_enabled, is_standing) = (true, true)
 
     proc tell(controls: var Controls) =
       ## Draw one frame with this slider alone.
       controls.begin(SIZE.height, 0)
-      told = controls.slide("it", (LEFT, 20.0, 100 + THUMB, 20.0), value, 0, 1)
+      told = Slide(value: value)
+      if is_standing:
+        told = controls.slide(
+          "it", (LEFT, 20.0, 100 + THUMB, 20.0), value, 0, 1, is_enabled = is_enabled
+        )
       value = told.value
       controls.finish
 
@@ -702,6 +707,18 @@ suite "Internal: Sliders":
     check controls.takeFingerUp(1, x(0.8), 30, 0)
     controls.tell
     check told.is_ended and not told.press.is_focused
+    # It turns grey in mid of one drag, and leaves in mid of next one.
+    for is_leaving in [false, true]:
+      discard controls.takeButtonDown(ButtonMouse.Left, x(0.3), 30, 0)
+      controls.tell
+      (is_enabled, is_standing) = (is_leaving, not is_leaving)
+      controls.tell
+      check controls.isDragCut == is_leaving
+      controls.tell
+      check told.is_ended == not is_leaving
+      discard controls.takeButtonUp(ButtonMouse.Left, x(0.3), 30, 0)
+      (is_enabled, is_standing, value) = (true, true, 0.8)
+      controls.tell
 
 
   test "steps count from the least value, and the last one is the end where it fits":
@@ -1130,6 +1147,32 @@ suite "Internal: Sliders":
           controls.frame
           check not is_pressed
         check abs(value - 0.9) < 1e-9
+
+
+  test "a finger that scrolls goes on where the slider that it landed on leaves":
+    var
+      controls: Controls
+      (now, top) = (0.0, 0.0)
+      is_standing = true
+
+    proc frame(controls: var Controls) =
+      ## Lay out part that is taller inside, with slider in it.
+      now += SECONDS_FRAME
+      controls.begin(SIZE.height, now)
+      controls.part("part", (0.0, 0.0, 300.0, 200.0), 900, top):
+        if is_standing: discard controls.slide("it", (LEFT, 100 - top, 116.0, 20.0), 0.5, 0, 1)
+      controls.finish
+
+    controls.frame
+    check controls.takeFingerDown(1, x(0.5), 110, now)
+    check controls.takeFingerMotion(1, x(0.5), 70, now)
+    controls.frame
+    let top_last = top
+    is_standing = false
+    controls.frame
+    check controls.takeFingerMotion(1, x(0.5), 40, now)
+    controls.frame
+    check top_last > 0 and abs(top - top_last - 30) < 0.001
 
 
   test "an error in the answer to a slider leaves that act answered":
