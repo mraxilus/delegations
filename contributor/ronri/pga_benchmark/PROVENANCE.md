@@ -1816,9 +1816,8 @@ as one line, as the Architect found on #1481. The cost is that two selections ch
 draw one link twice, on the trunk and on the bus.
 
 A link alone of its base takes the trunk for every selection, since it leaves as one line there too.
-So a card of many bases fills its gap with one line. Four bases of P21 serve no other proposal. With
-a bus for each, its gap held seven lines, and one layout of the graph took 1.3 s, for 3 ms (debug
-build, 2027-01-01).
+Four bases of P21 serve no other proposal. With a bus for each, its gap held seven lines, and one
+layout of the graph took 1.3 s, for 3 ms (debug build, 2027-01-01).
 
 A link leaves its card 9 px over the middle. A card takes one entry for each layer that its links
 leave, 12 px apart, the lowest 7 px under the middle. A link from a base in the same row enters 9 px
@@ -1908,32 +1907,26 @@ build must know the height of each one (Heights of layers, below).
 
 Costs:
 
-- The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
-  6 655 536 bytes at `7f60146` to 6 813 381 bytes at `e03120d0a`, before its escapes past ASCII.
-  The escapes add 37 069 bytes, to 6 850 450 (`ls -l`, 2026-12-18). A count of each escape, less
-  the bytes of its character in UTF-8, gave their share.
+- The page carries each card twice, with one layout hidden, for 158 kB at `e03120d0a` (`ls -l`,
+  2026-12-18).
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Two that skip into cards of one row share that height, and `drive` fails where they meet.
 - Lines in one gap stand 6 px apart, 4 px left of its middle. Past four, at 1127 px and below, the
-  leftmost line reaches the card at its left, as the arithmetic of `piecesColumns` gives. The page
-  at `e03120d0a` holds three at most, by a read of `build/proposals.html` on 2026-12-18.
-- Past two layers into one card, an entry in columns can stand at the top edge of the card. On the
-  page at `e03120d0a`, P10 alone takes links from two layers, by the same read.
+  leftmost line reaches the card at its left, as the arithmetic of `piecesColumns` gives. The graph
+  of 2027-01-01 holds three at most.
+- Past two layers into one card, an entry in columns can stand at the top edge of the card. In that
+  graph, P10 alone takes links from two layers.
 - Each gutter of the bands holds three lanes. Past three, lines share the outer lane, and `drive`
-  fails where their links meet. The page at `e03120d0a` uses two on each side, by the same read.
+  fails where their links meet.
 - The gutters take 80 px of width from the cards at 860 px and below. Each card still fits at
   320 px, as `drive` read at `020de7362`.
-- Bands draw a link a second time, at the right, where a selection needs it there. The size that
-  this adds to the page is unmeasured.
+- Bands draw a link again at the right where a selection needs it there, at a size not measured.
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
-- The search of order takes 4.7 s over 20 undecided proposals, in a debug build. It took 2.5 s of
-  `pages` over 18 of them, for 5.7 s with whole costs (`linux amd64, 4 cores`, 2026-12-28 and
-  2027-01-01). A gap of seven lines takes 840 times the orders of one of three, so a later card can
-  slow it again.
-- No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
-  script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
+- The search of order takes 4.7 s over 20 undecided proposals, in a debug build (`linux amd64, 4
+  cores`, 2027-01-01). A gap of seven lines has 840 times the orders of one of three, so a later
+  card can slow it again.
+- No selection shows a crossing in either layout, by the count of the search (2027-01-01).
 - A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
-  The Progress page keeps 40 units from each elbow, which a gap of 56 px cannot (expected).
 - An element names each link along any part of its stretch, so a read cannot tell its parts apart.
 
 **The card that opens each proposal page draws its neighbourhood in layers,** as the Architect
