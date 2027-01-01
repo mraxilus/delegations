@@ -108,9 +108,8 @@ const  #  Set how far each thing may be off. Each is one spread.
   HELD = 1e4  ## Hold first place, and first heading, so firmly: nothing tells either.
 
 const  #  Set how solver goes.
-  APART_CALM = 4.0
-    ## Solve for pictures so many seconds apart while phone lies still: chip then strays by 2 cm,
-    ##     and holds it well enough between them.
+  APART_CALM = 4.0  ## Solve for pictures so many seconds apart at most while phone lies still.
+  MOMENTS_REEL = 10.0  ## Solve for so many pictures of each reel, since mark asks for some looks.
   AHEAD_LEAST = 0.05  ## Take mark nearer than so many metres, or behind camera, as unseen.
   VIEW_WIDER = 1.3  ## Take view for so many times as wide as picture.
   ROUNDS_MOST = 40  ## Bound rounds, so that none runs on.
@@ -166,23 +165,24 @@ func parts(v: Vector): array[3, float] {.inline.} = [v.x, v.y, v.z]
 func moments*(takes: openArray[Take]; felt: Felt; apart: float): seq[int] =
   ## Choose pictures to solve for: so many seconds apart, both ends of each film among them, and
   ##     both sides of each change of lens.
-  ##   Phone that lies still tells nothing new, so pictures stand `APART_CALM` apart there.
-  var is_edge = newSeq[bool](takes.len)
-  for i in 0..takes.high:
-    if i == 0 or takes[i-1].reel != takes[i].reel:
-      is_edge[i] = true
-      if i > 0: is_edge[i-1] = true
-  if takes.len > 0: is_edge[^1] = true
-  var
-    last = -Inf
-    next_edge = 0
-  for i in 0..takes.high:
-    while next_edge < i or not is_edge[next_edge]: inc next_edge
-    let at = takes[i].seenAtMiddle
-    if is_edge[i] or (at - last >= APART_CALM or felt.stirred(last..at) >= apart) and
-        takes[next_edge].seenAtMiddle - at > 0.2 * apart:
+  ##   Phone that lies still tells nothing new, so pictures stand further apart there.
+  var first = 0
+  while first <= takes.high:
+    var last = first
+    while last < takes.high and takes[last+1].reel == takes[first].reel: inc last
+    let
+      until = takes[last].seenAtMiddle
+      apart_calm = clamp((until - takes[first].seenAtMiddle) / MOMENTS_REEL, apart, APART_CALM)
+    var since = takes[first].seenAtMiddle
+    result.add first
+    for i in first + 1 ..< last:
+      let at = takes[i].seenAtMiddle
+      if at - since < apart_calm and felt.stirred(since..at) < apart: continue
+      if until - at <= 0.2 * apart: break  # Last one stands near enough.
       result.add i
-      last = at
+      since = at
+    if last > first: result.add last
+    first = last + 1
 
 
 func toLook(
