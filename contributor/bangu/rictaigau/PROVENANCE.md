@@ -46,7 +46,7 @@ ni'o **le vi selgu'a cu cpacu le genturfa'i ta'i pa bakfu
   .i `atlas.lock` cu stodi le bakfu**
   .i le krasi cu du le sorcu po'u `mraxilus/delegations` bu'u `GitHub`
   .i le vasru cu du `contributor/bangu/ricysoho`
-  .i le stodi cu du `6a301be0f0c7216e59656eb8bf1d350bee86b06e`
+  .i le stodi cu du `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c`
   .i le crujva cu du `Prosperity Public License 3.0.0` to `ricysoho.nimble` toi
   .i jdima fa lo nu pa nu cikre le genturfa'i cu klama le papri ba lo nu le stodi cu cenba po'o
 
@@ -1654,7 +1654,10 @@ ni'o **pa srera poi zvati pa nenri selci'a cu srera pa ju'agri ji'a to `stopFirs
     Verified by `suites/test_sentences.nim`.
   .i `ricysoho` cu punji le stuzi be le srera le jgena be le jufra poi vasru ri
   .i se ki'u bo le genja be le tricu cu ka'e cusku no srera
-  .i le papri cu sisku ne'i ro jgena gi'e cpacu le pamoi stuzi
+  .i le papri cu sisku ne'i ro jgena gi'e cpacu le stuzi poi lidne ro drata ne'i le selci'a
+      Verified by `suites/test_sentences.nim`.
+  .i ki'u bo le genja ca'o cusku le srera poi bartu ro selci'a
+  .i da'i pa jufra .e le mulno ju'agri cu sinxa re drata valsi
   .i 62 ju'agri pe `Alice` cu vasru pa srera Verified by `suites/test_samples.nim`.
   .i le genja be 46 le 62 tricu po'o cu cusku le srera
   .i le se jdima cu du lo nu le nu sisku cu tcidu ro jgena be pa ju'agri poi vasru no srera
@@ -1695,6 +1698,9 @@ ni'o **le jufra poi se tcidu ta'i lo nu sepli cu gunma le mintu be le ju'agri po
       to `stopAfter` toi
   .i le se jdima cu du lo nu pa nu cenba pa jufra poi go'i cu tcidu re jufra
   .i pa ju'agri poi `.i ni'o` .a `.i .i` cu zvati ke'a cu ka'e se tcidu ta'i lo mulno
+  .i pa ju'agri poi zo ni'o .e pa kalri selci'a po'o cu cfari pa jufra be ke'a cu go'i
+      Verified by `suites/test_sentences.nim`.
+  .i ki'u bo zo ni'o poi bavla'i da cu nitcu pa jufra poi bartu le selci'a
   .i `Architect` jdice no da
   .i de'i `2026-12-26` ca `a56535e33` 128000 cunso ju'agri cu se cipra ta'i lo jbena samtci pe le
       skami po'o
@@ -2454,6 +2460,14 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
       jbini `122 ms` ce `684 ms`
   .i le pamoi se spuda cu se benji ze'a lo temci poi jbini `111 ms` ce `765 ms` ca `dec9c50be`
   .i le pamoi se spuda cu denpa lo nu `drawnPending` cu mulno va'o lo nu ri lidne le se spuda
+  .i `Architect` jdice no da
+- ny.mai **le klani be lo jgena be pa ju'agri poi srera cu ka'e frica le klani pe le mulno**
+  .i mupli fa zoi gy. ku .i lu karsna pe lo glibau .i .gy.
+  .i pa srera cu lidne pa selci'a poi ca'o kalri ne'i le ju'agri
+  .i le fanmo be le selci'a cu frica va'o lo nu le jufra cu se tcidu ta'i lo nu sepli
+  .i de'i `2027-01-01` ca `9be6d84bc` 28 lo 12000 cunso ju'agri cu go'i
+  .i le stuzi be le srera cu mintu va'o ro ri
+  .i le klani po'o cu cusku la'e di'u to `nodesJoined` toi
   .i `Architect` jdice no da
 - ny.mai **xu `replace` pe `live.nim` pe `ricysoho` cu ka'e basti `sentences.nim` to `#1917` toi**
   .i `replace` cu tcidu le jufra poi cenba po'o gi'e muvdu ro jufra poi se lidne ri
