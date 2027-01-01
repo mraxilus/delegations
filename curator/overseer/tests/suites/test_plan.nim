@@ -520,7 +520,8 @@ quit(readFile("exit.txt").strip.parseInt)
         entry(silent & "/silent.nimble", TEXT_NIMBLE),
         entry(silent & "/tools/page.nim", "let command = \"koch build-home \"\n"),
         entry(other & "/other.nimble", TEXT_NIMBLE),
-        entry(other & "/src/title.nim", "## Spell path as `koch name-pages` prints it.\n"),
+        entry(other & "/pages/index.html", "<!-- Copy what `koch name-pages` prints. -->\n"),
+        entry(other & "/notes.md", "Run `koch name-pages`.\n"),
         entry(DIRECTORY_TEACHER & "/teacher.nimble", TEXT_NIMBLE),
         entry(DIRECTORY_TEACHER & "/app/path.nim",
           "## Copy rule of `curator/overseer/src/homes.nim`.\n"),
@@ -529,7 +530,7 @@ quit(readFile("exit.txt").strip.parseInt)
       ]
     for (path, selected) in {
       DIRECTORY_ALPHA.parentDir & "/README.md": @[DIRECTORY_ALPHA],
-      other.parentDir & "/README.md": @[other],  # mention in comment, beside copy by hand
+      other.parentDir & "/README.md": @[other],  # comment in page, beside copy by hand
       CURATOR & "/README.md": @[DIRECTORY_TEACHER],  # and never koch itself, which prints path
       "README.md": @[],
       DIRECTORY_ALPHA.parentDir & "/PROVENANCE.md": @[],
@@ -537,7 +538,8 @@ quit(readFile("exit.txt").strip.parseInt)
       checkpoint path
       check tree.jobs([path]).mapIt(it.directory) == selected
     let readers = ROOT.readTree.jobs([CONTRIBUTOR & "/bangu/README.md"]).mapIt(it.directory)
-    check CONTRIBUTOR & "/bangu/rictadni" in readers  # project of case as found
+    for project in ["rictadni", "tsicrepu"]:  # Case as found, and page that alone holds its copy.
+      check CONTRIBUTOR & "/bangu/" & project in readers
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":
