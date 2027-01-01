@@ -208,6 +208,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   GAP_EDGE = 6.0  ## le ni pa valsi cu jibni le korbi be le se viska
   OFFSET_KEYED = 120.0  ## le ni le samtci cu muvdu `visualViewport` ne'i le papri
   HEIGHT_HEAD_APP = 70.0  ## le ni clani be le linji poi gapru le papri ne'i pa samtci pe pa fonxa
+  TEXT_LAST = "ganse do .i ta xunre"  ## le romoi ju'agri poi zvati le fanmo be le papri
   TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
     ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
   TEXT_STOPPED = "lo mlatu cu cu klama"  ## pa jufra poi le gerna cu sisti bu'u le remoi zo cu
@@ -1614,6 +1615,8 @@ proc wordFramed(frame: JsObject, text: cstring): JsObject {.importjs: "(function
     "'[data-w]')).find(" &
     "function(n) { return n.textContent === t; }) || null; })(#, #)".}
   ## le valsi pe le papri pe le korbi poi du `text`
+proc isSeen(node: JsObject): bool {.importjs: "#.checkVisibility({ visibilityProperty: true })".}
+  ## jdice lo du'u le prenu cu ka'e viska le dacti
 proc scrolledFramed(frame: JsObject, top: int) {.importjs: "#.contentWindow.scrollTo(0, #)".}
   ## muvdu le papri pe le korbi fi `top`
 proc scrollFramed(frame: JsObject): float {.importjs: "#.contentWindow.scrollY".}
@@ -7907,6 +7910,44 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         $tops & "` under `" & $head & "`"
   frame.style.width = width_was
   ended "Word that head of phone covers comes into view once chosen, and stays there"
+
+  # le pamoi karda cu mipri le selci'a poi ctuca lo nu cuxna gi'e se cnita le se ciska
+  #   .i da'i le papri cu tordu binxo gi'e muvdu le valsi poi le prenu cu pencu ke'a
+  #   .i ji'a da'i le nu ganlo cu muvdu le papri le krasi ki'u lo nu no da pu punji le korbi
+  #   .i le selci'a cu cliva pa roi po'o
+  #   .i se ki'u bo ro ni ganra cu nitcu pa cnino papri
+  for width in [WIDTH_PHONE, WIDTH_WIDE]:
+    let fresh = DOCUMENT.createElement("iframe")
+    fresh.style.width = cstring(width)
+    fresh.style.height = cstring(HEIGHT_PHONE)
+    fresh.src = cstring("/")
+    DOCUMENT.body.append(fresh)
+    await fresh.settledFramed
+    fresh.drawnFramed(cstring((TEXT_RELATIVE & "\n\n").repeat(COUNT_BESIDE) & TEXT_LAST))
+    await fresh.settledFramed
+    for _ in 0..<2:
+      fresh.scrolledFramed(fresh.contentDocument.scrollingElement.scrollHeight.to(int))
+      await fresh.stilled
+      await fresh.settledFramed
+    let
+      word = fresh.wordFramed(cstring(TEXT_LAST.splitWhitespace[0]))
+      start = fresh.contentDocument.getElementById("start")
+      (top, is_taught) = (word.getBoundingClientRect().top.to(float),
+          start.isSeen)
+    expectThat is_taught and top > 0, "fresh page of " & width & " teaches how to choose word, " &
+        "and shows its last words; got `" & $is_taught & "`, `" & $top & "`"
+    var tops = @[top]
+    for is_open in [true, false]:
+      if is_open: discard word.click()
+      else: fresh.contentDocument.getElementById("editor").keyed("Escape", "Escape", false, false)
+      await fresh.stilled
+      await fresh.settledFramed
+      tops.add word.getBoundingClientRect().top.to(float)
+    expectThat not start.isSeen and abs(tops[1] - top) <= 1.0 and
+        abs(tops[2] - top) <= 1.0, "word at foot of page of " & width & " stays as its first " &
+        "card opens and closes; got `" & $tops & "`"
+    fresh.remove()
+  ended "First card of fresh page moves no word at foot of page, as it opens or as it closes"
 
   # pa valsi poi se cuxna gi'e se viska cu stali le se viska ca ro nu cenba le ni ganra
   #   .i pa valsi poi le prenu cu cliva ke'a cu xruti no le se viska
