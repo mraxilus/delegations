@@ -4549,6 +4549,14 @@ ni'o **pa papri cu cusku sepi'o lo nu cpedu pe vo'a
   .i se ki'u bo no tarmi be lo datni cu zvati lo jbini be le papri ce le samtci pe `Nim` to
       `CONTRIBUTOR.md, Data` toi
 
+ni'o **ro lerfu ne'i le cipra cu ponse le jetnu ni ganra be vo'a** to `FLAGS_CHROMIUM` toi
+    Verified by `browser/suite_tree.nim`.
+  .i `Chromium` pe le sorcu cu jibgau le ni ganra be ro lerfu pa mulno namcu
+  .i `--font-render-hinting=none` cu sisti la'e di'u
+  .i zoi gy. Lojban trees .gy. cu pagbu le cmene be le papri
+  .i le cmene cu ganra `161 px` secau le selcu'a gi'e ganra `158.83 px` sepi'o le selcu'a
+  .i se ki'u bo da'i secau le selcu'a pa selci'a poi cliva le tanxe cu ka'e snada ne'i le cipra
+
 ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
   .i le papri pe `browser/suite_tree.nim` cu traji lo ka masno gi'e temci `38 s` de'i `2026-12-25`
