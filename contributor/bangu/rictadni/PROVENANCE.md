@@ -1110,8 +1110,8 @@ key can say `previous`. The first file holds none of them, since such a person h
   which each key in the settings needs.
 
 To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
-step takes 0.7 ms at most on the page, and 3.4 ms in a menu of 10,007 rows. A letter of a name takes
-6.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters in two runs, in
+step takes 0.7 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
+4.4 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters in two runs, in
 headless Chromium on a Linux machine of four cores, 2027-01-01.
 
 **Eyes, swipes and one button have no code here.** Each control is a native one, so a tool of the
@@ -1592,7 +1592,7 @@ Cost: no check repeats those breaks, so a later act of the page can lack a test.
 took 112 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31. Its guard takes
 10 to 12 s of them, by three runs there.
 
-**The drive holds 23 acts of the page, and its load, to what they cost before.**
+**The drive holds 30 acts of the page, and its load, to what they cost before.**
 `tests/probes_page.nim` works the built page as a person does, over an index of 200 things. The
 guard for pages of `tallier` counts each act there. `tests/browser/guard_page.nim` then compares the
 counts with `tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The
