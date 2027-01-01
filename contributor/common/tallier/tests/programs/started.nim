@@ -16,8 +16,9 @@ type Stage {.pure.} = enum Only
   ## Define stage of tally.
 
 
-const READS_MOST = 1_000
-  ## Bound reads of clock in one start, as `curator/teacher` asked for (#2254).
+const
+  READS_MOST = 1_000  ## Bound reads of clock in one start, as `curator/teacher` asked for (#2254).
+  STARTS = 4  ## Count starts, with times alone and with counts by turns.
 
 var TALLY: Tally[Stage]  ## Hold tally of page; global, as importer holds its own.
 
@@ -35,17 +36,17 @@ proc takeReads(): int {.importjs: "((reads) => { globalThis.READS = 0; return re
   ## Give reads of clock since last call.
 
 
-proc startTally() {.apart.} =
+proc startTally(is_counting: bool) {.apart.} =
   ## Start tally and open its first frame, as press that opens panel does.
-  TALLY.start(is_counting = false)
+  TALLY.start(is_counting = is_counting)
   TALLY.frame
 
 
 proc main() =
   ## Start tally for first time, then again, as page that clears its figures does.
   countReads()
-  for _ in 1..3:
-    startTally()
+  for number in 1..STARTS:
+    startTally(is_counting = number mod 2 == 0)
     let reads = takeReads()
     doAssert reads in 1..<READS_MOST,
       "Start must read clock that guard holds few times; got `" & $reads & "`."

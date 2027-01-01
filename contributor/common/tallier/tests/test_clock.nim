@@ -13,7 +13,7 @@ when defined(js): {.define: nodejs.}  # Lets `std/unittest` find Node; C build r
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, unittest]
+import std/[options, sequtils, unittest]
 when not defined(js): import std/[os, times]
 
 import ../src/tallier
@@ -31,6 +31,9 @@ const  #  Bound work of suite, and say where processor has clock.
   SECONDS_WORKED = 0.02  ## Give time of processor that each thread of suite works for.
   STARTS_AGAIN = 5  ## Count later starts whose cost of stage suite compares with first one.
   READS_MOST = 1_000  ## Bound reads of clock by start that searches for no step.
+  READS_COARSE = 300_000  ## Count reads for each step of clock that outlasts one search.
+  READS_NEVER = 1_000_000_000  ## Count more reads than suite makes, so clock stands still.
+  STARTS_SEARCHING = 4  ## Count starts that search for step, as `STARTS_STEP` of tally bounds them.
   COMMAND_WORKED = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done"
     ## Hold command of shell that works by itself, for far longer than it takes to start.
 
@@ -47,14 +50,15 @@ proc runUntilMoved() =
 
 
 when defined(js):
-  proc stopClock() {.importjs: """
-(() => {
-  const ms = performance.now();
+  proc holdClock(reads_step: int) {.importjs: """
+((reads_step) => {
+  const ms = Math.floor(performance.now());
+  let reads_all = 0;
   globalThis.READS = 0;
-  const value = () => { globalThis.READS += 1; return ms; };
-  Object.defineProperty(performance, "now", { value });
-})()""".}
-    ## Hold clock of engine still from now on, and count its reads, as drive of importer can.
+  const value = () => { READS += 1; return ms + 16 * Math.floor(++reads_all / reads_step); };
+  Object.defineProperty(performance, "now", { value, configurable: true });
+})(#)""".}
+    ## Move clock of engine by one step in so many reads from now on, and count its reads.
     ##   Node 18 keeps `now` read-only, so assignment would leave clock running, and say nothing.
 
 
@@ -145,18 +149,33 @@ suite "Internal: Clocks":
     else: skip()  # Page has no clock of processor.
 
 
-  test "clock that stands still is searched for its step at first start of tally alone":
+  test "coarse step that first start missed is found by later one":
+    # Reviewer found on 2027-01-01 that search at first start alone lost such step for good.
+    when defined(js):
+      holdClock(READS_COARSE)  # Stands after each test above, since those need clock that runs.
+      var
+        coarse: Tally[Stage]
+        steps: seq[Option[float]]
+      for _ in 1..3:
+        coarse.start(is_counting = false)
+        steps.add coarse.instrument.ms_step
+        coarse.stop
+      check steps == @[none(float), some(16.0), some(16.0)]
+    else: skip()  # No program moves or stops monotonic clock of system.
+
+
+  test "clock that stands still is searched for its step at four starts of tally at most":
     # Press of page that clears its figures starts tally again, and made 200,000 reads (#2254).
     when defined(js):
-      stopClock()  # Stands last, since each test above needs clock that moves.
+      holdClock(READS_NEVER)
       var
         stopped: Tally[Stage]
-        reads: seq[int]
-      for _ in 0..STARTS_AGAIN:
-        stopped.start(is_counting = false)
+        searches: seq[bool]
+      for number in 1..2 * STARTS_SEARCHING:
+        stopped.start(is_counting = number mod 2 == 0)
         check stopped.instrument.ms_step.isNone and stopped.instrument.ms_stage.isNone
         stopped.stop
-        reads.add takeReads()
-      check reads[0] > READS_MOST  # First start did search, so count of reads works.
-      check max(reads[1..^1]) < READS_MOST
+        searches.add takeReads() > READS_MOST
+      check searches[0..<STARTS_SEARCHING].allIt(it)
+      check not searches[STARTS_SEARCHING..^1].anyIt(it)
     else: skip()  # No program moves or stops monotonic clock of system.

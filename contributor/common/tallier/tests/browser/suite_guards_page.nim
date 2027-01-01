@@ -316,7 +316,7 @@ suite "Internal: Guards of Page":
   test "start of tally reads clock that guard holds few times, first start too":
     # Program raises where start searches that clock for its step.
     let started = takeBaselinePage(PATH_STARTED, Host(chromium: BROWSER))
-    check started.find("startTally of started").counts[CountPage.Calls] == 3
+    check started.find("startTally of started").counts[CountPage.Calls] == 4
 
 
   test "call pays for its own work alone, and not for clock, garbage or layout of work before it":
