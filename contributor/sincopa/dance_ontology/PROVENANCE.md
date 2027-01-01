@@ -6151,9 +6151,10 @@ to 22.
 
 ## What a room costs to solve
 
-**The first real recording takes some 20 s, and a drawn film from a hand takes about as long as it
-lasts.** Each way in which that was cut is below, with what it gives up (A phone in a room). Each
-figure was measured on 2027-01-01, by probes outside the tree, on one core of a cloud machine.
+**The first real recording takes some 20 s to solve.** A drawn film from a hand takes half to one
+and a half times as long as it lasts. Each way in which that was cut is below, with what it gives up
+(A phone in a room). Each figure was measured on 2027-01-01, by probes outside the tree, on one core
+of a cloud machine.
 
 - The films of that recording last 14 s. Two thirds of the time go to the decoder and to following
   marks, and the decoder alone uses more than one core. The films are read at half their size. The
@@ -6275,7 +6276,7 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
 | 1 min | 246 | 68 s | 0.2 cm | 0.2% | holds |
 | 2.5 min | 359 | 133 s | 0.3 cm | 0.2% | holds |
 | 7 min | 988 | 232 s | 0.4 cm | 0.2% | holds |
-| 20 min | 2,816 | 1,305 s | 0.3 cm | 0.2% | holds |
+| 20 min | 2,816 | 1,813 s | 0.4 cm | 0.2% | holds |
 
 - Cost: one or two other jobs ran beside them, on a machine that others share. A second run of the
   same film took up to twice as long.
