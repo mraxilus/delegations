@@ -286,7 +286,7 @@ const  #  Mirror flags and hints that window passes to SDL3.
   INIT_VIDEO* = 0x20'u32
   WINDOW_FULLSCREEN* = 0x01'u64
   WINDOW_OPENGL* = 0x02'u64
-  WINDOW_OCCLUDED* = 0x04'u64  ## Mark window that others cover whole; Windows never sets it.
+  WINDOW_OCCLUDED* = 0x04'u64  ## Mark window that others cover whole, on Wayland and macOS.
   WINDOW_HIDDEN* = 0x08'u64
   WINDOW_RESIZABLE* = 0x20'u64
   WINDOW_MINIMIZED* = 0x40'u64

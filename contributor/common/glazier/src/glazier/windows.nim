@@ -269,7 +269,8 @@ when not defined(js):
 
   proc isSeen*(window: Window): bool =
     ## Tell whether person can see window, as far as system says so.
-    ##   One that is hidden, minimised or covered whole is not; Windows tells nothing of last one.
+    ##   One that is hidden, minimised or covered whole is not.
+    ##     Windows and X11 tell nothing of last one.
     ##   Answer changes as events are taken, so program that rests calls `awaitEvent`.
     (window.handle.getWindowFlags and (WINDOW_HIDDEN or WINDOW_MINIMIZED or WINDOW_OCCLUDED)) == 0
 
