@@ -509,7 +509,10 @@ let save = controls.press("save", (36.0, 36.0, 120.0, 32.0), shape = PointerShap
 | `Across` | `ew-resize` | while a drag moves a number, wherever the pointer goes |
 
 - **Give a `press` any other shape by `shape`**, as a style sheet gives `cursor`. It counts for a
-  grey control too, as on a page.
+  grey control too, as on a page. So give that one the arrow, if you want it there:
+  `shape = if is_enabled: PointerShape.Hand else: PointerShape.Arrow`.
+- **`controls.shape` holds between two frames too.** A window that draws nothing for a motion of the
+  pointer calls `showPointer` right after `take`.
 - **Show another one over your scene** in place of `controls.shape`, or give it to the `View` that
   stands for the scene.
 
