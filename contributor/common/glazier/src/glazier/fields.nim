@@ -55,7 +55,6 @@ when not defined(js):
       line: Line
       style: Style
       scale, room: float  ## Hold pixels of screen for one of layout, and width that shows.
-      marked: string  ## Hold what was marked as last act ended, which other windows have.
       is_laid: bool  ## Tell whether `line` holds text of caret, in that style.
 
     Fields* = object  ## Define fields of one window, each by its name, with undo of them all.
@@ -271,9 +270,14 @@ when not defined(js):
       fields.brought = none((uint32, Typed))
     for act in controls.actsOn(kept.id):
       if kept.caret.isStale: kept.layOut(faces)
+      let marks_before = (kept.caret.typed.start, kept.caret.typed.caret)
       fields.answer(controls, rank, act, result.frame, bytes_most, result)
       is_acted = true
-      is_marked = is_marked or act.act notin {Act.MarkByProgram, Act.PressOther}
+      # Third press and Tab mark all anew, also where all was marked.
+      is_marked = is_marked or act.act in {Act.Press, Act.MarkAll} or (
+        act.act notin {Act.MarkByProgram, Act.PressOther} and
+        marks_before != (kept.caret.typed.start, kept.caret.typed.caret)
+      )
     controls.dropActs kept.id
     if kept.caret.isStale: kept.layOut(faces)
 
@@ -282,10 +286,9 @@ when not defined(js):
     if press.is_focused: kept.is_brought = false
     when defined(linux):
       # Give other windows what person marked, during drag too.
-      if is_acted:
+      if is_marked:
         let marked = kept.caret.textMarked
-        if is_marked and marked.len > 0 and marked != kept.marked: setMarkedText(cstring(marked))
-        kept.marked = marked
+        if marked.len > 0: setMarkedText(cstring(marked))
     if kept.is_on and not press.is_focused:
       fields.steps.close
       kept.caret.leave
