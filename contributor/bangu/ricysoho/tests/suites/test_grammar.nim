@@ -2543,6 +2543,25 @@ suite "Internal: Grammar":
       check text.readText.is_read == is_read  # `is_long`
 
 
+  test "Chart for the ends stays between letters while it is small, and kept answers need none":
+    privateAccess(ChartsKept)
+    privateAccess(Chart)
+    for (count, is_small) in [(1, true), (TERMINALS_ENTIRE_MOST, false)]:
+      var charts: ChartsKept
+      let terminals = (TEXT_INCOMPLETE & " .i do".repeat(count) & " cu").terminalsStream.get
+      discard charts.readGrammarParts(terminals)
+      check charts.ending.sets.len > 0  # `solveEntire`
+      # lo clani cu se tcidu ta'i lo nu cipra ro genvla
+      if not is_small:
+        discard charts.isPassed(terminals, Joint.Empty, 0 .. terminals.high, terminals.high)
+      charts.forgetSets
+      check (charts.ending.sets.len > 0) == is_small  # `forgetSets`
+      if not is_small: continue
+      charts.ending = Chart()
+      discard charts.readGrammarParts(terminals)
+      check charts.ending.sets.len == 0  # `placeKept`
+
+
   test "One chart reads a part only where its words and the items of the chart are few":
     privateAccess(Run)
     for (text, is_bounded) in TEXTS_BOUNDED:
