@@ -1461,14 +1461,23 @@ proc checkVoice() =
   expectThat meanings.len > 1, "law covers word with meanings to choose from"
   say("take two")
   expectThat texts("#card .title") == @[meanings[1]], "place in list names meaning"
-  say("take it")
-  INDEX_EXPECTED = run(["tag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
+  say("okay")
   checkTags(NAME_BESIDE)
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
+  for _ in 1..2:
+    say("keep it")
+    checkTags(NAME_BESIDE)
   say(LANGUAGE_PAGE.cardDrop(NAME_BESIDE).bare.toWords[0..1].join(" "))
   INDEX_EXPECTED = run(["untag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
   checkTags(NAME_BESIDE)
+  say("drop it")
+  checkTags(NAME_BESIDE)
   say("close")
   expectThat not isShown("card"), "voice closes card"
+  say("okay")
+  expectThat not isShown("card") and not isShown("palette-back"),
+    "word that person says by chance does nothing where page asks for nothing"
+  checkTags(NAME_BESIDE)
   let
     glosses = texts("#tiles .tile .gloss")
     alike = glosses.filterIt(it.toWords[0] == glosses[2].toWords[0])
@@ -1517,9 +1526,11 @@ proc checkVoice() =
       $byId("text").value.to(cstring) & "`"
   checkTags(NAME_BESIDE)
   expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "page listens again"
-  say("clear")
-  say(Message.MenuRestore.words(LANGUAGE_PAGE))
-  expectThat $byId("text").value.to(cstring) == dictated, "voice brings text back"
+  for line in ["clear", "write over", "done", "clear"]: say(line)
+  for expected in ["over", dictated]:
+    say(Message.MenuRestore.words(LANGUAGE_PAGE))
+    expectThat $byId("text").value.to(cstring) == expected, "voice brings each text back; got `" &
+        $byId("text").value.to(cstring) & "`"
   byId("text").value = cstring(written)
   ended "Voice writes text, empties it and brings it back"
 

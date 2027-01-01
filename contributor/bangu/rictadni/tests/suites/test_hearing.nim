@@ -18,6 +18,7 @@ suite "Internal: Hearing":
       ("tag cukta", "tag cukta"), (" Open notes/text.md. ", "Open notes/text.md"),
       ("Undo.", "Undo"), ("find a book?", "find a book"), ("close friend", "close friend"),
       ("take two books", "take two books"), ("next of kin", "next of kin"), ("", ""),
+      ("keep all", "keep all"), ("back", "back"),
     ]:
       checkpoint text
       check text.toHeard(is_writing = false) == Heard(asked: Asked.Line, words: line)
