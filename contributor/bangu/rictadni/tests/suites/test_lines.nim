@@ -23,7 +23,7 @@ const  #  Hold acts by what follows their name, written apart from table.
     ## Hold each act that takes nothing.
   WORDS_WRITTEN = [
     "cukta", "Cukta datnyvei", "selci'a", "https://a.org/b?c=d&e", "notes/text.md", "la .alis.",
-    "3 on high", "tag tag",
+    "3 on high", "tag tag", "(draft) notes", "\"a\" b", "a \"b\"", "“cukta”",
   ]
     ## Hold words that person can type after name of act; each stays as typed.
   QUERIES = [
@@ -48,6 +48,11 @@ suite "Internal: Lines":
           check line.rows == @[$action & " " & words]
 
 
+  test "marks around all words, and dash before them, are none of them":
+    check "find \"read book\"".rows == @["find read book"]
+    check "tag - cukta".rows == @["tag cukta"]
+
+
   test "setting takes each value that its table lists, and no other":
     for (line, expected) in [
       ("times on", @["times on"]), ("times flip", @["times on"]),
@@ -62,9 +67,21 @@ suite "Internal: Lines":
 
 
   test "setting with short list gives row for each value that opens as line ends":
-    check "effort".rows == ["low", "medium", "high", "xhigh", "max"].mapIt("effort " & it)
+    check "effort".rows == ["xhigh", "low", "medium", "high", "max"].mapIt("effort " & it)
     check "effort m".rows == @["effort medium", "effort max"]
     check "times o".rows == @["times off", "times on"]
+
+
+  test "name of setting alone gives value that stands first, so Enter changes nothing":
+    for (line, standing) in [
+      ("effort low", "effort low"), ("times on", "times on"), ("lines behind", "lines behind"),
+      ("service openrouter", "service openrouter"),
+    ]:
+      let
+        offer = initSettings[Action]().offers(line)[0]
+        chosen = initSettings[Action]().ran(offer.action, [initThing(offer.words)]).state
+      checkpoint line
+      check chosen.offers($offer.action)[0].toLine == standing
 
 
   test "name alone, whole or in part, gives row that waits for words":
@@ -79,7 +96,7 @@ suite "Internal: Lines":
   test "act that takes nothing gives no row, since menu finds it by words that it shows":
     for action in ACTIONS_PRESSED:
       checkpoint $action
-      check ($action).rows.allIt(($action & " ") notin it)
+      check ($action).rows.len == 0
 
 
   test "query that names no act gives no row":
