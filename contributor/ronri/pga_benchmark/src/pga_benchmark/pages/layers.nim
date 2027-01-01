@@ -42,7 +42,8 @@
 ##     layer into card rides bus of its base, which serves each such card of that base.
 ##     Link of trunk takes it only for selection that shows other link of it. Each other one
 ##       draws it on bus of its base. So lines out of one base leave as one, as Architect found
-##       on #1481.
+##       on #1481. Link alone of its base needs no bus for that, so it takes trunk always.
+##       So card of many bases fills its gap with one line, and search tries fewer orders.
 ##     So line two links share means base, or card and layer of bases (intended).
 ##   Each selection draws each stretch of line once, as Architect found on #1481. Pieces along one
 ##     line that overlap or meet join. Solid stretch covers dashed one, so dashes keep one phase.
@@ -613,6 +614,7 @@ func routesShown(
 ): seq[Route] =
   ## Route each link drawn along trunk of its card where selection draws other link of that trunk.
   ##   Else link rides bus of its base, so lines out of one base leave as one line.
+  ##   Link alone of its base leaves as one line on trunk too, so it takes trunk always.
   ##   `is_joinable` tells whether link of trunk may ride bus; else it keeps route `is_trunk` gives.
   ##   Link no selection draws takes no route.
   for at, (base, built) in links:
@@ -623,7 +625,9 @@ func routesShown(
     let
       partners = toSeq(0..<links.len).filterIt(it != at and links[it][1] == built and
           columns[links[it][0]] == columns[base])
-      joined = showing[at].filterIt((let selection = it; partners.anyIt(selection in showing[it])))
+      is_lone = links.countIt(it[0] == base) == 1
+      joined = showing[at].filterIt((let selection = it;
+          is_lone or partners.anyIt(selection in showing[it])))
       alone = showing[at].filterIt(it notin joined)
     if joined.len > 0: result.add Route(link: at, is_trunk: true, showing: joined)
     if alone.len > 0: result.add Route(link: at, showing: alone)
@@ -1350,7 +1354,8 @@ func rowsFewestCrossings(layers: Layers; layout: Layout): seq[int] =
   ##     So they keep number order among themselves, and turn tries fewer orders.
   ##   Cost: crossing that only change of three layers at once clears stays (unmeasured).
   ##   Cost: each order tried lays out whole layout, as `ordersColumns` and `lanesBands` search.
-  ##     Both searches took 2.5 s in build of driver, over 18 undecided proposals (2026-12-28).
+  ##     Both searches took 4.7 s in debug build, over 20 undecided proposals (2027-01-01).
+  ##     With bus for each link alone of its base, one layout took 1.3 s, for 3 ms.
 
   func arranged(
     layers: Layers;
