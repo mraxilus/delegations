@@ -4,11 +4,11 @@
 ##   Rows of words hold each place of their text: `¦` stands where piece ends, or caret stops.
 ##   Left out, since `typing.nim` parts them otherwise and says so: Chinese, Japanese and Korean
 ##       beside Latin letters, space of no width, one letter of equations, and place under accent.
-##   Field here is small one of its own, which edits letter by letter and hands on each other key.
+##   Field here is small one of its own, which hands on each key and each letter.
 
 {.experimental: "strictFuncs".}
 
-import std/[options, random, sequtils, strutils, unittest]
+import std/[algorithm, options, random, sequtils, strutils, tables, unicode, unittest]
 
 import ../../src/glazier/typing
 import ./broken_texts
@@ -132,6 +132,57 @@ const  #  Hold what field of browser did with each text and each run of keys.
     ("e¦₁¦∧¦e¦₂", "e¦₁¦∧¦e¦₂", "e¦₁∧¦e¦₂"),
   ]  #!fix on
     ## Hold texts parted three ways, as Chromium parts them.
+  LETTERS: seq[(string, seq[int], seq[int])] = @[  #!fix off
+    # Letters by number, then bytes where caret stops, then bytes that each Backspace leaves.
+    ("61 62", @[1, 2], @[1, 0]),
+    ("65 301", @[3], @[1, 0]),
+    ("e9", @[2], @[0]),
+    ("65 301 323 78", @[5, 6], @[5, 3, 1, 0]),
+    ("61 200d", @[4], @[1, 0]),
+    ("61 200c", @[4], @[1, 0]),
+    ("61 fe0f", @[4], @[0]),
+    ("2764 fe0f", @[6], @[0]),
+    ("2764 301", @[5], @[3, 0]),
+    ("1f44d", @[4], @[0]),
+    ("1f44d 1f3fd", @[8], @[0]),
+    ("1f44d 1f3fd 301", @[10], @[8, 0]),
+    ("270c fe0f 1f3fd", @[10], @[0]),
+    ("61 1f3fd", @[5], @[1, 0]),
+    ("1f3fd", @[4], @[0]),
+    ("1f468 200d 1f469 200d 1f467", @[18], @[0]),
+    ("1f468 1f3fd 200d 1f4bb", @[15], @[0]),
+    ("2764 fe0f 200d 1f525", @[13], @[0]),
+    ("1f468 200d", @[7], @[4, 0]),
+    ("61 200d 1f468", @[8], @[4, 1, 0]),
+    ("1f468 1f469", @[4, 8], @[4, 0]),
+    ("1f1e9", @[4], @[0]),
+    ("1f1e9 1f1ea", @[8], @[0]),
+    ("1f1e9 1f1ea 1f1eb", @[8, 12], @[8, 0]),
+    ("1f1e9 1f1ea 1f1eb 1f1f7", @[8, 16], @[8, 0]),
+    ("61 1f1e9 1f1ea 62", @[1, 9, 10], @[9, 1, 0]),
+    ("31 20e3", @[4], @[0]),
+    ("31 fe0f 20e3", @[7], @[0]),
+    ("23 fe0f 20e3", @[7], @[0]),
+    ("61 20e3", @[4], @[1, 0]),
+    ("31 32 20e3", @[1, 5], @[1, 0]),
+    ("2192", @[3], @[0]),
+    ("2194 fe0f", @[6], @[0]),
+    ("1112 1161", @[6], @[3, 0]),
+    ("1112 1161 11ab", @[9], @[6, 3, 0]),
+    ("1112 1112 1161 11ab 11ab", @[15], @[12, 9, 6, 3, 0]),
+    ("d558 11ab", @[6], @[3, 0]),
+    ("d55c 11ab", @[6], @[3, 0]),
+    ("d55c 1161", @[3, 6], @[3, 0]),
+    ("d558 d55c", @[3, 6], @[3, 0]),
+    ("4e00 4e01", @[3, 6], @[3, 0]),
+    ("301 61", @[2, 3], @[2, 0]),
+    ("20 20", @[1, 2], @[1, 0]),
+    ("1d426 20 2227 20 1d427", @[4, 5, 8, 9, 13], @[9, 8, 5, 4, 0]),
+    ("61 302 2080", @[3, 6], @[3, 1, 0]),
+    ("1f3f4 e0067 e0062 e0065 e006e e0067 e007f", @[28], @[0]),
+    ("61 1f1ea 1f1e9 1f44d 1f3fd", @[1, 9, 17], @[9, 1, 0]),
+  ]  #!fix on
+    ## Hold letters that person sees as one, as Chromium 159 took them on 2027-01-01.
   UNDOS: seq[(string, string, string)] = @[  #!fix off
     # Text with caret at its end, then keys, then field after each undo and redo, and at end.
     ("ab", "'cd_ef' undo undo redo", "ab| ; ab| ; abcd ef| ; abcd ef|"),
@@ -229,61 +280,37 @@ func shown(typed: Typed): string =
   else: text[0..<first] & "[" & text[first..<last] & "]" & text[last..^1]
 
 
-func replaced(typed: Typed; first, last: int; given: string): Typed =
-  ## Write text in place of part of it, and leave caret behind.
-  let text = typed.toText
-  toTyped(text[0..<first] & given & text[last..^1], first + given.len, first + given.len)
-
-
 proc press(steps: var Steps, typed: var Typed, kept: var string, key: string) =
   ## Answer one key as program with field does; letters stand in quotes.
-  let
-    (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
-    is_marked = first != last
-    is_marking = key.startsWith("mark-")
+  const strokes = {
+    "back": Stroke.EraseLetterLeft, "delete": Stroke.EraseLetterRight,
+    "back-word": Stroke.EraseLeft, "delete-word": Stroke.EraseRight,
+    "left": Stroke.LetterLeft, "right": Stroke.LetterRight,
+    "left-word": Stroke.WordLeft, "right-word": Stroke.WordRight,
+    "home": Stroke.TextStart, "up": Stroke.TextStart,
+    "end": Stroke.TextEnd, "down": Stroke.TextEnd,
+  }.toTable
+  let is_marking = key.startsWith("mark-")
   var (after, edit) = (typed, none(Edit))
   case key
   of "undo", "redo":
     let step = if key == "undo": steps.stepBack else: steps.stepOn
     if step.isSome: typed = step.get[1]
     return
-  of "back":
-    after = typed.replaced((if is_marked: first else: max(first - 1, 0)), last, "")
-    edit = some(Edit.Erase)
-  of "delete":
-    after = typed.replaced(first, (if is_marked: last else: min(last + 1, typed.len)), "")
-    edit = some(Edit.EraseNext)
   of "cut", "copy":
-    kept = typed.toText[first..<last]
-    if key == "cut": (after, edit) = (typed.replaced(first, last, ""), some(Edit.Whole))
-  of "paste": (after, edit) = (typed.replaced(first, last, kept), some(Edit.Whole))
-  of "back-word":
-    after = typed.struck(Stroke.EraseLeft, false, as_windows = false)
-    edit = Stroke.EraseLeft.toEdit
-  of "delete-word":
-    after = typed.struck(Stroke.EraseRight, false, as_windows = false)
-    edit = Stroke.EraseRight.toEdit
-  of "left-word": after = typed.struck(Stroke.WordLeft, false, as_windows = false)
-  of "right-word": after = typed.struck(Stroke.WordRight, false, as_windows = false)
-  of "up", "mark-up": after = typed.struck(Stroke.TextStart, is_marking, as_windows = false)
-  of "down", "mark-down": after = typed.struck(Stroke.TextEnd, is_marking, as_windows = false)
-  of "home": (after.start, after.caret) = (0, 0)
-  of "end": (after.start, after.caret) = (typed.len, typed.len)
+    kept = typed.toText[min(typed.start, typed.caret)..<max(typed.start, typed.caret)]
+    if key == "cut": (after, edit) = (typed.insert(""), some(Edit.Whole))
+  of "paste": (after, edit) = (typed.insert(kept), some(Edit.Whole))
   of "all": (after.start, after.caret) = (0, typed.len)
-  of "left", "mark-left":
-    after.caret = if is_marked and not is_marking: first else: max(typed.caret - 1, 0)
-    if not is_marking: after.start = after.caret
-  of "right", "mark-right":
-    after.caret = if is_marked and not is_marking: last else: min(typed.caret + 1, typed.len)
-    if not is_marking: after.start = after.caret
-  else:
-    doAssert key.startsWith("'"), key
-    for letter in key[1..^2]:
-      after = typed.replaced(min(typed.start, typed.caret), max(typed.start, typed.caret),
-        $(if letter == '_': ' ' else: letter))
+  elif key.startsWith("'"):
+    for letter in key[1..^2].replace('_', ' ').runes:
+      after = typed.insert($letter)
       steps.note(FIELD, typed, after, Edit.Letters)
       typed = after
     return
+  else:
+    let stroke = strokes[if is_marking: key["mark-".len..^1] else: key]
+    (after, edit) = (typed.struck(stroke, is_marking, as_windows = false), stroke.toEdit)
   if after.text != typed.text: steps.note(FIELD, typed, after, edit.get)
   elif edit.isNone: steps.close()
   typed = after
@@ -304,6 +331,41 @@ suite "Internal: Typing":
             (@[0] & stops_left.toMarks[1]).filterIt(it < max(place, 1))[^1]
         check text.stopAfter(place, as_windows = false) ==
             (stops_right.toMarks[1] & @[text.len]).filterIt(it > min(place, text.len - 1))[0]
+
+
+  test "caret and keys that erase go by letters as person sees them, as Chromium does":
+    for (letters, stops, lengths) in LETTERS:
+      let text = letters.split(' ').mapIt($Rune(parseHexInt(it))).join
+      var
+        rights, lefts, forwards, backs: seq[int]
+        typed = text.toTyped(0, 0)
+      while typed.caret < text.len:
+        typed = typed.struck(Stroke.LetterRight, is_marking = false)
+        rights.add typed.caret
+      while typed.caret > 0:
+        typed = typed.struck(Stroke.LetterLeft, is_marking = false)
+        lefts.add typed.caret
+      while typed.len > 0:
+        typed = typed.struck(Stroke.EraseLetterRight, is_marking = false)
+        forwards.add text.len - typed.len
+        check typed.caret == 0
+      typed = text.toTyped(text.len, text.len)
+      while typed.len > 0:
+        typed = typed.struck(Stroke.EraseLetterLeft, is_marking = false)
+        backs.add typed.len
+        check typed.caret == typed.len and typed.toText == text[0..<typed.len]
+      check (letters, rights, backs) == (letters, stops, lengths)
+      check (letters, forwards, lefts) == (letters, stops, (@[0] & stops[0..^2]).reversed)
+
+
+  test "letter typed over what is marked takes its place, and what does not fit stays out":
+    check "abcd".toTyped(1, 3).insert("xyz") == "axyzd".toTyped(4, 4)
+    check "abcd".toTyped(3, 1).insert("") == "ad".toTyped(1, 1)
+    check "ab".toTyped(2, 2).insert("é\0c") == "abé".toTyped(4, 4)  # Zero ends text.
+    let full = 'a'.repeat(BYTES_TYPED - 2)
+    check full.toTyped(0, 0).insert("bc") == toTyped("b" & full, 1, 1)
+    check full.toTyped(0, 0).insert("é") == full.toTyped(0, 0)  # Letter of two bytes, room for one.
+    check full.toTyped(0, 1).insert("éc") == toTyped("é" & full[1..^1], 2, 2)
 
 
   test "words on Windows end where next one starts, as source of Chromium has it":
@@ -381,9 +443,9 @@ suite "Internal: Typing":
   test "undo of all keys gives back text that they found, and redo what they left":
     var draws = initRand(SEED)
     const keys = [
-      "'a'", "'b_c'", "'∧'", "back", "delete", "back-word", "delete-word", "left", "right",
-      "mark-left", "mark-right", "left-word", "right-word", "home", "end", "up", "mark-down",
-      "all", "cut", "copy", "paste",
+      "'a'", "'b_c'", "'∧'", "'e\u0301'", "'\u{1f44d}\u{1f3fd}'", "back", "delete", "back-word",
+      "delete-word", "left", "right", "mark-left", "mark-right", "left-word", "right-word", "home",
+      "end", "up", "mark-down", "all", "cut", "copy", "paste",
     ]
     var count_changed = 0
     for _ in 0..<RUNS:
@@ -391,13 +453,8 @@ suite "Internal: Typing":
         (steps, kept) = (Steps(), "")
         typed = "one two".toTyped(3, 3)
       for _ in 0..<draws.rand(1..12):
-        let key = draws.sample(keys)
-        if key == "'∧'":  # Letter of three bytes comes in one piece.
-          let after = typed.replaced(
-            min(typed.start, typed.caret), max(typed.start, typed.caret), "∧")
-          steps.note(FIELD, typed, after, Edit.Letters)
-          typed = after
-        elif typed.toText.allCharsInSet({'\0'..'\x7F'}): steps.press(typed, kept, key)
+        steps.press(typed, kept, draws.sample(keys))
+        check typed.toText.validateUtf8 == -1
       let text = typed.toText
       if not steps.isHolding: continue
       inc count_changed

@@ -69,6 +69,8 @@ type  #  Define text of field, what keys do to it, and what undo keeps of that.
     WordLeft, WordRight,
     EraseLeft, EraseRight,  # Whole word at once.
     TextStart, TextEnd,
+    LetterLeft, LetterRight,
+    EraseLetterLeft, EraseLetterRight,
 
   Edit* {.pure.} = enum  ## Define what changed text.
     Letters,
@@ -223,20 +225,40 @@ func erase(typed: var Typed; first, last: int) =
   (typed.start, typed.caret) = (first, first)
 
 
+func stepLeft(typed: Typed): int =
+  ## Find where caret stands one letter further left, as person sees letters.
+  if typed.caret == 0: 0 else: typed.text.clusterAround(typed.caret - 1)[0]
+
+
+func stepRight(typed: Typed): int =
+  ## Find where caret stands one letter further right, as person sees letters.
+  if typed.caret >= typed.len: typed.caret else: typed.text.clusterAround(typed.caret)[1]
+
+
 func struck*(typed: Typed, stroke: Stroke, is_marking: bool, as_windows: bool = IS_WINDOWS): Typed =
-  ## Answer key: move caret, `is_marking` what it passes, or erase word.
+  ## Answer key: move caret, `is_marking` what it passes, or erase letter or word.
   ##   Erasing takes what is marked first, as browser does.
+  ##   Key that goes by letters ends at side of what is marked, where it marks nothing itself.
   result = typed
+  let (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
   case stroke
+  of Stroke.LetterLeft:
+    result.caret = if first < last and not is_marking: first else: typed.stepLeft
+  of Stroke.LetterRight:
+    result.caret = if first < last and not is_marking: last else: typed.stepRight
   of Stroke.WordLeft: result.caret = typed.text.stopBefore(typed.caret)
   of Stroke.WordRight: result.caret = typed.text.stopAfter(typed.caret, as_windows)
   of Stroke.TextStart: result.caret = 0
   of Stroke.TextEnd: result.caret = typed.len
-  of Stroke.EraseLeft, Stroke.EraseRight:
+  of Stroke.EraseLeft, Stroke.EraseRight, Stroke.EraseLetterLeft, Stroke.EraseLetterRight:
     let reach =
-      if typed.start != typed.caret: typed.start
-      elif stroke == Stroke.EraseLeft: typed.text.stopBefore(typed.caret)
-      else: typed.text.stopAfter(typed.caret, as_windows)
+      if first < last: typed.start
+      else:
+        case stroke
+        of Stroke.EraseLeft: typed.text.stopBefore(typed.caret)
+        of Stroke.EraseRight: typed.text.stopAfter(typed.caret, as_windows)
+        of Stroke.EraseLetterLeft: typed.text.reachBefore(typed.caret)
+        else: typed.stepRight
     result.erase(min(reach, typed.caret), max(reach, typed.caret))
     return
   if not is_marking: result.start = result.caret
@@ -247,7 +269,28 @@ func toEdit*(stroke: Stroke): Option[Edit] =
   case stroke
   of Stroke.EraseLeft: some(Edit.EraseWord)
   of Stroke.EraseRight: some(Edit.EraseWordNext)
-  else: none(Edit)
+  of Stroke.EraseLetterLeft: some(Edit.Erase)
+  of Stroke.EraseLetterRight: some(Edit.EraseNext)
+  of Stroke.LetterLeft, Stroke.LetterRight, Stroke.WordLeft, Stroke.WordRight, Stroke.TextStart,
+      Stroke.TextEnd:
+    none(Edit)
+
+
+func insert*(typed: Typed, text: openArray[char]): Typed =
+  ## Put text in place of what is marked, or at caret, which then stands after it.
+  ##   What field has no room for is left out, from first letter on that does not fit.
+  let
+    (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
+    length = typed.len
+  var fitting = 0
+  while fitting < text.len and text[fitting] != '\0':
+    let size = text.letterAt(fitting).size
+    if length - (last - first) + fitting + size > BYTES_TYPED - 1: break
+    fitting += size
+  for i in 0..<first: result.text[i] = typed.text[i]
+  for i in 0..<fitting: result.text[first+i] = text[i]
+  for i in last..<length: result.text[i-last+first+fitting] = typed.text[i]
+  (result.start, result.caret) = (first + fitting, first + fitting)
 
 
 
