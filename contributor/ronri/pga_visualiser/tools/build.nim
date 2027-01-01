@@ -63,7 +63,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, os, osproc, sequtils, strutils, tables]
+import std/[os, osproc, sequtils, strutils, tables]
 
 # Catalogue and bridge read as text, never imported.
 #   Type check runs this driver on koch's compiler, which must compile no project code (#385).
@@ -1245,10 +1245,19 @@ proc runsDriven(): seq[RunDriven] =
   )
 
 
-proc composeRuns(host: Host): Work =
-  ## Compose every scripted run of window of host.
-  let runs = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
+proc composeRuns(host: Host; is_full: bool): Work =
+  ## Compose scripted runs of window of host whose scene is filled to capacity, or all others.
+  let
+    runs_host = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
+    runs = runs_host.filterIt(("--fill" in it.flags) == is_full)
   (runs.mapIt(it.name), runs.mapIt(commandWindow(host, "1", it.flags, it.settings)))
+
+
+func join(works: varargs[Work]): Work =
+  ## Join work into one pool, in order that its programs then start in.
+  for work in works:
+    result.names.add work.names
+    result.commands.add work.commands
 
 
 proc runWork(work: Work) =
@@ -1272,7 +1281,7 @@ proc driven() =
   ##     Run against absent one checks nothing anybody would ship.
   assets()
   desktop()
-  runWork(composeRuns(Host.Linux))
+  runWork(join(composeRuns(Host.Linux, is_full = true), composeRuns(Host.Linux, is_full = false)))
 
 
 func directoryAlike(name: string): string = DIRECTORY_ALIKE / name
@@ -1328,12 +1337,23 @@ proc compareWalks(walks: openArray[WalkAlike]) =
       "Pictures of each state stand under `" & DIRECTORY_ALIKE & "`.")
 
 
-proc driveWindow(host: Host) =
+proc composePage(): Work =
+  ## Compose parts of page's drive that any other program can run beside.
+  for part in ["simulated", "beside"]:
+    result.names.add "page, `" & part & "`"
+    result.commands.add quoteShellCommand(["node", BUILD / "drive" / "main.js", part])
+
+
+proc driveWindow(host: Host; beside = default(Work)) =
   ## Drive window of host through every scripted run and every walk, then compare it with page.
-  ##   One pool holds them all. Walks come first and runs from their last, where full scene is:
-  ##       so longest ones start before short ones, and none is left to run alone.
-  let (walks, runs) = (prepareWalks(host, WALKS_ALIKE), composeRuns(host))
-  runWork((walks.names & runs.names.reversed, walks.commands & runs.commands.reversed))
+  ##   One pool holds them all, longest first, so that none is left to run alone at end:
+  ##       work that runs beside them, runs over full scene, walks, and then every short run.
+  runWork(join(
+    beside,
+    composeRuns(host, is_full = true),
+    prepareWalks(host, WALKS_ALIKE),
+    composeRuns(host, is_full = false),
+  ))
   compareWalks(WALKS_ALIKE)
 
 
@@ -1377,7 +1397,7 @@ proc drive() =
   ##     Both front-ends draw same scene from same core.
   ##     Check that runs on one machine alone is check nobody runs.
   ##   `driven` alone drives desktop by itself.
-  ##   Both then walk one script of states, and what they drew is compared (`tools/alike.nim`).
+  ##   Both walk one script of states too, and what they drew is compared (`tools/alike.nim`).
   ##     Shorter one follows at each other scale of screen. `alike` alone does all that by itself.
   ##   Harness also reads what page draws and declares, and control page `koch drive` writes.
   ##     It reads them into `build/font-faces/written.json`.
@@ -1393,9 +1413,10 @@ proc drive() =
   web()
   stretched()
   browser()
-  run("node", [BUILD / "drive" / "main.js"])
   desktop()
-  driveWindow(Host.Linux)
+  driveWindow(Host.Linux, composePage())
+  # Checks that read real clock come last and alone: load of other programs would move them.
+  run("node", [BUILD / "drive" / "main.js", "timed"])
 
 
 proc clean() =
