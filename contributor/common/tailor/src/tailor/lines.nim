@@ -279,11 +279,18 @@ func words(line: string, first, stop: int): string =
   ## Read words that stand there in line, with marks of person.
   ##   Quote or bracket at their edge goes where its partner stands outside, as in `"write milk"`.
   ##   Pair of quotes around all of them goes too, since it tells where they stand.
+  ##   Words with no such mark at either edge stay as they are, and nothing counts marks for them.
   const
     quotes = [(opening: "\"", closing: "\""), ("“", "”")]
     pairs = [quotes[0], quotes[1], ("(", ")")]
-  let (before, after) = (line[0 ..< first], line[stop .. ^1])
+    edges = block:  # Each byte that opens or closes mark, since curved quote holds three.
+      var found: set[char]
+      for (opening, closing) in pairs:
+        for mark in [opening, closing]: found.incl {mark[0], mark[^1]}
+      found
   result = line[first ..< stop].strip
+  if result.len == 0 or (result[0] notin edges and result[^1] notin edges): return
+  let (before, after) = (line[0 ..< first], line[stop .. ^1])
 
   # Drop mark at edge whose partner stands outside, and is not taken by mark that stands there too.
   for pair in pairs:
@@ -946,6 +953,14 @@ func isWritten[S, A](
   true
 
 
+func isWords[S, A](dialogue: Dialogue[S, A], line: string, modality: Modality): bool =
+  ## Tell whether line holds words, and not signals alone.
+  mixin phrases
+  let tokens = line.toTokens
+  tokens.len > 0 and
+      card(dialogue.toScan(tokens, dialogue.state.phrases, modality).signals) == 0
+
+
 func say*[S, A](
   dialogue: var Dialogue[S, A], line: string, modality: Modality, is_unsure = false
 ) =
@@ -970,11 +985,9 @@ func say*[S, A](
       spans = text.readSpans(problems)
       read = readAction[A](spans, 0)
       signal = spans.toSignal(0, A)
-      tokens = text.toTokens
       is_exact = problems.len == 0 and spans[0].stop == text.len and
           (signal.isSome or read.value.isSome)
-    if not is_exact and dialogue.isWanting({Kind.Text}) and tokens.len > 0 and
-        card(dialogue.toScan(tokens, dialogue.state.phrases, modality).signals) == 0:
+    if not is_exact and dialogue.isWanting({Kind.Text}) and dialogue.isWords(text, modality):
       dialogue.give(initText(text), modality, is_activating = not is_unsure)
       ask()
     elif problems.len > 0: dialogue.told = some(problems[0].words)
