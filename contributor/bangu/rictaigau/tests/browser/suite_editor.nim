@@ -22,7 +22,8 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
-  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MS_LOOKED_FRAME, noticed, TREES_MOST, WORKER
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MS_LOOKED_FRAME, noticed, TREES_MOST,
+  WORDS_READIED, WORKER
 import ./[page, report, samples, structure]
 
 
@@ -244,6 +245,13 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAME_BROAD = "krinkytcaditcaditcaditcan"
     ## pa cmevla poi zmadu le stuzi pe le mlana ne'i pa fonxa lo ka ganra
   TEXT_BROAD = "mi klama la ." & NAME_BROAD & "."
+  NAME_ENDLESS = "ba" & "kla".repeat(30) & "ma"
+    ## pa valsi poi zmadu le mulno linji ne'i pa fonxa lo ka ganra
+  COUNT_LONG = 24  ## le klani be lo ju'agri poi so'i ri darno le se viska be le korbi
+  TEXT_LONG = (".i lo gerku poi mi viska ke'a cu bajra" & " gi'e cmila".repeat(12) & "\n\n")
+      .repeat(COUNT_LONG).strip
+    ## lo jufra poi le klani be lo valsi be ke'a cu zmadu `WORDS_READIED`
+  WAKES_LEAST = 2  ## le traji cmalu klani be lo pagbu poi zmadu `WORDS_READIED` gi'e se zgana
   TEXT_RESTING = textApart(6, [3]).strip
     ## lo ju'agri poi zmadu le se viska be le korbi lo ka clani gi'e jibni ri
     ##   .i ki'u la'e di'u le samtci cu pixra le romoi pagbu gi'e ka'e curmi lo nu ri surla
@@ -1934,6 +1942,40 @@ proc caretLastFramed(frame: JsObject) {.importjs: "(function(f) { " &
     "var s = f.contentWindow.getSelection(); " &
     "s.selectAllChildren(f.contentDocument.querySelector('.editor')); s.collapseToEnd(); })(#)".}
   ## punji le korbi le fanmo be le selci'a mu'a lo nu fukpi ri le papri
+proc unitsHoldFramed(frame: JsObject): seq[seq[bool]] {.importjs: "(function(f) { " &
+    "var w = f.contentWindow; return Array.from(f.contentDocument.querySelectorAll(" &
+    "'.editor .unit:not(.off)')).map(function(u) { var b = u.getBoundingClientRect(); " &
+    "return [Array.from(u.querySelectorAll('.w')).every(function(n) { " &
+    "return n.getBoundingClientRect().right <= b.right + 0.5; }), " &
+    "w.getComputedStyle(u).contain === 'content']; }); })(#)".}
+  ## lo du'u ro valsi be pa pagbu cu zvati ri kei .e lo du'u le javni pe le pagbu cu katna le
+  ##     se vasru be ri
+proc wakesWatched(frame: JsObject, words: int) {.importjs: "(function(f, most) { " &
+    "var w = f.contentWindow, e = f.contentDocument.querySelector('.editor'); " &
+    "var h = w.innerHeight, seen = w.wakesSeen = { counts: [0, 0] }; " &
+    "var at = function(u) { return u.getBoundingClientRect(); }; " &
+    "var isHeavy = function(u) { return u.querySelectorAll('.w').length > most; }; " &
+    "var isRest = function(u) { return u.classList.contains('rest'); }; " &
+    "seen.observer = new w.MutationObserver(function(list) { " &
+    "var inner = new Set(), olds = new Map(), added = new Set(); " &
+    "list.forEach(function(m) { m.addedNodes.forEach(function(n) { " &
+    "if (n.nodeType === 1 && n.matches('.unit:not(.off)') && n.isConnected) added.add(n); }); " &
+    "var n = m.target.nodeType === 1 ? m.target : m.target.parentElement, " &
+    "u = n && n.closest('.unit'); if (!u) return; " &
+    "if (m.type !== 'attributes' || n !== u) inner.add(u); " &
+    "else if (m.attributeName === 'class' && !olds.has(u)) olds.set(u, m.oldValue || ''); }); " &
+    "olds.forEach(function(was, u) { if (added.has(u) || !isHeavy(u) || isRest(u) || " &
+    "!/\\brest\\b/.test(was) || (at(u).bottom > 0 && at(u).top < h)) return; " &
+    "seen.counts[0] += 1; if (inner.has(u)) seen.counts[1] += 1; }); }); " &
+    "seen.observer.observe(e, { attributeOldValue: true, attributes: true, childList: true, " &
+    "subtree: true }); })(#, #)".}
+  ## cfari lo nu zgana ro pagbu poi vasru za'u `words` valsi
+  ##   .i pa nu zgana cu fasnu ba ro gunka
+proc wakesCounted(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var s = f.contentWindow.wakesSeen; s.observer.disconnect(); return s.counts; })(#)".}
+  ## sisti lo nu zgana gi'e dunda re klani
+  ##   .i le pamoi cu kancu ro pagbu poi sisti lo nu surla gi'e na se viska
+  ##   .i le remoi cu kancu ro ri poi lo tanxe .a lo cmene be ke'a cu cenba ca le mintu gunka
 proc wordClearFramed(frame: JsObject): JsObject {.importjs: "(function(f) { " &
     "var d = f.contentDocument, x = d.querySelector('.side').offsetLeft; " &
     "return Array.from(d.querySelectorAll('.editor .w')).find(function(n) { " &
@@ -8429,6 +8471,27 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   await frame.settledFramed
   ended "Word wider than text beside sidebar scrolls into view"
 
+  # ro pagbu cu katna le se vasru be vo'a va'o lo nu no valsi be ri cu ganra zmadu ri to `#1489` toi
+  #   .i da'i pa pagbu poi na go'i cu cnino pixra ca ro nu muvdu
+  frame.style.width = cstring(WIDTH_PHONE)
+  frame.drawnFramed(cstring(TEXT_RELATIVE & "\n\nmi klama la ." & NAME_ENDLESS & ". ui"))
+  await frame.stilled
+  await frame.settledFramed
+  for is_barred in [true, false, true]:
+    let holds = frame.unitsHoldFramed
+    expectThat holds.anyIt(it[0]) and holds.anyIt(not it[0]) and
+        holds.allIt(it[1] == (it[0] and is_barred)) and page.getElementById("editor")
+        .widthScrolled > 0, "part keeps paint inside itself, and lets word that is wider than " &
+        "page out; got `" & $holds & "` with bars `" & $is_barred & "`"
+    page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+    await frame.stilled
+    await frame.settledFramed
+  page.getElementById("editor").keyed(cstring(SHORTCUTS[Action.Bars].code), "", true, false)
+  ended "Part keeps its paint inside itself, except where it holds word wider than page"
+
+  frame.style.width = cstring(WIDTH_BESIDE)
+  await frame.stilled
+
   # lo nu cuxna ro da .e lo nu sisku cu facki le romoi pagbu ca lo nu ri surla to `rested` toi
   #   .i le papri cu fukpi gi'a katna le se cuxna po'o
   frame.drawnFramed(cstring(TEXT_RESTING))
@@ -8450,6 +8513,24 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       count_resting += seen[0]
     expectThat count_resting > 0, $action & " leaves last part at rest"
   ended "Search and select-all reach text of part that rests after option"
+
+  # pa barda pagbu poi na se viska cu se merli ca pa pixra gi'e se jarco ca le bavla'i
+  #     to `WORDS_READIED` toi
+  #   .i da'i pa pixra cu zmadu `8.33 ms`
+  frame.drawnFramed(cstring(TEXT_LONG))
+  frame.scrolledFramed(0)
+  await frame.stilled
+  await frame.settledFramed
+  for is_open in [true, false]:
+    frame.wakesWatched(WORDS_READIED)
+    if is_open: discard frame.wordShownFramed.click()
+    else: page.getElementById("editor").keyed("Escape", "Escape", false, false)
+    await frame.stilled
+    await frame.settledFramed
+    let wakes = frame.wakesCounted
+    expectThat wakes[0] >= WAKES_LEAST and wakes[1] == 0, "long part out of view wakes whole, as " &
+        "sidebar opens or closes; got `" & $wakes & "`"
+  ended "Long part out of view takes boxes and names in one frame, and shows in next"
 
   # le prenu cu cuxna lo nu le se ciska cu cnita le mlana to `#1920` toi
   frame.drawnFramed(cstring(TEXT_WIDE))
