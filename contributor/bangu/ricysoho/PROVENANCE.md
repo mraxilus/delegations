@@ -4556,6 +4556,9 @@ ni'o **ro lerfu ne'i le cipra cu ponse le jetnu ni ganra be vo'a** to `FLAGS_CHR
   .i zoi gy. Lojban trees .gy. cu pagbu le cmene be le papri
   .i le cmene cu ganra `161 px` secau le selcu'a gi'e ganra `158.83 px` sepi'o le selcu'a
   .i se ki'u bo da'i secau le selcu'a pa selci'a poi cliva le tanxe cu ka'e snada ne'i le cipra
+  .i le cipra cu merli pa stodi selci'a ta'i ro ci klesi be lo lerfu
+  .i ki'u bo da'i pa valsi pe le papri cu ka'e mipri le srera mu'u lo nu `letter-spacing` cu jmina
+      pa pagbu be pa `px`
 
 ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
