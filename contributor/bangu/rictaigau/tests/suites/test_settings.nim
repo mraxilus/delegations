@@ -8,7 +8,7 @@ import std/[options, sequtils, strutils, unittest]
 
 import tailor/[files, parameters]
 
-import ../../src/browser/[editor, settings]
+import ../../src/browser/[editor, opening, settings]
 
 
 const  # lo stodi pe le cipra pe lo se cuxna
@@ -152,3 +152,11 @@ suite "Internal: Settings":
         ("Escape", false), ("Alt+B", false), ("Ctrl+Down", false)]:
       checkpoint chord
       check chord.isWriting == is_writing
+
+
+  test "Text holds line that start of page reads only once person chose zbalermorna":
+    let chosen = CHOICES_FIRST.picked(Action.Letters, "zbalermorna")
+    check LINE_LETTERS notin TEXT_FIRST
+    check LINE_LETTERS in TEXT_FIRST.written(CHOICES_FIRST, chosen)
+    check LINE_LETTERS notin TEXT_FIRST.written(CHOICES_FIRST, chosen).written(chosen,
+        CHOICES_FIRST)

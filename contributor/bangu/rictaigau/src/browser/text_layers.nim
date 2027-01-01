@@ -33,6 +33,7 @@ from std/strutils import find, join, parseEnum, parseFloat, replace, split, spli
   splitWhitespace, strip, toLowerAscii
 
 import ricysoho/[grammar, layers, names, prose, stream, terms]
+from ricysoho/forms import Kind
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
 from ricysoho/samples import TEXT_TALE
@@ -41,8 +42,8 @@ from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, files, frames, kept, lessons]
 from ./settings import ACTIONS_FILE, ACTIONS_HELD, ACTIONS_MOVING, ACTIONS_RESTED,
-    ACTIONS_UNLISTED, Bound, CHOICES_FIRST, Choices, FLIP, Fault, LUT_LINE_BY_ACTION, OFF, ON,
-    TEXT_FIRST, ariaChord, chords, goal, group, help, isForeign, isOn, isWriting, names, picked,
+    ACTIONS_UNLISTED, Bound, CHOICES_FIRST, Choices, FLIP, Fault, LATIN, LUT_LINE_BY_ACTION, OFF,
+    ON, TEXT_FIRST, ariaChord, chords, goal, group, help, isForeign, isOn, isWriting, names, picked,
     shownChord, shownValue, taken, toChord, toLine, wordings, written
 from ./search import Entry, Field, Match, `<`, matchedAny, normal, ranked, toEntry
 from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined, stopAfter,
@@ -67,8 +68,6 @@ func constructHeights(): array[Category, float] {.compileTime.} =
 const  # lo stodi pe le papri
   NAME_WORKER = "rictaigau layers"  ## le cmene be le gunka
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
-  KEY_SETTINGS = cstring("rictaigau.settings")
-    ## le vreji poi le samtci cu ralte ro se cuxna .e ro batke ne'i ke'a to `settings.nim` toi
   NAME_SETTINGS = "rictaigau.nif.txt"
     ## le cmene be le datnyvei be lo se cuxna
     ##   .i `claude.ai` cu to'e curmi `.nif`
@@ -1277,7 +1276,7 @@ proc later(work: Work, handler: proc(), milliseconds: int): int =
 type Copy {.pure.} = enum  ## le selci'a poi pa nu fukpi cu denpa ke'a to `copied` toi
   None, Gloss, Nif
 type Layer {.pure.} = enum  ## pa klesi poi le prenu cu ka'e mipri ke'a ne'i le se ciska
-  Bars, Glosses, Classes
+  Bars, Glosses, Classes, Latin
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
 type Line = tuple[offset: int, is_early: bool, top: float]
   ## pa linji poi le prenu cu catlu ke'a gi'e zvati `top` ne'i le se viska to `lineWatched` toi
@@ -2784,6 +2783,26 @@ func rowDrawn(inset: Inset, model: Model, bar: int): int =
   else: inset.heights.find(height)
 
 
+proc isVowel(letter: cstring): bool {.importjs: "('aeiouyAEIOUY'.includes(#))".}
+  ## jdice lo du'u pa lerfu cu karsna
+proc hasDot(text: cstring): bool {.importjs: "#.includes('.')".}
+  ## jdice lo du'u pa selci'a cu vasru su'o denpa sinxa
+
+
+proc classLettered(word: Word): cstring =
+  ## le klesi poi cuxna le lerfu be pa valsi va'o lo nu le papri cu jarco la zbalermorna
+  ##     to `#2342` toi
+  ##   .i pa selci'a poi na lojbo cu stali lo latmo lerfu
+  ##   .i pa cmene .e pa fu'ivla cu ponse lo mulno karsna to `Figure 1f2` toi
+  ##   .i ro drata valsi cu ponse no klesi
+  ##   .i lo gismu .e lo lujvo poi le liste cu vasru ke'a cu na se tcidu ki'u lo nu sutra
+  if word.refusal in [Refusal.Letter.ord, Refusal.Foreign.ord]: return " latin"
+  if word.gloss == "CMENE": return " full"
+  if word.gloss != "BRIVLA" or word.spoken.toMeaning.isSome: return ""
+  let reading = ($word.spoken).readWord
+  if reading.is_word and reading.kind == Kind.Fuhivla: " full" else: ""
+
+
 proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
     is_last: bool): seq[Token] =
   ## le datni be le pixra be ro valsi pe le pagbu `unit`
@@ -2816,6 +2835,7 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
     if word.sign_s >= 0 and not spans.containsOrIncl((word.sign_s, word.sign_e)):
       signs.add (word.sign_s, word.sign_e, i, word.group)
   let origin = unit.s  # no fancu cu pilno `unit` ki'u lo nu `JavaScript` cu fukpi `unit`
+  var s_dotted = -1  # le krasi be le bavla'i valsi be'o poi pixra pa denpa sinxa to `dotted` toi
   proc hostsBetween(a, b: int): seq[HostToken] =
     ## ro stuzi be pa linji poi zvati no valsi ku'o ta'i lo porsi
     ##   .i pa sinxa poi zvati no valsi cu ponse le klesi .e le stuna'u be le pamoi valsi pe vo'a
@@ -2832,6 +2852,14 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
           class_name: cstring("tx sign w ") & CLASS_GROUP[Group(group)],
           text: text.slice(first, last), word: i)
       (at, cursor) = (last, cursor + 1)
+    # ro denpa sinxa poi lidne le denpa sinxa poi se mipri cu se jarco
+    if b > at and b == s_dotted:
+      if text.slice(at, b - 1).hasDot:
+        result.add plain(at, b - 1)
+        at = b - 1
+      result.add plain(at, b)
+      result[^1].class_name = "tx dotted"
+      return
     if at < b or result.len == 0: result.add plain(at, b)
   proc linesBetween(s, e: int, is_kept: bool): seq[LineToken] =
     ## ro linji be le selci'a poi jbini `s` `e`
@@ -2843,7 +2871,19 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
         result[^1].hosts = hostsBetween(at, at + line.lengthUnits)
       at += line.lengthUnits + 1
 
+  proc dotted(model: Model, i: int): int =
+    ## le krasi be le valsi `i` va'o lo nu le lertai pe la zbalermorna cu pixra le denpa sinxa poi
+    ##     lidne ri to `#2342` toi .a li -1
+    ##   .i pa karsna poi krasi pa valsi cu cpana pa denpa sinxa
+    ##   .i se ki'u bo le ciska denpa sinxa cu se mipri gi'e na se vimcu le selci'a
+    if i >= model.words.len: return -1
+    let s = model.words[i].s
+    if s > 0 and text.slice(s - 1, s) == "." and text.slice(s, s + 1).isVowel and
+        model.words[i].classLettered.lengthUnits == 0: s
+    else: -1
+
   # le selci'a poi lidne le pamoi valsi cu pamoi cmima
+  s_dotted = model.dotted(unit.first)
   if unit.last < unit.first:
     result.add Token(word: -1, class_name: "raw", lines: linesBetween(unit.s, unit.e,
         is_kept = false))
@@ -2867,6 +2907,7 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
     template word: untyped = model.words[i]
     swap(per, next)
     rowsFilled(next, i + 1)
+    s_dotted = model.dotted(i + 1)
     # lo valsi poi le gerna cu sisti pu ke'a zi'e poi no linji cu vasru ke'a cu se tcidu no da
     #   .i va'o lo nu le gerna cu sisti pu le pagbu kei le klesi be le pagbu cu jarco la'e di'u
     #       to `afterMarked` toi
@@ -2880,6 +2921,7 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
       class_name = class_name & cstring(" opened")
     if word.refusal >= 0 and Refusal(word.refusal).isProblem:
       class_name = class_name & cstring(" bad")
+    class_name = class_name & word.classLettered
     # le papri cu jarco ji'a le glico valsi be ro valsi ne'i pa drata linji
     #   .i pa lujvo poi le liste na vasru ke'a cu jarco le glico valsi be ro pagbu
     #       to `#1415D1 b` toi
@@ -3161,7 +3203,7 @@ proc indented(view: View, u: int, element: JsObject) =
   element.typedSet(view.model.text.slice(unit.s, unit.e).spacesTyped)
 
 
-const CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss"]
+const CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin"]
   ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
 
 
@@ -10558,6 +10600,7 @@ proc applied(action: Action) =
   of Action.Structure: structureShown(is_on)
   of Action.Names: meant(value == "meaning")
   of Action.Lines: lined(value == "behind")
+  of Action.Letters: DRAWING.switched(Layer.Latin, value == LATIN)
   of Action.Speech: spoke(languageFirst(value, []))
   of Action.View: tabbed(cstring(value))
   of Action.Fresh: onlyNew(is_on)

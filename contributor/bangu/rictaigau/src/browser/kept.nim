@@ -11,6 +11,8 @@ import std/[algorithm, jsffi]
 
 
 const
+  KEY_SETTINGS* = cstring("rictaigau.settings")
+    ## le vreji poi le samtci cu ralte ro se cuxna .e ro batke ne'i ke'a to `settings.nim` toi
   PREFIX_KEPT* = "ricysoho-text-"
     ## le krasi be le cmene be ro vreji poi ralte pa se ciska be le prenu to `#1561` toi
     ##   .i ro selci'a cu ponse pa vreji

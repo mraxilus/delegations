@@ -88,6 +88,9 @@ type  # lo klesi pe lo cmene .e lo batke
     Lines  ## cmene le re batke poi cuxna le stuzi be le se ciska va'o lo nu le mlana cu kalri
     Wraps  ## cmene le batke poi rinka lo nu le se ciska cu se katna bu'u le mlana
     Behind  ## cmene le batke poi rinka lo nu le se ciska cu cnita le mlana
+    Letters  ## cmene le re batke poi cuxna le lerfu be le se ciska to `#2342` toi
+    Latin  ## cmene le batke poi jarco lo latmo lerfu
+    Zbalermorna  ## cmene le batke poi jarco lo lerfu pe `zbalermorna`
     Bars  ## le batke poi jarco lo linji
     Quotes  ## le batke poi jarco lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
@@ -123,6 +126,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Search  ## le cmene be le stuzi be lo nu sisku
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
     ShowMeaning  ## cmene le se zukte poi cuxna lo smuni .a lo klesi be ro linji
+    ShowLetters  ## cmene le se zukte poi cuxna le lerfu be le se ciska
     ShowBars  ## le se zukte poi jarco ja mipri lo linji
     ShowQuotes  ## le se zukte poi jarco ja mipri lo linji ne'a le zunle be lo clani se sitna
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
@@ -206,6 +210,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Classes = "classes"  ## jarco ja mipri lo selma'o
     Structure = "structure"  ## jarco ja mipri le tricu
     Lines = "lines"  ## cuxna le stuzi be le se ciska ne'a le mlana to `#1920` toi
+    Letters = "letters"  ## cuxna le lerfu be le se ciska to `#2342` toi
     Speech = "language"  ## cuxna le bangu be ro cmene
     View = "view"  ## cuxna le tarmi be le tricu
     Fresh = "fresh"
@@ -260,6 +265,9 @@ const  # ro cmene .e ro batke
     ["Text beside the card", "le selci'a ne'a le karda"],
     ["Wraps", "jarco le mulno"],
     ["Runs on behind", "cnita le karda"],
+    ["Letters", "lerfu"],
+    ["Latin", "latmo"],
+    ["Zbalermorna", "zbalermorna"],
     ["Bars", "linji"],
     ["Quotations", "se sitna"],
     ["Glosses", "glico valsi"],
@@ -299,6 +307,7 @@ const  # ro cmene .e ro batke
     ["Search words and commands", "sisku lo valsi .e lo se zukte"],
     ["Word", "valsi"],
     ["Meaning or role on each bar", "lo smuni .a lo klesi be ro linji"],
+    ["Letters of the text", "le lerfu be le se ciska"],
     ["Bars under each phrase", "lo linji ni'a ro pagbu"],
     ["Lines beside each long quotation", "lo linji ne'a ro clani se sitna"],
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],

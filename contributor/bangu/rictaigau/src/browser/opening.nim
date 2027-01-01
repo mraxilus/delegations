@@ -25,6 +25,11 @@ const
     ##   .i se ki'u bo le namcu cu zmadu le klani be lo se viska
     ##   .i ki'u bo pa clani selci'a cu masno le pamoi pixra
     ##   .i ku'i pa lerfu poi na cmima `ASCII` cu ponse su'o re bivjetka
+  LINE_LETTERS* = "(letters zbalermorna)"
+    ## le linji poi le vreji be ro se cuxna cu vasru ke'a va'o lo nu le prenu cu cuxna lo lerfu pe
+    ##     la zbalermorna to `#2342` toi
+    ##   .i ti na tcidu le vreji sepi'o `settings.nim` ki'u lo nu le samtci cu bilga lo nu cmalu
+    ##   .i `tests/suites/test_settings.nim` cu cipra lo du'u le linji cu du le linji pe le vreji
   BREAK = "<span class=\"brk\"></span>"  ## le dacti poi fendi re ju'agri to `.brk` toi
 
 
@@ -66,6 +71,10 @@ when defined(js):
     HISTORY {.importjs: "history", nodecl.}: JsObject
 
 
+  proc contains(text, part: cstring): bool {.importjs: "#.includes(#)".}
+    ## jdice lo du'u pa selci'a cu vasru `part`
+
+
   proc main() =
     ## basti le mupli le romoi se ciska be le prenu
     ##   .i le samtci na xruti le pu stuzi pe le se viska
@@ -74,6 +83,8 @@ when defined(js):
     HISTORY.scrollRestoration = cstring"manual"
     let held = keptAll()
     if held.len > 0: DOCUMENT.getElementById("editor").innerHTML = cstring(plain($held[0].text))
+    if storedAt(KEY_SETTINGS).contains(LINE_LETTERS):
+      DOCUMENT.querySelector("#editor .early").classList.add("no-latin")
 
 
   when isMainModule: main()
