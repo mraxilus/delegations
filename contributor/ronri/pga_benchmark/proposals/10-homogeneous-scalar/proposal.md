@@ -318,6 +318,8 @@ holds the bound.
 - **P12, `cayley-cells`.** It lands first (#1385D1 a). `constructSquare` and the check of the swap
   each build one cell as `BasisSigned(...).toBasesSigned`. The module reaches that builder through
   `{.all.}`, so this proposal adds a line to its doc that names `scalars.nim`.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
+  There the plugin derives each form under ⟇ from the form under ⟑.
 - **Float width.** Each part of the pair is `Coefficient`, so the arithmetic builds at each width.
 - **P09 and P11.** Each edits other lines, so either order holds. P11 edits `normalizeWeight`
   and `unitize` of `pga.nim`, and `|∘`, `^∘` and `^` of `pga/operators.nim`. If P11 lands too, the
