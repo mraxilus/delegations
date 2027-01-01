@@ -2435,6 +2435,11 @@ const  # lo selma'o poi krasi gi'a fanmo gi'a jorne lo selci'a
     ##     pe ke'a
   MARK_INNER = pred(MARK_ENDS)
     ## le romoi lerfu pe `KeyText` pe lo pagbu poi se tcidu fi lo jbini be zo tu'e bei zo tu'u
+  MARK_ENTIRE = pred(MARK_INNER)
+    ## le romoi lerfu pe `KeyText` pe lo genvla poi `solveEntire` cu tcidu ke'a ta'i `MARK_ENDS`
+    ##   .i `solve` cu tcidu ji'a lo genvla poi dukse fi pa jimte pe `solveEntire`
+    ##   .i se ki'u bo da'i pa sinxa be le re fancu cu rinka lo nu pa selci'a poi se tcidu za'u re'u
+    ##       cu se spuda lo drata
   MARK_ALONE = '\0'  ## lo pagbu poi se tcidu ta'i lo nu sepli cu ponse no romoi lerfu
   RULE_TEXT = LUT_NUMBER_BY_RULE["text"]
     ## lo namcu pe le javni poi vasru lo se ciska ju'agri
@@ -2468,7 +2473,7 @@ const  # lo jimte pe lo nu tcidu lo nenri selci'a
 
 
 static:
-  doAssert int(TERMINAL_FRAGMENT) < int(MARK_INNER),
+  doAssert int(TERMINAL_FRAGMENT) < int(MARK_ENTIRE),
     "lo lerfu cu bilga lo ka sinxa ro genvla to `KeyText` toi .i ku'i `" & $int(TERMINAL_FRAGMENT) &
     "` cu zmadu"
 
@@ -3339,7 +3344,8 @@ func readKept(
   ##       `readAfter` toi
   ##   .i va'o lo nu `mark` cu du `MARK_INNER` kei le gerna cu tcidu le genvla ne'i zo tu'e to
   ##       `readInner` toi
-  ##   .i va'o lo nu `mark` cu du `MARK_ENDS` kei lo fanmo be lo nenri selci'a cu jdice le tricu
+  ##   .i va'o lo nu `mark` cu du `MARK_ENDS` .a `MARK_ENTIRE` kei lo fanmo be lo nenri selci'a cu
+  ##       jdice le tricu
   template kept: untyped = charts.parts
     ## sinxa le jalge ki'u lo nu `let` cu fukpi ri ne'i `JavaScript`
   var key = terminals.toKey(mark)
@@ -3362,7 +3368,7 @@ func readKept(
   case mark
   of MARK_AFTER: part.reading = charts.nested.readAfter(terminals, trees)
   of MARK_INNER: part.reading = charts.nested.readInner(terminals, trees)
-  of MARK_ENDS:
+  of MARK_ENDS, MARK_ENTIRE:
     charts.ending.is_ending = true
     part.reading = charts.ending.readWhole(terminals, trees)
   else: part.reading = charts.nested.readWhole(terminals, trees)
@@ -3811,11 +3817,11 @@ func toSolved(run: Run, tree: Node, last: int, ends: openArray[End]): Solved =
 
 
 func readRun(
-    charts: var ChartsKept, run: Run, last: int, ends: openArray[End]
+    charts: var ChartsKept, run: Run, last: int, ends: openArray[End], mark = MARK_ENDS
 ): Option[Solved] =
   ## tcidu le genvla gi'e dunda le fanmo be ro nenri selci'a
   ##   .i dunda no da va'o lo nu le gerna cu to'e curmi le genvla
-  let place = charts.readKept(run.terminals, MARK_ENDS)
+  let place = charts.readKept(run.terminals, mark)
   template tree: untyped = charts.parts.parts[place].tree
     ## datcme le tricu pe le genvla
   if not charts.isRead(place): return
@@ -3908,8 +3914,8 @@ func isBounded(charts: var ChartsKept, run: Run): bool =
   ## jdice lo du'u xu kau `solveEntire` ka'e tcidu le genvla ca lo tordu temci
   ##   .i lo nu zbasu ro selcmi cu sutra
   ##   .i ku'i lo nu cuxna pa tricu cu masno va'o lo nu so'i cmima cu zvati
-  ##   .i no mulcmi cu tcidu lo genvla poi le jalge be ke'a pu stali to `readKept` toi
-  if charts.placeKept(run.terminals, MARK_ENDS).isSome: return true
+  ##   .i no mulcmi cu tcidu lo genvla poi `solveEntire` pu tcidu ke'a to `readKept` toi
+  if charts.placeKept(run.terminals, MARK_ENTIRE).isSome: return true
   if run.terminals.len > TERMINALS_ENTIRE_MOST: return false
   charts.ending.is_ending = true
   discard charts.ending.fillSets(run.terminals, is_everywhere = false)
@@ -3982,11 +3988,11 @@ func solveEntire(
     let first = (if start == base: inner else: texts[start].pieces[0])
     run = terminals.toRegion(first, finish, closers, broken)
     if not charts.isBounded(run): return false
-    let place = charts.readKept(run.terminals, MARK_ENDS)
+    let place = charts.readKept(run.terminals, MARK_ENTIRE)
     template reading: untyped = charts.parts.parts[place].reading
       ## datcme le jalge
     if reading.is_read:
-      solved = charts.readRun(run, finish, ends)
+      solved = charts.readRun(run, finish, ends, MARK_ENTIRE)
       if solved.isSome: solved.get.stop = finish + 1
       return true
     if reading.is_deep: return false
@@ -3999,7 +4005,7 @@ func solveEntire(
   if closers.len > 0:
     let whole = terminals.toRegion(texts[0].pieces[0], part.b, [], [])
     if not charts.isBounded(whole): return false
-    solved = charts.readRun(whole, part.b, ends)
+    solved = charts.readRun(whole, part.b, ends, MARK_ENTIRE)
     if solved.isSome:
       solved.get.stop = int.high
       return true
@@ -4012,7 +4018,7 @@ func solveEntire(
       if (if as_harmed: replaced.len == 0 else: broken.len == 0): continue
       let passed = terminals.toRegion(inner, last, [], replaced)
       if not charts.isBounded(passed): return false
-      solved = charts.readRun(passed, last, ends)
+      solved = charts.readRun(passed, last, ends, MARK_ENTIRE)
       if solved.isSome: return true
   if is_refused and stop > at: solved = charts.solveStopped(run, count, stop, finish, ends)
   true
