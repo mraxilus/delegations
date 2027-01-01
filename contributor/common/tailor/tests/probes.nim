@@ -9,7 +9,7 @@ import std/[options, strutils]
 
 import tallier/probes
 
-import ../programs/[curations, desks, editors, findings], ../src/tailor
+import ../programs/[curations, desks, editors, findings, wordings], ../src/tailor
 
 
 type Row = enum  ## Define settings of table as long as that of teacher, which share their words.
@@ -121,11 +121,18 @@ proc placeSettings() {.apart.} =
   FOUND += readCuration[Setting](TEXT_PLACES).tree.len
 
 
+proc nameTopics() {.apart.} =
+  ## Write each topic as one word that opens it, as page does once text of project lays menu out.
+  ##   Lojban of `rictadni` joins gismu of topic, and no other probe reaches that.
+  ##   It reads that text itself, since list that stands before first probe moves counts of others.
+  for topic in readCuration[Setting](TEXT_PLACES).tree: FOUND += topic.toLujvo.len
+
+
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
     readBroken, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor, sayTable,
-    searchEditor, rewriteFile, placeSettings
+    searchEditor, rewriteFile, placeSettings, nameTopics
   ]:
     let before = FOUND
     probe()
