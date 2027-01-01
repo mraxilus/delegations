@@ -1039,6 +1039,16 @@ suite "Hooks":
     check checkBody("mcp__github__issue_write", BRANCH, "fix(x): do thing", good, ["bug"], true)
       .mapIt(it.rule) == @["koch.issue-title", "koch.issue-label"]
     check checkBody("mcp__github__issue_write", BRANCH, "A claim", good, ["curator"], true).len == 0
+    # Case as found: two issues of one project opened as `ricysoho: put …`, which ledger named.
+    for (title, count) in {
+      "ricysoho: put the error right": 1, "pga_visualiser: draw it": 1, "fix: read it": 1,
+      "fix(x)!: Do thing.": 1, "rga3: draw it": 1, "fix(): x": 1, "fix(a)(b): x": 0,
+      "fix (x): do thing": 0, "Rework the camera: it turns": 0,
+      "N26: JS: a call runs twice": 0, "koch:fix writes wrongly": 0, "read(it": 0, ": x": 0,
+    }:
+      checkpoint title
+      check checkBody("mcp__github__issue_write", BRANCH, title, good, ["curator"], true)
+        .mapIt(it.rule) == newSeqWith(count, "koch.issue-title")
     check checkBody("mcp__github__issue_write", BRANCH, "Any title", good, ["curator"], false)
       .len == 0  # update reads neither title nor labels
     check checkBody("mcp__github__issue_write", BRANCH, "A claim", good, ["coordinator"], true)
