@@ -518,9 +518,10 @@ proc scrollBegin*(
   ## Begin part of sheet that scrolls, and clips what it holds; report how far it is scrolled.
 
 proc scrollEnd*(
-  height: cfloat; thumb: Channels; bar: var array[4, cfloat]
+  height, most: cfloat; thumb: Channels; bar: var array[4, cfloat]
 ) {.importc: "guiScrollEnd", sideEffect.}
   ## End it, `height` tall inside, and draw thumb that says where it stands.
+  ##   It scrolls by `most`, which `look.scrollMost` measures.
   ##   `bar` takes box of thumb, as left, top, width and height; all zero where nothing scrolls.
 
 proc scrollSet*(top: cfloat) {.importc: "guiScrollSet", sideEffect.}

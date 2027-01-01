@@ -3388,17 +3388,17 @@ float guiScrollBegin(const char* name, float x, float y, float width, float heig
   return ImGui::GetScrollY();
 }
 
-// End it, `height` tall inside, and draw thumb that says where it stands.
+// End it, `height` tall inside, and draw thumb that says where it stands; it scrolls by `most`.
 //   Thumb is dragged where it is held, and stands beside rows, over no control.
 //   `bar` takes box of thumb, as left, top, width and height; all zero where nothing scrolls.
-void guiScrollEnd(float height, const float* rgba, float* bar) {
+void guiScrollEnd(float height, float most, const float* rgba, float* bar) {
   ImGuiWindow* window = ImGui::GetCurrentWindow();
   window->DrawList->ChannelsMerge();
   const float shown = scrolled_until.y - scrolled_from.y;
   ImGui::SetCursorPos(ImVec2(0.0f, 0.0f));
-  ImGui::Dummy(ImVec2(1.0f, ImFloor(height + window->Size.y - shown + 0.5f)));
+  ImGui::Dummy(ImVec2(1.0f, ImFloor(window->Size.y + most + 0.5f)));
   bar[0] = bar[1] = bar[2] = bar[3] = 0.0f;
-  if (height > shown + 0.5f) {
+  if (most > 0.0f) {
     const float length = ImMax(24.0f, shown * shown / height);
     const float room = shown - length;
     const float span = height - shown;

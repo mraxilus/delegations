@@ -2976,7 +2976,10 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
     ))
   panel.box_rows_help = toBox(x_inside, y_rows, width_inside, height_shown)
   panel.layoutHelpRows(panel.path_help, x_inside, y_rows - scroll, width_inside, is_drawn = true)
-  gui.scrollEnd(cfloat(height_rows), LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar_help)
+  gui.scrollEnd(
+    cfloat(height_rows), cfloat(scrollMost(height_rows, height_shown)),
+    LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar_help,
+  )
   gui.sheetEnd()
 
 
@@ -3643,5 +3646,8 @@ proc layoutPanel*(
   let height_whole = top + panel.anchoring.shift + scroll - place.top + MARGIN
   panel.anchoring.finish(height_whole)
   if panel.anchoring.shift != 0.0: gui.scrollShift(cfloat(panel.anchoring.shift))
-  gui.scrollEnd(cfloat(height_whole), LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar)
+  gui.scrollEnd(
+    cfloat(height_whole), cfloat(scrollMost(height_whole, foot - place.top)),
+    LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar,
+  )
   gui.sheetEnd()

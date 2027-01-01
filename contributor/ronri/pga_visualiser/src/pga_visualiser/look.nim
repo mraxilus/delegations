@@ -323,6 +323,11 @@ proc roundScreen*(length: float): float = floor(length * SCALE_SCREEN + 0.5 + HA
   ## Round length of layout to whole pixels of screen, as browsers do with each edge of box.
 
 
+proc scrollMost*(content, view: float): float = max(0.0, roundScreen(content) - roundScreen(view))
+  ## Measure how far part scrolls whose content is so tall, in view so tall; none where it fits.
+  ##   Browsers round both to whole pixels of screen first, wherever part stands on it.
+
+
 proc ceilScreen*(length: float): float = ceil(length * SCALE_SCREEN) / SCALE_SCREEN
   ## Round it up to them.
 
