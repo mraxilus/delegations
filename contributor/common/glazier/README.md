@@ -25,9 +25,10 @@ which the other parts arrive.
 | `glazier/panes` | text, boxes, lines and pictures over the scene of a window | SDL3, OpenGL |
 | `glazier/controls` | what pointer, finger and keys do to a button, a row or a slider | nothing |
 | `glazier/acts` | each event of a window, for its controls or for its scene | SDL3, OpenGL |
-| `glazier/fields` | a field of a window that a person types text into | SDL3 |
+| `glazier/fields` | a field of a window that a person types text or a number into | SDL3 |
 | `glazier/views` | a scene in part of a window, and where the pointer is in it | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
+| `glazier/numbers` | a number in a field: its text, its steps and its letters | nothing |
 | `glazier/glyphs` | a font face: its letters, their widths and their outlines | nothing |
 | `glazier/lines` | a line of text as a page lays it out, and where a text breaks | nothing |
 | `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
@@ -540,6 +541,45 @@ pane.cut(field.frame):
   fields, and gives the keyboard to the field that it changes. Another window stops the program at
   its first field. Draw `fields.line(field)` in the frame that gave you that `field`.
 - **Leave `startTextInput` alone.** The controls ask the system for text while a field needs it.
+
+### Fields of numbers
+
+A field of a number answers all that a field of text does, and three acts more. A drag along it
+moves the number. Each arrow goes to the next multiple of `step`, and so does each turn of the wheel
+over a field that has the keyboard.
+
+```nim
+func inFigures(number: float): string = formatFloat(number, ffDecimal, 2)
+
+let field = fields.number(
+  controls, "width", (20.0, 60.0, 80.0, 28.0), FACES, STYLE, width, inFigures, step = 0.5
+)
+if field.is_changed: width = clamp(width, 0.0, 100.0)  # At each letter, step and move of drag.
+if field.is_ended: keepStep()  # Once for each act.
+```
+
+- **Draw it as a field of text**, by `fields.line`, `marked` and `caret`.
+- **The number stays yours, and so do its bounds.** Hold it to them where `is_changed`. A drag shows
+  at once what you made of it, and goes on from there. What somebody types shows it once they press
+  `Enter` or leave, since a number can pass a bound on its way to a longer one.
+- **You say how the number is written.** `write` has to give text that a number field takes: digits,
+  a sign, a point, a power of ten. Draw the word of a unit beside the field.
+  - Text that somebody typed stays as it is, while you hold its number. So 1234.56 reads so, though
+    you would write 1235.
+- **Text that says no number leaves your number alone**, as an empty field or `1e` does. Your number
+  shows again at `Enter`, and once the field is left.
+- **A press opens the field with the whole number marked.** So the next letter takes its place. A
+  press takes the keyboard from any other control at once, and a drag gives the field none.
+- **Each step of an arrow or of the wheel ends as it comes**, and so does a drag once its button
+  lifts. One undo of your program then takes back each of them.
+  - Compare your number before you keep such a step. At a bound of yours, `is_ended` comes though
+    the number stayed, since the field knows no bounds.
+- **`fields.isEditCut` speaks for a drag too**, where the field leaves in its middle.
+- **Letters that no number goes on with are left out**, one by one. So a pasted `1.2.3` lands as
+  `1.23`, and `1,5` as `15`.
+
+`glazier/numbers` holds the rules alone: which letters a number field takes, which number a text
+says, and where a step leads. A page needs them where its field lacks one, as for a drag.
 
 ### What scrolls, and what is typed
 

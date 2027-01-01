@@ -875,6 +875,87 @@ The suite leaves these out of the comparison, each by name.
 - **Unverified:** an input method, a layout of keys other than that of the United States on a real
   keyboard, and a screen keyboard.
 
+## Fields of numbers
+
+**`fields.number` gives a window the number field of a page: letters, steps and a drag.** It holds a
+number of the program, and shows the text of it. Everything that a field of text does, it does too
+(Fields).
+
+A browser gives a page half of it: which letters count, and the arrows.
+`contributor/ronri/pga_visualiser` wrote the other half for its page, and did it again for its
+window. That half is the drag, the press that opens, the wheel that ends its step at once, and the
+bounds of the program. Glazier takes both halves, and its suite compares with that page.
+
+- **`numbers.nim` holds the rules alone**, so a page can take those that its field lacks. It says
+  which letter a field takes, which number a text says, and where a step leads.
+- **The program owns the number, and the field keeps its text.** A text stays while it stands for
+  the number of the program. So 1234.56 reads so, though the program would write 1235.
+  - Two numbers count as one where they part by one part in ten million at most. A program that
+    keeps its number in single precision parts them by less. Cost: a number that changes by less
+    keeps its old text.
+- **While a person is in the field, its text is theirs.** The program hears each number at once.
+  What it made of one shows once the edits end, at `Enter`, at a step, or as the person leaves. So a
+  bound of 10 lets somebody type the 5 of 50.
+  - During a drag it shows at once, and the drag goes on from there. So no way is lost past a bound.
+- **The field knows no bounds**, because those belong to the meaning of the number. Cost: a step
+  past a bound ends as an act, though the program then holds the number that it had.
+- **Text that says no number changes nothing.** The number that stood shows again once the edits
+  end. An empty field is no zero, so a person who only looked loses nothing.
+- **Each step is an act of its own, which ends at once**, and one step of undo in the field. A
+  browser tells its page of a turn of the wheel only as the field is left, and the page above
+  repairs that.
+- **A number is counted in whole steps, and written in the figures that a multiple can have.** No
+  float holds a tenth, so 3 × 0.1 would read as 0.30000000000000004. The last figure of the step
+  says where the text ends.
+- **A press on a field without the keyboard waits for its button.** A move of 6 pixels across makes
+  it a drag, with one step for 10 pixels. Else the field opens as the button lifts, all marked. Both
+  numbers are those of the page above.
+  - The control that had the keyboard loses it at the press, as there. So its edits end before the
+    number moves.
+  - Cost: a field that is open marks letters under a drag, and moves no number. A person who wants
+    that leaves it first.
+- **A drag gives the program each number that shows, and no figure that the text hides.** Back at
+  its start, the number has all of its figures again, and the field its text.
+- **The wheel steps a number only where its run began on that field, and the field has the
+  keyboard.** So nobody changes a number by scrolling past it (What scrolls).
+- **A drag drops what undo of the field kept**, and so does a number that the program writes over.
+  Each step there leads to a text that stood before.
+
+### Where a number field and its page part
+
+What parts a field of text from its page stands above (Fields), and counts here too.
+
+- **An undo after a step gives back the text before it.** On the page, each step writes the field by
+  script. The undo of the browser then leaves the text as it is, and its redo doubles that.
+- **A number of 10¹⁵ steps stays where it is.** A browser goes on there. The page above takes the
+  key away, because fifteen figures no longer tell two steps apart.
+- **A step keeps figures past the fifteenth.** A browser rounds them off where the text has a point.
+  So 771,876,000,000,000 less 12.5 is no multiple of 12.5 there.
+- **`+3e7` says a number.** A browser takes `+3` and `3e7`, and not both together.
+- **A third press in a row marks the whole number, and a drag from there marks nothing more.** Where
+  the first press opened the field, the page then marks by letters.
+- **A number that the program changed while somebody typed wins where they leave no number.** The
+  page above writes back the one from before they came.
+
+### What holds the number fields
+
+- **The suite plays 702 random acts that the page was driven through**, on two fields of which one
+  has bounds. After each act it compares both texts, the field in focus, its marks and its caret. It
+  also compares how far each text slid, and the number that each program holds.
+  - 4,951 acts in 550 runs were compared so once. A run stops at an act that a page is known to
+    answer otherwise, as a press inside what is marked.
+  - Eight more runs part. Three do so by `+3e7`, and one by a number that the program changed
+    meanwhile. Three do so by marks of a field that lost the keyboard, or by a press beside them
+    (Fields). In the last one, the script moved the pointer to where it stood.
+- **1,300 random steps and 260 random pastes were compared with the field of the browser.** 12 steps
+  and 2 pastes part, by two of the differences above.
+- **Tables hold what no run shows**: the drag and its bound, its end, the wheel and its run, and
+  undo. Real keys, a real pointer and a real wheel go through a real window.
+- **Cost: a letter takes 4.8 µs, a step 3.4 µs, and a move of a drag 3.1 µs**, each with its frame.
+  At rest, one field and its frame take 0.6 µs, and it writes no text then. Measured on the machine
+  of a delegate, 2027-01-01. A number that is none is written in each frame.
+- **Unverified:** what the record of Fields names so, and a touchpad over a number.
+
 ## What scrolls
 
 **`scrolls.nim` moves a part as Chromium moves a part of a page, frame by frame.** A browser gives a
