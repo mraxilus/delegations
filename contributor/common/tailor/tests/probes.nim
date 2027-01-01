@@ -78,6 +78,15 @@ proc sayExact() {.apart.} =
   FOUND += int(dialogue.last.isSome)
 
 
+proc sayExactWriting() {.apart.} =
+  ## Run same form while other action waits for words, where form that is not exact would be words.
+  ##   Reader that asks that before it knows form reads line by phrases too, for nobody.
+  var dialogue = initDialogue[Desk, Action](TEXT_FIRST.toDesk.desk)
+  dialogue.begin(Action.Write, Modality.Keys)
+  dialogue.say("(move clock 45)", Modality.Text)
+  FOUND += int(dialogue.last.isSome)
+
+
 proc sayEditor() {.apart.} =
   ## Run line whose word leads by its tag alone, which is slowest one that person can type.
   var dialogue = initDialogue[Editor, Setting](initEditor())
@@ -115,8 +124,8 @@ proc placeSettings() {.apart.} =
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
-    readBroken, sayDesk, sayWords, sayExact, stepDesk, sayEditor, sayTable, searchEditor,
-    rewriteFile, placeSettings
+    readBroken, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor, sayTable,
+    searchEditor, rewriteFile, placeSettings
   ]:
     let before = FOUND
     probe()
