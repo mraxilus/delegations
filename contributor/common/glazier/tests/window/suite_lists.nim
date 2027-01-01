@@ -80,11 +80,15 @@ proc await(shown: var Shown, is_met: proc(shown: Shown): bool): bool =
     if shown.is_met: return true
 
 
-proc pointAt(shown: Shown; x, y: int) = shown.window.pointAt(
-  int(float(x) * SCALE),
-  int(float(y) * SCALE)
-)
-  ## Move pointer of person to pixel of layout.
+proc pointAt(shown: var Shown; x, y: int) =
+  ## Move pointer of person to pixel of layout, and run loop until it came.
+  ##   Windows can hand over click before move that hand made right before it, so each click waits.
+  shown.window.pointAt(int(float(x) * SCALE), int(float(y) * SCALE))
+  let place = (float(x), float(y))
+  doAssert shown.await(proc(shown: Shown): bool =
+    let now = shown.controls.place
+    now.isSome and abs(now.get.x - place[0]) < 1 and abs(now.get.y - place[1]) < 1
+  ), "Pointer must come to its place."
 
 
 proc giveKeyboard(shown: var Shown) =
