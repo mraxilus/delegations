@@ -13,7 +13,7 @@ when compileOption("profiler"):
 
 import std/[posix, random, sequtils, unittest]
 
-import ../src/tallier/walks {.all.}
+import ../src/tallier/walks_tallier {.all.}
 
 
 const

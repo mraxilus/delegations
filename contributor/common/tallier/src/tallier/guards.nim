@@ -9,7 +9,7 @@
 ##   Work inside allocator of Nim is left out, and calls into it are held in its place.
 ##     It hangs on each block that program took before, so neighbour moves it.
 ##       Routine that adds 20 numbers to list read 3,159 instructions alone, and 1,477 beside one.
-##   Copy, comparison and search of memory run in program itself, by plain walks of `walks.nim`.
+##   Copy, comparison and search of memory run in program itself, by `walks_tallier.nim`.
 ##     So they take no band either, and call that copies more shows in each count of its work.
 ##     C library would read more or less by place of its text (#2218), and pick code by processor.
 ##     Cost: these walks take more instructions than library does, so loop beside them weighs less.
@@ -51,8 +51,8 @@ const
     ##   Number lifts what gcc lets one file grow, and no file here comes near it.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
-  FLAG_WALKS* = " --import:" & quoteShell(currentSourcePath().parentDir / "walks.nim")
-    ## Build program so that it walks its memory by `walks.nim`, in place of C library.
+  FLAG_WALKS* = " --import:" & quoteShell(currentSourcePath().parentDir / "walks_tallier.nim")
+    ## Build program so that it walks its memory by `walks_tallier.nim`, in place of C library.
     ##   Baseline names no flag that holds path of one machine, so its tracer says this.
     ##   Reached by `test_guards.nim`, whose inspection counts program as guard does.
   TRACER_WALKS = ", over plain walks of memory"  ## Close name of tracer.
