@@ -1815,6 +1815,11 @@ selection draws the link on the bus of its base, in both layouts. So the lines o
 as one line, as the Architect found on #1481. The cost is that two selections checked at once can
 draw one link twice, on the trunk and on the bus.
 
+A link alone of its base takes the trunk for every selection, since it leaves as one line there too.
+So a card of many bases fills its gap with one line. Four bases of P21 serve no other proposal. With
+a bus for each, its gap held seven lines, and one layout of the graph took 1.3 s, for 3 ms (debug
+build, 2027-01-01).
+
 A link leaves its card 9 px over the middle. A card takes one entry for each layer that its links
 leave, 12 px apart, the lowest 7 px under the middle. A link from a base in the same row enters 9 px
 over the middle instead, so it runs straight, as #1481D5 rules. The lines of one gap stand 6 px
@@ -1921,8 +1926,10 @@ Costs:
 - Bands draw a link a second time, at the right, where a selection needs it there. The size that
   this adds to the page is unmeasured.
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
-- The search of order takes 2.5 s of `pages` over 18 undecided proposals, for 5.7 s with whole costs
-  (`linux amd64, 4 cores`, 2026-12-28).
+- The search of order takes 4.7 s over 20 undecided proposals, in a debug build. It took 2.5 s of
+  `pages` over 18 of them, for 5.7 s with whole costs (`linux amd64, 4 cores`, 2026-12-28 and
+  2027-01-01). A gap of seven lines takes 840 times the orders of one of three, so a later card can
+  slow it again.
 - No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
   script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
 - A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
