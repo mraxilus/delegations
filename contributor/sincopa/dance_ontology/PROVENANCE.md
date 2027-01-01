@@ -5969,6 +5969,10 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
   path then moved by 0.6 cm at the median in the worst film, and by 1.7 cm at most.
 - Cost: one film of 30 s set these bounds. A longer night may need other ones, which nobody
   measured.
+- **A film that is black, missing or cut costs itself alone.** Each picture is found by its place in
+  the recording. So one that never came moves no other one. Two laws verify this:
+  - "picture that film lacks, or that camera told nothing of, costs itself alone";
+  - "black film gives no path, and says so".
 - A film that shares no mark with the others stands *loose*, by the chip alone. The path then says
   how far it may be off, by how long the chip carried it. On the first real recording, the chip
   alone was off by 1 cm at the median after 1 s. It was off by 24 cm after 4 s, and by 43 cm after 7
