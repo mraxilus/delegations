@@ -141,6 +141,7 @@ ni'o **pa cikre be pa fukpi cu mulno ba lo nu cipra le krasi ji'a po'o to `Artic
 | `src/browser/frames.nim` | `contributor/ronri/pga_visualiser` |
 | `tools/drive/collector.nim` | `contributor/ronri/pga_benchmark/tools/drive/text.ts` |
 | `NAMES_KEYS` .e `toChord` pe `settings.nim` | `curator/teacher/app/settings.nim` |
+| `files.nim` | `curator/teacher/app/files_page.nim` |
 | `tests/test_suites.nim` | `curator/overseer/tests/test_suites.nim` |
 
 ni'o le re selgu'a cu jitro pa datpapri ta'i pa mintu samtci
@@ -1224,6 +1225,7 @@ ni'o **pa selci'a be fi `NIF` cu vasru ro se cuxna .e ro batke be le prenu**
   .i le samtci cu ralte ri ta'i `rictaigau.settings`
   .i le papri cu cfari ta'i ri Verified by `browser/suite_settings.nim`.
   .i le prenu cu ka'e galfi gi'e fukpi ri ne'i le liste be lo se zukte
+      Verified by `browser/suite_settings.nim`.
   .i le papri cu jersi ro lerfu poi le prenu cu ciska ke'a Verified by `browser/suite_settings.nim`.
   .i pa linji poi srera cu galfi no drata linji Verified by `suites/test_settings.nim`.
   .i le srera cu batke gi'e cuxna le linji be vo'a Verified by `browser/suite_settings.nim`.
@@ -1235,6 +1237,31 @@ ni'o **pa selci'a be fi `NIF` cu vasru ro se cuxna .e ro batke be le prenu**
   .i le pamoi se cuxna cu basti le vreji
   .i pa batke cu xruti le se basti
       Verified by `browser/suite_settings.nim`.
+
+ni'o **pa linji poi le prenu cu ciska ke'a cu cuxna pa valsi be pa se cuxna to `#1935D4 a` toi**
+    Verified by `browser/suite_settings.nim`.
+  .i le stuzi be lo nu sisku cu cpacu ri mu'u `glosses on`
+  .i le linji cu ka'e pilno le cmene ne'i le papri .a le valsi ne'i le vreji
+  .i se ki'u bo pa linji be le vreji cu mapti ne'i ro bangu
+  .i pa valsi cu ponse pa linji be le liste va'o lo nu le se sisku cu vasru pa kunti
+  .i ki'u bo da'i le liste cu clani dukse va'o lo nu pa prenu cu sisku pa se zukte po'o
+  .i ro selci'a poi le se sisku cu ka'e mapti ke'a cu se ralte fi ro bangu to `linesKept` toi
+  .i se ki'u bo pa lerfu cu temci le mintu pe le pu papri
+  .i la'e di'u cu midju 9 nu ciska ro lerfu be `glosses on` de'i `2027-01-01`
+
+ni'o **le vreji cu cliva gi'e xruti ta'i pa datnyvei to `files.nim` .e `#1935` toi**
+    Verified by `browser/suite_settings.nim`.
+  .i ro se zukte be le vreji cu se cmene ne'i le liste be ro se zukte to `ACTIONS_FILE` toi
+  .i se ki'u bo ri ponse pa linji be le liste gi'e ka'e ponse pa batke be le skami
+  .i ro ri cu kalri le stuzi be le vreji ki'u lo nu le jalge cu se cusku bu'u ri
+  .i pa datnyvei poi vasru no se cuxna be le papri cu basti no da
+  .i pa batke cu xruti le vreji poi le datnyvei pu basti ke'a
+  .i `claude.ai` cu to'e curmi lo jorne poi ponse `download`
+  .i se ki'u bo le papri cu cpedu `downloads` tu'a le bartu papri
+  .i le batke be lo nu dunda cu mipri va'o lo nu le bartu papri cu to'e curmi
+  .i le datnyvei cu se cmene `rictaigau.nif.txt` ki'u lo nu le bartu papri cu to'e curmi `.nif`
+  .i lo samtci cu kalri le liste be lo datnyvei ca lo nu le prenu cu danre po'o
+  .i se ki'u bo lo voksa da'i cu nitcu pa nu danre ji'a
 
 ni'o **le papri cu jarco le se cuxna gi'e ba bo ciska le vreji to `turned` .e `#1489` toi**
   .i le nu ciska cu temci `0.3–0.9 ms`
@@ -2744,12 +2771,10 @@ ni'o pa nu vimcu lo mojysorcu be le skami cu temci `19–25 ms` ca lo nu muvdu l
   .i lo cumki cu du lo nu le samtci cu ralte ji'a le pamoi vreji poi ca cuxna
   .i ca la'e di'u le papri cu karbi le re vreji gi'e jmina le cnino linji po'o
   .i ti cu sarcu pu lo nu pa cnino batke cu cfari
-- ny.mai **lo se cuxna cu na se cusku ta'i pa se ciska .a lo voksa to `#1935D4 a` toi**
-  .i `tailor` cu ka'e tcidu pa linji mu'u `glosses on`
-  .i ji'a ri ka'e tcidu lo valsi poi pa prenu cu cusku
-  .i lo cumki cu du lo nu le stuzi be lo nu sisku cu cpacu pa linji
-  .i pa datnyvei be le vreji ji'a na se zbasu ca
-  .i le prenu cu fukpi le selci'a be le vreji
+- ny.mai **no voksa cu cuxna pa se cuxna to `#1935D4 a` toi**
+  .i `tailor` cu ka'e tcidu lo valsi poi pa prenu cu cusku
+  .i ku'i le papri cu tirna no da ca
+  .i lo cumki cu du lo nu `tsicrepu` cu dunda lo valsi fi le stuzi be lo nu sisku
 - ny.mai **xu `replace` pe `live.nim` pe `ricysoho` cu ka'e basti `sentences.nim` to `#1917` toi**
   .i `replace` cu tcidu le jufra poi cenba po'o gi'e muvdu ro jufra poi se lidne ri
   .i `sentences.nim` cu gasnu le mintu gi'e nitcu lo nu fendi ta'i lo lerfu
