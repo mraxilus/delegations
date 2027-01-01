@@ -18,7 +18,7 @@ import ./controls
 
 
 when not defined(js):
-  import std/[math, options]
+  import std/[math, options, sequtils]
 
   import ./controls {.all.}
   import ./[carets, extents, glyphs, lines, sdl3, texts, typing]
@@ -43,6 +43,7 @@ when not defined(js):
         ##     takes back that whole.
       is_entered*: bool  ## Tell whether they pressed Enter, whatever text it has.
       rank: int  ## Say where `Fields` keeps its line.
+      frame_told: int  ## Count frame that it is of.
 
     Kept = object  ## Define what stays of one field.
       id: Id
@@ -62,26 +63,40 @@ when not defined(js):
       steps: Steps
       keys: uint32  ## Count fields that ever stood here.
       frame: int  ## Count frame under way.
+      moment: float  ## Hold when that one began, which tells its window from another.
       next: int  ## Guess where next field is kept, since each frame declares them in one order.
       brought: Option[(uint32, Typed)]  ## Hold what undo brings to other field.
       pulled: tuple[frame: int, at: float]
         ## Hold in which frame text slid last under pointer that marks, and when.
 
-  func line*(fields: Fields, field: Field): lent Line = fields.kept[field.rank].line
+  func line*(fields: Fields, field: Field): lent Line =
     ## Read line of text of field, to draw it at its place.
     ##   It stands here, since copy of it in each frame would take memory.
+    ##   So it is for field of this frame alone; place of earlier one can hold other field by now.
+    doAssert fields.frame > 0 and field.frame_told == fields.frame,
+      "Line must be that of field which `text` gave in this frame."
+    fields.kept[field.rank].line
+
+
+  func isEditCut*(fields: Fields, controls: Controls): bool =
+    ## Tell whether field left in last frame, while person had changed its text and not ended that.
+    ##   No frame declares it then, so none can tell its end. Ask this after `finish`, and keep step.
+    let framed = controls.framed
+    fields.kept.anyIt(it.frame_last in framed.prev ..< framed.last and it.caret.isEdited)
 
 
   func begin(fields: var Fields, controls: Controls) =
     ## Forget fields that last frame did not declare, as first one of this frame is declared.
     ##   Page forgets element that left so too, with its caret and its steps of undo.
     ##   Frame that error ended says nothing of fields that it did not reach.
-    if fields.frame == controls.frames: return
+    if fields.frame == controls.frames and fields.moment == controls.now: return
+    doAssert fields.frame < controls.frames,
+      "Each window must have `Fields` of its own; these served other controls."
     for i in countdown(fields.kept.high, 0):
       if fields.kept[i].frame_last >= controls.framed.last: continue
       fields.steps.drop fields.kept[i].key
       fields.kept.delete i
-    (fields.frame, fields.next) = (controls.frames, 0)
+    (fields.frame, fields.moment, fields.next) = (controls.frames, controls.now, 0)
 
 
   func keep(fields: var Fields, id: Id): int =
@@ -228,7 +243,7 @@ when not defined(js):
 
     # Begin answer with room that text has.
     kept.frame_last = fields.frame
-    result = Field(press: press, rank: rank)
+    result = Field(press: press, rank: rank, frame_told: fields.frame)
     result.frame = (frame.x + inset, frame.y, max(0.0, frame.width - 2 * inset), frame.height)
 
     # Take text of program, where it is other one than field left.

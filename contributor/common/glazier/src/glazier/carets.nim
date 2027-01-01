@@ -233,9 +233,14 @@ func write*(caret: var Caret, typed: Typed) =
   caret.set typed
 
 
+func isEdited*(caret: Caret): bool =
+  ## Tell whether edits whose end program was not told of left other text than they began with.
+  caret.told.isSome and caret.told.get != caret.typed.text
+
+
 func tell*(caret: var Caret): bool =
   ## End run of edits, and tell whether it left other text than it began with.
-  result = caret.told.isSome and caret.told.get != caret.typed.text
+  result = caret.isEdited
   caret.told = none(array[BYTES_TYPED, char])
   caret.before = none(array[BYTES_TYPED, char])
 
