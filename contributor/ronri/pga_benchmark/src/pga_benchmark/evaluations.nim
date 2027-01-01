@@ -91,8 +91,8 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
     ##   Enough that run machine slows as whole seldom moves median (`Internal: Evaluations`).
   PAIRS_STEADY = 19
     ## Count least pairs of one clock that median of ratios reads alone; under it, each pair counts.
-    ##   Loop whose two builds met two clocks most often kept 19 of 41 pairs (2027-01-01).
-    ##     15 pairs still outvote odd pair (`Internal: Evaluations`).
+    ##   So many still outvote odd pairs (`Internal: Evaluations`). Of 322 loops that P12 leaves
+    ##     alone at rga4d and cga5d, each kept 22 of 41 or more (2027-01-01).
   ENTRY_BENCH = "src/pga_benchmark/bench.nim"  ## Locate entry reaching every measurand.
   ENTRY_LIBRARY* = "import pga\n"
     ## Hold text of entry build claim compiles: library alone, so no module of harness sets peak.
@@ -432,12 +432,30 @@ func pairTimes*(pristine, candidate: seq[JsonNode]): JsonNode =
 
 
 func clocksApart*(pristine, candidate: seq[JsonNode]): JsonNode =
-  ## List each measurand whose two builds met two clocks in nearly each pair of runs.
-  ##   Its ratio then reads every pair, and can be off by few percent for clock alone.
-  result = newJArray()
+  ## Give clock of each build, pin first, and ratio in wall time, where they met two clocks.
+  ##   Each is median over runs. Measurand stands here where too few pairs ran at one clock, so its
+  ##     ratio in cycles reads every pair (`pairsSteady`).
+  ##   Core rests before each measurand. So change that lowers clock of its own code stands here,
+  ##     and its wall time moves by that much more than its cycles.
+  result = newJObject()
   if pristine.len == 0 or candidate.len == 0: return
   for id, _ in pristine[0]{"measurands"}.pairs:
-    if not pairsSteady(pristine, candidate, id).is_steady: result.add %id
+    if pairsSteady(pristine, candidate, id).is_steady: continue
+    var clocks_before, clocks_after, ratios: seq[float]
+    for i in 0..<min(pristine.len, candidate.len):
+      let
+        (before, after) = (
+          pristine[i]{"measurands", id, "library"}, candidate[i]{"measurands", id, "library"},
+        )
+        (clock_before, clock_after) = (before{"clock"}.getFloat, after{"clock"}.getFloat)
+      if before{"ns_median"}.getFloat <= 0.0 or clock_before <= 0.0 or clock_after <= 0.0: continue
+      clocks_before.add clock_before
+      clocks_after.add clock_after
+      ratios.add after{"ns_median"}.getFloat / before{"ns_median"}.getFloat *
+          clock_before / clock_after
+    if ratios.len == 0: continue
+    result[id] =
+      %*[clocks_before.median.round(2), clocks_after.median.round(2), ratios.median.round(4)]
 
 
 func compareNan*(pristine, candidate: seq[JsonNode]): JsonNode =
@@ -479,7 +497,7 @@ func compileCost*(output: string): (float, float) =
 
 proc timed(toolchain: Toolchain; pristine, candidate, directory: string): JsonNode =
   ## Run both binaries alternately `runs` times each, and read figures of those runs.
-  ##   They are times and NaN shares per measurand, and measurands whose builds met two clocks.
+  ##   They are times and NaN shares per measurand, and both clocks where builds met two.
 
   proc runTimed(binary, output: string): JsonNode =
     ## Run one timed binary into output; its document, nil where run failed.
@@ -857,7 +875,7 @@ proc runEvaluation*(
       "functions": functionsChanged(baselines[algebra.name], after),
       "times": figures{"times"},
       "nan": figures{"nan"},
-      "clocks_apart": if clocks_apart.isNil: newJArray() else: clocks_apart,
+      "clocks_apart": if clocks_apart.isNil: newJObject() else: clocks_apart,
       "digest_c": digests,
     }
   evaluation["claims"] =

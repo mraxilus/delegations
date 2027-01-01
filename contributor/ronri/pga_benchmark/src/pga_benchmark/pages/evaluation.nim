@@ -19,6 +19,8 @@
 ##     algebra, it holds one row per function that moved. Each count and its time stand as bar
 ##     of proposal over pin on one log axis. Operations within spread and helpers moved are
 ##     counted.
+##   Time counts cycles at one clock, and change can lower clock that core runs its code at. So
+##     note under figures names each function that did, with its ratio in wall time.
 ##   Spread is read from evaluations themselves, over each function that change left alone while
 ##     it moved others. Change moves code beside such function too, and its time by up to few
 ##     percent. So range of those ratios is what page can mark by mistake, and page states it
@@ -40,6 +42,7 @@ import std/[algorithm, json, math, options, sequtils, strutils, tables]
 
 import ../[changes, definitions, markdown]
 import ./[shell, words]
+from ../clock import CLOCK_APART
 from ../evaluations import RUNS_EVALUATION
 
 
@@ -183,6 +186,27 @@ func chipsVerdict*(
       result.add chip(text, kind)
 
 
+func notesClock(
+  evaluation: JsonNode, baselines: Table[string, JsonNode], algebra: string
+): seq[string] =
+  ## Say of each function that moved where change ran it at other clock than pin in most runs.
+  ##   Loop whose code stands near step of clock can meet both clocks in each build. Then its
+  ##     ratios in cycles and in wall time agree, and nothing is said.
+  var measured_by_function: OrderedTable[string, seq[(float, float, float)]]
+  let
+    measured = evaluation{"algebras", algebra}
+    measurands = baselines.getOrDefault(algebra){"measurands"}
+  for id in touched(evaluation, baselines, algebra):
+    let (clocks, timing) = (measured{"clocks_apart", id}, measured{"times", id})
+    if clocks.isNil or timing.isNil: continue
+    let (before, after, ratio) = (clocks[0].getFloat, clocks[1].getFloat, clocks[2].getFloat)
+    if abs(ratio / timing[2].getFloat - 1.0) <= CLOCK_APART: continue
+    measured_by_function.mgetOrPut(measurands{id}{"library"}.getStr, @[]).add (before, after, ratio)
+  for function, rows in measured_by_function.pairs:
+    let (before, after, ratio) = rows.sortedByIt(it[2])[rows.len div 2]  # Median of its rows.
+    result.add textClock(code(function), before, after, ratio)
+
+
 func tableFunctions*(evaluation: JsonNode): string =
   ## Render functions evaluation moved: multiplies, bytes and fills, pin then changed.
 
@@ -233,6 +257,8 @@ func tableTimes*(evaluation: JsonNode, baselines: Table[string, JsonNode], sprea
           "</td><td>" &
           textRatio(ratio) & "</td></tr>"
     result.add "</table></div>"
+    let notes = notesClock(evaluation, baselines, algebra)
+    if notes.len > 0: result.add "<p class=\"note\">" & notes.join(" ") & "</p>"
 
 
 func tableNan*(evaluation: JsonNode): string =
@@ -348,6 +374,7 @@ func htmlEvidence*(
     var notes: seq[string]
     if rows.len == 0: notes.add words(Message.MovedNone)
     if flat > 0: notes.add textFlat(flat)
+    notes.add notesClock(evaluation, baselines, algebra)
     let others = block:
       var names: seq[string]
       for function, _ in moved.pairs:

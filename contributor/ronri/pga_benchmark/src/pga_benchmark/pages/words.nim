@@ -1174,6 +1174,19 @@ func textFlat*(count: int; language: Language = LANGUAGE_SHOWN): string =
   )
 
 
+func textClock*(
+  function: string; before, after, ratio: float; language: Language = LANGUAGE_SHOWN
+): string =
+  ## Say that change runs function at other clock, and its ratio in wall time; name is markup.
+  toShown(
+    case language
+    of Language.English:
+      "In most runs, " & function & " ran at " & after.decimal(2, language) &
+          " GHz with the change and at " & before.decimal(2, language) & " GHz at pin. So it took " &
+          ratio.textRatio(language) & " of the wall time of pin there."
+  )
+
+
 func textMovedOther*(functions: string; language: Language = LANGUAGE_SHOWN): string =
   ## Name functions that moved and serve no operation timed; names are markup.
   toShown(
