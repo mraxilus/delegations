@@ -58,6 +58,10 @@ const  #  Set what is drawn.
   HELD_BY = 50
     ## Ask half of its pictures for so many looks: limit for each mark alone gives some 40.
 
+  BENT = 0.4  ## Bend path by so many metres from its first moment to its last.
+  BENT_OFF = (begun: 0.1, after: 0.01)
+    ## Let that put it off by so many metres at least, and come out so near: 0.11 and 0.006 when
+    ##     set, and 0.016 where marks were found once alone.
   DARK = 8..16  ## Let light be out from so many seconds of that film on to so many.
   DARK_OFF_MOST = 0.003
     ## Let phone that rests in dark come out so many metres off: 0.001 when set, and 0.009 to 0.021
@@ -109,6 +113,21 @@ proc stepped(rng: var Rand; room: Room; size: float): Step =
   for value in result.shared.mitems: value = rng.gauss(0.0, size)
   for _ in room.marks:
     result.marks.add (rng.gauss(0.0, size), rng.gauss(0.0, size), rng.gauss(0.0, size))
+
+
+func bent(room: Room; looks: openArray[Look]): Room =
+  ## Bend path more and more along its time, and move each mark with moments that saw it.
+  let
+    begun = room.moments[0].at
+    bends = room.moments.mapIt(it.at - begun).mapIt(it / (room.moments[^1].at - begun)).mapIt(
+      (BENT * it^2, 0.5 * BENT * sin(3.0 * it), 0.0))
+  var counts = newSeq[int](room.marks.len)
+  for look in looks: inc counts[look.mark]
+  result = room
+  for look in looks:
+    result.marks[look.mark] = result.marks[look.mark] +
+      bends[look.moment] * (1.0 / float(counts[look.mark]))
+  for i, moment in result.moments.mpairs: moment.place = moment.place + bends[i]
 
 
 proc filmedDance(rests: seq[Slice[float]]): Outcome =
@@ -265,6 +284,18 @@ suite "Internal: Rooms":
       checkpoint $seed & ": " & $laid
       check laid.off < APART_MOST
       check abs(laid.size - 1.0) < SIZE_MOST
+
+
+  test "path that is bent comes straight, since marks are found again where it moved far":
+    # Rough path of film of 20 min comes out bent so, and that film takes quarter of hour to solve.
+    let bent = outcomes[0].room.bent(outcomes[0].looks)
+    var looks = outcomes[0].looks
+    let
+      straight = outcomes[0].survey.returned(bent, looks).laid(outcomes[0].chamber.sway)
+      begun = bent.laid(outcomes[0].chamber.sway)
+    checkpoint &"`{begun}` bent, and `{straight}` after that"
+    check begun.off > BENT_OFF.begun
+    check straight.off < BENT_OFF.after
 
 
   test "long film is solved at pictures further apart, and never past bound":
