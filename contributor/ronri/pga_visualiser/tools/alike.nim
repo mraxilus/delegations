@@ -2371,9 +2371,16 @@ rest | 240
 key | Home
 rest | 240
 state | row-held-home
+click | PGA Visualiser | 0
+rest | 60
+travel | 1
+key | Control+a
+rest | 30
+state | marks-drawer-shut
 """.replace(" | ", "\t")
     ## Hold script of panel that keyboard scrolls: ring of heading at its edge, step back from its
     ##     end, what lies under pinned search, and row that holds keyboard far out of view.
+    ##   Last state marks everything with drawer shut, whose list keeps its rows and shows none.
   WALKS_ALIKE*: array[9, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
     ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS), ("marks", "1", SCRIPT_MARKS),
