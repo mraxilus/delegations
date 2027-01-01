@@ -18,6 +18,7 @@
 ##     Card of tag then names that confidence, and word person typed has none.
 ##   Focus stays where person left it: act changes its button in place where it can.
 ##     Where button goes, as that of tag removed, its neighbour takes focus, else its list.
+##     Tags that page draws again, as after undo or after other tab wrote, keep focus so too.
 ##     So key Tab goes on from there, and never from top of page.
 ##   Each lujvo shows in form `$` of `Tag` renders, i.e. that of command line.
 ##
@@ -155,16 +156,21 @@ proc named(button: JsObject, words: string): JsObject =
   button
 
 
-proc focusedTag(): Option[int] =
-  ## Find tag of thing in front whose item holds focus, by index; `none` where none does.
-  let items = TAGGING_PAGE.hosts.tags.children
-  for k in 0..<items.length.to(int):
-    if items[k].contains(DOCUMENT.activeElement).to(bool): return some(k)
+proc focusedTag(): Option[tuple[at: int, class_name: string]] =
+  ## Find button of tag that holds focus, by index of tag and by class; `none` where none does.
+  let (tags, focused) = (TAGGING_PAGE.hosts.tags, DOCUMENT.activeElement)
+  if not tags.contains(focused).to(bool): return
+  for class_name in ["chip", "remove"]:
+    let buttons = tags.querySelectorAll(cstring("." & class_name)).toArray.to(seq[JsObject])
+    for k in 0..<buttons.len:
+      if buttons[k] == focused: return some((k, class_name))
 
 
-proc focusTag(at: int) =
-  ## Focus button removing tag at index, or last one where none is there; list where none is left.
-  let buttons = TAGGING_PAGE.hosts.tags.querySelectorAll(cstring(".remove")).toArray
+proc focusTag(at: int, class_name = "remove") =
+  ## Focus button of class of tag at index, or of last one where none is there; list where no tag
+  ##   is left.
+  ##   Word of tag and its `×` stay apart, since Enter reads tag on one and removes it on other.
+  let buttons = TAGGING_PAGE.hosts.tags.querySelectorAll(cstring("." & class_name)).toArray
       .to(seq[JsObject])
   discard (if buttons.len > 0: buttons[min(at, buttons.high)] else: TAGGING_PAGE.hosts.tags).focus()
 
@@ -246,18 +252,25 @@ proc renderAct() =
 
 proc renderSuggested() =
   ## Show each gismu suggested as kept or not, on its own toggle, so toggle keeps focus.
-  let tiles = TAGGING_PAGE.hosts.suggested.querySelectorAll(cstring(".tile")).toArray
-      .to(seq[JsObject])
+  ##   Button that keeps all goes once all are kept, and list takes its focus.
+  let
+    (list, keep) = (TAGGING_PAGE.hosts.suggested, TAGGING_PAGE.hosts.keep)
+    tiles = list.querySelectorAll(cstring(".tile")).toArray.to(seq[JsObject])
+    is_focused = keep == DOCUMENT.activeElement
   for k, suggestion in TAGGING_PAGE.suggested:
     discard tiles[k].setAttribute(cstring("aria-pressed"), cstring($isKept($suggestion.gismu)))
-  TAGGING_PAGE.hosts.keep.hidden = TAGGING_PAGE.suggested.allIt(isKept($it.gismu))
+  keep.hidden = TAGGING_PAGE.suggested.allIt(isKept($it.gismu))
+  if is_focused and keep.hidden.to(bool): discard list.focus()
 
 
 proc renderFront() =
   ## Draw tags of thing in front, toggles of gismu suggested, and button of open card, and close
   ##   card of its last command, since each follows thing in front.
+  ##   Tag that held focus can go, so its neighbour takes focus then.
+  let focused = focusedTag()
   discard TAGGING_PAGE.hosts.tags.replaceChildren()
   for k, tag in tagsInFront(): discard TAGGING_PAGE.hosts.tags.append(itemTag(tag, k))
+  if focused.isSome: focusTag(focused.get.at, focused.get.class_name)
   renderSuggested()
   renderAct()
   closeStale()
@@ -378,8 +391,6 @@ proc isTurnable*(direction: Direction): bool =
 
 proc turnChange*(direction: Direction) =
   ## Take last change of tags of thing in front back, or do last one taken back again.
-  ##   Tag that held focus can go, so its neighbour takes focus then, as where person removes it.
-  let at = focusedTag()
   catchUp()
   if not TAGGING_PAGE.changes.turn(TAGGING_PAGE.index, TAGGING_PAGE.name, direction): return
   keep()
@@ -387,7 +398,6 @@ proc turnChange*(direction: Direction) =
     if direction == Direction.Back: Message.NoticeUndone else: Message.NoticeRedone
   ))
   renderFront()
-  if at.isSome: focusTag(at.get)
 
 
 proc closeCard*() =
@@ -604,7 +614,6 @@ proc initTagging*(
       read(if refused.len > 0: refused[0] else: words[^1])))
   hosts.keep.listen("click", proc(event: JsObject) =
     timed(Work.Tag, event, proc() =
-      tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))
-      if hosts.keep.hidden.to(bool): discard hosts.suggested.focus()))
+      tagSuggested(TAGGING_PAGE.suggested.filterIt(not isKept($it.gismu)))))
   for list in [hosts.tags, hosts.suggested]: list.tabIndex = -1  # Script alone focuses list.
   renderFront()
