@@ -1693,6 +1693,10 @@ key | Control+y
 rest | 60
 state | search-caret-out
 key | Control+a
+type | 𝐞₄₁₂ x
+rest | 60
+state | search-equation
+key | Control+a
 key | Backspace
 key | Escape
 rest | 60
