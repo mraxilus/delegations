@@ -170,7 +170,7 @@ function textOfMarks(): string {
     texts.push(node.data);
     lines.push(top.top, top.height, bottom.top, bottom.height);
   }
-  if (!nimIsMarked() || !list_objects.checkVisibility()) {
+  if (!nimIsMarked() || !list_objects.checkVisibility({ visibilityProperty: true })) {
     return nimMarkCopy(places, texts, lines);
   }
   keys_list.forEach((key, row) => {
