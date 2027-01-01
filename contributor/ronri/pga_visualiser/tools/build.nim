@@ -235,12 +235,15 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
     ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
     ("sdl3", DIRECTORY_SDL3 / "LICENSE.txt"),
+    ("sdl3_hidapi", DIRECTORY_SDL3 / "src" / "hidapi" / "LICENSE-orig.txt"),
+    ("sdl3_yuv2rgb", DIRECTORY_SDL3 / "src" / "video" / "yuv2rgb" / "LICENSE"),
     ("zlib", "/usr/share/doc/libz-mingw-w64-dev/copyright"),
   ]
     ## List licences of parts that others wrote and that window for Windows holds, by part.
     ##   Nim's stands beside its compiler, and each font face holds its own.
     ##   AccessKit's covers Rust that program takes from its archive, which offers same licence.
     ##     One part is under zlib's instead, which asks nothing of binary.
+    ##   HIDAPI of SDL3 gives choice of three, and this one asks least.
     ##   `checkLicences` refuses folder of SDL3 whose own licence no row names.
   PACKAGES_SYSTEM_WINDOWS = [
     ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),
