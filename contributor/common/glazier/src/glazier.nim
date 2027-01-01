@@ -7,6 +7,7 @@
 ##   | `dialogs.nim`    | question for file, in dialog of system               | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   | `films.nim`      | film as file, i.e. animated PNG                      | zlib    |
+##   | `glyphs.nim`     | font face: letters, their widths and their outlines  | nothing |
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
@@ -39,6 +40,8 @@
 ##          -> Box -> shapes
 ##     Glyphs -> Kerning -> kerning
 ##     Alternates -> alternates
+##     [Programs, Alternates, Script] -> FontFace
+##     [FontFace, StepOutline] -> glyphs
 ##     [Extent, Frame] -> Window -> windows
 ##     Window -> Answer -> dialogs
 ##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
@@ -54,9 +57,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, kerning, letters, pictures, saves, scrolls, shapes, textures, typing,
-  windows
+  alternates, dialogs, films, glyphs, kerning, letters, pictures, saves, scrolls, shapes, textures,
+  typing, windows
 ]
 
-export alternates, dialogs, films, kerning, letters, pictures, saves, scrolls, shapes, textures
-export typing, windows
+export alternates, dialogs, films, glyphs, kerning, letters, pictures, saves, scrolls, shapes
+export textures, typing, windows
