@@ -211,7 +211,8 @@ tests/                             the laws of the couple as points (test_couple
                                    (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said and
-                                   test_browser, in JavaScript; test_refused, which asks the
+                                   test_browser, in JavaScript; the path of a phone's
+                                   (test_rooms, test_lies, test_films); test_refused, which asks the
                                    couple as points for what the rulings refuse; test_suites,
                                    which runs every other suite as one binary from suites/:
                                    the laws over every pair of frames, the tape's (test_limb)
