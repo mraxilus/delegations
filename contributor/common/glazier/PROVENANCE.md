@@ -699,7 +699,7 @@ The suite leaves these out of the comparison, each by name.
 - **The suite of the window holds that real acts arrive**, by pointer, wheel and keys of the system
   (Suites of the window). It runs at each scale and on Windows, and posts its fingers itself. It
   compares each kind of event with the act that it means.
-- **Verified by 428 faults planted one at a time on 2027-01-01**, of which 411 fail a test and 3 do
+- **Verified by 430 faults planted one at a time on 2027-01-01**, of which 413 fail a test and 3 do
   not build. 389 were made by a script, as each `<` turned to `<=` and each line left out. None of
   the 14 that pass can show, as -2 in place of -1 where a search finds nothing.
   - One of them fails on Windows alone, which is the only system that says how far a wheel goes.
