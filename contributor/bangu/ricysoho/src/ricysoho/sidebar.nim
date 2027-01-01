@@ -3,6 +3,10 @@
 ##   .i `fitSide` cu punji le se vasru be le mlana le gapru be le jbobatke pe pa fonxa
 ##   .i pa papri cu pilno `fitSide` pa roi ca lo nu le mlana co'a zasti
 ##
+## ni'o pa papri poi co'a pilno le mlana cu bilga lo nu vimcu ro javni poi punji le karda pa stuzi
+##   .i mupli fa lo nu `position: fixed` cu punji le karda le bartu be le mlana
+##   .i ca la'e di'u `fitSide` cu galfi no stuzi be le karda
+##
 ## ni'o pa jbobatke poi kalri cu gapru le dizlo be le papri gi'e galfi no stuzi pe le papri
 ##   .i `visualViewport` cu cusku le pagbu be le se viska be'o poi le jbobatke na gapru ke'a
 ##   .i se ki'u bo `fitSide` cu ciska le re namcu pe le pagbu le mlana ca lo nu pa jbobatke cu kalri
@@ -44,7 +48,7 @@
 import std/options
 
 when defined(js):
-  import std/jsffi
+  import std/[jsffi, math, sequtils]
 
 
 const  # lo namcu poi `placeFree` .e `readCorner` cu pilno ke'a
@@ -189,6 +193,11 @@ when defined(js):
     ## jdice lo du'u xu kau `page` cu ponse le klesi
   proc toggled(page: JsObject, name: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
     ## punji ja vimcu pa klesi
+  proc requested(page: JsObject): int {.importjs:
+    "(function(page) { return page.sideRequests = (page.sideRequests || 0) + 1; })(#)".}
+    ## kancu pa nu cpedu fi `toggleSide` gi'e dunda le namcu be ri
+  proc requests(page: JsObject): int {.importjs: "(#.sideRequests)".}
+    ## le namcu be le romoi nu cpedu
 
 
   proc isGuessing(window: JsObject): bool = window.isFramed and window.isThumbed and window.isTyping
@@ -288,25 +297,47 @@ when defined(js):
       window = place.ownerDocument.defaultView
       top = place.topOf
     change()
-    if top < 0 or top >= window.innerHeight.to(float): return
-    let shift = place.topOf - top
+    if top < 0 or top >= window.heightClient: return
+    # lo samtci cu muvdu le papri lo mulno namcu po'o gi'e ro roi basti pa xadba le zmadu
+    #   .i se ki'u bo ro nu kalri ja ganlo da'i cu muvdu le papri fi pa xadba gi'e na xruti
+    #   .i `round` cu basti pa xadba ta'i pa dunli fi le re farna
+    let shift = round(place.topOf - top)
     if shift != 0: window.scrolled(shift)
 
 
-  proc toggleSide*(page: JsObject, is_shown: bool, is_behind = false, place: JsObject = nil) =
+  proc classed(page, place: JsObject, classes: openArray[tuple[name: cstring, is_on: bool]]) =
+    ## punji ja vimcu ro klesi gi'e jgari le stuzi be `place`
+    ##   .i va'o lo nu no da cenba kei no stuzi cu se tcidu
+    ##   .i ki'u bo pa nu tcidu cu rinka lo nu le skami cu jdice le stuzi be ro dacti
+    if classes.allIt(page.hasClass(it.name) == it.is_on): return
+    let list = @classes
+    place.held(proc() =
+      for (name, is_on) in list: page.toggled(name, is_on))
+
+
+  proc toggleSide*(
+      page: JsObject, is_shown: bool, is_behind = false, is_wide = false, place: JsObject = nil
+  ) =
     ## kalri ja ganlo le mlana pe `page` noi ponse le klesi po'u `.page`
     ##   .i `is_behind` cu jetnu va'o lo nu ro linji cu stali gi'e se mipri le mlana
+    ##   .i `is_wide` cu jetnu va'o lo nu le mlana cu vasru pa tricu gi'e se ki'u bo ganra zmadu
     ##   .i `place` cu du le dacti poi le prenu cu tcidu ke'a mu'u le se cuxna
-    ##   .i ri stali le se viska ca lo nu ro linji cu se katna
-    ##   .i le mlana cu cenba ca ti
+    ##   .i ri stali le se viska ca lo nu ro linji cu se katna kei .e lo nu le gapru linji cu cenba
+    ##   .i pa papri poi basti `place` pu la'e di'u cu bilga lo nu cpedu za'u re'u
+    ##
+    ## ni'o le mlana cu cenba ca ti
     ##   .i ku'i ro linji cu se katna ba lo nu le skami cu pixra
     ##   .i ki'u bo le nu katna cu masno ne'i pa clani selci'a
     ##   .i le se jdima cu du lo nu le mlana cu gapru le selci'a ze'a pa pixra
-    page.toggled("sided", is_shown)
-    let (window, is_cut) = (page.ownerDocument.defaultView, is_shown and not is_behind)
+    ##   .i le romoi nu cpedu po'o cu katna ja xruti ro linji
+    let
+      window = page.ownerDocument.defaultView
+      (is_cut, request) = (is_shown and not is_behind, page.requested)
+    page.classed(place, [
+      (cstring("sided"), is_shown), (cstring("structured"), is_shown and is_wide),
+    ])
     proc cutLate() =
       ## punji ja vimcu le klesi poi katna ro linji
-      ##   .i pa nu cpedu poi lo bavla'i cu fatne ke'a cu gunka no da
-      if page.hasClass("sided") != is_shown or page.hasClass("cut") == is_cut: return
-      place.held(proc() = page.toggled("cut", is_cut))
+      if page.requests != request: return
+      page.classed(place, [(cstring("cut"), is_cut), (cstring("deep"), is_cut and is_wide)])
     window.framed(proc() = window.later(cutLate))

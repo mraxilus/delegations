@@ -437,14 +437,16 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ## lo tanxe poi nenri lo tanxe .e le pluta be le se cuxna .e le selci'a be fi `NIF`
   SIDE = """
 .page { --side: clamp(196px, 42vw, 400px); --side-structure: clamp(196px, 46vw, 640px); }
-.side { position: fixed; inset: 0 0 0 auto; z-index: 20; width: var(--side); display: none;
+.side { position: fixed; inset: 0 0 0 auto; z-index: 31; width: var(--side); display: none;
   flex-direction: column; padding: var(--view-top, 0px) 0 var(--view-foot, 0px);
   container-type: inline-size; background: var(--surface); border-left: 1px solid var(--edge); }
 .page.sided .side { display: flex; animation: slid .18s ease-out; }
 @keyframes slid { from { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .page.sided .side { animation: none; } }
 .page.structured .side { width: var(--side-structure); }
-.page.sided .bar { padding-right: calc(var(--side) + 16px); }
+.page.sided .bar { flex-wrap: wrap; padding-right: calc(var(--side) + 16px); }
+.page.sided .bar .place { white-space: normal; }
+.page.sided .tools { flex-wrap: wrap; }
 .page.sided.structured .bar { padding-right: calc(var(--side-structure) + 16px); }
 @media (max-width: 480px) {
   .page.sided .bar { padding-left: 8px; padding-right: calc(var(--side) + 8px); }
@@ -483,6 +485,10 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ##   .i le re namcu cu galfi no korbi be le mlana
     ##   .i ki'u bo pa nu srera smadi cu rinka lo kunti stuzi po'o
     ##   .i pa papri poi no da se ciska ne'i ke'a cu punji no le re mei
+    ##   .i `z-index` cu zmadu le namcu be `.frames` po'o
+    ##   .i ki'u bo ne'i pa cmalu canko le re tanxe cu cpana
+    ##   .i le gapru linji ka'e ponse so'o porsi
+    ##   .i ki'u bo da'i le mlana cu gapru pa batke be ri ne'i pa fonxa
     ##   .i pa cmalu mlana cu se muvdu ta'i pa pagbu
     ##   .i ki'u bo ca la'e di'u le karda cu ka'e klama ro stuzi be le mlana
     ##   .i pa valsi poi ganra zmadu le canlu be pa linji cu se jitro le papri
@@ -495,7 +501,7 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .title { margin: 0; font: 600 28px/1.25 var(--serif); quotes: none; background: none; }
-  .title.long { font-size: 21px; }
+  .title:where(.long) { font-size: 21px; }
   .kind { font-size: 13px; color: var(--muted); }
   .close { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-width: 36px; height: 36px; padding: 0 8px; margin-right: -8px; border: 0;
@@ -504,83 +510,85 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   .close:hover { background: var(--wash); }
   .meaning { margin: 0; font-size: 15px; line-height: 1.55; }
   .key { margin: 0; font: 19px/1.4 var(--serif); }
-  .key.none { color: var(--muted); font-size: 16px; }
+  .key:where(.none) { color: var(--muted); font-size: 16px; }
   .parts { display: flex; flex-direction: column; gap: 2px; }
   .part { margin: 0; font-size: 14px; color: var(--muted); }
-  .part b { font-weight: 600; }
+  :where(.part) b { font-weight: 600; }
   .heading { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em;
     text-transform: uppercase; color: var(--muted); }
   .places { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .places caption { text-align: left; padding-bottom: 6px; }
-  .places th { text-align: left; width: 30px; padding: 4px 8px 4px 0; font: 12px/1.4 var(--mono);
-    color: var(--muted); vertical-align: baseline; border-top: 1px solid var(--line); }
-  .places td { padding: 4px 8px 4px 0; vertical-align: baseline;
+  :where(.places) caption { text-align: left; padding-bottom: 6px; }
+  :where(.places) th { text-align: left; width: 30px; padding: 4px 8px 4px 0;
+    font: 12px/1.4 var(--mono); color: var(--muted); vertical-align: baseline;
     border-top: 1px solid var(--line); }
-  .places td.name { color: var(--ink-soft); width: 108px; }
-  .places td.none { color: var(--muted); font-style: italic; }
-  .places td.filler { font-weight: 600; color: var(--c-sumti); }
-  .places td.filler button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
-    cursor: pointer; text-align: left; }
-  .places td.filler button:hover { text-decoration: underline; }
+  :where(.places) td { padding: 4px 8px 4px 0; vertical-align: baseline;
+    border-top: 1px solid var(--line); }
+  :where(.places td).name { color: var(--ink-soft); width: 108px; }
+  :where(.places td).none { color: var(--muted); font-style: italic; }
+  :where(.places td).filler { font-weight: 600; color: var(--c-sumti); }
+  :where(.places .filler) button { font: inherit; color: inherit; background: none; border: 0;
+    padding: 0; cursor: pointer; text-align: left; }
+  :where(.places .filler) button:hover { text-decoration: underline; }
   .note { margin: 0; font-size: 14px; line-height: 1.55; background: var(--note);
     border-radius: 8px; padding: 10px 12px; }
-  .note p { margin: 0; }
-  .note p + p { margin-top: 6px; }
+  :where(.note) p { margin: 0; }
+  :where(.note) p + p { margin-top: 6px; }
   ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  li:has(> .sw) { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px;
+  li:where(:has(> .sw)) { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px;
     align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px;
     line-height: 1.45; cursor: pointer; }
-  li:has(> .sw):hover .kind, li:has(> .sw):hover b { text-decoration: underline; }
-  li .sw { align-self: center; }
-  li .sw.dotted { width: 5px; height: 5px; border-radius: 50%; background: var(--rule);
-    justify-self: center; }
-  li .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-  li .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
-  li q { font: 12.5px/1.4 var(--mono); quotes: none; }
-  li .sel { font: 12px/1 var(--mono); color: var(--muted); }
-  li .en, li .what { display: block; color: var(--muted); }
-  li .top .en { display: inline; }
+  :where(li:has(> .sw):hover) .kind, :where(li:has(> .sw):hover) b { text-decoration: underline; }
+  :where(li) .sw { align-self: center; }
+  :where(li) .sw:where(.dotted) { width: 5px; height: 5px; border-radius: 50%;
+    background: var(--rule); justify-self: center; }
+  :where(li) .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  :where(li) .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
+  :where(li) q { font: 12.5px/1.4 var(--mono); quotes: none; }
+  :where(li) .sel { font: 12px/1 var(--mono); color: var(--muted); }
+  :where(li) .en, :where(li) .what { display: block; color: var(--muted); }
+  :where(li .top) .en { display: inline; }
   .path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px;
     color: var(--muted); }
-  .path button { min-height: 26px; padding: 2px 9px; border: 1px solid var(--edge);
+  :where(.path) button { min-height: 26px; padding: 2px 9px; border: 1px solid var(--edge);
     border-radius: 999px; background: var(--wash); color: var(--ink); font-size: 12px;
     cursor: pointer; }
   .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .actions button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+  :where(.actions) button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
     padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px;
     background: var(--surface); font-size: 13px; cursor: pointer; }
-  .actions button:hover { border-color: var(--accent); }
+  :where(.actions) button:hover { border-color: var(--accent); }
   &.problem { gap: 12px; }
-  &.problem .top { align-items: baseline; gap: 10px; }
-  &.problem .title { font-size: 22px; color: var(--fail); }
-  &.problem .actions button { padding: 8px 14px; font-size: 14px; }
+  &:where(.problem) .top { align-items: baseline; gap: 10px; }
+  &:where(.problem) .title { font-size: 22px; color: var(--fail); }
+  &:where(.problem) :where(.actions) button { padding: 8px 14px; font-size: 14px; }
   .waited { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
-  .waited .heading { display: block; margin-bottom: 4px; }
-  .waited p { margin: 0; }
-  .actions .danger { border-color: var(--fail); background: var(--fail); color: var(--on-fail); }
-  .actions .danger kbd { border-color: currentColor; background: none; color: inherit; }
-  .actions .danger:hover { border-color: var(--fail); filter: brightness(1.08); }
+  :where(.waited) .heading { display: block; margin-bottom: 4px; }
+  :where(.waited) p { margin: 0; }
+  :where(.actions) .danger { border-color: var(--fail); background: var(--fail);
+    color: var(--on-fail); }
+  :where(.actions .danger) kbd { border-color: currentColor; background: none; color: inherit; }
+  :where(.actions) .danger:hover { border-color: var(--fail); filter: brightness(1.08); }
   .raw { margin: 0; font: 11.5px/1.6 var(--mono); color: var(--muted); }
   .entry { font-size: 13px; color: var(--muted); }
-  .entry summary { cursor: pointer; min-height: 28px; }
-  .entry p { margin: 6px 0 0; line-height: 1.5; }
-  .entry .credit { font-size: 11px; }
+  :where(.entry) summary { cursor: pointer; min-height: 28px; }
+  :where(.entry) p { margin: 6px 0 0; line-height: 1.5; }
+  :where(.entry) .credit { font-size: 11px; }
 }
 @container (max-width: 300px) {
   :where(.side .card) {
     gap: 10px;
     .title { font-size: 22px; }
-    .title.long { font-size: 18px; }
-    .key { font-size: 17px; }
+    .title:where(.long) { font-size: 18px; }
+    .key:where(:not(.none)) { font-size: 17px; }
     .places { display: grid; column-gap: 6px;
       grid-template-columns: minmax(20px, max-content) minmax(0, 1fr); }
-    .places tbody { display: contents; }
-    .places caption { display: block; grid-column: 1 / -1; }
-    .places tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
+    :where(.places) tbody { display: contents; }
+    :where(.places) caption { display: block; grid-column: 1 / -1; }
+    :where(.places) tr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid;
       border-top: 1px solid var(--line); padding: 4px 0; }
-    .places th, .places td { border: 0; padding: 0; width: auto; }
-    .places td.name { width: auto; }
-    .places td + td { grid-column: 2; }
+    :where(.places) th, :where(.places) td { border: 0; padding: 0; width: auto; }
+    :where(.places td).name { width: auto; }
+    :where(.places) td + td { grid-column: 2; }
   }
 }
 @media (max-width: 760px) {
@@ -600,8 +608,9 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ##   .i ne'i pa cmalu mlana le pamoi kamju be `.places` cu ganra le traji cmene mu'u `cus1`
     ##   .i `overflow-wrap` cu klama ro pagbu be le karda
     ##   .i ki'u bo pa clani valsi cu ka'e zmadu pa cmalu mlana
-    ##   .i `:where` cu dunda no ni jinga le javni
-    ##   .i se ki'u bo ro javni pe pa papri cu jinga va'o lo nu ri bavla'i gi'e cmene pa klesi
+    ##   .i `:where` cu dunda no ni jinga
+    ##   .i ro javni ti cu cmene su'e pa klesi bartu `:where`
+    ##   .i se ki'u bo pa javni pe pa papri cu jinga va'o lo nu ri bavla'i gi'e cmene pa klesi
     ##   .i `.key` cu bavla'i `.meaning` ki'u lo nu pa linji pe pa papri cu ponse le re klesi
 
 
