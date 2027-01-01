@@ -13,7 +13,7 @@ when compileOption("profiler"):
 
 import std/[marshal, os, osproc, sequtils, strutils, unittest]
 
-import ../src/tallier/[guards, inspections]
+import ../src/tallier/[allocators, guards, inspections]
 
 
 const
@@ -338,8 +338,11 @@ suite "Internal: Guards":
   test "allocator stands apart, whatever lists program has, and nothing else goes with it":
     # Compiler put it inline beside lists of three other kinds, where it had no name (#2266).
     #   Objects by reference lost each of their calls into it so, also with no neighbour.
+    #   Linker put weak routine inline with `-d:lto`, since it sees whole program.
     let grown = takeBaseline(PATH_GROWN)
     check takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:is_crowded").costs == grown.costs
+    check takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:lto -d:is_crowded").costs ==
+      takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:lto").costs
     check grown.find("chainNodes of grown").counts[Count.CallsAllocator] == 2 * 100
     # List of texts is routine of runtime too, and its name is that of one in allocator.
     let longer = takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:grown.count=10_000")
@@ -347,6 +350,28 @@ suite "Internal: Guards":
       checkpoint name
       check longer.find(name).counts[Count.Instructions] >= 10_000
       check longer.find(name).counts[Count.CallsAllocator] == 1
+
+
+  test "routine of allocator is told by its name, and header holds each that can be weak":
+    for (symbol, is_allocator, is_weak) in [
+      ("alignedRealloc_u0__system", true, true),
+      ("collectCycles_u0__system", true, true),
+      ("dealloc", true, true),  # Compiler calls it by its name alone.
+      ("deallocOsPages_u0__system", true, false),  # Two collectors declare it inline.
+      ("isOnStack_u0__system", true, true),  # Its pragma holds `noinline`.
+      ("newSeq", true, true),  # List of older collector is block of allocator.
+      ("newSeq_u9__system", false, false),  # List of texts is work of its caller.
+      ("rawAlloc_u0__system", true, true),
+      ("realloc_u0__system", true, true),
+      ("resize_u3__system", false, false),
+      ("unsureAsgnRef", true, false),
+      ("alloc_u0__grown", false, false),
+      ("main", false, false),
+    ]:
+      checkpoint symbol
+      check symbol.isAllocator == is_allocator
+      check symbol.isWeak == is_weak
+      check "#pragma weak " & symbol & "\n" in HEADER_ALLOCATOR == is_weak
 
 
   test "each flag of guard keeps neighbour of one program from moving its probe":
@@ -383,6 +408,9 @@ suite "Internal: Guards":
       (PATH_PROGRAM.parentDir / "trees.nim", "", "must mark"),
       (PATH_PROGRAM, " -d:is_idle", "got none for `neverRun of guarded`"),
       (PATH_PROGRAM, " -d:is_threaded", "one thread"),
+      # Both builds spell names that header lacks, so gcc puts allocator inline there.
+      (PATH_GROWN, " --debugger:native", "`alignedRealloc` in `prepareSeqAddUninit`"),
+      (PATH_GROWN, " --backend:cpp", "`alignedRealloc` in `"),
     ]:
       checkpoint told
       try:
