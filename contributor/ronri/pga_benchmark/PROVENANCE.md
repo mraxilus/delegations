@@ -413,11 +413,11 @@ to ×1.01. The bench of 2026-10-02 runs ×0.99 to ×1.01 of it in the same runs.
 So the machine moves between days, and not by one factor for each implementation. Times
 taken at different hours never compare, and ratios within one run do.
 
-Within these baselines, the median measurand spreads ×1.005 to ×1.010 at each algebra. The widest
-spreads ×1.32, as `wedge_dot_anti` at rga4d does. Its library takes 34.6 to 34.7 ns in four runs and
-45.1 in the third, all at one clock. Its dense form takes 34.2 to 34.8 ns.
+Within these baselines, the median measurand spreads ×1.004 to ×1.013 at each algebra. The widest
+spreads ×1.97, as `norm_bulk_flat_line_flat` at cga5d does. Its library takes 1.93 to 1.96 ns in
+four runs, and 3.95 in the fourth, which met the low clock. Its dense form takes 1.52 to 1.58 ns.
 
-The other two takes of each algebra are not committed, and spread ×1.01 to ×1.08 at the median
+The other two takes of each algebra are not committed, and spread ×1.01 to ×1.31 at the median
 measurand. So this figure moves between takes.
 
 So one run's time ratio is weak evidence, and the ticks on the docket say how weak.
@@ -463,8 +463,8 @@ Two rules keep both out of the time of a loop (`clock.nim`).
 until the clock stands within 2% of the clock of a rested core for 0.3 ms. It stops after 5 ms.
 
 The library and P12, which moves no function, ran 41 times each at rga4d and at cga5d. Of 45 346
-first readings of a loop, 0.5% were low, as an interrupt makes one. Of 211 functions at cga5d, 1 and
-3 met the low clock in more than 5% of runs, in two sets. Without the rest, 27 did.
+first readings of a loop, 0.5% were low, as an interrupt makes one. Of 211 functions at cga5d, 1 to
+3 met the low clock in more than 5% of runs, in three sets. Without the rest, 27 did.
 
 - The cost: a run of the bench takes 155 ms in place of 82 at rga4d, and 396 in place of 260 at
   cga5d. Each is the median of 11 runs.
@@ -484,13 +484,17 @@ as `clock_runs`.
 
 **So a time here hides a clock that the code itself lowers.** The transform of P13 at rga4d takes
 ×0.25 of the cycles of pin, and ×0.27 of its wall time. An evaluation keeps both clocks of such a
-function under `clocks_apart`, with the ratio in wall time. A page then says so beside the figures.
+function under `clocks_apart`, with the ratio in wall time. A page then says so beside the figures,
+where most rows of the function did so, as those of the partner of P03 at cga4d.
+
+- The cost: a page draws no row for a measurand that pin serves by several functions, and so it
+  gives no note there. The transforms of P13 are such, and the text of P13 gives both ratios.
 
 - Rejected: wall time as the figure that a page draws. It moves with the host, and a loop near the
   step meets either clock. In a program, the code around a light function sets its clock too.
 - The docket compares the library with its reference and its dense form in cycles alone. In the
   baselines of 2027-01-01, 5 of 581 measurands ran at another clock than their reference, and none
-  than its dense form. Each of the five takes ×3.7 to ×8.9 of the cycles of its reference. Its ratio
+  than its dense form. Each of the five takes ×3.8 to ×8.8 of the cycles of its reference. Its ratio
   in wall time stands 9% at most from that, so no gap changes sides.
 
 **Most loops take the same cycles at every clock, and a few do not.** On that Xeon, 41 loops at
@@ -1555,8 +1559,12 @@ under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
 **The spread comes from the evaluations themselves.** It reads each function that a change leaves
 alone while it moves others. Such a function keeps each of its counts, and its time still moves. The
 likely cause is the place of its code, since the code beside it moves. P03 shows that for one
-function: the same objects, linked at ten places, run its partner in 71 or 82 ns. So the range of
-those ratios is what a page can mark by mistake.
+function: the same objects, linked at ten places, run its partner in 71 or 82 ns.
+
+**The spread holds for the pool of functions, and for no single one.** Place moved that partner by
+×1.27, far past the spread. Under P10, which leaves its C as at pin, four of its five rows stand
+outside. Of ten evaluations at cga4d, `dot_anti` of two round points stands outside in eight. So a
+mark on such a function shows less than a mark on another. Open questions queues a spread for each.
 
 The pages state the spread beside the figures it qualifies. They compute it from the committed
 evaluations each time they build, so the record states no figure of it as it stands now.
@@ -1571,11 +1579,11 @@ page would mark about one unchanged function in 27.
   `multivector-align` and `select-grade-inline` hold such functions. They move no count at all, so
   the spread leaves both out, and it holds such a function of any other change.
 
-**The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,**
-as the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it
-is left out. P06 keeps its evaluation over five runs, because its change is in the library at
-pin. At 99%, noise marks about one time in a hundred as moved, so a mark most likely means a
-change. The cost is reach: a change inside the range of the machine reads as unchanged.
+**The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,** as
+the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it is left
+out. P06 keeps its evaluation over five runs, because its change is in the library at pin. At 99%,
+noise marks about one time in a hundred of the pool as moved, so a mark most likely means a change.
+The cost is reach: a change inside the range of the machine reads as unchanged.
 
 Rejected: the middle 90% of the ratios. On the evaluations of 2026-11-05 that changed no function,
 it marks 292 of 2 952 times as moved, and 99% marks 28. Rejected as well: every evaluation, over any
@@ -3404,6 +3412,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
+- Whether each function should have a spread of its own, from its ratios in the evaluations that
+  leave it alone. A function that place moves far, as the partner, would then get no mark by
+  mistake. Cost: a function has 16 such ratios at most today, which is few for a tail of 1%.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
   read the same counts. It would leave one reader of the trace in this repository. Cost: a pin of
   tallier could then move the baselines of this project.
