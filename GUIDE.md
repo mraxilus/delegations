@@ -617,9 +617,25 @@ and the start hook name each such commit that lags `main`. The notice counts eac
 `main` that changed the folder outside its records. That notice fails nothing, since the lock builds
 as it did.
 
+**Read about each download from outside this repository before you take it.** It can run code as it
+arrives, and that code can read all that you can. So read who publishes it, where its source is and
+how old it is, in a command of its own. Take it, install it and run it in later commands, once you
+have read the answer. The Architect ruled it for each project, and for a trial outside each one
+(#1525D38).
+
+- A download is a package of any manager, a program, a script, an archive, the weights of a network,
+  or a clone. Some forms of weights run code as a program loads them.
+- A page or a document that you only read is no download, since nothing of it runs.
+- What a lock of this repository names was read as it came in. So `npm ci` and `atlas install` need
+  no read.
+- The `bash` hook refuses a download that no lock names, where no earlier call of yours asked
+  about its name. A call asks through the manager, `gh`, `curl`, `WebFetch` or `WebSearch`.
+- The hook sees no download inside a script, and none whose name stands behind a variable. Nor does
+  it know what you read. You hold both.
+
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
-an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
-of Atlas from outside this repository, for an action of a workflow, and for Nim.
+an account can be hijacked, so the Architect ruled each point. They hold for each download that runs
+here, for an action of a workflow, and for Nim.
 
 - An older version is fine while it is maintained and has the latest security fixes. To lag the
   newest release is no fault alone. A version that gets no more security fixes is one. Nim alone
