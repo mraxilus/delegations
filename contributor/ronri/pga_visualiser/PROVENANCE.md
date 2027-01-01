@@ -455,14 +455,32 @@ page starts and stretches each mark itself.
 name of an object is both: a click on it picks the object, and a drag over it marks. A second press
 marks the word, a third one the text, and a press with shift moves the later end.
 
+**Two presses are a pair within half a second and 2 pixels each way**, as Chromium has it on Linux
+and on Windows. The same holds in the fields of the window. Dear ImGui takes 0.3 s and a circle of 6
+pixels unless it is told. Cost: the window leaves the time that a person set in Windows unread.
+Chromium does so too (`IsRepeatedClickEvent` in `ui/events/event.cc`, read on 2027-01-01).
+
 **A place between two letters is named by its part, its object and a count of texts.** So marks
 follow the rows of the list as it changes, and go with the object that leaves it. They stay while
-their section is shut. A row of the diagnostics that unfolds counts the texts under it anew, so
-marks that end there go.
+their section is shut. An open row of the diagnostics counts the texts under it anew, and a tab of
+the help brings other texts. So marks that end there go. Marks of everything end in no part, so they
+stay and take the new texts too.
+
+**A row that heads the list has a name of its own** (`marking.Head`). Such a row is the new object,
+the note of an empty scene, or the note of a search that found nothing. Marks in it go once it goes.
+One name for all three would leave them in the object that comes to stand there.
+
+**A text that changes under its marks keeps them at the same count of letters.** An end past its new
+length goes to its end, and one inside a letter goes back to the first byte of that letter.
 
 **A copy holds the rows that stand out of view too.** Both lists write the rows near the view alone,
-so each side reads the others off the scene. A tab parts two texts of one row, and a new line all
-others. So the name and the figure of a row land in two cells of a sheet.
+so each side reads the others off the scene. A tab parts two texts of one line, and a new line all
+others. So the name and the figure of a reading land in two cells of a sheet. An action of the help
+and what it does land so too.
+
+A row that is open for edit gives the words of its form only within one screen of the view. Past
+that the page writes none of it, and the window lays it out all the same. So the window leaves those
+words out there (`texts.enterRow`). A nameless object shows no name, so no side counts one.
 
 **A drag at the edge of a panel scrolls it.** It goes as far as the pointer is past a line 20 pixels
 inside, and does so 60 times a second. Chromium 161 does it at each of its frames, read at 15 places
@@ -476,18 +494,26 @@ view no more, because each copy would move it.
 
 **The window keeps its lines only in frames that need them**: a button is down, a key asks, or a log
 is kept. So a mark shows one frame after its press. Marks that stand cost one comparison for each
-text, and no mark costs one test.
+text. Without marks, each text costs one test, and the frame asks once for the row of each end. It
+looks that row up in the list only where its object stands elsewhere than before.
 
 These differences stay:
 
 - a finger marks by a long press on the page, which is the browser's own, and nothing in the window;
 - while a drag scrolls, both sides stand up to 11 pixels apart, since their frames fall at other
   times. Both reach the same end, and copy the same there;
+- an end inside a text that changes counts bytes in the window, and units of UTF-16 on the page. So
+  it can stand a letter or two apart where letters outside ASCII stand before it;
 - the names in the 3D scene and the notice at the foot stay out of marks on both sides.
 
 *Checked.* Verified on 2027-01-01 by the suite of `marking`, on both backends. Each of 28 faults put
-into the module fails it. The 17 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
+into the module failed it. The 17 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
 front-ends against each other. Two of them drag through the whole list of 60 objects.
+
+The 16 states of `SCRIPT_MARKS_KEPT` hold what becomes of marks. Texts under them change, go, come
+back or stand far out of view there. Over the code before them, 9 of these states part, and a
+deletion stops the window. `--drive-picks` holds the time of a pair, with two clicks 0.45 s apart.
+Expected, and held by no check: the way of 2 pixels.
 
 
 ## Scripts that both front-ends walk
@@ -498,11 +524,11 @@ side finds them in its own log. So a script holds no place and no name of an ele
 it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
 a simulated clock, at 1440 by 900 pixels.
 
-Four more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+Five more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
 travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
 typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lists that fields open.
-`SCRIPT_MARKS` holds the text that the mouse marks outside fields, and its copy. Cost: each opens a
-page and a window more.
+`SCRIPT_MARKS` holds the text that the mouse marks outside fields, and its copy.
+`SCRIPT_MARKS_KEPT` holds what becomes of those marks. Cost: each opens a page and a window more.
 
 **Neither side fills pixels in a frame that nobody reads.** A walk reads one frame of each state,
 and passes some 20,000 others. Each of those does all of its work but the last step. The window has
@@ -1168,7 +1194,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 374 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 390 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -7327,9 +7353,10 @@ cores, where one run of all took 108 s (2027-01-01). Two suites on the camera ta
 each has a file. Rejected: a release build for them, which ran no faster.
 
 The parts `shapes`, `scene` and `rest` ran as one file before. That file took 27 s here, and 229
-and 364 s in two runs on GitHub. The camera took 3 to 4 times as long there as here. The cause is
-unknown. Node 20, 22 and 24 run it alike here, and so does one core. So each part is apart until the
-runner shows which one is slow.
+and 364 s in two runs on GitHub. Apart, they take 12 to 15, 74 to 77 and 39 to 44 s there, in two
+runs of 2027-01-01. Their sum is 128 to 132 s, so none of them alone was slow. The cause is unknown,
+and it grows with what one run holds. Node 20, 22 and 24 run that file alike here, and so does one
+core.
 
 **The suites test rules, and a second layer drives events** (Driven checks, Desktop driven checks).
 A rule bug earns a suite case, and a wiring bug earns a driven check, at the layer that the bug
