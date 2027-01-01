@@ -1526,6 +1526,8 @@ path, since names stand in no table of words.
   gismu kept, and the card of the last one. The page names who answers it as the live one does.
 - The picture stands beside the live page as `shot.png`, and git ignores it here. Take it again
   where the page changes its look. No check runs `shot` or judges its picture, so look at it.
+- The command waits by the clock of the page, so it draws what a person sees. Playwright gives the
+  same picture, with no colour more than 2 of 255 apart. Compared once by hand, 2027-01-01.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
