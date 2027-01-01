@@ -2965,9 +2965,11 @@ proc columns(view: View, u: int): JsObject =
 
 func units(model: Model): seq[Unit] =
   ## ro pagbu be pa ju'agri poi pa linji be le se ciska cu krasi bu'u ke'a to `D1 c` toi
-  ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO` poi no linji be le selci'a cu sepli ke'a
-  ##       le valsi poi lidne ke'a
+  ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO`
   ##   .i ri cfari bu'u le pamoi lerfu poi na kunti gi'e lidne le valsi
+  ##   .i va'o lo nu pa linji fanmo cu lidne le valsi kei le pagbu cu cfari ba le linji fanmo
+  ##   .i ki'u bo le linji fanmo cu fanmo pa pagbu gi'e zbasu no kunti linji
+  ##   .i se ki'u bo le kunti lerfu poi krasi pa linji cu krasi le pagbu be ri to `#1489` toi
   ##   .i se ki'u bo le pagbu cu mapti le linji poi `columns` cu cfari ke'a
   ##   .i pa ju'agri poi vasru no valsi cu ponse pa pagbu poi vasru no valsi to `#1457D1` toi
   let text = model.text
@@ -2976,12 +2978,13 @@ func units(model: Model): seq[Unit] =
     unit.last = i
     if i + 1 >= model.words.len: break
     let next_s = model.words[i + 1].s
-    if $model.words[i + 1].gloss notin ["I", "NIhO"] or
-        text.slice(model.words[i].e, next_s).lines.len != 1: continue
+    if $model.words[i + 1].gloss notin ["I", "NIhO"]: continue
 
-    # le pagbu cu fanmo bu'u le pamoi lerfu poi na kunti gi'e lidne le bavla'i valsi
-    var cut = next_s
-    while cut > max(unit.s, model.words[i].e) and not text.isSpace(cut - 1): dec cut
+    # le pagbu cu fanmo ba le romoi linji fanmo .a bu'u le pamoi lerfu poi na kunti
+    let lines = text.slice(model.words[i].e, next_s).lines
+    var cut = next_s - (if lines.len > 1: lines[^1].lengthUnits else: 0)
+    if lines.len == 1:
+      while cut > max(unit.s, model.words[i].e) and not text.isSpace(cut - 1): dec cut
     unit.e = cut
     result.add unit
     unit = Unit(first: i + 1, last: i + 1, s: cut, e: text.lengthUnits)

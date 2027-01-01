@@ -470,6 +470,11 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
       "zdani le dargu le karce"
     ## pa selci'a poi lo cmene be lo stuzi pe ke'a cu jbini bu'u `WIDTH_WRAPPED` to `#1186` toi
     ##   .i le cmene be lo stuzi cu clani zmadu lo sumti poi zo ti .a zo do .a zo le zarci
+  TEXTS_BROKEN = [("mi klama .i do cadzu", 2), ("mi cusku lu mi klama .i do cadzu li'u", 2),
+      ("mi klama lo zarci", 1)]
+    ## lo selci'a .e le klani be lo pagbu be ri to `units` toi
+  BREAKS_SENTENCE = [" .i", "\n.i", "\n  .i"]
+    ## lo selci'a poi lidne pa jufra gi'e vasru lo kunti lerfu .a pa linji fanmo
   TEXT_TIED = "mi cusku lu co'o .i mi tavla do ti ta tu .i mi tavla do ti ta tu .i co'o li'u"
     ## pa selci'a poi pa se sitna ne'i ke'a cu ponse re jufra poi mintu to `#1186` toi
   LENGTH_TIED = TEXT_TIED.find(" ti ta tu .i co'o")
@@ -6345,6 +6350,29 @@ proc runSuite() {.async.} =
     await settled()
     ended "Space draws no word in its own task and none in next frame, builds only words that " &
         "changed in frame after, and each unit keeps its element"
+
+  # pa jufra poi pa linji fanmo cu lidne ke'a cu ponse pa pagbu be vo'a to `D1 c` pe `#1055` toi
+  #   .i le linji fanmo cu zbasu no kunti linji
+  #   .i pa linji fanmo poi zvati le midju be pa jufra cu fendi no da
+  block:
+    for (text_plain, count) in TEXTS_BROKEN:
+      var tops: seq[float]  # le ni gapru be le romoi pagbu
+      for opening in BREAKS_SENTENCE:
+        let text = text_plain.replace(" .i", opening)
+        drawn(cstring(text).toModel(true), none((int, int, bool)))
+        await settled()
+        await loadsStilled()
+        let units = unitElements()
+        expectThat units.len == count and hostsAmiss(cstring(text)) == 0, "text draws one part " &
+            "for each sentence; got `" & $units.len & "` parts of `" & $count & "` for `" &
+            text.escape & "`"
+        tops.add units[^1].getBoundingClientRect().top.to(float)
+      expectThat tops.allIt(abs(it - tops[0]) < 0.5), "line break before sentence adds no empty " &
+          "line; got tops `" & $tops & "` for `" & text_plain & "`"
+    drawn(cstring("mi klama\nlo zarci").toModel(true), none((int, int, bool)))
+    await settled()
+    expectThat unitElements().len == 1, "line break inside sentence divides nothing"
+  ended "Each sentence draws apart, whether space or line break stands before it"
 
   # le linji be pa se sitna cu ponse pa pagbu ne'i ro jufra be ri to `#1186` toi
   #   .i re pagbu cu mintu le ni ganra gi'e zmadu ro drata
