@@ -1007,8 +1007,8 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
 - **Each change looks at the storage first, as a change of tags does.** A tab that the browser
   brings back by its button Back heard nothing of the other tabs. A change of one value then goes
   into their text. Where a person types, their text goes behind that button.
-- **A browser that refuses to keep the text leaves it in force for the visit.** The card says so, and
-  so does the page at each change.
+- **A browser that refuses to keep the text leaves it in force for the visit.** The card says so,
+  and so does the page at each change.
 - Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
 - Cost: undo takes back tags alone, so a person takes a setting back by its opposite.
 
