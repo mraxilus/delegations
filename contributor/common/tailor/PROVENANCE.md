@@ -291,6 +291,16 @@ lamp.
   "Okay", "yes" and "done" agree with the line, so they change nothing. Cost: a person says two
   actions in two lines. Rejected: to run both, since one word that a microphone misheard would then
   run two wrong actions.
+- **Two signals that disagree run nothing**, as "yes no" and "take it back". The answer then says
+  that a line takes one action, and the question still waits. Rejected: the first signal wins, since
+  "take it back" would then run what the person takes back. Where an action takes words, such a line
+  is its words.
+- **A question for a yes takes `go'i` and `na go'i` too**, as `contributor/bangu/tsicrepu` asked.
+  The question in Lojban is `xu go'i`, and the buttons of each page show those two answers.
+  Elsewhere `go'i` repeats the last sentence, so it stays a word that nobody knows. Verified by
+  `test_lines.nim`, and by the drive with the words of the buttons.
+- **The curved apostrophe of a phone reads as a plain one** in each word that names something. The
+  words that an action takes keep the mark of the person.
 - **A place after "from" is no goal**, so "move the clock from 27 to 45" ends at 45.
 - **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
   known word, the action is ready and waits for a yes. Rejected: to run it at once, since a
