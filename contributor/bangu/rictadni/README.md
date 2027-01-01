@@ -291,9 +291,9 @@ the words of a button, as `keep all`. `take two` takes the second row of a list,
 answer to a question. `sample` lists the samples. `write` puts what you say into the text, until you
 say `done`, and `scratch that` takes a line back. Your browser can send your voice to its maker.
 
-Three keys can reach all of the page. Write `(key "F2" (next))`, `(key "F3" (take))` and `(key "F4"
-(leave))` in *Settings*. `next` goes to the next control, and `take` presses it. In a field, `take`
-opens letters to choose from, and gismu or names that they begin.
+Three keys can reach all of the page, once somebody writes them in *Settings*: `(key "F2" (next))`,
+`(key "F3" (take))` and `(key "F4" (leave))`. `next` goes to the next control, and `take` presses
+it. In a field, `take` opens letters to choose from, and gismu or names that they begin.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
 `Try sizes` shows how that time grows with the index and with the text, the slowest of three runs

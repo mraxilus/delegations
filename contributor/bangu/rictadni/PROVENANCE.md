@@ -1001,7 +1001,7 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
   focus, whatever the text says.
 - **The card names each line and key that does nothing,** in the order of the text. Such a key has a
   name that the page does not know, calls nothing here, or gives a value that its setting refuses.
-  A key of the walk that types something does nothing either (Few keys on the tag page).
+  A key of the walk that a field keeps for itself does nothing either (Few keys on the tag page).
   Cost: a key that names a sample or a word is read only once a person presses it.
 - **The text goes out as a file, and comes in again.** A file, the first text, or the text of
   another tab can take the place of what a person wrote. Each text so replaced comes back by one
@@ -1087,12 +1087,22 @@ of these words.
 **Three keys alone reach each control, each row and each letter (#1935D4).** A person gives them in
 the settings, as `(key "F2" (next))`, to the words `next`, `take` and `leave` of `tailor`. A fourth
 key can say `previous`. The first file holds none of them, since such a person has to choose which.
+Cost: somebody has to write them there first, with a whole keyboard.
 
 - **`next` gives the focus to the next control, in the order of Tab, and `take` presses it.** So
   each control that the page gets later is in the walk at once, and the walk has no list. Rejected:
   a walk over the acts of the table alone, since the buttons of a card stand in no table.
-- **The rows of the open menu come after its field.** The step goes there by number, and asks the
-  browser of the controls alone. So a menu of 10,000 things costs no more steps to its first row.
+- **The walk keeps its place where an act takes the control away.** That is the `×` of a tag, a
+  button that goes off, or a menu that opens a card. The browser then gives the focus to a title, a
+  list or the page itself. The next step goes to the first control after that place, as Tab does.
+- **No text takes the keys of the walk away while the page stands open.** The first text holds none,
+  and nor can a file or a text of another tab. So the last keys stay for each word that the new text
+  gives none, and the card says so. Else *Start over* would leave such a person no way back. Cost:
+  the keys are gone as the page opens again, and a text that gives the same key to another act wins.
+- **The rows of the open menu come after its field,** and a menu that the walk opens chooses no row.
+  So `take` at once opens letters that narrow the list, and `next` goes to the first act. With a row
+  chosen, as for an arrow key, a person would pass each thing of the index before the field. The
+  step goes to a row by number, and asks the browser of the controls alone.
 - **`take` in a field opens letters, which are buttons too.** So the same step and the same `take`
   work them, and so does a tool of the system that steps over controls (`app/board_page.nim`). The
   letters stand in twelve groups, and a person takes the group first.
@@ -1102,25 +1112,39 @@ key can say `previous`. The first file holds none of them, since such a person h
   do for most of them.
 - **`leave` goes back from the letters to their groups, then closes what stands on top,** as
   `Escape` does.
-- **A key that types something can take no step,** and the card of the settings says so. Else the
-  walk would end in the first field, which takes that key for itself.
+  From the letters of a group it goes to that group, and *Take back* keeps its place. So a wrong
+  letter costs few presses.
+- **A key that a field keeps for itself can take no step,** and the card of the settings says so.
+  Else the walk would end in the first field.
+- **A report that opens by itself waits in the menu while a person writes on the card,** whoever
+  writes. It took the field away before.
 - **Cost:** letters go to the end of a text, and come back from there. A person changes the middle
   of a text by a keyboard or a voice.
+- **Cost:** with the setting `lines behind`, a control can stand under the card as the walk reaches
+  it, as with Tab. `leave` closes the card, and the walk stays on that control.
 - **Cost:** the board holds the letters of ASCII alone, as that of `tailor` does. It also holds `"`,
   which each key in the settings needs.
 
 To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
-step takes 0.7 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
-4.4 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters in two runs, in
-headless Chromium on a Linux machine of four cores, 2027-01-01.
+step takes 0.8 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
+4.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters, of two runs.
+In a text of 168,012 letters, one letter more or less takes 36 ms at most, and 23 ms in the middle
+of 10. The browser alone takes 16 ms of that, in the middle, for the same change of the text. All
+were taken in headless Chromium on a Linux machine of four cores, 2027-01-01.
+
+**A screen reader hears which field the board writes into, and its text, as the board opens.** After
+each letter it hears the last word. The groups of capitals, digits and marks have names in words,
+since a capital sounds as a small letter does, and a mark can stay silent. Unverified: a real screen
+reader, and what it says of one mark alone.
 
 **Eyes, swipes and one button have no code here.** Each control is a native one, so a tool of the
 system that steps or rests on controls can press it, and the letters too. Nobody tried one.
 
 Verified by `suites/test_boards.nim`, and in Chromium by `browser/suite_page.nim`. There three keys
 go once round the page and compare each stop with each control that a person can use. They tag a
-thing, write two lines, open the menu, run a line of it, and name a thing of the index. Verified by
-hand, 2027-01-01: each of eight breaks of the walk and of the board fails a check.
+thing, write two lines, open the menu, run a line of it, and name a thing of the index. After each
+act that takes its own control away, one step is compared with the next control of the page.
+Verified by hand, 2027-01-01: each of 19 breaks of the walk and of the board fails a check.
 
 ## Undo on the tag page
 
