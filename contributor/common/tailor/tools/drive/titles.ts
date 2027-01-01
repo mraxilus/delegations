@@ -28,10 +28,13 @@ async function driveTitles(browser: Browser): Promise<void> {
     const dressed = await (await Seat.open(browser, `build/page/${name}_false.html`)).page.title();
     report(`last name in title of ${name} is shown word`, / › \[[^›]+\]$/.test(dressed), dressed);
 
-    // Person uses page as program, so nothing there leads to other page, and no name of path shows.
-    const shown = await page.locator('body').innerText();
-    report(`${name} shows no path`, await page.locator('nav, a[href]').count() === 0 &&
-      !shown.includes('Delegations'), shown.slice(0, 80));
+    // Person uses page as program, so nothing there leads to other page, and no name of path stands
+    //   in it, also in view that is closed.
+    const links = await page.locator('nav, a[href]').count();
+    const text = await page.locator('#page').textContent() ?? '';
+    const names = ['Delegations', 'Common', title].filter((each) => text.includes(each));
+    report(`${name} holds no path`, text !== '' && links === 0 && names.length === 0,
+      `${String(links)} links or lists of them, and names “${names.join('”, “')}”`);
 
     // Read top of page at each width, since heading, tabs and tools share one bar.
     for (const width of WIDTHS) {
