@@ -415,13 +415,14 @@ proc turnChange*(direction: Direction) =
 
 proc closeCard*() =
   ## Hide card; where it holds focus, give focus back to what opened it, else to field of tags.
+  ##   Page scrolls to neither one, since person may read elsewhere by then.
   let
     (card, opener) = (TAGGING_PAGE.hosts.card, TAGGING_PAGE.opener)
     is_focused = card.contains(DOCUMENT.activeElement).to(bool)
   card.hidden = true
   if not TAGGING_PAGE.on_card.isNil: TAGGING_PAGE.on_card()
   if not is_focused: return
-  discard (if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry.input).focus()
+  focusInPlace(if opener.isConnected.to(bool): opener else: TAGGING_PAGE.hosts.entry.input)
 
 
 proc openCard*(title: JsObject; kind: string; is_problem = false) =

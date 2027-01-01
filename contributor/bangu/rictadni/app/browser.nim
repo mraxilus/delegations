@@ -188,6 +188,23 @@ proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
   discard element.addEventListener(cstring(kind), handler)
 
 
+proc focusInPlace*(element: JsObject) =
+  ## Give element focus, and scroll nothing, so person goes on to read where they are.
+  ##   Key Tab goes on from element, and browser then scrolls to next one.
+  let options = newJsObject()
+  options.preventScroll = true
+  discard element.focus(options)
+
+
+proc focusPressed*() =
+  ## Give each button focus as person presses it, before its own handler runs.
+  ##   Safari gives it none, so card would not know what opened it, and key Tab would start anew.
+  discard DOCUMENT.addEventListener(cstring("click"), (proc(event: JsObject) =
+    let button = event.target.closest(cstring("button"))
+    if button.isTruthy and button != DOCUMENT.activeElement: button.focusInPlace),
+    true)
+
+
 proc loadFaces*() {.async.} =
   ## Load each font face of page once browser painted page, while nobody waits.
   ##   Browser loads face only once text is drawn with it, so first card would wait for its own.

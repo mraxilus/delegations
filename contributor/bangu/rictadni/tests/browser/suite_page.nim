@@ -189,8 +189,8 @@ proc stepClock(ahead: float) {.importjs:
 proc freeClock() {.importjs: "(delete performance.now)@".}
   ## Give page clock of browser again.
 
-proc isDrawn(element: JsObject): bool {.importjs: "#.checkVisibility()".}
-  ## Test browser draws element.
+proc isDrawn(element: JsObject): bool {.importjs: "#.checkVisibility({visibilityProperty: true})".}
+  ## Test browser draws element, and hides it in no way.
 
 proc linesDrawn(element: JsObject): int {.importjs:
     "((e) => { const range = document.createRange(); range.selectNodeContents(e); " &

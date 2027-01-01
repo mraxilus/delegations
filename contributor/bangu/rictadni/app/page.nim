@@ -67,6 +67,8 @@ type  #  Define what menu offers beside things.
 const  #  Name place of name in storage, parts behind menu, and address of article.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
+  SELECTOR_READ = ".field, .tag, .actions button, .tile"
+    ## Hold each thing of text that page can keep in place for person who reads there, in order.
   PARTS_BEHIND = ["main", ".bar", ".frames"]
     ## Hold each part of page that takes no key and no click while menu stands over it.
   ADDRESS_WIKIPEDIA = "https://jbo.wikipedia.org/w/index.php?"
@@ -242,14 +244,25 @@ proc copyCommand() {.async.} =
 
 
 
+proc placeRead(): JsObject =
+  ## Find what person reads in text: what opened card, else first thing under bar; nil where none.
+  ##   Card opened from menu has button of bar as its opener, and that of older card can be gone.
+  ##   Style says how far bar reaches beside sidebar, where that of small window has two rows.
+  let (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
+  if opener.isTruthy and text.contains(opener).to(bool): return opener
+  let depth = WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
+  for element in text.querySelectorAll(cstring(SELECTOR_READ)).toArray.to(seq[JsObject]):
+    if element.topDrawn >= WINDOW.parseFloat(depth).to(float): return element
+
+
 proc placeSide() =
   ## Open sidebar where card shows, and close it where none does.
-  ##   Element that opened card stays where it stands in window, since person reads page there.
+  ##   What person reads stays where it stands in window, as far as page can scroll.
   ##   Line that says what click on gismu does goes with first card, as that of editor does.
   let
     page = DOCUMENT.querySelector(cstring(".page"))
     is_shown = not byId("card").hidden.to(bool)
-  page.toggleSide(is_shown, place = TAGGING_PAGE.opener)
+  page.toggleSide(is_shown, place = placeRead())
   if is_shown: discard page.classList.add(cstring("met"))
 
 
@@ -609,6 +622,7 @@ proc load() =
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
+  focusPressed()
   discard loadFaces()
 
 

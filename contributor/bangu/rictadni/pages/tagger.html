@@ -122,6 +122,11 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
    Without that room, gismu that person pressed moves down, and Suggest stands under finger.
    Room is there with sidebar, and not with wrap, since tags can fill one row more before it. */
 .page.sided .text { margin-bottom: 100vh; }
+/* Line that says what click on gismu does keeps its room once it goes, so page gets no shorter.
+   It stands under gismu, where that of editor sticks to foot of window, since it would cover them
+   there on small phone. */
+.start { position: static; }
+.page.met .start { display: block; visibility: hidden; }
 .card .part:empty { display: none; }
 .meanings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .meanings button { width: 100%; padding: 6px 0; text-align: left; border: 0;
