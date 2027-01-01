@@ -2426,8 +2426,34 @@ graphics card. A picture from there shows the demo of 5,038 objects, so 54,520 v
 160 frames a second, which is the cap of that machine. **Unverified**: its dialogs for a file and
 its scale of the screen. The program is not signed, so Windows can warn before it starts.
 
-*Limits.* No runner runs either verb, because the compiler and Wine take 1.1 GB of its disk.
-`PACKAGES_SYSTEM_WINDOWS` names them.
+**Each change runs the program on a Windows machine of GitHub.** The job `drive-windows` takes the
+folder that `windows` builds, and each line of `build/windows/runs.txt`. `runsDriven` holds the list
+of runs, for the window of Linux and for this file, so the two cannot part. The machine has no
+graphics card, so it draws through Mesa. `system-windows` names the packages that the build needs
+beside those of `system`.
+
+**One run there moves the mouse of the system, and no other run does.** The scripts of each other
+run post their events to the queue of SDL. So they say nothing of what Windows does to a turn of the
+wheel before SDL hears it. `--drive-outside` gives each act to Windows by `SendInput`, which stands
+where the driver of a mouse does.
+
+It opens the drawer and `view` by clicks. Then one notch over the drawer must glide it 100 px in
+200 ms. One notch over the number in use must step that by one.
+
+- It waits for what each act changes, and for rest after it. Windows carries an act between two
+  frames, so no script can say in which one it arrives.
+- It shows its window on top of each other one, 900 by 640 pixels, because Windows gives the mouse
+  to no hidden window. So nobody can work on a machine beside it.
+- Rejected: the same run on Linux, by `XTest` of X11. It asks for one more library, and X11 has no
+  setting of lines for one notch, which Windows has.
+
+*Checked.* Verified on 2027-01-01 under Wine 9.0. The notch gave 100 px in 22 frames of 8.3 ms.
+The first and the last frame of a glide move less than a pixel, so they show none. With five lines
+for one notch in the registry it gave 167 px, and the run failed. At three lines it passed again.
+
+*Limits.* No runner runs `wine`, because Wine and the compiler take 1.1 GB of its disk. The job on
+Windows runs the program alone, with no page beside it. So only a person who runs `wine` compares
+the look of this program with the page.
 
 ## Desktop driven checks
 
@@ -2436,9 +2462,11 @@ wiring of the desktop.** The entry point carries scripted runs, which its header
 `tools/build.nim` list, and one `--drive-help:<tab>` for each tab. Each pushes real events through
 the queue of SDL, but `--drive-edit`, `--drive-bulk` and `--drive-fields` call the procs that the
 buttons and fields call (Desktop front-end). `driven` runs all of them and reports every failure,
-and not the first. It asks the binary which help tabs exist (`--help-tabs`), so `help.HelpPath`
-stays their one home (Article I.4). `drive` chains it, here and on the runner (repository issue
-91).
+and not the first. `drive` chains it, here and on the runner (repository issue 91).
+
+The runner of Windows takes the same list, with one run more (Window for Windows). The list reads
+from the source of `help.HelpPath` which help tabs exist, so that stays their one home (Article
+I.4).
 
 **A run that reaches a window of Dear ImGui names that window on its motion.** The SDL3 backend of
 Dear ImGui drops motion that names no window of its own. `--drive-select` and `--drive-wheel` name
@@ -7135,7 +7163,8 @@ that the runner carries that library. Assumed: nothing about the suite itself.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
 - Only the `endian` verb runs the suite on a big-endian host, and no runner runs it (Testing).
-- Only the `wine` verb drives the window for Windows, and no runner runs it (Window for Windows).
+- Only the `wine` verb compares the window for Windows with the page, and no runner runs it (Window
+  for Windows).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
   field with it, and the disc of every plane at the depth of its centre.
 - The planet inclinations, ring phases and neighbour planes of the demo are stated simplifications.
