@@ -254,6 +254,9 @@ proc readStorage(key: cstring): JsObject {.importjs: "window.localStorage.getIte
 proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(#, #)".}
   ## Keep value under key.
 
+proc initStored(key: cstring): JsObject {.importjs: "new StorageEvent('storage', {key: #})".}
+  ## Make event of storage that browser gives once other page kept value under key.
+
 proc chooseFile(input: JsObject, text: cstring) {.importjs:
     "((input, text) => { const files = new DataTransfer(); " &
         "files.items.add(new File([text], 'settings.nif.txt')); input.files = files.files; " &
@@ -2869,6 +2872,24 @@ proc leave() = stop().press("j", Held.Alt, "KeyJ")
   ## Press key that leaves what stands on top.
 
 
+proc usable(): seq[JsObject] =
+  ## List each control that person can use now, in order of page.
+  all("a[href], button, input, textarea, summary").filterIt(
+    it.isDrawn and not it.disabled.to(bool) and it.closest(cstring"[inert]").isNull)
+
+
+proc precedes(a, b: JsObject): bool {.importjs: "(!!(#.compareDocumentPosition(#) & 4))".}
+  ## Test first element stands before second one on page, and not around it.
+
+
+proc expectNext(place: JsObject, name: string) =
+  ## Step once, and check walk goes on from place, as Tab does, though control there can be gone.
+  let following = usable().filterIt(place.precedes(it))
+  next()
+  expectThat following.len > 0 and stop() == following[0], "walk goes on after " & name &
+      "; got `" & stop().text & "`"
+
+
 proc reach(element: JsObject, name: string): int =
   ## Step until walk stands on element, and count presses; each one steps once round page at most.
   let most = all("a[href], button, input, textarea, summary").len + countRows()
@@ -2892,15 +2913,14 @@ proc spell(letters: string): int =
       take()
 
 
-proc checkWalk() =
+proc checkWalk() {.async.} =
   ## Reach each control, spell words and take rows by three keys alone, as person with few does.
   let kept = settingsKept()
   typeSettings(SETTINGS_WALK)
   typeInto("name", NAME_TAGGED)
 
   # Walk once round page: each control that person can use comes once, in order, and back again.
-  let controls = all("a[href], button, input, textarea, summary").filterIt(
-      it.isDrawn and not it.disabled.to(bool) and it.closest(cstring"[inert]").isNull)
+  let controls = usable()
   discard stop().blur()
   var seen: seq[JsObject]
   for _ in 1..controls.len:
@@ -2921,10 +2941,16 @@ proc checkWalk() =
   discard reach(byId("entry"), "field of tags")
   take()
   expectThat isShown("board") and not byId("entry").isHeld, "board takes page's place"
+  expectThat byId("board-name").text == Message.TagsEntry.words(LANGUAGE_PAGE) and
+      byId("board").attribute("aria-describedby") == "board-name board-text",
+    "board names field that it writes into; got `" & byId("board-name").text & "`"
+  let capitals = all("#board-keys button").filterIt(it.text == "A B C D E F G")
+  expectThat capitals.len == 1 and capitals[0].attribute("aria-label") ==
+      LANGUAGE_PAGE.boardCapitals('A', 'G'), "screen reader tells capitals from small letters"
   look("with board of letters")
   let count = spell("cuk")
-  expectThat $byId("entry").value.to(cstring) == "cuk" and byId("board-text").text == "cuk",
-    "field and board show letters taken"
+  expectThat $byId("entry").value.to(cstring) == "cuk" and byId("board-text").text == "cuk" and
+      byId("board-said").text == "cuk", "field and board show letters taken"
   expectThat count < 40, "three letters take few presses; got `" & $count & "`"
   look("with names that letters open")
   let names = all("#board-keys button").filterIt(it.text == "cukta")
@@ -2941,24 +2967,36 @@ proc checkWalk() =
 
   # Write text with space and new line, take letter back, and leave letters, then board.
   let written = $byId("text").value.to(cstring)
-  typeInto("text", "é")
+  typeInto("text", "û𝐦")  # last letter takes two units of browser, and four bytes
   discard reach(byId("text"), "text")
   take()
-  for message in [Message.BoardSpace, Message.BoardLine]:
+  proc reachKey(message: Message) =
+    ## Step to button of board that words name.
     discard reach(all("#board-keys button").filterIt(
         it.text == message.words(LANGUAGE_PAGE))[0], $message)
+  reachKey(Message.BoardBack)
+  take()
+  expectThat $byId("text").value.to(cstring) == "û", "board takes whole letter back; got `" &
+      $byId("text").value.to(cstring) & "`"
+  expectThat stop().text == Message.BoardBack.words(LANGUAGE_PAGE),
+    "next letter goes back by one press more"
+  stop().press("F7", code = "F7", is_repeat = true)
+  expectThat $byId("text").value.to(cstring) == "û", "key that stays down takes once"
+  for message in [Message.BoardSpace, Message.BoardLine]:
+    reachKey(message)
     take()
   discard spell("Hi!'")
-  discard reach(all("#board-keys button").filterIt(
-      it.text == Message.BoardBack.words(LANGUAGE_PAGE))[0], "way back")
+  reachKey(Message.BoardBack)
   take()
-  expectThat $byId("text").value.to(cstring) == "é \nHi!", "text holds each letter; got `" &
+  expectThat $byId("text").value.to(cstring) == "û \nHi!", "text holds each letter; got `" &
       $byId("text").value.to(cstring) & "`"
   let groups = texts("#board-keys button")
+  discard reach(all("#board-keys button")[1], "second group")
   take()
-  expectThat texts("#board-keys button") == groups[0].split(' '), "letters of group stand there"
+  expectThat texts("#board-keys button") == groups[1].split(' '), "letters of group stand there"
   leave()
-  expectThat texts("#board-keys button") == groups, "first press leaves letters"
+  expectThat texts("#board-keys button") == groups and stop().text == groups[1],
+    "first press leaves letters, and walk stands on their group"
   DOCUMENT.body.press("/")
   expectThat not isShown("palette-back"), "no other key acts under board"
   leave()
@@ -2973,13 +3011,24 @@ proc checkWalk() =
     ## Read id of row that menu has chosen.
   let
     rows = countRows()
-    first = parseInt(chosen().split('-')[1])
-  expectThat isShown("palette-back") and rows > first + 1, "menu stands open"
+    is_on_field = stop() == byId("query") and
+        all("#found .row[aria-selected=\"true\"]").len == 0
+  expectThat isShown("palette-back") and rows > 1 and is_on_field,
+    "walk stands on field of menu that it opens, and not past each act"
   next()
-  expectThat chosen() == "found-" & $(first + 1), "walk goes by rows"
-  for _ in 1..first + 2: stop().press("F9", code = "F9")
+  expectThat chosen() == "found-0", "walk goes by rows"
+  next()
+  expectThat chosen() == "found-1", "row after row"
+  for _ in 1..2: stop().press("F9", code = "F9")
   expectThat stop() == byId("query") and all("#found .row[aria-selected=\"true\"]").len == 0,
     "walk stands on field of menu"
+  stop().press("ArrowDown")
+  expectThat chosen() == "found-0", "arrow chooses first row from there"
+  stop().press("F9", code = "F9")
+  stop().press("ArrowUp")
+  expectThat chosen() == "found-" & $(rows - 1), "other arrow chooses last one"
+  next(2)
+  discard reach(byId("query"), "field of menu")
   next(rows + 1)
   expectThat stop() != byId("query"), "walk goes on after last row"
   stop().press("F9", code = "F9")
@@ -2994,7 +3043,8 @@ proc checkWalk() =
   take()
   expectThat isShown("card") and not isShown("board") and not isShown("palette-back"),
     "line that letters spell runs"
-  discard reach(all("#card .close")[0], "button of card")
+  expectNext(all("#card .title")[0], "title of card that menu opened")
+  expectThat stop() == all("#card .close")[0], "card comes next, and not top of page"
   take()
   expectThat not isShown("card"), "walk reaches buttons of card"
   ended "Three keys walk menu, and letters write its line"
@@ -3008,16 +3058,134 @@ proc checkWalk() =
   discard reach(all("#board-keys button").filterIt(it.text == NAME_TAGGED)[0], "name of index")
   take()
   expectThat nameInFront() == NAME_TAGGED, "name comes in front"
-  typeInto("entry", repeat('a', 500))
+  let full = repeat('a', 495) & " cukt"
+  typeInto("entry", full)
   discard reach(byId("entry"), "field of tags")
   take()
-  discard spell("b")
-  expectThat byId("entry").value.to(cstring).len == 500, "field takes no letter past its bound"
+  for word in ["a b c d e f g", "cukta"]:
+    discard reach(all("#board-keys button").filterIt(it.text == word)[0], "`" & word & "`")
+    take()
+    if stop().text == "a": take()
+    expectThat $byId("entry").value.to(cstring) == full and isShown("board"),
+      "field takes no `" & word & "` past its bound, and its line goes nowhere"
+  expectThat not isShown("entry-problem"), "word that is not whole is no tag of anybody"
   DOCUMENT.body.press("Escape")
   expectThat not isShown("board"), "Escape leaves board too"
   typeInto("entry", "")
-  typeSettings(kept)
   ended "Board offers names of index, and keeps bound of field"
+
+  # Remove last tag, and take meaning on card: each control goes away under walk.
+  tagTyped("purdi")
+  closeCardSuite()
+  let count_tags = texts("#tags .chip").len
+  discard reach(all("#tags .remove")[^1], "last tag")
+  take()
+  expectThat texts("#tags .chip").len == count_tags - 1, "walk removes tag"
+  next()
+  expectThat stop() == byId("entry"), "walk goes on after tag that is gone"
+  tagTyped(QUERY_ENGLISH)
+  discard reach(all("#card .meanings button")[0], "first meaning")
+  take()
+  expectThat all("#card .title")[0].isFocused, "card reads meaning"
+  expectNext(all("#card .title")[0], "title of card")
+  typeInto("entry", "")
+
+  # Let text run on behind card: control under it stays where it is once walk leaves card.
+  sayLine("lines behind")
+  tagTyped("purdi")
+  # Sidebar slides in, and text wraps or runs on only after that begins, so let both stand.
+  for _ in 1..3: await nextFrame()
+  for moving in byId("side").getAnimations().toArray.to(seq[JsObject]): discard moving.finish()
+  let under = usable().filterIt(not byId("side").contains(it).to(bool) and not it.isHeld)
+  expectThat under.len > 0, "card stands over text"
+  let covered = if under.len > 0: under[0] else: byId("text")
+  discard reach(covered, "control under card")
+  leave()
+  expectThat not isShown("card") and stop() == covered and covered.isHeld,
+    "walk keeps its place as card closes over it"
+  sayLine("lines wrap")
+  sayLine("untag purdi")
+  INDEX_EXPECTED = indexStored()
+  ended "Walk keeps its place where control goes away or stands under card"
+
+  # Say line while board stands open: voice closes it, and nobody presses what stands under it.
+  discard byId("voice").click()
+  discard reach(byId("entry"), "field of tags")
+  take()
+  expectThat byId("heard").inert.to(bool), "board covers heard words too"
+  say("garden gnome")
+  expectThat not isShown("board") and isShown("palette-back"), "voice needs no board"
+  say("close")
+  say("stop")
+  ended "Voice takes over from board"
+
+  # Start over, and open text of other page: neither one gives keys of walk, so last ones stay.
+  choose("settings")
+  let (field, walked) = (all("#card .settings")[0], settingsKept())
+  discard reach(buttonSettings(Message.SettingsReset), "button that starts over")
+  take()
+  let first = settingsKept()
+  expectThat "(next)" notin first, "first text gives walk no key"
+  expectThat all("#card .problems li").len == 1, "card says that keys of before stay"
+  look("with keys of walk that text gives no more")
+  discard reach(buttonSettings(Message.SettingsBefore), "button that brings back")
+  take()
+  expectThat settingsKept() == walked and all("#card .problems li").len == 0,
+    "walk brings its own keys back"
+
+  # Keep text from other page while board stands over settings: next letter goes after that one.
+  discard reach(field, "text of settings")
+  take()
+  take()
+  let other = SETTINGS_WALK & "# other #"
+  writeStorage(cstring(KEY_SETTINGS), cstring(other))
+  discard WINDOW.dispatchEvent(initStored(cstring(KEY_SETTINGS)))
+  take()
+  expectThat settingsKept() == other & "a", "letter goes after text of other page; got `" &
+      settingsKept() & "`"
+  leave()
+  typeSettings(kept)
+  ended "No text takes keys of walk away while page stands open"
+
+
+proc checkWalkAsked() {.async.} =
+  ## Ask for gismu by three keys: button that goes off and one that hides leave walk its place.
+  let kept = settingsKept()
+  typeSettings(SETTINGS_WALK)
+  typeInto("name", "notes/walk.md")
+  (ANSWER_GIVEN, FRAMES_WAITED) = (ANSWER_STUB, 2)
+  typeInto("text", TEXT_ASKED)
+  discard reach(byId("suggest"), "button that asks")
+  let asked = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
+  take()
+  expectThat byId("suggest").disabled.to(bool), "button goes off while page asks"
+  expectNext(byId("suggest"), "button that is off")
+  await asked
+  discard reach(byId("keep"), "button that keeps all")
+  take()
+  expectThat not isShown("keep"), "button hides once each is kept"
+  next()
+  expectThat stop() == all("#tiles .tile")[0], "first gismu comes next"
+
+  # Give answer with no gismu while letters stand over settings: report waits in menu.
+  ANSWER_GIVEN = "{\"tags\": []}"
+  let answered = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
+  discard byId("form").requestSubmit()
+  choose("settings")
+  let field = all("#card .settings")[0]
+  discard reach(field, "text of settings")
+  take()
+  await answered
+  expectThat field.isConnected.to(bool) and isShown("board"), "no report takes card away"
+  leave()
+  expectThat field.isFocused, "walk stands on text again"
+  closeCardSuite()
+  choose("report")
+  expectThat cardRaw().len > 0, "menu holds report"
+  closeCardSuite()
+  ANSWER_GIVEN = ANSWER_STUB
+  typeSettings(kept)
+  ended "Answer and button that go away leave walk its place"
 
 
 proc checkTexts() {.async.} =
@@ -3183,6 +3351,7 @@ proc runSuite(mode: string) {.async.} =
     await checkRefusals()
     await checkRuntime()
     await checkVoiceHost()
+    await checkWalkAsked()
   of MODE_ANSWERED: checkAnswered()
   of MODE_NONE: checkKeptNone(Message.StatusRunNone)
   of MODE_UNREAD: checkKeptNone(Message.StatusRunUnread)
@@ -3214,8 +3383,8 @@ proc runSuite(mode: string) {.async.} =
     checkLines()
     await checkSettings()
     checkKeys()
-    checkWalk()
     await checkTexts()
+    await checkWalk()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 

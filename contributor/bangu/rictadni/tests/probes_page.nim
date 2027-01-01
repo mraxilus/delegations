@@ -371,12 +371,14 @@ proc main() {.async.} =
     act("#menu-open")
     await point("#found [data-act=settings]")
     probePage openSettings: act("#found [data-act=settings]")
-    let text_settings = "#card .settings".find.value
+    let
+      text_settings = "#card .settings".find.value
+      count_said = count("#card .problems li")  # Keys of walk stay from last round, as card says.
     await point("#card .settings")
     typeSettings(text_settings & "(")
-    require(count("#card .problems li") > 0, "typeSettings")
+    require(count("#card .problems li") > count_said, "typeSettings")
     write("#card .settings", text_settings)
-    require(count("#card .problems li") == 0, "typeSettings")
+    require(count("#card .problems li") == count_said, "typeSettings")
     act("#card .close")
 
     # Step to next control, and take letter from board, by keys that text of settings gives.

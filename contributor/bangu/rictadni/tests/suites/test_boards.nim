@@ -40,16 +40,27 @@ suite "Internal: Boards":
       (5, 0, none(int)), (5, 3, some(1)), (5, 3, some(4)), (1, 7, some(0)), (1, 0, some(0)),
     ]:
       var
-        (halt, seen) = (none(Halt), newSeq[Halt]())
+        (halt, seen) = (Halt(is_between: true), newSeq[Halt]())
       for _ in 1..controls + rows:
-        halt = halt.stepped(1, controls, rows, field)
-        check halt.get notin seen
-        seen.add halt.get
+        halt = halt.stepped(1, controls, rows, field).get
+        check halt notin seen and not halt.is_between
+        seen.add halt
       check seen.countIt(it.is_row) == rows
       check seen.filterIt(it.is_row).mapIt(it.at) == (0..<rows).toSeq  # in their order
       check halt.stepped(1, controls, rows, field).get == seen[0]
-      check none(Halt).stepped(-1, controls, rows, field).get == seen[^1]
-      for k, here in seen: check some(here).stepped(-1, controls, rows, field).get == seen[k-1+(
+      for k, here in seen: check here.stepped(-1, controls, rows, field).get == seen[k-1+(
           if k == 0: seen.len else: 0)]
-      if rows > 0: check some(Halt(at: field.get)).stepped(1, controls, rows, field).get.is_row
-    check none(Halt).stepped(1, 0, 0).isNone
+      if rows > 0: check Halt(at: field.get).stepped(1, controls, rows, field).get.is_row
+    check Halt().stepped(1, 0, 0).isNone
+
+
+  test "walk whose control is gone goes on from its place, either way":
+    for (controls, rows, field) in [(5, 0, none(int)), (5, 3, some(1))]:
+      for at in 0..controls:  # exhaustive
+        checkpoint $at & " of " & $controls & ", " & $rows & " rows"
+        let
+          gone = Halt(is_between: true, at: at)
+          (next, last) = (gone.stepped(1, controls, rows, field).get,
+              gone.stepped(-1, controls, rows, field).get)
+        check next.stepped(-1, controls, rows, field).get == last  # nothing stands between them
+        if field.isNone or at != field.get + 1: check next == Halt(at: at mod controls)

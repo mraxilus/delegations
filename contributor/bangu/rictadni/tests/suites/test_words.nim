@@ -126,8 +126,12 @@ suite "Internal: Words of tag page":
     check english.settingsMoving(3, "Tab") ==
         "Line 3: `Tab` moves from control to control, so no act can have it."
     check english.settingsSignal(3, "finish") == "Line 3: this page does nothing at `finish`."
-    check english.settingsWalking(3, "J") == "Line 3: `J` types in a field, so the walk would " &
-        "end there. A key as `F2` or `Alt+J` types nothing."
+    check english.settingsWalking(3, "J") == "Line 3: a field keeps `J` for itself, so the walk " &
+        "would end there. It keeps no key as `F2` or `Alt+J`."
+    check english.settingsHeld(["next"]) == "This text gives no key to `next`. The key of before " &
+        "stays until you close this page."
+    check english.settingsHeld(["next", "take"]) == "This text gives no key to `next` and " &
+        "`take`. The keys of before stay until you close this page."
     check english.settingsProblem(3, "This takes 1.") == "Line 3: This takes 1."
     check english.statusFailed("no quota") == "Claude gave no answer: no quota"
     check english.statusFailed("") == "Claude gave no answer."
