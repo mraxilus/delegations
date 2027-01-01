@@ -1548,6 +1548,25 @@ suite "Internal: Keys of Fields":
     check EventKind.TextInput notin shown.passed
 
 
+  test "letters that come right after a program moved the keyboard go to the field that it named":
+    for is_marking in [false, true]:
+      for begun in ["focus f", "blur"]:
+        var shown = openShown()
+        shown.page.act begun
+        shown.settle
+        shown.page.controls.focus("g", is_marking = is_marking)
+        var event: Event
+        event.text = TextInputEvent(text: "new")
+        event.kind = uint32(ord(EventKind.TextInput))
+        pushEvent(addr event)
+        check not shown.page.controls.takeEvent(shown.window, event)
+        check not shown.page.controls.awaitEvent(shown.window, event, MILLISECONDS_ROUND)
+        shown.draw
+        check shown.await(proc(page: Page): bool = page.is_changed)
+        check (begun, is_marking, shown.page.texts) ==
+          (begun, is_marking, [TEXTS[0], if is_marking: "new" else: TEXTS[1] & "new"])
+
+
   test "the middle button pastes what was marked last, on Linux alone":
     var shown = openShown()
     shown.pointAt(50, 34)
