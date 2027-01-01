@@ -15,7 +15,7 @@ import std/[options, sequtils, strutils]
 import tallier/probes  # cuxna ro fancu poi se kancu gi'e sepli ro drata
 
 import ../src/browser/tree
-import ../src/ricysoho/[grammar, layers, live, samples, stream, terms]
+import ../src/ricysoho/[grammar, layers, live, prose, samples, stream, terms]
 
 
 const WIDTHS_LABEL = block:
@@ -118,6 +118,10 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
   NESTED = (OPENER & ([SAYING].cycle(12) & "mi cusku lu lo nu do").join(" .i ")).toTerminals
     ## pa selci'a poi ro jufra be ke'a cu vasru pa nenri nu sitna poi claxu le famvla
     ##   .i le romoi jufra po'o cu se to'e curmi
+  TRIED = "mi lo klama nu .i cu be do ni'o li'u ja poi".splitWhitespace.mapIt(
+    OPENED & FIRST & " " & it & " mi klama" & CLOSED)
+    ## lo selci'a poi simsa gi'e frica pa valsi
+    ##   .i lo samtci poi cikre pa selci'a cu troci lo valsi pe ro selma'o bu'u pa stuzi
 
 
 var  # ro da cu cenba ki'u lo nu pa cipra cu ciska pa lerfu
@@ -183,6 +187,13 @@ proc judgeNested() {.apart.} =
   WRITTEN += NESTED.readGrammar.at
 
 
+proc tryWords() {.apart.} =
+  ## jdice lo du'u xu kau ro selci'a poi simsa cu se curmi
+  ##   .i pa `TextsKept` cu ralte lo valsi .e lo pagbu pe ro lidne selci'a
+  var texts: TextsKept
+  for text in TRIED: WRITTEN += 1 + ord(texts.readText(text).is_read)
+
+
 proc main() =
   ## gunka ro cipra pa roi gi'e fliba va'o lo nu pa cipra cu zbasu no jalge
   ##   .i ji'a fliba va'o lo nu pa lerfu cu rinka lo na'e se skicu
@@ -190,7 +201,7 @@ proc main() =
     quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
   for probe in [
     typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
-    readSentence, judgeQuotation, judgeNested,
+    readSentence, judgeQuotation, judgeNested, tryWords,
   ]:
     let before = WRITTEN
     probe()
