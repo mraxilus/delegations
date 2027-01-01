@@ -1678,6 +1678,22 @@ spins through frames and never codes the PNG that the page saves. Cost: the cloc
 carries a name of Playwright, `__pwClock`, and `runSpan` fails by name where it is missing.
 
 
+## Order of the drive
+
+**Only checks that read the real clock run alone, and all others share the machine.** `drive` starts
+one pool, as many programs at once as the machine has cores. It holds two parts of the page's
+checks, each walk of both front-ends, and each scripted run of the window. None of them reads a time
+that load can move, so their verdicts stay. The part `timed` of `tools/drive/main.ts` comes last,
+with nothing beside it.
+
+**The pool starts its longest programs first.** The part `simulated` takes longest, and the run over
+the list of a full scene comes next. Cost: each part of the page launches browsers of its own.
+
+Measured on 2027-01-01 on 4 cores and software GL, one run each, with warm builds. The whole drive
+takes @DRIVE@. Before that day, the comparison alone took 6 min 30 s or more. Rejected: two halves
+of `simulated`, since each check there stands on the scene that those before it left.
+
+
 ## Counts of the machine
 
 **The page counts the work of its marker and of its moving lattice, in its engine with the optimiser
