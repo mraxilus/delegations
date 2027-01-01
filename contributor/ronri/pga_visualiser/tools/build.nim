@@ -234,13 +234,15 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("dear_imgui", DIRECTORY_IMGUI / "LICENSE.txt"),
     ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
     ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
+    ("pga", DIRECTORY_REPLICATIONS / "LICENSE.md"),
     ("sdl3", DIRECTORY_SDL3 / "LICENSE.txt"),
     ("sdl3_hidapi", DIRECTORY_SDL3 / "src" / "hidapi" / "LICENSE-orig.txt"),
     ("sdl3_yuv2rgb", DIRECTORY_SDL3 / "src" / "video" / "yuv2rgb" / "LICENSE"),
     ("zlib", "/usr/share/doc/libz-mingw-w64-dev/copyright"),
   ]
     ## List licences of parts that others wrote and that window for Windows holds, by part.
-    ##   Nim's stands beside its compiler, and each font face holds its own.
+    ##   Nim's stands beside its compiler, and each font face that folder holds names its own.
+    ##     Two more stand inside Dear ImGui, whose licence `licenceFaces` composes.
     ##   AccessKit's covers Rust that program takes from its archive, which offers same licence.
     ##     One part is under zlib's instead, which asks nothing of binary.
     ##   HIDAPI of SDL3 gives choice of three, and this one asks least.
@@ -1482,6 +1484,9 @@ proc windows() =
   let path_nim = findExe("nim").expandFilename.parentDir.parentDir / "copying.txt"
   for (part, path) in @LICENCES_WINDOWS & ("nim", path_nim):
     copyFile(path, folder / "licences" / part & ".txt")
+  writeFile(folder / "licences" / "dear_imgui_font_faces.txt", licenceFaces(
+    readFile(DIRECTORY_IMGUI / "imgui_draw.cpp"), readFile(DIRECTORY_IMGUI / "LICENSE.txt")
+  ))
 
   # Zip by cmake, which this build needs anyway.
   let zip = "pga_visualiser_windows_" & version & ".zip"

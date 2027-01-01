@@ -54,6 +54,20 @@ func foldersUnnamed*(paths, named: openArray[string]): seq[string] =
     if folder notin folders_named and folder notin result: result.add folder
 
 
+func licenceFaces*(source, licence: string): string =
+  ## Compose licence of font faces that source of Dear ImGui holds, as their terms ask for it.
+  ##   Source gives notice of each in one comment, and its own licence has terms of both, MIT's.
+  const
+    opening = "// MIT License / "
+    terms = "Permission is hereby granted"
+  for line in source.splitLines:
+    if line.toLowerAscii.startsWith(opening.toLowerAscii): result.add line[opening.len..^1] & "\n"
+  let at = licence.find(terms)
+  doAssert result.len > 0 and at >= 0,
+    "Dear ImGui must give notice of its font faces, and terms of MIT; got `" & result & "`."
+  result = "The MIT License (MIT)\n\n" & result & "\n" & licence[at..^1]
+
+
 func densityScreen*(scale: string): int =
   ## Give scale of screen, as `1.5`, in dots to inch, which registry of Windows holds it as.
   int(round(float(DENSITY_WHOLE) * scale.parseFloat))

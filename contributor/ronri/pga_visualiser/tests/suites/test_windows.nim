@@ -39,6 +39,22 @@ suite "Windows":
     for line in text.splitLines: check line.len <= 80
 
 
+  test "the font faces inside Dear ImGui are licensed by each notice of its source":
+    const source = """
+// File: 'One.ttf'
+// MIT License / Copyright (c) 2004 Somebody
+static const int one = 1;
+// MIT license / Copyright (c) 2026 Another
+"""
+    const licence = "The MIT License (MIT)\n\nCopyright (c) 2014 Owner\n\n" &
+      "Permission is hereby granted, free of charge.\n"
+    check licenceFaces(source, licence) == "The MIT License (MIT)\n\n" &
+      "Copyright (c) 2004 Somebody\nCopyright (c) 2026 Another\n\n" &
+      "Permission is hereby granted, free of charge.\n"
+    expect AssertionDefect: discard licenceFaces("// No notice.", licence)
+    expect AssertionDefect: discard licenceFaces(source, "Other terms.")
+
+
   test "a part with a licence of its own that the folder does not name is found":
     let paths = [
       "sdl3/src/hidapi/LICENSE-orig.txt", "sdl3/src/hidapi/LICENSE.txt",
