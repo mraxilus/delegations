@@ -119,8 +119,9 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
     ## pa selci'a poi ro jufra be ke'a cu vasru pa nenri nu sitna poi claxu le famvla
     ##   .i le romoi jufra po'o cu se to'e curmi
   TRIED = "mi lo klama nu .i cu be do ni'o li'u ja poi".splitWhitespace.mapIt(
-    OPENED & FIRST & " " & it & " mi klama" & CLOSED)
+    FIRST & " .i " & OPENED & FIRST & " " & it & " mi klama" & CLOSED)
     ## lo selci'a poi simsa gi'e frica pa valsi
+    ##   .i le pamoi jufra cu vasru no nenri selci'a
     ##   .i lo samtci poi cikre pa selci'a cu troci lo valsi pe ro selma'o bu'u pa stuzi
 
 
