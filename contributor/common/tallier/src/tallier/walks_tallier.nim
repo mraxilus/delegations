@@ -1,16 +1,21 @@
 ## Walk memory one word after other, in place of routines of C library that do so.
 ##   `guards.nim` has compiler import this module into program that it counts, and nobody else does.
 ##     Each routine takes name that it has in C, so linker finds it here, and asks no library.
-##       Code that gcc writes calls it too, and so do code of C and libraries that program links.
+##       Code that gcc writes calls it too, and so do code of C and each library of program.
+##     Import puts name of this module into each one of program, so it takes name of tallier too.
+##       Program that had `walks` of its own would else build no more.
 ##   C library picks its own by processor, and each reads more or less by place of its text.
 ##     Short text near end of page of memory is read in small steps, and in one large one elsewhere.
 ##     So constant that moved had same work read 590,672 to 648,032 bytes (#2218).
 ##   Each one here does work that its arguments and its bytes decide, and no address.
-##     It takes 64 bytes in one step, then 8, then last ones alone, and none past end.
-##     So no walk runs more instructions than loop of program that does same work.
+##     Copy, fill and comparison take 64 bytes in one step, then 8, then last ones alone.
+##       So each runs less than loop of program that does same work, from some 800 bytes on.
+##     Search for part takes 8 bytes in one step, and search for byte one.
+##       C has that one stop at its match, though its size can pass end of memory.
+##     Text of C is taken byte by byte too, since nobody knows its end before.
 ##   Cost: these take more instructions than library does, which can take 32 bytes at once.
 ##     So they stand in no build whose time counts, and `inspect` shows library that ships.
-##   Cost: C library itself, and library that program loads as it runs, call those of C library.
+##   Cost: C library itself calls its own still, as where it writes file.
 ##   Cost: program that defines one of these names itself links no more.
 ##
 ##   |---------------------------------------|------------------------------------------------|
@@ -29,7 +34,7 @@
 
 # Keep compiler from calling these routines by themselves, where it takes loop for copy or fill.
 #   Loops stay as written too, since vectors of processor would read by place again.
-{.localPassC: "-O2 -fno-builtin -fno-tree-vectorize -fno-tree-slp-vectorize -fno-unroll-loops".}
+{.localPassC: "-O2 -fno-builtin -fno-tree-slp-vectorize -fno-tree-vectorize -fno-unroll-loops".}
 when defined(gcc): {.localPassC: "-fno-tree-loop-distribute-patterns".}  # Clang knows none.
 
 {.push checks: off, lineTrace: off, profiler: off, raises: [], stackTrace: off.}
@@ -80,6 +85,11 @@ template pairAt(start: pointer, index: csize_t): untyped =
 
 
 #[ Copies ]#
+
+proc abort() {.header: "<stdlib.h>", importc, noreturn.}
+  ## Stop program, as C library does where its work would pass room that compiler knows.
+
+
 
 template copyUp(into, source: pointer, size: csize_t) =
   ## Copy bytes from first one on.
@@ -150,7 +160,8 @@ proc copyPlain(
 proc copyChecked(
   into: pointer, source: Given; size, room: csize_t
 ): pointer {.cdecl, dynlib, exportc: "__memcpy_chk".} =
-  ## Copy them where compiler knows room that they need, which nobody checks here.
+  ## Copy them where compiler knows their room, and stop program where they pass it.
+  if size > room: abort()
   copyUp(into, source, size)
   into
 
@@ -166,7 +177,8 @@ proc movePlain(
 proc moveChecked(
   into: pointer, source: Given; size, room: csize_t
 ): pointer {.cdecl, dynlib, exportc: "__memmove_chk".} =
-  ## Copy them where compiler knows room that they need, which nobody checks here.
+  ## Copy them where compiler knows their room, and stop program where they pass it.
+  if size > room: abort()
   move(into, source, size)
   into
 
@@ -182,7 +194,8 @@ proc fillPlain(
 proc fillChecked(
   into: pointer, value: cint; size, room: csize_t
 ): pointer {.cdecl, dynlib, exportc: "__memset_chk".} =
-  ## Write it where compiler knows room that it needs, which nobody checks here.
+  ## Write it where compiler knows its room, and stop program where it passes that.
+  if size > room: abort()
   fill(into, value, size)
   into
 
@@ -247,7 +260,9 @@ proc findByte(
   text: Given, value: cint, size: csize_t
 ): pointer {.cdecl, dynlib, exportc: "memchr".} =
   ## Find first place of byte, and give nil where there is none.
-  let index = findFrom(text, cast[uint8](value), 0, size)
+  ##   Read nothing past that place, since size can pass end of memory there (C11, 7.24.5.1).
+  var index = csize_t(0)
+  while index < size and at(text, index) != cast[uint8](value): inc index
   if index < size: cast[pointer](cast[uint](text) + uint(index)) else: nil
 
 
