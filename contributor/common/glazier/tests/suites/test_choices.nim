@@ -442,10 +442,11 @@ suite "Internal: Sliders":
       check controls.takeButtonDown(ButtonMouse.Left, x, 60, 0)
       for to in [x, x + random.rand(-400.0..400.0), x - 1000, x + 1000]:
         controls.takeMotion(to, random.rand(0.0..400.0), 0)
-        discard controls.tell
-        let middle = frame.x + 0.5 * thumb + (value - least) / span * room
-        check abs(middle - clamp(to, frame.x + 0.5 * thumb, frame.x + frame.width - 0.5 * thumb)) <
-            1e-6
+        let told = controls.tell
+        let
+          middle = frame.x + 0.5 * thumb + (value - least) / span * room
+          (first, last) = (frame.x + 0.5 * thumb, frame.x + frame.width - 0.5 * thumb)
+        check abs(middle - clamp(to, first, last)) < 1e-6 and abs(told.middle - middle) < 1e-6
     check count > COUNT_PRESSES div 2
 
 
@@ -844,17 +845,20 @@ suite "Internal: Sliders":
       var
         controls: Controls
         told = value
+        middle = 0.0
 
       proc tell(controls: var Controls) =
         ## Draw one frame with this slider alone.
         controls.begin(SIZE.height, 0)
-        told = controls.slide("it", (0.0, 0.0, width, 20.0), told, least, most).value
+        let answer = controls.slide("it", (0.0, 0.0, width, 20.0), told, least, most)
+        (told, middle) = (answer.value, answer.middle)
         controls.finish
 
-      # Value of program stands until person acts on it.
+      # Value of program stands until person acts on it, and handle stands at nearest end.
       controls.focus("it")
       controls.tell
       check told == value or value.isNaN
+      check middle == (if value == 7: 92.0 elif value == 0.5 and most > least: 50.0 else: 8.0)
       discard controls.takeKeyDown(if value > 1: KeyControl.Right else: KeyControl.Left)
       controls.tell
       check told == (if value == 0.5 and most > least: 0.49 else: expected)

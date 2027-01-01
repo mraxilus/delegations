@@ -87,6 +87,8 @@ type  #  Define control, and what program learns of it.
   Slide* = object  ## Define what person does to slider in this frame.
     press*: Press  ## Hold how it looks; it is never pressed.
     value*: float  ## Hold value that program goes on with.
+    middle*: float
+      ## Hold where middle of handle stands across in window, so program draws it there.
     is_changed*: bool  ## Tell whether that differs from value that program gave.
     is_ended*: bool
       ## Tell whether act ended that changed it, so undo takes back whole drag at once.
@@ -367,10 +369,10 @@ func isSame(track: Track; a, b: float): bool =
 
 
 func middle(box: Box): float =
-  ## Say where middle of handle stands across.
+  ## Say where middle of handle stands across; at least value where value is no number.
   let
-    span = box.track.most - box.track.least
-    share = if span > 0: clamp((box.track.value - box.track.least) / span, 0.0, 1.0) else: 0.0
+    (past, span) = (box.track.value - box.track.least, box.track.most - box.track.least)
+    share = if past > 0 and span > 0: min(past / span, 1.0) else: 0.0
   box.frame.x + 0.5 * box.track.thumb + share * (box.frame.width - box.track.thumb)
 
 
@@ -1015,6 +1017,7 @@ func slide*(
     result.is_changed = result.value != value
     result.is_ended = controls.moved_answered[moved].is_ended
     controls.laid[^1].track.value = result.value  # Act before next frame goes on from there.
+  result.middle = controls.laid[^1].middle
   if not is_enabled: result.press = Press(
     is_over: result.press.is_over,
     rested: result.press.rested
