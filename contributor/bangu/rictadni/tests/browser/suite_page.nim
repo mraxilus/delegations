@@ -2400,6 +2400,17 @@ proc checkSettings() {.async.} =
   closeCardSuite()
   ended "Settings that other page of browser keeps hold here at once"
 
+  # Flip setting by key where other page flipped it with no event heard here: its text stays whole.
+  #   Key does what person sees here, and not opposite of what other page chose.
+  for is_shown in [true, false]:
+    let text = SETTINGS_KEPT.replace("(key", "(key \"Alt+P\" (times flip)) (key")
+        .replace("(times on)", if is_shown: "(times on)" else: "(times off)")
+    writeStorage(cstring(KEY_SETTINGS), cstring(text))
+    DOCUMENT.body.press("p", Held.Alt, "KeyP")
+    expectThat isShown("profile") == is_shown, "key flips what person sees"
+    expectThat settingsKept() == text, "text of other page stays; got `" & settingsKept() & "`"
+  ended "Change of setting leaves text that other page of browser kept unheard"
+
 
 proc checkPost() =
   ## Submit form where page has no runtime: it posts, once page keeps name of thing in front.
