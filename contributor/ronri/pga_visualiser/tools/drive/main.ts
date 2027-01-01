@@ -63,7 +63,7 @@ import {
 import {
   driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
   driveHeaderStyled, driveListSearched, driveListTabbed, driveListWindowed, driveObjectsList,
-  drivePerFrame, driveReconcile, driveTickCadence, driveTickWrites,
+  drivePerFrame, driveReconcile, driveSlowPassLate, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
 import { driveMarkerShapedOnce } from './marker';
@@ -390,6 +390,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveReconcile(page);
   await driveTickWrites(page);
   await driveTickCadence(page);
+  await driveSlowPassLate(page);
   await drivePerFrame(page);
 
   // Page erroring at all is failure, whatever every check above said.
