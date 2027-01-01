@@ -20,11 +20,11 @@ matrix: "-d:danger --boundChecks:on"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, importutils, options, random, sequtils, strformat, unittest]
+import std/[algorithm, importutils, math, options, random, sequtils, strformat, unittest]
 
 import ./solves
 import ../capture/[equations {.all.}, rooms {.all.}, walks]
-from ../capture/surveys {.all.} import grounded
+from ../capture/surveys {.all.} import grounded, MOMENTS_MOST
 import ../simulation/vector
 from ../src/dance_ontology/measure import `=~`
 
@@ -59,8 +59,23 @@ const  #  Set what is drawn.
     ## Ask half of its pictures for so many looks: limit for each mark alone gives some 40.
 
   DARK = 8..16  ## Let light be out from so many seconds of that film on to so many.
-  HALF_HOUR = [(0.6, 1800.6)]  ## Let phone film for so long.
-  ADDED_MOST = 2e-4  ## Let chip add so many radians each second once that is taken off.
+  DARK_OFF_MOST = 0.003
+    ## Let phone that rests in dark come out so many metres off: 0.001 when set, and 0.009 to 0.021
+    ##     where chip alone carries it.
+  SLIDING = (films: [(0.6, 14.6)], rests: @[4.0..Inf], slide: (at: 5.0, pace: 0.05), pace: 5,
+    dark: 7..12)
+    ## Let phone be laid down, and then slide evenly on, with light out from so many seconds of
+    ##     film on to so many.
+  SLID_OFF_MOST: array[bool, float] = [0.006, 0.02]
+    ## Let it come out so many metres off at any moment, in light and where light goes out: 0.0025
+    ##     and 0.011 at most of four drawn rooms.
+  HOUR = [(0.6, 3600.6)]  ## Let phone film for so long.
+  SEED_ADDING = 16  ## Draw chip that wanders past what `CALM_TURN` lets turn stray, in first hour.
+  ADDED_LEFT = 2e-4  ## Let chip add so many radians each second once that is taken off.
+  TREMOR = (size: 0.01, rate: 4.0 * PI)
+    ## Let hand that holds phone as still as it can sway by so many metres and radians, and go round
+    ##     by so many radians in second: once in each time of which chip asks whether it lay still.
+  HAND = [(0.6, 500.6)]  ## Let hand that moves film for longer than is solved for.
   DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
   PACE_DANCED = 10  ## Take so many pictures each second then, so that law takes less long.
   RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
@@ -77,6 +92,7 @@ const  #  Set how slope of cost is read.
 
 privateAccess(Equations)
 privateAccess(equations.Mark)
+privateAccess(Sway)
 
 
 proc stepped(rng: var Rand; room: Room; size: float): Step =
@@ -269,9 +285,13 @@ suite "Internal: Rooms":
     var rng = initRand(SEEDS[0])
     let
       (felt, looks) = (outcomes[0].survey.felt, outcomes[0].looks)
+      # Let phone rest from each third moment on, and let no chip carry it across middle.
+      rests = toSeq(0..outcomes[0].room.moments.high).mapIt(it mod 3 == 0)
+    var
       room = outcomes[0].room.moved(rng.stepped(outcomes[0].room, OFF))
-      carries = room.carries(felt)
-    var slopes: seq[Slopes]
+      slopes: seq[Slopes]
+    for i in room.moments.len div 2 .. room.moments.high: room.moments[i].at += 1.1 * CARRIED_MOST
+    let carries = room.carries(felt, rests)
     for i, carry in carries:
       slopes.add felt.slopes(room.moments[i].at, room.moments[i+1].at, room.bias, carry)
     let equations = room.claims(looks, carries, slopes, STRAY)
@@ -284,8 +304,8 @@ suite "Internal: Rooms":
       for value in back.shared.mitems: value = -value
       for mark in back.marks.mitems: mark = -mark
       let (ahead, behind) = (room.moved(step), room.moved(back))
-      found.add ahead.cost(looks, ahead.carries(felt), STRAY) -
-        behind.cost(looks, behind.carries(felt), STRAY)
+      found.add ahead.cost(looks, ahead.carries(felt, rests), STRAY) -
+        behind.cost(looks, behind.carries(felt, rests), STRAY)
 
       # Cost is sum of squares, so each claim pulls by half of how it falls.
       var pull = 0.0
@@ -320,23 +340,61 @@ suite "Internal: Rooms":
     check counts.sorted[counts.len div 2] >= HELD_BY
 
 
-  test "phone that lies still is solved at few pictures, and what its chip adds is taken off":
+  test "phone that lies still for hour is solved at few pictures, and what its chip adds is gone":
+    for seed in [SEEDS[0], SEED_ADDING]:
+      var
+        rng = initRand(seed)
+        sway = rng.swayed
+      sway.rests = @[LAID..Inf]
+      let
+        chamber = rng.filmed(sway, films = HOUR, pace = 2, is_drawn = false, wander = WANDER)
+        survey = chamber.recording.initSurvey(SIZE)
+      checkpoint &"`{survey.chosen.len}` chosen, and `{survey.passed}` passed over"
+      check survey.passed < 120  # Film may lose its last minute.
+      check survey.felt.stirred(LAID + 2.0 .. HOUR[0][1] - 1.0) == 0.0  # It takes 1.5 s to lie.
+      for at in [60.0, 0.5 * HOUR[0][1], HOUR[0][1] - 120.0]:
+        var turn: Vector
+        for k in 0..<10_000:  # One second alone reads noise of chip.
+          turn = turn + survey.felt.read(Instrument.Turn, at + 0.001 * float(k)) * 1e-4
+        checkpoint &"at `{at}` chip adds `{turn}`"
+        check norm(turn) < ADDED_LEFT
+
+
+  test "hand that moves is never still, and its film is cut where too many pictures are chosen":
+    var rng = initRand(SEEDS[0])
+    let
+      chamber = rng.filmed(rng.swayed, films = HAND, pace = 2, is_drawn = false, wander = WANDER)
+      survey = chamber.recording.initSurvey(SIZE)
+      span = HAND[0][0] .. HAND[0][1]
+    checkpoint &"`{survey.felt.stirred(span)}` s, `{survey.chosen.len}`, `{survey.passed}`"
+    check abs(survey.felt.stirred(span) - (span.b - span.a)) < 1e-6
+    check survey.chosen.len == MOMENTS_MOST
+    check survey.chosen[^1] == survey.takes.high
+    check survey.passed > 0 and
+      survey.takes.len + survey.passed == chamber.recording.takes(SIZE).len
+
+
+  test "hand that holds phone as still as it can is not still, though it turns by nought on mean":
     var
       rng = initRand(SEEDS[0])
       sway = rng.swayed
-    sway.rests = @[LAID..Inf]
+    for k in 0..5: (sway.sizes[k], sway.rates[k]) = (TREMOR.size, TREMOR.rate)
     let
-      chamber = rng.filmed(sway, films = HALF_HOUR, pace = 2, is_drawn = false, wander = WANDER)
-      survey = chamber.recording.initSurvey(SIZE)
-    checkpoint $survey.chosen.len
-    check survey.passed == 0
-    check float(survey.chosen.len) < 1.1 * HALF_HOUR[0][1] / 4.0  # Each stands 4 s from next one.
-    for at in [60.0, 0.5 * HALF_HOUR[0][1], HALF_HOUR[0][1] - 60.0]:
-      var turn: Vector
-      for k in 0..<1000:
-        turn = turn + survey.felt.read(Instrument.Turn, at + 0.001 * float(k)) * 0.001
-      checkpoint $at & " s: " & $turn
-      check norm(turn) < ADDED_MOST
+      chamber = rng.filmed(sway, films = LONG, pace = 2, is_drawn = false)
+      stirred = chamber.recording.initSurvey(SIZE).felt.stirred(LONG[0][0] .. LONG[0][1])
+    checkpoint &"phone stirred for `{stirred}` s"
+    check abs(stirred - (LONG[0][1] - LONG[0][0])) < 1e-6
+
+
+  test "chip that falls silent does not say that phone lies still":
+    var
+      rng = initRand(SEEDS[0])
+      sway = rng.swayed
+    sway.rests = @[-Inf..Inf]
+    var recording = rng.filmed(sway, is_drawn = false).recording
+    for motions in recording.motions.mitems: motions.hush(1.0, 1.0)
+    let felt = recording.initSurvey(SIZE).felt
+    check felt.stirred(0.0..3.0) >= 1.0 and felt.stirred(0.0..3.0) <= 2.0
 
 
   test "light that goes out over phone that lies still does no harm":
@@ -349,10 +407,39 @@ suite "Internal: Rooms":
       for cell in picture.cells.mitems: cell = BARE
     let
       outcome = surveyed(chamber, chamber.recording)
-      laid = outcome.room.laid(sway)
-    checkpoint $laid & " " & $outcome.verdict
+      lay = outcome.room.lay(sway)
+      dark = STILL.films[0][0] + float(DARK.a) .. STILL.films[0][0] + float(DARK.b)
     check outcome.verdict.isHeld
-    check laid.off < APART_MOST
+    var count = 0
+    for moment in outcome.room.moments:
+      if moment.at notin dark: continue
+      inc count
+      let off = distance(moment.place.on(lay), sway.at(moment.at).at)
+      checkpoint &"at `{moment.at}` phone is `{off}` off"
+      check off < DARK_OFF_MOST
+    check count > 2
+
+
+  test "phone that slides evenly is followed, though its chip reads as if it lay still":
+    for is_dark in [false, true]:
+      var
+        rng = initRand(SEEDS[0])
+        sway = rng.swayed
+      (sway.rests, sway.slide) = (SLIDING.rests, SLIDING.slide)
+      var chamber = rng.filmed(sway, films = SLIDING.films, pace = SLIDING.pace)
+      if is_dark:
+        let (first, last) = (SLIDING.dark.a * SLIDING.pace, SLIDING.dark.b * SLIDING.pace)
+        for picture in chamber.pictures.toOpenArray(first, last).mitems:
+          for cell in picture.cells.mitems: cell = BARE
+      let
+        outcome = surveyed(chamber, chamber.recording)
+        lay = outcome.room.lay(sway)
+      check outcome.survey.felt.stirred(SLIDING.slide.at + 2.0 .. SLIDING.films[0][1]) == 0.0
+      check outcome.verdict.isHeld
+      for moment in outcome.room.moments:
+        let off = distance(moment.place.on(lay), sway.at(moment.at).at)
+        checkpoint &"at `{moment.at}` phone is `{off}` off, where dark is `{is_dark}`"
+        check off < SLID_OFF_MOST[is_dark]
 
 
   test "film of two who dance holds, and height of phone is off by no more than room says":

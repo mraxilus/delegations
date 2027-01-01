@@ -24,6 +24,8 @@ type
     rests*: seq[Slice[float]]
       ## Hold spans, in seconds, from when phone is laid down to when hand has it again.
     is_danced*: bool  ## Say whether two people dance before phone.
+    slide*: tuple[at, pace: float]
+      ## Hold from what second on phone slides evenly along wall, and how many metres in second.
 
   Chamber* = object  ## Define what was drawn, and what phone wrote of it.
     sway*: Sway
@@ -51,6 +53,7 @@ const
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
   LAYING* = 1.5  ## Let phone take so many seconds to be laid down.
+  PUSHED = 1.0  ## Let phone that slides take so many seconds to reach its pace.
   WANDER*: Vector = (1e-6, -0.7e-6, 1.3e-6)
     ## Let turn that chip adds grow by so much each second, where caller asks for it: after 10 min,
     ##     that has turned phone by fifth of radian, and off upright by as much.
@@ -87,9 +90,12 @@ func at*(sway: Sway, t: float): Limb =
     ahead: Vector = (cos(dip) * cos(heading), cos(dip) * sin(heading), sin(dip))
     level: Vector = (sin(heading), -cos(heading), 0.0)
     right = level.spunBy(ahead, cos(0.4 * waves[5]), sin(0.4 * waves[5]))
+    pushed = clamp(t - sway.slide.at, 0.0, PUSHED)
+    slid = sway.slide.pace * (
+      pushed * pushed / (2.0 * PUSHED) + max(t - sway.slide.at - PUSHED, 0.0))
   # Screen looks back at one who films, so third axis runs against camera.
   Limb(
-    at: sway.middle + (waves[0], waves[1], 0.5 * waves[2]),
+    at: sway.middle + (waves[0] + slid, waves[1], 0.5 * waves[2]),
     axes: [right, cross(right, ahead), -ahead])
 
 
