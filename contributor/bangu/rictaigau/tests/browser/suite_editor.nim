@@ -22,7 +22,7 @@ from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikip
 import ../../src/browser/[editor, frames, text_layers]
 from ../../src/browser/lessons import LESSON_KIND
 from ../../src/browser/text_layers {.all.} import countsShown, FIGURES_HELD, FIGURES_MOST,
-  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MS_LOOKED_FRAME, noticed, TREES_MOST,
+  IS_DRAW_PENDING, IS_PIECE_PENDING, LENGTH_PIECES, MARK_MORE, MS_LOOKED_FRAME, noticed, TREES_MOST,
   WORDS_READIED, WORKER
 import ./[page, report, samples, structure]
 
@@ -264,6 +264,24 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAMES_UNSAID = [(cstring("760px"), @["claim › come › ● ○ k2 destination ○ k3 origin ○ k4 route " &
       "○ k5 means"]), (cstring("200px"), @["claim › come › ●○○○○"])]
     ## le ni ganra be le korbi .e lo cmene be lo bridi pe `TEXT_UNSAID` to `#2311D3 a` toi
+  TEXTS_BLOCK = [
+      ("mi cusku lu mi klama .i do cadzu li'u .i mi gleki",
+      @["mi cusku", "lu :↓", "mi klama ||", "i do cadzu ||", "li'u →→", "i mi gleki"]),
+      ("mi cusku lu mi klama .i do cadzu li'u do .i mi gleki",
+      @["mi cusku", "lu :↓", "mi klama ||", "i do cadzu ||", "li'u |→", "do →", "i mi gleki"]),
+      ("lu do cusku lu mi klama ni'o do cadzu .i mi sipna li'u li'u se cusku mi",
+      @["lu ↓↓", "do cusku ||", "lu ||:↓", "mi klama ||||", "ni'o do cadzu ||||",
+      "i mi sipna ||||", "li'u ||→→", "li'u |→", "se cusku mi →"]),
+      ("mi cusku lu mi klama li'u .i mi cusku lu do cadzu .i ko'a sipna",
+      @["mi cusku lu mi klama li'u", "i mi cusku lu do cadzu", "i ko'a sipna"])]
+    ## pa selci'a .e le valsi .e le linji poi jibni le zunle be ro pagbu be ri to `#2311D1` toi
+    ##   .i `↓` cu sinxa pa linji poi cfari zo lu gi'e carna le dizlo
+    ##   .i `:` cu sinxa pa linji poi cfari pu zo lu gi'e cfari lo sferi bu'u ri
+    ##   .i `→` cu sinxa pa linji poi carna le pritu
+    ##   .i `|` cu sinxa ro drata
+    ##   .i le romoi cu vasru pa se sitna poi du pa jufra .e pa se sitna poi no zo li'u fanmo ke'a
+  TEXT_BLOCK_TYPED = "mi cusku lu\n        mi klama\n          .i do cadzu\n        li'u"
+    ## pa clani se sitna poi le prenu cu ciska so'i kunti stuzi le krasi be ro linji be ke'a
   TEXT_BROKEN = "mi klama\nle zarci\n  le zdani\n    le purdi .i do klama\nle zarci\n      le zdani"
     ## re jufra poi le prenu cu fendi ke'a lo linji
   NAME_ENDLESS = "ba" & "kla".repeat(30) & "ma"
@@ -537,7 +555,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ## pa selci'a poi lo cmene be lo stuzi pe ke'a cu jbini bu'u `WIDTH_WRAPPED` to `#1186` toi
     ##   .i le cmene be lo stuzi cu clani zmadu lo sumti poi zo ti .a zo do .a zo le zarci
   TEXT_BURST = "mi klama le zarci"  ## pa jufra poi ro lerfu be ke'a cu klama ca pa gunka
-  TEXTS_BROKEN = [("mi klama .i do cadzu", 2), ("mi cusku lu mi klama .i do cadzu li'u", 2),
+  TEXTS_BROKEN = [("mi klama .i do cadzu", 2), ("mi cusku lu mi klama .i do cadzu li'u", 5),
       ("mi klama lo zarci", 1)]
     ## lo selci'a .e le klani be lo pagbu be ri to `units` toi
   BREAKS_SENTENCE = [" .i", "\n.i", "\n  .i"]
@@ -939,6 +957,9 @@ proc unitsStyled(): JsObject {.importjs: "(function() { var out = {}; " &
   "u.querySelectorAll('b.auto').forEach(function(n) { var light = []; " &
   "n.querySelectorAll('span').forEach(function(s) { light.push(s.style.opacity); }); " &
   "parts.push(n.style.left + ':' + light.join(',')); }); " &
+  "u.querySelectorAll('.rails i').forEach(function(n) { var s = n.style; " &
+  "parts.push([n.className, s.left, s.top, s.width, s.height].join(':')); }); " &
+  "parts.push(getComputedStyle(u).paddingLeft); " &
   "out[at] = parts.sort().join('|'); }); return out; })()".}
   ## le ni gapru .e le stuzi .e le ni gusni pe ro cmene pe ro pagbu poi se pixra ta'i le stuna'u
   ##     be le pagbu
@@ -1738,6 +1759,10 @@ proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
     "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
     "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
   ## punji le korbi le krasi be `word` ta'i le samtci poi pa nu samcu'a cu rinka ke'a
+proc caretedAfterFramed(word: JsObject) {.importjs: "(function(n) { " &
+    "var s = n.ownerDocument.defaultView.getSelection(); s.selectAllChildren(n); " &
+    "s.collapseToEnd(); })(#)".}
+  ## punji le korbi le fanmo be `word` to `caretedFramed` toi
 proc caretBackFramed(frame: JsObject) {.importjs: "(function(f) { " &
     "f.contentWindow.getSelection().modify('move', 'backward', 'character'); })(#)".}
   ## muvdu le korbi pa lerfu fi le prula'i
@@ -1984,11 +2009,78 @@ proc indentsFramed(frame: JsObject): seq[seq[float]] {.importjs: "(function(f) {
     "}); return lines.map(function(l) { return Math.round((l[1] - e) / n * 10) / 10; }); }); " &
     "})(#)".}
   ## le krasi be ro linji be ro pagbu ta'i lo klani be lo kunti stuzi
+proc railsFramed(frame: JsObject): seq[seq[float]] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, out = []; " &
+    "var e = d.querySelector('.editor').getBoundingClientRect(); " &
+    "d.querySelectorAll('.editor .unit').forEach(function(u, at) { " &
+    "var words = Array.from(u.querySelectorAll('.w')).map(function(n) { " &
+    "return n.getBoundingClientRect().left; }); " &
+    "var names = Array.from(u.querySelectorAll('.cell i b')).map(function(n) { " &
+    "return n.getBoundingClientRect().left; }); " &
+    "u.querySelectorAll('.rails i').forEach(function(n) { var r = n.getBoundingClientRect(); " &
+    "var p = u.querySelector('.cell i[data-b=\"' + n.dataset.b + '\"]'); " &
+    "p = p ? p.getBoundingClientRect() : { top: NaN }; " &
+    "var turn = ['down', 'right', 'resumed'].findIndex(function(c) { " &
+    "return n.classList.contains(c); }) + 1; " &
+    "var w = n.classList.contains('thin') ? 2 : 3, x = turn === 1 ? r.right - w : r.left; " &
+    "out.push([+n.dataset.b, turn, at, x - e.left, r.top, r.bottom, " &
+    "Math.min.apply(null, words) - e.left, p.top, w, " &
+    "Math.min.apply(null, names) - x - w]); }); }); return out; })(#)".}
+  ## ro linji poi jibni le zunle be pa pagbu be'o ta'i le porsi be le selci'a
+  ##   .i ro ri cu ponse le stuna'u be le linji .e le nu ri carna .e le stuna'u be le pagbu
+  ##       .e le zunle .e le gapru .e le cnita be ri
+  ##   .i ji'a ri ponse le zunle be ro valsi pe le pagbu .e le gapru be le mintu linji poi cnita lo
+  ##       valsi .e le ni ganra be ri .e le ni ro cmene ne'i le pagbu cu bavla'i ri
+proc blocksFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "return Array.from(f.contentDocument.querySelectorAll('.editor .unit')).map(function(u) { " &
+    "var words = Array.from(u.querySelectorAll('.w')).map(function(n) { " &
+    "return n.textContent; }); " &
+    "var rails = Array.from(u.querySelectorAll('.rails i')).map(function(n) { " &
+    "return { down: '↓', resumed: ':', right: '→' }[n.classList[n.classList.length - 1]] || '|'; " &
+    "}); " &
+    "return (words.join(' ') + ' ' + rails.join('')).trim(); }).filter(Boolean); })(#)".}
+  ## le valsi .e le linji poi jibni le zunle be ro pagbu to `TEXTS_BLOCK` toi
+proc railsLitFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, lit = {}, out = [0, 0, 0]; " &
+    "d.querySelectorAll('.editor .unit i[data-b]').forEach(function(n) { " &
+    "var b = n.dataset.b, is_lit = n.classList.contains('hl'); " &
+    "lit[b] = lit[b] || [0, 0, 0]; lit[b][is_lit ? 1 : 0]++; if (n.closest('.rails')) " &
+    "lit[b][2]++; }); for (var b in lit) { if (!lit[b][2]) continue; out[0]++; " &
+    "if (lit[b][1]) out[1]++; if (lit[b][0] && lit[b][1]) out[2]++; } return out; })(#)".}
+  ## le klani be ro linji poi pagbu be ke'a cu jibni le zunle .e le klani be ri poi se cuxna .e le
+  ##     klani be ri poi pa pagbu be ke'a po'o cu se cuxna
+proc namesRunningFramed(frame: JsObject): seq[(cstring, float, float)]
+    {.importjs: "(function(f) { var d = f.contentDocument, out = []; " &
+    "var edge = d.querySelector('.editor .flow').getBoundingClientRect().right; " &
+    "d.querySelectorAll('.editor .cell i:has(> .more.e):has(> b)').forEach(function(n) { " &
+    "var dots = n.querySelector('.more.e').getBoundingClientRect(); if (!dots.width) return; " &
+    "var letters = Array.from(n.querySelectorAll('b span[data-c]')).filter(function(s) { " &
+    "return s.dataset.c; }); if (!letters.length) return; " &
+    "out.push({ Field0: letters.map(function(s) { return s.dataset.c; }).join(''), " &
+    "Field1: dots.left - Math.max.apply(null, letters.map(function(s) { " &
+    "return s.getBoundingClientRect().right; })), Field2: edge - dots.right }); }); " &
+    "return out; })(#)".}
+  ## le cmene be ro linji poi le bavla'i linji be lo selci'a cu vasru ke'a ku'o .e le ni ri darno le
+  ##     sferi .e le ni le sferi cu darno le pritu be le se ciska
 proc namesRestFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { return " &
     "Array.from(f.contentDocument.querySelectorAll('.editor .cell i b')).map(function(b) { " &
     "return Array.from(b.children).map(function(c) { return c.dataset.c || ''; }).join(''); }); " &
     "})(#)".}
   ## ro cmene be ro linji
+proc pressedAmissFramed(frame: JsObject): seq[cstring] {.importjs: "(function(f) { " &
+    "var d = f.contentDocument, out = []; var at = function(n, x, y) { " &
+    "var e = d.elementFromPoint(x, y); e = e && e.closest('[data-w],[data-b]'); " &
+    "if (!e || e.dataset.w !== n.dataset.w || e.dataset.b !== n.dataset.b) " &
+    "out.push(n.className + ' ' + (n.dataset.b || n.textContent)); }; " &
+    "d.querySelectorAll('.editor .rails i, .editor .w').forEach(function(n) { " &
+    "n.scrollIntoView({ block: 'center' }); var r = n.getBoundingClientRect(); " &
+    "at(n, n.classList.contains('down') ? r.right - 1.5 : r.left + 1.5, r.top + r.height / 2); " &
+    "}); return out; })(#)".}
+  ## ro linji poi jibni le zunle .e ro valsi poi pa nu samcu'a ri cu cuxna pa drata
+  ##   .i le samtci cu jdice le dacti poi pa nu samcu'a cu pencu ke'a
+proc railFramed(frame: JsObject, n: int): JsObject
+    {.importjs: "#.contentDocument.querySelectorAll('.editor .rails i')[#]".}
+  ## pa linji poi jibni le zunle be pa pagbu ta'i le stuna'u
 proc stepFramed(frame: JsObject): float {.importjs: "parseFloat(#.contentDocument" &
     ".querySelector('.editor .flow').style.getPropertyValue('--step'))".}
   ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra ta'i `px`
@@ -2128,6 +2220,14 @@ proc elementsWord(): int {.importjs: "Math.max.apply(null, Array.from(" &
   "return !e.closest('[data-b]'); }).length; }))".}
   ## le traji klani be lo dacti be pa valsi .e le kunti stuzi poi bavla'i ri
   ##   .i lo dacti be lo linji cu na se kancu
+proc unitsShared(): seq[int] {.importjs: "(function() { var r = [0, 0]; " &
+  "document.querySelectorAll('[id=editor] .unit').forEach(function(u) { " &
+  "var names = Array.from(u.style).filter(function(p) { return p.indexOf('--') === 0; }); " &
+  "var w = u.querySelector('.cell'); if (!names.length || !w) return; r[0]++; " &
+  "var c = getComputedStyle(w); " &
+  "if (names.some(function(p) { return c.getPropertyValue(p) !== ''; })) r[1]++; }); " &
+  "return r; })()".}
+  ## le klani be lo pagbu poi ponse lo namcu .e le klani be lo pagbu poi pa valsi cu cpacu ke'a
 proc inked(selector: cstring): int {.importjs: "(function(s) { var c = " &
   "document.querySelector(s); if (!c || !c.width || !c.height) return 0; var d = " &
   "c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = 0; " &
@@ -3104,6 +3204,30 @@ proc sideAmiss(frame: JsObject, top, height: float): string =
   for name in card.queryAllIn(".places th"):
     if name.scrollWidth.to(int) > name.clientWidth.to(int):
       return "name of place `" & $name.textContent.to(cstring) & "` over its meaning"
+
+
+proc railsAmiss(frame: JsObject): string =
+  ## le srera be le linji poi jibni le zunle be pa se sitna ku .a lo kunti to `#2311D1` toi
+  ##   .i ro linji cu cfari pa linji poi cnita zo lu gi'e fanmo pa linji poi cnita le romoi valsi be
+  ##       vo'a
+  ##   .i ro pagbu be pa linji cu jorne le bavla'i gi'e ponse le mintu zunle
+  ##   .i no linji cu cusna pa valsi .a pa drata linji
+  let rails = frame.railsFramed
+  for k, rail in rails:
+    let (bar, turn, unit) = (rail[0], int(rail[1]), rail[2])
+    if turn == 0 and not rail[7].isNaN: return "bar stands beside text and under its words too"
+    if turn in [1, 3] and abs(rail[4] - rail[7]) > 1.0: return "line starts off its bar"
+    if turn in [1, 3] and rail[9] < 3.0: return "line runs through name of bar"
+    if turn == 2 and abs(rail[5] - rail[7] - rail[8]) > 1.0: return "line turns right off its bar"
+    if turn in [0, 2] and rail[6] < rail[3] + rail[8] + 3.0: return "line stands on its words"
+    for other in rails:
+      if other[2] == unit and other[0] > bar and abs(other[3] - rail[3]) < 4.0:
+        return "two lines share one place"
+    if turn == 2: continue
+    let next = rails[k+1..^1].filterIt(it[0] == bar)
+    if next.len == 0: return "line ends before its bar turns"
+    if next[0][2] != unit + 1 or rail[5] - next[0][4] notin 0.5..1.5: return "line has gap"
+    if abs(next[0][3] - rail[3]) > 0.6: return "line moves sideways"
 
 
 proc runFramed() =
@@ -6607,8 +6731,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
         await loadsStilled()
         let units = unitElements()
         expectThat units.len == count and hostsAmiss(cstring(text)) == 0, "text draws one part " &
-            "for each sentence; got `" & $units.len & "` parts of `" & $count & "` for `" &
-            text.escape & "`"
+            "for each sentence, lu and li'u; got `" & $units.len & "` parts of `" & $count &
+            "` for `" & text.escape & "`"
         tops.add units[^1].getBoundingClientRect().top.to(float)
       expectThat tops.allIt(abs(it - tops[0]) < 0.5), "line break before sentence adds no empty " &
           "line; got tops `" & $tops & "` for `" & text_plain & "`"
@@ -7063,8 +7187,8 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
           expectThat $unitsDiffering(kept, whole) == "" and
               $unitsDiffering(styled_kept, styled_whole) == "", way & " in sentence " & $k &
               " of `" & text & "` leaves each sentence as whole draw; got units `" &
-              $unitsDiffering(kept, whole) & "`, and styles `" &
-              $unitsDiffering(styled_kept, styled_whole) & "`"
+              $unitsDiffering(kept, whole) & "`, first `" & $unitsDifferingFirst(kept, whole) &
+              "`, and styles `" & $unitsDiffering(styled_kept, styled_whole) & "`"
     # pa cmene poi cliva pu lo nu le tricu be ri cu se ciska cu xruti to `unitsNamedAmiss` toi
     drawn(cstring(TEXTS_QUOTED[0] & " ").toModel(true), none((int, int, bool)))
     await settled()
@@ -8637,6 +8761,36 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     await frame.settledFramed
   ended "Each line starts at indent that its sentence and its paragraph give"
 
+  # pa se sitna poi vasru su'o re jufra cu darno le zunle to `#2311D1` toi
+  #   .i ro linji poi vasru ri cu jibni le zunle be ri gi'e na cnita no valsi be ri
+  for (text, wanted) in TEXTS_BLOCK:
+    frame.drawnFramed(cstring(text))
+    for width in [cstring(WIDTH_PHONE), "760px", cstring(WIDTH_PHONE)]:
+      frame.style.width = width
+      await frame.stilled
+      await frame.settledFramed
+      let blocks = frame.blocksFramed.mapIt($it)
+      expectThat blocks == wanted, "lu and li'u of quotation that holds sentences stand alone, " &
+          "and its bars run beside it; got `" & $blocks & "` for `" & $wanted & "`"
+      let amiss = frame.railsAmiss
+      expectThat amiss == "", "each side line starts under lu, runs on with no gap, and ends " &
+          "under last word of its bar; got `" & amiss & "` in `" & text & "` at " & $width
+  ended "Bars of quotation turn down under lu, run beside it, and turn back under their last word"
+
+  # le sferi be pa linji poi le bavla'i linji be lo selci'a cu vasru ke'a cu bavla'i le cmene be ri
+  #   .i le cmene cu mulno va'o lo nu le kunti stuzi poi le korbi cu fanmo ke'a cu mapti ri
+  for (text, _) in TEXTS_BLOCK:
+    frame.drawnFramed(cstring(text))
+    for (width, is_whole) in [(cstring("760px"), true), (cstring(WIDTH_PHONE), false)]:
+      frame.style.width = width
+      await frame.stilled
+      await frame.settledFramed
+      for (name, gap, rest) in frame.namesRunningFramed:
+        expectThat rest >= -0.5 and (gap >= 0 or $name == MARK_MORE), "dots of bar that runs on " &
+            "follow its name and stay in text; got `" & $gap & "` and `" & $rest & "` for `" &
+            $name & "`"
+        expectThat not (is_whole and ($name).endsWith(MARK_MORE)), "name of bar that runs on " &
+            "takes free end of its line; got `" & $name & "`"
   # pa bridi poi fanmo ne'i le linji be lo selci'a cu jarco ji'a le cmene be ro kunti stuzi be vo'a
   #   .i la'e di'u cu fasnu va'o lo nu le linji cu vasru lo kunti stuzi poi mapti to `#2311D3 a` toi
   for (width, wanted) in NAMES_UNSAID:
@@ -8648,7 +8802,56 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     for name in wanted:
       expectThat name in names, "claim names its open places where its line has room, and shows " &
           "dots elsewhere; got `" & $names & "` without `" & name & "` at " & $width
-  ended "Claim names its open places where its line has room"
+  ended "Name of bar takes free end of its line, and dots of bar that runs on follow its name"
+
+  # pa nu cuxna pa linji cu cuxna ro pagbu be ri
+  frame.drawnFramed(cstring(TEXTS_BLOCK[2][0]))
+  await frame.stilled
+  await frame.settledFramed
+  let host_block = page.getElementById("editor")
+  for k in 0..<4:
+    discard frame.railFramed(4 + k).click()
+    await frame.stilled
+    await frame.settledFramed
+    let lit = frame.railsLitFramed
+    expectThat lit[0] == 4 and lit[1] >= 1 and lit[2] == 0, "press on side line chooses its bar " &
+        "whole; got `" & $lit[1] & "` of `" & $lit[0] & "` bars lit, `" & $lit[2] & "` in part"
+    host_block.keyed("Escape", "Escape", false, false)
+    await frame.stilled
+
+  # le korbi cu pencu le linji ji'a va'o lo nu le kunti stuzi poi le prenu cu ciska ke'a cu cpana ri
+  for text in [TEXTS_BLOCK[2][0], TEXT_BLOCK_TYPED]:
+    frame.drawnFramed(cstring(text))
+    await frame.stilled
+    await frame.settledFramed
+    let missed = frame.pressedAmissFramed
+    expectThat missed.len == 0 and frame.railsFramed.len > 0, "pointer on side line reaches it, " &
+        "and pointer on word reaches word; got `" & $missed.mapIt($it) & "` in `" & text & "`"
+  ended "Press on side line of quotation chooses its bar, and lights each part of it"
+
+  # pa nu vimcu zo li'u cu vimcu ro linji poi jibni le zunle
+  #   .i pa nu ciska zo li'u za'u re'u cu xruti ri
+  frame.drawnFramed(cstring(TEXTS_BLOCK[0][0]))
+  await frame.stilled
+  await frame.settledFramed
+  host_block.focused
+  for (word, removed, added, is_block) in [("li'u", 4, cstring(""), false),
+      ("cadzu", 0, " li'u", true)]:
+    host_block.focused
+    frame.wordFramed(cstring(word)).caretedAfterFramed
+    for _ in 0..<removed: host_block.inputted("deleteContentBackward", "")
+    if removed == 0: host_block.inputted("insertText", added)
+    await frame.stilled
+    frame.caretFreedFramed
+    await frame.stilled
+    await frame.settledFramed
+    let
+      blocks = frame.blocksFramed.mapIt($it)
+      amiss = frame.railsAmiss
+    expectThat (blocks == TEXTS_BLOCK[0][1]) == is_block and
+        frame.railsFramed.len == (if is_block: 8 else: 0) and amiss == "", "side lines come with " &
+        "li'u and leave with it; got `" & $blocks & "` and `" & amiss & "`"
+  ended "Side lines of quotation come with its li'u, and leave with it"
   frame.style.width = cstring(WIDTH_PHONE)
   await frame.stilled
 
@@ -9103,9 +9306,13 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
 
   # pa namcu poi le dacti be pa pagbu cu ponse ke'a cu se cpacu ro dacti be ri to `rowsPlaced` toi
   #   .i se ki'u bo pa nu cenba pa ni gapru da'i cu galfi le ka se viska be ro ri
-  let shared = queryAll("#editor .unit[style*=\"--\"]").len
-  expectThat shared == 0, "no part holds value that each of its elements inherits; got `" &
-      $shared & "` parts"
+  #   .i le stuzi be pa pagbu cu namcu ji'a to `insetSet` toi
+  #   .i ku'i no valsi cu cpacu ri
+  let
+    counts_shared = unitsShared()
+    (units_valued, shared) = (counts_shared[0], counts_shared[1])
+  expectThat units_valued > 0 and shared == 0, "no part holds value that each of its elements " &
+      "inherits; got `" & $shared & "` of `" & $units_valued & "` parts"
   ended "Height of each row stands on its bars and words, and no part shares it with other elements"
 
   # le cipra pe le selfi'i cu fasnu ne'i pa papri poi ri po'o cu zvati ke'a to `MODE_BOOK` toi

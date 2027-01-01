@@ -222,15 +222,58 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i pa kunti stuzi pe le lerfu cu ganra `.26em`
    .i le se jdima cu du lo nu pa linji cu vasru lo mleca valsi */
 @property --typed { syntax: "*"; inherits: false; }
-.editor .unit { --later: 0; padding-left: calc((var(--later) + var(--steps-wrapped)) * var(--step));
+/* no valsi cu cpacu le stuzi be le pagbu be vo'a .i ki'u bo pa nu cenba ri cu galfi le pagbu po'o
+   .i pa linji fanmo po'o cu cpacu `--later` to `.col:not(.cell)` toi */
+@property --later { syntax: "*"; inherits: false; }
+@property --inset { syntax: "*"; inherits: false; }
+.editor .unit { --later: 0; --inset: 0px;
+  padding-left: calc((var(--later) + var(--steps-wrapped)) * var(--step) + var(--inset));
   text-indent: calc(-1 * var(--steps-wrapped) * var(--step) -
     min(var(--typed, 0), var(--later)) * .26em); }
-.editor .unit.later { --later: var(--steps-later); }
 /* le selci'a poi na pu se tcidu cu stali le stuzi be vo'a pe le pamoi pixra to `opening.nim` toi */
 .editor .unit.unread { --steps-wrapped: 0; }
 .editor .unit .col { text-indent: 0; }
-.editor .unit > .col:not(.cell) {
+.editor .unit > .col:not(.cell) { --later: inherit;
   margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) * .26em); }
+/* ro linji poi vasru le mulno se sitna cu jibni le zunle be ri to `railed` .e `#2311D1` toi
+   .i ri carna le dizlo bu'u zo lu gi'e carna le pritu bu'u zo li'u to `railsPlaced` toi
+   .i pa linji poi cfari pu zo lu cu cfari ci sferi to `.resumed` .e `.more` toi
+   .i ro linji cu gapru ro kunti stuzi poi le prenu cu ciska ke'a
+   .i ki'u bo da'i le kunti stuzi cu cpacu le nu samcu'a le linji
+   .i le tanxe be pa linji poi carna cu vasru lo valsi .e lo drata linji
+   .i se ki'u bo `clip-path` cu jgari le linji be ri po'o
+   .i pa linji cu ganra `3 px` .i ku'i le stuzi poi lo nu samcu'a cu cuxna ri cu ganra `7 px`
+   .i `7px` cu du `PITCH_RAIL` .i `5px` cu du `PITCH_DOT` .i `16px` cu du `LEAD_TURNED`
+   .i ro pagbu cu pixra ro linji ne'i vo'a po'o
+   .i pa pagbu be pa linji cu cpana `1 px` be le bavla'i pagbu
+   .i ki'u bo da'i pa blabi linji cu zvati le jbini be ri ki'u lo nu le ni clani cu na mulno `px`
+   .i se ki'u bo ro na se cuxna linji cu cenba le skari gi'e na kalri le gusni
+   .i le se jdima cu du lo nu pa se sitna cu vimcu lo canlu pe le zunle */
+.editor .rails { user-select: none; -webkit-user-select: none; }
+.editor .no-bars .rails { display: none; }
+.editor .rails i { position: absolute; z-index: 1; top: 0; bottom: -1px; width: 7px;
+  box-sizing: border-box; cursor: pointer; --l: var(--k); --w: 3px;
+  background: linear-gradient(var(--l), var(--l)) 0 0 / var(--w) 100% no-repeat; }
+.editor .rails i.thin, .editor .rails i.dot { --w: 2px; }
+.editor .rails i.half { --l: color-mix(in oklab, var(--k) 55%, var(--bg)); }
+.editor .rails i.dash { background: repeating-linear-gradient(var(--l) 0 5px, transparent 5px 8px)
+  0 0 / var(--w) 100% no-repeat; }
+.editor .rails i.dot { background: repeating-linear-gradient(var(--l) 0 2px, transparent 2px 5px)
+  0 0 / var(--w) 100% no-repeat; }
+.editor .rails i.resumed {
+  background: linear-gradient(var(--l), var(--l)) 0 16px / var(--w) 100% no-repeat,
+    radial-gradient(circle closest-side, var(--l) 90%, transparent) 0 0 / var(--w) 5px repeat-y; }
+.editor .rails i.down, .editor .rails i.right { border: 0 solid var(--l); background: none; }
+.editor .rails i.down { border-width: var(--w) var(--w) 0 0; border-radius: 0 7px 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 7px) 100%, calc(100% - 7px) 7px, 0 7px); }
+.editor .rails i.right { bottom: auto; border-width: 0 0 var(--w) var(--w);
+  border-radius: 0 0 0 7px;
+  clip-path: polygon(0 0, 7px 0, 7px calc(100% - 7px), 100% calc(100% - 7px), 100% 100%, 0 100%); }
+.editor .rails i.dash:is(.down, .right) { border-style: dashed; }
+.editor .rails i.dot:is(.down, .right) { border-style: dotted; }
+.editor .unit.chosen .rails i:not(.hl) { --l: color-mix(in srgb, var(--k) 30%, var(--bg)); }
+.editor .unit.turned .cell i > :is(.fill, .more) { display: none; }
+.editor .cell i.joined .fill { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 /* ro pagbu cu ganra gi'e se pixra sepi'o no drata pagbu to `#1489` toi
    .i ki'u bo ze'a lo nu `transform` po'o cu zvati kei le skami cu pixra za'u re'u ro pagbu
        poi muvdu

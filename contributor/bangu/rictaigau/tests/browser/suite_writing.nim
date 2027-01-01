@@ -415,7 +415,11 @@ proc runSuite() {.async.} =
     # le papri cu sisku le pagbu poi se viska ta'i lo nu fendi le liste re roi
     #   .i se ki'u bo le klani be le stuzi poi se tcidu cu zenba ta'i le dugri be le klani be lo
     #       pagbu
-    let rects_more = 2 * int(log2(PARAGRAPHS_FAR / PARAGRAPHS_NEAR))
+    #   .i re nu sisku cu fasnu
+    #   .i pa nu sisku cu ka'e zmadu le dugri fo li 1
+    #   .i ki'u bo le klani cu ka'e na du lo tenfa be li 2
+    #   .i de'i `2027-01-01` le klani cu zenba fi li 5 ne'i `headless Chromium`
+    let rects_more = 2 * (int(log2(PARAGRAPHS_FAR / PARAGRAPHS_NEAR)) + 1)
     for k, (name, near) in counts[0]:
       let far = counts[1][k][1]
       expectThat far[0] == near[0] and far[2] == near[2] and far[1] <= near[1] + rects_more,

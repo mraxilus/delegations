@@ -46,7 +46,7 @@ from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined,
 from ./draw import nil
 
 
-func toScript[I: Category | Group](names: array[I, string]): array[I, cstring] =
+func toScript[I: enum](names: array[I, string]): array[I, cstring] =
   ## fanva pa liste be `ricysoho/style` lo lerpoi pe `JavaScript` ca lo nu fanva le samtci
   ##   .i ki'u bo pa `string` ne'i `JavaScript` cu porsi lo namcu
   ##   .i se ki'u bo pa nu pixra pa valsi cu fanva no lerfu
@@ -169,6 +169,13 @@ const  # lo stodi pe le papri
     ## le klani be lo kunti stuzi poi lidne ro jufra poi na pamoi ne'i le ju'agri to `#2311` toi
   STEPS_WRAPPED = 4
     ## le klani be lo kunti stuzi poi le krasi be pa jufra cu se jersi ke'a ro drata linji be ri
+  LEAD_TURNED = float(DOTS) * PITCH_DOT + 1.0
+    ## le ni pa linji poi carna fi le pritu cu clani pu le pagbu be vo'a ta'i `px` to `Turn` toi
+    ##   .i ri basti le sferi be le mintu ni clani
+  PITCH_RAIL = 7
+    ## le ni re linji poi jibni le zunle be pa se sitna cu simxu lo ka darno ta'i `px` to `Rail` toi
+    ##   .i pa linji cu ganra `3 px`
+  GAP_QUOTE = 6  ## le ni jbini be le linji poi jibni .e le selci'a be le se sitna ta'i `px`
   STEP_MOST = 10
     ## le traji ni pa kunti stuzi pe le krasi be pa linji cu ganra to `px` .e `stepped` toi
     ##   .i le kunti stuzi pe le lerfu cu ganra `6 px` po'o
@@ -637,6 +644,34 @@ type  # lo klesi pe le se tcidu pe le papri
     ##     to `isSteady` toi
     ##   .i `is_lone` cu cusku lo du'u pa linji cu vasru ro valsi
 
+  Quote = object  ## pa se sitna poi vasru su'o re jufra to `quotes` .e `#2311D1` toi
+    first: int  ## le stuna'u pe zo lu
+    last: int  ## le stuna'u pe zo li'u
+
+  Turn = enum  ## le nu pa linji poi jibni le zunle be pa se sitna cu carna ne'i pa pagbu
+    Straight  ## ri na carna gi'e clani le mulno pagbu
+    Down  ## ri cfari zo lu gi'e carna le dizlo bu'u ri
+    Resumed  ## ri cfari pu zo lu gi'e cfari ci sferi bu'u ri
+    Right  ## ri carna le pritu bu'u le pagbu poi vasru le romoi valsi be ri
+
+  Rail = object
+    ## pa linji poi jibni le zunle be pa se sitna ne'i pa pagbu to `#2311D1` toi
+    ##   .i ri du le linji be lo selci'a be'o poi vasru le mulno se sitna
+    bar: int
+    category: int
+    steps: int  ## le klani be lo kunti stuzi poi lidne ri to `stepped` toi
+    px: int  ## le ni ro linji poi lidne ri cu ganra ta'i `px`
+    turn: Turn
+
+  Inset = object  ## le stuzi be pa pagbu ne'i le ju'agri be vo'a to `indented` toi
+    steps: int  ## le klani be lo kunti stuzi poi lidne le pamoi linji be ri
+    px: int  ## le ni ro linji poi jibni le zunle be ri cu ganra ta'i `px`
+    rails: seq[Rail]  ## le linji poi jibni le zunle be ri fu le bartu
+    heights: seq[int]
+      ## le ni gapru be ro linji poi le pagbu cu pixra ke'a ta'i lo porsi
+      ##   .i le liste cu kunti va'o lo nu no se sitna cu pagbu le jufra poi vasru le pagbu
+      ##   .i ca la'e di'u ro linji cu stali le ni gapru be vo'a
+
   View = ref object
     ## le pixra pe pa ju'agri to `#1489D10 b` toi
     ##   .i ro stuzi .e ro stuna'u cu cfari bu'u le krasi be le ju'agri
@@ -679,6 +714,7 @@ type  # lo klesi pe le se tcidu pe le papri
     is_rooted: seq[bool]
       ## ro linji poi no linji cu vasru ke'a zi'e poi le tricu be ke'a cu se ciska
     units: seq[Unit]
+    insets: seq[Inset]  ## le stuzi be ro pagbu ne'i le ju'agri to `unitsInset` toi
     elements: seq[JsObject]  ## le dacti pe ro pagbu ca lo nu ri se pixra .a ri na se pixra
     heights: seq[float]  ## le ni clani be ro pagbu ca lo nu ri na se pixra
     is_loaded: seq[bool]
@@ -692,6 +728,9 @@ type  # lo klesi pe le se tcidu pe le papri
     lut_slot_by_bar: seq[int]
       ## le stuna'u be ro linji ne'i le liste poi `namedUnits` cu zbasu ke'a .a li -1
       ##   .i ro cmima cu du li -1 ca lo nu `namedUnits` na gunka
+    lut_unit_by_rail: seq[int]
+      ## le stuna'u be le pagbu poi pa linji cu ponse le cmene be vo'a ne'i ke'a
+      ##     to `unitsRailed` toi
     rows_open: seq[seq[bool]]
       ## ro ni gapru poi kalri ne'i ro pagbu poi se pixra to `rowsWanted` toi
 
@@ -767,6 +806,9 @@ type  # lo klesi pe le se tcidu pe le papri
     held: seq[(Shown, int)]  ## ro valsi .e ro ni gapru poi pu ponse pa pagbu be pa linji
     wides: seq[(JsObject, bool)]
       ## ro pagbu poi se merli ku'o .e lo du'u pa valsi be ri cu cliva le pritu to `wideSet` toi
+    turns: seq[(JsObject, float, float, int)]
+      ## ro pagbu poi pa linji cu carna ne'i ke'a ku'o .e le gapru .e le zunle .e le ni pa kunti
+      ##     stuzi cu ganra to `railsPlaced` toi
 
 
 
@@ -2697,7 +2739,25 @@ func nameRest(texts: Texts, bar: int, category: Category): cstring =
   if texts.rest[bar].lengthUnits > 0: texts.rest[bar] else: cstring(LESSON_KIND[category].lojban)
 
 
-proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq[Token] =
+const  # le nu pa linji cu carna to `Turn` toi
+  TURNS_OPENING = {Turn.Down, Turn.Resumed}  ## le tarmi be pa linji ne'i le pagbu be zo lu
+  CLASS_TURN = toScript([Turn.Straight: "", Turn.Down: " down", Turn.Resumed: " resumed",
+      Turn.Right: " right"])
+    ## lo klesi pe `CSS` pe ro tarmi be pa linji poi jibni le zunle be pa se sitna
+
+
+func rowDrawn(inset: Inset, model: Model, bar: int): int =
+  ## le ni gapru poi pa linji cu zvati ke'a ne'i pa pagbu .a li -1
+  ##   .i pa linji poi vasru le mulno se sitna cu jibni le zunle gi'e cnita no valsi be le se sitna
+  ##   .i ro drata cu muvdu fi le gapru le canlu be ri
+  let height = model.bars[bar].height
+  if inset.rails.anyIt(it.bar == bar and it.turn == Turn.Straight): -1
+  elif inset.heights.len == 0: height
+  else: inset.heights.find(height)
+
+
+proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, inset: Inset,
+    is_last: bool): seq[Token] =
   ## le datni be le pixra be ro valsi pe le pagbu `unit`
   ##   .i ro lerfu pe le pagbu cu zvati pa stuzi pe pa cmima
   ##   .i pa selci'a poi lidne le pamoi valsi .a le selci'a be pa pagbu poi vasru no valsi cu
@@ -2769,8 +2829,10 @@ proc tokens(model: Model, chains: seq[seq[int]], unit: Unit, is_last: bool): seq
     rows.setLen 0
     if i < model.words.len:
       for bar in chains[i]:
-        while rows.len <= model.bars[bar].height: rows.add -1
-        rows[model.bars[bar].height] = bar
+        let row = inset.rowDrawn(model, bar)
+        if row < 0: continue
+        while rows.len <= row: rows.add -1
+        rows[row] = bar
   var per, next: seq[int]
   rowsFilled(next, unit.first)
   for i in unit.first..unit.last:
@@ -3012,27 +3074,61 @@ proc afterMarked(view: View, u: int, element: JsObject) =
   element.toggled("after", view.model.isAfter(view.model.stopNear(unit.s), unit))
 
 
-func isLater(view: View, u: int): bool =
-  ## jdice lo du'u le pagbu `u` cu jersi pa jufra ne'i le mintu ju'agri to `indented` toi
-  ##   .i zo ni'o cu cfari pa cnino ju'agri
-  let unit = view.units[u]
-  u > 0 and unit.last >= unit.first and view.model.words[unit.first].gloss != cstring("NIhO")
+proc insetSet(node: JsObject, steps, px: int) {.importjs: "(function(n, s, p) { var k = " &
+  "s + ' ' + p; if ((n.inset || '0 0') === k) return; n.inset = k; " &
+  "n.style.setProperty('--later', s); n.style.setProperty('--inset', p + 'px'); })(#, #, #)".}
+  ## ralte le klani be lo kunti stuzi .e le ni ganra poi lidne le pamoi linji be pa pagbu
+proc turnSet(node: JsObject, origin, left: float, step: int) {.importjs: "(#.turn = [#, #, #])".}
+  ## ralte le stuzi poi `railsPlaced` cu nitcu ke'a to `Measures.turns` toi
+proc turnOf(node: JsObject): seq[float] {.importjs: "(#.turn || [])".}
+  ## le stuzi poi `turnSet` pu ralte ke'a .a lo kunti
+proc railsOf(node: JsObject): JsObject {.importjs: "(#.rails || null)".}
+  ## le dacti poi vasru ro linji poi jibni le zunle be pa pagbu .a `null`
+proc railsSet(node, rails: JsObject) {.importjs: "(#.rails = #)".}
+  ## ralte le dacti poi vasru ro linji poi jibni le zunle
+
+
+proc railed(view: View, u: int, element: JsObject) =
+  ## pixra ro linji poi jibni le zunle be le pagbu `u` to `#2311D1` toi
+  ##   .i ro pagbu cu pixra ro linji ne'i vo'a po'o
+  ##   .i se ki'u bo pa nu cenba pa pagbu cu cenba no drata
+  ##   .i le stuzi poi pa linji cu carna bu'u ke'a cu denpa `railsPlaced`
+  let
+    rails = view.insets[u].rails
+    was = element.railsOf
+  if not was.isNull: was.removed
+  element.railsSet(nil)
+  element.toggled("turned", rails.anyIt(it.turn in TURNS_OPENING))
+  if rails.len == 0: return
+  let box = spanned("span", "rails")
+  box.attribute("contenteditable", "false")
+  box.attribute("aria-hidden", "true")
+  for rail in rails:
+    let
+      category = Category(rail.category)
+      line = spanned("i", CLASS_MARK[category] & CLASS_TURN[rail.turn])
+    line.styled("--k", HUE_CATEGORY[category])
+    line.styled("left", cstring("calc(" & $rail.steps & " * var(--step) + " & $rail.px & "px)"))
+    line.attribute("data-b", cstring($rail.bar))
+    box.append line
+  element.append box
+  element.railsSet(box)
 
 
 proc indented(view: View, u: int, element: JsObject) =
   ## le pagbu `u` cu cfari le stuzi poi le ju'agri be ri cu jdice ke'a to `#2311` toi
-  ##   .i le pamoi jufra be pa ju'agri cu cfari le zunle
-  ##   .i ro drata jufra cu cfari re kunti stuzi ba le zunle
+  ##   .i le pamoi jufra be pa ju'agri .a pa se sitna cu cfari le zunle
+  ##   .i ro drata jufra cu cfari re kunti stuzi ba le zunle to `unitsInset` toi
   ##   .i pa linji poi le papri .a le prenu cu fendi ke'a cu cfari vo kunti stuzi ba le krasi be le
   ##       jufra
   ##   .i ro kunti stuzi poi le prenu cu ciska ke'a cu se kancu
   ##   .i se ki'u bo ro mupli cu stali lo ka se viska
-  ##   .i `.later` pe le papri cu pixra ro canlu
+  ##   .i `.unit` pe le papri cu pixra ro canlu
   ##   .i se ki'u bo le selci'a na cenba
   ##   .i pa pagbu poi le gunka na pu tcidu ke'a cu ponse no canlu to `.unread` toi
   ##   .i ki'u bo ri cu ka'e vasru so'i jufra gi'e ba se fendi
-  let unit = view.units[u]
-  element.toggled("later", view.isLater(u))
+  let (unit, inset) = (view.units[u], view.insets[u])
+  element.insetSet(inset.steps, inset.px)
   element.toggled("unread", unit.last < unit.first)
   element.typedSet(view.model.text.slice(unit.s, unit.e).spacesTyped)
 
@@ -3064,7 +3160,8 @@ proc columns(view: View, u: int): JsObject =
   ##   .i le pagbu cu fanmo fi pa dacti pe `brk` va'o lo nu le pagbu cu na romoi
   let
     box = spanned("div", "unit")
-    tokens = view.model.tokens(view.lookups.chains, view.units[u], view.isLast(u))
+    tokens = view.model.tokens(view.lookups.chains, view.units[u], view.insets[u],
+        view.isLast(u))
   box.looked
   box.unitSet(view, u)
   box.start = view.units[u].s
@@ -3075,12 +3172,35 @@ proc columns(view: View, u: int): JsObject =
   box.tokensSet(tokens)
   view.afterMarked(u, box)
   view.indented(u, box)
+  view.railed(u, box)
   box
 
 
-func units(model: Model): seq[Unit] =
+func quotes(model: Model): seq[Quote] =
+  ## ro se sitna poi vasru su'o re jufra ta'i le porsi be le pamoi valsi be ri to `#2311D1` toi
+  ##   .i pa se sitna poi du pa jufra cu stali le linji be vo'a
+  ##   .i pa se sitna poi no zo li'u fanmo ke'a cu stali ji'a
+  ##   .i ki'u bo le gerna cu sisti ne'i ri
+  ##   .i se ki'u bo no linji cu vasru ri
+  var open: seq[(int, bool)]  # ro zo lu poi na se fanmo .e lo du'u pa jufra cu cfari ba ri
+  for i in 0..<model.words.len:
+    case $model.words[i].gloss
+    of "LU": open.add (i, false)
+    of "I", "NIhO":
+      for quote in open.mitems: quote[1] = true
+    of "LIhU":
+      if open.len == 0: continue
+      let (first, is_block) = open.pop
+      if is_block: result.add Quote(first: first, last: i)
+    else: discard
+  result.sort(proc(a, b: Quote): int = cmp(a.first, b.first))
+
+
+func units(model: Model, quotes: seq[Quote]): seq[Unit] =
   ## ro pagbu be pa ju'agri poi pa linji be le se ciska cu krasi bu'u ke'a to `D1 c` toi
   ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO`
+  ##   .i zo lu .e zo li'u pe ro se sitna pe `quotes` cu ponse pa pagbu be vo'a po'o
+  ##   .i ku'i zo .i .a zo ni'o poi lidne zo lu cu zvati le pagbu be zo lu
   ##   .i ri cfari bu'u le pamoi lerfu poi na kunti gi'e lidne le valsi
   ##   .i va'o lo nu pa linji fanmo cu lidne le valsi kei le pagbu cu cfari ba le linji fanmo
   ##   .i ki'u bo le linji fanmo cu fanmo pa pagbu gi'e zbasu no kunti linji
@@ -3093,7 +3213,9 @@ func units(model: Model): seq[Unit] =
     unit.last = i
     if i + 1 >= model.words.len: break
     let next_s = model.words[i + 1].s
-    if $model.words[i + 1].gloss notin ["I", "NIhO"]: continue
+    if $model.words[i + 1].gloss notin ["I", "NIhO"] and
+        not quotes.anyIt(i in [it.first, it.last] or i + 1 == it.last or
+        (i + 1 == it.first and $model.words[i].gloss notin ["I", "NIhO"])): continue
 
     # le romoi linji fanmo .a le pamoi lerfu poi na kunti cu fendi re pagbu
     let lines = text.slice(model.words[i].e, next_s).lines
@@ -3104,6 +3226,103 @@ func units(model: Model): seq[Unit] =
     result.add unit
     unit = Unit(first: i + 1, last: i + 1, s: cut, e: text.lengthUnits)
   result.add unit
+
+
+func unitsInset(model: Model, chains: seq[seq[int]], units: seq[Unit],
+    quotes: seq[Quote]): seq[Inset] =
+  ## le stuzi be ro pagbu pe `units` ne'i le ju'agri to `#2311` toi
+  ##   .i le pamoi jufra be pa ju'agri .a pa se sitna cu cfari le zunle be vo'a
+  ##   .i ro drata jufra cu cfari `STEPS_LATER` ba le zunle
+  ##   .i zo lu cu cfari `STEPS_WRAPPED` ba le jufra poi vasru le se sitna
+  ##   .i ro linji poi vasru le mulno se sitna cu jibni le zunle be ri
+  ##   .i pa linji cu sisti la'e di'u ne'i le pagbu poi vasru le romoi valsi be ri
+  ##   .i mu'a le linji be le se sitna cu fanmo zo li'u
+  ##   .i ku'i le linji be le bridi cu jibni ji'a le zunle be ro valsi poi bavla'i zo li'u
+  type Open = object  # pa se sitna poi su'o linji be ke'a cu jibni le zunle
+    last: int  # le stuna'u pe zo li'u
+    is_read: bool  # zo li'u cu lidne le ca pagbu
+    rails: seq[Rail]
+    steps, px: int  # le zunle be le jufra poi vasru le se sitna
+    steps_outer: int  # le zunle be le ju'agri .a le se sitna poi vasru le jufra
+  var
+    open: seq[Open]
+    (steps_base, steps_now, px) = (0, 0, 0)
+    is_first = true  # le bavla'i jufra cu pamoi
+  template closed() =
+    ## fanmo le romoi se sitna pe `open`
+    px = open.pop.px
+  for unit in units:
+    var inset = Inset()
+    if unit.last < unit.first:
+      result.add inset
+      continue
+    let
+      is_opener = $model.words[unit.first].gloss in ["I", "NIhO"]
+      is_closer = quotes.anyIt(it.last == unit.first)
+
+    # pa jufra .a zo li'u pe pa bartu se sitna cu fanmo ro se sitna poi se tcidu
+    while open.len > 0 and open[^1].is_read and (is_opener or is_closer): closed()
+    if open.len > 0 and open[^1].last == unit.first:
+      open[^1].is_read = true
+      (steps_base, steps_now, is_first) = (open[^1].steps_outer, open[^1].steps, false)
+      inset.steps = steps_now + STEPS_WRAPPED
+    elif is_opener or is_first:
+      if $model.words[unit.first].gloss == "NIhO": is_first = true
+      steps_now = steps_base + (if is_first: 0 else: STEPS_LATER)
+      (inset.steps, is_first) = (steps_now, false)
+    else: inset.steps = steps_now + STEPS_WRAPPED
+    inset.px = px
+
+    # pa linji cu carna le pritu ne'i le pagbu poi vasru le romoi valsi be ri
+    for quote in open.mitems:
+      for rail in quote.rails.mitems:
+        if model.bars[rail.bar].last <= unit.last: rail.turn = Turn.Right
+        inset.rails.add rail
+      quote.rails.keepItIf(it.turn == Turn.Straight)
+    while open.len > 0 and open[^1].is_read and open[^1].rails.len == 0: closed()
+
+    # ro linji poi vasru zo lu .e le bavla'i valsi cu carna le dizlo
+    let at = quotes.mapIt(it.first).find(unit.last)
+    if at >= 0:
+      let beside = inset.rails.mapIt(it.bar)
+      var
+        bars: seq[(int, int)]  # le ni gapru be ro linji .e le stuna'u be ri
+        quote = Open(last: quotes[at].last, steps: steps_now, px: px, steps_outer: steps_base)
+      for bar in chains[unit.last]:
+        if model.bars[bar].last > unit.last and bar notin beside:
+          bars.add (model.bars[bar].height, bar)
+      bars.sort(Descending)  # da'i pa fancu poi karbi cu fukpi `model` to `VII.1` toi
+      for k, (_, bar) in bars:
+        quote.rails.add Rail(bar: bar, category: model.bars[bar].category,
+            steps: steps_now + STEPS_WRAPPED, px: px + k * PITCH_RAIL,
+            turn: if model.bars[bar].first < unit.last: Turn.Resumed else: Turn.Down)
+      inset.rails.add quote.rails
+      for rail in quote.rails.mitems: rail.turn = Turn.Straight
+      px += bars.len * PITCH_RAIL + GAP_QUOTE
+      (steps_base, is_first) = (steps_now + STEPS_WRAPPED, true)
+      open.add quote
+
+    # ro linji poi le pagbu cu pixra ke'a cu muvdu fi le gapru le canlu be ro drata
+    #   .i le jufra poi zo lu bavla'i ke'a cu go'i ki'u lo nu ro linji be le se sitna cu gapru ri
+    if inset.rails.len > 0 or quotes.anyIt(it.first == unit.last + 1):
+      let beside = inset.rails.filterIt(it.turn == Turn.Straight).mapIt(it.bar)
+      for i in unit.first..unit.last:
+        for bar in chains[i]:
+          let height = model.bars[bar].height
+          if height notin inset.heights and bar notin beside: inset.heights.add height
+      inset.heights.sort
+    result.add inset
+
+
+func unitsRailed(model: Model, units: seq[Unit], insets: seq[Inset]): seq[int] =
+  ## le stuna'u be le pagbu poi pa linji poi jibni le zunle be pa se sitna cu cfari ne'i ke'a
+  ##   .i ro drata linji cu ponse li -1
+  result = newSeqWith(model.bars.len, -1)
+  for inset in insets:
+    for rail in inset.rails:
+      if rail.turn notin TURNS_OPENING: continue
+      for u, unit in units:
+        if model.bars[rail.bar].first in unit.first..unit.last: result[rail.bar] = u
 
 
 func weight(unit: Unit): int =
@@ -3176,7 +3395,8 @@ const STEADY_NONE: Steady = (least: Inf, most: 0.0, is_lone: false)
 
 
 func widthsSteady(
-    tokens: seq[Token], lefts, rights, tops: seq[float], left: float, steps, step: int): Steady =
+    tokens: seq[Token], lefts, rights, tops: seq[float], left: float, steps, step,
+    px: int): Steady =
   ## lo ni ganra poi pa pagbu ka'e ponse ke'a gi'e cenba no linji be lo selci'a be ri
   ##   .i le cmalu cu du le ni le traji clani linji cu ganra
   ##   .i le barda cu du le traji cmalu ni pa linji .e le pamoi valsi be le bavla'i linji cu ganra
@@ -3186,6 +3406,7 @@ func widthsSteady(
   ##   .i `lefts` .e `rights` .e `tops` cu vasru ro valsi pe `tokens` ta'i le porsi
   ##   .i `steps` cu du le klani be lo kunti stuzi poi lidne pa linji poi le papri cu fendi ke'a
   ##   .i `step` cu du le ni pa kunti stuzi be ri cu ganra to `stepped` toi
+  ##   .i `px` cu du le ni ro linji poi jibni le zunle be le pagbu cu ganra to `Inset` toi
   result = (least: 0.0, most: Inf, is_lone: tops.len > 0 and tops[^1] - tops[0] < 0.5)
   var
     k = -1  # le stuna'u pe le valsi
@@ -3198,7 +3419,7 @@ func widthsSteady(
       result.least = max(result.least, rights[k] - left)
       if k > 0 and tops[k] - tops[k-1] >= 0.5 and not is_ended:
         result.most = min(result.most, rights[k-1] - left + width)
-      if is_bare and abs(lefts[k] - left - float(steps * step)) < 0.5: return STEADY_NONE
+      if is_bare and abs(lefts[k] - left - float(steps * step + px)) < 0.5: return STEADY_NONE
     is_ended = token.lines.len > 1
     is_bare = false
     if (token.word < 0 or is_ended) and token.lines.len > 0:
@@ -3248,8 +3469,15 @@ proc measured(view: View, step: int): Measures =
       if lines.len == 0 or top - lines[^1] >= 0.5: lines.add top
     let edges = element.rect
     view.steady[u] = tokens.widthsSteady(lefts, rights, tops, edges.left.to(float),
-        (if view.isLater(u): STEPS_LATER else: 0) + STEPS_WRAPPED, step)
+        view.insets[u].steps + STEPS_WRAPPED, step, view.insets[u].px)
     result.wides.add (element, rights.len > 0 and rights.max > edges.right.to(float) + 0.5)
+    if lefts.len > 0 and view.insets[u].rails.anyIt(it.turn != Turn.Straight):
+      let is_down = view.insets[u].rails[^1].turn in TURNS_OPENING
+      var at = tokens.high
+      if not is_down: at = tokens.mapIt(it.word >= 0).find(true)
+      result.turns.add (element, tokens[at].shown.drawing.rect.top.to(float) -
+          edges.top.to(float), lefts[if is_down: lefts.high else: 0] - edges.left.to(float),
+          step)
 
     # ro pagbu be pa linji ne'i pa linji be lo selci'a cu zvati pa cmima be `stretches`
     #   .i pa linji poi vasru le bavla'i valsi ji'a cu ganra le kunti stuzi poi bavla'i le valsi
@@ -3285,6 +3513,43 @@ proc measured(view: View, step: int): Measures =
         if row.is_last: stretch.is_ended = true
 
 
+proc railsPlaced(view: View, u: int, element: JsObject) =
+  ## punji ro linji poi carna ne'i le pagbu `u` le stuzi be le ni gapru be vo'a to `railed` toi
+  ##   .i pa linji poi cfari zo lu cu carna fi le dizlo ba lo nu cnita zo lu
+  ##   .i pa linji cu carna fi le pritu gi'e jorne le pagbu be vo'a poi cnita le romoi valsi be ri
+  ##   .i ti ciska po'o
+  let (turn, rails) = (element.turnOf, view.insets[u].rails)
+  if turn.len == 0 or element.railsOf.isNull: return
+  let
+    (origin, left, step) = (turn[0], turn[1], turn[2])
+    lines = element.railsOf.childrenOf
+    tops = rowTops(view.rows_open[u], max(view.rows_open[u].len, view.insets[u].heights.len))
+  for k, rail in rails:
+    if rail.turn == Turn.Straight: continue
+    let
+      row = view.insets[u].rowDrawn(view.model, rail.bar)
+      high = HEIGHT_CATEGORY[Category(rail.category)]
+      top = origin + pieceTop(tops, row, rail.category)
+      start = float(rail.steps) * step + float(rail.px)
+    if rail.turn == Turn.Resumed: lines[k].styled("top", top.toPixels)
+    elif rail.turn == Turn.Down:
+      let from_left = min(left, start)
+      lines[k].styled("top", top.toPixels)
+      lines[k].styled("left", from_left.toPixels)
+      lines[k].styled("width", (start + high - from_left).toPixels)
+    else:
+      lines[k].styled("height", (top + high).toPixels)
+      lines[k].styled("width", (left + LEAD_TURNED - start).toPixels)
+
+
+proc railsEnd(view: View, u: int): float =
+  ## le ni le romoi linji poi jibni le zunle be le pagbu `u` cu fanmo ba le zunle be zo lu ta'i `px`
+  ##   .i zo lu cu ka'e cfari le pamoi jufra be pa ju'agri gi'e zunle zmadu ro linji be vo'a
+  let (turn, rails) = (view.elements[u].turnOf, view.insets[u].rails)
+  if turn.len == 0 or rails.len == 0: 0.0
+  else: float(rails[^1].steps) * turn[2] + float(rails[^1].px + PITCH_RAIL) - turn[1]
+
+
 proc filled(view: View, measures: Measures) =
   ## ciska ro tanxe ta'i le stuzi poi `measured` pu tcidu ke'a
   ##   .i ro fanmo poi le linji be le se ciska cu katna ke'a cu ponse pa dasri be lo sferi
@@ -3295,6 +3560,9 @@ proc filled(view: View, measures: Measures) =
   ##   .i pa pagbu poi pu ponse le mintu tanxe cu jgari le tanxe gi'e cenba le stuzi po'o
   ##       to `patched` toi
   for (element, is_wide) in measures.wides: element.wideSet(is_wide)
+  for (element, origin, left, step) in measures.turns:
+    element.turnSet(origin, left, step)
+    view.railsPlaced(element.unitOf, element)
   var (tops, unit) = (@[0.0], -1)  # le stuzi be ro ni gapru pe pa pagbu
   for k in 0..<measures.stretches.len:
     template stretch: untyped = measures.stretches[k]
@@ -3306,10 +3574,12 @@ proc filled(view: View, measures: Measures) =
           pieceTop(tops, stretch.row, stretch.category))
       right = stretch.right_column - stretch.right
       width = stretch.right - stretch.left
+      is_turned = stretch.line == 0 and view.insets[stretch.unit].rails.anyIt(
+          it.bar == stretch.bar and it.turn == Turn.Right)
       ends = ord(not stretch.is_started) + ord(not stretch.is_ended)
       count = if ends == 0: 0 else: clamp(int((width - 1.0) / (PITCH_DOT * float(ends))), 1, DOTS)
       reach = float(count) * PITCH_DOT + 1.0
-      lead = if stretch.is_started: 0.0 else: reach
+      lead = if stretch.is_started: 0.0 elif is_turned: LEAD_TURNED else: reach
       tail = if stretch.is_ended: 0.0 else: reach
     host.pieceKeyed(RowToken(bar: stretch.bar, category: stretch.category), view.texts)
     var fill = host.fillOf
@@ -3321,7 +3591,7 @@ proc filled(view: View, measures: Measures) =
           right: NaN)
       host.prepend fill.el
       for (is_whole, side) in [(stretch.is_ended, cstring("more e")),
-          (stretch.is_started, cstring("more s"))]:
+          (stretch.is_started or is_turned, cstring("more s"))]:
         if is_whole: continue
         let mark = spanned("span", side)
         mark.styled("width", cstring($(float(count) * PITCH_DOT) & "px"))
@@ -3331,6 +3601,7 @@ proc filled(view: View, measures: Measures) =
       fill.el.styled("left", cstring($lead & "px"))
       fill.el.styled("right", cstring($tail & "px"))
       host.toggled("s", stretch.is_started)
+      host.toggled("joined", is_turned)
       host.toggled("e", stretch.is_ended)
       host.fillSet(fill)
     if fill.right != right:
@@ -4057,13 +4328,14 @@ func rowsWanted(view: View, u: int): seq[bool] =
   ##   .i se ki'u bo pa ni gapru cu kalri ne'i pa pagbu va'o lo nu pa linji pe ke'a cu se cmene
   ##   .i pa ni gapru cu kalri ne'i pa pagbu po'o gi'e na kalri ne'i ro pagbu
   ##   .i se ki'u bo pa nu cmene pa pagbu cu cenba le ni clani be no drata pagbu to `#1277` toi
-  result = newSeq[bool](view.model.rows)
+  ##   .i pa linji poi jibni le zunle be pa se sitna cu cpacu no ni gapru ne'i ri to `rowDrawn` toi
+  result = newSeq[bool](if view.insets[u].heights.len == 0: view.model.rows else: 0)
   for i in view.units[u].first .. view.units[u].last:
     for bar in view.lookups.chains[i]:
-      if not view.is_named[bar]: continue
-      let height = view.model.bars[bar].height
-      if result.len <= height: result.setLen(height + 1)
-      result[height] = true
+      let row = if view.is_named[bar]: view.insets[u].rowDrawn(view.model, bar) else: -1
+      if row < 0: continue
+      if result.len <= row: result.setLen(row + 1)
+      result[row] = true
 
 
 proc namesRebuilt(view: View) =
@@ -4090,6 +4362,7 @@ proc rowsPlaced(view: View, u: int, element: JsObject) =
     for row, piece in token.shown.pieces:
       if not piece.isNil:
         piece.styled("top", pieceTop(tops, row, token.rows[row].category).toPixels)
+  view.railsPlaced(u, element)
 
 
 proc rowsBuilt(view: View, u: int, element: JsObject) =
@@ -4305,8 +4578,13 @@ proc formsRest(view: View, bridi: int): seq[string] =
   let spelling = view.texts.spellings[bridi].get
   var kept = spelling.filled
   for (position, bar, name) in spelling.names:
-    let label = if bar.isSome: view.lut_label_by_bar.labelKept(bar.get) else: nil
-    if name.len == 0 or (not label.isNil and label.shown.find(name) >= 0):
+    let
+      label = if bar.isSome: view.lut_label_by_bar.labelKept(bar.get) else: nil
+      # pa linji poi jibni le zunle cu jarco le cmene be vo'a ne'i le pagbu poi ri cfari ne'i ke'a
+      #   .i la'e di'u cu jetnu ji'a va'o lo nu le pagbu cu na se pixra
+      is_railed = bar.isSome and view.lut_unit_by_rail[bar.get] >= 0
+    if name.len == 0 or (label.isNil and is_railed) or
+        (not label.isNil and label.shown.find(name) >= 0):
       kept.keepItIf(it != position)
   for places in [kept, newSeq[int]()]:
     let form = kinded(spelling.kind, glossed(spelling.gloss, placesSpelled(LANGUAGE_SHOWN,
@@ -4360,9 +4638,19 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
   #   .i ki'u bo le temci cu zenba ta'i le klani be `fills` po'o to `#1489` toi
   #   .i re pagbu poi mintu le ni ganra ta'i pa mulno `px` cu se jdice le porsi pe le selci'a
   #   .i ki'u bo le porsi be `fills` cu du le porsi be lo nu pixra le pagbu
+  #   .i pa linji poi jibni le zunle be pa se sitna cu ponse le cmene be vo'a ne'i le pagbu poi ri
+  #       cfari ne'i ke'a to `unitsRailed` toi
+  #   .i ki'u bo da'i le cmene cu muvdu fi zo li'u ca lo nu le pagbu be zo lu cu cliva
   var placed: seq[(int, int, int, float)]  # `bar` .e `unit` .e `line` .e `width` pe pa `Fill`
+  template isDown(fill: Fill): bool =
+    ## jdice lo du'u le linji be `fill` cu carna ne'i le pagbu be ri
+    view.insets[fill.unit].rails.anyIt(it.bar == fill.bar and it.turn in TURNS_OPENING)
   for fill in view.fills:
-    let (slot, width) = (view.lut_slot_by_bar[fill.bar], round(fill.width))
+    let
+      unit_railed = view.lut_unit_by_rail[fill.bar]
+      slot = view.lut_slot_by_bar[fill.bar]
+      width = round(fill.width)
+    if unit_railed >= 0 and unit_railed != fill.unit: continue
     if slot < 0:
       view.lut_slot_by_bar[fill.bar] = placed.len
       placed.add (fill.bar, fill.unit, fill.line, width)
@@ -4432,11 +4720,13 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
       if view.texts.chosen[fill.bar].lengthUnits > 0: texts.add view.texts.chosen[fill.bar]
   widthsMeasured(texts)
 
-  # ro ni gapru cu se cmene ta'i le porsi be le ni gapru
+  # ro ni gapru cu se cmene ta'i le porsi be le ni gapru be le linji
   #   .i se ki'u bo ro sumti cu se cmene pu le bridi poi vasru ke'a to `formsRest` toi
-  var order = toSeq(0..<groups.len)
-  order.sort(proc(a, b: int): int = cmp(groups[a][0].row, groups[b][0].row))
-  for g in order:
+  #   .i le ni gapru ne'i le pagbu cu ka'e frica ri to `rowDrawn` toi
+  var order: seq[(int, int)]
+  for g, list in groups: order.add (view.model.bars[list[0].bar].height, g)
+  order.sort
+  for (_, g) in order:
     template list: untyped = groups[g]
     for a in 0 ..< list.len:
       for b in a + 1 ..< list.len:
@@ -4453,7 +4743,9 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
         it.unit == view.lut_unit_by_bar[it.bar] and it.line == view.lut_line_by_bar[it.bar])
     for at, fill in marked:
       let
-        origin = fill.left + fill.lead
+        is_turned = fill.isDown
+        origin = fill.left + (if is_turned: max(fill.width, view.railsEnd(fill.unit)) +
+            float(GAP_QUOTE) else: fill.lead)
         is_new = runs.len == 0 or runs[^1][1] - GAP + LABELS_APART <= origin
       if is_new: runs.add (fill.left, fill.left)
       let start = if is_new: origin else: max(origin, runs[^1][1] - GAP + LABELS_APART)
@@ -4478,7 +4770,7 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
         # pa linji poi le bavla'i linji be le selci'a ji'a cu vasru ke'a cu romoi ne'i le ca linji
         #   .i se ki'u bo le cmene be ri cu pilno le kunti stuzi poi le korbi cu fanmo ke'a
         room = if fill.tail > 0: max(ending, edge - fill.tail - GAP) else: edge
-        limit = if is_whole: Inf else: room
+        limit = if is_whole: Inf elif is_turned: edge else: room
       # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le kunti stuzi to `#2311D3 a` toi
       #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le bavla'i linji .e le fanmo be le se ciska
       #   .i se ki'u bo ri ka'e cliva le linji be vo'a fi le pritu
@@ -4537,8 +4829,13 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
   #   .i ro pagbu cu ponse le ni gapru pe vo'a po'o to `rowsWanted` toi
   #   .i pa pagbu poi na se cmene cu stali le ni gapru be vo'a
   #   .i ki'u bo `is_named` cu cenba ne'i lo se cmene pagbu po'o to `labeled` .e `#1489` toi
-  for u in 0..<view.units.len:
-    if view.is_loaded[u] and is_unit_wanted[u] and view.rowsFitted(u): result = true
+  #   .i ro pagbu poi ponse pa linji cu zvati `fills` gi'e cfari pa porsi ne'i ri
+  #   .i se ki'u bo no pagbu poi na se pixra cu se cipra to `#1489` toi
+  var unit_fitted = -1
+  for fill in view.fills:
+    if fill.unit == unit_fitted: continue
+    unit_fitted = fill.unit
+    if is_unit_wanted[fill.unit] and view.rowsFitted(fill.unit): result = true
 
   # ro cmene poi na se djica cu cliva
   var kept: seq[Label]
@@ -5070,7 +5367,7 @@ proc patched(view: View, u: int) =
     olds = element.tokensOf
   element.woken
   view.labeled(u)
-  let tokens = view.model.tokens(view.lookups.chains, view.units[u], view.isLast(u))
+  let tokens = view.model.tokens(view.lookups.chains, view.units[u], view.insets[u], view.isLast(u))
   var (head, tail) = (0, 0)
   while head < min(olds.len, tokens.len) and olds[head].text == tokens[head].text: inc head
   while tail < min(olds.len, tokens.len) - head and
@@ -5089,6 +5386,7 @@ proc patched(view: View, u: int) =
   element.tokensSet(tokens)
   view.afterMarked(u, element)
   view.indented(u, element)
+  view.railed(u, element)
   view.rowsBuilt(u, element)
   (view.is_loaded[u], view.is_built[u]) = (true, false)
   caretKept(keep)
@@ -5798,13 +6096,22 @@ func barsAcross(view: View, u: int): seq[int] =
     if view.model.bars[bar].first < first: result.add bar
 
 
+func isInsetSame(was, inset: Inset): bool =
+  ## jdice lo du'u re pagbu cu cfari le mintu stuzi gi'e ponse le mintu linji poi jibni le zunle
+  ##   .i le stuna'u be ro linji cu ka'e na mintu
+  template seen(inset: Inset): untyped =
+    ## ro datni poi galfi le ka se viska be le pixra
+    (inset.steps, inset.px, inset.rails.mapIt((it.category, it.steps, it.px, it.turn)))
+  was.seen == inset.seen
+
+
 proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
   ## jdice lo du'u le pixra be le pagbu `i` pe `was` cu du le pixra be le pagbu `j` pe `view`
   ##     to `spliced` .e `#1489` toi
   ##   .i re pagbu cu ponse le mintu selci'a .e le mintu valsi .e le mintu linji .e le mintu stuzi
   ##       be lo nu le gerna cu sisti
   ##   .i ji'a re pagbu cu ponse le mintu stuzi be lo sumti .e le mintu brivla pe `converted`
-  ##   .i ji'a re pagbu cu cfari le mintu stuzi be pa linji to `isLater` toi
+  ##   .i ji'a re pagbu cu ponse le mintu stuzi .e le mintu linji poi jibni le zunle to `Inset` toi
   ##   .i se ki'u bo ti .e `isReadSame` cu tcidu ro da pe le se tcidu poi `columns` .e
   ##       `labeledRoot` cu tcidu ke'a
   ##   .i ki'u bo le selci'a be ro linji be re pagbu cu mintu
@@ -5814,7 +6121,7 @@ proc isDrawnSame(was: View, i: int, view: View, j: int): bool =
   ##   .i ji'a ti na karbi lo cmene be lo linji ki'u lo nu `textsCarried` cu karbi ri
   template old: untyped = was.units[i]
   template unit: untyped = view.units[j]
-  if was.isLast(i) != view.isLast(j) or was.isLater(i) != view.isLater(j) or
+  if was.isLast(i) != view.isLast(j) or not isInsetSame(was.insets[i], view.insets[j]) or
       was.model.is_placed != view.model.is_placed or
       unit.last - unit.first != old.last - old.first or
       was.model.text.slice(old.s, old.e) != view.model.text.slice(unit.s, unit.e): return false
@@ -5874,12 +6181,18 @@ proc initView(model: Model, s: int): View =
   ##   .i `model` na se fukpi to `VII.1` toi
   ##   .i se ki'u bo ri na ka'e cmene pa se rapli ki'u lo nu le samtci pe `JS` cu ciska ro se rapli
   ##       pa dacti
-  let (count, bars) = (model.units.len, model.bars.len)
+  let
+    quotes = model.quotes
+    lookups = model.indexed
+    units = model.units(quotes)
+    insets = model.unitsInset(lookups.chains, units, quotes)
+    (count, bars) = (units.len, model.bars.len)
   inc MOVES
-  result = View(at: -1, s: s, moves: MOVES, nif: "", lookups: model.indexed,
+  result = View(at: -1, s: s, moves: MOVES, nif: "", lookups: lookups,
+      insets: insets, lut_unit_by_rail: model.unitsRailed(units, insets),
       tally: model.tally, texts: initTexts(bars), names: NAMES,
       is_rooted: newSeq[bool](bars), is_always: newSeq[bool](bars), is_named: newSeq[bool](bars),
-      lut_label_by_bar: initPlaces(), units: model.units, elements: newSeq[JsObject](count),
+      lut_label_by_bar: initPlaces(), units: units, elements: newSeq[JsObject](count),
       heights: newSeq[float](count), is_loaded: newSeq[bool](count),
       is_built: newSeq[bool](count), steady: newSeqWith(count, STEADY_NONE),
       lut_unit_by_bar: newSeqWith(bars, -1),
@@ -6237,7 +6550,6 @@ proc stepped(flow: Flow, width: float): bool =
   if not result: return
   flow.step = step
   flow.box.styled("--step", cstring($step & "px"))
-  flow.box.styled("--steps-later", cstring($STEPS_LATER))
   flow.box.styled("--steps-wrapped", cstring($STEPS_WRAPPED))
 
 
@@ -6248,7 +6560,8 @@ proc isSteady(view: View, u: int, width: float, is_stepped: bool): bool =
   ##   .i ca la'e di'u pa jufra poi cfari le zunle gi'e du pa linji po'o cu stali
   view.is_built[u] and not view.isUnlooked(u) and view.steady[u].least <= width - 0.5 and
       view.steady[u].most > width + 0.5 and
-      (not is_stepped or (view.steady[u].is_lone and not view.isLater(u)))
+      (not is_stepped or (view.steady[u].is_lone and view.insets[u].steps == 0 and
+      view.insets[u].rails.len == 0))
 
 
 proc refitted(flow: Flow) =
@@ -6457,7 +6770,8 @@ proc flowed(host: JsObject, views: seq[View], kept: Flow, is_same: bool): Flow =
     if node.isNull: return
     let
       key = some(node.toKey)
-      word = node.closest(".col").query("[data-w]")
+      column = node.closest(".col")  # `null` va'o lo nu pa linji cu jibni le zunle to `Rail` toi
+      word = if column.isNull: column else: column.query("[data-w]")
       word_pressed = if word.isNull: -1 else: word.attributeInt("data-w")
     STACK.setLen 0
     flow.edits_clicked = EDITS
