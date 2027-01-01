@@ -23,7 +23,7 @@ type Part {.pure.} = enum  ## Define calls whose answers share one digest.
 
 const  #  Fix digests, and texts beside shared ones.
   DIGESTS: array[Part, uint64] = [
-    3625920150798692480'u64, 7197153685911876638'u64, 15889990654939338850'u64,
+    3625920150798692480'u64, 7197153685911876638'u64, 550408718740541176'u64,
     17240120002762314270'u64, 10711337419173854582'u64,
   ]
     ## Give FNV-1a of answers of each part, from native run.
