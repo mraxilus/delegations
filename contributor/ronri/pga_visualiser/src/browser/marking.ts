@@ -24,6 +24,7 @@ const PART_OBJECTS = 3;
 const LETTERS_MOST = 1 << 20; // More than any text holds, to ask whether marks take any of it.
 const HANDLE_NOTE = -2; // Stand for note or new object, whose row names no object of scene.
 
+let has_marks = false; // Whether marks may stand, so frame asks core for none that never stood.
 let grain_marked = 0; // Ordinal of `marking.Grain` that mark under way grows by.
 let panel_marked: HTMLElement | null = null; // Panel that drag goes on in, while button is down.
 let scroller_marked: Element | null = null; // Part of it that scrolls under press.
@@ -128,6 +129,7 @@ function marksStanding(): MarkTaken[] {
 
 /** Show marks as browser shows its own. */
 function showMarks(): void {
+  has_marks = true;
   const marks = marksStanding();
   const [top, bottom] = [marks[0], marks[marks.length - 1]];
   if (top === undefined || bottom === undefined) { getSelection()?.removeAllRanges(); return; }
@@ -145,7 +147,8 @@ function showMarks(): void {
 /** Show marks again once text that they end in was written, or list built its rows anew. */
 function restoreMarks(): void {
   are_marks_cut = false;
-  if (nimIsMarked()) showMarks();
+  has_marks = nimIsMarked();
+  if (has_marks) showMarks();
 }
 
 /** Join what is marked as core says, and with it rows of list that stand nowhere now. */
@@ -202,9 +205,11 @@ function stretchMark(e?: MouseEvent): void {
   showMarks();
 }
 
-/** Scroll panel while drag stands at its edge or past it, and mark up to pointer there. */
+/** Scroll panel while drag stands at its edge or past it, and mark up to pointer there.
+ *    Frame calls it only while drag goes on, so still page pays for none.
+ */
 function scrollMarks(seconds: number): void {
-  if (panel_marked === null || scroller_marked === null) return;
+  if (scroller_marked === null) return;
   const { top, height } = scroller_marked.getBoundingClientRect();
   const moved = nimMarkScrolled(pointer_marked.y, top, height, seconds);
   if (moved === 0) return;
