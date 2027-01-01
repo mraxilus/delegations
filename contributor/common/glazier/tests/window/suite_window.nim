@@ -224,6 +224,7 @@ when not defined(windows):
     PictureOfPointer {.header: "<X11/extensions/Xfixes.h>", importc: "XFixesCursorImage".} = object
       width, height: cushort
       pixels: ptr UncheckedArray[culong]
+      name: cstring
 
   proc openServer(name: cstring): pointer {.header: "<X11/Xlib.h>", importc: "XOpenDisplay".}
     ## Ask X server for connection of its own.
@@ -246,6 +247,16 @@ when not defined(windows):
     )
     server.closeServer
     result = !$result
+
+
+  proc isPictureOther(shape: PointerShape): bool =
+    ## Tell whether server names picture of pointer as style sheet names other shape.
+    ##   Theme that lacks such name says nothing here.
+    let
+      server = openServer(nil)
+      name = $server.readPicture.name
+    server.closeServer
+    name != $shape and PointerShape.items.toSeq.anyIt($it == name)
 else:
   proc getCursor(): pointer {.sideEffect, stdcall, dynlib: "user32", importc: "GetCursor".}
     ## Read which picture this thread has for pointer.
@@ -564,6 +575,7 @@ proc hold() =
           window.showPointer shape
           let picture = window.awaitPicture(pictures, is_new = true)
           check picture notin pictures
+          when not defined(windows): check not shape.isPictureOther
           pictures.add picture
           window.showPointer shape  # Asking again changes nothing.
           check picturePointer() == picture
