@@ -227,7 +227,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
     ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
   COUNT_LOOKED_LEAST = 3  ## le traji cmalu klani be lo pagbu poi se viska pu lo nu cuxna
-  ELEMENTS_WORD = 6
+  ELEMENTS_WORD = 4
     ## le klani be ro dacti be pa valsi be'o .e ro dacti be le kunti stuzi poi bavla'i
     ##   .i ro dacti be lo linji cu na se kancu
   FRAMES_LOOKED = 60
@@ -921,11 +921,11 @@ proc unitsNew(units_ahead: seq[JsObject]): int =
   unitElements().filterIt(it notin units_ahead and
       not it.classList.contains(cstring("off")).to(bool)).len
 proc tokenElements(): seq[JsObject] {.importjs:
-  "Array.from(document.getElementById('editor').querySelectorAll('.unit:not(.off) .tk'))".}
+  "Array.from(document.getElementById('editor').querySelectorAll('.unit:not(.off) .col'))".}
   ## ro dacti pe ro valsi poi se pixra ta'i le porsi pe le selci'a
 proc tokensNew(tokens_ahead: seq[JsObject]): int {.importjs: "(function(l) { " &
   "var known = new Set(l), n = 0; document.getElementById('editor')" &
-  ".querySelectorAll('.unit:not(.off) .tk').forEach(function(t) { if (!known.has(t)) n++; }); " &
+  ".querySelectorAll('.unit:not(.off) .col').forEach(function(t) { if (!known.has(t)) n++; }); " &
   "return n; })(#)".}
   ## le klani be lo valsi poi se pixra gi'e na cmima `tokens_ahead`
 proc unitsWhole(): JsObject {.importjs: "(function() { var out = {}; " &
@@ -1139,11 +1139,11 @@ proc placeheldAmiss(selector, text: cstring): cstring {.importjs: "(function(q, 
   ##     ne'i `text`
 proc textAfter(selector: cstring): cstring {.importjs: "(function(s) { " &
   "var b = document.querySelector(s); if (!b) return ''; " &
-  "var all = b.closest('.flow').querySelectorAll('.tk'); " &
+  "var all = b.closest('.flow').querySelectorAll('.col'); " &
   "for (var k = 0; k < all.length; k++) " &
   "if (b.compareDocumentPosition(all[k]) & Node.DOCUMENT_POSITION_FOLLOWING) " &
   "return all[k].textContent; return ''; })(#)".}
-  ## le selci'a be le pamoi `tk` poi zvati ba le dacti poi mapti `selector`
+  ## le selci'a be le pamoi `.col` poi zvati ba le dacti poi mapti `selector`
 proc queryAllIn(node: JsObject, selector: cstring): seq[JsObject]
     {.importjs: "Array.from(#.querySelectorAll(#))".}
   ## ro dacti poi mapti `selector` gi'e zvati `node`
@@ -1208,13 +1208,14 @@ proc tokenReadsWatched() {.importjs: "(function() { var w = window.tokenReads; i
   "w = window.tokenReads = { on: false, counts: new Map() }; " &
   "var f = Element.prototype.getBoundingClientRect; " &
   "Element.prototype.getBoundingClientRect = function() { " &
-  "if (w.on && this.classList.contains('tk')) w.counts.set(this, (w.counts.get(this) || 0) + 1); " &
+  "if (w.on && this.classList.contains('col')) " &
+  "w.counts.set(this, (w.counts.get(this) || 0) + 1); " &
   "return f.apply(this, arguments); }; } w.on = true; w.counts = new Map(); })()".}
-  ## cfari lo nu kancu ro nu tcidu le stuzi be pa dacti pe `.tk`
+  ## cfari lo nu kancu ro nu tcidu le stuzi be pa dacti pe `.col`
 proc tokenReadsCounted(): seq[int] {.importjs: "(function() { var w = window.tokenReads; " &
   "w.on = false; var most = 0; w.counts.forEach(function(n) { if (n > most) most = n; }); " &
   "return [w.counts.size, most]; })()".}
-  ## sisti lo nu kancu gi'e dunda le klani be lo dacti pe `.tk` .e le traji klani be lo nu tcidu
+  ## sisti lo nu kancu gi'e dunda le klani be lo dacti pe `.col` .e le traji klani be lo nu tcidu
   ##     pa ri
 proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
   "var key = function(n) { var h = n.querySelector('[data-s]'); " &
@@ -1601,7 +1602,7 @@ proc linesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, out = [0, 0], " &
     "right = d.querySelector('.editor .flow').getBoundingClientRect().right; " &
     "d.querySelectorAll('.editor .unit:not(.off, .rest)').forEach(function(u) { var was = null; " &
-    "u.querySelectorAll('.tk').forEach(function(n) { var r = n.getBoundingClientRect(); " &
+    "u.querySelectorAll('.col').forEach(function(n) { var r = n.getBoundingClientRect(); " &
     "if (was && r.top > was.bottom - 1) { out[0]++; " &
     "if (was.right + r.width < right - 1) out[1]++; } " &
     "was = r; }); }); return out; })(#)".}
@@ -1954,7 +1955,7 @@ proc drawnBeside(node: JsObject, part: cstring): cstring
   ## le lerpoi poi `CSS` cu pixra ke'a ne'i `part` pe pa dacti to `none` va'o lo nu ri mipri toi
   ##   .i lo datni pe pa dacti cu na jarco lo du'u `CSS` cu pixra ri
 proc elementsWord(): int {.importjs: "Math.max.apply(null, Array.from(" &
-  "document.querySelectorAll('[id=editor] .tk:has(> .col > .w)')).map(function(n) { " &
+  "document.querySelectorAll('[id=editor] .col:has(> .w)')).map(function(n) { " &
   "return 1 + Array.from(n.querySelectorAll('*')).filter(function(e) { " &
   "return !e.closest('[data-b]'); }).length; }))".}
   ## le traji klani be lo dacti be pa valsi .e le kunti stuzi poi bavla'i ri
@@ -6744,7 +6745,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         "reads as whole draw"
 
   # le pixra poi jarco le pagbu be le valsi cu ganra le se ciska pa roi po'o to `#1489` toi
-  #   .i le papri cu tcidu le stuzi be ro dacti pe `.tk` pa roi po'o
+  #   .i le papri cu tcidu le stuzi be ro dacti pe `.col` pa roi po'o
   #   .i ji'a le papri cu tcidu le stuzi be le tanxe pu lo nu ciska le linji
   #   .i ki'u bo pa nu ganra po'o cu lidne lo nu le skami cu pixra
   if is_refused:
@@ -8565,7 +8566,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   let elements = elementsWord()
   expectThat elements == ELEMENTS_WORD, "word and gap after it take `" & $ELEMENTS_WORD &
       "` elements beside its bars; got `" & $elements & "`"
-  ended "Each word and gap after it take 6 elements beside its bars"
+  ended "Each word and gap after it take 4 elements beside its bars"
 
   # pa namcu poi le dacti be pa pagbu cu ponse ke'a cu se cpacu ro dacti be ri to `rowsPlaced` toi
   #   .i se ki'u bo pa nu cenba pa ni gapru da'i cu galfi le ka se viska be ro ri

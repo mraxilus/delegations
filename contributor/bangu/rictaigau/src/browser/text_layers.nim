@@ -1062,6 +1062,8 @@ proc plain(event: JsObject): cstring {.importjs:
 
 
 var  # le ralte be lo nu gunka be ro pixra to `#1489` toi
+  WIDTH_LETTER = 6.5
+    ## le ni ganra be pa lerfu be le glico valsi .a le selma'o to `letterMeasured` toi
   TIMES_FRAME: FrameTimes
     ## le temci .e le gunka be le romoi pixra
     ##   .i ri cenba ca ro pixra poi le liste cu kalri
@@ -2782,33 +2784,37 @@ proc hosted(hosts: seq[HostToken], shown: Shown): seq[JsObject] =
     shown.hosts.add result[^1]
 
 
+proc lineHosted(hosts: seq[JsObject]): JsObject =
+  ## pa dacti pe `.col` poi vasru `hosts` gi'e vasru no valsi
+  result = spanned("span", "col")
+  for host in hosts: result.append host
+
+
 proc tokenBuilt(token: Token) =
   ## zbasu ro dacti pe `token` gi'e ciska no stuna'u to `tokenKeyed` toi
+  ##   .i pa tanxe cu vasru ro linji .e le valsi .e le kunti stuzi poi bavla'i le valsi
+  ##   .i da'i va'o lo nu le kunti stuzi cu zvati no tanxe kei pa nu cuxna cu skari le mulno
+  ##       ni clani be ro linji poi cnita ri to `#2273` toi
   let shown = Shown()
   token.shown = shown
-  var col_gap = JsObject(nil)
   if token.word >= 0:
     let
       ann = drawn()
       host = spanned("span", token.class_name, token.text)
-      col_word = spanned("span", "col cell")
-      tk = spanned("span", "tk")
-    col_gap = spanned("span", "col")
+      column = spanned("span", "col cell")
     shown.hosts.add host
     # le stuzi be ro linji cu lidne le valsi ki'u lo nu le samtci cu pixra le korbi to `#2273` toi
     #   .i le samtci cu xruti le korbi pa prula'i stuzi poi na se sepli le ca stuzi pa dacti
     #   .i pa dacti poi le prenu na ka'e ciska ne'i ke'a cu sepli ri
     #   .i da'i le korbi poi zvati le krasi be pa linji cu se pixra ne'i le linji poi gapru
-    col_word.append ann
-    col_word.append host
-    tk.append col_word
-    tk.append col_gap
-    shown.nodes.add tk
+    column.append ann
+    column.append host
+    shown.nodes.add column
     ann.attribute("data-class", token.gloss)
     ann.attribute("data-english", token.english)
-    col_word.styled("--n-class", cstring($token.gloss.lengthUnits))
-    col_word.styled("--n-english", cstring($token.english.lengthUnits))
-    (shown.column, shown.drawing) = (col_word, ann)
+    column.styled("--n-class", cstring($token.gloss.lengthUnits))
+    column.styled("--n-english", cstring($token.english.lengthUnits))
+    (shown.column, shown.drawing) = (column, ann)
     shown.pieces = newSeq[JsObject](token.rows.len)
 
   # le papri pe lo nu ciska cu cfari pa cnino linji be lo selci'a ca ro jufra to `D1 c` toi
@@ -2820,16 +2826,13 @@ proc tokenBuilt(token: Token) =
       shown.breaks.add mark
       shown.nodes.add mark
     let hosts = hosted(token.lines[k].hosts, shown)
-    if k == 0 and not col_gap.isNil:
-      for n in countdown(hosts.high, 0): col_gap.prepend hosts[n]
+    if k == 0 and token.word >= 0:
+      for host in hosts: shown.column.append host
     elif hosts.len > 0:
       # le selci'a be pa pagbu poi na se tcidu cu kruca le linji to `.raw` toi
-      let
-        tk = spanned("span", if token.word < 0: cstring("tk ").join(token.class_name) else: "tk")
-        alone = spanned("span", "col")
-      for host in hosts: alone.append host
-      tk.append alone
-      shown.nodes.add tk
+      shown.nodes.add hosts.lineHosted
+      if not token.class_name.isNil and token.word < 0:
+        shown.nodes[^1].classList.add token.class_name
   if token.is_broken:
     let gap = spanned("span", "brk")
     gap.contentEditable = cstring("false")
@@ -3096,15 +3099,26 @@ proc measured(view: View): Measures =
 
     # le papri cu tcidu re tanxe pe ro valsi po'o to `#1489` toi
     #   .i le stuzi be ro pagbu be lo linji cu se kanji fi le re tanxe
-    let tokens = element.tokensOf
+    #   .i le tanxe cu vasru le kunti stuzi poi bavla'i le valsi ji'a
+    #   .i se ki'u bo le pritu be le romoi valsi be pa linji cu du le pritu be le valsi .a le pritu
+    #       be le glico valsi be ri
+    let
+      tokens = element.tokensOf
+      is_classed = (element.lookOf and Layer.Classes.bit) == 0
+      is_glossed = (element.lookOf and Layer.Glosses.bit) == 0
     var tops, lefts, rights, columns, lines: seq[float]
     for token in tokens:
       if token.word < 0: continue
-      let r = token.shown.nodes[0].rect
+      let
+        r = token.shown.column.rect
+        left = r.left.to(float)
+        letters = max(if is_classed: token.gloss.lengthUnits else: 0,
+            if is_glossed: token.english.lengthUnits else: 0)
       tops.add r.top.to(float)
-      lefts.add r.left.to(float)
+      lefts.add left
       rights.add r.right.to(float)
-      columns.add token.shown.column.rect.right.to(float)
+      columns.add max(token.shown.hosts[0].rect.right.to(float),
+          left + float(letters) * WIDTH_LETTER)
     for top in sorted(tops):
       if lines.len == 0 or top - lines[^1] >= 0.5: lines.add top
 
@@ -3137,7 +3151,7 @@ proc measured(view: View): Measures =
         stretch.right = max(stretch.right, right)
         if lefts[k] < stretch.left_column:
           (stretch.shown, stretch.left_column, stretch.right_column) =
-              (token.shown, lefts[k], columns[k])
+              (token.shown, lefts[k], rights[k])
         if row.is_first: stretch.is_started = true
         if row.is_last: stretch.is_ended = true
 
@@ -6978,14 +6992,6 @@ type HostPlaced = tuple[host, unit: JsObject, s: int]
   ## pa stuzi pe lo selci'a .e le dacti be le pagbu be ri .e le krasi be ri pu pa nu cenba
 
 
-proc lineHosted(hosts: seq[JsObject]): JsObject =
-  ## pa dacti pe `.tk` poi vasru `hosts` gi'e simsa pa linji poi le se tcidu be ke'a cu denpa
-  let col = spanned("span", "col")
-  result = spanned("span", "tk")
-  for host in hosts: col.append host
-  result.append col
-
-
 proc broken(unit, opener: JsObject, caret, at_break: int) =
   ## punji pa linji fanmo ba le lerfu `caret` pe `opener` ne'i le dacti `unit`
   ##   .i `opener` cu du pa stuzi pe lo selci'a .a pa linji fanmo
@@ -10645,13 +10651,14 @@ proc wiredControls() =
         DRAWING.switched(layer, is_shown))
 
 
-proc measured() {.importjs:
+proc letterMeasured(): float {.importjs:
   "(function(e) { var p = document.createElement('span'); " &
   "p.style.cssText = 'position: absolute; visibility: hidden; white-space: pre; " &
   "font: 10.5px/13px var(--mono); letter-spacing: .02em'; " &
   "p.textContent = 'MMMMMMMMMMMMMMMMMMMM'; document.body.append(p); " &
-  "e.style.setProperty('--gl-ch', p.getBoundingClientRect().width / 20 + 'px'); " &
-  "p.remove(); })(document.getElementById('editor'))".}
+  "var w = p.getBoundingClientRect().width / 20; " &
+  "e.style.setProperty('--gl-ch', w + 'px'); " &
+  "p.remove(); return w; })(document.getElementById('editor'))".}
   ## mapti le ni ganra be pa lerfu pe le cmene be lo selma'o
 
 
@@ -10839,9 +10846,9 @@ proc wiredPage*() =
   wiredStructure()
   wiredPalette()
   wiredFrames()
-  measured()
+  WIDTH_LETTER = letterMeasured()
   DOCUMENT_PAGE.fonts.ready.then(proc() =
-    measured()
+    WIDTH_LETTER = letterMeasured()
     idled(proc() = facesAsked()))
   DOCUMENT_PAGE.fonts.listened("loadingdone", Work.Drawing, proc(event: JsObject) = facesTaken())
   let held = keptAll()

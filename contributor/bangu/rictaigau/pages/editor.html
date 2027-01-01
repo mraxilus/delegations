@@ -57,17 +57,16 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* pa valsi cu ganra le selma'o .e le glico valsi poi se jarco ke'a to `#1489` toi
    .i ro valsi cu ponse le re klani ta'i lo lerfu
    .i se ki'u bo pa nu cenba le se jarco cu galfi no valsi
-   .i pa kunti stuzi poi bavla'i pa valsi cu ganra pa lerfu
-   .i pa stuzi poi vasru no valsi cu ganra le selci'a be vo'a po'o */
+   .i pa valsi .e le kunti stuzi poi bavla'i ri cu zvati pa tanxe to `tokenBuilt` toi
+   .i le pa lerfu poi se jmina cu sepli re glico valsi poi lamji */
 .no-gloss .col { --on-class: 0; }
 .no-english .col { --on-english: 0; }
-.flow .col { min-width: calc(max(var(--n-class, 0) * var(--on-class, 1),
-    var(--n-english, 0) * var(--on-english, 1)) * var(--gl-ch, 6.5px));
+.flow .col { min-width: calc((1 + max(var(--n-class, 0) * var(--on-class, 1),
+    var(--n-english, 0) * var(--on-english, 1))) * var(--gl-ch, 6.5px));
   box-sizing: content-box; height: auto; min-height: 1.3em; padding-bottom: 0;
-  margin-bottom: 34px; }
-.no-gloss .col, .no-english .col { margin-bottom: 17px; }
-.no-gloss.no-english .col { margin-bottom: 0; }
-.flow .col + .col { --n-class: 1; --n-english: 1; }
+  margin-bottom: 44px; }
+.no-gloss .col, .no-english .col { margin-bottom: 27px; }
+.no-gloss.no-english .col { min-width: 0; margin-bottom: 10px; }
 
 /* ro namcu poi pa nu cuxna pa se jarco cu cenba ke'a cu na se cpacu to `#1489` toi
    .i ki'u bo pa namcu poi ro dacti cu cpacu ke'a cu rinka lo nu le skami cu jdice le ka se viska be
@@ -237,7 +236,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le selci'a poi le gunka na pu tcidu ke'a cu kruca le linji ta'i le fadni
    .i ki'u bo le valsi be ri na se fendi pa dacti ze'a lo nu le gunka cu tcidu
    .i `.early` cu basti ri pu lo nu le samtci cu bredi to `opening.nim` toi */
-.editor .raw, .editor .raw .col { display: inline; }
+.editor .raw { display: inline; }
 .editor .early, .editor .raw .tx { white-space: pre-wrap; }
 /* le samtci cu katna pa clani valsi pe pa stuzi be lo nu ciska po'o ta'i le vi javni
    .i `.early` na me la'e di'u ze'a lo nu le samtci pe le papri na bredi */
