@@ -25,6 +25,7 @@ which the other parts arrive.
 | `glazier/panes` | text, boxes, lines and pictures over the scene of a window | SDL3, OpenGL |
 | `glazier/controls` | what pointer, finger and keys do to a button, a row or a slider | nothing |
 | `glazier/acts` | each event of a window, for its controls or for its scene | SDL3, OpenGL |
+| `glazier/fields` | a field of a window that a person types text into | SDL3 |
 | `glazier/views` | a scene in part of a window, and where the pointer is in it | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
 | `glazier/glyphs` | a font face: its letters, their widths and their outlines | nothing |
@@ -252,8 +253,8 @@ proc saveScene(path: string, scene: Scene) =
   number, so a write to that field clears it.
 - **`event.key.scancode.toScancode.toCode` gives the name of a key as a page does**, such as `KeyP`
   or `ArrowLeft`. One file of settings then binds the keys of both.
-- **Call `startTextInput` of `glazier/sdl3` before a person types into a field.** Keys come as keys
-  alone until then.
+- **Call `startTextInput` of `glazier/sdl3` before a person types into a field of your own.** Keys
+  come as keys alone until then. A field of `glazier/fields` does it itself.
 - **A texture shows pixels as an opaque canvas of a page does**, on the same pixels of the screen.
   Give one number for each pixel, with red in its lowest byte and the first row at the top.
   - Ask that canvas for its context with `{alpha: false}`. One with an alpha is smoothed in coarser
@@ -474,6 +475,8 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
 - **A `sheet` takes the pointer from what it covers.** A `part` scrolls what it holds, and cuts it.
   - Write another place into its `top` to move a part yourself, as by a bar that you draw.
   - Ask `answerPart` for the ring of a part. It takes the keyboard where no control in it does.
+  - Declare a `sheet` inside a part, after its rows, for a heading that stays at its top. The rows
+    under it then get neither the pointer nor a finger, and the wheel over it still moves them.
 - **Draw the next frame while `isMoving` says so.** A window that rests asks it after each event. It
   says `true` where any control would look otherwise, as where the pointer comes over one. It says
   so once more after a press, since your answer can change what the same frame drew before.
@@ -485,6 +488,51 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   the keyboard on the pressed button, and then `Space` presses it again.
 - **Ask `isPointerTaken` before your scene shows what is under the pointer.**
 - **This says which control was pressed, and never what that does.**
+
+### Fields of text
+
+A page gets its fields from the browser. In a window, `glazier/fields` answers as they do: a press,
+a drag, a second and a third press, each key, the clipboard, and undo. A field stands among the
+controls, and you draw it.
+
+```nim
+var
+  fields: Fields  # One beside controls of window.
+  name = "Point a"
+
+let field = fields.text(controls, "name", (20.0, 20.0, 200.0, 28.0), FACES, STYLE, name)
+if field.is_changed: search(name)  # At each letter.
+if field.is_ended: keepName(name)  # Once at Enter, or as somebody leaves it, where it changed.
+if field.is_entered: run(name)  # At Enter, whatever it holds.
+pane.addBox((20.0, 20.0, 200.0, 28.0), GROUND)
+pane.cut(field.frame):
+  pane.addBox(field.marked, MARK)
+  pane.addText(FACES, fields.line(field), field.x, field.y, INK)
+  pane.addBox(field.caret, INK)
+```
+
+- **The text stays yours.** The field reads it in each frame, and writes it where the person changed
+  it. Where you write it yourself, the caret goes to its end, and undo forgets that field.
+- **Declare a field that its part scrolled out of view too.** It keeps the keyboard there, and the
+  part comes back to it at the next letter.
+- **Draw all three parts in each frame.** A box that has nothing to show has no width, as the caret
+  has for each second half of a second.
+- **Ask `controls.isTyping` before a plain letter does something in your program.** It is `true`
+  while a field has the keyboard, and it is right between two frames too. `controls.take` keeps such
+  a letter from your scene by itself.
+- **Draw the next frame while `controls.isMoving` says so**, as for each control.
+  `controls.awaitEvent` ends its wait where the caret blinks.
+- **Call `controls.focus("name", is_marking = true)` to give a field the keyboard with all its text
+  marked.** The next letter then takes its place. Without that word, the caret stands where it was.
+- **`Escape` gives back the text that the field had, and leaves it.** A page does nothing then.
+- **`bytes_most` is the most bytes that a person can bring the text to.** A letter that does not fit
+  is refused, and a paste is cut between two letters.
+  - No field takes more than 63 bytes unless the build says so: `-d:glazier.bytes_typed=128`. A
+    longer text of yours is shown cut, and cut for good once somebody edits it.
+- **The text keeps 4 pixels from either side.** Give another `inset` where your field has more room.
+- **Keep one `Fields` for each window.** One undo goes through all of its fields, and gives the
+  keyboard to the field that it changes.
+- **Leave `startTextInput` alone.** The controls ask the system for text while a field needs it.
 
 ### What scrolls, and what is typed
 
@@ -523,7 +571,10 @@ let after = typed.struck(Stroke.EraseLeft, is_marking = false)  # Control with b
 steps.note(field, typed, after, Edit.EraseWord)  # Each change of text, so undo can take it back.
 ```
 
-- **You edit the text.** This says where a word ends, and what an undo gives back.
+- **`glazier/fields` does all of this for a window.** Take this module alone where you have a field
+  of your own.
+- **You edit the text.** This says where a word ends, and what an undo gives back. `insert` puts
+  text in place of what is marked.
 - **Call `note` for a change alone.** `toEdit` gives the `Edit` of a stroke, and none for a stroke
   that only moves the caret.
 - **Call `close` when the caret moves, or when the field loses the keyboard.** Else one undo takes
@@ -644,7 +695,8 @@ func shown(message: Message): string =
 - **Packed font faces:** the [WOFF File Format
   2.0](https://www.w3.org/TR/2024/REC-WOFF2-20240808/), but for tables that it transforms.
 - **What scrolls:** Chromium 159, in its sources and in frames of its pages on Linux.
-- **What is typed:** Chromium 161, in what its text fields did on Linux.
+- **What is typed:** Chromium 159 and 161, in what their text fields did on Linux, and in the
+  sources of the first one.
 - **Pictures and films:** the [Portable Network Graphics Specification, Third
   Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
 - **Shown words:** the [HTML Living Standard](https://html.spec.whatwg.org/) and

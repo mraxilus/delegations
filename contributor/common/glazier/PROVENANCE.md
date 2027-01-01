@@ -745,6 +745,99 @@ The suite leaves these out of the comparison, each by name.
   finger that went exactly 15.05 px. The others can change nothing.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
 
+## Fields
+
+**`fields.nim` gives a window fields of text that answer as `<input>` answers on a page of Chromium
+159.** It holds what a person types and says where to draw it. The program draws it, as it draws
+each control.
+
+- **Four modules share the work.** `controls.nim` says whose the keyboard is, and keeps each act
+  until the next frame. `carets.nim` says what an act does to a text. `typing.nim` knows words and
+  undo. `fields.nim` lays out the text and reads the clipboard.
+  - So the rules stand apart from the system. Three of the four build as a script too.
+- **Acts wait for the frame, and the frame does them in order.** A press needs the places of the
+  letters that the act before it left. Those come from the font faces, which only the frame has.
+  - So each letter that comes between two frames counts, and none waits for a frame of its own.
+  - Enter, Escape, undo and an act that leaves the field end the round. A program can act on each of
+    them, and a later act must not come first.
+- **The program owns the text.** It hands the text over and gets it back where the person changed
+  it. So a file that it loads, or a cross that empties the field, needs no call.
+  - Text of the program forgets the steps of undo of that field. Chromium keeps them, and its undo
+    then puts old text into the new one.
+- **The program hears of each change, and apart from that of the end.** The end comes at Enter or as
+  the person leaves the field, where the text differs from the one before the first edit. So a
+  search runs at each letter, and a step of undo of the program is one edit.
+  - `curator/teacher` asked for `is_entered` too, for a field that runs what it holds.
+- **`Fields` keeps the line of each field**, and hands it out by `line`. A line holds its letters on
+  the heap, so a copy in each answer would take memory in each frame.
+- **A key that moves the caret or changes the text brings its line into view**, by the nearer edge
+  of each part around it. `Tab` brings the whole control, and to the middle where it was out of
+  view.
+- **A field that no frame declares is forgotten**, with its caret and its steps, as an element that
+  left a page.
+- **A text is no longer than `glazier.bytes_typed`** (What is typed). A longer one of the program is
+  shown cut, and stays whole until somebody edits it.
+  - Rejected: to stop the program. A name in a file of a person can be longer than its window knew.
+- **The window asks the system for text only while a field has the keyboard.** With text on, an
+  input method takes the keys of a program for letters.
+  - Cost: a letter that comes in the same instant as the press before it is lost. SDL3 makes text of
+    the keys that it reads after the call.
+- **The system shows letters under way in a window of its own**, beside the caret. They reach the
+  field once they are whole.
+  - Cost: a person who writes Chinese or Japanese reads them there, and not in the field.
+- **Cost: a field lays out its text anew after each act that changes it.** A letter typed takes 6 µs
+  so, on the machine of a delegate. In each frame a field compares its text with the one before, in
+  0.2 µs (2027-01-01).
+
+### Where a field and a page part
+
+The suite leaves these out of the comparison, each by name.
+
+- **`Escape` gives back the old text and leaves the field.** A page does nothing.
+  `contributor/ronri/pga_visualiser` answers it so on both its front-ends. A program that means
+  something else by it takes that key itself, before the controls do.
+- **A press inside what is marked drops the marks.** A page waits, since the person could carry the
+  text away. Here nobody can.
+- **`Tab` in the last field goes to the first control**, as for each control (Controls).
+- **The middle button pastes as it lifts, on Linux alone.** Where it moved meanwhile and text was
+  marked, a page pastes over the marks. Here it pastes at the place where it lifts.
+- **The first key that marks on to the end after `Control` and `a` slides nothing.** On a page the
+  text then slides to its end, though the same text stays marked.
+- **A blank typed over marks can leave the text one blank further on.** A page lays out the text
+  once without the marks then, and not for any other letter.
+- **A field that the program gives the keyboard can stand one pixel off.** It does so where its
+  caret is at the end of a text that is wider than the field.
+- **Text that slides under the pointer goes by the time since the last frame.** A page goes by its
+  own timer, which the recording does not hold. The suite holds the speed of six places apart.
+- **Marks are drawn only while the field has the keyboard**, as on a page. One case parts: a script
+  takes the keyboard away, and the right button then goes down on the marks. A page keeps them.
+- **A letter of an input method joins the run of typing around it.** A page ends the run after each
+  one, so its undo takes back less. SDL3 does not tell which letters came that way.
+- **A tone goes with any picture before it**, as with a heart, which takes none. Chromium knows by a
+  table which ones do.
+- **A mark of Hebrew, Arabic, Thai or an Indian script stands alone.** So the caret stops before it
+  too. `std/unicode` names none of them, and no user here types them.
+
+### What holds the fields
+
+- **The suite plays 1,104 random acts that a page of Chromium 159 was driven through**, on two
+  fields. After each one it compares both texts, the field in focus, its marks and its caret. It
+  also compares how far each text slid, and which field told of its end.
+  - 9,277 acts in 760 runs were compared so once, and the suite keeps 54 of those runs. 13 of the
+    760 part from the page. Each does so by a difference that stands above, or because the page had
+    text marked outside its fields.
+- **It holds the pixels where text and caret stand**, for 60 pairs of size and height at five
+  scales. 100 such pairs were compared once, and none parted where the room of the field cuts both.
+- **Real keys go through a real window**, on Linux and under Wine: letters, marks, the clipboard,
+  undo, and the middle button. The suite also holds that the window wakes as its caret blinks.
+- **The letters that the caret goes by were compared over 1,848 random texts.** The rules part from
+  the page at a tone on a picture that takes none, and at a form sign after U+200C. They also part
+  at a sign after a flag, where the keys of Chromium stand still.
+- **226 single acts stand in tables**, each with what the page did: what ends a run of typing, how
+  far a text slides, and what the middle and the right button do to marks.
+- **Unverified:** an input method, a layout of keys other than that of the United States on a real
+  keyboard, and a screen keyboard.
+
 ## What scrolls
 
 **`scrolls.nim` moves a part as Chromium moves a part of a page, frame by frame.** A browser gives a
@@ -814,7 +907,13 @@ page this, and a window has none of it. The header of the module maps each rule 
 
 **`typing.nim` says what is one word in a text field, and what one undo takes back.** It came from
 `contributor/ronri/pga_visualiser` with its tables, which hold what fields of Chromium 161 did.
-Nothing here ran them again.
+`fields.nim` takes it for a window (Fields).
+
+- **Words were compared again over 1,300 random texts on Chromium 159**, and each one stops at the
+  same places. Before that, an underscore after a sign and a small digit after one parted in 55 of
+  the first 400.
+- **Keys that go by one letter go by what a person sees as one.** An accent, a flag and a joined
+  picture each count once, and Backspace takes an accent alone. The table of 47 texts holds it.
 
 - **The program keeps the text and draws it.** It hands over the keys that jump by a word or erase
   one, and tells of each change.
