@@ -869,7 +869,7 @@ inline, and the set-up of the program would stand among them.
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
 
-**Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
+**Five flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
 routine can move the count of an old one. Each flag stops one way:
 
 | What gcc does | Flag that stops it | Alone | Beside | Program |
@@ -878,10 +878,12 @@ routine can move the count of an old one. Each flag stops one way:
 | splits a routine in two | `-fno-partial-inlining` | 188 | 159 | `split.nim` |
 | puts nothing inline past 40% more code | `large-unit-insns` | 700 | 710 | `limited.nim` |
 | copies a routine for fixed operands | `-fno-ipa-cp-clone` | 320 | 303 | `limited.nim` |
+| puts the allocator inline in the runtime | `--system.always` | 2,182 | 2,720 | `grown.nim` |
 
-The columns give the instructions of one probe on 2026-12-28, alone and beside neighbours, with that
-flag gone. The code is that of one file, and gcc counts it from 10,000 of its own units at least. So
-the third way needs a large file. The flag against it is a `--param` of gcc.
+The columns give the instructions of one probe, alone and beside neighbours, with that flag gone.
+The last row is of 2027-01-01, and the others are of 2026-12-28. The code is that of one file, and
+gcc counts it from 10,000 of its own units at least. So the third way needs a large file. The flag
+against it is a `--param` of gcc.
 
 - [A count of `curator/overseer` (#2017)](https://github.com/mraxilus/delegations/issues/2017)
   showed the third way. `answerMessage` read 189,953 instructions, and 211,575 on a branch that
@@ -890,6 +892,20 @@ the third way needs a large file. The flag against it is a `--param` of gcc.
 - **The fourth way needs only neighbours that call the same routine**, in a file of any size. gcc
   weighs a copy by all callers together. In 30 generated programs, 8 probes each share plain
   routines with 1 to 120 neighbours. Without the flag, 59 of the 240 probes moved.
+- **In the fifth way, work of the allocator counts as work of the program.** Guard knows the
+  allocator by the names of its routines, and an inline body has none. [`rickuhi` found it
+  (#2266)](https://github.com/mraxilus/delegations/issues/2266), as eight probes rose together and
+  four of them did less.
+  - Three kinds of list that take an element in their middle are enough. `inkCurve` of glazier so
+    read 58 calls into the allocator, where it makes 29.
+  - Nim gives options of C to one module by its name. So that flag reaches the C file of `system`
+    alone, which also holds the routines of each kind of list. It names three options, and each
+    routine there that is not declared inline then stays apart.
+  - Cost: the program that ships puts some of them inline. Over 26 probes of glazier and of
+    `curator/overseer`, instructions moved by -9% to +3% (2027-01-01).
+  - Rejected: to know the inline body by the debug information, as #2266 proposed. Its call and its
+    operands are gone from the code around it, so the counts of two programs would still differ.
+    That is a conclusion, and nobody tried it.
 - Cost: 2 of those 240 probes still move, by 9% and by 39%. gcc puts small routines inline in an
   order that hangs on all callers. Only a build that puts none of them inline would stop it, and
   that is too far from the program that ships.
