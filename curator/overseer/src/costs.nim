@@ -44,6 +44,13 @@ const  #  Locate tree of base, and spell what run of probes prints and what comm
     ##   Both sides run on one machine, so library picks one code for both, and only place of each
     ##       block on heap moves it.
     ##     Changes to file of probes alone moved 2,226 bytes over 2,674 calls (2026-12-27).
+  BAND_READ_BESIDE = 8
+    ## Give same for bytes that library reads, where place of constants counts too.
+    ##   Library compares two texts by 32 bytes at once, and by fewer near end of page of memory.
+    ##     So constant of other module moves what it reads, while program does same work.
+    ##   Order of imports moved 94,228 bytes over 18,507 calls, i.e. 5.1 for each (#2218).
+    ##     Length of one unused constant moved up to 3.6 (#2223).
+    ##   Cost: rise of reads alone passes up to that, which is 12 to 24% for probes of those two.
   FOLDER_START = "/"  ## Name folder that each count starts in; it stands on each machine.
   LINES_FAILURE = 40
     ## Bound lines of failed run that finding quotes, from its end.
@@ -111,11 +118,13 @@ func checkCosts*(
   ##   One finding names each count of probe that rose, since one cause moves several.
   let
     path = directory & "/" & PATH_PROBES
-    verdict = compare(
-      Baseline(costs: before.toSeq), Baseline(costs: after.toSeq), BAND_LIBRARY_BESIDE)
-  for name in verdict.dearer.mapIt(it.name).deduplicate:
+    (old, new) = (Baseline(costs: before.toSeq), Baseline(costs: after.toSeq))
+    verdict = compare(old, new, BAND_LIBRARY_BESIDE)
+    past_wide = compare(old, new, BAND_READ_BESIDE).dearer
+    dearer = verdict.dearer.filterIt(it.count != Count.BytesReadLibrary or it in past_wide)
+  for name in dearer.mapIt(it.name).deduplicate:
     if name in explained or name.routine in explained: continue
-    let rises = verdict.dearer.filterIt(it.name == name).mapIt(
+    let rises = dearer.filterIt(it.name == name).mapIt(
       "`" & $it.after & "` for `" & $it.before & "` in " & $it.count)
     result.add finding(
       path,
