@@ -5022,12 +5022,12 @@ var  # lo nu pixra le linji poi denpa lo nu le nu ciska cu sisti
     ## le stuzi be le korbi ba le romoi nu ciska pa lerfu pe pa valsi poi na mulno to `#1489D7` toi
     ##   .i li -1 va'o lo nu no valsi cu ca'o se ciska
     ##   .i ca lo nu pa valsi cu ca'o se ciska kei le papri cu cenba le selci'a po'o
+    ##   .i pa kunti lerfu .a pa nu muvdu le korbi .a le cuxna fi lo bartu cu mulno le valsi
   IS_WORD_OWED = false
     ## pa pu mulno valsi cu denpa lo nu le linji be vo'a cu se pixra ze'a lo nu pa drata valsi cu
     ##     ca'o se ciska
     ##   .i pa nu ciska poi klama pu lo nu pixra cu rinka la'e di'u
     ##   .i se ki'u bo `paused` cu mulno le valsi poi ca'o se ciska
-    ##   .i pa kunti lerfu .a pa nu muvdu le korbi .a le cuxna fi lo bartu cu mulno le valsi
   ROOM = 0
     ## le ni gapru be le kunti stuzi poi le papri cu jmina ke'a le fanmo to `px` .e `#1489D5 c` toi
     ##   .i ri curmi lo nu le papri cu muvdu lo nu le linji pe le korbi cu stali
