@@ -493,7 +493,8 @@ suite "Internal: Fields":
 
   test "presses pair where they come soon and near each other, and third one marks all":
     for (seconds, x, y, marked) in [
-      (0.49, 2.0, 2.0, WORD), (0.51, 0.0, 0.0, ""), (0.1, 2.5, 0.0, ""), (0.1, 0.0, -2.5, ""),
+      (0.49, 2.0, 2.0, WORD), (0.5, -2.0, -2.0, WORD), (0.51, 0.0, 0.0, ""),
+      (0.1, 2.5, 0.0, ""), (0.1, 0.0, -2.5, ""),
     ]:
       var page = initPage()
       page.rest
@@ -536,6 +537,40 @@ suite "Internal: Fields":
     ]:
       page.act act
       check (act, page.ends, page.enters) == (act, ends, enters)
+
+
+  test "a program that empties its field at Enter loses no letter that comes right after":
+    var
+      (controls, fields) = (Controls(), Fields())
+      (text, now) = ("", 0.0)
+      lines: seq[string]
+      ends = 0
+
+    proc frame() =
+      ## Lay field out once, as program does that runs each line it gets.
+      now += SECONDS_FRAME
+      controls.begin(float(SIZE.height), now)
+      let field = fields.text(controls, "line", FRAMES[0], FACES, STYLE, text)
+      if field.is_ended: inc ends
+      if field.is_entered:
+        lines.add text
+        text = ""
+      controls.finish
+
+    frame()
+    controls.focus("line")
+    frame()
+    for letter in "turn\nlace\nmove":  # Each comes at once, and frame only where it has to.
+      if controls.isAnswering: frame()
+      if letter == '\n': check controls.takeKeyDown(KeyControl.Enter)
+      else: check controls.takeLetters([letter])
+    frame()
+    check lines == @["turn", "lace"] and text == "move" and ends == 2
+    # Undo gives back what was typed since, and no line that ran.
+    for _ in 1..2:
+      discard controls.takeKeyDown(KeyControl.Z, {Modifier.Control})
+      frame()
+    check text == ""
 
 
   test "Escape gives back the text that a field had, and leaves it":
@@ -581,6 +616,84 @@ suite "Internal: Fields":
       check not page.controls.isAnswering
 
 
+  test "marks end with the button that made them, and with the keyboard of their field":
+    var page = initPage()
+    page.rest
+    page.act "drag 94 34 67"
+    check page.state == "f 10,5 0 0 -"
+    discard page.controls.takeMotion(30, 34, page.now)
+    page.rest
+    check page.state == "f 10,5 0 0 -" and not page.told[0].press.is_held
+    # Tab takes keyboard while button is down.
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    page.frame
+    check page.told[0].press.is_held
+    page.give page.controls.takeKeyDown(KeyControl.Tab)
+    page.give page.controls.takeMotion(100, 34, page.now)
+    page.rest
+    check page.state == "g 0,47 0 0 -"
+    page.give page.controls.takeButtonUp(ButtonMouse.Left, 100, 34, page.now)
+    page.rest
+    check page.state == "g 0,47 0 0 -"
+    # Tab that comes back to field which stands alone marks nothing.
+    page = initPage()
+    page.now = 1
+    for i in 1..8:
+      page.now += SECONDS_FRAME
+      page.controls.begin(400, page.now)
+      page.told[0] = page.fields.text(
+        page.controls, "f", FRAMES[0], FACES, STYLE, page.texts[0], inset = INSET
+      )
+      page.controls.finish
+      if i in [1, 5]: discard page.controls.takeKeyDown(KeyControl.Tab)
+      if i == 3: discard page.controls.takeKeyDown(KeyControl.Right)
+    check page.shown(0) == TEXTS[0] & "|"
+
+
+  test "a key that writes does nothing more, and none works with keys that it does not know":
+    setClipboardText("zz")
+    for (keys, modifiers, is_taken) in [
+      (@[KeyControl.A, KeyControl.C, KeyControl.V, KeyControl.X, KeyControl.Y, KeyControl.Z,
+        KeyControl.Letter, KeyControl.Space], {}, true),
+      (@[KeyControl.A, KeyControl.C, KeyControl.V, KeyControl.X, KeyControl.Y, KeyControl.Z,
+        KeyControl.Letter, KeyControl.Space], {Modifier.Shift}, true),
+      (@[KeyControl.A, KeyControl.C, KeyControl.X, KeyControl.Y, KeyControl.Delete],
+        {Modifier.Control, Modifier.Shift}, false),
+      (@[KeyControl.Enter, KeyControl.Escape, KeyControl.Insert, KeyControl.PageUp,
+        KeyControl.PageDown, KeyControl.Other], {Modifier.Shift}, false),
+      (@[KeyControl.Insert, KeyControl.Other, KeyControl.PageDown], {}, false),
+      (@[KeyControl.Enter, KeyControl.Escape, KeyControl.Tab], {Modifier.Control}, false),
+      (@[KeyControl.Left, KeyControl.Home, KeyControl.Backspace, KeyControl.V], {Modifier.Alt},
+        false),
+    ]:
+      for key in keys:
+        # Shift with Insert pastes, and each other one here leaves field as it was.
+        if key == KeyControl.Insert and modifiers == {Modifier.Shift}: continue
+        var page = initPage()
+        page.rest
+        page.place(0, 2, 5)
+        let taken = page.controls.takeKeyDown(key, modifiers)
+        page.rest
+        check (key, modifiers, taken) == (key, modifiers, is_taken)
+        check (key, modifiers, page.shown(0)) == (key, modifiers, "Po[int] a, b and c")
+        check (key, modifiers, page.enters, page.focused) == (key, modifiers, 0, 0)
+
+
+  test "a key that is held goes on, but for Enter and Escape":
+    var page = initPage()
+    page.rest
+    page.place(0, 5)
+    for is_repeated in [false, true, true]:
+      for key in [KeyControl.Left, KeyControl.Enter]:
+        page.give page.controls.takeKeyDown(key, is_repeated = is_repeated)
+    page.rest
+    check page.shown(0) == "Po|int a, b and c" and page.enters == 1
+    # Sign that Control makes of letter is no text.
+    for text in ["\x01", "\x1b", "\x7f", ""]: check page.controls.takeLetters(text)
+    page.rest
+    check page.texts == TEXTS
+
+
   test "a letter is for the field from the act that gives it the keyboard until one that takes it":
     var page = initPage()
     page.rest
@@ -613,6 +726,7 @@ suite "Internal: Fields":
     page.act "key ArrowLeft"  # Each act shows it anew.
     let rest = page.controls.secondsRest(page.now)
     check rest.isSome and rest.get > 0.4 and rest.get <= 0.5
+    check abs(page.controls.secondsRest(page.now + 0.2).get - rest.get + 0.2) < 1e-9
     page.controls.wake(page.now + rest.get - 0.01)
     check not page.controls.isMoving
     page.controls.wake(page.now + rest.get + 0.01)
@@ -973,6 +1087,7 @@ suite "Internal: Fields":
       discard page.controls.takeFingerUp(1, 50, 34, page.now)
       page.rest
       check page.focused == 0 and page.marked == marked
+      check not page.fields.kept[0].caret.is_held
     # Finger beside field takes it, where both stand on one sheet.
     page = initPage()
     for _ in 1..2:
