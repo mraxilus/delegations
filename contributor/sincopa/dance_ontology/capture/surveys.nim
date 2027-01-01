@@ -26,7 +26,6 @@
 import std/[math, options, sequtils, tables]
 
 import ./[returns, rooms, transcripts, verdicts, walks]
-from ./lenses import median
 from ../src/dance_ontology/measure import cos, sin
 
 export rooms, transcripts, verdicts
@@ -94,10 +93,10 @@ const
     ##     radians, and turns of long film come out bent by up to 0.033.
   ROUNDS_ROUGH = 4  ## Settle so many rounds while looks that stray are still among them.
   MOVED_MOST = 0.03
-    ## Find marks again where that moved half of path by more metres than this. Mark 2 m away then
+    ## Find marks again where that moved path by more metres than this on mean. Mark 2 m away then
     ##     lay past edge of what `returns` searches (`FAR`), so many marks were missed.
-    ##   Films of laws move by 1.2 cm at most, and rough path of film of 20 min was 26 cm off.
-  RETURNS_MOST = 3  ## Find marks so many times at most: drawn film of 20 min took two.
+    ##   Drawn film of 20 min moved by 22 cm, and 25 shorter ones by 2.6 cm at most.
+  RETURNS_MOST = 3  ## Find marks so many times at most: drawn film of 20 min took all.
   LOOSE = 12.0 / 1920.0  ## Drop look that misses by more than this once room is rough.
   TIGHT = 5.0 / 1920.0  ## Drop it past this once room is good.
 
@@ -370,11 +369,12 @@ func joined*(survey: Survey; room: var Room; looks: seq[Look]): seq[Glimpse] =
 
 
 func strayed(a, b: Room): float =
-  ## Say how many metres path of one room lies from path of other at median, moment by moment.
-  ##   Film that shares no mark with others moves at no cost, so mean would say nothing of them.
-  var offs: seq[float]
-  for i, moment in a.moments: offs.add distance(moment.place, b.moments[i].place)
-  offs.median
+  ## Say how many metres path of one room lies from path of other on mean, moment by moment.
+  ##   Median says nothing where less than half of film moved.
+  ##   Film that shares no mark with others moves at no cost, so it can ask for look that gains
+  ##       nothing.
+  for i, moment in a.moments:
+    result += distance(moment.place, b.moments[i].place) / float(a.moments.len)
 
 
 func returned*(survey: Survey; room: Room; looks: var seq[Look]): Room =

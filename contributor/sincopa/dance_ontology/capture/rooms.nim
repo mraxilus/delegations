@@ -147,8 +147,8 @@ const  #  Set how solver goes.
     ##     film of 60 s has fewer, and keeps all.
   LOOKS_EACH = 150
     ## Take so many in each picture at least, however long film is.
-    ##   Rough path of drawn film of 20 min is 26 cm off so, and `surveys` then finds its marks
-    ##       twice: 0.3 cm off after 16 min. With 500 of them it took 28 min, and was 0.2 cm off.
+    ##   Rough path of drawn film of 20 min is 26 cm off so, and comes out 0.4 cm off once `surveys`
+    ##       found its marks thrice. With 500 of them, each stage took twice as long: 0.2 cm off.
   LOOSE = 0.5  ## Weigh look by so much for each metre that it passes mark by, in first guess.
   LOOSE_APART = 0.01  ## Weigh ties of moments that nothing carried into each other by so much.
   AWAY = (far: 2.5, loose: 0.005)
