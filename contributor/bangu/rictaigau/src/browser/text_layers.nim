@@ -227,8 +227,8 @@ const  # lo stodi pe le papri
     ## le klani be lo linji be fi `NIF` pe pa girzu to `linesPlaced` toi
     ##   .i le samtci cu jitro ro girzu ca ro pixra
     ##   .i pa girzu cu clani su'o `144 px` gi'e mleca le se viska
-    ##   .i `Alice` cu vasru 856 ju'agri
-    ##   .i se ki'u bo le samtci cu jitro 107 girzu
+    ##   .i `Alice` cu vasru 811 ju'agri
+    ##   .i se ki'u bo le samtci cu jitro 102 girzu
   LETTERS_HEADER = max(HEADER.splitLines.mapIt(it.len))
     ## le ni clani be le traji clani linji be le minde poi krasi le selci'a be fi `NIF`
     ##   .i le ni ganra be le minde cu jdice le ni ganra be pa lerfu to `linesNear` toi

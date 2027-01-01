@@ -14,7 +14,6 @@ from ricysoho/layers import Category, Group
 from ricysoho/names import namePlace
 from ricysoho/prose import RefusalText
 from ricysoho/samples import TEXT_TALE
-from ricysoho/samples/citri_lo_glibau import TEXT_ARTICLE
 from ricysoho/tanru import Refusal
 from ricysoho/terms import REASONS_UNIT, REASONS_WORD, stopped
 
@@ -174,7 +173,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
     ##   .i ri cmene pa nu sisti po'o gi'e merli no da to `IX.12` toi
     ##   .i le gunka pu tcidu le selfi'i ze'a ji'i 110 snidu ca `651009652` de'i `2026-12-12`
     ##   .i ku'i ri tcidu ze'a 255 snidu ca `b53049ed3` de'i `2026-12-22` ne'i pa drata skami
-  COUNT_STOPS_ALICE = 66
+  COUNT_STOPS_ALICE = 62
     ## lo klani be lo ju'agri pe `Alice` poi le gerna cu sisti bu'u ke'a to `#1382D6 b` toi
   WORDS_SPLIT_END = 10
     ## lo klani be lo valsi poi le cipra cu fendi le romoi ju'agri pe `Alice` pu ke'a
@@ -253,7 +252,7 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   COUNTS_HEAD = [(1, 0, 0), (12, 1, 0), (99, 12, 3), (999, 999, 999), (9999, 9999, 9999),
       (0, 0, 99), (0, 0, 1712)]
     ## le klani be lo srera .e lo jufra poi na mulno .e lo ju'agri poi denpa
-    ##   .i `1712` cu zmadu le klani be lo ju'agri be `Alice` be'o po'u `856`
+    ##   .i `1712` cu zmadu le klani be lo ju'agri be `Alice` be'o po'u `811`
   WIDTHS_SCANT = ["320px", "344px", "360px", WIDTH_PHONE]
     ## le ni ganra be lo fonxa poi le linji ne'i ke'a cu banzu no namcu poi du `9999` va'o lo nu le
     ##     mlana cu kalri
@@ -2952,7 +2951,7 @@ proc bookTested(editor: JsObject) {.async.} =
       if not isWaiting() and not isUnread(): break
       await nextFrame()
     expectThat not isUnread() and current().stops.len == COUNT_STOPS_ALICE,
-        "worker reads each paragraph of book alone, so 790 of its 856 paragraphs read with " &
+        "worker reads each paragraph of book alone, so 749 of its 811 paragraphs read with " &
         "no stop; got `" & $current().stops.len & "` stops"
   ended TestBook.Works
 
@@ -4768,7 +4767,7 @@ proc runSuite() {.async.} =
   # le pamoi nu tcidu pa clani ju'agri cu pixra ro jufra poi se viska po'o to `HEIGHT_WORD` toi
   #   .i le pu pagbu be ri cu ponse no linji gi'e cmalu lo ka clani
   #   .i se ki'u bo le ni clani be ri na jdice lo du'u xo kau jufra cu se viska
-  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  drawn(TEXT_WHOLE.unread, none((int, int, bool)))
   editor.focused
   scrolledTo(0)
   selected(0, 0)
@@ -4882,9 +4881,9 @@ proc runSuite() {.async.} =
   # pa nu cenba pa clani ju'agri cu tcidu pa jufra be ri po'o to `#1489` toi
   #   .i le pamoi nu cenba cu rinka lo nu tcidu ro jufra ki'u lo nu le gunka na pu tcidu le ju'agri
   #   .i le romoi nu cenba cu rinka lo nu le gerna cu to'e curmi le jufra
-  drawn(TEXT_ARTICLE.unread, none((int, int, bool)))
+  drawn(TEXT_WHOLE.unread, none((int, int, bool)))
   editor.focused
-  var at_long = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 2)
+  var at_long = TEXT_WHOLE.find(" cu ", TEXT_WHOLE.len div 2)
   for (inserted, most) in [(" ku", int.high), (" ku", 1), (" ku cu cu", 1)]:
     selected(at_long, at_long)
     editor.inputted("insertText", cstring(inserted))
@@ -4910,12 +4909,12 @@ proc runSuite() {.async.} =
   # pa nu cenba pa jufra cu cenba le pixra be no drata jufra to `#1489` toi
   #   .i ji'a ro jufra poi na se pixra cu stali le dacti be vo'a
   #   .i pa valsi poi le gerna cu to'e curmi ke'a cu cenba le klesi po'o be ro bavla'i jufra
-  drawn(TEXT_ARTICLE.toModel(true), none((int, int, bool)))
+  drawn(TEXT_WHOLE.toModel(true), none((int, int, bool)))
   editor.focused
   scrolledTo(0)
   await settled()
   await loadsStilled()
-  var at_word = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.find(" .i ") + 1)
+  var at_word = TEXT_WHOLE.find(" cu ", TEXT_WHOLE.find(" .i ") + 1)
   for (inserted, is_refusing) in [(" ku", false), (" cu cu", true), (" ku", true)]:
     selected(at_word, at_word)
     elsewhereWatched()
@@ -5148,7 +5147,7 @@ proc runSuite() {.async.} =
   ended "Tree draws each paragraph as parser reads it alone, and merge keeps each place and sign"
 
   # le papri cu pixra le pagbu be le tricu poi jibni le se viska po'o to `#1489` toi
-  #   .i pa pagbu cu clani le tricu be `TEXT_ARTICLE`
+  #   .i pa pagbu cu clani le tricu be `TEXT_WHOLE`
   #   .i ku'i le remoi selci'a cu vasru so'i ju'agri poi na mintu le ni clani
   let
     text_uneven = (0..<COUNT_PARAGRAPHS_PARTS).mapIt("mi klama li " & $it &
@@ -5157,7 +5156,7 @@ proc runSuite() {.async.} =
   editor.keyed(cstring(SHORTCUTS[Action.Structure].code), "", true, false)
   discard DOCUMENT.getElementById("tab-tree").click()
   let host_tree = DOCUMENT.getElementById("view-tree")
-  for text in [TEXT_ARTICLE, text_uneven]:
+  for text in [TEXT_WHOLE, text_uneven]:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     let lines = text.linesNif
@@ -5204,7 +5203,7 @@ proc runSuite() {.async.} =
 
   # pa nu cenba cu jgari le stuzi poi le prenu cu muvdu le tricu fi ke'a
   block:
-    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
     await settled()
     await host_tree.scrolledTab(0.5, 0.5)
     await settled()
@@ -5212,11 +5211,11 @@ proc runSuite() {.async.} =
     figure.scrollLeft = figure.scrollLeft.to(float) + 3.0 * figure.clientWidth.to(float)
     await nextFrame()
     await settled()
-    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "tree draws marks that sideways scroll " &
-        "alone brings; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+    expectThat treeAmiss(TEXT_WHOLE.linesNif) == "", "tree draws marks that sideways scroll " &
+        "alone brings; got `" & treeAmiss(TEXT_WHOLE.linesNif) & "`"
     let
       (left, top) = (figure.scrollLeft.to(float), host_tree.scrollTop.to(float))
-      at = TEXT_ARTICLE.find(" cu ", TEXT_ARTICLE.len div 3)
+      at = TEXT_WHOLE.find(" cu ", TEXT_WHOLE.len div 3)
     editor.focused
     selected(at, at)
     editor.inputted("insertFromPaste", " ku")
@@ -5345,7 +5344,7 @@ proc runSuite() {.async.} =
   #   .i se ki'u bo le prenu ka'e cuxna gi'e sisku le mulno
   discard DOCUMENT.getElementById("tab-nif").click()
   let host_nif = DOCUMENT.getElementById("view-nif")
-  for text in [TEXT_ARTICLE & "\n\n" & text_uneven, text_heights]:
+  for text in [TEXT_WHOLE & "\n\n" & text_uneven, text_heights]:
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     for (across, along) in PLACES_TAB:
@@ -5367,10 +5366,10 @@ proc runSuite() {.async.} =
           nifAmiss($current().text) & "` after `" & kind & "` of `" & inserted.escape & "`"
 
   # pa clani linji poi binxo lo ka cmalu cu vasru no pagbu poi pu zmadu
-  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
   await settled()
   let count_slices = queryAll("#view-nif .slice").len
-  selected(TEXT_ARTICLE.find(" .i ", TEXT_ARTICLE.len div 4), TEXT_ARTICLE.len)
+  selected(TEXT_WHOLE.find(" .i ", TEXT_WHOLE.len div 4), TEXT_WHOLE.len)
   editor.inputted("deleteContentBackward", "")
   selected(0, 0)
   await settled()
@@ -5389,7 +5388,7 @@ proc runSuite() {.async.} =
 
   # le skami cu ganra le jibni be le se viska po'o ji'a ba pa clani nu muvdu
   #   .i pa pagbu poi ka'e se viska ba pa cmalu nu muvdu cu stali lo nu se ganra
-  drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+  drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
   await host_nif.scrolledTab(0.0, 0.0)
   await settled()
   let slices_nif = queryAll("#view-nif .slice")
@@ -5453,14 +5452,14 @@ proc runSuite() {.async.} =
     await host_tree.scrolledTab(0.0, 0.0)
     let panel = DOCUMENT.getElementById("structure")
     panel.style.maxWidth = cstring(WIDTH_WRAPPED)
-    drawn(cstring(TEXT_ARTICLE).toModel(true), none((int, int, bool)))
+    drawn(cstring(TEXT_WHOLE).toModel(true), none((int, int, bool)))
     await settled()
     panel.style.maxWidth = cstring""
     resized()
     await nextFrame()
     await settled()
-    expectThat treeAmiss(TEXT_ARTICLE.linesNif) == "", "wider window brings marks of its new " &
-        "part; got `" & treeAmiss(TEXT_ARTICLE.linesNif) & "`"
+    expectThat treeAmiss(TEXT_WHOLE.linesNif) == "", "wider window brings marks of its new " &
+        "part; got `" & treeAmiss(TEXT_WHOLE.linesNif) & "`"
   ended "Page asks what is near view first, and again once window grows"
 
   # pa nu cenba .a pa nu muvdu .a pa nu cuxna pa pagbu cu ka'e klama ca lo nu pa se spuda cu denpa

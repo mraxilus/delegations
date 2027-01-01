@@ -1003,22 +1003,22 @@ proc runSuite() {.async.} =
 
   # le nu tcidu cu sisti ba ro jufra poi cnino va'o lo nu le temci cu fanmo
   #   .i pa bavla'i nu tcidu cu ranji gi'e tcidu no jufra re roi
-  let steps_wanted = TEXT_ARTICLE.toSentences.len
+  let steps_wanted = TEXT_WHOLE.toSentences.len
   SENTENCES_HELD.clear
   var
     job = Job()
     steps = 0
-  while not job.paragraphParted(TEXT_ARTICLE, -Inf)[0] and steps <= steps_wanted: inc steps
+  while not job.paragraphParted(TEXT_WHOLE, -Inf)[0] and steps <= steps_wanted: inc steps
   expectThat steps == steps_wanted and SENTENCES_HELD.len == steps_wanted,
       "read whose time is over stops after each new sentence, and next one goes on from there; " &
       "got `" & $steps & "` stops for `" & $steps_wanted & "` sentences"
-  PARAGRAPHS_HELD[TEXT_ARTICLE] = job.paragraphParted(TEXT_ARTICLE, -Inf)[1]
+  PARAGRAPHS_HELD[TEXT_WHOLE] = job.paragraphParted(TEXT_WHOLE, -Inf)[1]
   for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
   sentencesPruned()
   expectThat SENTENCES_HELD.len == steps_wanted, "sentences that stand in no paragraph held go " &
       "once many are held, and others stay; got `" & $SENTENCES_HELD.len & "` of `" &
       $steps_wanted & "`"
-  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  PARAGRAPHS_HELD.del TEXT_WHOLE
 
   # pa ju'agri poi se tcidu ta'i lo mulno cu ralte ro jufra be vo'a ji'a
   let whole_kept = job.paragraphParted("mi klama .i si do cadzu .i ko'a blabi", Inf)[1].toJs
@@ -1028,13 +1028,13 @@ proc runSuite() {.async.} =
   ended "Read of long paragraph stops between sentences, and drops sentences of no paragraph"
 
   # le gunka cu sisti ne'i pa clani ju'agri ba `SLICE_READ` gi'e ba bo mulno ri
-  #   .i le nu tcidu ro jufra be `TEXT_ARTICLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
+  #   .i le nu tcidu ro jufra be `TEXT_WHOLE` cu temci ji'i 10 nu gunka pe `SLICE_READ`
   #   .i se ki'u bo pa masno skami cu dunda le mintu
   SENTENCES_HELD.clear
   SENTENCES_MOST = SENTENCES_SPARE
   for k in 0 .. SENTENCES_SPARE: discard job.sentenceRead("mi klama li " & $k)
   let count_spare = SENTENCES_HELD.len
-  JOB_CURRENT = initJob(-1, cstring(TEXT_ARTICLE), @[0, TEXT_ARTICLE.len], 0..0)
+  JOB_CURRENT = initJob(-1, cstring(TEXT_WHOLE), @[0, TEXT_WHOLE.len], 0..0)
   IS_READING = true
   stepped()
   let count_first = SENTENCES_HELD.len - count_spare
@@ -1043,11 +1043,11 @@ proc runSuite() {.async.} =
   for k in 0..<WAIT_MOST:
     if not IS_READING: break
     await nextFrame()
-  expectThat not IS_READING and TEXT_ARTICLE in PARAGRAPHS_HELD, "worker goes on until whole " &
+  expectThat not IS_READING and TEXT_WHOLE in PARAGRAPHS_HELD, "worker goes on until whole " &
       "paragraph is read"
   expectThat SENTENCES_HELD.len == steps_wanted, "worker drops sentences of no paragraph at end " &
       "of read; got `" & $SENTENCES_HELD.len & "` of `" & $steps_wanted & "`"
-  PARAGRAPHS_HELD.del TEXT_ARTICLE
+  PARAGRAPHS_HELD.del TEXT_WHOLE
   ended "Worker leaves long paragraph after each slice, reads it to its end, and drops old " &
       "sentences"
 

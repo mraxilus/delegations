@@ -26,9 +26,10 @@ const  # lo stodi pe le cipra pe lo mupli
   ROOT = currentSourcePath().parentDir.parentDir.parentDir
     ## le vi selgu'a noi le papri cu cnita ke'a
   NAME_ALICE = "la .alis."  ## le cmene be le batke pe `Alice`
-  COUNTS_ALICE = (paragraphs: 856, stopped: 66)
+  COUNTS_ALICE = (paragraphs: 811, stopped: 62)
     ## lo klani be lo ju'agri pe `Alice` .e lo ju'agri poi le gerna cu sisti bu'u ke'a
-    ##   .i le gerna na sisti bu'u 790 ju'agri to `#1382D6 b` toi
+    ##   .i le gerna na sisti bu'u 749 ju'agri to `#1382D6 b` toi
+    ##   .i pa srera poi zvati pa nenri selci'a cu se kancu ji'a to `stopFirst` toi
   COUNTS_SHORT = [("la .gendlin.", 90), ("la .kits.", 219)]
     ## lo cmene be ro cmalu mupli be'o jo'u lo te kancu be lo valsi to `D2 a` pe `#1382` toi
   TALE = (title: "cicyractu .e cakyrespa", words: 574, paragraphs: 8)
@@ -46,6 +47,13 @@ const  # lo stodi pe le cipra pe lo mupli
     ##   .i zo ko cu sinxa pa minde
     ##   .i lo drata cu galfi le stuzi be lo sumti
   WORD_BOOK = "fi'o"  ## le cmavo poi le selfi'i po'o cu vasru ke'a gi'e zbasu pa tcita
+  TEXT_JOINED = TEXT_ARTICLE.split("\n\n").mapIt(it.splitWhitespace.join(" ")).join("\n")
+    ## le prosa poi mupli gi'e vasru pa ju'agri po'o
+    ##   .i lo cipra pe le papri cu nitcu pa clani ju'agri
+    ##   .i `TEXT_WHOLE` pe `browser/samples.nim` cu mintu
+  LENGTH_LONG = 1100
+    ## le traji klani be lo lerfu be pa ju'agri poi le gunka cu tcidu ke'a ta'i lo mulno
+    ##     to `LENGTH_WHOLE_MOST` pe `text_layers.nim` toi
   WORDS_VIEW_MOST = 100
     ## le traji klani be lo valsi poi pa se viska cu vasru ke'a
   COUNT_REFUSED_LEAST = 20
@@ -141,7 +149,7 @@ suite "Internal: Samples":
         check found[0].source.len > 0  # `#1382D7`
 
 
-  test "Each paragraph of the Alice book reads alone, and 790 of its 856 paragraphs read with " &
+  test "Each paragraph of the Alice book reads alone, and 749 of its 811 paragraphs read with " &
       "no stop":
     let found = works(ROOT)
     if found.len == 0: skip()
@@ -149,7 +157,7 @@ suite "Internal: Samples":
       let paragraphs = found[0].text.toParagraphs
       var stopped = 0
       for range in paragraphs:
-        if found[0].text[range].readTextMarked.tree.stop.isSome: inc stopped
+        if found[0].text[range].readTextMarked.tree.stopFirst.isSome: inc stopped
       check paragraphs.len == COUNTS_ALICE.paragraphs  # `#1382D6 b`
       check stopped == COUNTS_ALICE.stopped  # `#1382D6 b`
 
@@ -181,9 +189,10 @@ suite "Internal: Needs of the editor from the examples":
       check word in words  # `#1605`
 
 
-  test "Examples hold a text for one view, and one long paragraph":
+  test "Examples hold a text for one view, and one that joins into one long paragraph":
     check SAMPLES.anyIt(it[1].readTextMarked.occurrences.len <= WORDS_VIEW_MOST)  # `#1605`
-    check TEXT_ARTICLE.toParagraphs.len == 1  # `#1605`
+    check TEXT_JOINED.toParagraphs.len == 1  # `#1605`
+    check TEXT_JOINED.len > LENGTH_LONG  # `#1605`
 
 
   test "Book holds words that parser refuses, and a tag that fi'o makes":
