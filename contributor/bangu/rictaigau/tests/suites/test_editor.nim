@@ -12,7 +12,7 @@ import ricysoho/[grammar, layers, places, prose, selmaho, terms]
 from ricysoho/lists/cmavo import LIST_CMAVO
 from ricysoho/lists/gismu import LIST_GISMU
 from ricysoho/names import namePlace
-from ricysoho/samples import SAMPLES, TEXT_TALE
+from ricysoho/samples import TEXT_TALE
 from ricysoho/tanru import Reading, Refusal, readWord
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/reader_prose import
@@ -615,10 +615,10 @@ suite "Internal: Editor":
     check waitedLine(Language.English, ["bridi-tail", "bridi-tail-1"], ["SE"]) ==
         "a predicate: a word such as se"
     check unfinishedLine(Language.English, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
-        "Unfinished: le starts an argument and waits for a brivla."
+        "le starts an argument and waits for a brivla."
     check unfinishedLine(Language.English, "lo", "sentence", ["bridi-tail"], ["BAI", "SE", "GOhA",
         "JAI", "ME", "NUhA"]) ==
-        "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
+        "lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
         "me, nu'a, se …"
     check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
         "zo le cfagau lo sumti gi'e denpa lo brivla"
@@ -925,15 +925,14 @@ suite "Internal: Editor":
       check text.toParagraphs == paragraphs  # `#1277D4`
 
 
-  test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph, " &
-      "but for tale, which has one for each ni'o":
-    for (_, text) in SAMPLES:
+  test "Text outside paragraphs holds blanks alone, each sample of page has one paragraph for " &
+      "each part between empty lines, and tale has one for each ni'o":
+    for (_, text) in SAMPLES_SHOWN:
       let paragraphs = text.toParagraphs
       checkpoint text[0..<min(text.len, 40)]
-      if text == TEXT_TALE:
-        check paragraphs.mapIt(text[it]) == text.split("\n\n")  # `#1277D4`
-        check paragraphs.allIt(text[it].startsWith("ni'o") and text[it].count("ni'o") == 1)
-      else: check paragraphs == @[0..text.high]  # `#1277D4`
+      check paragraphs.mapIt(text[it]) == text.split("\n\n")  # `#1277D4`
+      if text != TEXT_TALE: continue
+      check paragraphs.allIt(text[it].startsWith("ni'o") and text[it].count("ni'o") == 1)
     for (text, _) in PARAGRAPHS_TEXT:
       var is_inside = newSeq[bool](text.len)
       for paragraph in text.toParagraphs:

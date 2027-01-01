@@ -1,12 +1,12 @@
 ## Lay file out as pieces, each with length and checksum of its own, and find them again.
 ##
-##   |-----------|---------------------------------------------------------------------|
-##   | Code      | Meaning                                                             |
-##   |-----------|---------------------------------------------------------------------|
-##   | toPiece   | bytes that carry one message on end of file                          |
-##   | isFormat  | whether file opens with this format line                            |
-##   | piece     | where next message stands, or what is wrong with it                  |
-##   |-----------|---------------------------------------------------------------------|
+##   |----------|-----------------------------------------------------|
+##   | Code     | Meaning                                             |
+##   |----------|-----------------------------------------------------|
+##   | toPiece  | bytes that carry one message on end of file         |
+##   | isFormat | whether file opens with this format line            |
+##   | piece    | where next message stands, or what is wrong with it |
+##   |----------|-----------------------------------------------------|
 ##
 ##   File opens with line that names its format, and each piece after it holds one message.
 ##     Piece is length and CRC-32C of message, four bytes each, lowest first, then message.

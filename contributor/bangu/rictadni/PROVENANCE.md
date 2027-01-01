@@ -899,14 +899,17 @@ shows an index that storage held before load, in the form before NIF. Storage ho
 after each change.
 
 **The tabs of one browser share the index.** A tab takes the index that another one wrote, by the
-event `storage`, so its next act goes on from there. Without that, each tab would write its own copy
-over the tags of the other. Cost: a page that the browser brings back by its button Back heard no
-change made meanwhile, and its next act writes over that change. Verified in Chromium by
-`browser/suite_page.nim`, with a second page in a frame, and by hand with two tabs, 2026-12-24.
+event `storage`, so it shows that one at once. Each act that can change a tag also looks at the
+storage first, and goes on from what stands there. A page that the browser brings back by its button
+Back heard no event, so it shows the tags of before until that act. Without both, each tab would
+write its own copy over the tags of the other.
+
+Verified in Chromium by `browser/suite_page.nim`, with a second page in a frame, and with a write
+that gives no event. Verified by hand with two tabs, 2026-12-24.
 
 **The page never writes over text of the storage that it cannot read.** Such text may be the index
 of a later version. The same warning says so, and new tags then last for that visit. `tagger`
-refuses such a file too, and leaves it as it is. The page reads the text before each write. Verified
+refuses such a file too, and leaves it as it is. The page reads the text before each act. Verified
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
@@ -950,6 +953,54 @@ Verified in Chromium by `browser/suite_page.nim`, with the same kinds of element
 example that the build put in the page, and each name of model and effort against its constant.
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
+
+## Undo on the tag page
+
+**A person takes each change of tags back, and does it again, for the thing in front.** `Ctrl+Z`
+does the first, and `Ctrl+Shift+Z` or `Ctrl+Y` the second, as in `curator/teacher` and `rictaigau`.
+The menu offers each step where there is one, so a finger and a screen reader reach both. `Keep all`
+is one change. A tag that comes back has its old place and its old confidence.
+
+- **Each thing has changes of its own,** as each file of an editor has. So a person sees what a step
+  changes, and the text that they wrote for that thing stays. Rejected: one order over all things. A
+  step could then change a thing that stands nowhere on the page.
+- **`app/changes.nim` holds a thing before and after each change,** and no copy of the index. So a
+  step costs less than the act that it takes back. Rejected: the undo of `tailor`, which keeps a
+  copy of the whole state for each step. At 10,000 things, 200 steps would hold two million things.
+- **A change that another tab made to a thing drops the changes held of that thing.** A step would
+  else write over what the person did in the other tab. Each step looks at the storage first, as a
+  tag does, so that holds too where this tab heard no event.
+- **The browser keeps its own undo in the text area, and in a field that holds text.** The field of
+  tags is empty after each tag, so `Ctrl+Z` there takes the tag back. A key that stays down takes
+  one step, so it never goes on from the letters of a field to the tags.
+- **Everywhere else the browser never gets the key,** also where no change is left to take back.
+  Chromium would go on to the letters of the field that a person typed in last. That can be the
+  name, and then another thing comes in front. Verified by hand with real keys, 2027-01-01.
+- Cost: in an emptied field of tags, no key brings the letters back. `Ctrl+Y` can do a tag again
+  there, where the browser just took letters back.
+- **The focus stays where it was among the tags,** on the word of a tag or on its `×`. Enter reads a
+  tag on the first and removes it on the second. Where that tag goes, its neighbour takes the focus.
+- **A screen reader hears which tags the thing has after a step,** since the line of the notice
+  shows one word. Rejected: the tags in the line itself, since eleven of them are wider than a
+  phone.
+- **The menu lists both steps after the acts that change nothing.** Enter does the first row that a
+  query finds, so a query such as `last` then changes no tag.
+- Cost: the changes go once the page closes or loads again. The page of `suggester --serve` loads
+  again at each ask. At most 200 changes wait, a number chosen by hand.
+- Cost: a key goes by what it types, so `Ctrl+Z` does nothing on a keyboard of Cyrillic letters.
+
+At 10,000 things, an undo takes 27 ms and a tag 47 ms, as the middle one of 60. The slowest undo
+took 44 ms, and the slowest tag 84 ms, the worse of two runs. A tag took the same time before undo
+came. Measured by hand in Chromium 153, on a Linux machine of four cores, 2027-01-01, from the key
+to the new layout.
+
+Verified by `suites/test_changes.nim`, over 200 random walks of 40 acts, against each state kept
+whole. Verified in Chromium by `browser/suite_page.nim`, by key and from the menu, with a second tab
+that changes the same thing. Verified by hand, 2027-01-01: six breaks each fail there:
+
+- a step that writes over another tab, and a change with a confidence that no step takes back;
+- a step taken from a field that holds text, and a key there that the browser never gets;
+- a focus that is lost, and a focus that always goes to the first tag.
 
 ## Fields of the tag page
 
@@ -1169,6 +1220,26 @@ These are the times of one tag typed, in ms, from its key to the frame that show
 Each comes from three sets of 15 tags: the slowest of all, and the middle one of the three medians.
 Measured by hand in Chromium 158 on the same machine, 2026-12-28.
 
+**An arrow key in the menu changes two rows, and reads the count of rows from the last one.** It
+marks the row chosen before as not, and the next one as chosen. The list gives each row its id once,
+so no key walks the rows, in the script or inside the browser. These are the times of an arrow key
+in ms, from its event to the new layout:
+
+| Things | A walk over each row | A count by selector | The last row |
+| ---: | ---: | ---: | ---: |
+| 200 | 1.6, 0.4 | 0.7, 0.2 | 0.9, 0.2 |
+| 2,000 | 4.3, 2.4 | 1.0, 0.3 | 1.0, 0.3 |
+| 10,000 | 28.6, 11.1 | 8.4, 0.9 | 3.3, 0.6 |
+
+Each cell holds the slowest of 120 keys, then the middle one, and the worst of its runs. The middle
+column has four such runs, and each other one two. In each run, two builds of the page took turns.
+Measured by hand in Chromium 153 on the same machine, 2026-12-31. Cost: a key runs 11,851 words of
+script, against 8,856 with a count by selector.
+
+**The guard fails where a key walks the rows again in the script, or an act writes a hidden card.**
+Its counts of `stepMenu` and `typeName` hold that. It counts words of script alone, so it cannot see
+a walk that the browser does for a selector.
+
 **The first tag of a load takes more script than the later ones.** At 1,000 things of two tags each,
 it takes 19 ms and 22 ms, against 8 ms. It runs no more of the script than a later one. At 200
 things, `tools/guard.nim` counts 2,257,280 words for it, against 2,501,196 for the middle one. A
@@ -1282,7 +1353,39 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 - a page that writes over a text of the storage that it cannot read.
 
 Cost: no check repeats those breaks, so a later act of the page can lack a test. The whole drive
-took 123 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31.
+took 112 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31. Its guard takes
+10 to 12 s of them, by three runs there.
+
+**The drive holds 23 acts of the page, and its load, to what they cost before.**
+`tests/probes_page.nim` works the built page as a person does, over an index of 200 things. The
+guard for pages of `tallier` counts each act there. `tests/browser/guard_page.nim` then compares the
+counts with `tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The
+subcommand `recount` writes the counts again, and the commit that holds them says what the change
+buys.
+
+- **The counts are exact.** They are the calls, the words of script that ran, the copies, the nodes,
+  the passes of styles and of layout, and the elements styled. Verified by hand, 2026-12-31: 36
+  fresh browsers gave the same counts. In 18 of them, six busy loops ran beside on a machine of four
+  cores.
+- **An act that leaves no mark on the page fails too.** A broken act would only look cheaper, and
+  the next `recount` would keep it so.
+- Verified by hand, 2026-12-31, with nine breaks of the page, each in one act. Four made it dearer,
+  and five left its work out. The guard named the act each time.
+- **The page that is counted holds no Alice, and a fixed path.** Alice stands on the machine of a
+  person alone, and koch gives the path. So neither one moves a count. Cost: no probe opens Alice.
+- **Each act starts once the browser drew the last one,** and a click moves the focus first, as a
+  pointer does. Without both, some styles of one act counted in the next one.
+- Cost: six acts count no styles and no layouts, and the load counts no nodes either. The answer of
+  the model comes in a promise, so its act is one of them. The five others hide the part that holds
+  the focus: `closeMenu`, `openThing`, `closeCard`, `openSample` and `keepAll`. Chromium takes one
+  empty pass of styles more there in some runs, which `tallier` can leave out later (#2221).
+- Cost: work that an act puts into a promise or a later timer counts in no act, but in that of the
+  model. No other act works so while the panel of times is closed.
+- Cost: the counts are of Chromium of the store, so a new one asks for a `recount`. Where
+  `RICTADNI_CHROMIUM` names another browser, the guard does not run, and the drive says so.
+- Cost: the panel of times, its trial, the report and the copy of the command have no probe. Nor has
+  the run that a server puts in the page. The keys `/`, Control with `k` and Escape have none,
+  since each runs the routine of a button.
 
 `koch check` and the job `drive` run the suite for each change that compiles the project.
 
@@ -1333,7 +1436,8 @@ The shell keeps the empty box of text and one `</main>`, since the server writes
 
 **The page is the home page of the project, since the project has no other one (#2008).** So
 `README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
-as its title. The same path stands over the name in the bar, and links the page of the repository.
+as its title. The same path stands over the name in the bar, and links the page of the repository
+and that of the domain.
 
 `koch name-pages` prints both, and `placePage` of `tools/page.nim` asks for them at each build. So a
 new page above this one enters the path with no edit here. The page adds `translate="no"` to the
@@ -1342,25 +1446,31 @@ path, since names stand in no table of words.
 - The path has the look of the shared style, and the bar keeps its height of 44 pixels with it.
   Measured by hand in Chromium at 320, 360, 390 and 1280 pixels, 2026-12-31.
 - Two rules of the page differ from the shared look. The path stays on one line, since a notice
-  stands beside it here. The link has room for a finger above it and none under it,
-  where that room would leave the box of the path. Verified by `browser/suite_page.nim`.
+  stands beside it here. Each link has room for a finger above it and none under it, where that room
+  would leave the box of the path. Verified by `browser/suite_page.nim`.
 - Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
   The bar then stays 12 pixels higher until the next act changes the notice. A second language can
   bring such words.
 - Cost: each build of the page runs koch once more, and needs the whole repository around it, as the
   font faces do.
-- Cost: only the Architect can open that link, also where `suggester --serve` shows the page.
+- Cost: only the Architect can open those links, also where `suggester --serve` shows the page.
 - Two other forms lost, each tried on the page at 390 and at 1280 pixels:
   - The path before the name on one line takes the place of a notice on a phone.
   - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
     of the bar.
+- **The card on the page of the domain shows the page at work,** since a person uses it as a
+  program. `nim r tools/build.nim shot` takes that screenshot from the built page, 1280 wide and 800
+  high. `tools/drive/shot.nim` holds what it shows: the worked example with its three likeliest
+  gismu kept, and the card of the last one. The page names who answers it as the live one does.
+- The picture stands beside the live page as `shot.png`, and git ignores it here. Take it again
+  where the page changes its look. No check runs `shot` or judges its picture, so look at it.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
 Verified by `suites/test_page.nim`, which holds where the build writes both. Verified in Chromium by
 `browser/suite_page.nim`, at 1280 pixels, and with long words at 390. The title is the path and the
-name in the bar. The bar keeps its height, and the path its one line. A finger reaches the link from
-the edge of the page, and the ring of its focus stays in the window.
+name in the bar. The bar keeps its height, and the path its one line. A finger reaches each link
+from the edge of the page, and the ring of its focus stays in the window.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
@@ -1845,8 +1955,8 @@ What the probes hold, and what they leave out:
   instructions, 2026-12-31. Of the 3.4 million of `show` for one thing, nearly all is that read. The
   six others run 0.02 to 2.8 million. Cost: a small rise in one subcommand is a small part of its
   count.
-- Cost: the tag page runs the same subcommands as JavaScript, and no probe counts that. It waits for
-  a guard that reads a page (#1951).
+- **`tests/probes_page.nim` counts each of the five subcommands once more, as JavaScript in the tag
+  page** (Drive of the tag page). Both programs take their index from `tests/things.nim`.
 - Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
   settings of `suggester`, its headers and its plain output.
 - Cost: no probe reads the longest text of `suggester`, of 64 KiB, or its longest page, of 4 MiB.

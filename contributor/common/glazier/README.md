@@ -3,9 +3,10 @@
 A glazier cuts glass and fits it into windows. With its parts, one core is to serve a browser page
 and a desktop window. Nobody can then tell the two apart.
 
-**Three groups of parts are here today.** The first draws letters, boxes and lines in the pixels of
-a browser. The second writes a picture and a film, and saves any file. The third tests the words
-that a person reads. The others stand in `contributor/ronri/pga_visualiser`.
+**Four groups of parts are here today.** The first opens a window of the system, shows pixels in it,
+and asks a person for a file. The second draws letters, boxes and lines in the pixels of a browser.
+The third writes a picture and a film, and saves any file. The fourth tests the words that a person
+reads. The others stand in `contributor/ronri/pga_visualiser`.
 
 - **You link only what you import.** A program in the terminal takes one module, and no window.
 - **You bring your own looks, colours and words**, and glazier holds none of them.
@@ -18,6 +19,9 @@ which the other parts arrive.
 
 | Import | Gives | Links |
 | --- | --- | --- |
+| `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
+| `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
+| `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
 | `glazier/letters` | a letter, its halo and its shadow in pixels | nothing |
 | `glazier/shapes` | a box, a border, a line and a shadow in pixels | nothing |
 | `glazier/kerning` | how far a letter moves towards the one before it | nothing |
@@ -25,14 +29,60 @@ which the other parts arrive.
 | `glazier/pictures` | a picture as a PNG file | zlib |
 | `glazier/films` | a film as an animated PNG file | zlib |
 | `glazier/saves` | any file, and the old one until the new one is whole | nothing |
+| `glazier/scrolls` | how a part scrolls under the wheel, a key and a finger | nothing |
+| `glazier/typing` | what keys do in a text field, and what undo takes back | nothing |
+| `glazier` | each part above, all of which a running window takes | the same |
+| `glazier/sdl3`, `glazier/opengl` | a library one to one, for the rest of it | itself |
+| `glazier/builds` | SDL3, font faces, flags, and the folder of a person on Windows | nothing |
 | `glazier/literals` | each word that a source writes itself, with its line | nothing |
 | `glazier/words` | a shown word made longer, for a test of its box | nothing |
-| `glazier` | each part that a running window takes, so all but the two before this row | the same |
 
 ## How to use it
 
 `GUIDE.md`, How to add a dependency, gives the steps by which a project of this repository imports
 this one.
+
+```nim
+import std/options
+import glazier/windows
+
+proc main() =
+  ## Open window, and draw until person closes it.
+  var opened = openWindow("Works", (width: 1440, height: 900), size_least = (320, 480))
+  if opened.isNone: quit failure()  # No screen is here, or driver has no OpenGL 3.3.
+  var
+    window = move opened.get
+    event: Event
+    is_open = true
+  window.show
+  window.fit((1440, 900))
+  while is_open:
+    window.followScale
+    while window.takeEvent(event):
+      case event.kind.toEventKind
+      of EventKind.MouseMotion: aim(event.motion.x, event.motion.y)  # Pixels of layout, as `px`.
+      of EventKind.Quit: is_open = false
+      else: discard
+    draw(window.sizeDrawn)
+    window.present
+```
+
+```nim
+import glazier/builds  # In program of its own, since build script imports no package.
+
+prepareSdl3(Host.Linux)
+fetchFaces("build/fonts", ["NotoSans-Regular.ttf", "commit-mono-latin-400-normal.woff2"])
+run("nim", @["c", "-o:binaries/works"] & flagsWindow(Host.Linux) & "app/works.nim")
+
+# Folder for person on Windows, once program for `Host.Windows` stands.
+handWindows(Handed(
+  name: "works",
+  program: "build/works.exe",
+  folders: @["build/fonts"],  # Each one stands beside program, by its last name.
+  readme: "How to start it, and where its source stands.\n",
+  licences: @[("dear_imgui", "build/imgui/LICENSE.txt")]  # Of parts that glazier does not bring.
+))
+```
 
 ```nim
 import glazier/[letters, shapes]
@@ -64,6 +114,16 @@ ALTERNATES.read(file, ["ss01", "ss02"])  # `calt` is always taken, as browser do
 
 ALTERNATES.shape(line)  # Glyphs of one line; `is_joining = false` for text in field.
 x += size * KERNING.move(before, letter)  # Share of em square, below zero towards letter before.
+```
+
+```nim
+import glazier/[textures, windows]
+
+# Pixels that program computed, once window stands open. Same buffer goes to `writePng`.
+var picture = initTexture()
+picture.fill(512, 512, pixels)
+window.draw(picture, (x: 40.0, y: 60.0, width: 640.0, height: 640.0))
+window.present
 ```
 
 ```nim
@@ -105,6 +165,64 @@ proc saveScene(path: string, scene: Scene) =
   if failure.isSome: echo "Scene is not saved: ", osErrorMsg(failure.get)
 ```
 
+### Windows and dialogs
+
+- **Count in pixels of layout**, which are the `px` of a page. A person sets a scale of the screen,
+  as 150%, and the window follows it. `sizeDrawn` alone gives pixels of the screen, for OpenGL.
+- **Call `followScale` once before each frame.** A person can drag the window to another screen. It
+  then keeps its size of layout and its middle.
+- **A window has one owner, and closes as that one lets it go.** The compiler refuses a copy.
+  - A routine inside yours that uses the window holds it, so it stays open past the end of yours.
+    Give such a routine the window as a parameter.
+  - A window at the top of a module closes as the program ends.
+- **`fit` cuts a window to the room on its screen**, below its least size too where the room is
+  smaller. It raises a size that is below that least one.
+- **It opens hidden.** What answers a screen reader has to stand before `show`. A run that nobody
+  looks at never calls `show`, and reads its picture back.
+- **`present` waits for the screen**, unless `waitScreen(false)` says otherwise. A driver that
+  queues frames can wait in the first call that draws the next one instead (recalled, not measured).
+- **A window that stands still calls `awaitEvent`** in place of `takeEvent`. It then draws nothing
+  until something happens.
+- **Set `kind` of an event last** where a script makes one. Each other field begins with the same
+  number, so a write to that field clears it.
+- **`event.key.scancode.toScancode.toCode` gives the name of a key as a page does**, such as `KeyP`
+  or `ArrowLeft`. One file of settings then binds the keys of both.
+- **Call `startTextInput` of `glazier/sdl3` before a person types into a field.** Keys come as keys
+  alone until then.
+- **A texture shows pixels as an opaque canvas of a page does**, on the same pixels of the screen.
+  Give one number for each pixel, with red in its lowest byte and the first row at the top.
+  - Ask that canvas for its context with `{alpha: false}`. One with an alpha is smoothed in coarser
+    steps, and parts from the window by up to 10 of 255.
+  - Its box is in pixels of layout. `initTexture(is_smooth = false)` keeps each pixel a square, as
+    `image-rendering: pixelated` does.
+  - `fill` of the same size takes no new room, so one texture shows a film.
+  - `draw` and `fill` put back each setting of OpenGL. A scissor of yours cuts the picture, and so
+    does your mask of colours.
+  - A canvas of yours takes the picture too, where it is as large as the window.
+  - Each edge and size of the box stays within 32,767 pixels of the screen. `draw` stops the program
+    past that, as a picture of 512 px does at 64 times its size.
+  - Its window has to stand open. A texture that outlives it is refused.
+- **`ask` opens the dialog of the system, and `answer` gives what the person said.** Call `answer`
+  once in each frame. A person can dismiss the dialog, and a system can have none.
+  - One question stands at once. `ask` gives `false` while another one waits.
+  - A name that a person types without an ending comes without one.
+- **One window for each program**, since the events of all windows come on one queue.
+- **On a page, both fail the build**, because its browser has the window and the dialog.
+- **`PACKAGES` of `glazier/builds` lists the packages of Ubuntu that a window needs.** Copy the
+  names into `system` of your build script, which imports no package.
+- **`fetchFaces` takes font faces from the store of the repository.** A `.woff2` also lands as
+  `.otf` or `.ttf`, since a window reads no packed one.
+  - The bold and the slanted form are files of their own, so name each that you draw.
+  - Their licence lands beside them, and goes along wherever the folder goes.
+  - A `.woff2` with outlines of TrueType is refused. The store has none, and gives those as `.ttf`.
+- **`handWindows` writes `build/windows/<name>/`, and a zip of it beside.** The runner starts the
+  program from that folder on real Windows (`GUIDE.md`, How to run programs on Windows).
+  - Glazier adds the licence of each part that it brings, and that of the repository.
+  - Each folder and each licence has a name of its own. A folder that holds `build/windows` itself
+    is refused.
+  - The version of the zip is that of your nimble file.
+  - The program is not signed, so Windows warns a person before its first run.
+
 ### Letters and shapes
 
 - **A pixel is coverage from 0 to 255, and the program blends its own colour with it.** `levelInk`
@@ -137,6 +255,51 @@ proc saveScene(path: string, scene: Scene) =
 - **On a page, each of them fails the build**, and names the style that does it there.
 - **Pass on the notice of Skia** (`src/glazier/NOTICE.md`) with a program that draws letters or
   shapes. Its code is a port of Skia.
+
+### What scrolls, and what is typed
+
+Both modules hold rules alone. They open no window and read no clock. A page gets both from its
+browser, and needs neither.
+
+```nim
+import glazier/scrolls
+
+var scroll: Scroll  # One for each window, since one part moves at once.
+
+scroll.ask(scroll.goal + none(uint32).pixelsTurn(height), Mover.Wheel)  # One notch, on Linux.
+scroll.land(finger, x, y, now)  # Seconds of one clock, as those of each event.
+scroll.move(finger, x, y, now)
+if scroll.lift(finger, height_window, now): press(x, y)  # It was tap.
+let top = scroll.step(now, least = 0.0, most = height_whole - height)  # Once in each frame.
+```
+
+- **You say which part is under the pointer or the finger**, since you laid it out. Call `rest` with
+  the place of a part before you move another one.
+- **Draw the next frame while `isMoving` says so.** It does so too once a finger moved the part.
+- **Ask from `goal`**, and not from where the part stands, so that quick turns of the wheel add up.
+- **The wheel does nothing while a finger moves the part, or while it runs on.** A key ends a run,
+  and takes the part from a finger until it is where the key sent it.
+- **A part follows the first finger alone.** A second one moves nothing, and neither is a tap then.
+- **`Turns` keeps one run of the wheel with one part.** So a field of a number that comes under the
+  pointer keeps its number.
+- **A part moves up and down alone.** For one that moves sideways, keep a `Scroll` of its own, and
+  give it each place the other way round: `row.land(finger, y, x, now)`. Hand each finger to both,
+  and each one moves by its own direction.
+
+```nim
+import glazier/typing
+
+let after = typed.struck(Stroke.EraseLeft, is_marking = false)  # Control with backspace.
+steps.note(field, typed, after, Edit.EraseWord)  # Each change of text, so undo can take it back.
+```
+
+- **You edit the text.** This says where a word ends, and what an undo gives back.
+- **Call `note` for a change alone.** `toEdit` gives the `Edit` of a stroke, and none for a stroke
+  that only moves the caret.
+- **Call `close` when the caret moves, or when the field loses the keyboard.** Else one undo takes
+  back what was typed on both sides of that.
+- **Set `-d:glazier.bytes_typed=128`** where a field holds more than 63 bytes. A longer text is cut
+  between two letters.
 
 ### Files
 
@@ -238,6 +401,10 @@ func shown(message: Message): string =
 - **Kerning and alternates:** the [OpenType Specification
   1.9.1](https://learn.microsoft.com/en-us/typography/opentype/spec/), for the forms that the
   headers of both modules name.
+- **Packed font faces:** the [WOFF File Format
+  2.0](https://www.w3.org/TR/2024/REC-WOFF2-20240808/), but for tables that it transforms.
+- **What scrolls:** Chromium 159, in its sources and in frames of its pages on Linux.
+- **What is typed:** Chromium 161, in what its text fields did on Linux.
 - **Pictures and films:** the [Portable Network Graphics Specification, Third
   Edition](https://www.w3.org/TR/2025/REC-png-3-20250624/), for the one form that each writer makes.
 - **Shown words:** the [HTML Living Standard](https://html.spec.whatwg.org/) and
@@ -246,19 +413,28 @@ func shown(message: Message): string =
 
 ## Build and test
 
+From a tree with nothing built, `drive` fetches 16 MB and takes under a minute on 4 cores. It opens
+each window on a screen of its own, so it takes no pointer from you.
+
 ```sh
 nim r koch check                                   # from repository root: every check
 nim r koch test contributor/common/glazier         # this project alone, in C and as a script
 nim r koch count-costs contributor/common/glazier  # what each wait costs the machine
+nim r koch drive contributor/common/glazier        # each suite that opens a window
 nim r tools/build.nim system                       # in this folder: the packages that it needs
+nim r tools/build.nim windows                      # in this folder: suites, as a person gets them
+nim r tools/build.nim wine                         # in this folder: the same windows under Wine
 ```
 
 This project publishes no page.
 
 ## Status
 
-Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. Each
-but those that write files passes on ARM too, in an emulator. On a page, those that test words work,
-and the others fail the build. **Unverified:** a true Windows machine, and macOS. No project imports
-it yet.
+Each part passes its suites in both C builds on Linux, and as a Windows program under Wine 9.0. The
+window and its dialog pass on Windows itself too, at each change. Each part but those that write
+files or open a window passes on ARM, in an emulator. On a page, those that test words work, and the
+others fail the build.
+
+**Unverified:** the other parts on Windows itself, macOS, a real graphics card and a real dense
+screen. No project imports it yet.
 Unreviewed by a human.

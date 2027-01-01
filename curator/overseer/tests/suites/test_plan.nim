@@ -273,6 +273,20 @@ if plan != "none":
     check failed[0].path == directory & "/" & FILE_SCRIPT
 
 
+  test "drive that fails is found once among several, and page of each other one is judged":
+    let root = createTempDir("delegations_", "_drive_two")
+    defer: removeDir(root)
+    const
+      directories = ["contributor/ronri/fails", "contributor/ronri/passes"]
+      pages = directories.mapIt(entry(it & "/pages/index.html", "<p>text</p>\n"))
+    for (directory, code) in {directories[0]: "3", directories[1]: "0"}:
+      root.writeInto(directory & "/" & FILE_SCRIPT, "quit(" & code & ")\n")
+    let found = runDriven(root, pages, directories.mapIt(Target(directory: it)))
+    check found.mapIt((it.path, it.rule)) ==
+      @[(directories[0] & "/" & FILE_SCRIPT, "koch.project-subcommand"),
+        (directories[1] / DIRECTORY_FONT_FACES / FILE_WRITTEN, "koch.written-font-faces")]
+
+
   test "drive of project with no page runs subcommand alone, and judges no font face":
     # Subcommand of `tsicrepu` hears recordings, so no `written.json` can stand (#1588).
     let root = createTempDir("delegations_", "_drive_bare")
@@ -506,6 +520,40 @@ quit(readFile("exit.txt").strip.parseInt)
     for path in [".github/dependabot.yml", ".claude/agents.md", "x/.claude/agents/builder.md"]:
       check projectsTest(directories, [path]).len == 0  # beside folder, or below other one
     for (folder, _) in LUT_READER_BY_FOLDER: check dirExists(ROOT / folder)  # no dead row
+
+
+  test "`README.md` of domain selects each project there that shows path of its page":
+    # Case as found: domain gained page of its own, so path of each page gained second link.
+    #   Drive of `rictadni` held that path has one, and no run of that change drove it.
+    let
+      other = CONTRIBUTOR & "/common/other"
+      silent = DIRECTORY_ALPHA.parentDir & "/silent"
+      tree = @[
+        entry(DIRECTORY_ALPHA & "/alpha.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_ALPHA & "/tools/page.nim", "let command = \"koch name-pages \"\n"),
+        entry(silent & "/silent.nimble", TEXT_NIMBLE),
+        entry(silent & "/tools/page.nim", "let command = \"koch build-home \"\n"),
+        entry(other & "/other.nimble", TEXT_NIMBLE),
+        entry(other & "/pages/index.html", "<!-- Copy what `koch name-pages` prints. -->\n"),
+        entry(other & "/notes.md", "Run `koch name-pages`.\n"),
+        entry(DIRECTORY_TEACHER & "/teacher.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_TEACHER & "/app/path.nim",
+          "## Copy rule of `curator/overseer/src/homes.nim`.\n"),
+        entry(DIRECTORY_OVERSEER & "/overseer.nimble", TEXT_NIMBLE),
+        entry(DIRECTORY_OVERSEER & "/src/command.nim", "const NAMES = [\"name-pages\"]\n"),
+      ]
+    for (path, selected) in {
+      DIRECTORY_ALPHA.parentDir & "/README.md": @[DIRECTORY_ALPHA],
+      other.parentDir & "/README.md": @[other],  # comment in page, beside copy by hand
+      CURATOR & "/README.md": @[DIRECTORY_TEACHER],  # and never koch itself, which prints path
+      "README.md": @[],
+      DIRECTORY_ALPHA.parentDir & "/PROVENANCE.md": @[],
+    }:
+      checkpoint path
+      check tree.jobs([path]).mapIt(it.directory) == selected
+    let readers = ROOT.readTree.jobs([CONTRIBUTOR & "/bangu/README.md"]).mapIt(it.directory)
+    for project in ["rictadni", "tsicrepu"]:  # Case as found, and page that alone holds its copy.
+      check CONTRIBUTOR & "/bangu/" & project in readers
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":

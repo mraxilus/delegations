@@ -407,12 +407,13 @@ suite "Internal: Planner and engine are one rig":
     check isNought(worst, 1.0)
 
 
-  test "worst strain of plan's mirror image is plan's, eases carried with their ends":
-    #  Check worst strain on rig whose two twist eases differ: left arm mirrors right arm's joint.
+  test "worst discomfort of plan's mirror image is plan's, eases carried with their ends":
+    #  Check worst discomfort on rig whose two twist eases differ.
+    #    Left arm mirrors right arm's joint.
     #    Its ends swap and turn sign, and each ease goes with its end (`rigid.twistRange`).
     #    Plan and its mirror image stand one pose on other arms, so worst of each is same.
     #    Human's twist eases are equal, so only rig that parts them reads ease left behind.
-    #    Red with `strainWorst`'s own copy of swap, found 2026-12-11.
+    #    Red with `discomfortWorst`'s own copy of swap, found 2026-12-11.
     #      That copy swapped left arm's ends, and left each ease where rig names it.
     const floor_twisted = 3  # Count poses of 64 whose worst is twist: 7, measured 2026-12-11.
     var rig = HUMAN
@@ -424,19 +425,19 @@ suite "Internal: Planner and engine are one rig":
       worst = 0.0
     for sample in 0..<SAMPLES:
       let plan = randomPlan(rig, generator)
-      var strains: array[2, Strain]
+      var discomforts: array[2, Discomfort]
       for k, each in [plan, mirrored(plan)]:
         var couple = build(rig, restStance(Metres(each[INDEX_APART])), Band.Crown, HAND_TO_HAND)
         let start = placings(rig, each, 0'turnsSimulation, is_away = false)
         couple.placeBodies(start.chests, start.arms)
-        strains[k] = couple.strainWorst
+        discomforts[k] = couple.discomfortWorst
         couple.free()
-      worst = max(worst, abs(strains[0].most - strains[1].most))
-      let at = strains[0].at
+      worst = max(worst, abs(discomforts[0].most - discomforts[1].most))
+      let at = discomforts[0].at
       if at.isSome and at.get.joint.kind == KindJoint.Freedom and
           at.get.joint.freedom.dof == Dof.Twist:
         inc twisted
-    checkpoint "furthest worst strain off its mirror image's: " & $worst
+    checkpoint "furthest worst discomfort off its mirror image's: " & $worst
     check isNought(worst, 1.0)
     check twisted >= floor_twisted
 
