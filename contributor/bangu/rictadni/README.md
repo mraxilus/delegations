@@ -266,10 +266,12 @@ project. It tags a thing, reads each tag, and finds tagged things by a gismu, a 
 word. It also asks for the gismu that a person might search by to find a text.
 
 It takes the style that every Lojban page here shares, from [`ricyso'o`](../ricysoho/README.md).
-The text stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the
-menu, which finds things and holds each other act. `Ctrl+Z` takes the last change of the tags back,
-and `Ctrl+Shift+Z` does it again. The tags stay in the storage of your browser, and the menu copies
-the command that tags the same thing for `tagger`.
+The text stays in front, in the whole width of the window. A card of the word chosen comes out at
+the right edge, and hides once you close it. `/` or `Ctrl+K` opens the menu, which finds things and
+holds each other act.
+
+`Ctrl+Z` takes the last change of the tags back, and `Ctrl+Shift+Z` does it again. The tags stay in
+the storage of your browser, and the menu copies the command that tags the same thing for `tagger`.
 
 The field of the menu also takes a line that names an act: `tag cukta`, `untag cukta`, `read cukta`,
 `open notes/text.md`, `find book` or `sample kits`. `times on` or `effort high` changes a setting.

@@ -50,7 +50,7 @@ type  #  Define words of page by message and language.
 
     # Read word chosen, command or report, on card.
     CardRegion  ## Name place of card to screen reader.
-    CardBlank  ## Say in place of card what click on gismu does, while no card is open.
+    CardStart  ## Say under text what click on gismu does, until first card opens.
     CardClose  ## Name button `×` that closes card, to screen reader.
     CardGismu  ## Name kind of tag under title, where it is one gismu.
     CardRefused  ## Say there that word reads as no tag.
@@ -192,7 +192,7 @@ const  #  Fix words of each message without value, language page shows, and mark
         "illustrative."],
 
     Message.CardRegion: [Language.English: "Card of the word chosen"],
-    Message.CardBlank: [Language.English: "Click a gismu to keep it as a tag and read it here. " &
+    Message.CardStart: [Language.English: "Click a gismu to keep it as a tag and read it. " &
         "Click it again to drop it. Its bar is the chance, as the model judges it, that a person " &
         "who looks for the text searches by it."],
     Message.CardClose: [Language.English: "Close card"],

@@ -43,7 +43,7 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, options, sequtils, strutils]
 
-import ricysoho/samples
+import ricysoho/[samples, sidebar]
 import ricysoho/samples/citri_lo_glibau
 import tallier
 
@@ -90,6 +90,8 @@ const  #  Name acts of menu, place of name in storage, parts behind menu, and ad
     ## Hold acts that key runs while menu stands open; each other one waits, as page behind does.
   KEY_NAME = "rictadni name"
     ## Hold key storage of tab keeps name of thing in front under, while form posts.
+  SELECTOR_READ = ".field, .tag, .actions button, .tile"
+    ## Hold each thing of text that page can keep in place for person who reads there, in order.
   PARTS_BEHIND = ["main", ".bar", ".frames"]
     ## Hold each part of page that takes no key and no click while menu stands over it.
   ADDRESS_WIKIPEDIA = "https://jbo.wikipedia.org/w/index.php?"
@@ -264,7 +266,6 @@ proc copyCommand() {.async.} =
   discard selection.addRange(range)
 
 
-
 proc chordsNamed(name: string): seq[string] =
   ## List keys that call act, or step through changes of tags, by name that file gives it.
   for signal in LUT_SIGNAL_BY_STEP:
@@ -300,6 +301,31 @@ proc applySettings(before: Chosen) =
 
 proc flipTimes() = change(Action.Times, initThing(FLIP))
   ## Show panel of times, or hide it, as setting that next visit takes too.
+
+
+proc placeRead(): JsObject =
+  ## Find what person reads in text: what opened card, else first thing under bar; nil where none.
+  ##   Card opened from menu has button of bar as its opener.
+  ##   Opener of older card can be gone, or above window once person read on.
+  ##   Style says how far bar reaches beside sidebar, where that of small window has two rows.
+  let (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
+  if opener.isTruthy and text.contains(opener).to(bool) and opener.topDrawn >= 0: return opener
+  let depth = WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
+  for element in text.querySelectorAll(cstring(SELECTOR_READ)).toArray.to(seq[JsObject]):
+    if element.topDrawn >= WINDOW.parseFloat(depth).to(float): return element
+
+
+proc placeSide() =
+  ## Open sidebar where card shows, and close it where none does.
+  ##   What person reads stays where it stands in window, as far as page can scroll.
+  ##   Line that says what click on gismu does goes with first card, as that of editor does.
+  let
+    page = DOCUMENT.querySelector(cstring(".page"))
+    is_shown = not byId("card").hidden.to(bool)
+    place = placeRead()
+  page.toggleSide(is_shown, place = place)
+  if is_shown: discard page.classList.add(cstring("met"))
+  if not place.isNil: place.holdAt(place.topDrawn)
 
 
 
@@ -713,15 +739,16 @@ proc load() =
     (index, warning) = readKept()
     name = stored(KEY_NAME, Storage.Visit)
   let hosts = Hosts(name: field("name"), tags: byId("tags"), entry: field("entry"),
-      suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
-      terms: byId("terms"), found: byId("found"), notice: byId("notice"))
+      suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), terms: byId("terms"),
+      found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
-      on_act = takeOther, on_change = proc(index: Index) = warn(index.keep),
+      on_act = takeOther, on_card = placeSide, on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: resetAsk()
     closeMenu())
   warn(warning)
+  byId("side").fitSide
   loadSettings(applySettings)
 
   # Show run of server, else worked example, by same reader as live answer.
@@ -757,6 +784,7 @@ proc load() =
   byId("palette-back").listen("click", proc(event: JsObject) =
     if event.target == byId("palette-back"): closeMenu())
   DOCUMENT.listen("keydown", keyPressed)
+  focusPressed()
   discard loadFaces()
 
 

@@ -80,15 +80,16 @@ proc initField(): Field =
 
 proc initHosts(frame: JsObject): Hosts =
   ## Make elements that tagging part draws into, off screen, in boxes of same style as page.
-  let (front, menu) = (make("div", "text"), make("div", "palette"))
+  let (front, menu, side) = (make("div", "text"), make("div", "palette"), make("div", "side"))
   result = Hosts(name: initField(), tags: make("ul", "strip"), entry: initField(),
       suggested: make("ul", "tiles"), keep: make("button"), card: make("section", "card"),
-      blank: make("p"), terms: make("ul", "terms"), found: make("ul", "palette-list"),
+      terms: make("ul", "terms"), found: make("ul", "palette-list"),
       notice: make("p", "notice"))
   discard front.append(result.name.input, result.name.problem, result.tags, result.entry.input,
       result.entry.problem, result.suggested, result.keep, result.notice)
   discard menu.append(result.terms, result.found)
-  discard frame.append(front, menu, result.card, result.blank)
+  discard side.append(result.card)
+  discard frame.append(front, menu, side)
 
 
 proc routine(work: Work; index_text: cstring; count: int; text, answer: string): proc(round: int) =
@@ -167,8 +168,9 @@ proc trySizes*(text, answer: string) {.async.} =
         var
           held = TAGGING_PAGE
           idle: Tally[Work]  # Tally that never starts, so stages of trial charge nobody.
-        initTagging(hosts, index, name(count div 2), on_act = nil, on_change = proc(index: Index) =
-          discard cstring(index.toNif), on_find = nil, on_open = nil)
+        initTagging(hosts, index, name(count div 2), on_act = nil, on_card = nil,
+            on_change = proc(index: Index) = discard cstring(index.toNif),
+            on_find = nil, on_open = nil)
         swap(held, TAGGING_PAGE)
         for work in works:
           let run_work = work.routine(index_text, count, text_sized, answer)
