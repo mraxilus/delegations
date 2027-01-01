@@ -341,9 +341,13 @@ when not defined(js):
     miter: float,
     is_closed: bool,
     pixels: var openArray[uint8],
+    alpha = 1.0,
   ) =
     ## Write how much of each pixel of patch lies inside line through points, so thick.
     ##   Line of one pixel or less is hairline, whose ink is as much less.
+    ##   `alpha` says how much colour of line covers. Pixels hold that too, so draw them in full.
+    ##     Browser lays each part of hairline over one before it. Where two parts of clear colour
+    ##         meet, they cover more than it does, which no share of it can say.
     ##   Joint reaches at most `miter` halves of thickness from its point, and is cut past that.
     ##   Ends of open line are cut straight, and line of one point or none inks nothing.
     doAssert thickness > 0 and thickness <= PLACE_MOST,
@@ -353,7 +357,7 @@ when not defined(js):
       "Joint must reach `" & $PLACE_MOST & "` pixels at most; got `miter` of `" & $miter & "`."
     area.beginShape(patch, points, pixels.len)
     if thickness <= 1:
-      let full = thickness.toFull
+      let full = int(round(float(thickness.toFull) * clamp(alpha, 0.0, 1.0)))
       for i in 1..points.high: area.inkHair(points[i-1], points[i], full)
       if is_closed and points.len > 1: area.inkHair(points[^1], points[0], full)
     else:
@@ -361,6 +365,8 @@ when not defined(js):
       area.draw(is_closed, thickness, miter, Joint.Miter)
       area.fill
     area.write(pixels)
+    if thickness > 1 and alpha < 1:
+      for share in pixels.mitems: share = uint8(round(float(share) * max(alpha, 0.0)))
 
 
   proc inkInside*(
@@ -401,6 +407,7 @@ else:
     miter: float,
     is_closed: bool,
     pixels: var openArray[uint8],
+    alpha = 1.0,
   ) {.error: REFUSAL_LINE.}
     ## Refuse on page.
 

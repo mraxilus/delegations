@@ -597,6 +597,43 @@ suite "Internal: Shapes":
         check ROOM.ink(one, WHOLE).allIt(it == 0)
 
 
+  test "a thin line of a clear colour covers more where it goes back over itself":
+    # Page lays each part over one before it, so each covers its share of what is left to see.
+    var there, back, both: array[SIDE*SIDE, uint8]
+    for alpha in [1.0, 0.85, 0.5, 0.3, 0.1]:
+      for thickness in [1.0, 0.6]:
+        for _ in 1..SAMPLES_AREA:
+          let (a, b) = (
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+          )
+          ROOM.inkLine(WHOLE, [a, b], thickness, MITER, false, there, alpha)
+          ROOM.inkLine(WHOLE, [b, a], thickness, MITER, false, back, alpha)
+          ROOM.inkLine(WHOLE, [a, b], thickness, MITER, true, both, alpha)
+          var apart = 0.0
+          for i, share in both:
+            let left = (255 - float(there[i])) * (255 - float(back[i])) / 255
+            apart = max(apart, abs(255 - left - float(share)))
+          check apart < 2
+
+
+  test "a line of a clear colour covers its share of what one of a full colour does":
+    var full, clear: array[SIDE*SIDE, uint8]
+    for thickness in [0.4, 1.0, 1.5, 6.0]:
+      for _ in 1..SAMPLES_AREA:
+        let
+          points = [
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+          ]
+          alpha = rand(0.0..1.0)
+        ROOM.inkLine(WHOLE, points, thickness, MITER, false, full)
+        ROOM.inkLine(WHOLE, points, thickness, MITER, false, clear, alpha)
+        var apart = 0.0
+        for i, share in clear: apart = max(apart, abs(float(share) - alpha * float(full[i])))
+        check apart < 2
+
+
   test "a shadow keeps the ink of its box, and a box with no blur is itself":
     for _ in 1..SAMPLES:
       var one = draw(KindShape.Shadow)
