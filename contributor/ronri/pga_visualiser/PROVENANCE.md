@@ -596,9 +596,10 @@ again until it is repaired.
   screen, so both sides log what they missed, and the logs are compared.
 - **A few acts are left out**, and the header of the module says why each one is.
 
-*Checked.* Seeds 81, 84 and 87 to 90 agree in the log of each of their 180 states, on 2027-01-01,
-after the repairs that they asked for. Their pictures part in 11 of those states. There an outline
-lies a quarter of a pixel off, or the light round a picked object stands one frame further.
+*Checked.* Seeds 81, 84 and 87 to 90 agree in the log of each of their 180 states, on 2027-01-01.
+Each ran after the repairs that it had asked for. Their pictures part in 11 of those states. There
+an outline lies a quarter of a pixel off, or the light round a picked object stands one frame
+further.
 
 **Unresolved**: seeds 91 and 92 were walked once, and each still parts:
 
