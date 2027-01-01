@@ -37,6 +37,7 @@ const
   LENS: Vector = (-0.01, 0.07, -0.004)  ## Hold where lens sits in phone, off what program takes.
   FILMS* = [(0.6, 2.8), (5.6, 8.8)]  ## Hold start and end of each film, in seconds.
   WIDE = (6.4, 7.2)  ## Hold span filmed through wide lens between these.
+  WISHED = 7.0  ## Let wide lens stand zoomed from here on, as phone does before it leaves it.
   ZOOMS = (7.5, 8.1)  ## Let zoom grow between these.
   ZOOM_MOST = 1.6
   BRIGHTER = 6.8  ## Let exposure double from here on.
@@ -117,8 +118,13 @@ func lens(t: float): int = int(t >= WIDE[0] and t < WIDE[1])
   ## Name lens through which phone films then.
 
 
+func isWished(t: float): bool = t >= WISHED and t < WIDE[1]
+  ## Say whether phone then notes zoom that hand asked for, and not one that picture has.
+
+
 func zoom(t: float): float =
   ## Say how far phone zooms by software then, beside what its lens does.
+  if t.isWished: return 1.9
   1.0 + (ZOOM_MOST - 1.0) * clamp((t - ZOOMS[0]) / (ZOOMS[1] - ZOOMS[0]), 0.0, 1.0)
 
 
@@ -213,7 +219,8 @@ proc filmed*(rng: var Rand; sway: Sway; is_telling = false): Chamber =
       recording.pictures.add Picture(film: film, at: at + 1)
       recording.shots.add Shot(
         at: at, exposure: uint64(exposure * 1e9), skew: uint64(SKEW * 1e9),
-        focal: [4.5'f32, 1.5'f32][k], zoom: float32(zoom(t) * [1.0, 0.5][k]),
+        focal: [4.5'f32, 1.5'f32][k],
+        zoom: if t.isWished: 1'f32 else: float32(zoom(t) * [1.0, 0.5][k]),
         lens: @[float32(FOCALS[k]), float32(FOCALS[k]), float32(0.5 * chip.width + slide.x),
           float32(0.5 * chip.height + slide.y), 0'f32])
       result.pictures.add sway.drawn(t, exposure)

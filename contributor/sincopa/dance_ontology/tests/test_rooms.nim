@@ -116,9 +116,13 @@ suite "Internal: Rooms":
 
   test "picture that film lacks, or that camera told nothing of, costs itself alone":
     let (chamber, takes) = (outcomes[1].chamber, outcomes[1].survey.takes)
-    check takes.len == chamber.pictures.len - LACKING - 1
+    # Count pictures through wide lens whose noted zoom is one that main lens would give.
+    let wished = chamber.recording.shots.countIt(it.focal < 2'f32 and it.zoom >= 1'f32)
+    check wished > 0
+    check takes.len == chamber.pictures.len - LACKING - 1 - wished
     check takes.countIt(it.film == 0) == chamber.count(0) - LACKING
     check takes.allIt(it.picture != chamber.count(0) + UNTOLD)
+    check takes.allIt(it.is_main or chamber.recording.shots[it.picture].zoom < 1'f32)
 
 
   test "black film gives no path, and says so":
