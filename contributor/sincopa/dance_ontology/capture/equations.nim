@@ -15,7 +15,7 @@
 ##   What is left is dense, since marks that are seen again tie moments that lie far apart.
 ##     To split it takes time that grows with cube of moments (`split`).
 ##     So it is split once in some rounds, and split of earlier round eases step of those that
-##         follow (`eased`). Cost: both are held, which doubles memory.
+##         follow (`eased`). Cost: that split is held beside sums and their copy, as third square.
 
 {.experimental: "strictFuncs".}
 
@@ -29,12 +29,13 @@ const
   SHARED* = 48  ## Count unknowns that all moments share.
   EACH_SIGHT* = 11  ## Count those of them that one sight moves: one lens, and clock.
   BLOCK = 48  ## Take so many columns at once, so that they stay near processor.
-  LEAST = 1e-6  ## Add so much to each unknown that is damped, so that none stands free.
+  LEAST = 1e-6  ## Add so much to each unknown that is damped, so that none stands free there.
+  LEAST_ALWAYS = 1e-12  ## Add so much to each unknown in any case, so that none stands free at all.
   LANES = 4  ## Add up so many sums side by side, which processor then takes at once.
   EASES_MOST = 30  ## Ease step so many times by split of earlier round, before sums are split anew.
-  EASED_LEFT = 1e-4
-    ## Take step as solved once such share of its pull is left. At 1e-7, none of 13 long films came
-    ##     out more than 0.05 cm nearer.
+  EASED_LEFT = 1e-3
+    ## Take step as solved once such share of it is left. Of 250 steps of film whose phone lay
+    ##     still, each came within 0.4% of exact one.
 
 
 type  #  Define claims, and their sums.
@@ -251,29 +252,43 @@ func multiplied(sums: Triangle, way: seq[float]): seq[float] =
 func eased(sums, half: Triangle; push: seq[float]): Option[seq[float]] =
   ## Solve sums by split of earlier round, which is nearly theirs (conjugate gradients).
   ##   None where it is too far from theirs, so that they are better split anew.
+  ##   Step is done once last two eases gained little, and little still pulls at any unknown.
+  ##     Pull alone misses ways in which all gives little, and gain alone stalls in midst.
+  ##     How split weighs what is left says nothing: one that left some unknown nearly free calls
+  ##         step done that is not begun.
+  func strength(pulls: seq[float]): float =
+    ## Add up how hard claims pull, each unknown by how little it gives.
+    for i, pull in pulls: result += pull * pull / sums.gives[i*pulls.len+i]
+  let strength_most = EASED_LEFT * EASED_LEFT * push.strength
   var
     step = newSeq[float](push.len)
     left = push
     way = half.solved(left)
     pull = product(left, way)
-  let pull_most = EASED_LEFT * EASED_LEFT * pull
+    (gained, before) = (0.0, Inf)
   for _ in 1..EASES_MOST:
     let
       moved = sums.multiplied(way)
       share = pull / product(way, moved)
+      gain = share * pull
+    if not (gain > 0.0): return  # Sums hold no step here, or split fits them nowhere.
     for i, value in step.mpairs: value += share * way[i]
     for i, value in left.mpairs: value -= share * moved[i]
+    gained += gain
+    if max(gain, before) <= EASED_LEFT * EASED_LEFT * gained and left.strength <= strength_most:
+      return some(step)
+    before = gain
     let
       next = half.solved(left)
       pull_next = product(left, next)
-    if pull_next <= pull_most: return some(step)
     for i, value in way.mpairs: value = next[i] + pull_next / pull * value
     pull = pull_next
 
 
 func solved*(equations: Equations; damping: float; half: var Triangle): Option[Step] =
   ## Find step that brings all claims nearest to nought, each shorter by so much of its own give.
-  ##   None where claims leave some unknown free, or say nothing sound of it.
+  ##   None where claims say nothing sound, as where phone told no number.
+  ##     Unknown that no claim names stays where it is (`LEAST_ALWAYS`).
   ##   `half` is split of earlier round, and is made anew only where it serves no more.
   let (count, base) = (equations.count, equations.shared)
   var
@@ -283,7 +298,8 @@ func solved*(equations: Equations; damping: float; half: var Triangle): Option[S
     touched = newSeqOfCap[int](SHARED)
   template gives: untyped = sums.gives
     ## Alias sums that are left once marks are solved away.
-  for i in 0..<count: gives[i*count+i] += damping * gives[i*count+i] + damping * LEAST + 1e-12
+  for i in 0..<count:
+    gives[i*count+i] += damping * (gives[i*count+i] + LEAST) + LEAST_ALWAYS
 
   # Solve each mark away, and leave what that does to moments that see it.
   #   Hot path: linear in marks, and for each of them in square of its looks. Allocates nothing.
@@ -291,9 +307,9 @@ func solved*(equations: Equations; damping: float; half: var Triangle): Option[S
     template mark: untyped = equations.marks[m]
       ## Alias sums of mark.
     var rows = mark.gives
-    rows[0].x += damping * (rows[0].x + LEAST) + 1e-12
-    rows[1].y += damping * (rows[1].y + LEAST) + 1e-12
-    rows[2].z += damping * (rows[2].z + LEAST) + 1e-12
+    rows[0].x += damping * (rows[0].x + LEAST) + LEAST_ALWAYS
+    rows[1].y += damping * (rows[1].y + LEAST) + LEAST_ALWAYS
+    rows[2].z += damping * (rows[2].z + LEAST) + LEAST_ALWAYS
     inverses[m] = rows.inverse
     # Most marks are seen through one lens, so most of what is shared leaves them alone.
     touched.setLen 0
