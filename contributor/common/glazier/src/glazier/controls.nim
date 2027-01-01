@@ -371,7 +371,7 @@ func middle(box: Box): float =
   let
     span = box.track.most - box.track.least
     share = if span > 0: clamp((box.track.value - box.track.least) / span, 0.0, 1.0) else: 0.0
-  box.frame.x + 0.5 * box.track.thumb + share * max(0.0, box.frame.width - box.track.thumb)
+  box.frame.x + 0.5 * box.track.thumb + share * (box.frame.width - box.track.thumb)
 
 
 func valueAt(box: Box, x: float): float =
