@@ -209,8 +209,8 @@ withdrawn.
   `--mm:markAndSweep`. The library at pin names no memory manager.
 - **Time.** The whole set aligns to 16 bytes from rga3d up at 64 bits, where pin aligns it to
   8. In the evaluation, negation at cga5d takes ×1.15 of pin, as under P14 alone, which gives the
-  cause. The 88 measurands at rga3d read ×0.97 to ×1.06, and the 111 at rga4d ×0.94 to ×1.06. The
-  171 at cga4d read ×0.99 to ×1.02, and the other 210 at cga5d ×0.96 to ×1.03. The C of each row
+  cause. The 88 measurands at rga3d read ×0.96 to ×1.05, and the 111 at rga4d ×0.93 to ×1.08. The
+  171 at cga4d read ×0.99 to ×1.01, and the other 210 at cga5d ×0.96 to ×1.05. The C of each row
   but three stays as at pin, so the place of the code in the binary likely spreads them.
 - **Aliases.** Each alias returns `auto`, which has no use at pin. So its signature no longer
   states its type, and a caller reads the type from its operator.
@@ -294,7 +294,7 @@ type, and each complement takes grade k to grade N - k. A copy whose maps drop t
 table fails at rga4d. A copy whose `⟑` takes one basis more, written as zero, fails there too,
 where a law on values alone holds. Each copy ran by hand with Nim 2.4.0 on 2026-11-19.
 
-The laws hold at each of the nine algebras in the evaluation of 2026-12-31, and at 32 bits at
+The laws hold at each of the nine algebras in the evaluation of 2027-01-01, and at 32 bits at
 seven. Builds by hand on 2026-11-19, at library commit `3d9696e`, three at once, on a Xeon of
 family 6 model 207, gave these figures:
 
@@ -370,7 +370,7 @@ against ×0.80 to ×0.85 at 16 bytes.
 
 ### Evaluation
 
-Its evaluation of 2026-12-31 passes each claim at pin, with P14 applied first. The suites of the
+Its evaluation of 2027-01-01 passes each claim at pin, with P14 applied first. The suites of the
 library pass 44 tests at rga3d and rga4d, and 39 at cga4d and cga5d, with the 5 tests of the suite
 `Typed operators`. `laws.nim` holds at the nine algebras, and at 32 bits at seven. Costs gives the
 times.
@@ -378,4 +378,4 @@ times.
 The static reading names three functions that move at each of the four algebras: `+`, `-` and
 negation of whole multivectors. Each moves as under P14 alone, which gives their forms. At rga4d
 each one takes 16 lines of C, against 26 to 30 at pin. Each of the four projections reads ×0.99 to
-×1.01 of pin.
+×1.00 of pin.

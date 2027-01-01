@@ -14,7 +14,7 @@ bases at each call.
 **What it costs.** A sum of two types can take a type that no alias names, as a scalar and a
 vector at rga4d take a type of 5 bases. The library exports `zeroNamed`, which names each result
 type. Under Nim 2, a whole sum at rga3d that nothing inlines takes 7.5 ns, against 4.6 at pin. With
-32-bit floats it takes 7.6 ns, against 2.4. In the bench, negation at cga5d takes ×1.14 of the time
+32-bit floats it takes 7.6 ns, against 2.4. In the bench, negation at cga5d takes ×1.16 of the time
 at pin.
 
 ## Problem
@@ -81,7 +81,7 @@ At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, 
 - **Export.** `pga/multivectors.nim` exports `zeroNamed`, since the patch of D1 reads its result
   types through it.
 - **Build.** In the evaluation, `import pga` at cga5d peaks at 215.9 MiB, against 215.7 MiB at pin.
-  At cga6d it takes 9.58 s against 9.02 s, a median ratio of ×1.04.
+  At cga6d it takes 9.05 s against 8.69 s, a median ratio of ×1.03.
 - **A sum that nothing inlines, under Nim 2.** Of 36 operations timed alone, 11 are slower than at
   pin. They are the three of whole multivectors in the first three rows, and two more sums:
 
@@ -103,7 +103,7 @@ At rga4d, `Multivector1 + Multivector2` returns `MultivectorOf[{E1, E2, E3, E4, 
   - **Inlined,** one of 36 is slower: a whole sum at rga3d at 32 bits, 1.16 ns against 1.07.
 - **Negation at cga5d.** gcc reads all 16 pairs of a whole multivector before it writes one, and
   keeps the mask of the sign too. SSE2 has 16 registers, so one pair goes through the stack. Where
-  the result goes to a fixed array, as in the bench, that costs ×1.14. Where it goes to a `seq`, the
+  the result goes to a fixed array, as in the bench, that costs ×1.16. Where it goes to a `seq`, the
   negation of pin passes through the stack, and one line for each basis drops that copy. There this
   change takes 6.9 ns against 9.1.
 - **Overloads.** `+` and `-` of two whole multivectors, and each sum with a scalar, become
@@ -148,17 +148,17 @@ on Node. With the change, no operation adds one at rga3d, rga4d, cga4d and cga5d
 136, 171, 171 and 210 operations. At pin it fails at each of those algebras on `Multivector +`,
 one copy for each call, and on no other operation.
 
-Its evaluation of 2026-12-31, on a Xeon of family 6 model 167, moves three functions at each of
+Its evaluation of 2027-01-01, on a Xeon of family 6 model 167, moves three functions at each of
 four algebras: `+`, `-` and negation of whole multivectors. At rga4d each one takes 16 lines of C,
 against 26 to 30 at pin. These are the ratios of their times to pin, then those of each other
 measurand, whose code stays as it is:
 
 | Algebra | `+` | `-` | Negation | Other measurands |
 |---------|----:|----:|---------:|-----------------:|
-| rga3d | ×1.00 | ×1.00 | ×1.01 | ×0.95 to ×1.05 |
-| rga4d | ×1.00 | ×1.00 | ×1.02 | ×0.95 to ×1.08 |
-| cga4d | ×1.00 | ×1.00 | ×1.01 | ×0.98 to ×1.01 |
-| cga5d | ×1.00 | ×1.00 | ×1.14 | ×0.98 to ×1.04 |
+| rga3d | ×1.00 | ×1.00 | ×1.00 | ×0.95 to ×1.05 |
+| rga4d | ×1.00 | ×1.00 | ×1.00 | ×0.93 to ×1.08 |
+| cga4d | ×1.00 | ×1.00 | ×1.01 | ×0.99 to ×1.02 |
+| cga5d | ×1.00 | ×1.00 | ×1.16 | ×0.96 to ×1.08 |
 
 The bench adds whole multivectors alone, from fixed arrays to a fixed array. So it shows neither the
 gain on narrow types nor the copy through the stack that a `seq` costs at pin.
