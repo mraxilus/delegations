@@ -9,7 +9,6 @@
 ##     Engine says how often each stretch of script ran, and `words.nim` makes words of that.
 ##     Trace of browser says how many nodes it made, and how often it worked out styles and layout.
 ##       It says how many elements each pass of styles touched too, and is read once at end.
-##       Cost: styles that layout works out itself show in wide trace alone, so page runs twice.
 ##   Each count must read same in each fresh browser, so these are held still:
 ##     - clock, timers and frames of page, which probe moves by hand (`passTime`);
 ##         Browser holds its own time too, so time by language stands still where no program waits;
@@ -44,13 +43,9 @@ import ./[inspections, routines, words]
 
 
 const  #  Fix flags of engine, names of page, and scripts of both sides.
-  CATEGORIES = @["devtools.timeline", "disabled-by-default-devtools.timeline"]
-    ## List parts of trace that each run reads.
-  CATEGORY_ELEMENTS = "disabled-by-default-devtools.timeline.invalidationTracking"
-    ## Name part that tells each element whose styles browser worked out (`EVENT_ELEMENT`).
-    ##   Cost: it also tells each change that wants layout, with stack of script, so 74 MB of 100.
-    ##     Guard of page of `rictadni` took 31 s with it, and 14 s without (2027-01-01).
-    ##     So only page whose layouts hold styles runs once more with it.
+  CATEGORIES = ["devtools.timeline", "disabled-by-default-devtools.timeline",
+    "disabled-by-default-devtools.timeline.invalidationTracking"]
+    ## List parts of trace that are read; last one tells each element that was styled.
   MEGABYTES_YOUNG = 512
     ## Give engine room for garbage, so it collects none while call runs.
     ##   So call that makes 480 MB keeps each node that it made (`clocked.nim`).
@@ -128,7 +123,12 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
   Held.prototype = Real.prototype;
   Held.prototype.constructor = Held;
   Held.now = () => start + now;
-  const layOut = () => { document.documentElement?.getBoundingClientRect(); };
+  const layOut = (held = globalThis) => {
+    held.document.documentElement?.getBoundingClientRect();
+    for (let at = 0; at < held.length; at += 1) {
+      try { layOut(held[at]); } catch { continue; }
+    }
+  };
   const programs = [], draw = requestAnimationFrame, stamp = console.timeStamp.bind(console);
   const hand = globalThis.""" & NAME_INPUT & """;
   let garbage = null, unheld = null, has_collected = false;
@@ -267,6 +267,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ##   Page is laid out right before each count and right after its work.
     ##     So call pays for each layout that it causes, one that it leaves to browser among them.
     ##     Browser can draw while page is stopped, and would else count that one now or later.
+    ##     Each frame inside page is laid out too, and one of other origin refuses that.
     ##   Marks of trace stand right beside work of count, so page is never stopped between them.
     ##     Picture that browser draws there styles what came under pointer, and can make nodes.
     ##     Rejected: counts that browser gives by command, since each comes after such picture.
@@ -348,7 +349,6 @@ type  #  Define browser, what one call did in it, and talk with it.
     calls*: seq[CallPage]
     failures*: seq[string]
       ## List what stopped script or page, as errors that nobody caught; counts end there.
-    has_styles_inside: bool  ## Say that layout worked out styles, which trace did not tell.
 
   Request = tuple[frame, address: string]  ## Define file that page asked for, and who holds it.
 
@@ -368,7 +368,9 @@ type  #  Define browser, what one call did in it, and talk with it.
     load: CallPage  ## Hold what page did as it opened, with no name until program gives one.
     documents: int  ## Count documents that page opened, each in place of one before.
     frames: seq[string]
-      ## Name each frame of page, which picture of SVG is none of, though it is laid out too.
+      ## Name each frame of page, and that of each window that it opens.
+      ##   Picture of SVG has frame too, which nobody tells, and browser lays it out as it draws.
+      ##   Cost: frame of page that stands inside one of other site is told to that one alone.
     places: Table[string, seq[int]]  ## Hold places of words in each script that was read.
 
 
@@ -553,6 +555,7 @@ proc note(client: var Client, event: JsonNode, run: var RunPage) =
       client.requests[given["requestId"].getStr] =
         (given{"frameId"}.getStr, given["request"]["url"].getStr)
   of "Page.frameAttached": client.frames.add given["frameId"].getStr
+  of "Target.targetCreated": client.frames.add given["targetInfo"]["targetId"].getStr
   of "Page.frameNavigated":
     if "parentId" notin given["frame"]: inc client.documents
   of "Page.frameDetached":
@@ -609,6 +612,7 @@ proc openPage(client: var Client, host: Host): RunPage =
   ## Open page behind script of clock, wait until it settled, and name what counts it.
   ##   Engine counts from before page on, since it counts no stretch of routine compiled sooner.
   let version = client.ask("Browser.getVersion")
+  discard client.ask("Target.setDiscoverTargets", %*{"discover": true})
   client.page = client.ask("Target.createTarget", %*{"url": "about:blank"})["targetId"].getStr
   client.frames = @[client.page]
   result.engine = "V8 " & version["jsVersion"].getStr & " " & FLAGS_ENGINE
@@ -624,9 +628,10 @@ proc openPage(client: var Client, host: Host): RunPage =
     result.browser.add " " & host.script.extractFilename
   client.session = client.ask(
     "Target.attachToTarget", %*{"targetId": client.page, "flatten": true})["sessionId"].getStr
-  for domain in ["Inspector", "Page", "Runtime", "Debugger", "Profiler", "Animation", "Network",
-      "Performance"]:
+  for domain in ["Inspector", "Page", "Runtime", "Debugger", "Profiler", "Animation", "Network"]:
     discard client.ask(domain & ".enable")
+  # Keep stack of script out of trace, which would else hold one for each change of page.
+  discard client.ask("Runtime.setMaxCallStackSizeToCapture", %*{"size": 0})
   discard client.ask("Animation.setPlaybackRate", %*{"playbackRate": 0})
   discard client.ask(
     "Emulation.setDeviceMetricsOverride",
@@ -660,13 +665,7 @@ proc openPage(client: var Client, host: Host): RunPage =
 
 #[ Counts ]#
 
-proc readPasses(client: var Client): int =
-  ## Read how often browser worked out styles of page so far, inside layout too.
-  for metric in client.ask("Performance.getMetrics")["metrics"]:
-    if metric["name"].getStr == "RecalcStyleCount": return metric["value"].getInt
-
-
-proc readTrace(client: var Client, run: var RunPage, passes_before: int) =
+proc readTrace(client: var Client, run: var RunPage) =
   ## Read trace of browser, and give each call nodes, styles and layouts that stand inside it.
   ##   Script of clock marks trace as count opens and as it closes, in order of calls.
   ##   Rejected: time of each count, since it stands still where no program waits.
@@ -675,8 +674,6 @@ proc readTrace(client: var Client, run: var RunPage, passes_before: int) =
   ##   Layout can work out styles of its own, as where rule asks how wide its container is.
   ##     Trace names no such pass, and only each element of it. So layout that holds one or more of
   ##         them counts as one pass more, though browser can make one for each container.
-  ##     Browser counts each pass by itself too, so higher count there tells that layout held some.
-  ##       Rejected: that count for each call, since picture can come between its read and mark.
   client.send("Tracing.end")
   type Told = tuple[time, finish: float, process: int, name: string, count: int]
   var told: seq[Told]
@@ -707,12 +704,11 @@ proc readTrace(client: var Client, run: var RunPage, passes_before: int) =
   var
     (opened, closed) = (0, 0)
     process = -1  # Of page, where count is open; browser traces each process that it has.
-    process_page = -1
     nodes: Table[int, int]  # That stand, by process.
     passes: seq[tuple[finish: float, name: string, has_styled: bool]]  # Open, outermost first.
   for (time, finish, teller, name, count) in told.sortedByIt((it.time, -it.finish)):
     if name == EVENT_NODES: nodes[teller] = count
-    if name == NAME_OPEN: (opened, process, process_page) = (opened + 1, teller, teller)
+    if name == NAME_OPEN: (opened, process) = (opened + 1, teller)
     if name == NAME_CLOSE: inc closed
     if opened notin 1..run.calls.len or teller != process: continue
     template call: untyped = run.calls[opened-1]
@@ -738,14 +734,6 @@ proc readTrace(client: var Client, run: var RunPage, passes_before: int) =
     raise newException(ValueError, "Page must leave marks `" & NAME_OPEN & "` and `" & NAME_CLOSE &
       "` of trace alone; got `" & $opened & "` and `" & $closed & "` for `" & $run.calls.len &
       "` counts.")
-
-  # Tell whether layout worked out styles that no event here named, where anybody reads them.
-  #   Both reads stand around whole trace. So picture between can have page run twice in vain, and
-  #       hides nothing.
-  let
-    count = client.readPasses - passes_before
-    count_told = told.countIt(it.name == EVENT_STYLES and it.process == process_page)
-  run.has_styles_inside = count > count_told and run.calls.anyIt(not it.is_page_alone)
 
 
 proc readCall(client: var Client, is_page_alone: bool): CallPage =
@@ -861,7 +849,7 @@ func isOwn(argument: string): bool =
   argument.strip(trailing = false, chars = {'-'}).split('=')[0] in OPTIONS_OWN
 
 
-proc runOnce(script: string, host: Host, categories: seq[string]): RunPage =
+proc runInPage*(script: string, host: Host): RunPage =
   ## Open page in browser of its own, run script there once, and count each marked call.
   ##   Script runs in function of its own, since each script of Nim declares same global names.
   if host.width <= 0 or host.height <= 0:  # As `var host: Host` leaves it, with no default.
@@ -888,9 +876,8 @@ proc runOnce(script: string, host: Host, categories: seq[string]): RunPage =
 
   # Hold time of browser itself, but not where program waits, since page goes on by that time.
   if not is_waiting: client.setTime("pause")
-  let passes = client.readPasses
   discard client.ask("Tracing.start", %*{
-    "traceConfig": {"includedCategories": categories, "excludedCategories": ["*"]},
+    "traceConfig": {"includedCategories": CATEGORIES, "excludedCategories": ["*"]},
     "transferMode": "ReportEvents"})
   try:
     client.follow(
@@ -902,17 +889,10 @@ proc runOnce(script: string, host: Host, categories: seq[string]): RunPage =
       error.msg.add " Page raised `" & result.failures.join("`, then `") & "` before."
     raise
 
-  client.readTrace(result, passes)
+  client.readTrace(result)
   if client.load.symbol.len > 0: result.calls.add client.load  # It stands in no trace.
 
   # Let page go on until each error of its last work came, as that of promise; files are no matter.
   client.requests.clear
   if not is_waiting: client.setTime("advance")
   client.settle(result)
-
-
-proc runInPage*(script: string, host: Host): RunPage =
-  ## Run script in page, and count each marked call, with styles that layout works out itself.
-  ##   Page whose layouts do so runs twice, since trace that tells them takes long to read.
-  result = script.runOnce(host, CATEGORIES)
-  if result.has_styles_inside: result = script.runOnce(host, CATEGORIES & CATEGORY_ELEMENTS)

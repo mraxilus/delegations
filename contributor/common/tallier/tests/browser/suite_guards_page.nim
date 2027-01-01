@@ -207,36 +207,50 @@ suite "Internal: Guards of Page":
 
 
   test "styles that layout works out itself count too, with each of their elements":
-    # Rule that asks how wide box is holds nothing before layout knows that (found by reviewer).
-    let counts = takeBaselinePage(PATH_STYLED, hostWith("contained", """<style>
-      div { container-type: inline-size; width: 300px; } .on { width: 500px; }
-      @container (min-width: 400px) { b { outline: 1px solid; } }
-      </style><div>""" & "<b>b</b>".repeat(100) & """</div><script>globalThis.turnBox = () => {
-        document.querySelector("div").classList.toggle("on");
-      };</script>""")).costs[0].counts
-    check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (3 * 2, 3)
-    check counts[CountPage.ElementsStyled] == 3 * (1 + 100)
-
-
-  test "frame inside page counts as page does, and picture of SVG counts nowhere":
-    # Each holds document of its own, and browser lays out picture as it draws (found by reviewer).
-    for (name, work, count) in [
-      ("framed", "turned.classList.toggle('on'); turned.offsetHeight;", 3),
-      ("pictured", "room.drawImage(picture, 0, 0, 60 + turns, 60 + turns);", 0),
+    # Each rule asks for what nobody knows before layout: width of box, or room that element has.
+    #   Engine counts pass of first one, and none of second one (found by reviewer).
+    #   It works out each element of second one twice, as it tries place and as it takes one.
+    for (name, style, count) in [
+      ("contained", """div { container-type: inline-size; }
+        @container (min-width: 400px) { b { outline: 1px solid; } }""", 100),
+      ("fallen_back", """b { position: absolute; width: 400px; position-try-fallbacks: --less; }
+        @position-try --less { width: 100px; }""", 200),
     ]:
       checkpoint name
-      let counts = takeBaselinePage(PATH_STYLED, hostWith(name, """<canvas></canvas>
+      let counts = takeBaselinePage(PATH_STYLED, hostWith(name, """<style>
+        div { position: relative; width: 300px; height: 100px; } .on { width: 500px; }
+        """ & style & "</style><div>" & "<b>b</b>".repeat(100) & """</div><script>
+          globalThis.turnBox = () => { document.querySelector("div").classList.toggle("on"); };
+        </script>""")).costs[0].counts
+      check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (3 * 2, 3)
+      check counts[CountPage.ElementsStyled] == 3 * (1 + count)
+
+
+  test "frame and window of page count as page does, and picture of SVG counts nowhere":
+    # Each holds document of its own, and browser lays out picture as it draws (found by reviewer).
+    #   Work in frame leaves its layout to browser.
+    for (name, work, count) in [
+      ("framed", "inside.classList.toggle('on');", 3),
+      ("pictured", "room.drawImage(picture, 0, 0, 60 + turns, 60 + turns);", 0),
+      ("windowed", "beside.style.width = `${turns}px`; beside.offsetHeight;", 3),
+    ]:
+      checkpoint name
+      var host = hostWith(name, """<canvas></canvas>
         <iframe srcdoc="<style>.on { width: 50px; }</style><p>Text</p>"></iframe><script>
           const picture = new Image(), text = "<text x='1' y='5'>hi</text>";
           const room = document.querySelector("canvas").getContext("2d");
-          let turns = 0, turned = null;
+          const other = open("about:blank", "", "popup,width=200,height=200");
+          const beside = other.document.body.appendChild(other.document.createElement("p"));
+          let turns = 0, inside = null;
           picture.src = "data:image/svg+xml," + encodeURIComponent(
             `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${text}</svg>`);
           globalThis.turnBox = () => {
-            turned ??= document.querySelector("iframe").contentDocument.querySelector("p");
+            inside ??= document.querySelector("iframe").contentDocument.querySelector("p");
             turns += 1;
             """ & work & """
-          };</script>""")).costs[0].counts
+          };</script>""")
+      host.arguments.add "--disable-popup-blocking"
+      let counts = takeBaselinePage(PATH_STYLED, host).costs[0].counts
       check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (count, count)
 
 

@@ -91,7 +91,6 @@ proc abort() {.header: "<stdlib.h>", importc, noreturn.}
   ## Stop program, as C library does where its work would pass room that compiler knows.
 
 
-
 template copyUp(into, source: pointer, size: csize_t) =
   ## Copy bytes from first one on.
   ##   Last word is read before anything is written, since both places can share bytes.
