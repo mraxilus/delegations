@@ -8,7 +8,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[jsffi, strutils, unittest]
+import std/[asyncjs, jsffi, strutils, unittest]
 
 import ../../src/ricysoho/[sidebar, style]
 import ./report
@@ -377,6 +377,25 @@ proc topAt(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".
 proc lastAt(frame: JsObject): JsObject {.importjs:
   "#.contentDocument.querySelector('.word:last-child')".}
   ## le romoi valsi
+
+proc rowsAdded(frame: JsObject, count: int) {.importjs: """((frame, count) => {
+  var tools = frame.contentDocument.querySelector('.tools');
+  tools.querySelectorAll('.chip + .chip').forEach(node => node.remove());
+  for (var k = 0; k < count; k++) tools.insertAdjacentHTML('beforeend',
+    '<button class="chip">lo clani notci pe le papri</button>');
+})(#, #)""".}
+  ## jmina so'o clani batke le linji poi gapru
+  ##   .i ki'u bo le linji cu se katna ta'i so'o linji
+
+proc painted(frame: JsObject): Future[void] {.importjs: """(frame => new Promise(done =>
+  frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.setTimeout(done, 0))))(#)""".}
+  ## denpa lo nu le skami cu pixra pa papri
+
+proc revealed(frame: JsObject, k: int) {.importjs: """((frame, k) => {
+  frame.contentWindow.scrollTo(0, frame.contentDocument.documentElement.scrollHeight);
+  frame.contentDocument.querySelectorAll('.word')[k].scrollIntoView({block: 'start'});
+})(#, #)""".}
+  ## muvdu le papri pa valsi ta'i lo nu le samtci cu muvdu le papri pa jitro poi se cuxna
 
 proc hasClass(frame: JsObject, name: cstring): bool {.importjs:
   "(#.contentDocument.querySelector('.page').classList.contains(#))".}
@@ -907,5 +926,38 @@ suite "Internal: Sidebar of what is selected":
         else: check frame.panelOver == 0  # `z-index`
 
 
-# lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku
-reportEnd(if countFailures() > 0: 1 else: 0)
+proc runBar() {.async.} =
+  ## cipra le gapru linji ba lo nu le skami cu pixra
+  ##   .i ki'u bo le skami cu cusku le ni clani be le linji ca lo nu pixra po'o
+  ##   .i ba bo benji lo famna'u pe le nu cipra
+  var found: seq[tuple[name: string, height, gap: float, inner: cstring]]
+  for frame, width, _ in frames(COUNT_WORDS):
+    frame.classed("page")
+    for (is_shown, count) in [(false, 0), (true, 0), (true, 2), (true, 5), (false, 0)]:
+      if is_shown: frame.pageAt.toggleSide(is_shown = true)
+      else: frame.classed("page")
+      frame.rowsAdded(count)
+      for _ in 1 .. 2: await frame.painted
+      frame.revealed(COUNT_WORDS div 2)
+      let
+        bar = frame.rectAt(".bar").toRect
+        gap = frame.wordAt(COUNT_WORDS div 2).topAt - bar.bottom
+      found.add (
+        $(width, is_shown, count), bar.bottom, gap, frame.styleAt(".page", "--bar-room")
+      )
+
+  suite "Internal: Bar above what the browser scrolls to":
+    test "Word that the browser scrolls to stands below the bar, however many rows the bar has":
+      var tallest = 0.0
+      for (name, height, gap, inner) in found:
+        checkpoint $(name, height, gap)
+        check abs(gap - 28) <= 1  # `GAP_BAR`
+        check inner == cstring("72px")  # `inherits`
+        tallest = max(tallest, height)
+      check tallest > 100  # `Article IX.3`
+
+  # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku
+  reportEnd(if countFailures() > 0: 1 else: 0)
+
+
+discard runBar()
