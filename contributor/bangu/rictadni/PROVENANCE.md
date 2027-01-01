@@ -899,14 +899,17 @@ shows an index that storage held before load, in the form before NIF. Storage ho
 after each change.
 
 **The tabs of one browser share the index.** A tab takes the index that another one wrote, by the
-event `storage`, so its next act goes on from there. Without that, each tab would write its own copy
-over the tags of the other. Cost: a page that the browser brings back by its button Back heard no
-change made meanwhile, and its next act writes over that change. Verified in Chromium by
-`browser/suite_page.nim`, with a second page in a frame, and by hand with two tabs, 2026-12-24.
+event `storage`, so it shows that one at once. Each act that can change a tag also looks at the
+storage first, and goes on from what stands there. A page that the browser brings back by its button
+Back heard no event, so it shows the tags of before until that act. Without both, each tab would
+write its own copy over the tags of the other.
+
+Verified in Chromium by `browser/suite_page.nim`, with a second page in a frame, and with a write
+that gives no event. Verified by hand with two tabs, 2026-12-24.
 
 **The page never writes over text of the storage that it cannot read.** Such text may be the index
 of a later version. The same warning says so, and new tags then last for that visit. `tagger`
-refuses such a file too, and leaves it as it is. The page reads the text before each write. Verified
+refuses such a file too, and leaves it as it is. The page reads the text before each act. Verified
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
@@ -965,23 +968,36 @@ is one change. A tag that comes back has its old place and its old confidence.
   step costs less than the act that it takes back. Rejected: the undo of `tailor`, which keeps a
   copy of the whole state for each step. At 10,000 things, 200 steps would hold two million things.
 - **A change that another tab made to a thing drops the changes held of that thing.** A step would
-  else write over what the person did in the other tab.
-- **A field that holds text keeps the undo of the browser.** The field of tags is empty after each
-  tag, so `Ctrl+Z` there takes the tag back. Cost: a person who empties a field by hand, then
-  presses it, takes back a tag and not the letters.
-- Cost: the changes go once the page closes, and 200 of them wait at most.
+  else write over what the person did in the other tab. Each step looks at the storage first, as a
+  tag does, so that holds too where this tab heard no event.
+- **The browser keeps its own undo in the text area, and in a field that holds text.** The field of
+  tags is empty after each tag, so `Ctrl+Z` there takes the tag back. A key that stays down takes
+  one step, so it never goes on from the letters of a field to the tags.
+- Cost: in an emptied field of tags, `Ctrl+Z` takes back a tag and not the letters. So `Ctrl+Y` can
+  do a tag again there, where the browser just took letters back.
+- **The focus stays where it was among the tags,** on the word of a tag or on its `×`. Enter reads a
+  tag on the first and removes it on the second. Where that tag goes, its neighbour takes the focus.
+- **A screen reader hears which tags the thing has after a step,** since the line of the notice
+  shows one word. Rejected: the tags in the line itself, since eleven of them are wider than a
+  phone.
+- **The menu lists both steps after the acts that change nothing.** Enter does the first row that a
+  query finds, so a query such as `last` then changes no tag.
+- Cost: the changes go once the page closes or loads again. The page of `suggester --serve` loads
+  again at each ask. At most 200 changes wait, a number chosen by hand.
 - Cost: a key goes by what it types, so `Ctrl+Z` does nothing on a keyboard of Cyrillic letters.
 
 At 10,000 things, an undo takes 27 ms and a tag 47 ms, as the middle one of 60. The slowest undo
-took 42 ms, and the slowest tag 79 ms, the worse of two runs. A tag took the same time before undo
-came. Measured by hand in Chromium 153 on the same machine, 2027-01-01, from the key to the new
-layout.
+took 44 ms, and the slowest tag 84 ms, the worse of two runs. A tag took the same time before undo
+came. Measured by hand in Chromium 153, on a Linux machine of four cores, 2027-01-01, from the key
+to the new layout.
 
 Verified by `suites/test_changes.nim`, over 200 random walks of 40 acts, against each state kept
 whole. Verified in Chromium by `browser/suite_page.nim`, by key and from the menu, with a second tab
-that changes the same thing. Verified by hand, 2027-01-01: three breaks each fail there. They are a
-step that writes over another tab, a step taken from a field that holds text, and a focus that is
-lost.
+that changes the same thing. Verified by hand, 2027-01-01: six breaks each fail there:
+
+- a step that writes over another tab, and a change with a confidence that no step takes back;
+- a step taken from a field that holds text, and a key there that the browser never gets;
+- a focus that is lost, and a focus that always goes to the first tag.
 
 ## Fields of the tag page
 
