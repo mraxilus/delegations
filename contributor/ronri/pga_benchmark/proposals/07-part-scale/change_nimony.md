@@ -5,8 +5,8 @@ This is P07 written on P21 and P04. Each bound is that of `change.md`.
 - **A loop plugin unrolls the walk of a part.** `for i, b in unrolled(B, P)` repeats its body for
   each basis of part `P` that set `B` holds, where `i` is its position. So each line reads a fixed
   place. It takes the place of the macro `bases`.
-- **One function for each part.** Each part enters as a static set, as `isEqualWithin[B, P]`, and
-  each caller names its parts one by one. For Nim 2, a loop walks the fields of `CAYLEYS_PARTS`.
+- **A loop over fields names the parts.** `SETS_NAMED.parts` holds the bases of each part, and
+  `fields` walks them as the program builds. So each part enters `scale` as a static set.
 - **`grade` gathers bits.** Each part gives a bit for each grade beyond its bound. One bit is a
   k-vector, and none counts as grade 0.
 - **`gradeAnti` takes any type already.** It calls the generic `grade` in the module that declares
@@ -14,15 +14,15 @@ This is P07 written on P21 and P04. Each bound is that of `change.md`.
 
 ### Evidence
 
-One program draws 2 800 pairs over seven types, close to the bounds and far from them, with NaN and
-infinities. It prints five verdicts for each pair: `=~` of two multivectors, `=~` with a scalar on
-each side, and `grade` of the sample and of the sample at 10⁻¹⁵ of its size. Each verdict equals
-that of P07 for Nim 2, at all nine algebras, and at cga3d with 32-bit floats. Two planted faults
-show in this program: a walk past the part, and a bound with no rounding.
+The program of `comparison.md` draws 2 800 pairs over seven types, close to the bounds and far from
+them, with NaN and infinities. It prints five verdicts for each pair: `=~` of two multivectors, `=~`
+with a scalar on each side, and `grade` of the sample and of the sample at 10⁻¹⁵ of its size. Each
+verdict equals that of P07 for Nim 2, at all nine algebras, and at cga3d with 32-bit floats. Two
+planted faults show in this program: a walk past the part, and a bound with no rounding.
 
 The two programs of P04 agree with P07 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
 
 ## Edit `pga/deps/emitters.nim`
 
@@ -199,7 +199,6 @@ func `=~`*[B: static Bases](m, n: MultivectorOf[B]): bool =
   for b in B:
     if not (m[b] =~ n[b]):
       return false
-  true
 ```
 
 ```nim
@@ -215,24 +214,16 @@ func scale[B, P: static Bases](m: MultivectorOf[B]): Coefficient {.inline, untyp
     if m.elements[i].magnitude > result: result = m.elements[i].magnitude
 
 
-func isEqualWithin[B, P: static Bases](m, n: MultivectorOf[B]): bool {.inline, untyped.} =
-  ## Determine if part of two multivectors differs by no more than tolerance at its scale.
-  let bound = TOLERANCE_ABS * max(scale[B, P](m), scale[B, P](n))
-  if bound == Inf: return false
-  for i, _ in unrolled(B, P):
-    if not ((m.elements[i] - n.elements[i]).magnitude <= bound): return false
-  true
-
-
 func `=~`*[B: static Bases](m, n: MultivectorOf[B]): bool {.untyped.} =
   ## Compare approximate equality between multivectors, i.e. 𝐦 ≈ 𝐧.
   ##   Weigh each difference against largest absolute value of its part in either, and at least one.
   ##   Coefficient not finite fails comparison, so such multivector equals nothing.
-  result = isEqualWithin[B, static(SETS_NAMED.parts.bulk.round)](m, n) and
-      isEqualWithin[B, static(SETS_NAMED.parts.weight.round)](m, n)
-  when IS_CONFORMAL:
-    result = result and isEqualWithin[B, static(SETS_NAMED.parts.bulk.flat)](m, n) and
-        isEqualWithin[B, static(SETS_NAMED.parts.weight.flat)](m, n)
+  for parts in fields(SETS_NAMED.parts):
+    for part in fields(parts):
+      let bound = TOLERANCE_ABS * max(scale[B, static(part)](m), scale[B, static(part)](n))
+      if bound == Inf: return false
+      for i, _ in unrolled(B, static(part)):
+        if not ((m.elements[i] - n.elements[i]).magnitude <= bound): return false
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -263,17 +254,6 @@ template `=~`*[B: static Bases](s: Coefficient, m: MultivectorOf[B]): bool =
   m =~ s
 
 
-func gradesWithin[B, P: static Bases](m: MultivectorOf[B]; rounding: Coefficient): uint
-  {.inline, untyped.} =
-  ## Gather grades of bases that part holds beyond its bound, one bit each.
-  ##   Infinite bound gives every bit, so overflowed multivector holds no single grade.
-  let bound = max(TOLERANCE_ABS * scale[B, P](m), rounding)
-  if bound == Inf: return high(uint)
-  result = 0'u
-  for i, b in unrolled(B, P):
-    if not (m.elements[i].magnitude <= bound): result = result or (1'u shl int(b.grade))
-
-
 func grade*[B: static Bases](m: MultivectorOf[B]): Option[Grade] {.untyped.} =
   ## Get grade of multivector, if k-vector.
   ##   Count coefficient as zero within tolerance of largest absolute value of its part.
@@ -286,11 +266,13 @@ func grade*[B: static Bases](m: MultivectorOf[B]): Option[Grade] {.untyped.} =
       if m.elements[i].magnitude > rounding: rounding = m.elements[i].magnitude
     rounding = Coefficient(16.0) * epsilon(Coefficient) * rounding
 
-  var grades = gradesWithin[B, static(SETS_NAMED.parts.bulk.round)](m, rounding) or
-      gradesWithin[B, static(SETS_NAMED.parts.weight.round)](m, rounding)
-  when IS_CONFORMAL:
-    grades = grades or gradesWithin[B, static(SETS_NAMED.parts.bulk.flat)](m, rounding) or
-        gradesWithin[B, static(SETS_NAMED.parts.weight.flat)](m, rounding)
+  var grades = 0'u  # One bit for each grade that some part holds beyond its bound.
+  for parts in fields(SETS_NAMED.parts):
+    for part in fields(parts):
+      let bound = max(TOLERANCE_ABS * scale[B, static(part)](m), rounding)
+      if bound == Inf: return none[Grade]()  # Overflowed multivector holds no single grade.
+      for i, b in unrolled(B, static(part)):
+        if not (m.elements[i].magnitude <= bound): grades = grades or (1'u shl int(b.grade))
   case countSetBits(grades)
   of 0: some(Grade.low)  # Assume 0𝟏 is grade 0.
   of 1: some(Grade(trailingZeroBits(grades)))

@@ -3,30 +3,50 @@
 This is P15 written on P21, P04 and P07. It drops and refuses the coefficients that `change.md`
 says.
 
-- **One function for each part.** `checkDropped[A, B, P]` checks the coefficients of part `P` that
-  the narrowing from `A` to `B` drops. Its condition reads the masks of the three sets, so a part
-  that drops nothing finds no bound, and a widening runs none of it.
+- **One loop checks what each part drops.** Its condition reads the masks of three sets: the part,
+  and the two types. So a part that drops nothing finds no bound, and a widening runs no check.
+- **The comparison of two coefficients goes.** Only the narrowing called it, and the tests of the
+  port cannot reach it.
 - **`boundZero` and `rounding`** serve `grade` and the narrowing, as in `change.md`.
 
 ### Evidence
 
-One program narrows a sample for each of 1 200 numbers, in a process of its own, from four types to
-seven. The samples hold noise of a product at three sizes, NaN and infinities. P15 for Nim 2 refuses
-the same samples, and the kept ones have the same bits. That holds at rga3d, rga4d, cga3d and cga5d,
-where about half of the samples are refused.
+The program of `comparison.md` narrows a sample for each of 1 200 numbers, in a process of its own,
+from four types to seven. The samples hold noise of three sizes, NaN and infinities. P15 for Nim 2
+refuses the same samples, and the kept ones have the same bits. That holds at all nine algebras, and
+at cga3d with 32-bit floats. A narrowing that leaves rounding out shows in this program.
 
 The two programs of P04 agree with P15 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and over whole multivectors at rga3d, rga4d, cga3d and cga5d. The suites of
-the library pass at all nine.
+at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
+multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
+
+## Edit `pga/multivectors.nim`
+
+```nim
+.}
+
+
+func `=~`(a, b: Coefficient): bool =
+  ## Compare approximate equality between scalars, i.e. 𝐬 ≈ 𝐬.
+  (a - b).magnitude <= TOLERANCE_ABS * max(1.0, max(a.magnitude, b.magnitude))
+
+
+iterator unrolled(bases, part: Bases): (int, Basis) {.plugin: "deps/emitters".}
+  ## Repeat body for each basis of part that set holds, with its position in set.
+```
+
+```nim
+.}
+
+
+iterator unrolled(bases, part: Bases): (int, Basis) {.plugin: "deps/emitters".}
+  ## Repeat body for each basis of part that set holds, with its position in set.
+```
 
 ## Edit `pga/multivectors.nim`
 
 ```nim
     if m.elements[i].magnitude > result: result = m.elements[i].magnitude
-
-
-func isEqualWithin[B, P: static Bases](m, n: MultivectorOf[B]): bool {.inline, untyped.} =
-  ## Determine if part of two multivectors differs by no more than tolerance at its scale.
 ```
 
 ```nim
@@ -50,10 +70,6 @@ func boundZero[B, P: static Bases](m: MultivectorOf[B]; rounding: Coefficient): 
   ##   Infinite coefficient in part makes bound infinite.
   ##     In CGA, infinite coefficient anywhere makes each bound infinite, through `rounding`.
   max(TOLERANCE_ABS * scale[B, P](m), rounding)
-
-
-func isEqualWithin[B, P: static Bases](m, n: MultivectorOf[B]): bool {.inline, untyped.} =
-  ## Determine if part of two multivectors differs by no more than tolerance at its scale.
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -72,19 +88,6 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
 ```
 
 ```nim
-func checkDropped[A, B, P: static Bases](m: MultivectorOf[A]; rounding: Coefficient)
-  {.inline, untyped.} =
-  ## Stop where narrowing from `A` to `B` drops coefficient of part that does not count as zero.
-  ##   Part that drops no basis finds no bound. Condition spells sets by masks, since those fold.
-  when (A.mask and P.mask and not B.mask) != 0'u64:
-    let bound = boundZero[A, P](m, rounding)
-    for i, b in unrolled(A, P):
-      if b notin B:
-        doAssert m.elements[i].magnitude <= bound and bound < Inf,
-          &("Narrow only coefficient that counts as zero; got `", m.elements[i], "` for `", b,
-            "`, at bound `", bound, "`.")
-
-
 func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
   {.inline, untyped.} =
   ## Convert between compatible multivector forms.
@@ -95,25 +98,19 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
   ##     In CGA, that part is each part, as `rounding` is infinite too.
   when (A.mask and not B.mask) != 0'u64:
     let rounding_m = m.rounding
-    checkDropped[A, B, static(SETS_NAMED.parts.bulk.round)](m, rounding_m)
-    checkDropped[A, B, static(SETS_NAMED.parts.weight.round)](m, rounding_m)
-    when IS_CONFORMAL:
-      checkDropped[A, B, static(SETS_NAMED.parts.bulk.flat)](m, rounding_m)
-      checkDropped[A, B, static(SETS_NAMED.parts.weight.flat)](m, rounding_m)
+    for parts in fields(SETS_NAMED.parts):
+      for part in fields(parts):
+        when (A.mask and part.mask and not B.mask) != 0'u64:  # Part that drops none needs no bound.
+          let bound = boundZero[A, static(part)](m, rounding_m)
+          for i, b in unrolled(A, static(part)):
+            if b notin B:
+              doAssert m.elements[i].magnitude <= bound and bound < Inf,
+                &("Narrow only coefficient that counts as zero; got `", m.elements[i], "` for `", b,
+                  "`, at bound `", bound, "`.")
 
   result = default(MultivectorOf[B])
   for b in A:
     if b in B: result[b] = m[b]
-```
-
-## Edit `pga/multivectors.nim`
-
-```nim
-  let bound = max(TOLERANCE_ABS * scale[B, P](m), rounding)
-```
-
-```nim
-  let bound = boundZero[B, P](m, rounding)
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -125,18 +122,16 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
       if m.elements[i].magnitude > rounding: rounding = m.elements[i].magnitude
     rounding = Coefficient(16.0) * epsilon(Coefficient) * rounding
 
-  var grades = gradesWithin[B, static(SETS_NAMED.parts.bulk.round)](m, rounding) or
-      gradesWithin[B, static(SETS_NAMED.parts.weight.round)](m, rounding)
-  when IS_CONFORMAL:
-    grades = grades or gradesWithin[B, static(SETS_NAMED.parts.bulk.flat)](m, rounding) or
-        gradesWithin[B, static(SETS_NAMED.parts.weight.flat)](m, rounding)
+  var grades = 0'u  # One bit for each grade that some part holds beyond its bound.
+  for parts in fields(SETS_NAMED.parts):
+    for part in fields(parts):
+      let bound = max(TOLERANCE_ABS * scale[B, static(part)](m), rounding)
 ```
 
 ```nim
   let rounding_m = m.rounding
-  var grades = gradesWithin[B, static(SETS_NAMED.parts.bulk.round)](m, rounding_m) or
-      gradesWithin[B, static(SETS_NAMED.parts.weight.round)](m, rounding_m)
-  when IS_CONFORMAL:
-    grades = grades or gradesWithin[B, static(SETS_NAMED.parts.bulk.flat)](m, rounding_m) or
-        gradesWithin[B, static(SETS_NAMED.parts.weight.flat)](m, rounding_m)
+  var grades = 0'u  # One bit for each grade that some part holds beyond its bound.
+  for parts in fields(SETS_NAMED.parts):
+    for part in fields(parts):
+      let bound = boundZero[B, static(part)](m, rounding_m)
 ```

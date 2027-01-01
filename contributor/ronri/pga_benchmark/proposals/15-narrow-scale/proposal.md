@@ -89,7 +89,7 @@ None.
 - **P10, `homogeneous-scalar`.** Its suites narrow a multivector to `MultivectorScalars` in `sqrt`
   and `sqrtAnti`. Once both land, those narrowings read the bound of this proposal.
 - **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P07.
-  There one function for each part checks the coefficients that a narrowing drops.
+  There one loop over the parts checks the coefficients that a narrowing drops.
 
 ## Evidence
 
