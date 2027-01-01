@@ -73,6 +73,9 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
     ## Close each script that guard runs in page beside its own, so no count of page alone holds it.
   URLS_FIRST = ["tallier-clock.js", "tallier-script.js"]
     ## Name script of clock and that of importer, which run before those of page in this order.
+  NAME_PASS = "tallierPass"
+    ## Name routine of `SCRIPT_CLOCK` that moves clock of page.
+    ##   `clocks.nim` asks for it, to tell clock that guard holds, and `probes.nim` calls it.
   NAME_INPUT = "tallierInput"  ## Name routine by which page hands guard input to send.
   COMMANDS_INPUT = [
     "Input.dispatchKeyEvent", "Input.dispatchMouseEvent", "Input.dispatchTouchEvent"]
@@ -220,7 +223,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
       }
       debugger;
     },
-    tallierPass(ms) {
+    """ & NAME_PASS & """(ms) {
       const end = now + ms;
       for (;;) {
         let next = null;
