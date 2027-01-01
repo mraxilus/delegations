@@ -8,7 +8,8 @@
 ##   |          |   share of width of picture                                             |
 ##   | Gap      | how far film and chip part across time with no film, in spreads of chip |
 ##   | Upright  | how far upright edges in pictures stand off upright of room, in degrees |
-##   | Blind    | longest time in film for which too few marks were held, in seconds      |
+##   | Blind    | longest time in film for which too few marks were held while phone      |
+##   |          |   moved, in seconds                                                     |
 ##   | judged   | each of these, with bound that it has to keep                           |
 ##   | Late     | how far clocks of film and chip part, in seconds                        |
 ##   | Silent   | longest time between pictures for which chip said nothing, in seconds   |
@@ -301,14 +302,15 @@ func gap(room: Room, felt: Felt): Option[float] =
     result = some(max(result.get(0.0), parted))
 
 
-func blind(room: Room; looks: openArray[Look]; takes: openArray[Take]): float =
-  ## Measure longest time within one film for which too few marks held phone.
+func blind(room: Room; looks: openArray[Look]; takes: openArray[Take]; felt: Felt): float =
+  ## Measure longest time within one film for which too few marks held phone while it moved.
+  ##   Phone that lies still needs none, since its chip says that it does.
   var counts = newSeq[int](room.moments.len)
   for look in looks: inc counts[look.moment]
   var since = 0  # Hold last moment that was held, or first of film.
   for i in 0..room.moments.high:
     if takes[room.moments[i].take].film != takes[room.moments[since].take].film: since = i
-    result = max(result, room.moments[i].at - room.moments[since].at)
+    result = max(result, felt.stirred(room.moments[since].at..room.moments[i].at))
     if counts[i] >= MARKS_LEAST: since = i
 
 
@@ -332,7 +334,7 @@ func judged*(
   result[Measure.Gap] = room.gap(felt)
   let leaning = edges.leaning(edges.heading)
   if leaning.isSome: result[Measure.Upright] = some(radToDeg(leaning.get))
-  result[Measure.Blind] = some(room.blind(looks, takes))
+  result[Measure.Blind] = some(room.blind(looks, takes, felt))
   result[Measure.Late] = some(abs(room.late).orBroken)
   result[Measure.Silent] = some(room.silent(felt))
 

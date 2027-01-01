@@ -37,7 +37,7 @@ type  #  Define what is kept of films, and what they tell.
     places_by_film: seq[seq[int]]  ## Hold place in recording of each picture of film.
     film, came: int  ## Hold film that comes now, and place of its next picture there.
     left: seq[int]  ## List films that caller leaves out.
-    passed*: int  ## Count pictures past `FILMED_MOST`, which are left out.
+    passed*: int  ## Count pictures past `MOMENTS_MOST`, which are left out.
     takes*: seq[Take]
     felt*: Felt
     told: array[Lens, Told]
@@ -70,8 +70,9 @@ const
   MOMENTS_SHARED = 10  ## Let piece hold so many moments of one before, so that it lies on that.
   MOMENTS_FINE = 300.0  ## Keep them near each other up to so many, since time grows with cube.
   SIZES = 3  ## Keep picture at so many sizes.
-  FILMED_MOST = 360.0
-    ## Solve for so many seconds of film at most: 900 moments hold 0.5 GB in each copy of sums.
+  MOMENTS_MOST = 900
+    ## Solve for so many of them at most, which hold 0.5 GB in each copy of sums: 6 min of film for
+    ##     phone that moves, and one hour for phone that lies still.
   ALONG_MOST = 0.004
     ## Take picture of decoder for one that phone noted, where their times in film part by less:
     ##     pictures come 0.008 apart or more, and first real phone noted them within 0.0003.
@@ -90,33 +91,29 @@ const
   TIGHT = 5.0 / 1920.0  ## Drop it past this once room is good.
 
 
-func apart(takes: openArray[Take]): float =
-  ## Say how many seconds apart to solve for pictures: more where films are long.
-  var filmed = 0.0
+func apart(takes: openArray[Take], felt: Felt): float =
+  ## Say how many seconds apart to solve for pictures: more where phone moves through long films.
+  var stirred = 0.0
   for i in 1..takes.high:
-    if takes[i].film == takes[i-1].film: filmed += takes[i].at - takes[i-1].at
-  clamp(filmed / MOMENTS_FINE, APART, APART_MOST)
+    if takes[i].film == takes[i-1].film: stirred += felt.stirred(takes[i-1].at..takes[i].at)
+  clamp(stirred / MOMENTS_FINE, APART, APART_MOST)
 
 
 func initSurvey*(recording: Recording; size: Size): Survey =
   ## Open survey of films, whose pictures come at such size.
   result = Survey(
     size: size, takes: recording.takes(size), felt: recording.motion.initFelt)
+  result.chosen = result.takes.moments(result.felt, result.takes.apart(result.felt))
   # Leave out what would take hours and more memory than computer has.
-  var filmed = 0.0
-  for i in 1..result.takes.high:
-    if result.takes[i].film == result.takes[i-1].film:
-      filmed += result.takes[i].at - result.takes[i-1].at
-    if filmed <= FILMED_MOST: continue
-    result.passed = result.takes.len - i
-    result.takes.setLen i
-    break
+  if result.chosen.len > MOMENTS_MOST:
+    result.chosen.setLen MOMENTS_MOST
+    result.passed = result.takes.high - result.chosen[^1]
+    result.takes.setLen result.chosen[^1] + 1
 
   result.recorded = recording.pictures
   result.places_by_film.setLen recording.films.len
   for i, picture in recording.pictures: result.places_by_film[picture.film].add i
   result.told = recording.told(result.takes)
-  result.chosen = result.takes.moments(result.takes.apart)
 
 
 func isDone(survey: Survey): bool = survey.next > survey.takes.high

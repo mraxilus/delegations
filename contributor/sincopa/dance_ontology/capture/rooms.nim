@@ -60,6 +60,9 @@ type  #  Define room, and what tells of it.
     axes: Axes
     across, down: float  ## Hold how far to each side it saw, at one ahead.
 
+  Spread = tuple[place, speed: float]
+    ## Define how far moments may part, in metres and in metres per second.
+
   Room* = object  ## Define what film and chip tell of room and of phone in it.
     moments*: seq[Moment]
     marks*: seq[Vector]
@@ -97,11 +100,17 @@ const  #  Set how far each thing may be off. Each is one spread.
     ##     off, and what it adds of its own has moved some: so it would say less than marks do.
   APART = (place: 5.0, speed: 1.0)
     ## Let phone go so many metres, and change its speed by so many m/s, where nothing carried it.
+  CALM = (place: 0.003, speed: 0.01)
+    ## Let it go and speed up by so much while it lies still. Chip that adds up its pull would let
+    ##     it stray by 2 cm within 4 s, and dark room then put it 4 cm off.
   FLOOR = 0.004  ## Let mark of floor lie so far off it, in metres.
   STRAY_FLOOR = 3.0  ## Count mark that is off floor by so many spreads for half.
   HELD = 1e4  ## Hold first place, and first heading, so firmly: nothing tells either.
 
 const  #  Set how solver goes.
+  APART_CALM = 4.0
+    ## Solve for pictures so many seconds apart while phone lies still: chip then strays by 2 cm,
+    ##     and holds it well enough between them.
   AHEAD_LEAST = 0.05  ## Take mark nearer than so many metres, or behind camera, as unseen.
   VIEW_WIDER = 1.3  ## Take view for so many times as wide as picture.
   ROUNDS_MOST = 40  ## Bound rounds, so that none runs on.
@@ -154,9 +163,10 @@ func parts(v: Vector): array[3, float] {.inline.} = [v.x, v.y, v.z]
 
 #[ Looks ]#
 
-func moments*(takes: openArray[Take]; apart: float): seq[int] =
+func moments*(takes: openArray[Take]; felt: Felt; apart: float): seq[int] =
   ## Choose pictures to solve for: so many seconds apart, both ends of each film among them, and
   ##     both sides of each change of lens.
+  ##   Phone that lies still tells nothing new, so pictures stand `APART_CALM` apart there.
   var is_edge = newSeq[bool](takes.len)
   for i in 0..takes.high:
     if i == 0 or takes[i-1].reel != takes[i].reel:
@@ -169,8 +179,8 @@ func moments*(takes: openArray[Take]; apart: float): seq[int] =
   for i in 0..takes.high:
     while next_edge < i or not is_edge[next_edge]: inc next_edge
     let at = takes[i].seenAtMiddle
-    if is_edge[i] or
-        (at - last >= apart and takes[next_edge].seenAtMiddle - at > 0.2 * apart):
+    if is_edge[i] or (at - last >= APART_CALM or felt.stirred(last..at) >= apart) and
+        takes[next_edge].seenAtMiddle - at > 0.2 * apart:
       result.add i
       last = at
 
@@ -380,6 +390,13 @@ iterator priors(room: Room): tuple[at: int, value, spread: float] =
   yield (AT_FLOOR, 0.0, 1e2)
 
 
+func parted(before, after: Moment; spread: Spread): float =
+  ## Weigh how far moments part in place and in speed.
+  let (place, speed) = (after.place - before.place, after.speed - before.speed)
+  dot(place, place) / (spread.place * spread.place) +
+    dot(speed, speed) / (spread.speed * spread.speed)
+
+
 func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: float): float =
   ## Weigh how far all claims are from nought.
   let
@@ -397,9 +414,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
     template after: untyped = room.moments[i+1]
       ## Alias next one.
     if not isCarried(before, after):
-      let (place, speed) = (after.place - before.place, after.speed - before.speed)
-      result += dot(place, place) / (APART.place * APART.place) +
-        dot(speed, speed) / (APART.speed * APART.speed)
+      result += parted(before, after, APART)
       continue
     let
       miss = missed(room.moments[i], room.moments[i+1], carry)
@@ -407,6 +422,7 @@ func cost(room: Room; looks: openArray[Look]; carries: openArray[Carry]; stray: 
     result += dot(miss.way, miss.way) / (spread.way * spread.way) +
       dot(miss.speed, miss.speed) / (spread.speed * spread.speed) +
       dot(miss.turn, miss.turn) / (spread.turn * spread.turn)
+    if carry.is_calm: result += parted(before, after, CALM)
   for prior in room.priors: result += (prior.value / prior.spread) * (prior.value / prior.spread)
   if room.floor.isSome:
     for mark in room.on_floor:
@@ -532,18 +548,23 @@ func claim(
     equations.claim miss.turn.parts[k] * share, unknowns
 
 
-func tie(equations: var Equations; i: int; before, after: Moment; loose = 1.0) =
+func tie(equations: var Equations; i: int; before, after: Moment; spread: Spread; loose = 1.0) =
+  ## Hold moments near each other in place and in speed.
+  for k in 0..2:
+    for (first, off, most) in [
+      (AT_PLACE, after.place - before.place, spread.place),
+      (AT_SPEED, after.speed - before.speed, spread.speed)
+    ]:
+      let share = loose / most
+      equations.claim off.parts[k] * share, [
+        (equations.at(i + 1, first + k), share), (equations.at(i, first + k), -share)]
+
+
+func tieLoose(equations: var Equations; i: int; before, after: Moment; loose = 1.0) =
   ## Hold moments near each other that nothing carried into each other, and turn of later one.
   ##   Film that no mark joins to others then stands somewhere, as it has to.
-  for k in 0..2:
-    for (first, parted, spread) in [
-      (AT_PLACE, after.place - before.place, APART.place),
-      (AT_SPEED, after.speed - before.speed, APART.speed)
-    ]:
-      let share = loose / spread
-      equations.claim parted.parts[k] * share, [
-        (equations.at(i + 1, first + k), share), (equations.at(i, first + k), -share)]
-    equations.claim 0.0, [(equations.at(i + 1, AT_TURN + k), loose)]
+  equations.tie i, before, after, APART, loose
+  for k in 0..2: equations.claim 0.0, [(equations.at(i + 1, AT_TURN + k), loose)]
 
 
 func claims(
@@ -558,8 +579,11 @@ func claims(
   for look in looks: result.claim room, look, leans, spread, stray
   for i, carry in carries:
     let (before, after) = (room.moments[i], room.moments[i+1])
-    if isCarried(before, after): result.claim i, before, after, carry, slopes[i]
-    else: result.tie i, before, after
+    if not isCarried(before, after):
+      result.tieLoose i, before, after
+      continue
+    result.claim i, before, after, carry, slopes[i]
+    if carry.is_calm: result.tie i, before, after, CALM
   for prior in room.priors:
     result.claim prior.value / prior.spread, [(result.atShared(prior.at), 1.0 / prior.spread)]
   if room.floor.isSome:
@@ -731,8 +755,9 @@ func begun*(
       default(array[2, Touched]), [ray * AWAY.loose, default(Vector)])
   for i, carry in carries:
     if not isCarried(result.moments[i], result.moments[i+1]):
-      equations.tie i, result.moments[i], result.moments[i+1], LOOSE_APART
+      equations.tieLoose i, result.moments[i], result.moments[i+1], LOOSE_APART
       continue
+    if carry.is_calm: equations.tie i, result.moments[i], result.moments[i+1], CALM
     let
       step = result.moments[i+1].at - result.moments[i].at
       # Bias of chip is unknown yet, so chip may be off by 25 times what it is allowed later.

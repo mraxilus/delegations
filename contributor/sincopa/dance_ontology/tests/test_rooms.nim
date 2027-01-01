@@ -49,13 +49,16 @@ const  #  Set what is drawn.
   UNSURES_MOST = 3.0  ## Let it stand off by so many spreads of what path says.
   STEP_MOST = 0.1  ## Let hand move phone by so many metres from one of those times to next.
   WALKED_LEAST = 120  ## Ask for so many of those at least that path says something of.
-  STILL = (seed: 12, films: [(8.6, 32.6)], rests: 10.0, pace: 5, shown: 0.12)
+  STILL = (seed: 12, films: [(8.6, 32.6)], rests: @[10.0..Inf], pace: 5, shown: 0.12)
     ## Let phone be laid down after so many seconds, and film on through one lens, with only such
     ##     share of its view not bare.
   BARE = 90'u8  ## Paint what is bare so dark.
   HELD_BY = 50
     ## Ask half of its pictures for so many looks: limit for each mark alone gives some 40.
 
+  DARK = 8..16  ## Let light be out from so many seconds of that film on to so many.
+  HALF_HOUR = [(0.6, 1800.6)]  ## Let phone film for so long.
+  ADDED_MOST = 2e-4  ## Let chip add so many radians each second once that is taken off.
   DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
   RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
   STILL_MOST = 0.002  ## Let phone that never moves seem to move by so many metres.
@@ -130,7 +133,7 @@ suite "Internal: Rooms":
 
 
   test "films minutes apart are laid beside each other, though chip wandered, and phone lay still":
-    for rests in [0.0, LAID]:
+    for rests in [@[], @[LAID..Inf]]:
       var
         rng = initRand(SEEDS[0])
         sway = rng.swayed
@@ -300,8 +303,43 @@ suite "Internal: Rooms":
     check counts.sorted[counts.len div 2] >= HELD_BY
 
 
+  test "phone that lies still is solved at few pictures, and what its chip adds is taken off":
+    var
+      rng = initRand(SEEDS[0])
+      sway = rng.swayed
+    sway.rests = @[LAID..Inf]
+    let
+      chamber = rng.filmed(sway, films = HALF_HOUR, pace = 2, is_drawn = false, wander = WANDER)
+      survey = chamber.recording.initSurvey(SIZE)
+    checkpoint $survey.chosen.len
+    check survey.passed == 0
+    check float(survey.chosen.len) < 1.1 * HALF_HOUR[0][1] / 4.0  # Each stands 4 s from next one.
+    for at in [60.0, 0.5 * HALF_HOUR[0][1], HALF_HOUR[0][1] - 60.0]:
+      var turn: Vector
+      for k in 0..<1000:
+        turn = turn + survey.felt.read(Instrument.Turn, at + 0.001 * float(k)) * 0.001
+      checkpoint $at & " s: " & $turn
+      check norm(turn) < ADDED_MOST
+
+
+  test "light that goes out over phone that lies still does no harm":
+    var
+      rng = initRand(STILL.seed)
+      sway = rng.swayed
+    sway.rests = STILL.rests
+    var chamber = rng.filmed(sway, films = STILL.films, pace = STILL.pace)
+    for picture in chamber.pictures.toOpenArray(DARK.a * STILL.pace, DARK.b * STILL.pace).mitems:
+      for cell in picture.cells.mitems: cell = BARE
+    let
+      outcome = surveyed(chamber, chamber.recording)
+      laid = outcome.room.laid(sway)
+    checkpoint $laid & " " & $outcome.verdict
+    check outcome.verdict.isHeld
+    check laid.off < APART_MOST
+
+
   test "film of two who dance holds, and height of phone is off by no more than room says":
-    for rests in [0.0, RESTS_DANCED]:
+    for rests in [@[], @[RESTS_DANCED..Inf]]:
       var
         rng = initRand(SEEDS[0])
         sway = rng.swayed
@@ -325,7 +363,7 @@ suite "Internal: Rooms":
     var
       rng = initRand(SEEDS[0])
       sway = rng.swayed
-    (sway.rests, sway.is_danced) = (-LAYING, true)
+    (sway.rests, sway.is_danced) = (@[-Inf..Inf], true)
     let
       chamber = rng.filmed(sway, films = DANCED)
       outcome = surveyed(chamber, chamber.recording)
