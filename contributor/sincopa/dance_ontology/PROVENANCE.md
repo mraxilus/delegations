@@ -5972,7 +5972,7 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
 | Unseen | do marks fall right in pictures that were left out? | 3.3 px of 1,920 | 6 px |
 | Gap | do chip and film agree across time with no film? | 0.17 spreads | 3 |
 | Upright | do upright edges stand upright? | 0.3 degrees | 1 degree |
-| Blind | how long did too few marks hold the phone? | 0.4 s | 1.5 s |
+| Blind | how long did too few marks hold a phone that moved? | 0.4 s | 1.5 s |
 | Late | do the clocks of film and chip agree? | 3.2 ms | 12 ms |
 | Silent | how long did the chip say nothing? | 0 s | 0.2 s |
 
@@ -5996,7 +5996,8 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
   - "picture that film lacks, or that camera told nothing of, costs itself alone";
   - "film that is black costs itself alone, and recording of such films gives no path";
   - "picture of decoder is found by its time in film", with real films and the real decoder.
-- Cost: a film that is black for more than 1.5 s, and not as a whole, makes the whole path refused.
+- Cost: a film that is black for more than 1.5 s while the phone moves, and not as a whole, makes
+  the whole path refused.
 - **The path says nothing where the phone may be off by more than 0.5 m.** That is some 7 s from a
   film that is joined to the others. On the first real recording, the chip alone was off by 1 cm
   after 1 s. It was off by 24 cm after 4 s, and by 43 cm after 7 s, each at the median.
@@ -6005,7 +6006,38 @@ by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
   theirs. Verified by the law "film of other room is joined to none, so nothing is said of its
   place".
 
-### Films of a whole night
+### What a lens does to the size
+
+**A lens that is taken as perfect makes the room 10% too small.** The main lens of the first real
+phone throws a mark out by up to 1% of its way from the middle. So the solver finds the bend of each
+lens. A probe outside the tree fitted 252 straight edges, with nothing of the room or of the path.
+It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths stronger.
+
+- **The first real room comes out 2% too small.** One thing in it has a known width and height,
+  which nobody told the solver. Its width came out 1.9% short, and its height 2.4%. Measured
+  2027-01-01.
+- **A lens that nobody knows may bend by some 0.05,** since a real one bends by 0.07. At 0.02, and
+  with looks that weigh more, the same thing came out 4.6% and 5.2% short.
+- The size stays unsure by some 2%, where the phone does not tell where its lens sits. That place
+  and the size look alike in one short film. Over 24 drawn rooms, the size was off by up to 2.4%.
+  Over six of them, the place of the lens was off by up to 5 cm.
+- From version 13 on, the app asks the phone how each lens bends and where it sits. The solver
+  starts from that (`told` of `capture/lenses.nim`). Unresolved: whether a real phone tells it.
+- The chip is trusted to 2 mm/s for the root of a second. At 5, the pictures outweighed it, and
+  drawn rooms came out up to 4% too small.
+- **Each look at a mark counts for little,** as if it were 4 points of 1,920 off. Looks at one mark
+  miss alike, so many of them tell no more than a few. At 1 point they outweighed the chip, which
+  alone tells the size. Six drawn rooms then came out 1.0 cm off on average, and 0.7 cm with this.
+  The upright edges of the first real recording stood 0.5 degrees off, and 0.4 with this.
+- Unresolved: whether a thing of known size can say, once, where the lens of a phone sits. Each
+  later recording of that phone would then have its true size.
+
+## The films of a night
+
+A recording runs through a night, and films are taken now and then. Most of them come from a phone
+that somebody laid down, with people who move before it. This goes on from A phone in a room.
+
+### Films that stand hours apart
 
 **Films that stand hours apart get one room.** After some minutes the chip knows neither where the
 phone is nor how it is turned. So it says nothing across more than 8 s with no film, and the marks
@@ -6040,9 +6072,38 @@ say all of it (`isCarried` of `capture/rooms.nim`).
   that lies still by 2.5 degrees. Such films came out the same without it, on three hands.
 - Two drawn nights of 4 h, each with four films an hour or more apart, came out within 0.5 cm. One
   took 24 s and 2.6 GB. Measured 2027-01-01.
-- Unresolved: a night with more than 6 minutes of film in all. One equation holds all of it, and
-  time grows with the cube of its moments.
+- **A drawn night of 4 h with 36 minutes of film came out within 0.1 cm.** It held twelve films of 3
+  minutes each. A hand moved the phone for the first two seconds of each film, and then laid it
+  down. Two people danced before it. It took 11 minutes on one core, near half of them to follow
+  marks, and 6.2 GB with the pictures that were drawn. Measured 2027-01-01, on one hand.
+- Unresolved: a night with more than 6 minutes of film from a hand that moves. One equation holds
+  all of it, and time grows with the cube of its moments.
 - Unresolved: a real night. Furniture moves, lights change, and people stand before the marks.
+
+### A phone that lies still
+
+**The chip says when the phone lies still, and then one solved picture in 4 s holds it**
+(`calmed` of `capture/carries.nim`). Most films of a dance come from such a phone. It tells nothing
+new, and each solved picture costs time.
+
+- **It lies still where its chip turns by less than 0.01 rad/s and sways by next to nothing.** That
+  is 2 mrad and 3 mm within half a second, so a table beside dancers may shake. In the 30 s of the
+  first real recording, which a hand held, none counted as still.
+- **What the chip reads then is what it adds of its own.** So that is taken off all readings, in a
+  straight line between two such times. The chip drifts through a night, and this follows it.
+- **The solver holds the phone to its place for as long,** within 3 mm. So a light that goes out for
+  8 s does no harm. Without that, the chip alone put the phone 4 cm off.
+- A drawn phone that was laid down filmed for 200 s. It took 18 s to solve, and 220 s with a picture
+  each two fifths of a second. Its path was 0.08 cm off. Measured 2027-01-01.
+- Each film is solved at ten pictures or more where it holds as many. A mark asks for three looks,
+  and a film of 3 s gave none at one picture in 4 s.
+- Two laws verify this:
+  - "phone that lies still is solved at few pictures, and what its chip adds is taken off";
+  - "light that goes out over phone that lies still does no harm".
+- Cost: a phone that turns evenly by less than half a degree a second passes for one that lies
+  still.
+- Unresolved: a real phone that was laid down. None was recorded yet, so the two bounds on sway are
+  guesses. Where they are too tight, a film takes longer and comes out the same.
 
 ### Films of a dance
 
@@ -6069,32 +6130,6 @@ to 22.
   room 1% too large, and only Weight shows it.
 - Cost: to find the doubt splits the equation once more, as one round of the solver does.
 
-### What a lens does to the size
-
-**A lens that is taken as perfect makes the room 10% too small.** The main lens of the first real
-phone throws a mark out by up to 1% of its way from the middle. So the solver finds the bend of each
-lens. A probe outside the tree fitted 252 straight edges, with nothing of the room or of the path.
-It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths stronger.
-
-- **The first real room comes out 2% too small.** One thing in it has a known width and height,
-  which nobody told the solver. Its width came out 1.9% short, and its height 2.4%. Measured
-  2027-01-01.
-- **A lens that nobody knows may bend by some 0.05,** since a real one bends by 0.07. At 0.02, and
-  with looks that weigh more, the same thing came out 4.6% and 5.2% short.
-- The size stays unsure by some 2%, where the phone does not tell where its lens sits. That place
-  and the size look alike in one short film. Over 24 drawn rooms, the size was off by up to 2.4%.
-  Over six of them, the place of the lens was off by up to 5 cm.
-- From version 13 on, the app asks the phone how each lens bends and where it sits. The solver
-  starts from that (`told` of `capture/lenses.nim`). Unresolved: whether a real phone tells it.
-- The chip is trusted to 2 mm/s for the root of a second. At 5, the pictures outweighed it, and
-  drawn rooms came out up to 4% too small.
-- **Each look at a mark counts for little,** as if it were 4 points of 1,920 off. Looks at one mark
-  miss alike, so many of them tell no more than a few. At 1 point they outweighed the chip, which
-  alone tells the size. Six drawn rooms then came out 1.0 cm off on average, and 0.7 cm with this.
-  The upright edges of the first real recording stood 0.5 degrees off, and 0.4 with this.
-- Unresolved: whether a thing of known size can say, once, where the lens of a phone sits. Each
-  later recording of that phone would then have its true size.
-
 ## What a room costs to solve
 
 **The first real recording takes 19 s, and a drawn film of 4 minutes takes 4 minutes.** Each way in
@@ -6112,7 +6147,6 @@ which that was cut is below, with what it gives up (A phone in a room).
   alone, a longer film then left fewer looks to each picture, and was refused for it. Verified by
   the law "film of phone that lies still holds, though few marks are in view".
   - Cost: such a mark has as many looks as it has pictures, and time grows with the square of that.
-    A drawn phone that lay still for 200 s, with 30% of its view painted, took 220 s on one core.
 - **The big equation is split once in some rounds,** and not in each. The split of an earlier round
   eases the step of those that follow to the same place (`eased` of `capture/equations.nim`). Three
   laws verify this:
@@ -6143,8 +6177,9 @@ which that was cut is below, with what it gives up (A phone in a room).
   moments stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths,
   the first real recording was refused. Verified by the law "long film is solved at pictures further
   apart, and never past bound".
-- **At most 6 minutes of film are solved,** which are 900 moments. Each copy of the sums then holds
-  0.5 GB. The command says how many pictures it leaves out.
+- **At most 900 moments are solved.** Each copy of the sums then holds 0.5 GB. That is 6 minutes of
+  film from a hand, and an hour from a phone that lies still. The command says how many pictures it
+  leaves out.
 - **A film is begun piece by piece.** The chip turns a phone by some of its own, up to a quarter of
   a degree each second. Over minutes, a guess off the chip alone bends so far that no later round
   puts it right. So pieces of 25 moments, which are 5 to 10 s, each tell how the phone turned.
