@@ -227,7 +227,7 @@ compared with the window (Words said aloud).
 **The page and the window show the same things and do the same things** (repository issue 1760). The
 Architect set this rule on 2026-12-25. Three checks hold it, because a gap between the two is easy
 to miss: whoever works on one front-end does not see the other. Two stand here, and the third
-compares what both draw (One look of both front-ends).
+compares what both draw (Scripts that both front-ends walk).
 
 **A check reads which front-end shows each word** (`tools/front_ends.nim`). `checkWording` runs it
 in each build. It reads each key of `wording.nim`, and each routine there that gives text back or
@@ -357,92 +357,6 @@ that takes its numbers from `look.nim`. The driver that builds the page compiles
 project, and the places need a check in any case. Cost: a change of the look is written twice, and
 the comparison names what the second place lacks.
 
-**Both front-ends walk the same scripts of states, and each frame that a script names is compared.**
-`WALKS_ALIKE` of `tools/alike.nim` holds them. An act names the words that a person reads, and each
-side finds them in its own log. So a script holds no place and no name of an element. The page walks
-it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
-a simulated clock, at 1440 by 900 pixels.
-
-Three more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
-travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
-typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lists that fields open.
-Cost: each opens a page and a window more.
-
-Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
-first two scripts apart, and 410 s with both in one. One run each, and 152 states came since.
-
-A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
-mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
-script turns the view about a picked point, which has no comet. The place of a comet follows the
-count of frames between two events, and the two walks do not share that count.
-
-Each side then writes three things for each state, and all are compared:
-
-- **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
-  It also names the shape of the pointer. `compareState` allows half a pixel, because each side
-  tells where it laid a thing, before that goes to whole pixels.
-- **What each control says**: role, name, value, states and description. The page asks the browser
-  itself for them (`sayControls`), because the rules for a name are the browser's. The window says
-  them where it lays a control out (`controls.say`). A control that says no name fails too, on
-  either side (Words said aloud).
-- **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
-  curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
-  where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
-  line differ by more than 20. The widest blot measured is 7 pixels, and
-  the longest run is 4 but for one state below.
-
-**Both walks draw the 3D scene on one driver.** SwiftShader, the driver of the browser, rounds each
-corner of a triangle to 1/16 of a pixel. The driver of the machine does not, so the edges of one
-scene part. On the driver of the machine, the scenes measured are equal within 2 of 255
-(2026-12-25). So the walk of the page runs under a display too, and fails where it finds
-SwiftShader.
-
-The boxes and the letters of the page stay with the processor. A graphics card smooths a corner by
-other rules, and page and page then part by up to 58 of 255. So the window follows one of the two.
-
-**A frame of the page falls on the end of each paced act** (`alignFrame`). The page loads at another
-moment between two of its frames on each run. So a ring that fills was up to 16 ms behind, by
-another span each time, and one run in two failed.
-
-**An act of `pace` pictures a slide under way.** The page pauses each transition at the time that
-the window has reached. The browser moves a layer that it has drawn already, and that blurs its
-letters. So a picture that the script marks `sliding` tells only what is missing or out of place.
-
-**The driven browser draws the view as one tile** (`--default-tile-width`). By default it draws
-tiles of 256 pixels, and cuts a long outline at the edge of each. Measured on 2026-12-26 on an
-outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apart. With one tile,
-the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
-reader can meet such a jump or none.
-
-The states `picked` and `picker` keep a wider limit for a run. Beside two corners of an outline, 8
-pixels in line part by up to 47, in `picked` at scale 1 and in `picker` at 1.25. The browser seems
-to round each corner to a quarter of a pixel. That cause is inferred. Rejected: rounding each end to
-1/256 pixel first, as Skia is recalled to do. It left those pixels, and moved others at 1.5.
-
-The figures of the diagnostics move, so those states are compared row by row, each row with the
-triangle that folds it. Their pictures are compared only around the figures. The margin beside them
-has to be clear on both, so a plot that runs past its edge fails. A line of `alone` in the script
-names each row that one front-end alone has. `drive` runs the comparison at its end, and
-`nim r tools/build.nim alike` runs it by itself.
-
-Nothing holds these, so a person has to look:
-
-- the curve and the plot of the frames, inside their edges;
-- a difference of fewer than 11 pixels in a square, or of 24 levels or less;
-- a window of a size that the script leaves out.
-
-**The act `size` walks other sizes too.** They run from 320 to 641 pixels wide, on both sides of
-each width where the layout folds. Both keep the pointer at rest inside the window, since a browser
-drops the hover of one outside.
-
-**The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
-lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
-it has a plane on the horizon.
-
-**The driven browser bends letters as hard as any Linux system does**
-(`--font-render-hinting=full`). So the ask of the page for plain letters is what each picture holds.
-Its bars that scroll stay in view, which Playwright hides by default.
-
 **No letter of the page has coloured edges, as none of the window has.** Where a system asks for
 them, a browser colours the edges of a letter over an opaque ground. So one page had both kinds, by
 the ground of each part. Now each ground that letters stand on is 99.8% opaque, which moves a tone
@@ -520,6 +434,105 @@ keeps the scroll while it writes its rows again, since a browser cuts the scroll
 alike. A step taken by the button itself left the camera the preview of the scene before it. The
 view that the step restored then slid away.
 
+*Checked.* The scripts of the next section hold both looks together.
+
+
+## Scripts that both front-ends walk
+
+**Both front-ends walk the same scripts of states, and each frame that a script names is compared.**
+`WALKS_ALIKE` of `tools/alike.nim` holds them. An act names the words that a person reads, and each
+side finds them in its own log. So a script holds no place and no name of an element. The page walks
+it through Playwright (`tools/drive/alike.ts`), and the window through `--drive-alike`. Both run on
+a simulated clock, at 1440 by 900 pixels.
+
+Three more scripts run beside the longest one. `SCRIPT_FIELDS` holds the fields of the drawer, the
+travel by Tab, the view under a mouse and the words beside the pointer. `SCRIPT_TEXTS` holds what is
+typed and marked in the fields of text (Text fields), and `SCRIPT_LISTS` the lists that fields open.
+Cost: each opens a page and a window more.
+
+Measured on 4 cores and software GL over 187 states, 2026-12-28. The comparison took 330 s with the
+first two scripts apart, and 410 s with both in one. One run each, and 159 states came since.
+
+A drag of the view reads how far the mouse went, which SDL tells beside its place. So the scripted
+mouse tells it too (`pushPointer`), and a script that leaves it out drags nothing in the window. The
+script turns the view about a picked point, which has no comet.
+
+**Both walks give each act as many frames of one clock.** So what ends by itself ends in the same
+state on both. The window gives an act one frame more than its count, and a state one frame, so the
+page does too (`pass` of `tools/drive/alike.ts`). Measured on 2027-01-01 over 50 states, 6 frames
+apart: the notice is gone from state 41 on both. Where the page left those frames out, it still
+stood there at state 50, and the state `row-back-under` failed for it.
+
+A state that comes while a notice fades waits for its end on both sides. The walk of the page ends
+each transition at once, so its notice would never show half gone.
+
+Each side then writes three things for each state, and all are compared:
+
+- **A log** of each text, box, ticked box, triangle and focus ring: place, size, font face, colour.
+  It also names the shape of the pointer. `compareState` allows half a pixel, because each side
+  tells where it laid a thing, before that goes to whole pixels.
+- **What each control says**: role, name, value, states and description. The page asks the browser
+  itself for them (`sayControls`), because the rules for a name are the browser's. The window says
+  them where it lays a control out (`controls.say`). A control that says no name fails too, on
+  either side (Words said aloud).
+- **A picture**, which `tools/drive/pictures.ts` compares. It holds what no log names: corners,
+  curves, marks, letters, the caret and the 3D scene. Two rules judge a still picture. A blot fails
+  where 11 pixels of a square of 8 by 8 differ by more than 24 of 255. A run fails where 8 pixels in
+  line differ by more than 20. The widest blot measured is 7 pixels, and
+  the longest run is 4 but for one state below.
+
+**Both walks draw the 3D scene on one driver.** SwiftShader, the driver of the browser, rounds each
+corner of a triangle to 1/16 of a pixel. The driver of the machine does not, so the edges of one
+scene part. On the driver of the machine, the scenes measured are equal within 2 of 255
+(2026-12-25). So the walk of the page runs under a display too, and fails where it finds
+SwiftShader.
+
+The boxes and the letters of the page stay with the processor. A graphics card smooths a corner by
+other rules, and page and page then part by up to 58 of 255. So the window follows one of the two.
+
+**A frame of the page falls on the end of each paced act** (`alignFrame`). The page loads at another
+moment between two of its frames on each run. So a ring that fills was up to 16 ms behind, by
+another span each time, and one run in two failed.
+
+**An act of `pace` pictures a slide under way.** The page pauses each transition at the time that
+the window has reached. The browser moves a layer that it has drawn already, and that blurs its
+letters. So a picture that the script marks `sliding` tells only what is missing or out of place.
+
+**The driven browser draws the view as one tile** (`--default-tile-width`). By default it draws
+tiles of 256 pixels, and cuts a long outline at the edge of each. Measured on 2026-12-26 on an
+outline that crosses the view: its jumps stand at 1 + 254 k, up to 40 of 255 apart. With one tile,
+the same places part by 8 at most. A browser that draws by the graphics card has other tiles, so a
+reader can meet such a jump or none.
+
+The states `picked` and `picker` keep a wider limit for a run. Beside two corners of an outline, 8
+pixels in line part by up to 47, in `picked` at scale 1 and in `picker` at 1.25. The browser seems
+to round each corner to a quarter of a pixel. That cause is inferred. Rejected: rounding each end to
+1/256 pixel first, as Skia is recalled to do. It left those pixels, and moved others at 1.5.
+
+The figures of the diagnostics move, so those states are compared row by row, each row with the
+triangle that folds it. Their pictures are compared only around the figures. The margin beside them
+has to be clear on both, so a plot that runs past its edge fails. A line of `alone` in the script
+names each row that one front-end alone has. `drive` runs the comparison at its end, and
+`nim r tools/build.nim alike` runs it by itself.
+
+Nothing holds these, so a person has to look:
+
+- the curve and the plot of the frames, inside their edges;
+- a difference of fewer than 11 pixels in a square, or of 24 levels or less;
+- a window of a size that the script leaves out.
+
+**The act `size` walks other sizes too.** They run from 320 to 641 pixels wide, on both sides of
+each width where the layout folds. Both keep the pointer at rest inside the window, since a browser
+drops the hover of one outside.
+
+**The script walks the opening scene, then the demo of 60 objects.** The demo has what the other
+lacks. Some of its names are cut, and some hold two spaces. Its list is longer than the drawer, and
+it has a plane on the horizon.
+
+**The driven browser bends letters as hard as any Linux system does**
+(`--font-render-hinting=full`). So the ask of the page for plain letters is what each picture holds.
+Its bars that scroll stay in view, which Playwright hides by default.
+
 *Checked.* Verified by a run of `alike` on 2026-12-27 over 115 states: no difference in the logs,
 and each picture alike. That run was a page in the headless build of Chrome 161 against the window,
 both under Xvfb on llvmpipe. **Unverified**: a real graphics card.
@@ -562,7 +575,8 @@ Dear ImGui knows boxes with square corners alone. So the shim moves its pointer 
 
 **A tick box changes its colour under the pointer and while it is held.** The page leaves its boxes
 to the browser, whose rule is in `native_theme_base.cc`. The edge goes from a grey of 118 to 79, and
-to 141 while it is held. A ticked box goes up or down by 0.11 in lightness.
+to 141 while it is held. A ticked box goes up or down by 0.11 in lightness. A box that the keyboard
+reaches keeps its colour, since no pointer is over it.
 
 *Checked.* The states `corner-…`, `tip-edge` and `tick-…` of the script `lists` hold both rules. The
 corners of ten controls agree in 120 places, tried once on 2026-12-31.
@@ -582,9 +596,15 @@ again until it is repaired.
   screen, so both sides log what they missed, and the logs are compared.
 - **A few acts are left out**, and the header of the module says why each one is.
 
-*Checked.* Seeds 71 to 74 agree in the log of each of their 120 states, on 2026-12-31, after the
-repairs that earlier seeds asked for. Their pictures part in 6 of those states. There the light
-round a picked object stands elsewhere on its way, or an outline lies a quarter of a pixel off.
+*Checked.* Seeds 81, 84 and 87 to 90 agree in the log of each of their 180 states, on 2027-01-01,
+after the repairs that they asked for. Their pictures part in 11 of those states. There an outline
+lies a quarter of a pixel off, or the light round a picked object stands one frame further.
+
+**Unresolved**: seeds 91 and 92 were walked once, and each still parts:
+
+- after a click on the name of a row, a page key scrolls the drawer of the page alone (seed 91);
+- the page cuts the right end of a focus ring on a heading, where its drawer scrolls (seed 91);
+- the browser tells no text of a number that holds `-` alone, and the window tells it (seed 92).
 
 
 ## Travel of the keyboard
@@ -810,8 +830,21 @@ by as much, and calls that scroll anchoring. Dear ImGui keeps the scroll alone, 
 jump. `anchoring.nim` gives the window the rule of Chromium 161, whose source was read on 2026-12-31
 (`scroll_anchor.cc`). Its header lists the parts of that rule.
 
-- **The window compares blocks, and a browser each word.** A block is a row, the form of the open
-  row, or the body of a section. Nothing inside one of them moves against the rest of it.
+- **The window compares blocks, and a browser each word.** A block is a section, its body, the list,
+  a row, or one of the two parts of the open row. Nothing inside the least of them moves against
+  the rest of it.
+- **A block that shows whole is held, and one that the view cuts hands over to the first block in
+  it that shows.** So a list that shows whole stays still while rows come and go in it. Rejected:
+  a hold of rows alone, which moves that list by a row. The state `row-back-under` holds it.
+- **A row that shows whole is held by its edge, and a cut one by what is inside it.** The two differ
+  by one pixel, where the rule over a row comes or goes with the row above.
+- **The place in the view is kept once, as the block is chosen.** The end of the list can keep a
+  block off that place. It goes there as soon as the list is long enough again. Rejected: each frame
+  against the one before, which then stays a pixel off. The state `row-redone` holds it.
+- **A control of the panel that gains or loses the keyboard has the block chosen again**
+  (`NotifyFocusedElementChanged` of `document.cc`). Each press on a control does so too, but a press
+  on `undo` over the panel does not. The shim tells of it (`tellFocus`). Otherwise a section that is
+  opened again brings back a scroll from before it was shut. The state `objects-reopened` holds it.
 - **A row that shows something else is another block**, since the page builds it anew then. So the
   row that is saved never holds the list, and the next one does. One number says what a row shows
   (`stampShown`), and it costs 82 ns for each row near the view. That is the median of 31 batches of
@@ -827,9 +860,9 @@ Safari has no scroll anchoring that this record knows of, so a page there can st
 view. So the window took the view itself for the end of its rows, and kept a scroll past the last
 one. A form that shut left an empty list on the screen.
 
-*Checked.* `test_anchoring.nim` holds the rule over 2,000 changes of a list, and eight faults put
-into the module each fail it. The states `form-shut`, `form-saved`, `row-undone` and `row-redone`
-hold it against the page itself.
+*Checked.* `test_anchoring.nim` holds the rule over 2,000 changes of a list. Each of 24 faults put
+into the module on 2027-01-01 fails it. The states `form-shut`, `form-saved`, `row-undone`,
+`row-redone` and `row-back-under` hold it against the page itself.
 
 
 ## Text fields
@@ -849,6 +882,9 @@ places ends the run, and so does a field that loses the keyboard.
 field before it, which takes the keyboard and its old text. The steps of a field are forgotten where
 the program writes its text, as Escape does, and where the field is gone. Rejected: the undo of Dear
 ImGui, which holds one field and no marks. Cost: 17 kB for 100 steps.
+
+**A field in a section or a drawer that is shut counts as gone.** A browser keeps its steps, so the
+page has the browser build the field anew (`forgetTyping`). The state `search-folded` holds it.
 
 **A page can end a run of typing without a sign.** Chromium ends it once any node of the document is
 added or dropped. The name in the row changes at each letter, so undo took back one letter there.
@@ -904,11 +940,16 @@ that was copied whole from a terminal brings no blank with it. This holds for `c
 **`ctrl+a` outside a field does nothing.** A browser would mark each word of the page.
 
 **`/` marks all that the search holds**, so what is typed next replaces it. Dear ImGui gave the
-field the caret that it was left with, and the text went on from there.
+field the caret that it was left with, and the text went on from there. It also brought the field to
+the middle of a drawer that `/` opened, where the browser leaves the scroll be. The states
+`search-sought` and `search-reopened` hold both.
 
 **A paste with nothing copied erases what is marked**, as in Chromium. The full browser did so in
 three kinds of field on 2026-12-31. Dear ImGui does nothing then, so the shim takes that key
 (`isPastingNothing`). The states `pasted-nothing` and `pasted-nothing-undone` hold it.
+
+**A cut or a copy with nothing marked does nothing**, as in Chromium. Dear ImGui took all of the
+field then, so the shim keeps those keys from it. The state `cut-unmarked` holds it.
 
 **Up and Down go to the ends of the text, and the page keys scroll the drawer.** Dear ImGui moved
 the keyboard to the next control instead.
@@ -1026,7 +1067,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 339 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 346 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
