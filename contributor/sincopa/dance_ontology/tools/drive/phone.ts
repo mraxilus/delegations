@@ -138,6 +138,7 @@ export async function holdPhone(browser: Browser, _hosted: string): Promise<void
     'width: 100vw; height: 100vh; }</style><iframe></iframe>');
   await page.addScriptTag({ path: STAND_INS });
   let book = await open(page);
+  await says(book, '#version', /^App \d+, with band program \d+$/);
 
   // Add bands that search hears: one that is pressed joins, and next one comes under finger.
   await run(page, 1);
