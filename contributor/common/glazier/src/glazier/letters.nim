@@ -111,18 +111,24 @@ when not defined(js):
 
   #[ Outlines ]#
 
-  const POINTS = 64  ## Count parts of pixel that point of outline is kept in.
+  const  #  Fix parts that FreeType counts in, by which browser reads font faces on Linux.
+    POINTS = 64  ## Count parts of pixel that point of outline is kept in.
+    SHARES = 65_536  ## Count parts of such part that size of one unit is kept in.
 
 
   func toPoints(placing: Placing; x, y: int16): tuple[x, y: int] =
     ## Round place in units of font face to parts of pixel, half away from zero.
+    ##   Size of unit is rounded first. So 602 units of 1,000 at 18 pixels are 693.4997 parts, and
+    ##       not 693.504, which would round up.
+    let share = int64(round(placing.scale * POINTS * SHARES))
 
     template rounded(units: int16): int =
       ## Round one number.
       let place = float(units) * placing.scale
       doAssert abs(place) <= PLACE_MOST,
         "Letter must stand within `" & $PLACE_MOST & "` pixels; got place `" & $place & "`."
-      int(round(place * POINTS))
+      let parts = int((abs(int64(units)) * share + SHARES div 2) div SHARES)
+      if units < 0: -parts else: parts
 
     (rounded(x), rounded(y))
 
