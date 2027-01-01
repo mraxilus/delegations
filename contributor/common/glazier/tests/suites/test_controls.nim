@@ -719,6 +719,13 @@ suite "Internal: Controls":
       check (name, controls.shape) == (name, shape)
     controls.takeMotion(300, 10, 3)
     check controls.shape == PointerShape.Arrow
+
+    # Grey link is as one that leads nowhere, over which page shows arrow.
+    controls.begin(SIZE.height, 3)
+    discard controls.press("link", (0.0, 80.0, 50.0, 20.0), KindControl.Link, is_enabled = false)
+    controls.finish
+    controls.takeMotion(20, 90, 3)
+    check controls.shape == PointerShape.Arrow
     controls.takeMotion(20, 90, 3)
     controls.takeLeave(4)
     check controls.shape == PointerShape.Arrow
