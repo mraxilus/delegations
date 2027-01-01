@@ -2400,7 +2400,7 @@ func isInner(model: Model, bridi: int): bool =
     parent = model.bars[parent].parent
 
 
-const  # lo selma'o pe lo valsi poi krasi .a fanmo pa selci'a poi na pagbu le jufra poi vasru ri
+const  # lo selma'o pe lo valsi poi krasi gi'a fanmo pa selci'a poi na pagbu le jufra poi vasru ri
   GLOSSES_OPENING = [cstring("LU"), "LOhU", "TO"]
   GLOSSES_CLOSING = [cstring("LIhU"), "LEhU", "TOI"]
 
@@ -2426,7 +2426,7 @@ proc mood(model: Model, bridi: int): Mood =
   ## le klesi be le jufra poi vasru le bridi `bridi` to `D3 b` pe `#1256` toi
   ##   .i `sentenceFrom` cu dunda le pamoi valsi be le jufra
   ##   .i se ki'u bo pa valsi pu le linji be le bridi mu'u zo xu cu pagbu le jufra
-  ##   .i lo valsi poi se sitna .a poi zvati zo to na galfi le klesi
+  ##   .i lo valsi poi se sitna gi'a zvati pa selci'a be zo to cu na galfi le klesi
   ##   .i mu'a lu mi cusku lu ko klama li'u li'u na minde
   let last = min(model.bars[bridi].last, model.words.high)
   var

@@ -4269,9 +4269,9 @@ proc runSuite() {.async.} =
     drawn(cstring(text).toModel(true), none((int, int, bool)))
     await settled()
     let bar = barInnermost(Category.Bridi, wordAt(word))
-    expectThat bar >= 0 and meaningAt(bar).split(MARK_KIND)[0] == $mood, "sentence takes its kind " &
-        "from no word that it quotes; got `" & meaningAt(bar) & "` at `" & word & "` of `" & text &
-        "`"
+    expectThat bar >= 0 and meaningAt(bar).split(MARK_KIND)[0] == $mood,
+        "sentence takes its kind from no word that it quotes; got `" & meaningAt(bar) & "` at `" &
+        word & "` of `" & text & "`"
   ended "Sentence takes its kind from its own words, and from none that it quotes or that " &
       "stands in parentheses"
 
