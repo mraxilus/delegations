@@ -839,7 +839,8 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-acts": options.is_acts_driven = true
   of "drive-glide": options.is_glide_driven = true
   of "drive-outside":
-    doAssert defined(windows), "Only window for Windows can move mouse of its system; got Linux."
+    doAssert defined(windows),
+      &"Only window for Windows can move mouse of its system; got `{hostOS}`."
     options.is_outside_driven = true
   of "drive-alike": options.directory_alike = value
   of "drive-reveal":
@@ -4009,8 +4010,8 @@ when defined(windows):
       outside.movePointer(place.x, place.y)
     elif ask in {AskOutside.Notch, AskOutside.Foot, AskOutside.Step}:
       if drive.frames == frame_down: outside.turnWheel(if ask == AskOutside.Foot: -20 else: -1)
-    elif drive.frames in [frame_down, frame_up]:
-      outside.pressButton(is_down = drive.frames == frame_down)
+    elif drive.frames == frame_down: outside.pressButton()
+    elif drive.frames == frame_up: outside.releaseButton()
 
 
 func quoted(node, key: string): string =
@@ -5811,9 +5812,10 @@ proc verdictDriven(
         reads[AskOutside.Step][true].boxes == reads[AskOutside.Step][false].boxes
     report(
       "the mouse of the system opens the drawer and a section, and takes up a number",
-      unheard.len == 0,
+      unheard.len == 0 and reads[AskOutside.Lens][true].is_typing,
       &"nothing changed on {unheard}, first change after " &
-      &"{AskOutside.toSeq.mapIt(frames[it][false])} frames",
+      &"{AskOutside.toSeq.mapIt(frames[it][false])} frames, " &
+      &"took number up {reads[AskOutside.Lens][true].is_typing}",
     )
     # Drawer stands at whole pixels, so first and last frame of glide can show none of it.
     report(
@@ -6538,6 +6540,10 @@ proc main() =
   if options.is_outside_driven:
     window.fitScreen(SIZE_OUTSIDE_DRIVEN.width, SIZE_OUTSIDE_DRIVEN.height)
     sdl3.setWindowAlwaysOnTop(window, true)  # Mouse goes to whatever window stands on top.
+  # Let button go, where run stops between press and its end: whole machine would drag else.
+  defer:
+    when defined(windows):
+      if options.is_outside_driven: outside.releaseButton()
 
   let context = sdl3.glCreateContext(window)
   doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
