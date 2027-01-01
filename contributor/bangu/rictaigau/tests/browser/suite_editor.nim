@@ -1658,6 +1658,14 @@ proc caretedFramed(word: JsObject) {.importjs: "(function(n) { " &
     "var d = n.ownerDocument; d.defaultView.getSelection().collapse(" &
     "d.createTreeWalker(n, NodeFilter.SHOW_TEXT).nextNode(), 0); })(#)".}
   ## punji le korbi le krasi be `word` ta'i le samtci poi pa nu samcu'a cu rinka ke'a
+proc caretDrawnFramed(frame: JsObject): float {.importjs: "(function(f) { " &
+    "var s = f.contentWindow.getSelection(), n = s.focusNode, k = s.focusOffset; " &
+    "s.modify('move', 'backward', 'lineboundary'); " &
+    "var e = s.focusNode, r = (e.nodeType === 3 ? e.parentElement : e).getBoundingClientRect(); " &
+    "s.collapse(n, k); return r.top; })(#)".}
+  ## le gapru be le linji poi le samtci cu pixra le korbi bu'u ke'a ne'i le papri pe le korbi
+  ##   .i le samtci cu muvdu le korbi le krasi be le linji poi se pixra
+  ##   .i se ki'u bo ti cu facki pa korbi poi se pixra ne'i le linji poi gapru le valsi be ri
 proc viewLowered(view: JsObject, top, height: float) {.importjs: "(function(w, t, h) { " &
     "var v = w.visualViewport; " &
     "Object.defineProperty(v, 'height', { value: h, configurable: true }); " &
@@ -8034,6 +8042,26 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
           "line that `" & text_was & "` starts; got `" & $frame.caretLineFramed & "` for `" &
           $top_was & "`"
   ended "Menu returns caret to start of wrapped line, and not to end of line above it"
+
+  # le samtci cu pixra le korbi bu'u le valsi poi cfari pa linji to `#2273` toi
+  #   .i da'i le samtci cu pixra ri bu'u le kunti lerfu poi lidne le valsi gi'e fanmo le linji poi
+  #       gapru
+  let first = frame.wordFirstFramed
+  expectThat not first.isNull, "text holds wrapped line for caret"
+  if not first.isNull:
+    let
+      top_first = first.getBoundingClientRect().top.to(float)
+      text_first = $first.textContent.to(cstring)
+    first.caretedFramed
+    expectThat abs(frame.caretDrawnFramed - top_first) <= 1.0, "browser draws caret in line that " &
+        "`" & text_first & "` starts; got `" & $frame.caretDrawnFramed & "` for `" & $top_first &
+        "`"
+    discard page.defaultView.getSelection().collapse(first.firstChild, 1)
+    page.getElementById("editor").keyed("Home", "Home", false, false)
+    expectThat page.defaultView.getSelection().focusOffset.to(int) == 0 and
+        abs(frame.caretDrawnFramed - top_first) <= 1.0, "`Home` draws caret in line that `" &
+        text_first & "` starts; got `" & $frame.caretDrawnFramed & "` for `" & $top_first & "`"
+  ended "Caret at start of wrapped line is drawn in that line, and not at end of line above it"
 
   # pa nu cuxna pa se jarco cu zbasu no valsi gi'e basti no valsi to `switched` toi
   #   .i le papri cu muvdu le se viska ca lo nu le cnino selci'a cu tordu le pu selci'a
