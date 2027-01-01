@@ -151,9 +151,9 @@ when IS_CONFORMAL:
 
 ## Evidence
 
-Each of the five operators takes ×0.17 to ×0.47 of its time at pin, for one operand of kind
-General. The two supports gain least at rga3d, at ×0.46 and ×0.47. The partner takes ×0.68 to
-×0.74 of pin at cga5d, for each kind of its operand. The evaluation of 2026-12-24 took these
+Each of the five operators takes ×0.17 to ×0.51 of its time at pin, for one operand of kind
+General. The two supports gain least at rga3d, at ×0.46 and ×0.51. The partner takes ×0.67 to
+×0.69 of pin at cga5d, for each kind of its operand. The evaluation of 2027-01-01 took these
 times on the stack of P14, P04, P12, P01 and this proposal.
 
 The evaluations of P14 and P04 alone time each of these operators for kind General at ×0.99 to

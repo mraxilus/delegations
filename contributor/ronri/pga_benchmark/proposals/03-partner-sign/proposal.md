@@ -186,7 +186,7 @@ The bench inlines the partner into the loop of its measurand. So a call that doe
 pay another cost, and no figure here measures that call.
 
 With the check, the partner runs at ×0.57 of pin at cga5d and at ×0.40 at cga4d, in the evaluation
-of 2026-12-25, on a Xeon of family 6 model 167. Three evaluations under Nim 2.4.0, on a Xeon of
+of 2027-01-01, on a Xeon of family 6 model 167. Three evaluations under Nim 2.4.0, on a Xeon of
 model 207, read ×0.45 to ×0.47 and ×0.39 to ×0.43.
 
 At cga5d, the place of the code in the binary makes that difference, and not its work. The machine

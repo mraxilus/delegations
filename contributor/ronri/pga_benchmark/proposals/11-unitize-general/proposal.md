@@ -499,13 +499,13 @@ That form without `inline` ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, agains
 `3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d separates a
 gain of `inline` on the conformal body from noise.
 
-The evaluation of 2026-12-25 takes the form here, on P04 and P14, at pin. It names its processor, a
-Xeon of family 6 model 167. At cga5d the median of the paired ratios of `unitize` is ×11.40, and
-the median times are 6.30 ns of pin and 71.77 ns of the form. At cga4d it is ×10.21.
+The evaluation of 2027-01-01 takes the form here, on P04 and P14, at pin. It names its processor, a
+Xeon of family 6 model 167. At cga5d the median of the paired ratios of `unitize` is ×11.43, and
+the median times are 6.14 ns of pin and 69.95 ns of the form. At cga4d it is ×10.22.
 The two runs of the earlier form differ in their pin, and no stamp of 2026-11-05 names a processor.
 So their ratios do not compare with these.
 
-At rga4d each unitize measurand reads ×1.03 to ×1.05, and P04 alone reads ×0.99 to ×1.01 there.
+At rga4d each unitize measurand reads ×1.03 to ×1.05, and P04 alone reads ×1.00 there.
 Two evaluations at library commit `7ef9f4d`, on a Xeon of model 173, compare this form with an
 earlier one. This form read ×1.04 to ×1.05 on 2026-12-12. The form where `^∘` itself took no
 `inline` read ×1.06 to ×1.09 on 2026-12-06. Both forms make one call. Here the caller holds the
