@@ -23,6 +23,7 @@ func textsShown*(): seq[Words] =
     Scale(low: 2.5e-13, high: 3e18, is_smooth: true).amountUnfit, lettersUnfit(9), "Alt+T".keyTwice,
     valueUnfit(VALUES_SWITCH.mapIt(it.shown)), "cat".wordUnknown, "fly".actionUnknown,
     "cat".thingUnknown, "clock".roomMissing, parametersUnfit(2, 1), "desk".rootMissing,
+    "desk".nodeOutside, "theme".settingTwice,
     "chunky".wordLost, "cat".heardWords, problemShown(3, Message.ListOpen.words),
     "a.nif".openedFile, 3.placesCounted, marksCounted(2, 63)
   ]
