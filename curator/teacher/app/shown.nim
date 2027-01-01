@@ -69,8 +69,7 @@ type  #  Define words of page by message and language.
     # Text of settings file, and acts on it.
     HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
     NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
-    # Answers of dialog that title of window tells (`settings_window.nim`).
-    LineFileUnread, LineDialogAbsent
+    LineFileUnread, LineDialogAbsent  # Title of window tells these two, for its dialog.
     # Views that person keeps: list, acts on it, and what is wrong with view of file.
     HeadViews, LineViews, NameViewKeep, NameViewRemove, NameViewBefore
     NameViewsSave, NameViewsOpen, NameViewsOut, NameViewsBroken
