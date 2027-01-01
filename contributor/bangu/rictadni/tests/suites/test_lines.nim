@@ -23,7 +23,7 @@ const  #  Hold acts by what follows their name, written apart from table.
     ## Hold each act that takes nothing.
   WORDS_WRITTEN = [
     "cukta", "Cukta datnyvei", "selci'a", "https://a.org/b?c=d&e", "notes/text.md", "la .alis.",
-    "3 on high", "tag tag", "(draft) notes", "\"a\" b", "a \"b\"", "“cukta”",
+    "3 on high", "tag tag", "(draft) notes", "\"a\" b", "a \"b\"", "“a” b", ":) milk",
   ]
     ## Hold words that person can type after name of act; each stays as typed.
   QUERIES = [
@@ -50,6 +50,7 @@ suite "Internal: Lines":
 
   test "marks around all words, and dash before them, are none of them":
     check "find \"read book\"".rows == @["find read book"]
+    check "find “read book”".rows == @["find read book"]
     check "tag - cukta".rows == @["tag cukta"]
 
 
