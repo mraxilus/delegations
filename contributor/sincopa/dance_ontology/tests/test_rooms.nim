@@ -75,7 +75,7 @@ const  #  Set what is drawn.
   TREMOR = (size: 0.01, rate: 4.0 * PI)
     ## Let hand that holds phone as still as it can sway by so many metres and radians, and go round
     ##     by so many radians in second: once in each time of which chip asks whether it lay still.
-  HAND = [(0.6, 500.6)]  ## Let hand that moves film for longer than is solved for.
+  HAND = [(0.6, 1600.6)]  ## Let hand that moves film for longer than is solved for.
   DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
   PACE_DANCED = 10  ## Take so many pictures each second then, so that law takes less long.
   RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
@@ -363,7 +363,7 @@ suite "Internal: Rooms":
         chamber = rng.filmed(sway, films = HOUR, pace = 2, is_drawn = false, wander = WANDER)
         survey = chamber.recording.initSurvey(SIZE)
       checkpoint &"`{survey.chosen.len}` chosen, and `{survey.passed}` passed over"
-      check survey.passed < 120  # Film may lose its last minute.
+      check survey.passed == 0
       check survey.felt.stirred(LAID + 2.0 .. HOUR[0][1] - 1.0) == 0.0  # It takes 1.5 s to lie.
       for at in [60.0, 0.5 * HOUR[0][1], HOUR[0][1] - 120.0]:
         var turn: Vector

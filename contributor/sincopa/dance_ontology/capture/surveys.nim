@@ -69,11 +69,13 @@ const
     ## Begin it anew where it learned more turn of chip than this, in radians per second: over 10 s
     ##     rest bends it by 3 mrad, which is less than `LOOSE`.
   MOMENTS_SHARED = 10  ## Let piece hold so many moments of one before, so that it lies on that.
-  MOMENTS_FINE = 300.0  ## Keep them near each other up to so many, since time grows with cube.
+  MOMENTS_FINE = 300.0
+    ## Keep them near each other up to so many, since each costs time: film of 7 min came out 0.1 cm
+    ##     off where they stood as far apart as they may.
   SIZES = 3  ## Keep picture at so many sizes.
-  MOMENTS_MOST = 900
-    ## Solve for so many of them at most, which hold 0.5 GB in each copy of sums: 6 min of film for
-    ##     phone that moves, and nearly one hour for phone that lies still.
+  MOMENTS_MOST = 3000
+    ## Solve for so many of them at most, which is 20 min of film for phone that moves, and three
+    ##     hours for phone that lies still. Their pictures alone hold 2 GB.
   ALONG_MOST = 0.004
     ## Take picture of decoder for one that phone noted, where their times in film part by less:
     ##     pictures come 0.008 apart or more, and first real phone noted them within 0.0003.
