@@ -81,7 +81,8 @@ const  #  Set what is drawn.
     ##     by so many radians in second: once in each time of which chip asks whether it lay still.
   HAND = [(0.6, 1600.6)]  ## Let hand that moves film for longer than is solved for.
   MARKS_SHOWN = 500  ## Let each picture of it show so many marks.
-  MARK_LASTS = 10  ## Let each mark stay in so many pictures.
+  MARK_LASTS = [5, 20]  ## Let half of marks stay in so many pictures, and other half in so many.
+  LASTING_LEAST = 0.9  ## Ask for so many of looks that are kept to be at marks that stay long.
   DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
   PACE_DANCED = 10  ## Take so many pictures each second then, so that law takes less long.
   RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
@@ -421,7 +422,7 @@ suite "Internal: Rooms":
       survey.takes.len + survey.passed == chamber.recording.takes(SIZE).len
 
 
-  test "long film keeps some looks of each picture, and short one keeps all":
+  test "long film keeps looks at marks that stay long, and short one keeps all":
     var rng = initRand(SEEDS[0])
     let survey = rng.filmed(rng.swayed, films = HAND, pace = 2, is_drawn = false).recording
       .initSurvey(SIZE)
@@ -431,18 +432,24 @@ suite "Internal: Rooms":
       var glimpses: seq[Glimpse]
       for k, take in chosen:
         for i in 0..<MARKS_SHOWN:
+          let lasts = MARK_LASTS[i mod 2]
           glimpses.add Glimpse(
-            take: take, mark: (k + i mod MARK_LASTS) div MARK_LASTS * MARKS_SHOWN + i,
+            take: take, mark: (k + i mod lasts) div lasts * MARKS_SHOWN + i,
             spot: Spot(x: 100'f32, y: 100'f32))
-      var counts = newSeq[int](moments)
+      var
+        counts = newSeq[int](moments)
+        lasting = 0
       for look in glimpses.looks(survey.takes, chosen, survey.felt, float(SIZE[1])):
         inc counts[look.moment]
-      let mean = sum(counts) div moments
-      checkpoint &"`{moments}` moments keep `{min(counts)}` looks each, and `{mean}` on mean"
+        lasting += look.mark mod 2
+      let (mean, share) = (sum(counts) div moments, float(lasting) / float(sum(counts)))
+      checkpoint &"`{moments}` moments keep `{min(counts)}` looks each, `{mean}` on mean, and " &
+        &"`{share}` of them at marks that stay long"
       if moments * MARKS_SHOWN <= LOOKS_FILM: check min(counts) == MARKS_SHOWN
       else:
         check min(counts) >= LOOKS_EACH
         check mean < 3 * LOOKS_EACH
+        check share > LASTING_LEAST
 
 
   test "hand that holds phone as still as it can is not still, though it turns by nought on mean":
