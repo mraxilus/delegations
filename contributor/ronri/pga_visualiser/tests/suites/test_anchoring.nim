@@ -339,6 +339,18 @@ suite "Anchoring":
       check refocused.shown(items, ROWS - 5) == before + 60.0
 
 
+    test "a reader who leaves the end by a pixel is followed, and not pushed back":
+      for height in [60.0, 60.25, 60.5, 60.75]:  # End falls on whole pixel, or between two.
+        var items = rows(ROWS)
+        items[0].height = height
+        for pixels in 1..3:
+          var drawer = items.scrolled(items.ending)
+          check drawer.scroll == items.ending
+          drawer.scroll -= float(pixels)
+          drawer.lay(items)
+          check drawer.scroll == items.ending - float(pixels)
+
+
     test "a scroll that the end of the list cuts keeps its anchor":
       var
         items = rows(ROWS)

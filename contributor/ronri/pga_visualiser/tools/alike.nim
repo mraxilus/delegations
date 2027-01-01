@@ -2315,6 +2315,9 @@ rest | 60
 key | End
 rest | 120
 state | heading-ringed-scrolled
+key | ArrowUp
+rest | 120
+state | panel-end-left
 """.replace(" | ", "\t")
     ## Hold script of panel that keyboard scrolls.
   WALKS_ALIKE*: array[9, WalkAlike] = [
