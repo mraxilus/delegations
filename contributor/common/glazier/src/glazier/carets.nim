@@ -61,8 +61,9 @@ type  #  Define acts of person on field, and what they leave.
     is_stale: bool  ## Tell whether text changed since `stops` were laid out.
     is_revealing: bool  ## Tell whether text slides to its caret then.
     is_held*: bool  ## Tell whether button that pressed field is still down.
-    told: Option[array[BYTES_TYPED, char]]
-      ## Hold text before first edit whose end program was not told of.
+    told, before: Option[array[BYTES_TYPED, char]]
+      ## Hold text before first edit whose end program was not told of, and before first one since
+      ##     program wrote last, which Escape gives back.
     grain: Grain
     held: tuple[first, last: int]  ## Hold piece that press marked, from which drag goes on.
 
@@ -208,13 +209,17 @@ func dropMarks*(caret: var Caret) = caret.mark(caret.typed.caret, caret.typed.ca
 
 func edit*(caret: var Caret, typed: Typed) =
   ## Put text in field as person edits it, so its program is told of end of that later.
-  if caret.typed.text != typed.text and caret.told.isNone: caret.told = some(caret.typed.text)
+  if caret.typed.text != typed.text:
+    if caret.told.isNone: caret.told = some(caret.typed.text)
+    if caret.before.isNone: caret.before = some(caret.typed.text)
   caret.set typed
 
 
 func write*(caret: var Caret, typed: Typed) =
   ## Put text of program in field, which ends no run of edits unless that left text as it was.
+  ##   Escape gives back no text from before it, since that can be text of something else by now.
   if caret.told == some(caret.typed.text): caret.told = none(array[BYTES_TYPED, char])
+  caret.before = none(array[BYTES_TYPED, char])
   caret.set typed
 
 
@@ -222,11 +227,12 @@ func tell*(caret: var Caret): bool =
   ## End run of edits, and tell whether it left other text than it began with.
   result = caret.told.isSome and caret.told.get != caret.typed.text
   caret.told = none(array[BYTES_TYPED, char])
+  caret.before = none(array[BYTES_TYPED, char])
 
 
 func giveBack*(caret: var Caret) =
   ## Put back text that field had before edits whose end program was not told of.
-  if caret.told.isSome: caret.set caret.told.get.toTyped(BYTES_TYPED, BYTES_TYPED)
+  if caret.before.isSome: caret.set caret.before.get.toTyped(BYTES_TYPED, BYTES_TYPED)
 
 
 func leave*(caret: var Caret) =
