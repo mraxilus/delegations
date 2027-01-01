@@ -64,7 +64,8 @@ when not defined(js):
       frame: int  ## Count frame under way.
       next: int  ## Guess where next field is kept, since each frame declares them in one order.
       brought: Option[(uint32, Typed)]  ## Hold what undo brings to other field.
-      pulled: Option[float]  ## Hold when text slid last under pointer that marks.
+      pulled: tuple[frame: int, at: float]
+        ## Hold in which frame text slid last under pointer that marks, and when.
 
   func line*(fields: Fields, field: Field): lent Line = fields.kept[field.rank].line
     ## Read line of text of field, to draw it at its place.
@@ -262,10 +263,12 @@ when not defined(js):
     # Slide text on while pointer holds marks at edge of field.
     let place = controls.place
     if kept.caret.is_held and place.isSome and frame.within(place.get.x, place.get.y).isSome:
-      let seconds = if fields.pulled.isSome: controls.now - fields.pulled.get else: 0.0
-      fields.pulled = none(float)
+      # Count time from last frame alone, so text goes on from where it stands after pause.
+      let
+        is_going_on = fields.pulled.frame == fields.frame - 1
+        seconds = if is_going_on: controls.now - fields.pulled.at else: 0.0
       if kept.caret.pull(place.get.x - result.frame.x, seconds):
-        fields.pulled = some(controls.now)
+        fields.pulled = (fields.frame, controls.now)
         controls.pullOn
 
     # Give program text that person left.
