@@ -817,6 +817,8 @@ The suite leaves these out of the comparison, each by name.
   something else by it takes that key itself, before the controls do.
 - **A press inside what is marked drops the marks.** A page waits, since the person could carry the
   text away. Here nobody can.
+- **An undo during a drag ends the drag where it leads to another field.** On a page the pointer
+  then marks on in that one.
 - **`Shift` and a press in another field go to that field**, and mark from its own caret. A page
   leaves the keyboard where it is, and marks there to the start or to the end.
 - **A finger or a wheel that goes along a field slides nothing.** A page slides the text by both.
@@ -845,8 +847,8 @@ The suite leaves these out of the comparison, each by name.
 - **The suite plays 1,104 random acts that a page of Chromium 159 was driven through**, on two
   fields. After each one it compares both texts, the field in focus, its marks and its caret. It
   also compares how far each text slid, and which field told of its end.
-  - 14,843 acts in 1,510 runs were compared so once, and the suite keeps 54 of those runs. 16 of the
-    1,510 part from the page. Each does so by a difference that stands above, or because the page
+  - 17,102 acts in 1,810 runs were compared so once, and the suite keeps 54 of those runs. 20 of the
+    1,810 part from the page. Each does so by a difference that stands above, or because the page
     had text marked outside its fields.
 - **It holds the pixels where text and caret stand**, for 60 pairs of size and height at five
   scales. 100 such pairs were compared once, and none parted where the room of the field cuts both.
