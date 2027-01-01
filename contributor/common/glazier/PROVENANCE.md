@@ -799,8 +799,6 @@ The suite leaves these out of the comparison, each by name.
 - **A press inside what is marked drops the marks.** A page waits, since the person could carry the
   text away. Here nobody can.
 - **`Tab` in the last field goes to the first control**, as for each control (Controls).
-- **The middle button pastes as it lifts, on Linux alone.** Where it moved meanwhile and text was
-  marked, a page pastes over the marks. Here it pastes at the place where it lifts.
 - **The first key that marks on to the end after `Control` and `a` slides nothing.** On a page the
   text then slides to its end, though the same text stays marked.
 - **A blank typed over marks can leave the text one blank further on.** A page lays out the text
@@ -833,8 +831,10 @@ The suite leaves these out of the comparison, each by name.
 - **The letters that the caret goes by were compared over 1,848 random texts.** The rules part from
   the page at a tone on a picture that takes none, and at a form sign after U+200C. They also part
   at a sign after a flag, where the keys of Chromium stand still.
-- **226 single acts stand in tables**, each with what the page did. They hold what ends a run of
-  typing, how far a text slides, and what the middle and the right button do to marks.
+- **Single acts stand in tables**, each with what the page did. They hold what ends a run of typing,
+  how far a text slides, and what the middle and the right button do to marks.
+- **60 drags of several stops stand there too**, of 1,400 that were recorded. In 61 of those the
+  pointer stood where the text slides, which goes by time. The other 1,339 all end as on the page.
 - **Unverified:** an input method, a layout of keys other than that of the United States on a real
   keyboard, and a screen keyboard.
 
