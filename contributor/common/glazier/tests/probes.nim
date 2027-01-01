@@ -1,6 +1,7 @@
 ## Do once what person waits on glazier for, so `koch check-costs` can count it.
 ##   That is one picture written, one frame of film under way, end of that film, and one save.
 ##   It is also first frame that shows some word or panel, one line of figures, and one font face.
+##   So is one line that is laid out, and one text that breaks anew as person resizes window.
 ##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
 ##   Save reads path of folder that program runs in, and that of temporary files.
@@ -16,9 +17,9 @@ import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode
 
 import pkg/tallier/probes
 import ../src/glazier/[
-  alternates, films, kerning, letters, literals, pictures, saves, shapes, words
+  alternates, films, glyphs, kerning, letters, lines, literals, pictures, saves, shapes, words
 ]
-import ./suites/[font_faces, pictures_page]
+import ./suites/[font_faces, letter_faces, pictures_page]
 
 
 const  #  Fix size of what probes write, and names of files.
@@ -51,7 +52,14 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
   LINE_FIGURES = 80  ## Count letters of line.
   (LOOKUPS, RULES) = (30, 5)
     ## Count lookups that look at neighbours, and rules of each; Commit Mono states 149 rules.
-  SECONDS_KERNED = 40  ## Count second letters that move after each first one.
+  COUNT_PRINTED = 95  ## Count printed letters of ASCII.
+  LOOKUPS_KERNED = 4  ## Count lookups that move pairs, each of two parts, as Noto Sans has them.
+  SECONDS_KERNED = 40  ## Count second letters that are listed after each first one.
+  CLASSES = 8  ## Count classes that other pairs move by.
+  POINTS_LETTER = 28  ## Count points of each letter, as those of text have.
+  (MADE_FIRST, MADE_LAST) = (ord('a'), ord('f'))
+    ## Bound letters that are made of two others, as those with marks are.
+  WIDTH_TEXT = 300.0  ## Set width of box that text breaks in, in pixels.
 
 
 func draw(row_first: RowFirst): seq[uint32] =
@@ -111,6 +119,8 @@ proc draw(row: Row, count: int) =
   LABELS = toSeq(1..PARTS).mapIt("select " & $it & " rows of <b>mesh</b> &amp; plane")
 
 let  #  Hold what probes write in globals, so that compiler knows none of it inside probe.
+  LABEL = "Point p and line q of office (and 42 figures) meet at infinity, or nowhere: AV To."
+  TEXT_LONG = repeat(LABEL & " ", 6)
   CANVAS = draw(RowFirst.Top)
   WINDOW = draw(RowFirst.Bottom)
   WINDOW_BLANK = repeat(0x20'u8, WIDTH * HEIGHT * 3)
@@ -122,16 +132,37 @@ var  #  Hold what probes make, which `main` then reads.
   FILM: Film
   FINDINGS: seq[Finding]
   LETTERS = 0
+  LINES = 0
 
 
 func buildFace(): seq[uint8] =
   ## Build font face whose tables are about as large as those of text and of figures.
-  ##   Glyphs have codes of ASCII.
-  var pairs, lookups: seq[seq[uint8]]
-  for first in ' '..'~':
-    var set = words(SECONDS_KERNED)
-    for i in 0..<SECONDS_KERNED: set.add words(ord(' ') + 2 * i, ord(first) - 2 * i)
-    pairs.add build([n(1), to(listed(ord(first))), n(4), n(0), n(1), to(set)])
+  ##   Glyphs have codes of ASCII, and all but few of them outlines of their own.
+  var moves, lookups: seq[seq[uint8]]
+  for i in 0..<LOOKUPS_KERNED:
+    # List pairs of some first letters one by one, and move those of any letter by classes.
+    let firsts = toSeq(ord('!') + i .. ord('~')).filterIt(
+      (it - ord('!') - i) mod LOOKUPS_KERNED == 0
+    )
+    var
+      listed_pairs = @[n(1), to(listed(firsts)), n(ADVANCE), n(0), n(firsts.len)]
+      classed_pairs = @[
+        n(2), to(ranged((ord(' '), ord('~')))), n(ADVANCE), n(0),
+        to(
+          words(1, ord(' '), COUNT_PRINTED) & words(toSeq(0..<COUNT_PRINTED).mapIt(it mod CLASSES))
+        ),
+        to(
+          words(1, ord(' '), COUNT_PRINTED) &
+          words(toSeq(0..<COUNT_PRINTED).mapIt(it div 9 mod CLASSES))
+        ),
+        n(CLASSES), n(CLASSES),
+      ]
+    for first in firsts:
+      var set = words(SECONDS_KERNED)
+      for j in 0..<SECONDS_KERNED: set.add words(ord(' ') + 2 * j, first - 2 * j)
+      listed_pairs.add to(set)
+    for j in 0 ..< CLASSES * CLASSES: classed_pairs.add n(j - 2 * i)
+    moves.add lookup(2, listed_pairs.build, classed_pairs.build)
   for i in 0..<LOOKUPS:
     var rules: seq[seq[uint8]]
     for j in 0..<RULES:  # Rule asks for one letter of two before it and after it.
@@ -145,12 +176,29 @@ func buildFace(): seq[uint8] =
       )
     lookups.add lookup(6, rules)
   lookups.add lookup(1, build([n(1), to(ranged((ord('0'), ord('~')))), n(1)]))
-  fontFace(
-    {
-      "GPOS": layout([("kern", @[0])], [lookup(2, pairs)]),
-      "GSUB": layout([("calt", toSeq(0..<LOOKUPS))], lookups),
+  lookups.add lookup(4, joined((ord('f'), ord('i'), ord('~'))))
+
+  # Draw each letter as curve around place of its own, and few as two others.
+  var shapes: seq[seq[uint8]]
+  for glyph in 0..ord('~'):
+    if glyph in MADE_FIRST..MADE_LAST:
+      shapes.add composed([at(ord('o'), 0, 0), at(ord('.'), 200, 300 + glyph)])
+      continue
+    var dots: seq[Dot]
+    for i in 0..<POINTS_LETTER:
+      dots.add (40 * i mod 500 + glyph, 25 * (i * i mod 29), i mod 3 != 1)
+    shapes.add outlined([dots])
+  Built(
+    ascent: 800,
+    descent: 200,
+    advances: toSeq(0..ord('~')).mapIt(400 + it),
+    glyphs: shapes,
+    letters: segmented([(ord(' '), ord('~'), ord(' '))]),
+    others: @{
+      "GPOS": layout([("kern", toSeq(0..<LOOKUPS_KERNED))], moves),
+      "GSUB": layout([("calt", toSeq(0..<LOOKUPS)), ("liga", @[LOOKUPS + 1])], lookups),
     }
-  )
+  ).build
 
 
 let  #  Hold what window draws in globals too.
@@ -163,6 +211,9 @@ var  #  Hold rooms that program keeps, since they are too large for stack.
   ROOM: Area
   KERNING: Kerning
   ALTERNATES: Alternates
+  FACES: array[1, FontFace]
+  LINE: Line
+  STEPS: seq[StepOutline]
   GLYPHS: Glyphs
   FIGURES: array[LINE_FIGURES, uint16]
   PIXELS: array[PATCH_PANEL.width*PATCH_PANEL.height, uint8]
@@ -259,6 +310,22 @@ proc readFace() {.apart.} =
   KERNING.read(FACE, GLYPHS)
   ALTERNATES.read(FACE)
 
+proc readFaceText() {.apart.} = FACES[0].read(FACE)
+  ## Read font face that text is set in, as start of program does.
+
+
+proc readOutlines() {.apart.} =
+  ## Read outline of each printed letter, as first frame that shows it does.
+  for glyph in ord('!')..ord('~'): FACES[0].outline(uint16(glyph), STEPS)
+
+proc layLine() {.apart.} = LINE.lay(FACES, Style(size: SIZE_LETTER), LABEL)
+  ## Lay out one line of text, as change of any word does.
+
+
+proc breakText() {.apart.} =
+  ## Break text anew, as each frame does while person resizes window.
+  for _ in LINE.breakLines(FACES, Style(size: SIZE_LETTER), TEXT_LONG, WIDTH_TEXT): inc LINES
+
 proc shapeFigures() {.apart.} = ALTERNATES.shape(FIGURES)
   ## Find forms of letters of one line, as each frame does for each line of figures.
 
@@ -339,6 +406,15 @@ proc main() =
   readFace()
   doAssert KERNING.move(Rune('A'), Rune('"')) != 0, "Font face must move pair."
   shapeFigures()
+
+  # Lay line out, and break text that fills several.
+  readFaceText()
+  readOutlines()
+  doAssert STEPS.len > 0, "Letter must have outline."
+  layLine()
+  doAssert LINE.letters.len in 1..<LABEL.len, "Line must join `fi`; got `" & $LINE.letters & "`."
+  breakText()
+  doAssert LINES > 6, "Text must break; got `" & $LINES & "` lines."
   for probe in [inkWord, inkWordHaloed, inkPanel, inkStrip, inkCurve]:
     PIXELS.reset
     probe()

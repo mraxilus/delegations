@@ -10,6 +10,7 @@
 ##   | `glyphs.nim`     | font face: letters, their widths and their outlines  | nothing |
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
+##   | `lines.nim`      | line of text: its letters, their places, its breaks  | nothing |
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
 ##   | `saves.nim`      | any file, and old one until that is whole            | nothing |
 ##   | `scrolls.nim`    | how part scrolls under wheel, key and finger         | nothing |
@@ -42,6 +43,8 @@
 ##     Alternates -> alternates
 ##     [Programs, Alternates, Script] -> FontFace
 ##     [FontFace, StepOutline] -> glyphs
+##     Letter -> Line
+##     [FontFace, Style, Line] -> lines
 ##     [Extent, Frame] -> Window -> windows
 ##     Window -> Answer -> dialogs
 ##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
@@ -57,9 +60,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, glyphs, kerning, letters, pictures, saves, scrolls, shapes, textures,
-  typing, windows
+  alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves, scrolls, shapes,
+  textures, typing, windows
 ]
 
-export alternates, dialogs, films, glyphs, kerning, letters, pictures, saves, scrolls, shapes
-export textures, typing, windows
+export alternates, dialogs, films, glyphs, kerning, letters, lines, pictures, saves, scrolls
+export shapes, textures, typing, windows
