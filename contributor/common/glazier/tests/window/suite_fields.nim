@@ -565,7 +565,7 @@ suite "Internal: Fields":
       discard window
 
 
-  test "other windows hear of marks once their button is up, and of those that undo brings back":
+  test "other windows hear of marks as a drag makes them, and of those that undo brings back":
     when not defined(linux): skip()  # No other system keeps what was marked last.
     else:
       let window = startClipboard()
@@ -574,13 +574,17 @@ suite "Internal: Fields":
       page.rest
       page.now += SECONDS_APART
       page.give page.controls.takeButtonDown(ButtonMouse.Left, 100, 94, page.now)
-      page.give page.controls.takeMotion(150, 94, page.now)
+      for x in [60.0, 150.0]:
+        page.give page.controls.takeMotion(x, 94, page.now)
+        page.rest
+        check page.marked.len > 0
+        check readMarked() == page.marked
+      # Drag that ends where it began marks nothing, and leaves them what it marked on its way.
+      let marked = page.marked
+      page.give page.controls.takeMotion(100, 94, page.now)
+      page.give page.controls.takeButtonUp(ButtonMouse.Left, 100, 94, page.now)
       page.rest
-      check page.marked.len > 0
-      check readMarked() == "pp"
-      page.give page.controls.takeButtonUp(ButtonMouse.Left, 150, 94, page.now)
-      page.rest
-      check readMarked() == page.marked
+      check (page.marked, readMarked()) == ("", marked)
       # Undo leads to other field here, and gives back marks that letter stood for.
       page.act "press 50 34 2"
       page.act "type Q"
