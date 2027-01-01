@@ -71,7 +71,7 @@ operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set o
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
 Verified by the evaluation of P13. Each transform counts `⟇⟇~∘` at a motor type: 82
-multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
+multiplies and 90 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
 
@@ -443,6 +443,9 @@ at 3.58 GHz in 99% of its rounds, and in 92% in the sixth. The transform of the 
 in 99%, and so did a sum. `∧` and `∨` ran at 3.58 there. `⟑` ran at 3.58 in 1% to 34% of its
 rounds, so one code can meet both clocks.
 
+That program read P13 without its shared sums (#1015D2). With them, its transform runs at 3.58 GHz
+too, in the evaluation of the same day.
+
 **A low clock outlasts the loop that lowered it.** `∨` lowers the clock 66 µs after it starts, as
 the median of 200 trials. Then the clock stays low to the end of a window of 4.2 ms that starts with
 the loop. So it stays low for 4.0 ms after a loop of 0.2 ms, and for 1.2 ms after one of 3 ms. Each
@@ -483,7 +486,7 @@ because an interrupt makes a reading low and never high. The time is then the cy
 as `clock_runs`.
 
 **So a time here hides a clock that the code itself lowers.** The transform of P13 at rga4d takes
-×0.25 of the cycles of pin, and ×0.27 of its wall time. An evaluation keeps both clocks of such a
+×0.23 of the cycles of pin, and ×0.25 of its wall time. An evaluation keeps both clocks of such a
 function under `clocks_apart`, with the ratio in wall time. A page then says so beside the figures,
 where most rows of the function did so, as those of the partner of P03 at cga4d.
 
