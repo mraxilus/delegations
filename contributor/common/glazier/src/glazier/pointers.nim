@@ -13,3 +13,5 @@ type PointerShape* {.pure.} = enum
   Hand = "pointer"  ## Say that press goes on to other place, or does something.
   Beam = "text"  ## Say that press puts caret into text.
   Across = "ew-resize"  ## Say that drag moves number, or edge, across.
+  Down = "ns-resize"  ## Say that drag moves edge up or down.
+  Free = "move"  ## Say that drag moves thing any way.

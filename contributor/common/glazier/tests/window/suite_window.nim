@@ -574,7 +574,7 @@ proc hold() =
       var pictures = @[picturePointer()]
       if pictures[0] == hash(pointer(nil)): skip()  # Machine without mouse can have no pointer.
       else:
-        for shape in [PointerShape.Hand, PointerShape.Beam, PointerShape.Across]:
+        for shape in PointerShape.Hand..PointerShape.high:
           window.showPointer shape
           let picture = window.awaitPicture(pictures, is_new = true)
           check picture notin pictures

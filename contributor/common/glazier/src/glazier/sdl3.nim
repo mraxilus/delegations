@@ -207,6 +207,8 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     Default = (0, "SDL_SYSTEM_CURSOR_DEFAULT")
     Text = (1, "SDL_SYSTEM_CURSOR_TEXT")
     EwResize = (7, "SDL_SYSTEM_CURSOR_EW_RESIZE")
+    NsResize = (8, "SDL_SYSTEM_CURSOR_NS_RESIZE")
+    Move = (9, "SDL_SYSTEM_CURSOR_MOVE")
     Pointer = (11, "SDL_SYSTEM_CURSOR_POINTER")
 
   TouchDevice* {.pure.} = enum  ## Define what kind of surface finger lies on.
