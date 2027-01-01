@@ -2556,10 +2556,14 @@ proc checkTexts() {.async.} =
   all("#card input[type=\"file\"]")[0].chooseFile(cstring(SETTINGS_OTHER))
   for _ in 1..FRAMES_FILE:
     if text() == first: await nextFrame()
-  for expected in [first, mine, SETTINGS_OTHER, first, mine]:
+  var seen: seq[string]  # Each text of tests before this one comes after these.
+  while text() notin seen:
+    seen.add text()
+    expectThat settingsKept() == text(), "text that comes back counts"
     discard buttonSettings(Message.SettingsBefore).click()
-    expectThat text() == expected and settingsKept() == expected,
-      "button brings next text back; got `" & text() & "` for `" & expected & "`"
+  expectThat seen[0 ..< min(seen.len, 3)] == [SETTINGS_OTHER, first, mine],
+    "button brings back last text first; got `" & $seen & "`"
+  expectThat text() == SETTINGS_OTHER, "button comes round to text that it left"
   ended "Each text that other one took place of comes back"
 
   # Type after other page wrote text with no event heard here: that text comes back too.
