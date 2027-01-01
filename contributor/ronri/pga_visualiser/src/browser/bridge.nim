@@ -30,7 +30,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strformat]
+import std/[options, strformat, strutils]
 
 import pga, tallier
 import ../pga_visualiser/[
@@ -729,7 +729,8 @@ proc nimDefaultLabel(): cstring {.exportc.} = cstring(&"m{SCENE_PAGE.len}")
 proc nimLetterFitting(kept, given: cstring): cstring {.exportc.} =
   ## Give as much of `given` as field of name takes beside what it keeps, in whole letters.
   ##   Name holds bytes, so sign of three takes room of three, in field of window too.
-  let (text, room) = ($given, LABEL_MAX - 1 - len($kept))
+  ##   Tab comes as blank; see `typing.joinLines`, whose other blanks browser writes itself.
+  let (text, room) = (($given).replace('\t', ' '), LABEL_MAX - 1 - len($kept))
   cstring(text[0..<text.lengthFitting(room)])
 
 
