@@ -396,9 +396,12 @@ proc placeCounted(frame: JsObject): JsObject {.importjs: """(frame => {
   var node = frame.contentDocument.createElement('span');
   node.reads = 0;
   node.getBoundingClientRect = function() { this.reads++; return {top: """ & $TOP_COUNTED & """}; };
-  return node;
+  return frame.contentDocument.body.appendChild(node);
 })(#)""".}
   ## pa jitfa dacti poi kancu ro nu tcidu le stuzi be ke'a
+
+proc placeGone(frame: JsObject): JsObject {.importjs: "#.contentDocument.createElement('span')".}
+  ## pa dacti poi le papri na vasru ke'a mu'u pa valsi poi se vimcu
 
 proc topAt(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
   ## le stuzi be pa dacti ne'i le se viska
@@ -853,7 +856,7 @@ suite "Internal: Sidebar of what is selected":
         check abs(frame.contentWindow.scrollY.to(float) - at - button.topAt + top) <= 1  # `hasPart`
 
 
-  test "Press inside the sidebar scrolls nothing, since the sidebar does not move with the page":
+  test "Press inside the sidebar scrolls nothing where the page no longer holds the pressed word":
     var count_grown = 0
     for frame, _, _ in frames():
       frame.unanchored
@@ -862,7 +865,7 @@ suite "Internal: Sidebar of what is selected":
         checkpoint $count
         frame.classed("page met")
         frame.rowsAdded(count)
-        frame.pageAt.toggleSide(is_shown = true, is_behind = true)
+        frame.pageAt.toggleSide(is_shown = true, is_behind = true, place = frame.placeGone)
         for _ in 1 .. 2: discard frame.settled
         discard frame.scrolled(0.5)
         let
@@ -875,8 +878,35 @@ suite "Internal: Sidebar of what is selected":
           )
           for _ in 1 .. 2: discard frame.settled
           if is_shown: count_grown += ord(frame.footBar > low)
-          check frame.contentWindow.scrollY.to(float) == at  # `isAside`
+          check frame.contentWindow.scrollY.to(float) == at  # `toKnown`
     check count_grown > 0  # `Article IX.3`
+
+
+  test "Press inside the sidebar holds the word that was pressed in the text before it":
+    # le romoi valsi be pa papri cu nitcu lo kunti stuzi
+    #   .i pa batke pe le mlana cu ganlo ja ganra gasnu ri
+    for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_WORDS, true)]:
+      for frame, width, _ in frames(count):
+        frame.unanchored
+        for (is_shown, is_wide, is_behind) in [
+          (true, true, false), (false, false, false), (true, true, true), (false, true, true),
+        ]:
+          checkpoint $(width, count, is_shown, is_wide, is_behind)
+          frame.queued
+          frame.classed("page")
+          discard frame.scrolled(float(ord(is_foot)))
+          let
+            (page, place) = (frame.pageAt, frame.lastAt)
+            button = frame.contentDocument.querySelector(cstring(".close"))
+          page.toggleSide(is_shown = true, is_behind = is_behind, place = place)
+          for _ in 1 .. 2: discard frame.settled
+          let top = place.topAt
+          page.toggleSide(
+            is_shown = is_shown, is_behind = is_behind, is_wide = is_wide, place = button
+          )
+          check abs(place.topAt - top) <= 1  # `toKnown`
+          for _ in 1 .. 2: discard frame.settled
+          check abs(place.topAt - top) <= 1  # `toKnown`
 
 
   test "Word being read stays on a page too short to scroll, and at the foot of a long one":

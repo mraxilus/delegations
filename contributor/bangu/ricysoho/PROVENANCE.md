@@ -5403,8 +5403,13 @@ ni'o **le gapru linji na mipri le se danre** to `held` toi
   .i se to'e cuxna fa lo nu ro papri cu zukte la'e di'u ta'i vo'a
   .i ki'u bo ro papri poi ponse le mlana cu ponse ji'a le mintu linji
   .i pa linji poi gapru le mulno canko cu mipri ro da
-  .i pa dacti poi le mlana cu vasru ke'a na muvdu le papri
+  .i va'o lo nu pa batke pe le mlana cu se danre kei le romoi valsi poi pu se danre cu se jgari
+      Verified by `browser/suite_side.nim`.
+  .i ki'u bo le mlana cu skicu le valsi
+  .i se to'e cuxna fa lo nu jgari le batke
   .i ki'u bo ca lo nu le papri cu muvdu kei le mlana na muvdu
+  .i va'o lo nu le valsi na zvati le se viska kei no da se jgari
+  .i se ki'u bo ca lo nu le kunti stuzi cu se vimcu kei le papri ka'e muvdu
 
 ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
     Verified by `browser/suite_side.nim`.
