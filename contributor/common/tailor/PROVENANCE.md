@@ -305,6 +305,14 @@ lamp.
   - Cost: `go'i` beside a new action drops the question and runs that action, as "yes" does.
 - **The curved apostrophe of a phone reads as a plain one** in each word, save the words that an
   action takes. Cost: another mark of that kind, as `ʼ` or a backtick, stays unknown.
+- **The words that an action takes keep each mark of the person**, as the brackets of `(draft)`. One
+  pair of quotes around all of them goes, since it tells where the words stand. So `"a b"` gives
+  `a b`, and `"a" b` stays whole. Verified by `test_lines.nim`, with notes that are read back from
+  the file.
+  - A mark that stands between two words with no space belongs to one of them. So `note:milk` gives
+    `milk`, and `note(draft)` gives `(draft)`.
+  - A line in brackets is the exact form first. Where an action waits for words and the line is no
+    exact form, the line is its words. Cost: an exact form with a slip in it then becomes a note.
 - **A place after "from" is no goal**, so "move the clock from 27 to 45" ends at 45.
 - **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
   known word, the action is ready and waits for a yes. Rejected: to run it at once, since a
