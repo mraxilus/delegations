@@ -101,8 +101,8 @@ None.
   the signature alone, which this proposal leaves, so both apply.
 - **P15, `narrow-scale`.** It lets a caller narrow a value whose dropped coefficients are rounding.
   A selection drops them whatever their size. So the narrowing stays the tool that checks.
-- **P21, `nimony-port`.** The port copies `{}` and the aliases of pin. It keeps them until it takes
-  this change.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
+  There `{}` stays a template, over one generic function.
 
 ## Evidence
 
