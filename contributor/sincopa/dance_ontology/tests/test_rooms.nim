@@ -1,15 +1,17 @@
 discard """
 action: run
-cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $options $file"
+cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 """
 ## Hold path of phone that program finds to path along which film was drawn.
 ##
 ##   Program is told what real phone writes, and nothing of path, of room, or of how lens bends.
 ##     Its films part, its lens changes, its zoom grows and light doubles (`chambers.nim`).
-##   Path whose chip lies is refused, with nobody to look at picture.
+##   Recording that lies is refused, with nobody to look at picture (`test_lies.nim`).
 ##   One room is drawn for each seed, and followed once, so each law reads what stands already.
-##     First one is told of its lenses. Other one lacks end of first film, and camera told nothing
-##         of one picture in second.
+##     First one is told of its lenses. Other one lacks end of first film and two pictures of
+##         second, and camera told nothing of one more.
+##   Built for speed, but with check of each index, which program itself drops
+##       (`test_rooms.nim.cfg`).
 ##   Not covered: real phone. Record gives figures of first real recording.
 
 {.experimental: "strictFuncs".}
@@ -17,80 +19,17 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on -d:danger $opti
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, random, sequtils, unittest]
+import std/[options, random, sequtils, unittest]
 
-import ./chambers
-import ../capture/surveys
-from ../src/dance_ontology/measure import Radians
+import ./solves
 
 
-const  #  Set what is drawn, and how near path has to come.
+const  #  Set what is drawn.
   SEEDS = [11, 12]
-  APART_MOST = 0.02  ## Let place be off by so many metres at median.
-  SIZE_MOST = 0.03  ## Let size of path be off by such share.
-  HEIGHT_MOST = 0.04  ## Let height over floor be off by so many metres at median.
-  LATE = 80_000'u64  ## Let chip that lies tell its readings so many microseconds late.
   LACKING = 6  ## Let first film of second room end so many pictures early.
-  UNTOLD = 20  ## Let camera tell nothing of this picture of its second film.
-
-
-type Outcome = object  #  Define what survey made of one drawn recording.
-  chamber: Chamber
-  survey: Survey
-  room: Room
-  looks: seq[Look]
-  verdict: Verdict
-
-
-func count(chamber: Chamber, film: int): int =
-  ## Count pictures of film that were drawn.
-  chamber.recording.pictures.countIt(it.film == film)
-
-
-proc surveyed(chamber: Chamber; recording: Recording; lacking = 0; is_black = false): Outcome =
-  ## Give each picture to survey of recording, and solve it.
-  ##   First film may lack so many pictures at its end, and each picture may be black.
-  result.chamber = chamber
-  result.survey = recording.initSurvey(SIZE)
-  var black = chamber.pictures[0]
-  for cell in black.cells.mitems: cell = 0
-  for i, picture in chamber.pictures:
-    let film = chamber.recording.pictures[i].film
-    if film == 0 and i >= chamber.count(0) - lacking: continue
-    result.survey.add(film, if is_black: black else: picture)
-  result.survey.finish
-  let solved = result.survey.solved
-  (result.room, result.looks, result.verdict) = (solved.room, solved.looks, solved.verdict)
-
-
-func laid(room: Room, sway: Sway): tuple[off, size, height: float] =
-  ## Lay path on true one by heading and place, since nothing tells those.
-  ##   Give how far it is off at median, how large it is as share of true one, and how far its
-  ##       heights over floor are off at median.
-  var
-    truths, places: seq[Vector]
-    middle, middle_true: Vector
-    heights, offs: seq[float]
-  let share = 1.0 / float(room.moments.len)
-  for moment in room.moments:
-    places.add moment.place
-    truths.add sway.at(moment.at).at
-    middle = middle + places[^1] * share
-    middle_true = middle_true + truths[^1] * share
-    heights.add places[^1].z - truths[^1].z
-  var (along, across, square, square_true) = (0.0, 0.0, 0.0, 0.0)
-  for i in 0..places.high:
-    let (a, b) = (places[i] - middle, truths[i] - middle_true)
-    along += a.x * b.x + a.y * b.y
-    across += a.x * b.y - a.y * b.x
-    square += dot(a, a)
-    square_true += dot(b, b)
-  let turn = Radians(arctan2(across, along))
-  for i in 0..places.high:
-    offs.add distance(
-      (places[i] - middle).spun((0.0, 0.0, 1.0), turn), truths[i] - middle_true)
-  (offs.median, sqrt(square / square_true), heights.median)
-
+  LOST = [0, 12]  ## Let decoder drop these pictures of its second film.
+  UNTOLD = 20  ## Let camera tell nothing of this one.
+  FAR = [(0.6, 3.2), (33.6, 36.2)]  ## Let films part so far that nothing joins them.
 
 
 suite "Internal: Rooms":
@@ -99,9 +38,14 @@ suite "Internal: Rooms":
   for i, seed in SEEDS:
     var rng = initRand(seed)
     let chamber = rng.filmed(rng.swayed, is_telling = i == 0)
-    var recording = chamber.recording
-    if i == 1: recording.shots.delete chamber.count(0) + UNTOLD
-    outcomes.add surveyed(chamber, recording, lacking = if i == 1: LACKING else: 0)
+    var
+      recording = chamber.recording
+      gone: seq[int]
+    if i == 1:
+      recording.shots.delete chamber.count(0) + UNTOLD
+      gone = toSeq(chamber.count(0) - LACKING ..< chamber.count(0))
+      for place in LOST: gone.add chamber.count(0) + place
+    outcomes.add surveyed(chamber, recording, gone)
 
 
   test "path of phone is one that was drawn, through both films, each lens and each zoom":
@@ -119,16 +63,36 @@ suite "Internal: Rooms":
     # Count pictures through wide lens whose noted zoom is one that main lens would give.
     let wished = chamber.recording.shots.countIt(it.focal < 2'f32 and it.zoom >= 1'f32)
     check wished > 0
-    check takes.len == chamber.pictures.len - LACKING - 1 - wished
+    check takes.len == chamber.pictures.len - LACKING - LOST.len - 1 - wished
     check takes.countIt(it.film == 0) == chamber.count(0) - LACKING
-    check takes.allIt(it.picture != chamber.count(0) + UNTOLD)
+    check takes.allIt(it.picture - chamber.count(0) notin [UNTOLD, LOST[0], LOST[1]])
     check takes.allIt(it.is_main or chamber.recording.shots[it.picture].zoom < 1'f32)
 
 
-  test "black film gives no path, and says so":
-    let outcome = surveyed(outcomes[1].chamber, outcomes[1].chamber.recording, is_black = true)
-    check outcome.room.moments.len > 0
-    check not outcome.verdict.isHeld
+  test "film that is black costs itself alone, and recording of such films gives no path":
+    let
+      chamber = outcomes[0].chamber
+      half = surveyed(chamber, chamber.recording, blacks = {0'u8})
+      none = surveyed(chamber, chamber.recording, blacks = {0'u8, 1'u8})
+    checkpoint $half.verdict & " " & $half.room.laid(chamber.sway)
+    check half.survey.takes.allIt(it.film == 1)
+    check half.verdict.isHeld and half.room.laid(chamber.sway).off < APART_MOST
+    check none.survey.takes.len == 0 and not none.verdict.isHeld
+
+
+  test "film that nothing joins says nothing of its place, since chip alone carried it there":
+    var rng = initRand(SEEDS[0])
+    let
+      chamber = rng.filmed(rng.swayed, is_telling = true, films = FAR)
+      outcome = surveyed(chamber, chamber.recording)
+      path = outcome.survey.pathed(outcome.room)
+    check outcome.room.loose.count(true) > 0
+    for i in 0..<path.len:
+      let at = toSeconds(path.clock.toSession(path[i].at) - Instant(0))
+      for k, film in FAR:
+        if at < film[0] or at > film[1]: continue
+        let moment = outcome.room.moments.findIt(abs(it.at - at) < 0.2)
+        check moment >= 0 and not outcome.room.loose[moment]
 
 
   test "long film is solved at pictures further apart, and never past bound":
@@ -185,19 +149,19 @@ suite "Internal: Rooms":
     check opened.session.hiddenWith({0'u8}).len == opened.session.len
 
 
-  test "chip whose readings come late is found out, with nobody to look":
-    var lying = outcomes[0].chamber.recording
-    for motions in lying.motions.mitems: motions.at += LATE
-    let outcome = surveyed(outcomes[0].chamber, lying)
-    checkpoint $outcome.verdict & " " & $outcome.room.laid(outcome.chamber.sway)
-    check not outcome.verdict.isHeld
+  test "lens whose length lies between two others is laid on film once":
+    var recording = outcomes[0].chamber.recording
+    for i, shot in recording.shots.mpairs: shot.focal = [4.50'f32, 4.58'f32, 4.54'f32][i mod 3]
+    for take in recording.takes(SIZE):
+      let shot = recording.shots[take.picture]
+      if take.is_main and shot.zoom == 1'f32 and shot.lens[0] > 2000'f32:
+        # Chip of main lens is 4,000 points wide.
+        check abs(take.focal - float(shot.lens[0]) * float(SIZE[0]) / 4000.0) < 0.1
 
 
-  test "chip that weighs too much is found out, since it would make room too large":
-    var lying = outcomes[0].chamber.recording
-    for motions in lying.motions.mitems:
-      if motions.gauge != Gauge.Pull: continue
-      for value in motions.values.mitems: value *= 1.08
-    let outcome = surveyed(outcomes[0].chamber, lying)
-    checkpoint $outcome.verdict
-    check not outcome.verdict.isHeld(Measure.Weight)
+  test "picture whose lens is told in no number is left out":
+    var recording = outcomes[0].chamber.recording
+    recording.shots[7].lens[0] = NaN
+    recording.shots[9].zoom = Inf
+    let takes = recording.takes(SIZE)
+    check takes.len > 0 and takes.allIt(it.picture notin [7, 9])

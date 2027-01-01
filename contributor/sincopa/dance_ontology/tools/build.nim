@@ -151,8 +151,8 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
     ),
     Package(
       name: "ffmpeg",
-      should_install: false,
-      purpose: "decode films of recording; `tools/rooms.nim` reads their pictures",
+      should_install: true,
+      purpose: "decode films of recording for `tools/rooms.nim`, which `test_films` drives",
     ),
   ]
     ## List system packages this build needs present before it runs, with what each is for.

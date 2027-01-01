@@ -43,7 +43,7 @@ const
   BRIGHTER = 6.8  ## Let exposure double from here on.
   PACE = 20  ## Take so many pictures each second.
   MICROS_READING = 2_500  ## Read chips so many microseconds apart.
-  SECONDS = 9.4  ## Let recording last so long.
+  AFTER = 0.6  ## Let recording go on for so many seconds after last film.
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
 
@@ -169,7 +169,10 @@ func drawn(sway: Sway; at, exposure: float): Grey =
       result.cells[y*SIZE.width+x] = uint8(clamp(20'f32 + float32(light) * 110'f32 * shade, 0, 255))
 
 
-proc filmed*(rng: var Rand; sway: Sway; is_telling = false): Chamber =
+proc filmed*(
+  rng: var Rand; sway: Sway; is_telling = false; films: openArray[(float, float)] = FILMS;
+  pace = PACE
+): Chamber =
   ## Draw films of room by phone that hand holds so, and write down what phone would.
   ##   Phone may tell how its lenses bend and where they sit, as app of version 13 asks it to.
   let
@@ -191,7 +194,7 @@ proc filmed*(rng: var Rand; sway: Sway; is_telling = false): Chamber =
   # Read both chips.
   for gauge in [Gauge.Pull, Gauge.Turn]:
     var motions = Motions(gauge: gauge, at: NOW)
-    for i in 0 .. int(SECONDS * 1e6) div MICROS_READING:
+    for i in 0 .. int((films[^1][1] + AFTER) * 1e6) div MICROS_READING:
       let
         t = float(i * MICROS_READING) / 1e6
         step = 0.002
@@ -206,17 +209,18 @@ proc filmed*(rng: var Rand; sway: Sway; is_telling = false): Chamber =
     recording.motions.add motions
 
   # Take pictures of both films, and write down how each was taken.
-  for film, span in FILMS:
+  for film, span in films:
     recording.films.add Film(file: "film.mp4", turn: 90, held: 0)
-    for i in 0 .. int((span[1] - span[0]) * PACE):
+    for i in 0 .. int((span[1] - span[0]) * float(pace)):
       let
-        t = span[0] + float(i) / PACE
+        t = span[0] + float(i) / float(pace)
         k = lens(t)
         exposure = if t >= BRIGHTER: 2.0 * EXPOSURE else: EXPOSURE
         chip = if k == 0: CHIP else: CHIP_WIDE
         slide = slid(t + 0.5 * exposure)
         at = NOW + uint64(round(t * 1e6))
-      recording.pictures.add Picture(film: film, at: at + 1)
+      recording.pictures.add Picture(
+        film: film, at: at + 1, along: uint64(i * 1_000_000 div pace))
       recording.shots.add Shot(
         at: at, exposure: uint64(exposure * 1e9), skew: uint64(SKEW * 1e9),
         focal: [4.5'f32, 1.5'f32][k],
