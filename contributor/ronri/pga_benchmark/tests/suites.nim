@@ -4454,7 +4454,7 @@ suiteInProc "Internal: Pages":
         var drawings: seq[string]
         for row in rows: drawings.add staticRead("../" & row.picture)
         drawings
-      colours = ["#b57324", "#895412", "#e4a969", "#fff0dd", "#632300"]
+      colours = ["#a43e41", "#7c2a2e", "#e28f86", "#ffefe3", "#f7b953"]
         ## List colours of `ronri`, ground first, as table of `GUIDE.md` gives them.
     check rows.len == parseJson(published).len  # one row for each page, and no other
     for name, page in parseJson(published).pairs:

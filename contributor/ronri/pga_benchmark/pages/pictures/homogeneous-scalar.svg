@@ -1,9 +1,9 @@
 <!-- Scalar and its weight, held as one value. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<rect x="46" y="58" width="228" height="84" rx="42" fill="#895412"/>
-<circle cx="88" cy="100" r="30" fill="#fff0dd"/>
-<circle cx="232" cy="100" r="30" fill="#632300"/>
-<path d="M130 100H190" stroke="#e4a969" stroke-width="6" stroke-linecap="round"
+<rect width="320" height="200" fill="#a43e41"/>
+<rect x="46" y="58" width="228" height="84" rx="42" fill="#7c2a2e"/>
+<circle cx="88" cy="100" r="30" fill="#ffefe3"/>
+<circle cx="232" cy="100" r="30" fill="#f7b953"/>
+<path d="M130 100H190" stroke="#e28f86" stroke-width="6" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
 </svg>

@@ -1,8 +1,8 @@
 <!-- Result that passes through alias with no stop. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<rect x="38" y="36" width="176" height="128" rx="18" fill="#895412"/>
-<rect x="62" y="66" width="82" height="68" rx="12" fill="#fff0dd"/>
-<path d="M144 100H268M252 84L270 100L252 116" stroke="#632300" stroke-width="7"
+<rect width="320" height="200" fill="#a43e41"/>
+<rect x="38" y="36" width="176" height="128" rx="18" fill="#7c2a2e"/>
+<rect x="62" y="66" width="82" height="68" rx="12" fill="#ffefe3"/>
+<path d="M144 100H268M252 84L270 100L252 116" stroke="#f7b953" stroke-width="7"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>

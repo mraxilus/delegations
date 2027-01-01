@@ -1,10 +1,10 @@
 <!-- Chain of steps, over one table that does same work. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<path d="M66 62H254" stroke="#e4a969" stroke-width="5" stroke-linecap="round"
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M66 62H254" stroke="#e28f86" stroke-width="5" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
-<rect x="38" y="42" width="56" height="40" rx="10" fill="#632300"/>
-<rect x="132" y="42" width="56" height="40" rx="10" fill="#632300"/>
-<rect x="226" y="42" width="56" height="40" rx="10" fill="#632300"/>
-<rect x="38" y="112" width="244" height="48" rx="12" fill="#fff0dd"/>
+<rect x="38" y="42" width="56" height="40" rx="10" fill="#f7b953"/>
+<rect x="132" y="42" width="56" height="40" rx="10" fill="#f7b953"/>
+<rect x="226" y="42" width="56" height="40" rx="10" fill="#f7b953"/>
+<rect x="38" y="112" width="244" height="48" rx="12" fill="#ffefe3"/>
 </svg>

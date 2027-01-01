@@ -1,12 +1,12 @@
 <!-- Operations of library, each as bar from its lower bound. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<rect x="62" y="25" width="204" height="16" rx="5" fill="#fff0dd"/>
-<rect x="62" y="52" width="150" height="16" rx="5" fill="#fff0dd"/>
-<rect x="62" y="79" width="112" height="16" rx="5" fill="#fff0dd"/>
-<rect x="62" y="106" width="60" height="16" rx="5" fill="#fff0dd"/>
-<rect x="62" y="133" width="22" height="16" rx="5" fill="#e4a969"/>
-<rect x="62" y="160" width="22" height="16" rx="5" fill="#e4a969"/>
-<path d="M52 22V178" stroke="#632300" stroke-width="8" stroke-linecap="round"
+<rect width="320" height="200" fill="#a43e41"/>
+<rect x="62" y="25" width="204" height="16" rx="5" fill="#ffefe3"/>
+<rect x="62" y="52" width="150" height="16" rx="5" fill="#ffefe3"/>
+<rect x="62" y="79" width="112" height="16" rx="5" fill="#ffefe3"/>
+<rect x="62" y="106" width="60" height="16" rx="5" fill="#ffefe3"/>
+<rect x="62" y="133" width="22" height="16" rx="5" fill="#e28f86"/>
+<rect x="62" y="160" width="22" height="16" rx="5" fill="#e28f86"/>
+<path d="M52 22V178" stroke="#f7b953" stroke-width="8" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
 </svg>
