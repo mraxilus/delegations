@@ -538,7 +538,7 @@ proc itemOffer(offer: Offer): JsObject =
   ## Make row of line that person types: what line says, and what it does.
   ##   Row that lacks words puts name of act in field, and waits there.
   let help = make("span", "kind")
-  help.write(offer.action.message.words(LANGUAGE_PAGE))
+  help.write(LUT_MESSAGE_BY_ACTION[offer.action].words(LANGUAGE_PAGE))
   result = rowAct("data-line", offer.toLine)
   discard result.append(make("code", "", offer.toLine.strip).asData, help)
   result.listen("click", proc(event: JsObject) =
