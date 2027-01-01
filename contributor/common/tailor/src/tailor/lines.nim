@@ -23,7 +23,7 @@
 ##   |---------------------------------|---------------------------------------------------------|
 ##
 ##   Line says one action: second one, parameter past those that action takes, or "no" stops line.
-##     So do two signals that disagree, as "yes no"; where action takes words, they are its words.
+##     So do two signals that disagree, as "yes no", also where action takes words.
 ##     Cost: line of two actions runs neither, and person says each one alone.
 ##   Cost: grammar beyond parameters is not read, as `all but the clock`.
 ##   Cost: phrases are matched word by word at each line, which holds for hundreds of them.
@@ -205,6 +205,7 @@ func numberAt(line: string, first: int): Token =
 func toTokens(line: string): seq[Token] =
   ## Split line into words, and write numbers in digits, so that "forty five" is `45`.
   ##   Each mark of other form gives way to as many bytes, so that places of words hold in line.
+  ##     Curved apostrophe changes in word alone, once its place is taken.
   let lowered = line.multiReplace(("“", "\"\"\""), ("”", "\"\"\""), ("−", "  -")).toLowerAscii
   var at = 0
   while at < lowered.len:
@@ -370,14 +371,10 @@ func toScan[S, A](
     at += max(1, most)
 
 
-func isSignal[A](scan: Scan[A]): bool =
-  ## Tell whether line is one signal and nothing else; two that agree, as "yes, done", are one.
-  ##   Signals that disagree, as "yes no" and "take it back", are none, so line runs nothing.
-  if scan.items.len == 0 or scan.unknown.len > 0: return false
-  template first: untyped = scan.items[0].signal
-    ## Alias first signal, which line then gives.
-  scan.items.allIt(it.sign == Sign.Signal) and
-      scan.items.allIt(it.signal == first or {it.signal, first} <= SIGNALS_AGREEING)
+func signals[A](scan: Scan[A]): set[Signal] =
+  ## List signals of line that holds nothing else; empty where it holds more than signals.
+  if scan.unknown.len > 0 or scan.items.anyIt(it.sign != Sign.Signal): return
+  for item in scan.items: result.incl item.signal
 
 
 func nearest[A](phrases: seq[Phrase[A]], word: string, modality: Modality): seq[Item[A]] =
@@ -922,17 +919,27 @@ func say*[S, A](
       ask()
     return
 
-  # Take whole line as words, where action waits for them; one word can still signal dialogue.
+  # Read what each word of line gives.
   #   Local named `phrases` as routine of program is crashes Nim 2.4.4, and no test can hold that.
   let
     known = dialogue.state.phrases
     tokens = text.toTokens
     scan = dialogue.toScan(tokens, known, modality)
   if tokens.len == 0: return
-  if scan.isSignal:
+
+  # Do what signals ask; "done" counts past "okay", and ones that disagree, as "yes no", ask again.
+  let signals = scan.signals
+  if card(signals) > 0:
     if is_unsure: dialogue.answer(Message.SayAgain)
-    else: dialogue.receive(scan.items[0].signal, modality)
+    elif signals == SIGNALS_AGREEING: dialogue.receive(Signal.Finish, modality)
+    elif card(signals) == 1: dialogue.receive(scan.items[0].signal, modality)
+    elif dialogue.isReady: dialogue.answer(Message.SayYes)
+    else:
+      dialogue.answer(Message.OneAction)
+      dialogue.is_refused = true
     return
+
+  # Take whole line as words, where action waits for them; signals alone are never words.
   let
     others = scan.items.filterIt(it.sign != Sign.Signal)
     is_other = dialogue.action.isSome and dialogue.action.get.needs.is_lasting and
