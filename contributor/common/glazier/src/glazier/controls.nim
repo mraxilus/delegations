@@ -1595,9 +1595,10 @@ func askTake(controls: var Controls, entry: int): bool {.used.} =  # Used in `li
   controls.acts.add (list.get, ActField(act: Act.TakeByProgram, by: float(entry)))
   true
 
-func endControls(controls: var Controls) {.used.} = controls.is_ended = true
+
+func endControls(controls: var Controls) {.used.} =  # Used in `lists.nim`.
   ## Refuse each control that comes after list in this frame, except press, which can stand over it.
-  ##   Used in `lists.nim`.
+  controls.is_ended = true
 
 
 func keepLit(controls: var Controls, entry: int) {.used.} =  # Used in `lists.nim`.

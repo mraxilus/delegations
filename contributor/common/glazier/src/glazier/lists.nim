@@ -347,6 +347,7 @@ func unfold*(controls: var Controls, name: string, index = 0) =
 
 func takeEntry*(controls: var Controls, entry: int): bool =
   ## Take entry of list that stands open, as reader of screen asks; next frame answers it.
-  ##   It counts for list that `unfold` opens in that frame too, and gives false where there is none.
+  ##   It counts for list that `unfold` opens in that frame too.
+  ##   It gives false where neither one is there.
   ##   Entry that is grey, or that list does not hold, leaves it open.
   controls.askTake entry
