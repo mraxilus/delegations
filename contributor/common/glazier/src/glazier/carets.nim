@@ -85,40 +85,32 @@ func xAt*(caret: Caret, at: int): float =
 
 func stopNear(caret: Caret, x: float): int =
   ## Find place for caret that is nearest to this one; text takes each side of it too.
-  result = if caret.stops.len > 0: caret.stops[0].at else: 0
-  for i in 1..<caret.stops.len:
-    if x < 0.5 * (caret.stops[i-1].x + caret.stops[i].x): return
-    result = caret.stops[i].at
+  for i, stop in caret.stops:
+    if i > 0 and x < 0.5 * (caret.stops[i-1].x + stop.x): break
+    result = stop.at
+
+func slideMost(caret: Caret): float = caret.xAt(caret.typed.len) - caret.room
+  ## Say how far text slides until its end stands at edge of its field; less than 0 where it fits.
 
 
 func reveal(caret: var Caret) =
-  ## Slide text so its caret shows, and so that it leaves no room behind its end.
-  let
-    width = if caret.stops.len > 0: caret.stops[^1].x else: 0.0
-    x = round(64 * caret.xAt(caret.typed.caret)) / 64  # Browser keeps places so.
-  if caret.slide > width - caret.room: caret.slide = max(0.0, round(width - caret.room))
+  ## Slide text so its caret shows, and no further than that.
+  let x = round(64 * caret.xAt(caret.typed.caret)) / 64  # Browser keeps places so.
   if x - caret.slide >= caret.room: caret.slide = floor(x - caret.room) + 1
   elif x < caret.slide: caret.slide = floor(x)
   else: return
-  caret.slide = clamp(caret.slide, 0.0, max(0.0, floor(width - caret.room)))
-
-
-func revealNow(caret: var Caret) =
-  ## Slide text so its caret shows, once.
-  caret.reveal
-  caret.is_revealing = false
+  caret.slide = clamp(caret.slide, 0.0, max(0.0, floor(caret.slideMost)))
 
 
 func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
   ## Take places of letters as they stand now, and width of field that shows them.
+  ##   Text that got shorter, or whose field got wider, leaves no room behind its end.
   caret.stops.setLen(0)
   for stop in stops: caret.stops.add stop
-  caret.room = room
-  caret.is_stale = false
-  if caret.is_revealing: caret.revealNow
-  # Keep text at its end, where it got shorter or its field got wider.
-  let width = if caret.stops.len > 0: caret.stops[^1].x else: 0.0
-  if caret.slide > max(0.0, width - room): caret.slide = max(0.0, round(width - room))
+  (caret.room, caret.is_stale) = (room, false)
+  caret.slide = clamp(caret.slide, 0.0, max(0.0, round(caret.slideMost)))
+  if caret.is_revealing: caret.reveal
+  caret.is_revealing = false
 
 
 
@@ -167,8 +159,7 @@ func pull*(caret: var Caret; x, seconds: float): bool =
   ##   `x` counts from start of room, and `seconds` from last slide.
   if not caret.is_held: return false
   let
-    width = if caret.stops.len > 0: caret.stops[^1].x else: 0.0
-    most = max(0.0, floor(width - caret.room))
+    most = max(0.0, floor(caret.slideMost))
     depth = min(x - PIXELS_PULL, 0.0) + max(x - caret.room + PIXELS_PULL, 0.0)
     slide = clamp(caret.slide + depth * FRAMES_PULL * seconds, 0.0, most)
   if depth == 0 or (depth < 0 and caret.slide <= 0) or (depth > 0 and caret.slide >= most):
@@ -231,8 +222,8 @@ func leave*(caret: var Caret) =
 func show*(caret: var Caret) =
   ## Slide text so its caret shows, now or once letters are laid out.
   ##   Field that gets keyboard from its program does so, and one that Tab or press reached not.
-  caret.is_revealing = true
-  if not caret.is_stale: caret.revealNow
+  if caret.is_stale: caret.is_revealing = true
+  else: caret.reveal
 
 
 func change(caret: var Caret, steps: var Steps, field: uint32, typed: Typed, edit: Edit) =
@@ -307,4 +298,6 @@ func take*(
       (act.act == Act.Stroke and act.stroke.toEdit.isSome)
   if not is_changing and (caret.typed.start, caret.typed.caret) != (start_before, caret_before):
     steps.close
-  if caret.is_revealing and not caret.is_stale: caret.revealNow
+  if caret.is_revealing and not caret.is_stale:
+    caret.reveal
+    caret.is_revealing = false
