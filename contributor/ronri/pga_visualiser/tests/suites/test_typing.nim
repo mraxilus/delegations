@@ -407,6 +407,7 @@ when not defined(js):
       for (text, joined) in [
         ("ab\n", "ab"), ("ab\r\n", "ab"), ("\n\n", ""), ("", ""), ("ab", "ab"),
         ("\nab", " ab"), ("a\n\nb", "a  b"), ("a\nb\r\nc", "a b c"), ("a\rb\r", "a b"),
+        ("a\tb\n", "a b"), ("\ta\t", " a "),  # Chromium keeps tab; both front-ends take blank.
       ]:
         var letters = text.toSeq
         check letters[0..<letters.joinLines].join == joined
