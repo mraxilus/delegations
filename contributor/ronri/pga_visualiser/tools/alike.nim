@@ -371,19 +371,8 @@ alone | · wait
 alone | full pixel ratio
 rest | 240
 state | open
-over | Delegations | 0
-rest | 60
-state | path-over
-over | Ronri | 0
-rest | 60
-state | path-over-domain
-move | 1200 120
 travel | 1
 state | travel-view
-travel | 1
-state | travel-path
-travel | 1
-state | travel-path-domain
 travel | 1
 state | travel-brand
 travel | 6
@@ -506,7 +495,7 @@ click | CAMERA | 0
 state | help-camera
 click | KEYS | 0
 state | help-keys
-travel | 13
+travel | 12
 state | travel-help
 click | OPERATIONS | 0
 state | help-operations
@@ -536,7 +525,7 @@ tick |  | 1
 tick |  | 2
 state | picked-two
 key | /
-travel | -16
+travel | -15
 state | travel-picks
 click | apply | 1
 state | picker
@@ -635,7 +624,7 @@ key | Escape
 click | view | 0
 rest | 60
 state | view
-travel | 23
+travel | 22
 state | travel-view-section
 tap | 45 | 0
 state | finger-number
@@ -1729,10 +1718,8 @@ rest | 240
 travel | 1
 state | travel-view
 travel | 1
-state | travel-path
-travel | 1
 state | travel-brand
-travel | 4
+travel | 3
 state | travel-chips
 press | left
 lift | left

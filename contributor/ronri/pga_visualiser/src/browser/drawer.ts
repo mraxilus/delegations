@@ -14,12 +14,6 @@
 document.documentElement.style.setProperty('--anim', nimAnimationMilliseconds() + 'ms');
 document.documentElement.style.setProperty('--ease', 'cubic-bezier(0.3333333, 1, 0.6666667, 1)');
 
-// Host opens link outside its own page. Copy opened from file would move away itself, and give up
-//   scene for it, so there link takes tab of its own.
-const links_path = document.querySelectorAll<HTMLAnchorElement>('.path a');
-if (links_path.length === 0) throw new Error('Missing path above name.');
-if (HOST_CLAUDE === undefined) links_path.forEach((link) => { link.target = '_blank'; });
-
 const drawer = elementById('drawer');
 const row_chip_found = document.querySelector('.chip-row');
 if (row_chip_found === null) throw new Error('Missing chip row.');

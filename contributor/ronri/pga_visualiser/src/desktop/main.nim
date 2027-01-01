@@ -541,7 +541,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover with menu over pointer, once menu shut, and with pointer outside window.
 
   TouchStage {.pure.} = enum  ## Define gestures `--drive-touch` makes, in order.
-    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Path, Done
+    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Done
 
   TouchDrive = object  ## Define what `--drive-touch` reads between frames, for its verdict.
     stage: TouchStage
@@ -567,8 +567,6 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover under that mouse, and once finger has tapped sheet beside it.
     count_clicked_sheet, count_clicked_view: int
       ## Count selected objects after click of that mouse, which moved nothing since finger.
-    is_asked_tapped, is_asked_spaced, is_asked_entered: bool
-      ## Tell whether tap, Space and Enter on path asked for page of repository.
 
   TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
     frames: int  ## Count frames read.
@@ -3352,31 +3350,6 @@ proc driveTouch(
     if phase == 3 * FRAMES_TOUCH_READ + 4:
       drive.count_clicked_view = len(panel.selection)
       is_over = true
-  of TouchStage.Path:
-    # Tap link above name, then step off it and back, and press each key that presses button.
-    #   Frame loop of this run opens no browser, and leaves request standing.
-    const lut_key_by_step = [
-      (Scancode.Tab, 9'u32, 0'u16), (Scancode.Tab, 9'u32, MODIFIER_SHIFT),
-      (Scancode.Space, 32'u32, 0'u16), (Scancode.Return, 13'u32, 0'u16),
-    ]
-    if phase == 0:
-      let place = ScreenPosition(
-        x: float(panel.box_path[0]) + 0.5 * float(panel.box_path[2]),
-        y: float(panel.box_path[1]) + 0.5 * float(panel.box_path[3]),
-      )
-      window.pushFinger(EventKind.FingerDown, place)
-      window.pushFinger(EventKind.FingerUp, place)
-    let (step, frame) = (phase div FRAMES_TOUCH_READ - 2, phase mod FRAMES_TOUCH_READ)
-    if step in 0..lut_key_by_step.high and frame in 0..1:
-      let (scancode, keycode, modifiers) = lut_key_by_step[step]
-      if frame == 0:
-        if step == 0: drive.is_asked_tapped = panel.place_asked.isSome
-        if step == 3: drive.is_asked_spaced = panel.place_asked.isSome
-        panel.place_asked = none(int)
-      window.pushKey(scancode, keycode, modifiers, is_down = frame == 0)
-    if step > lut_key_by_step.high:
-      drive.is_asked_entered = panel.place_asked.isSome
-      is_over = true
   of TouchStage.Done: discard
 
   # Begin next gesture once this one is over, and view that it moved has come to rest.
@@ -4125,8 +4098,6 @@ func roleTold(role: string): string =
   of "dialog": "Dialog"
   of "group": "Group"
   of "image": "Image"
-  of "link": "Link"
-  of "navigation": "Navigation"
   of "searchbox": "SearchInput"
   of "spinbutton": "SpinButton"
   of "status": "Status"
@@ -4164,8 +4135,6 @@ proc saidApart(tree: string): seq[string] =
     let cells = line.split('\t')
     if cells[0] == "said" and not nodes.anyIt(it.isSaid(cells)): result.add cells[5..^1].join(" ")
   for id in tree.strays: result.add &"stray {id}"
-  # Page hides mark of path from reader, so no line of tree says it.
-  if nodes.anyIt(MARK_PATH in [it.name, it.value]): result.add &"mark `{MARK_PATH}`"
 
 
 const TEXT_HUGE_DRIVEN = "1e300"
@@ -5494,12 +5463,6 @@ proc verdictDriven(
       &"{drive.count_clicked_sheet} selected after a tap on a control, " &
         &"{drive.count_clicked_view} after one on empty space",
     )
-    report(
-      "a tap or Enter on the path above the name asks for the page of the repository, and no Space",
-      drive.is_asked_tapped and drive.is_asked_entered and not drive.is_asked_spaced,
-      &"asked by a tap {drive.is_asked_tapped}, by Enter {drive.is_asked_entered}, by Space " &
-        &"{drive.is_asked_spaced}",
-    )
   if options.is_turn_driven:
     # Check object beside eye never sets scale; page's `turn.ts` holds same.
     report(
@@ -6265,11 +6228,6 @@ proc runInteractive(
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
     )
-    # Leave request standing in run that nobody attends, so it opens no browser there.
-    if panel.place_asked.isSome and not (options.is_hidden or options.isDriven):
-      let address = PLACES_PATH[panel.place_asked.get].address
-      panel.place_asked = none(int)
-      if not openAddress(cstring(address)): panel.say($words(NoteAddressUnopened), now)
     if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
       keepAlike(alike_drive, panel, scene, options.directory_alike, count_drawn)

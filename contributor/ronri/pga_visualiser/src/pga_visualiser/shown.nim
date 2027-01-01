@@ -4,7 +4,7 @@
 ##   Desktop's `--drive-font-faces` asks atlas of each role for these codepoints.
 ##   Page's drive asks `cmap` of each font face it embeds for same ones (Article X.8).
 ##   Read from where each text is composed, rather than listed here.
-##     Those places are catalogue, path, help, notation, basis names, wheel and units.
+##     Those places are catalogue, help, notation, basis names, wheel and units.
 ##     So row added there is asked about untouched.
 ##   Names reader types are reader's own, and only printable ASCII among them is promised.
 ##
@@ -35,8 +35,6 @@ func textsShown*(): seq[string] =
     result.add [notationSymbolic(operation), notationSubstituted(operation, "a", "b")]
   for basis in Basis: result.add LUT_NAME_BY_BASIS[basis]
   for choice in DragChoice: result.add label(choice)
-  for place in PLACES_PATH: result.add place.name
-  result.add MARK_PATH
   for language in Language:
     var
       units: array[64, char]

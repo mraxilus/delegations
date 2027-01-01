@@ -88,7 +88,7 @@ type
 
   Sheet* {.pure, size: sizeof(cint).} = enum  ## Define parts that hold controls over 3D view.
     ##   Order is order that Tab walks them in, which page's document has too (`shell.html`).
-    Path, Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
+    Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
 
 
 const BYTES_ASK* = 256

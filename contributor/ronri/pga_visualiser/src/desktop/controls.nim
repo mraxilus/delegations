@@ -191,15 +191,10 @@ proc writeHaloed*(
   control.writeAt(x, top, text, ink, alpha)
 
 
-proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow, ink: Rgba) =
+proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow: Rgba) =
   ## Write one line over shadow that hangs one pixel under it, two pixels soft, as page's does.
   control.writeAround(x, top + 1.0, text, shadow, 1.0, is_soft = true)
-  control.writeAt(x, top, text, ink)
-
-
-proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow: Rgba) =
-  ## Write one line so in colour of its kind.
-  control.writeShadowed(x, top, text, shadow, LUT_RGBA_BY_TONE[LUT_LOOK_BY_CONTROL[control].ink])
+  control.writeAt(x, top, text)
 
 
 iterator lines*(

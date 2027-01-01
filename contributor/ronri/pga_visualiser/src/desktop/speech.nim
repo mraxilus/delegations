@@ -38,8 +38,6 @@ type
     FieldText = "textbox"
     Group = "group"
     Image = "image"
-    Link = "link"
-    Navigation = "navigation"
     Status = "status"
     Tab = "tab"
     TabList = "tablist"
@@ -60,9 +58,9 @@ type
 const
   SPOKEN_LAID* = {
     Spoken.Button, Spoken.CheckBox, Spoken.ComboBox, Spoken.FieldNumber, Spoken.FieldSearch,
-    Spoken.FieldText, Spoken.Link, Spoken.Tab,
+    Spoken.FieldText, Spoken.Tab,
   }  ## Hold those that take pointer and keyboard, each by name that Dear ImGui knows it by.
-  SPOKEN_HOLDING = {Spoken.Dialog, Spoken.Group, Spoken.Navigation, Spoken.TabList}
+  SPOKEN_HOLDING = {Spoken.Dialog, Spoken.Group, Spoken.TabList}
     ## Hold those that stand around others, which then stand under them in tree.
 
 
@@ -255,8 +253,6 @@ when IS_SPEAKING:
       of Spoken.FieldText: ROLE_TEXT_INPUT
       of Spoken.Group: ROLE_GROUP
       of Spoken.Image: ROLE_IMAGE
-      of Spoken.Link: ROLE_LINK
-      of Spoken.Navigation: ROLE_NAVIGATION
       of Spoken.Status: ROLE_STATUS
       of Spoken.Tab: ROLE_TAB
       of Spoken.TabList: ROLE_TAB_LIST
@@ -390,7 +386,7 @@ when IS_SPEAKING:
     if spoken in SPOKEN_LAID + {Spoken.Entry, Spoken.View} and is_enabled:
       node.addAction(ACTION_FOCUS)
     case spoken
-    of Spoken.Button, Spoken.CheckBox, Spoken.ComboBox, Spoken.Entry, Spoken.Link, Spoken.Tab:
+    of Spoken.Button, Spoken.CheckBox, Spoken.ComboBox, Spoken.Entry, Spoken.Tab:
       if is_enabled: node.addAction(ACTION_CLICK)
     of Spoken.FieldNumber:
       for action in [ACTION_SET_VALUE, ACTION_INCREMENT, ACTION_DECREMENT]: node.addAction(action)
