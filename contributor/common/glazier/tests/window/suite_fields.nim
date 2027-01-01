@@ -1380,7 +1380,11 @@ suite "Internal: Keys of Fields":
       area: Rect
       caret: cint
     check shown.window.handle.getTextInputArea(addr area, addr caret)
-    let told = shown.page.told[0]
-    check area == Rect(
-      x: cint(told.caret.x), y: cint(told.caret.y), w: 1, h: cint(told.caret.height)
-    )
+    # SDL3 counts area in units of its own, which are pixels of screen on both systems here.
+    let
+      told = shown.page.told[0].caret
+      (left, right) = (round(SCALE * told.x), round(SCALE * (told.x + told.width)))
+      (top, bottom) = (round(SCALE * told.y), round(SCALE * (told.y + told.height)))
+    check right > left
+    check area ==
+      Rect(x: cint(left), y: cint(top), w: cint(right - left), h: cint(bottom - top))
