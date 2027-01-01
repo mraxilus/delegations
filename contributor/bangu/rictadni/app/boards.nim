@@ -41,6 +41,14 @@ static:
       "Each sign that keyboard types should stand in one group; got `" & letter & "`."
 
 
+func isOpening(sought, name: string): bool =
+  ## Tell whether name goes on from letters sought, which are small; first other letter ends it.
+  if name.len <= sought.len: return
+  for at, letter in sought:
+    if name[at].toLowerAscii != letter: return
+  true
+
+
 func completed*(text: string; names: openArray[string]; is_word: bool): seq[Completed] =
   ## List names that go on from text, or from its last word alone; none where they are too many.
   ##   Name that stands there already completes nothing, and hides no other one.
@@ -48,9 +56,9 @@ func completed*(text: string; names: openArray[string]; is_word: bool): seq[Comp
     opening = if is_word: text.rfind({' ', '+'}) + 1 else: 0
     sought = text[opening..^1].toLowerAscii
   for name in names:
-    if name.toLowerAscii.startsWith(sought) and name.len > sought.len:
-      if result.len == NAMES_MOST: return @[]
-      result.add Completed(name: name, text: text[0..<opening] & name)
+    if not sought.isOpening(name): continue
+    if result.len == NAMES_MOST: return @[]
+    result.add Completed(name: name, text: text[0..<opening] & name)
 
 
 func stepped*(now: Option[Stop]; by, controls, rows: int; field = none(int)): Option[Stop] =
