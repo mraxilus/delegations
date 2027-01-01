@@ -100,10 +100,14 @@ const  # lo stodi pe le minde po'u `drive`
     ## le jimte be lo stuzi pe pa nu cpedu pe lo papri
     ##   .i le jimte cu barda ki'u lo nu lo papri cu benji ro lertai pe vo'a to `#1764` toi
   FLAGS_CHROMIUM = [
-    "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
-    "--no-default-browser-check", "--disable-extensions", "--mute-audio",
+    "--disable-dev-shm-usage", "--disable-extensions", "--disable-gpu",
+    "--font-render-hinting=none", "--headless", "--mute-audio", "--no-default-browser-check",
+    "--no-first-run", "--no-sandbox",
   ]
     ## lo selcu'a poi `Chromium` jitro le papri va'o ke'a
+    ##   .i `--font-render-hinting=none` cu curmi lo nu ro lerfu cu ponse le jetnu ni ganra be vo'a
+    ##   .i da'i secau la'e di'u `Chromium` pe le sorcu cu jibgau le ni ganra pa mulno namcu
+    ##   .i se ki'u bo pa selci'a poi cliva le tanxe ne'i le samtci pe pa prenu cu snada vi
     ##   .i no canko cu zasti
     ##   .i `sandbox` noi `root` na ka'e pilno ke'a na selpli
     ##   .i no da poi na du le papri cu selpli

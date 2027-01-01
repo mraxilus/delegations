@@ -1669,7 +1669,7 @@ proc runSuite() {.async.} =
   ended "Page opens on an example, drawn"
 
   # pa `Chromium` ka'e jibgau le ni ganra be ro lerfu pa mulno namcu
-  #   .i da'i pa selci'a poi cliva le tanxe ca lo nu pa prenu cu viska ri cu snada vi
+  #   .i da'i pa selci'a poi cliva le tanxe ne'i le samtci pe pa prenu cu snada vi
   let widths = widthsWords()
   expectThat widths.anyIt(it != round(it)),
       "ro lerfu cu ponse le jetnu ni ganra be vo'a .i ku'i `" & widths.join(", ") & "` cu mulno"
