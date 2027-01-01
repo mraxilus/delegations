@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, strutils, unittest]
+import std/[options, random, sequtils, strutils, unittest]
 
 import ../../programs/desks, ../../src/tailor
 
@@ -15,6 +15,8 @@ type  #  Define what suite drives.
   Way = proc (dialogue: var Seat, action: Action, parameters: seq[Parameter]): Signals {.nimcall.}
     ## Define how one modality alone gives action.
 
+
+const SAMPLES = 300  #  Count random runs of actions, eight in each.
 
 let DESK_FIRST = TEXT_FIRST.toDesk.desk  #  Hold desk that each dialogue starts from.
 
@@ -112,8 +114,9 @@ proc bySwipes(dialogue: var Seat, action: Action, parameters: seq[Parameter]): S
         proc (dialogue: Seat): bool = dialogue.amount == parameter.amount, direction)
       result += dialogue.tap
     of Kind.Text:
-      for letter in parameter.text: result += dialogue.choose(LETTERS.find(letter), COLUMNS)
-      result += dialogue.choose(LETTERS.len + 1, COLUMNS)
+      let letters = LUT_LETTERS_BY_BOARD[Board.Small]
+      for letter in parameter.text: result += dialogue.choose(letters.find(letter), COLUMNS)
+      result += dialogue.choose(letters.len + 1, COLUMNS)
     of Kind.Stroke:
       dialogue.focus = dialogue.focus.toCell
       for point in parameter.stroke: result += dialogue.reach(point)
@@ -278,6 +281,7 @@ suite "Internal: Dialogue":
     dialogue.give(initThing("cup"), Modality.Keys)
     dialogue.give(initAmount(9), Modality.Keys)
     check dialogue.state == DESK_FIRST and dialogue.undone.len == 0 and dialogue.told.isSome
+    check dialogue.runs == 0 and dialogue.last.isNone
 
 
   test "new action ends what could be done again":
@@ -328,12 +332,77 @@ suite "Internal: Dialogue":
     var dialogue = initDialogue[Desk, Action](DESK_FIRST)
     dialogue.say("write", Modality.Text)
     dialogue.say("55", Modality.Text)
-    dialogue.step(Direction.Right, Modality.Swipes)
+    for _ in 1..2: dialogue.step(Direction.Right, Modality.Swipes)
     let last = dialogue.choices.high
-    check last div COLUMNS == 4 and last mod COLUMNS == 0  # Last row holds one choice alone.
-    for at in [9, 17, 25, last, last]:
+    check last div COLUMNS == 4 and last mod COLUMNS == 1  # Last row holds two choices alone.
+    for at in [10, 18, 26, last, last]:
       dialogue.step(Direction.Down, Modality.Swipes)
       check dialogue.cursor == at
+
+
+  test "boards give each letter by steps and by one button, and hold no letter twice":
+    for letters in LUT_LETTERS_BY_BOARD: check letters.deduplicate.len == letters.len
+    for modality in [Modality.Swipes, Modality.Button]:
+      for board in Board:
+        for letter in LUT_LETTERS_BY_BOARD[board]:
+          var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+          dialogue.say("write", Modality.Text)
+          dialogue.say("55", Modality.Text)
+          proc take(is_goal: proc (choice: Choice[Action]): bool) =
+            ## Go to choice by rows and then by letters, or press button on it, and take it.
+            let at = dialogue.choices.mapIt(is_goal(it)).find(true)
+            if modality == Modality.Button:
+              dialogue.pick(dialogue.choices[at], modality)
+              return
+            while dialogue.cursor div COLUMNS != at div COLUMNS:
+              dialogue.step((if dialogue.cursor < at: Direction.Down else: Direction.Up), modality)
+            while dialogue.cursor != at:
+              dialogue.step(
+                (if dialogue.cursor < at: Direction.Right else: Direction.Left), modality)
+            dialogue.take(modality)
+          for _ in 1..ord(board):
+            take(proc (choice: Choice[Action]): bool = choice.kind == Choosing.Turn)
+          checkpoint $letter
+          check dialogue.board == board
+          take(proc (choice: Choice[Action]): bool =
+            choice.kind == Choosing.Letter and choice.letter == letter)
+          check dialogue.typed == $letter and dialogue.board == board
+
+
+  test "turning goes over each board and back, and new words start on small letters":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    for _ in 1..2:
+      dialogue.say("write", Modality.Text)
+      dialogue.say("55", Modality.Text)
+      check dialogue.board == Board.Small
+      dialogue.pick(Choice[Action](kind: Choosing.Turn), Modality.Eyes)
+      check dialogue.board == Board.Capitals and dialogue.typed == ""
+      dialogue.leave
+    check Board.toSeq.mapIt(it.next) == @[Board.Capitals, Board.Signs, Board.Small]
+    check Board.toSeq.mapIt(it.sample) == @["abc", "ABC", "012"]
+    check Board.toSeq.mapIt(it.shown[Language.English]) ==
+        @["Small letters", "Capitals", "Digits and signs"]
+
+
+  test "turn and way out stand in groups of their own, so one button takes each at once":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    dialogue.say("write", Modality.Text)
+    dialogue.say("55", Modality.Text)
+    for kind in [Choosing.Turn, Choosing.Leave]:
+      let group = dialogue.choices.filterIt(it.kind == kind)[0].group
+      checkpoint $kind
+      check dialogue.choices.countIt(it.group == group) == 1
+
+
+  test "line that fails leaves words, board and action as they stood":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    dialogue.say("write", Modality.Text)
+    dialogue.say("55", Modality.Text)
+    dialogue.pick(Choice[Action](kind: Choosing.Turn), Modality.Eyes)
+    dialogue.pick(dialogue.choices[0], Modality.Eyes)
+    dialogue.say("(size cup 99)", Modality.Keys)
+    check dialogue.told.isSome and dialogue.action == some(Action.Write)
+    check dialogue.typed == "A" and dialogue.board == Board.Capitals
 
 
   test "leaving drops action, its parameters and held thing":
@@ -368,6 +437,71 @@ suite "Internal: Program without places":
     check dialogue.undone.len == 3
     dialogue.leave
     check dialogue.action.isNone
+
+
+  test "action that changes nothing to see leaves no step, so undo takes back last change":
+    # Person can choose value that shows already, and file alone takes that.
+    var generator = initRand(0)
+    for _ in 1..SAMPLES:
+      var
+        dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+        seen = @[dialogue.state.values]
+      for i in 1..8:
+        let setting = generator.sample([Setting.Shade, Setting.Timer, Setting.Glow])
+        dialogue.begin(setting, Modality.Keys)
+        dialogue.give(initThing(generator.sample(setting.described.names)), Modality.Keys)
+        check dialogue.last.get.action == setting and dialogue.told.isNone and dialogue.runs == i
+        check setting in dialogue.state.chosen
+        if dialogue.state.values != seen[^1]: seen.add dialogue.state.values
+      for i in countdown(seen.high - 1, 0):
+        dialogue.turnBack
+        check dialogue.state.values == seen[i]
+      check dialogue.undone.len == 0
+
+      # What was taken back comes again, also after action that changes nothing.
+      if seen.len < 3: continue
+      dialogue.turnBack(is_redo = true)
+      dialogue.begin(Setting.Glow, Modality.Keys)
+      dialogue.give(dialogue.state.parameter(Setting.Glow), Modality.Keys)
+      check dialogue.state.values == seen[1] and dialogue.redone.len == seen.high - 1
+
+
+  test "changes of one group in row are one step, and group that leads back leaves none":
+    proc run(changes: openArray[(string, int)], undone: openArray[int]) =
+      ## Set light by each change in its group, and hold what each undo gives back.
+      var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+      for (group, light) in changes:
+        dialogue.group_undo = group
+        dialogue.say("light " & $light, Modality.Touch)
+        dialogue.group_undo = ""
+      checkpoint $changes
+      check dialogue.undone.len == undone.len
+      for light in undone:
+        dialogue.turnBack
+        check dialogue.state.values[Setting.Light] == $light
+    run([("a", 25), ("a", 30), ("a", 35)], [20])
+    run([("a", 25), ("a", 30), ("b", 35)], [30, 20])
+    run([("a", 25), ("", 30), ("a", 35)], [30, 25, 20])
+    run([("", 25), ("", 30)], [25, 20])
+    # Group that starts with no change takes no step of another one with it.
+    run([("", 25), ("a", 25), ("a", 30), ("a", 35)], [25, 20])
+    # Slider that comes back to its start leaves nothing to undo, and can go away again.
+    run([("", 25), ("a", 30), ("a", 25)], [20])
+    run([("", 25), ("a", 30), ("a", 25), ("a", 35), ("a", 40)], [25, 20])
+
+
+  test "group stays one step at bound of states, and undo ends it":
+    var dialogue = initDialogue[Lamp, Setting](initSettings[Setting]())
+    for i in 0..UNDO_MOST: dialogue.say("light " & $(25 + i mod 2 * 5), Modality.Text)
+    let before = dialogue.state
+    dialogue.group_undo = "a"
+    for light in [35, 40, 45]: dialogue.say("light " & $light, Modality.Touch)
+    check dialogue.undone.len == UNDO_MOST
+    dialogue.turnBack
+    check dialogue.state == before
+    dialogue.say("light 50", Modality.Touch)
+    dialogue.turnBack
+    check dialogue.state == before
 
 
   test "amount that goes below zero or holds fraction steps by its own steps":

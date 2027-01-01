@@ -37,6 +37,8 @@
 ##   Program can give `actionsOffered(state, actions)` too, which orders its actions for steps.
 ##     Cost: compiler names no fault where it is not exported, or has other parameters.
 ##         Steps then take order of enum.
+##   Program can give `isAlike(a, b)` too, which says that person sees two states alike.
+##     State that wraps settings needs it: else choice of value that shows already is step of undo.
 ##   Page shows `choices[cursor]` while `is_choosing` holds, whichever modality steps, undo too.
 ##     Else take runs what person does not see.
 ##   Reader of lines asks for three more (`lines.nim`).
@@ -68,7 +70,10 @@ type  #  Define modalities, signals and dialogue.
     by_action*, by_activation*: Modality
 
   Choosing* {.pure.} = enum  ## Define what choice stands for.
-    Action, Parameter, Letter, Back, Finish, Undo, Leave
+    Action, Parameter, Letter, Back, Finish, Turn, Undo, Leave
+
+  Board* {.pure.} = enum  ## Define boards of letters, which person turns from one to next.
+    Small, Capitals, Signs
 
   Choice*[A] = object  ## Define one thing on offer, for modality that chooses in steps.
     group*: int  ## Hold group that one button steps through first.
@@ -96,6 +101,7 @@ type  #  Define modalities, signals and dialogue.
     cursor*: int  ## Hold which action or letter steps stand on.
     amount*: float  ## Hold amount that steps stand on.
     typed*: string  ## Hold words so far.
+    board*: Board  ## Tell which board of letters lies open.
     traced*: seq[Point]  ## Hold places of stroke so far.
     digits*: string  ## Hold digits so far, where they give place.
     told*: Option[Words]  ## Hold what dialogue says of last signal.
@@ -105,19 +111,38 @@ type  #  Define modalities, signals and dialogue.
     meant*: seq[tuple[action: A, given: seq[Given]]]
       ## Hold what that line gives to each of those actions, until one of them is named.
     last*: Option[Ran[A]]
+    runs*: int  ## Count actions that ran, so page tells new one from equal one in `last`.
     undone*, redone*: seq[S]
+    group_undo*: string
+      ## Name group that next change belongs to; changes of one group in row are one step of undo.
+      ##   Page names it before quick steps of slider or letters of field, and empties it after.
+      ##   Module has no clock, so page gives new name once person pauses.
+    group_last: string  ## Hold group of last change; empty where next one starts step anyhow.
 
 
 const  #  Hold board of letters, and bounds.
-  LETTERS* = "abcdefghijklmnopqrstuvwxyz,. '"
-    ## List letters of board; `'` is letter of lojban, and fills its last row with two choices.
-  COLUMNS* = 8  ## Count letters in row of board, so that four rows hold all 32 choices.
+  LUT_LETTERS_BY_BOARD*: array[Board, string] = [
+    "abcdefghijklmnopqrstuvwxyz,. '",
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ,. '",
+    "0123456789-/:;_?!()+=*&@#%,. '",
+  ]
+    ## List letters of each board, so that name of model or file needs no other modality.
+    ##   Its last four stand on each one, and `'` is letter of lojban.
+    ##   Rejected: one board of six rows, which left desk 60 pixels high on phone.
+    ##   Cost: each other letter, as `é` or `"`, needs keys, voice or file.
+  COLUMNS* = 8  ## Count letters in row of board, so that four rows hold it and two choices.
   LISTED_MOST* = 9  ## Bound amounts that stand as choices, each by its number.
   UNDO_MOST* = 200
     ## Bound actions that person can take back; each holds whole state, so bound keeps memory small.
     ##   Chosen by hand, and nobody measured how far back people go.
   LETTERS_MOST* = 60
     ## Bound words of one parameter, so that they fit card and row (chosen by hand).
+
+
+static:
+  for letters in LUT_LETTERS_BY_BOARD:
+    doAssert letters.len == 4 * COLUMNS - 2,
+      "Letters and two choices should fill four rows; got `" & letters & "`."
 
 
 func initDialogue*[S, A](state: S): Dialogue[S, A] =
@@ -203,6 +228,7 @@ func restarted[S, A](dialogue: var Dialogue[S, A]) =
   ## Forget what steps and letters stand on, and start them from what stands now.
   mixin current
   dialogue.typed = ""
+  dialogue.board = Board.low
   dialogue.traced = @[]
   dialogue.digits = ""
   dialogue.cursor = 0
@@ -235,11 +261,27 @@ func aimAt[S, A](dialogue: var Dialogue[S, A], name: string, by: Option[Modality
 
 #[ Actions ]#
 
-func keep[S, A](dialogue: var Dialogue[S, A]) =
-  ## Keep state for undo, before other one takes its place; oldest one goes past bound.
-  dialogue.undone.add dialogue.state
-  if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
-  dialogue.redone = @[]
+func isAlike*[S](a, b: S): bool = a == b
+  ## Tell whether person sees both states alike, so that no step of undo parts them.
+  ##   Program whose state holds more than it shows has routine of its own, as settings have.
+
+
+func change[S, A](dialogue: var Dialogue[S, A], state: S) =
+  ## Put state in place of present one, and keep that one for undo; oldest one goes past bound.
+  ##   State that looks alike leaves no step, as after copy, so undo takes back what person sees.
+  ##     Cost: each action compares two states, so state of program needs `==`.
+  ##   Group that leads back to its start leaves none either, as slider that comes back.
+  mixin isAlike
+  let is_grown = dialogue.group_undo.len > 0 and dialogue.group_undo == dialogue.group_last
+  if not state.isAlike(dialogue.state):
+    if not is_grown: dialogue.undone.add dialogue.state
+    if dialogue.undone.len > UNDO_MOST: dialogue.undone.delete 0
+    dialogue.redone = @[]
+    dialogue.group_last = dialogue.group_undo
+    if is_grown and state.isAlike(dialogue.undone[^1]):
+      dialogue.undone.setLen dialogue.undone.high
+      dialogue.group_last = ""
+  dialogue.state = state
 
 
 func isActivated[S, A](dialogue: var Dialogue[S, A], modality: Modality): bool =
@@ -254,9 +296,9 @@ func isActivated[S, A](dialogue: var Dialogue[S, A], modality: Modality): bool =
   dialogue.told = outcome.problem
   if outcome.problem.isSome: return false
 
-  # Keep state for undo, and leave focus on what action touched.
-  dialogue.keep
-  dialogue.state = outcome.state
+  # Keep state before it for undo, and leave focus on what action touched.
+  dialogue.change(outcome.state)
+  inc dialogue.runs
   dialogue.last = some(Ran[A](
     action: action, given: given, by_action: by_action, by_activation: modality
   ))
@@ -353,6 +395,7 @@ func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
   if is_redo: dialogue.undone.add dialogue.state
   else: dialogue.redone.add dialogue.state
   dialogue.state = state
+  dialogue.group_last = ""
   dialogue.dropped
   dialogue.near = dialogue.state.find(dialogue.focus)
   dialogue.last = none(Ran[A])
@@ -360,11 +403,10 @@ func turnBack*[S, A](dialogue: var Dialogue[S, A], is_redo = false) =
 
 
 func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
-  ## Take whole state, as file gives it.
+  ## Take whole state, as file gives it; action that waits for parameter ends.
   mixin find
   if state == dialogue.state: return
-  dialogue.keep
-  dialogue.state = state
+  dialogue.change(state)
   dialogue.dropped
   dialogue.near = dialogue.state.find(dialogue.focus)
   dialogue.last = none(Ran[A])
@@ -376,6 +418,23 @@ func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
 func actionsOffered*[S, A](state: S, actions: typedesc[A]): seq[A] = A.toSeq
   ## List actions that person can choose, in order that steps walk them.
   ##   Program whose page orders them otherwise, or hides one, has routine of its own.
+
+
+func next*(board: Board): Board =
+  ## Name board that one turn leads to; last one leads to first.
+  if board == Board.high: Board.low else: board.succ
+
+
+func sample*(board: Board): string = LUT_LETTERS_BY_BOARD[board][0..2]
+  ## Give first letters of board, for button that turns to it, as "ABC".
+
+
+func shown*(board: Board): Words =
+  ## Name what board holds, for hint of that button.
+  case board
+  of Board.Small: Message.BoardSmall.words
+  of Board.Capitals: Message.BoardCapitals.words
+  of Board.Signs: Message.BoardSigns.words
 
 
 func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
@@ -419,12 +478,13 @@ func choices*[S, A](dialogue: Dialogue[S, A]): seq[Choice[A]] =
     for row in 1..SPLIT:
       for column in 1..SPLIT: offerParameter(initPlace(toPoint($row & $column).get), row)
   of Kind.Text:
-    for i, letter in LETTERS:
+    for i, letter in LUT_LETTERS_BY_BOARD[dialogue.board]:
       result.add Choice[A](kind: Choosing.Letter, letter: letter, group: i div COLUMNS)
-    offer(Choosing.Back, LETTERS.len div COLUMNS)
-    offer(Choosing.Finish, LETTERS.len div COLUMNS)
+    offer(Choosing.Back, result.len div COLUMNS)
+    offer(Choosing.Finish, result.len div COLUMNS)
+    offer(Choosing.Turn, result.len div COLUMNS)
   let last = if result.len > 0: result[^1].group else: -1  # Action can want thing with none left.
-  offer(Choosing.Leave, last + ord(slot.kind != Kind.Text))
+  offer(Choosing.Leave, last + 1)
 
 
 func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, modality: Modality) =
@@ -442,10 +502,15 @@ func trace[S, A](dialogue: var Dialogue[S, A], point: Point, by, modality: Modal
 
 func finish*[S, A](dialogue: var Dialogue[S, A], modality: Modality) =
   ## End stroke or words that person made so far, or run action that waits for activation alone.
+  mixin needs
   if dialogue.isWanting({Kind.Stroke}):
     if dialogue.traced.len > 1: dialogue.give(initStroke(dialogue.traced), modality)
     else: dialogue.answer(Message.LineNeedsPlaces)
-  elif dialogue.isWanting({Kind.Text}): dialogue.give(initText(dialogue.typed), modality)
+  elif dialogue.isWanting({Kind.Text}):
+    # Setting can hold no words as its value; other action goes on waiting for some.
+    if dialogue.typed.strip.len > 0 or dialogue.action.get.needs.is_lasting:
+      dialogue.give(initText(dialogue.typed), modality)
+    else: dialogue.answer(Message.WordsMissing)
   else: dialogue.activate(modality)
 
 
@@ -457,6 +522,7 @@ func pick*[S, A](dialogue: var Dialogue[S, A], choice: Choice[A], modality: Moda
   of Choosing.Undo: dialogue.turnBack
   of Choosing.Leave: dialogue.leave
   of Choosing.Finish: dialogue.finish(modality)
+  of Choosing.Turn: dialogue.board = dialogue.board.next
   of Choosing.Letter:
     let
       slot = dialogue.wanted

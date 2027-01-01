@@ -1,4 +1,4 @@
-// Drive path above heading of each page, which leads to page of repository and to home page of
+// Drive path above heading of each page, which leads to page of repository, of domain and of
 //   project; not Nim because Playwright's API gives trusted key, which no Nim import reaches.
 
 import { readFileSync } from 'node:fs';
@@ -8,8 +8,8 @@ import { report, Seat } from './pages.js';
 /** Row that names home page, and line that gives its address: title, name and address. */
 const HOME = /^\| \[(.+?)\]\[(.+?)\][^|]*\| home \|[^]*^\[\2\]: (.+)$/m;
 
-/** Address of page of repository, which root `README.md` links before any other page. */
-const REPOSITORY = /https:\/\/claude\.ai\/artifact\/\w+/;
+/** First address of `README.md` at root or of domain, which is that of its page. */
+const FIRST = /https:\/\/claude\.ai\/artifact\/\w+/;
 
 /** Widths of window at which top of page is read, on both sides of each one that lays bar anew. */
 const WIDTHS = [1280, 861, 860, 701, 390];
@@ -18,15 +18,17 @@ const WIDTHS = [1280, 861, 860, 701, 390];
 async function driveHome(browser: Browser): Promise<void> {
   const table = readFileSync('README.md', 'utf8');
   const [, title = '', , address = ''] = HOME.exec(table) ?? [];
-  const [repository = ''] = REPOSITORY.exec(readFileSync('../../../README.md', 'utf8')) ?? [];
+  const [repository = ''] = FIRST.exec(readFileSync('../../../README.md', 'utf8')) ?? [];
+  const [domain = ''] = FIRST.exec(readFileSync('../README.md', 'utf8')) ?? [];
   for (const name of ['desk', 'editor']) {
     const path_built = `build/page/${name}.html`;
     const { page } = await Seat.open(browser, path_built);
     const links = page.locator('.bar nav a');
     const seen = await links.evaluateAll((nodes) =>
       nodes.map((node) => `${node.textContent} ${node.getAttribute('href') ?? ''}`));
-    report(`path of ${name} leads to repository and project`, title !== '' && repository !== '' &&
-      seen.join() === [`Delegations ${repository}`, `${title} ${address}`].join(), seen.join());
+    report(`path of ${name} leads to repository, domain and project`,
+      title !== '' && repository !== '' && domain !== '' && seen.join() ===
+      [`Delegations ${repository}`, `Common ${domain}`, `${title} ${address}`].join(), seen.join());
     const first = await page.locator('body a, body button').first().textContent();
     report(`${name} opens with its path`, first === 'Delegations', first);
 

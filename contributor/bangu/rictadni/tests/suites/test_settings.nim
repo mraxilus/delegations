@@ -108,6 +108,21 @@ suite "Internal: Settings":
     check kept.problems[2].endsWith("Line holds `(port 65536)`.")
 
 
+  test "line that file holds and no setting takes stops reader, so none is lost in silence":
+    for (text, line) in [
+      (toFile("(effort low)  # mine", "(port 80)  # and mine"), 2),  # comment ends at next `#`
+      (toFile("(effort low)", "port 80"), 3),  # no brackets
+      (toFile("(effort low)") & "(port 80)\n", 4),  # after list of rictadni
+      (toFile("(effort low)", "(effort high)"), 3),  # twice, so one of them counts for nothing
+      ("(rictadni 12345678901 (effort low))", 1),  # edition past what reader counts
+    ]:
+      checkpoint text
+      let kept = text.readKept(PATH)
+      check kept.problems.len > 0
+      if kept.problems.len > 0: check kept.problems[0].startsWith(PATH & ":" & $line & ": ")
+      check kept.values.allIt(it.isNone)
+
+
   test "report quotes node of known setting alone, so it shows no key that person put in file":
     const secret = "sk-ant-secret"
     for text in [
