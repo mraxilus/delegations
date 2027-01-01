@@ -514,6 +514,54 @@ suite "Internal: Plans":
         check plan.shown(Stay.Moving).anyIt(it > 0)
 
 
+  test "a line larger than the window shows its whole ink, wherever it slides to":
+    randomize(14)
+    var
+      area: Area
+      ink = newSeq[uint8](WIDTH * HEIGHT)
+    for _ in 1..SAMPLES_LARGE:
+      let
+        (is_inside, is_closed, thick) = (rand(3) == 0, rand(1) == 0, sample([0.7, 1.0, 1.5, 6.0]))
+        points = newSeqWith(rand(2..40), Place(x: rand(-500.0..800.0), y: rand(-400.0..600.0)))
+      var plan: Plan
+      for frame in 0..4:
+        # It stays as near to window as line may run uncut.
+        let (across, down) = (rand(-300..300), rand(-200..200) * rand(1))
+        plan.begin(1, (WIDTH, HEIGHT))
+        let moved = points.mapIt(Place(x: it.x + float(across), y: it.y + float(down)))
+        if is_inside:
+          plan.addInside(moved, INK)
+          area.inkInside(Patch(width: WIDTH, height: HEIGHT), moved, ink)
+        else:
+          plan.addLine(moved, Colour(red: 1, alpha: 1), thick, is_closed = is_closed)
+          area.inkLine(Patch(width: WIDTH, height: HEIGHT), moved, thick, 4, is_closed, ink)
+        checkpoint &"{points} by {across}, {down}, {thick} thick, closed: {is_closed}"
+        if plan.steps.len > 0: check @(plan.shown(Stay.Moving)) == ink.mapIt(int(it))
+        else: check ink.allIt(it == 0)
+        plan.clean
+
+
+  test "a line that slides is inked only where it comes into sight":
+    for scale in [1.0, 1.1]:  # Second one rounds each place, and otherwise once it slid.
+      var plan: Plan
+      proc count(across: float): int =
+        ## Count tiles that are kept once frame with graph of 9,000 pixels was added there.
+        let points = (0..3_000).mapIt(
+          Place(x: (3 * float(it) + across) / scale, y: float(50 + it mod 9) / scale)
+        )
+        plan.begin(scale, (WIDTH, HEIGHT))
+        plan.addLine(points, INK)
+        plan.clean
+        plan.stores[Stay.Moving].rank
+      let first = count(-4_000)
+      checkpoint &"scale {scale}, {first} at first"
+      check first > 0
+      for across in 1..9: check count(-4_000 - 7 * float(across)) <= first + 2  # One block at most.
+      let second = count(-4_063)
+      check second == count(-4_000) and second == count(-4_063)  # What was inked serves again.
+      check count(-5_500) in second + 1 .. second + 6
+
+
   test "a line that runs far past the window shows what it shows where it ends near":
     randomize(12)
     for _ in 1..SAMPLES_LARGE:
