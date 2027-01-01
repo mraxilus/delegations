@@ -289,6 +289,14 @@ proc widthsProse(): seq[float] {.importjs: """(Array.from(
   ## le ni ro pagbu poi vasru lo prosa cu ganra
   ##   .i li 0 cu sinxa lo pagbu poi ganlo
   ##   .i lo korbi be `JS`
+proc widthsWords(): seq[float] {.importjs: """(Array.from(
+  document.querySelectorAll('.bar a, .bar h1, .bar button')).map(function(host) {
+    var range = document.createRange();
+    range.selectNodeContents(host);
+    return range.getBoundingClientRect().width;
+  }))""".}
+  ## le ni le valsi pe ro dacti pe le gapru linji cu ganra
+  ##   .i lo korbi be `JS`
 proc boxesCut(): seq[cstring] {.importjs: """(function() {
   var found = [];
   if (document.documentElement.scrollWidth > window.innerWidth) found.push('page');
@@ -1659,6 +1667,13 @@ proc runSuite() {.async.} =
       $byId("tree").getBoundingClientRect().width.to(float) & "px",
       "le papri cu ralte le ni le tricu cu ganra pu lo nu le canko cu cenba"
   ended "Page opens on an example, drawn"
+
+  # pa `Chromium` ka'e jibgau le ni ganra be ro lerfu pa mulno namcu
+  #   .i da'i pa selci'a poi cliva le tanxe ca lo nu pa prenu cu viska ri cu snada vi
+  let widths = widthsWords()
+  expectThat widths.anyIt(it != round(it)),
+      "ro lerfu cu ponse le jetnu ni ganra be vo'a .i ku'i `" & widths.join(", ") & "` cu mulno"
+  ended "Letters keep their true widths, so a text that leaves its box for a person leaves it here"
 
   # ro se cipra
   expectThat all.len >= COUNT_CASES_LEAST,
