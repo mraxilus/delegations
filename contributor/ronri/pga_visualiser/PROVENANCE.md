@@ -1067,8 +1067,9 @@ view. The window looks again once the room shrinks. A browser looks after a past
 not after letters that a script gives. The page cuts a long paste by script, so `revealCaret` puts
 the text where the browser would.
 
-**A letter of an equation moves no text in its field.** Its font face asks for a taller line. So the
-page moved the text up by one pixel as somebody typed 𝐞₁. Now each field says its line height.
+**A letter of an equation moves no text in its field.** Its font face asks for a taller line, and
+each field says its line height of 14 pixels on both front-ends. So no letter makes that line
+taller. A cell of the grid says none, since it holds numbers alone.
 
 **Windows ends words in another place**, and the program for Windows does so too. A step to the
 right goes to the start of the next word, and a second press marks the blanks behind the word. That
