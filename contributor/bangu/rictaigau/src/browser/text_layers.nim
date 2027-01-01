@@ -178,7 +178,7 @@ const  # lo stodi pe le papri
     ## le pagbu be le ni pa linji cu ganra be'o poi pa kunti stuzi cu cpacu ke'a
     ##   .i pa linji cu lidne su'e xa kunti stuzi
     ##   .i se ki'u bo ro ri cu cpacu `12 %` ne'i pa fonxa
-    ##   .i le selci'a pe la .alis. cu zenba le ni clani kei `8 %` ne'i pa fonxa
+    ##   .i le selci'a pe `Wikipedia` cu zenba le ni clani kei `8 %` ne'i pa fonxa
     ##   .i da'i va'o lo nu le vi namcu cu du `0.03` kei ri cu zenba le ni clani kei `13 %`
   MS_LOOKED = 3.0
     ## le temci be lo nu ro pagbu cu cpacu le cnino se jarco ca pa nu danre to `relooked` toi
