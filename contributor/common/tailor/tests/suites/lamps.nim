@@ -40,6 +40,22 @@ type  #  Define lamp by its settings.
   Turn* {.pure.} = enum  ## Define setting that takes name of signal.
     Take = "take"
 
+  Gate* {.pure.} = enum  ## Define settings of gate, whose program refuses one value itself.
+    Port = "port"
+    Door = "door"
+
+  Shelf* {.pure.} = enum  ## Define settings of shelf, three actions of words, and two buttons.
+    Order = "order"
+    Find = "find"
+    Lend = "lend"
+    Return = "return"
+    Clear = "clear"
+    Again = "again"
+    Mode = "mode"
+
+
+const WORDS_TAKEN*: Words = ["That port is taken.", "se pilno"]  ## Say why gate refuses port.
+
 
 const LUT_DESCRIBED_BY_SETTING: array[Setting, Described] = [
   Setting.Light: Described(
@@ -129,9 +145,55 @@ func described*(turn: Turn): Described = Bench.Motion.described
   ## Give row that is on or off.
 
 
+func described*(gate: Gate): Described =
+  ## Give row of gate: one amount, and one switch.
+  if gate == Gate.Door: Bench.Motion.described
+  else: Described(shown: ["port", "vrogai"], helps: ["port", "vrogai"], kind: Kind.Amount, low: 1,
+      high: 90, first: "80")
+
+
+func described*(shelf: Shelf): Described =
+  ## Give row of shelf.
+  case shelf
+  of Shelf.Order: Bench.Motion.described
+  of Shelf.Find: Described(shown: ["find a book", "sisku"], said: @["look for", "search"],
+      has_value: false, kind: Kind.Text, high: 12)
+  of Shelf.Lend, Shelf.Return: Described(shown: [$shelf & " it", "jbera"], said: @["book"],
+      has_value: false, kind: Kind.Text, high: 12)
+  of Shelf.Clear: Bench.Clear.described
+  of Shelf.Again: Described(shown: ["Find a book again", "sisku krefu"], has_value: false)
+  of Shelf.Mode: Described(shown: ["Find mode", "sisku tadji"], helps: ["mode", "tadji"],
+      kind: Kind.Thing, first: "off", values: VALUES_SWITCH)
+
+
+func pressed*(settings: Settings[Shelf], action: Shelf): Settings[Shelf] =
+  ## Clear order, as program does that knows no more than how to start.
+  if action == Shelf.Clear: initSettings[Shelf]() else: settings
+
+
+func sought*(
+  settings: Settings[Shelf], action: Option[Shelf], words: seq[string]
+): Sought[Shelf] =
+  ## Lead word `starch` to order, though it is one letter off `search`.
+  for word in words:
+    if word == "starch": result.action = some(Shelf.Order)
+    else: result.missed.add word
+
+
+func ran*(
+  settings: Settings[Gate], action: Gate, parameters: openArray[Parameter]
+): Outcome[Settings[Gate]] =
+  ## Set one value, save port that is taken already, which no table can say.
+  ##   Named type leads to routine of module, which would else call this one again.
+  if action == Gate.Port and parameters[0].amount == 25:
+    Outcome[Settings[Gate]](state: settings, problem: some(WORDS_TAKEN))
+  else: ran[Gate](settings, action, parameters)
+
+
 static:
   for bench in Bench: doAssert bench.described.faults.len == 0, "Row of `" & $bench & "` is whole."
   doAssert Turn.Take.described.faults.len == 0, "Row of `take` is whole."
+  for shelf in Shelf: doAssert shelf.described.faults.len == 0, "Row of `" & $shelf & "` is whole."
   for dial in Dial: doAssert dial.described.faults.len == 0, "Row of `" & $dial & "` is whole."
   for setting in Setting:
     doAssert setting.described.faults.len == 0,

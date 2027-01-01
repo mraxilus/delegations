@@ -1,5 +1,5 @@
 ## Find settings by tags that describe them, by gismu or by English that leads there.
-##   Search is that of tagger, unchanged: each setting is entity, and it keeps each of its tags.
+##   Search is that of tagger, unchanged: each setting is resource, and it keeps each of its tags.
 ##     So `lerfu` finds each setting about letters, and `translate` finds `fanva`.
 ##   Word that some description says counts before word that is only broader.
 ##     So `lerfu barda` is size of letters, though typeface is about style too.
@@ -74,7 +74,7 @@ func toTerm[A](catalogue: Catalogue[A], word: string): Term =
   result = gismu.readTerm
   if not result.reading.is_tag: return
   let term = result
-  if catalogue.index.entities.anyIt(it.isSatisfying(term)): return
+  if catalogue.index.resources.anyIt(it.isSatisfying(term)): return
   result.meanings = gismu.meanings
   result.alternatives = result.meanings.mapIt(it.words.filterIt(it.kind == Kind.Gismu))
 
@@ -82,7 +82,7 @@ func toTerm[A](catalogue: Catalogue[A], word: string): Term =
 func isMeeting(tags: seq[Tagged], term: Term): bool =
   ## Tell whether tags meet term by rule of tagger.
   let kept = tags.mapIt(it.gismu.toTags).concat.mapIt(TagKept(tag: it))
-  kept.len > 0 and Entity(name: "setting", kept: kept).isSatisfying(term)
+  kept.len > 0 and Resource(name: "setting", kept: kept).isSatisfying(term)
 
 
 func isSaid[A](catalogue: Catalogue[A], setting: A, term: Term): bool =
