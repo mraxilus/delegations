@@ -399,6 +399,15 @@ suite "Internal: Fields of Numbers":
       discard page.controls.takeMotion(200, 34, page.now)
       page.rest
       check (act, page.numbers[0].toFour) == (act, if act == "again": "2.9" else: "1.7")
+    # Number that was typed and not ended leaves so too, unless it says what stood.
+    for (typed, is_cut) in [("7", true), ("1.5", false), ("x", false), ("", false)]:
+      var page = initPage()
+      page.rest
+      page.act "press 60 34 1"
+      page.act "type " & typed
+      page.is_standing = false
+      page.frame
+      check (typed, page.fields.isEditCut(page.controls)) == (typed, is_cut)
     # Field that left tells of its end through `isEditCut`, and only where number changed.
     for (to, is_cut) in [(80.0, true), (62.0, false)]:
       var page = initPage()
@@ -889,6 +898,37 @@ suite "Internal: Fields of Numbers":
     discard page.controls.takeFingerUp(1, 160, 34, page.now)
     page.rest
     check page.numbers == NUMBERS and page.focused == -1
+
+
+  test "a press that opens a field which a part cuts brings it into view whole":
+    # Script of page calls `focus` as button lifts, and Chromium 159 then showed field so.
+    for (top_before, top_after) in [(30.0, 20.0), (0.0, 0.0)]:
+      var
+        page = initPage()
+        top = 0.0
+
+      proc frame() =
+        ## Lay part with field out once.
+        page.now += SECONDS_FRAME
+        page.controls.begin(float(SIZE.height), page.now)
+        page.controls.part("part", (0.0, 0.0, 300.0, 120.0), 600, top):
+          page.told[0] = page.fields.number(
+            page.controls, "f", (20.0, 20 - top, 200.0, 28.0), FACES, STYLE, page.numbers[0],
+            toFour
+          )
+        page.controls.finish
+
+      # Send part to where it cuts field, then press that.
+      frame()
+      top = top_before
+      for _ in 1..3: frame()
+      check top == top_before
+      discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 10 + 20 - top, page.now)
+      frame()
+      check top == top_before  # Press alone moves nothing, since it can become drag.
+      discard page.controls.takeButtonUp(ButtonMouse.Left, 60, 10 + 20 - top, page.now)
+      for _ in 1..3: frame()
+      check page.told[0].press.is_focused and top == top_after
 
 
   test "a letter brings the field of a number into view, and a step does not":
