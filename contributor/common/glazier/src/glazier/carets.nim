@@ -135,8 +135,8 @@ func follow(caret: var Caret, place: int) =
     is_before = caret.typed.caret < caret.typed.start
   (caret.typed.start, caret.typed.caret) =
     if first < caret.held.first or (is_before and place < caret.held.last):
-      (caret.held.last, min(first, caret.held.first))
-    else: (caret.held.first, max(last, caret.held.last))
+      (caret.held.last, first)
+    else: (caret.held.first, last)
 
 
 func press(caret: var Caret, act: ActField) =
