@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import tallier/probes
 
@@ -27,7 +27,14 @@ func rows(): array[Row, Described] =
     )
 
 
-const LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+const
+  LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+  CURATION_FIRST = readCuration[Setting](TEXT_PLACES)
+    ## Hold what project decides; constant, since list built at start moves counts of other probes.
+  TOPICS_NAMED = (
+    CURATION_FIRST.tree & CURATION_FIRST.tree.candidates(CURATION_FIRST.tagsListed)
+  ).filterIt(it.len > 1)
+    ## Hold each topic that view of project writes as one word, also those that tree leaves out.
 
 template described(row: Row): Described = LUT_DESCRIBED_BY_ROW[row]
   ## Name row of table.
@@ -122,10 +129,10 @@ proc placeSettings() {.apart.} =
 
 
 proc nameTopics() {.apart.} =
-  ## Write each topic as one word that opens it, as page does once text of project lays menu out.
-  ##   Lojban of `rictadni` joins gismu of topic, and no other probe reaches that.
-  ##   It reads that text itself, since list that stands before first probe moves counts of others.
-  for topic in readCuration[Setting](TEXT_PLACES).tree: FOUND += topic.toLujvo.len
+  ## Write each topic as one word that opens it, as view of project does at each draw.
+  ##   Menu does so too, for each topic that it shows anew, as where person opens branch.
+  ##   No other probe reaches routines of `rictadni` that join gismu.
+  for topic in TOPICS_NAMED: FOUND += topic.toLujvo.len
 
 
 proc main() =
