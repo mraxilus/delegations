@@ -5300,6 +5300,28 @@ ni'o le nu kalri .e le nu ganlo cu muvdu le papri fi re dunli namcu to `held` to
   .i `Chromium` cu muvdu le papri lo mulno namcu po'o gi'e basti pa xadba le zmadu
   .i da'i secau `round` ro nu kalri ja ganlo cu muvdu le papri fi pa xadba gi'e na xruti
 
+ni'o **pa papri poi na ka'e muvdu cu cpacu pa kunti stuzi** to `moved` toi
+    Verified by `browser/suite_side.nim`.
+  .i pa tordu papri na ka'e muvdu
+  .i le fanmo be pa clani papri cu go'i ca lo nu le papri cu cmalu binxo
+  .i da'i secau le kunti stuzi pa drata batke cu zvati le degji
+  .i le kunti stuzi cu cnita le selci'a gi'e cmalu binxo ca le bavla'i nu cpedu
+  .i se to'e cuxna fa lo nu le selci'a cu ponse pa kunti stuzi poi clani le se viska
+  .i ki'u bo le prenu ka'e muvdu le papri fi lo nu no selci'a cu se viska
+  .i `toggleSide` cu punji `met` ji'a
+  .i ki'u bo le klesi cu mipri `.start` gi'e cmalu gau le papri
+  .i se ki'u bo `held` cu jgari le se danre ca la'e di'u ji'a
+  .i le nu muvdu cu pilno pa stuzi be le papri gi'e na pilno pa ni muvdu
+  .i ki'u bo lo nu vimcu le kunti stuzi cu muvdu le papri ji'a
+
+ni'o **pa dacti poi le samtci cu muvdu le papri ke'a cu cnita le gapru linji** to `watchBar` toi
+    Verified by `browser/suite_side.nim`.
+  .i le linji cu ponse so'o porsi va'o lo nu le mlana cu kalri
+  .i se ki'u bo le samtci cu merli le ni le linji cu clani gi'e ciska `--bar-room`
+  .i se to'e cuxna fa lo nu pa stodi namcu cu banzu
+  .i ki'u bo lo notci pe le papri cu jmina lo porsi
+  .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le cnino namcu
+
 ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
     Verified by `browser/suite_side.nim`.
   .i re papri cu nitcu le samtci to `#1920` toi
