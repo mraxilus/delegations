@@ -2400,25 +2400,45 @@ func isInner(model: Model, bridi: int): bool =
     parent = model.bars[parent].parent
 
 
+const  # lo selma'o pe lo valsi poi krasi .a fanmo pa selci'a poi na pagbu le jufra poi vasru ri
+  GLOSSES_OPENING = [cstring("LU"), "LOhU", "TO"]
+  GLOSSES_CLOSING = [cstring("LIhU"), "LEhU", "TOI"]
+
+
 func sentenceFrom(model: Model, word: int): int =
   ## le pamoi valsi be le jufra poi vasru le valsi `word`
   ##   .i le jufra cu cfari ba le lamli'u cmavo be `I` .a `NIhO`
   ##   .i ji'a le jufra cu cfari bu'u le krasi be `model` ki'u lo nu pa se tcidu cu vasru pa
   ##       ju'agri po'o
+  ##   .i pa jufra poi pa se sitna .a pa selci'a be zo to cu vasru ke'a cu cfari ne'i ri
+  ##   .i pa se sitna poi ganlo cu pagbu le jufra gi'e ka'e vasru zo .i
   result = word
-  while result > 0 and model.words[result - 1].gloss != "I" and
-      model.words[result - 1].gloss != "NIhO": dec result
+  var depth = 0  # le klani be lo selci'a poi ca'o kalri
+  while result > 0:
+    let gloss = model.words[result - 1].gloss
+    if gloss in GLOSSES_CLOSING: inc depth
+    elif depth == 0 and (gloss == "I" or gloss == "NIhO" or gloss in GLOSSES_OPENING): return
+    elif gloss in GLOSSES_OPENING: dec depth
+    dec result
 
 
 proc mood(model: Model, bridi: int): Mood =
   ## le klesi be le jufra poi vasru le bridi `bridi` to `D3 b` pe `#1256` toi
-  ##   .i le jufra cu cfari ba le lamli'u cmavo be `I` .a `NIhO`
+  ##   .i `sentenceFrom` cu dunda le pamoi valsi be le jufra
   ##   .i se ki'u bo pa valsi pu le linji be le bridi mu'u zo xu cu pagbu le jufra
+  ##   .i lo valsi poi se sitna .a poi zvati zo to na galfi le klesi
+  ##   .i mu'a lu mi cusku lu ko klama li'u li'u na minde
   let last = min(model.bars[bridi].last, model.words.high)
-  var glosses: seq[string]
+  var
+    glosses: seq[string]
+    depth = 0  # le klani be lo selci'a poi ca'o kalri gi'e na pagbu le jufra
   for i in model.sentenceFrom(model.bars[bridi].first)..last:
-    let found = toMeaning(model.words[i].spoken)
-    if found.isSome: glosses.add $found.get.gloss
+    let gloss = model.words[i].gloss
+    if gloss in GLOSSES_OPENING: inc depth
+    elif gloss in GLOSSES_CLOSING: depth = max(0, depth - 1)
+    elif depth == 0 and (i == 0 or model.words[i - 1].gloss != "ZO"):
+      let found = toMeaning(model.words[i].spoken)
+      if found.isSome: glosses.add $found.get.gloss
   mood(glosses)
 
 
