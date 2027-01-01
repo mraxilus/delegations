@@ -864,6 +864,11 @@ proc typedSet(node: JsObject, count: int) {.importjs: "(function(n, c) { " &
   "if ((n.typed | 0) !== c) { n.typed = c; n.style.setProperty('--typed', c); } })(#, #)".}
   ## ralte le klani be lo kunti stuzi poi le prenu cu ciska ke'a le krasi be pa linji
   ##   .i `CSS` cu vimcu le ni ri ganra le canlu poi le papri cu pixra ke'a to `indented` toi
+proc lineTyped(host: JsObject): JsObject {.importjs: "(function(h) { var c = h.closest('.col'); " &
+  "if (!c || c.querySelector('[data-s]') !== h) return null; var b = c.previousSibling; " &
+  "if (!b) return c.parentNode; " &
+  "return b.nodeName === 'BR' && !c.classList.contains('cell') ? c : null; })(#)".}
+  ## le dacti poi `typedSet` cu galfi ke'a va'o lo nu `host` cu cfari pa linji .a `null`
 proc emptied(node: JsObject) {.importjs: "#.replaceChildren()".}
   ## vimcu ro panzi be le dacti
 proc changedTo(node: JsObject, text: cstring): bool {.discardable, importjs:
@@ -7492,6 +7497,10 @@ proc textPatched(low, high: int, inserted: cstring): bool =
       let (text, e) = (host.textContent.to(cstring), s + host.size)
       host.textSet(text.slice(0, low - s).join(inserted).join(text.slice(min(high, e) - s,
           text.lengthUnits)))
+      # le lerfu cu ka'e basti pa kunti stuzi poi cfari pa linji
+      #   .i da'i le linji cu muvdu ze'a lo nu le gunka cu tcidu
+      let line = host.lineTyped
+      if not line.isNull: line.typedSet(host.textContent.to(cstring).spacesTyped)
     if k == anchor: continue
     if host.isBreak and s < high:
       host.removed
