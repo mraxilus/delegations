@@ -361,9 +361,15 @@ Then the subagent runs, and these steps follow:
   names you as its marker.
 - **Write the reflection when the critic reports, or when the report comes where no critic
   follows**, before any sign-off or working line. Give the subagent a line, and the critic one
-  where it ran. Each line holds the tokens summed over its requests,
-  the cost at list price, the calls and the time. The tokens of a request are its input, cache
-  write, cache read and output tokens. Each request counts once, by its `requestId`.
+  where it ran. Each line holds the tokens, the cost at list price, the calls and the time.
+- **Take those four figures from the line that the prompt hook gives with the report** (#2203D1 a).
+  koch counts them from the transcript of the subagent, at the list price of each model. The tokens
+  are those of input, cache write, cache read and output, and each request counts once. The `stop`
+  hook refuses a reflection whose tokens or cost lie over 5% off that count. It holds the line of a
+  critic too. Where no line comes, count the figures from that transcript yourself.
+- **A model that the table of prices lacks takes no check.** `curator/knower` keeps that table, in
+  `usages.nim`. Where a model is missing or a price moved, open an issue with the label
+  `curator/knower`.
 - **The reflection holds two tables, each with its bold label and one sentence.**
   `**Judgements.**` takes the columns `#`, `State`, `%`, `Judgement` and `Result`, and
   `**Estimates.**` takes `#`, `State`, `Estimate @ 90%` and `Result`. A table where a row needs a
@@ -419,6 +425,14 @@ Then the subagent runs, and these steps follow:
   rows of two pull requests conflict only where one of them rolls the log (#1676). `claims.txtpb`
   holds the older rows. Each row is one `Claim` of `curator/knower/src/knower/claims.proto` (#964),
   and takes the call whose block holds its claim.
+- **Correct a wrong figure of your own log in its row** (#2203D2 a).
+  - Change the tokens or the cost in each row of that call.
+  - Change the result of its estimate, and the mark that its range then gives.
+  - A hit that becomes a miss takes an arrow and its cause. A miss that becomes a hit loses both.
+  - Never change a claim, its chance or its range.
+  - Make the correction a commit of its own, whose body gives the evidence.
+  - Where you find a wrong price, correct each row that used it. Do not stop at the rows that help
+    your score.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
