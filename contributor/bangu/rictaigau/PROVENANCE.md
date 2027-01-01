@@ -542,7 +542,8 @@ ni'o **le papri cu pixra ro canlu poi lidne pa linji gi'e na galfi le se ciska t
   .i se ki'u bo pa mupli poi vasru re kunti stuzi pu zo .i cu simsa pa selci'a poi vasru no ri
   .i ku'i ro kunti stuzi poi zmadu le javni cu se jarco ki'u lo nu le prenu cu ciska ri ki'u su'o da
   .i da'i va'o lo nu le papri cu ciska lo kunti stuzi le selci'a kei ro nu fukpi cu vasru ri
-  .i le selci'a poi le gunka na pu tcidu ke'a cu ponse no canlu Verified by `browser/suite_shell.nim`.
+  .i le selci'a poi le gunka na pu tcidu ke'a cu ponse no canlu
+      Verified by `browser/suite_shell.nim`.
   .i ki'u bo ri stali le stuzi be vo'a pe le pamoi pixra
   .i pa kunti stuzi pe le krasi cu ganra su'e `10 px` to `stepped` toi
   .i ki'u bo le kunti stuzi pe le lerfu cu ganra `6 px` po'o gi'e na se zgana pu pa jufra
