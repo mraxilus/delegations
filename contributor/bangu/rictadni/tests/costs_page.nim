@@ -67,8 +67,8 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 4, ElementsStyled: 2_800,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 91_466, Words: 3_429_596, WordsFirst: 3_429_596,
-      WordsMiddle: 3_429_596, WordsMost: 3_429_596, Copies: 13_338, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 91_474, Words: 3_430_293, WordsFirst: 3_430_293,
+      WordsMiddle: 3_430_293, WordsMost: 3_430_293, Copies: 13_339, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "openSample of probes_page", counts: [
