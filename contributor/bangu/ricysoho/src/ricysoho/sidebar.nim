@@ -15,6 +15,9 @@
 ##   .i se ki'u bo `placeFree` cu smadi le pagbu ca lo nu le prenu ka'e ciska
 ##   .i jdima fa lo nu le mlana cu vasru lo kunti stuzi ji'a va'o lo nu le prenu cu ponse pa
 ##       jbobatke poi na zvati le skami
+##   .i va'o lo nu le papri cu cmalu binxo ca lo nu le prenu ka'e ciska kei `placeFree` na smadi
+##   .i ki'u bo le bartu papri pu cmalu gau le papri ki'u le jbobatke
+##   .i jdima fa lo nu pa drata krinu be la'e di'u cu rinka lo nu le jbobatke cu gapru le se vasru
 ##   .i jdima ji'a fa lo nu la'e di'u cu fasnu va'o lo nu le prenu pu ganlo gau le jbobatke gi'e na
 ##       cliva le dacti poi se ciska
 ##   .i le bartu papri cu ka'e muvdu le nenri papri fi le gapru ki'u le jbobatke
@@ -89,19 +92,24 @@ type
 
 func grow*(fitting: var Fitting, view: View) =
   ## morji le traji ni clani be le papri be'o poi ponse le ca ni ganra
-  ##   .i ca lo nu pa jbobatke cu kalri le ni clani be le papri cu ka'e cmalu
-  ##   .i se ki'u bo le pu ni ganra cu cfari le traji pe pa cnino ni ganra
+  ##   .i ca lo nu le prenu ka'e ciska le bartu papri cu ka'e cmalu gau le papri ki'u pa jbobatke
+  ##   .i ca lo drata no jbobatke cu kalri
+  ##   .i se ki'u bo le ca ni clani cu traji
+  ##   .i da'i pa purci ni clani poi zmadu cu cusku lo nu pa jbobatke cu kalri
+  ##   .i le ni le bartu papri pu muvdu le papri cu srana pa ni ganra po'o
+  ##   .i le pu ni ganra cu cfari le traji pe pa cnino ni ganra
   ##   .i ki'u bo ri cu jibni le mulno ni clani ba lo nu pa fonxa cu se carna
   template pose: untyped = fitting.poses[0]
     ## datcme le se morji pe le ca ni ganra
   if pose.width != view.width:
     swap(fitting.poses[0], fitting.poses[1])
+    fitting.shift = 0.0
     if pose.width != view.width:
       let
         former = fitting.poses[1].width
         is_turned = (former < fitting.poses[1].height) != (view.width < view.height)
       pose = Pose(width: view.width, height: if is_turned: former else: 0.0)
-  pose.height = max(pose.height, view.height)
+  pose.height = (if view.is_guessing: max(pose.height, view.height) else: view.height)
 
 
 func readCorner*(fitting: var Fitting, corner: Corner, is_guessing: bool) =
@@ -187,14 +195,23 @@ when defined(js):
     ## jdice lo du'u xu kau pa jbobatke ka'e kalri secau lo nu le papri cu cpacu pa notci
 
 
-  proc view(window: JsObject): View =
-    ## dunda ro da poi le samtci pe le papri cu cusku ke'a
+  proc heightClient(window: JsObject): float {.importjs:
+    "(#.document.documentElement.clientHeight)".}
+    ## le ni clani be le papri
     ##   .i `innerHeight` cu cenba ca lo nu barda pixra le papri ne'i `iOS`
-    ##   .i se ki'u bo le ni clani cu klama `clientHeight`
-    let root = window.document.documentElement
+
+
+  proc view(side: JsObject): View =
+    ## dunda ro da poi le samtci pe le papri cu cusku ke'a
+    ##   .i pa fonxa ka'e mipri pa pagbu be le samtci
+    ##   .i ca la'e di'u le mlana cu clani zmadu le papri gi'e klama le dizlo be le skami
+    ##   .i se ki'u bo le traji be le re ni clani cu se pilno
+    let
+      window = side.ownerDocument.defaultView
+      root = window.document.documentElement
     result = View(
       width: root.clientWidth.to(float),
-      height: root.clientHeight.to(float),
+      height: max(window.heightClient, side.offsetHeight.to(float)),
       scale: 1.0,
       is_guessing: window.isGuessing,
     )
@@ -221,7 +238,7 @@ when defined(js):
       is_dragged = false  # le degji poi pencu le papri pu muvdu
     proc fitted() =
       ## ciska ja vimcu le re namcu va'o lo nu ri cenba
-      let view = window.view
+      let view = side.view
       fitting.grow(view)
       let place = fitting.placeFree(view)
       if place == shown: return
