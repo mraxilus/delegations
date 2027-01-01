@@ -5,7 +5,7 @@
   },
   "cayley-derivation": {
     "url": "https://claude.ai/artifact/2fi2hTpobqChXSTPq4vB6q",
-    "digest": "b5086cf6bcb27b09"
+    "digest": "ba3dedce8aca2aa9"
   },
   "typed-multivectors": {
     "url": "https://claude.ai/artifact/V34TAWXNvrHBGN9fNBWYWX",
@@ -17,15 +17,15 @@
   },
   "basis-set-forms": {
     "url": "https://claude.ai/artifact/UPfjVLGbsVLBz756DMkPJe",
-    "digest": "1f55ab8de760a975"
+    "digest": "4134520a001dc0d9"
   },
   "multivector-align": {
     "url": "https://claude.ai/artifact/AB3BNtWPEzguWswwnx5ckh",
-    "digest": "0c1fee3f5969e954"
+    "digest": "6696fbfa7f9185d8"
   },
   "proposals": {
     "url": "https://claude.ai/artifact/CW9ZL5eotsVYrZPjMnTLoG",
-    "digest": "2901f1bd8ec14f9e"
+    "digest": "b25047cb0b391f1d"
   },
   "float-width": {
     "url": "https://claude.ai/artifact/Q3R1yz93Drk7Cwq5qhymDZ",
@@ -45,7 +45,7 @@
   },
   "homogeneous-scalar": {
     "url": "https://claude.ai/artifact/5NwSv2YW9ZfDa5BbbVrv1D",
-    "digest": "82e004b35bee718e"
+    "digest": "7e99861174f1da35"
   },
   "unitize-general": {
     "url": "https://claude.ai/artifact/3P9PNEcD7JyH3YAb5GuUqy",
@@ -61,7 +61,7 @@
   },
   "cayley-cells": {
     "url": "https://claude.ai/artifact/Jjeg6CQWsiY3s8b8D7KWmE",
-    "digest": "49ec994a50dd5aab"
+    "digest": "0c74b8945637a731"
   },
   "transform-operator": {
     "url": "https://claude.ai/artifact/G5en4TE1nRNxAuoCHHAhsw",
@@ -69,11 +69,11 @@
   },
   "typed-sums": {
     "url": "https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB",
-    "digest": "85b4ed8a2f81b939"
+    "digest": "10a9c69672c0d0a3"
   },
   "nimony-port": {
     "url": "https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9",
-    "digest": "7f01d5e001313890"
+    "digest": "0a3c4ed180fbfb35"
   },
   "narrow-scale": {
     "url": "https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz",
@@ -85,11 +85,11 @@
   },
   "grade-in-place": {
     "url": "https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym",
-    "digest": "2a3944c1ee8ebc05"
+    "digest": "cc584fa746a80525"
   },
   "alias-results": {
     "url": "https://claude.ai/artifact/6TYYjHHyxjJcQjHZravAMF",
-    "digest": "d9aebad2f2ae8b20"
+    "digest": "f1a89a19a4328695"
   },
   "typed-selection": {
     "url": "https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb",
@@ -101,6 +101,6 @@
   },
   "index-checks": {
     "url": "https://claude.ai/artifact/EFxyPaMAB3U42dDP2TghnJ",
-    "digest": "0f8d0996606e815a"
+    "digest": "b3e48531b70b64cb"
   }
 }
