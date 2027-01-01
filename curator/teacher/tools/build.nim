@@ -20,8 +20,8 @@
 ##   |----------------|--------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 command failed, 2 usage error.
 ##
-##   Subcommands of page and window run as own programs, so this build script imports nothing of
-##       project.
+##   Subcommands of page run as own program, so this build script imports nothing of project.
+##     Those of window do so too (`tools/window.nim`).
 ##     `koch list-packages` compiles and runs build script before anything is restored.
 ##   Cost: build script runs from project directory, since every path here is relative to it.
 
