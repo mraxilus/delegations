@@ -3040,11 +3040,21 @@ where nothing holds it (#1949).
     gives their number, and output without that line gives no counts (`toCounted`). Verified by
     `suites/test_costs.nim`, with the output cut after each line.
   - Cost: a signal that stops koch stops none of these runs, so each one goes on to its end.
-- **Bytes in a shared library take a band of two for each call**, where Guard takes 160 by default.
-  That default covers a library that picks its code by processor (Article VII.12). Here both sides
-  run on one machine, so only the place of each block on the heap moves them. Changes to the file of
-  probes alone moved 2,226 bytes over 2,674 calls, 2026-12-27. The default would pass a rise to four
-  times.
+- **Bytes that a shared library writes take a band of two for each call, and bytes that it reads a
+  band of eight.** Guard takes 160 by default, for a library that picks its code by processor
+  (Article VII.12). That default would pass a rise to four times. Here both sides run on one
+  machine, so only places in memory move these bytes.
+  - The place of each block on the heap moved 2,226 bytes over 2,674 calls, 2026-12-27.
+  - The place of the constants moves what the library reads. It compares two texts by 32 bytes at
+    once, and by fewer near the end of a page of memory (recalled, not read). The order of imports
+    moved 94,228 bytes over 18,507 calls, so 5.1 for each (#2218).
+  - One unused constant of eight lengths moved up to 3.6 bytes for each call in glazier, and 2.7 in
+    `rictaigau`, 2027-01-01. Each count of instructions, of calls and of the bytes of the program
+    itself stayed the same. The bytes written moved by 0.3 for each call at most.
+  - Rejected: no finding where the other counts are equal. A search that reads a text twice as long
+    would then pass at any length, and one instruction more would bring the false finding back.
+  - Cost: a rise of the bytes read alone passes up to that band. That is 24% for `readModule` of
+    glazier, and 16% for `deleteLetterLong` of `rictaigau`.
 - **A probe that base lacks passes**, since it has nothing to rise from. So do the first probes of a
   project, and those of a base that does not build or restore. The run says that nothing was
   compared, since a finding there would blame the branch that repairs base.
