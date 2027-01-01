@@ -113,7 +113,6 @@ type  #  Define what frame declared.
     top, most: float  ## Hold where part stood, and how far it can go.
     is_chosen: bool  ## Tell whether it is chosen one of its group.
     track: Track  ## Hold what slider said.
-    recalled: Option[Id]  ## Name one of group that had keyboard last.
 
   Side {.pure.} = enum Nobody, Scene, Controls  ## Define who has mouse while buttons are down.
 
@@ -132,7 +131,8 @@ type  #  Define what frame declared.
 
   Drag = object  ## Define drag of slider.
     id: Id
-    value_told: float  ## Hold value that it began with, or that program was told of last as end.
+    is_moved: bool  ## Tell whether person moved it since program was told of end last.
+    value_told: float  ## Hold value before first of those moves, so one that comes back tells none.
     finger: Option[int]  ## Name finger that drags; none for mouse.
     landed: tuple[x, y: float]  ## Hold where finger came down.
     way: Way  ## Hold whether finger slides it, or moves part around it.
@@ -168,6 +168,8 @@ type  #  Define what frame declared.
     held_key: Option[Id]  ## Name control that Space went down on.
     keys: set[KeyControl]  ## Hold keys whose way down controls took, so they take way up.
     wanted: Option[Id]  ## Name control that program gives keyboard to.
+    recalled: seq[tuple[group, choice: Id]]
+      ## Name choice that had keyboard last, for each group that ever had it.
 
     pressed: Option[Id]  ## Name control that was pressed since last frame began.
     answered: Option[Id]  ## Name control whose press frame under way answers.
@@ -329,13 +331,16 @@ func stopWithin(controls: Controls, group: int): Option[int] =
   ## Find one of group at which Tab stops; none where it stops at nearest one that it comes to.
   ##   That is chosen one, also while other one has keyboard. Else it is one that had keyboard last,
   ##       or -1 while one of group has it still.
+  var recalled = none(Id)
+  for (within, choice) in controls.recalled:
+    if within == controls.shown[group].id: recalled = some(choice)
   for i in group + 1 ..< controls.shown.len:
     if controls.shown[i].around < group: break  # Group ended before this box.
     if not controls.isChoice(i) or controls.groupAround(i) != group: continue
     let id = some(controls.shown[i].id)
     if controls.shown[i].is_chosen: return some(i)
     if controls.focus == id: result = some(-1)
-    elif controls.shown[group].recalled == id: result = some(i)
+    elif recalled == id: result = some(i)
 
 
 func choiceBeside(controls: Controls, at: int, is_back: bool): int =
@@ -397,15 +402,6 @@ func valueNow(controls: Controls, at: int): float =
   if moved >= 0: controls.moved_sliders[moved].value else: controls.shown[at].track.value
 
 
-func moveTo(controls: var Controls, at: int, value: float, is_ended = false) =
-  ## Keep value that act gave slider until next frame tells program, and whether that act is over.
-  let
-    id = controls.shown[at].id
-    moved = controls.moved_sliders.find(id)
-  if moved < 0: controls.moved_sliders.add Moved(id: id, value: value, is_ended: is_ended)
-  else: controls.moved_sliders[moved] = Moved(id: id, value: value, is_ended: is_ended)
-
-
 func find(drags: seq[Drag], id: Option[Id]): int =
   ## Find drag of this slider, or -1.
   for i, drag in drags:
@@ -420,28 +416,32 @@ func find(drags: seq[Drag], finger: Option[int]): int =
   -1
 
 
+func moveTo(controls: var Controls, at: int, value: float, is_ended = false) =
+  ## Keep value that act gave slider until next frame tells program, and whether that act is over.
+  let
+    id = controls.shown[at].id
+    drag = controls.drags.find(some(id))
+    moved = controls.moved_sliders.find(id)
+  if drag >= 0 and not controls.drags[drag].is_moved:
+    (controls.drags[drag].is_moved, controls.drags[drag].value_told) = (true, controls.valueNow(at))
+  if moved < 0: controls.moved_sliders.add Moved(id: id, value: value, is_ended: is_ended)
+  else: controls.moved_sliders[moved] = Moved(id: id, value: value, is_ended: is_ended)
+
+
+func isChanged(drag: Drag, box: Box, value: float): bool =
+  ## Tell whether person left slider at other value than it had before they moved it.
+  drag.is_moved and not box.track.isSame(value, drag.value_told)
+
+
 func tellEnd(controls: var Controls, drag: int) =
-  ## Tell program that act of drag ended, where value differs from that which it was told of last.
+  ## Tell program that act of drag ended, where that changed value since it was told of end last.
   if drag < 0: return
   let at = controls.shown.find(some(controls.drags[drag].id))
   if at < 0: return
   let value = controls.valueNow(at)
-  if controls.shown[at].track.isSame(value, controls.drags[drag].value_told): return
+  if not controls.drags[drag].isChanged(controls.shown[at], value): return
   controls.moveTo(at, value, is_ended = true)
-  controls.drags[drag].value_told = value
-
-
-func beginDrag(controls: var Controls; at: int; x, y: float; finger = none(int)) =
-  ## Begin drag of slider, unless other hand drags it.
-  ##   Its handle comes to finger at once, and to pointer too, unless that stands on it.
-  let id = controls.shown[at].id
-  if controls.drags.find(some(id)) >= 0: return
-  let value = controls.valueNow(at)
-  controls.drags.add Drag(id: id, value_told: value, finger: finger, landed: (x, y))
-  var box = controls.shown[at]
-  box.track.value = value
-  let past = x - box.middle + 0.5 * box.track.thumb
-  if finger.isSome or past < 0 or past >= box.track.thumb: controls.moveTo(at, box.valueAt(x))
+  controls.drags[drag].is_moved = false
 
 
 func endDrag(controls: var Controls, finger: Option[int]): bool {.discardable.} =
@@ -453,9 +453,23 @@ func endDrag(controls: var Controls, finger: Option[int]): bool {.discardable.} 
   true
 
 
+func beginDrag(controls: var Controls; at: int; x, y: float; finger = none(int)) =
+  ## Begin drag of slider, unless other hand drags it.
+  ##   Its handle comes to finger at once, and to pointer too, unless that stands on it.
+  let id = controls.shown[at].id
+  if controls.drags.find(some(id)) >= 0: return
+  controls.drags.add Drag(id: id, finger: finger, landed: (x, y))
+  var box = controls.shown[at]
+  box.track.value = controls.valueNow(at)
+  let past = x - box.middle + 0.5 * box.track.thumb
+  if finger.isSome or past < 0 or past >= box.track.thumb: controls.moveTo(at, box.valueAt(x))
+
+
 func slideBy(track: Track, key: KeyControl, value: float): Option[float] =
   ## Say where key sends value; none where key sends no slider.
+  ##   Value past end goes on from that end, where its handle stands.
   let
+    value = track.valueHeld(value)
     span = track.most - track.least
     step = if track.step > 0: track.step else: SHARE_STEP * span
     page = max(SHARE_SLIDER_PAGE * span, step)
@@ -542,11 +556,17 @@ func reveal(controls: var Controls, at: int) =
 #[ Focus ]#
 
 func recall(controls: var Controls) =
-  ## Keep in group which one of it has keyboard, so Tab comes back to that one.
+  ## Keep for group which one of it has keyboard, so Tab comes back to that one.
   let at = controls.shown.find(controls.focus)
   if at < 0: return
-  let group = controls.groupAround(at)
-  if group >= 0: controls.shown[group].recalled = controls.focus
+  let around = controls.groupAround(at)
+  if around < 0: return
+  let (group, choice) = (controls.shown[around].id, controls.shown[at].id)
+  for kept in controls.recalled.mitems:
+    if kept.group == group:
+      kept.choice = choice
+      return
+  controls.recalled.add (group, choice)
 
 
 func look(controls: var Controls, now: float) =
@@ -618,6 +638,8 @@ func step(controls: var Controls, is_back: bool): bool =
       if stop.get(at) != at: continue
     found = at
     break
+  # Group that stands alone keeps keyboard, as button that stands alone does.
+  if found < 0: found = controls.shown.find(controls.focus)
   if found < 0: return false
   controls.give found
   controls.is_by_pointer = false
@@ -669,6 +691,7 @@ func takeLeave*(controls: var Controls, now: float) =
 
 func takeButtonDown*(controls: var Controls; button: ButtonMouse; x, y, now: float): bool =
   ## Take button that goes down, and tell whether controls have it.
+  if button in controls.buttons: controls.endDrag none(int)  # Its lift never came, so ends here.
   controls.takeMotion(x, y, now)
   let at = controls.boxAt(x, y)
   if controls.buttons == {}:
@@ -741,7 +764,8 @@ func takeFingerDown*(controls: var Controls; finger: int; x, y, now: float): boo
     return false
   let part = controls.partAround(at)
   if part >= 0 and not controls.scroll.isHeld: controls.takePart(part)
-  controls.fingers.add finger
+  if finger in controls.fingers: controls.endDrag some(finger)  # Its lift never came, so ends here.
+  else: controls.fingers.add finger
   controls.scroll.land(finger, x, y, now, is_scrolling = part >= 0)
   let slider = controls.boxMeant(x, y)
   if controls.isSlider(slider): controls.beginDrag(slider, x, y, some(finger))
@@ -911,7 +935,6 @@ func isMoving*(controls: Controls): bool =
       controls.sent.len > 0 or controls.wanted.isSome or controls.tapped.isSome or
       controls.moved_sliders.len > 0 or (controls.part.isSome and controls.scroll.isMoving)
 
-
 func isPointerTaken*(controls: Controls): bool =
   ## Tell whether pointer is for controls now, so scene shows nothing under it.
   controls.side == Side.Controls or
@@ -1026,11 +1049,7 @@ func slide*(
 
 func beginGroup*(controls: var Controls, name: string, index = 0) =
   ## Open group of which one is chosen; `group` calls it.
-  let
-    id = name.toId(index)
-    last = controls.shown.find(some(id))
-    recalled = if last >= 0: controls.shown[last].recalled else: none(Id)
-  controls.lay Box(id: id, layer: Layer.Group, recalled: recalled)
+  controls.lay Box(id: name.toId(index), layer: Layer.Group)
   controls.around = controls.laid.high
 
 
@@ -1119,10 +1138,20 @@ func finish*(controls: var Controls) =
   let held = controls.shown.find(controls.held)
   if held < 0: controls.held = none(Id)
   elif not controls.shown[held].is_enabled: controls.is_held_shown = false
-  for drag in countdown(controls.drags.high, 0):
-    if controls.isSlider(controls.shown.find(some(controls.drags[drag].id))): continue
-    controls.tellEnd drag
-    controls.drags.delete drag
+  for i in countdown(controls.drags.high, 0):
+    let
+      drag = controls.drags[i]
+      at = controls.shown.find(some(drag.id))
+    if controls.isSlider(at): continue
+    controls.tellEnd i
+    controls.drags.delete i
+    # Finger that went across never told scroll so, and its lift would pass for tap.
+    if drag.finger.isSome:
+      discard controls.scroll.lift(
+        drag.finger.get, controls.height, controls.now, is_cancelled = true
+      )
+  for i in countdown(controls.recalled.high, 0):
+    if controls.recalled[i].group notin controls.names: controls.recalled.delete i
   let held_key = controls.shown.find(controls.held_key)
   if held_key < 0 or not controls.shown[held_key].is_enabled: controls.held_key = none(Id)
   let at = controls.shown.find(controls.focus)
