@@ -1738,11 +1738,21 @@ Cost: the two texts of one proposal can part, and no check compares them. So the
 place of the first once an evaluation builds with Nimony. Rejected: P04 for Nimony alone, since 11
 proposals for Nim 2 build on it.
 
-**Seven pairs of these changes quote a shared line,** so the second of a pair to land takes the
-first by hand. They are P08 with P07, P10, P13 and P19, P10 with P01 and P07, and P13 with P19. A
-proposal above one of a pair shares its collision. All 13 changes merged by hand pass the suites of
-the library at all nine algebras, on 2027-01-01. Rejected: one chain of all 13, since a change of
-one would then move the text of each one above it.
+**Eleven pairs of these changes quote a shared line,** so where both go in, the second takes the
+first by hand. P10 collides with P01, P03, P07, P08 and P13, and P13 with P07, P08 and P19 too. P08
+collides with P07 and P19, and P15 with P16. A proposal shares the collisions of each base. All 13
+changes merged by hand pass the suites of the library at all nine algebras, on 2027-01-02. Rejected:
+one chain of all 13, since a change of one would then move the text of each one above it.
+
+**Each proposal on the port keeps the program that compared its two texts,** as `comparison.md`.
+P01 and P08 need none of their own, since `regress.md` of P21 and the program of P04 print what they
+change. A planted fault in each new part shows in one of these programs. Cost: somebody runs them by
+hand, until an evaluation builds with Nimony. And P07, P09, P15, P16, P19 and P20 add no test to
+the library, so its suites do not hold them.
+
+**A quote must hold whole lines.** P10 quotes `export operators`, and P03 makes that line longer.
+An edit of a part of a line would leave the rest of it behind another export, so `drive` names such
+a quote.
 
 A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
 and of the others.
