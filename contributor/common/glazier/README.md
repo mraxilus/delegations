@@ -434,6 +434,9 @@ steps.note(field, typed, after, Edit.EraseWord)  # Each change of text, so undo 
   first byte, for a password or a private text. It replaces a plain file or a link at the path, and
   never follows that link. On Windows it changes nothing, since a file there takes the rights of its
   folder.
+  - A disk that keeps no rights, or gives each file to somebody else, refuses the save. So does a
+    folder that all share, where the path is a name of another person.
+  - On macOS a list of the folder can let others read the file. Nobody tried that here.
 - **Pixels are bytes or numbers.** Three bytes make a pixel, as `GL_RGB` gives them. Or one
   `uint32` does, with red in its lowest byte and an alpha that nobody reads.
 - **The program stops where the pixels do not fill the picture.** So a buffer that is too short, or
