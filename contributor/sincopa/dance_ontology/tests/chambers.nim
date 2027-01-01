@@ -50,7 +50,7 @@ const
   AFTER = 0.6  ## Let recording go on for so many seconds after last film.
   SKEW = 0.0107  ## Let chip take so many seconds from its first row to its last.
   EXPOSURE = 0.008
-  LAYING = 1.5  ## Let phone take so many seconds to be laid down.
+  LAYING* = 1.5  ## Let phone take so many seconds to be laid down.
   WANDER*: Vector = (1e-6, -0.7e-6, 1.3e-6)
     ## Let turn that chip adds grow by so much each second, where caller asks for it: after 10 min,
     ##     that has turned phone by fifth of radian, and off upright by as much.

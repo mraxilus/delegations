@@ -20,11 +20,13 @@ matrix: "-d:danger --boundChecks:on"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, importutils, options, random, sequtils, unittest]
+import std/[algorithm, importutils, options, random, sequtils, strformat, unittest]
 
 import ./solves
 import ../capture/[equations {.all.}, rooms {.all.}, walks]
+from ../capture/surveys {.all.} import grounded
 import ../simulation/vector
+from ../src/dance_ontology/measure import `=~`
 
 
 const  #  Set what is drawn.
@@ -60,7 +62,11 @@ const  #  Set what is drawn.
   HALF_HOUR = [(0.6, 1800.6)]  ## Let phone film for so long.
   ADDED_MOST = 2e-4  ## Let chip add so many radians each second once that is taken off.
   DANCED = [(0.6, 8.6)]  ## Let couple dance before phone for so long.
+  PACE_DANCED = 10  ## Take so many pictures each second then, so that law takes less long.
   RESTS_DANCED = 2.6  ## Lay phone down after two seconds of that, as one who films dance does.
+  RESTS_ROUNDED = 1.0
+    ## Lay it down sooner: doubt of that height came out as none by rounding alone, while sums were
+    ##     split undamped.
   STILL_MOST = 0.002  ## Let phone that never moves seem to move by so many metres.
 
 const  #  Set how slope of cost is read.
@@ -82,6 +88,17 @@ proc stepped(rng: var Rand; room: Room; size: float): Step =
   for value in result.shared.mitems: value = rng.gauss(0.0, size)
   for _ in room.marks:
     result.marks.add (rng.gauss(0.0, size), rng.gauss(0.0, size), rng.gauss(0.0, size))
+
+
+proc filmedDance(rests: seq[Slice[float]]): Outcome =
+  ## Draw film of two who dance, with phone that rests so, and solve it.
+  var
+    rng = initRand(SEEDS[0])
+    sway = rng.swayed
+  (sway.rests, sway.is_danced) = (rests, true)
+  let chamber = rng.filmed(sway, films = DANCED, pace = PACE_DANCED)
+  surveyed(chamber, chamber.recording)
+
 
 
 suite "Internal: Rooms":
@@ -339,37 +356,63 @@ suite "Internal: Rooms":
 
 
   test "film of two who dance holds, and height of phone is off by no more than room says":
-    for rests in [@[], @[RESTS_DANCED..Inf]]:
-      var
-        rng = initRand(SEEDS[0])
-        sway = rng.swayed
-      (sway.rests, sway.is_danced) = (rests, true)
+    for rests in [@[], @[RESTS_ROUNDED..Inf], @[RESTS_DANCED..Inf]]:
       let
-        chamber = rng.filmed(sway, films = DANCED)
-        outcome = surveyed(chamber, chamber.recording)
-        laid = outcome.room.laid(sway)
+        outcome = filmedDance(rests)
+        laid = outcome.room.laid(outcome.chamber.sway)
       checkpoint $rests & ": " & $laid & " " & $outcome.height & " " & $outcome.verdict
       check outcome.verdict.isHeld
       check laid.off < APART_MOST
       check outcome.height.isSome
+      const count = 1000
       var truth = 0.0
-      for moment in outcome.room.moments:
-        truth += sway.at(moment.at).at.z / float(outcome.room.moments.len)
+      for k in 0..<count:
+        let at = DANCED[0][0] + (float(k) + 0.5) / float(count) * (DANCED[0][1] - DANCED[0][0])
+        truth += outcome.chamber.sway.at(at).at.z / float(count)
       let (far, unsure) = outcome.height.get
       check abs(far - truth) < UNSURES_MOST * unsure
 
 
-  test "phone that never moves keeps its place, and its room says no height":
+  test "height counts time, though pictures stand closer while hand holds phone":
+    let outcome = filmedDance(@[RESTS_DANCED..Inf])
+    template moments: untyped = outcome.room.moments
+      ## Alias moments of room.
     var
-      rng = initRand(SEEDS[0])
-      sway = rng.swayed
-    (sway.rests, sway.is_danced) = (@[-Inf..Inf], true)
+      raised = outcome.room
+      last = 0  # Hold last moment in hand.
+    while moments[last+1].at < RESTS_DANCED: inc last
+    for i in 0..last: raised.moments[i].place.z += 1.0
     let
-      chamber = rng.filmed(sway, films = DANCED)
-      outcome = surveyed(chamber, chamber.recording)
+      share = (0.5 * (moments[last].at + moments[last+1].at) - moments[0].at) /
+        (moments[^1].at - moments[0].at)
+      far = outcome.room.height(outcome.looks, outcome.survey.felt).get.far
+      far_raised = raised.height(outcome.looks, outcome.survey.felt).get.far
+    checkpoint &"`{last + 1}` of `{moments.len}` are in hand, for `{share}` of time"
+    check far_raised - far =~ share
+    check float(last + 1) / float(moments.len) - share > 0.005  # Else count of them would do too.
+
+
+  test "floor is taken away where nothing tells well how high phone stood":
+    let outcome = filmedDance(@[RESTS_DANCED..Inf])
+    var room = outcome.room
+    check room.grounded(outcome.looks, outcome.survey.felt).isSome
+    check room.floor.isSome and room.on_floor.len > 0
+
+    # Show nothing of time in hand, since that alone tells how large room is.
+    let
+      looks = outcome.looks.filterIt(room.moments[it.moment].at > RESTS_DANCED + LAYING)
+      height = room.height(looks, outcome.survey.felt)
+    checkpoint $height
+    check height.isSome
+    check room.grounded(looks, outcome.survey.felt).isNone
+    check room.floor.isNone and room.on_floor.len == 0
+
+
+  test "phone that never moves keeps its place, and its room says no height":
+    let outcome = filmedDance(@[-Inf..Inf])
     checkpoint $outcome.height & " " & $outcome.verdict
     check outcome.verdict.isHeld
-    check outcome.room.laid(sway).off < STILL_MOST
+    check outcome.room.laid(outcome.chamber.sway).off < STILL_MOST
     check outcome.height.isNone and outcome.room.floor.isNone
 
 
