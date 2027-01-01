@@ -279,7 +279,8 @@ The menu says what a line will do, and `Enter` does it.
 
 *Settings* in the menu shows the text that holds your settings and your keys. Change it there, or
 save it as a file and open it again. `(key "F2" (tag "cukta"))` gives a key to an act. `suggester`
-reads the same file, so save it as `~/.config/rictadni/settings.nif` to use it there too.
+reads the same file, so save it as `~/.config/rictadni/settings.nif` to use it there too. A file
+with no `key` line leaves this page with no keys, and the buttons still work.
 
 The menu also holds samples: Lojban texts that every page here shares. Open one, and it comes in
 front as a thing of its name, with its text. The fifth, Alice, comes only after you run the

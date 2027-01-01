@@ -968,7 +968,12 @@ reads the same table, so one file serves both programs.
 - **A line opens with the name of an act or a setting.** Every other word stays a query, `on` and
   `high` among them. One name alone, as `port`, gives its rows and stays a query too.
 - Cost: a query of two words that opens with a name of an act, as `read book`, needs `find` before
-  it.
+  it. The line `find read book` gives the things that these words find, and offers no act.
+- **The name of a setting alone gives the value that stands first.** So `Enter` at once changes
+  nothing, where another order could raise what a run costs.
+- **The words of a line keep each mark that stands against them,** as the brackets of `(draft)
+  notes`. `tailor` drops the first and the last one, so `app/lines.nim` takes the words from the
+  line again.
 - **The row of a typed line says what its setting does.** The row of the list says what its click
   changes now, as *Wrap text beside card*. The key of a setting works over the open menu, and that
   row follows it.
@@ -990,18 +995,27 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
 - **A key goes by what it types,** and by its place where that is no letter, digit or sign of the
   list. So `/` opens the menu on each keyboard, and `Ctrl+K` works on a Russian one. Cost: `tailor`
   and `curator/teacher` go by the place alone, so one name can be two keys on a French keyboard.
-- `Escape` closes what stands on top, unless the text gives it to an act.
-- **The text goes out as a file, and comes in again.** Another file, or the first text, leaves the
-  text of before behind one button. Cost: the page forgets that text at its end.
-- **A change reads the storage first, as a change of tags does.** A tab that the browser brings back
-  by its button Back heard nothing of the other tabs. So it takes their text, and changes one value
-  there.
+- **No text locks a person by keyboard out of the page.** `Escape` closes what stands on top before
+  its act counts. `Enter` and `Space` work the control that has the focus, and `Tab` moves the
+  focus, whatever the text says.
+- **The card names each line and key that does nothing,** in the order of the text. Such a key has a
+  name that the page does not know, calls nothing here, or gives a value that its setting refuses.
+  Cost: a key that names a sample or a word is read only once a person presses it.
+- **The text goes out as a file, and comes in again.** A file, the first text, or the text of
+  another tab can take the place of what a person wrote. Each text so replaced comes back by one
+  button, which goes round all of them. Cost: the page forgets them at its end.
+- **Each change looks at the storage first, as a change of tags does.** A tab that the browser
+  brings back by its button Back heard nothing of the other tabs. A change of one value then goes
+  into their text. Where a person types, their text goes behind that button.
+- **A browser that refuses to keep the text leaves it in force for the visit.** The card says so, and
+  so does the page at each change.
 - Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
 - Cost: undo takes back tags alone, so a person takes a setting back by its opposite.
 
 Verified by `suites/test_settings.nim` and `suites/test_chords.nim`, and in Chromium by
 `browser/suite_page.nim`. There a person types the text, saves it, opens a file and presses the keys
-that it gives. A second page in a frame changes the text too.
+that it gives. It also replaces the text twice, has the storage refuse it, and answers for the host
+that saves the file. A second page in a frame changes the text too.
 
 ## Undo on the tag page
 
