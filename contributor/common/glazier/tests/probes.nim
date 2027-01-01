@@ -55,8 +55,8 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
     ## Set panel of which patch shows top alone.
   POINTS_CURVE = 200  ## Count points of curve that goes over panel.
   POINTS_GRAPH = 5_000  ## Count points of graph, as record of three minutes has them in timeline.
-  (WAY_SLID, WAY_BROUGHT) = (-7.0, -270.0)
-    ## Set how far graph slides: within block that was inked, and on to next one.
+  (WAY_BEGUN, WAY_SLID, WAY_BROUGHT) = (-7.0, -14.0, -270.0)
+    ## Set how far graph slides: at first, within block that was inked then, and on to next one.
   LINE_FIGURES = 80  ## Count letters of line.
   (LOOKUPS, RULES) = (30, 5)
     ## Count lookups that look at neighbours, and rules of each; Commit Mono states 149 rules.
@@ -389,11 +389,14 @@ proc addGraph(across: float) =
 proc addGraphFirst() {.apart.} = addGraph(0)
   ## Draw first frame of graph, which inks as much of it as shows.
 
+proc addGraphBegun() {.apart.} = addGraph(WAY_BEGUN)
+  ## Draw frame whose graph slides for first time, which inks it in blocks.
+
 proc addGraphSlid() {.apart.} = addGraph(WAY_SLID)
   ## Draw frame whose graph slid and shows nothing new, as most frames of drag do.
 
 proc addGraphBrought() {.apart.} = addGraph(WAY_BROUGHT)
-  ## Draw frame that brings new block of graph into sight, which is slowest one of drag.
+  ## Draw frame that brings new block of graph into sight, which is slowest one later in drag.
 
 
 proc layControls() {.apart.} =
@@ -532,7 +535,7 @@ proc main() =
   doAssert PLAN.stores.mapIt(it.rank) == ranks and ranks[0] > 10, "Same frame must ink nothing."
   addFrameDragged()
   doAssert PLAN.stores[Stay.Moving].rank > ranks[1], "Curve that moves must be inked anew."
-  addGraphFirst()
+  for probe in [addGraphFirst, addGraphBegun]: probe()
   let rank = PLAN_GRAPH.stores[Stay.Moving].rank
   addGraphSlid()
   doAssert rank > 0 and PLAN_GRAPH.stores[Stay.Moving].rank == rank, "Graph must keep its ink."
