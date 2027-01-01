@@ -330,6 +330,8 @@ kind is in hand.
   `|∘`, `^∘`, `^`, `normalizeWeight` and `unitize` a form for any type, and its aliases of
   `pga.nim` take any type. So the edits of `pga.nim` and of the typed forms quote them as P04
   leaves them.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
+  There one `^∘` serves each type, so `divisorWeight` needs no declaration ahead.
 - **Declared ahead.** `^∘` of the whole multivector stands above `coefficientOr` and the typed
   squared norms of P04, and `pga/operators.nim` reads in order. So `divisorWeight` is declared
   above that `^∘`, and its body stands beside the typed `^∘`. With `codeReordering` in that module,
