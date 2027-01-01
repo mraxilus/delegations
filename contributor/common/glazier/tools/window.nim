@@ -37,6 +37,7 @@ const  #  Fix usage, and which suite runs where.
     ("suite_controls", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_dialogs", {Host.Linux, Host.Windows}, @["1"]),
     ("suite_fields", {Host.Linux, Host.Windows}, @SCALES),
+    ("suite_numbers", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_panes", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_textures", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_window", {Host.Linux, Host.Windows}, @SCALES),
@@ -46,8 +47,8 @@ const  #  Fix usage, and which suite runs where.
     "CommitMonoV142-400Regular.otf", "NotoSans-Bold.ttf", "NotoSans-Regular.ttf",
     "NotoSans-SemiBold.ttf", "NotoSansMath-Regular.ttf", "NotoSansSymbols2-Regular.ttf",
     "NotoSerif-Italic.ttf", "NotoSerif-Regular.ttf", "NotoSerif-SemiBold.ttf",
-  ]  ## List font faces of store, which `suite_fields`, `suite_lines` and
-    ##     `suite_panes` read.
+  ]  ## List font faces of store, which `suite_fields`, `suite_lines`,
+    ##     `suite_numbers` and `suite_panes` read.
 
 
 proc build(host: Host; suite, program: string) =

@@ -12,7 +12,7 @@
 
 import std/[math, options]
 
-import ./typing
+import ./[numbers, typing]
 
 
 const  #  Fix when text slides under pointer that holds it.
@@ -30,9 +30,12 @@ type  #  Define acts of person on field, and what they leave.
     Stroke,
     Letters,
     MarkAll,
-    MarkByProgram,  # Mark all, as program asked, so no other window hears of it.
+    MarkByProgram,  # Mark all, as program asked, or as press opened number.
     Copy, Cut, Paste,
     PasteMarked,  # Put in what person marked last in any window, as middle button lifts on Linux.
+    Raise, Lower,  # Move number by one step.
+    Carry,  # Move number along with pointer.
+    CarryEnd,
     Undo, Redo,
     Enter,
     Escape,
@@ -43,8 +46,10 @@ type  #  Define acts of person on field, and what they leave.
       ## Hold where pointer stands in window. Field then counts `x` along its text, where it goes by
       ##     infinity over line of text and under it.
     count*: int  ## Count presses that came one right after other there, up to three.
+    by*: float  ## Count pixels across that `Carry` moves number by.
     is_marking*: bool
       ## Tell whether marks go on: Shift was down at press, or middle button moved before it lifted.
+      ##   For marks of program, tell whether other windows hear of them, since person pressed.
     stroke*: Stroke
     letters*: array[BYTES_TYPED, char]  ## Hold what was typed, up to its first zero.
 
@@ -56,6 +61,7 @@ type  #  Define acts of person on field, and what they leave.
   Caret* = object  ## Define text of field that person works on, and how far it slid.
     typed*: Typed
     slide*: float  ## Hold how many pixels of text stand before room of field.
+    is_number*: bool  ## Tell whether text takes letters of number alone.
     stops: seq[Stop]  ## Hold each place for caret in text, in order; last one is its end.
     room: float  ## Hold width of what shows.
     is_stale: bool  ## Tell whether text changed since `stops` were laid out.
@@ -133,11 +139,17 @@ func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
 
 #[ Pointer ]#
 
+func pieceAt(caret: Caret, place: int): tuple[first, last: int] =
+  ## Find word that second press marks there; none at end of number, where page finds none.
+  if caret.is_number and place == caret.typed.len: (place, place)
+  else: caret.typed.text.pieceAround(place)
+
+
 func follow(caret: var Caret, place: int) =
   ## Mark on by whole words up to place, from far side of word that press marked first.
   ##   Over that word itself, caret stays on side where it was last. Place at its end is past it.
   let
-    (first, last) = caret.typed.text.pieceAround(place)
+    (first, last) = caret.pieceAt(place)
     is_before = caret.typed.caret < caret.typed.start
   (caret.typed.start, caret.typed.caret) =
     if first < caret.held.first or (is_before and place < caret.held.last):
@@ -155,7 +167,8 @@ func press(caret: var Caret, act: ActField) =
   if is_going_on and caret.grain == Grain.Word: caret.follow(place)
   elif is_going_on and caret.grain == Grain.Text: discard  # Third press marked all, which stays.
   elif act.count == 2 and caret.typed.start != caret.typed.caret:
-    discard  # First press of row marked up to here with Shift, or key did since.
+    # First press of row marked up to here with Shift, or opened number, or key marked since.
+    discard
   elif act.count <= 1:
     caret.grain = Grain.Letter
     caret.typed.caret = place
@@ -163,8 +176,7 @@ func press(caret: var Caret, act: ActField) =
   else:
     caret.grain = if act.count == 2: Grain.Word else: Grain.Text
     caret.held =
-      if caret.grain == Grain.Word: caret.typed.text.pieceAround(place)
-      else: (0, caret.typed.len)
+      if caret.grain == Grain.Word: caret.pieceAt(place) else: (0, caret.typed.len)
     (caret.typed.start, caret.typed.caret) = caret.held
   caret.is_extending = caret.typed.start != caret.typed.caret
 
@@ -190,8 +202,8 @@ func drag(caret: var Caret, x: float) =
 func pull*(caret: var Caret; x, along, seconds: float): bool =
   ## Slide text while pointer that marks stands at edge of field or past it, and tell whether it
   ##     goes on.
-  ##   It waits until pointer marked something since its button went down, so press that shakes there
-  ##       slides nothing.
+  ##   It waits until pointer marked something since its button went down. So press that shakes
+  ##       there slides nothing.
   ##   `x` counts from start of room, and `seconds` from last slide. `along` is place that marks go
   ##       to, which pointer over line of text or under it has at its start or end.
   let
@@ -243,6 +255,9 @@ func write*(caret: var Caret, typed: Typed) =
   caret.before = none(array[BYTES_TYPED, char])
   caret.set typed
 
+func isChanging*(caret: Caret): bool = caret.told.isSome
+  ## Tell whether edits began whose end program was not told of.
+
 
 func isEdited*(caret: Caret): bool =
   ## Tell whether edits whose end program was not told of left other text than they began with.
@@ -281,10 +296,36 @@ func erase(caret: var Caret, steps: var Steps, field: uint32, typed: Typed, edit
   caret.is_extending = is_extending
 
 
-func cut(caret: var Caret, steps: var Steps, field: uint32) =
-  ## Take marks out of text, as step of its own, and slide nothing to caret.
-  caret.erase(steps, field, caret.typed.insert(""), Edit.Whole)
+func replace*(caret: var Caret, steps: var Steps, field: uint32, typed: Typed) =
+  ## Put other text in field as step of its own, and slide nothing to caret.
+  caret.erase(steps, field, typed, Edit.Whole)
   caret.is_revealing = false
+
+
+func cut(caret: var Caret, steps: var Steps, field: uint32) =
+  ## Take marks out of text.
+  caret.replace(steps, field, caret.typed.insert(""))
+
+
+func put(
+  caret: var Caret,
+  steps: var Steps,
+  field: uint32,
+  letters: openArray[char],
+  bytes_most: int,
+  edit: Edit
+) =
+  ## Put letters that came in place of marks, and leave out those that no number goes on with.
+  ##   Marks go also where none of them is left, as on page.
+  if not caret.is_number:
+    caret.change(steps, field, caret.typed.insert(letters, bytes_most), edit)
+    return
+  let
+    (first, last) = caret.marked
+    taken = caret.typed.text.toOpenArray(0, first - 1).lettersTaken(
+      caret.typed.text.toOpenArray(last, caret.typed.len - 1), letters
+    )
+  caret.change(steps, field, caret.typed.insert(taken, bytes_most), edit)
 
 
 func take*(
@@ -298,7 +339,8 @@ func take*(
   ## Do to text what act does, and give what undo or redo brings back: to this field or other one.
   ##   `pasted` is what clipboard holds, for act that pastes. Copying is for caller, before this.
   ##     Clipboard that holds no text leaves nothing in place of what is marked, as on page.
-  ##   Copy, Enter and Escape change no text here.
+  ##   Copy, Enter and Escape change no text here. Nor does what moves number, which is for
+  ##       `fields.nim`.
   let
     (first, last) = caret.marked
     (start_before, caret_before) = (caret.typed.start, caret.typed.caret)
@@ -310,6 +352,10 @@ func take*(
   of Act.Drag: caret.drag act.x
   of Act.Lift: caret.is_held = false
   of Act.Stroke:
+    # Word after number ends nowhere on page, so its marks stay there too.
+    if caret.is_number and act.stroke == Stroke.WordRight and not act.is_marking and
+        caret.typed.caret == caret.typed.len:
+      return
     let (typed, edit) = (caret.typed.struck(act.stroke, act.is_marking), act.stroke.toEdit)
     if edit.isNone:
       # Key that moves nothing slides nothing, also where caret stands out of view.
@@ -322,8 +368,7 @@ func take*(
     elif first == last or act.stroke in {Stroke.EraseLetterLeft, Stroke.EraseLetterRight}:
       caret.erase(steps, field, typed, edit.get)
     else: caret.cut(steps, field)  # Key that takes word takes marks as cut does.
-  of Act.Letters:
-    caret.change(steps, field, caret.typed.insert(act.letters, bytes_most), Edit.Letters)
+  of Act.Letters: caret.put(steps, field, act.letters, bytes_most, Edit.Letters)
   of Act.MarkAll, Act.MarkByProgram:
     caret.mark(0, caret.typed.len)
     caret.grain = Grain.Letter
@@ -334,12 +379,11 @@ func take*(
     if first < last and not act.is_marking:
       let place = caret.stopNear(act.x + caret.slide)
       caret.mark(place, place)
-    caret.change(steps, field, caret.typed.insert(pasted, bytes_most), Edit.Whole)
-  of Act.Paste:
-    caret.change(steps, field, caret.typed.insert(pasted, bytes_most), Edit.Whole)
+    caret.put(steps, field, pasted, bytes_most, Edit.Whole)
+  of Act.Paste: caret.put(steps, field, pasted, bytes_most, Edit.Whole)
   of Act.Undo: result = steps.stepBack
   of Act.Redo: result = steps.stepOn
-  of Act.Copy, Act.Enter, Act.Escape: discard
+  of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.Carry, Act.CarryEnd: discard
   # End run of typing where caret or marks moved by themselves; press at same place ends none.
   const acts_changing = {Act.Letters, Act.Cut, Act.Paste, Act.PasteMarked}
   let is_changing = act.act in acts_changing or

@@ -25,7 +25,7 @@
 ##   | `slide`              | `<input type=range>`                          |
 ##   | `is_changed`         | event `input`                                 |
 ##   | `is_ended`           | event `change`                                |
-##   | `field`              | `<input type=text>`                           |
+##   | `field`              | `<input type=text>`, `<input type=number>`    |
 ##   | `start`              | sequential focus navigation starting point    |
 ##   | `boxMeant`           | `touch_adjustment.cc`                         |
 ##   |----------------------|-----------------------------------------------|
@@ -36,7 +36,7 @@
 
 import std/[hashes, math, options, sequtils, sets]
 
-import ./[carets, extents, scrolls, typing]
+import ./[carets, extents, numbers, scrolls, typing]
 
 export extents.FrameLaid
 
@@ -124,6 +124,7 @@ type  #  Define what frame declared.
     around: int  ## Name box that holds it, or -1.
     top, most: float  ## Hold where part stood, and how far it can go.
     is_chosen: bool  ## Tell whether it is chosen one of its group.
+    is_number: bool  ## Tell whether it is field of number, which drag and arrows move.
     track: Track  ## Hold what slider said.
 
   Listening {.pure.} = enum Stay, Start, Stop, Move
@@ -152,6 +153,11 @@ type  #  Define what frame declared.
     finger: Option[int]  ## Name finger that drags; none for mouse.
     landed: tuple[x, y: float]  ## Hold where finger came down.
     way: Way  ## Hold whether finger slides it, or moves part around it.
+
+  Carry = object  ## Define press on field of number that had no keyboard, which can become drag.
+    id: Id
+    x_press, x_last: float  ## Hold where pointer went down, and where it stood last.
+    is_moved: bool  ## Tell whether it went far enough to move number.
 
   Looks = object  ## Define what changes how any control looks.
     over, focus, held, held_key: Option[Id]
@@ -208,8 +214,9 @@ type  #  Define what frame declared.
     focus_answered: Option[Id]  ## Name control that had keyboard as that frame began.
     is_left: bool  ## Tell whether field lost keyboard since last frame began.
     is_marking: bool  ## Tell whether left button went down on field in focus, and is down still.
-    is_pulling: bool  ## Tell whether text slid in last frame under pointer that marks.
+    is_pulling: bool  ## Tell whether field asked last frame for next one.
     last: tuple[x, y, at: float, count: int]  ## Hold last press on field, and its rank in row.
+    carry: Option[Carry]  ## Hold press that can move number, until its button lifts.
     moment: float  ## Hold time up to which window waited for next event.
     acted_at: float  ## Hold when last act on field was answered, from which its caret blinks.
     frames: int  ## Count frames that began, so `fields.nim` knows which fields each one declared.
@@ -226,6 +233,7 @@ type  #  Define what frame declared.
     top_last: float  ## Hold where that part stood after last frame, so program can move it too.
     turns: Turns
     part_turned: Option[Id]  ## Name part that run of wheel moves.
+    number_turned: Option[Id]  ## Name field whose number it steps instead.
     sent: seq[tuple[part: Id, top: float]]  ## Hold where other parts go at once.
     looks_drawn: Looks  ## Hold what frame that was drawn last showed.
 
@@ -337,6 +345,11 @@ func isSlider(controls: Controls, at: int): bool =
 func isField(controls: Controls, at: int): bool =
   ## Tell whether field stands there that answers.
   at >= 0 and controls.shown[at].layer == Layer.Field and controls.shown[at].is_enabled
+
+
+func isNumber(controls: Controls, at: int): bool =
+  ## Tell whether field of number stands there that answers.
+  controls.isField(at) and controls.shown[at].is_number
 
 
 func isStop(controls: Controls, at: int): bool =
@@ -614,12 +627,15 @@ func reveal(controls: var Controls, at: int, line = none(FrameLaid)) =
 func actOn(controls: var Controls, at: int, act: ActField) =
   ## Keep act on field of last frame until next one answers it.
   ##   Of moves of pointer that follow each other, last one alone counts.
-  ##   Key that moves caret or changes text brings its line into view, as on page.
+  ##   Key that moves caret or changes text brings its line into view, as on page. Key that steps
+  ##       number does not there either.
   let field = controls.shown[at].id
   if act.act in {Act.Stroke, Act.Letters, Act.Paste} and controls.area_owner == some(field):
     controls.reveal(at, some(controls.area))
   if act.act == Act.Drag and controls.acts.len > 0 and controls.acts[^1].act.act == Act.Drag:
     controls.acts[^1].act = act
+  elif act.act == Act.Carry and controls.acts.len > 0 and controls.acts[^1].act.act == Act.Carry:
+    controls.acts[^1].act.by += act.by
   else: controls.acts.add (field, act)
 
 
@@ -628,6 +644,27 @@ func endMarking(controls: var Controls) =
   if controls.is_marking:
     controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Lift))
   controls.is_marking = false
+
+
+func carryTo(controls: var Controls, x: float) =
+  ## Move number along with pointer, once that went far enough across for drag.
+  let
+    by = x - controls.carry.get.x_last
+    is_far = abs(x - controls.carry.get.x_press) >= PIXELS_DRAG_LEAST
+  controls.carry.get.x_last = x
+  if not (is_far or controls.carry.get.is_moved): return
+  controls.carry.get.is_moved = true
+  if by != 0:
+    let at = controls.shown.find(some(controls.carry.get.id))
+    controls.actOn(at, ActField(act: Act.Carry, by: by))
+
+
+func endCarry(controls: var Controls) =
+  ## Let number go that pointer held.
+  if controls.carry.isSome and controls.carry.get.is_moved:
+    let at = controls.shown.find(some(controls.carry.get.id))
+    controls.actOn(at, ActField(act: Act.CarryEnd))
+  controls.carry = none(Carry)
 
 
 
@@ -671,9 +708,10 @@ func leave(controls: var Controls) =
   controls.focus = none(Id)
 
 
-func focusAt(controls: var Controls, at: int) =
+func focusAt(controls: var Controls, at: int, is_giving = true) =
   ## Give keyboard to what pointer or finger pressed, and take it from every other one.
   ##   Tab goes on from there, also where that takes no keyboard.
+  ##   Press that can move number only takes it, which `is_giving` says.
   let
     id = if at < 0: none(Id) else: some(controls.shown[at].id)
     # Part takes keyboard from Tab alone.
@@ -683,7 +721,7 @@ func focusAt(controls: var Controls, at: int) =
   controls.has_key = false
   if is_stop and controls.focus == id: return  # Ring that stood goes on.
   controls.leave
-  if is_stop: (controls.focus, controls.is_by_pointer) = (id, true)
+  if is_stop and is_giving: (controls.focus, controls.is_by_pointer) = (id, true)
   controls.is_ringed = false
   controls.recall
 
@@ -770,6 +808,7 @@ func takeMotion*(controls: var Controls; x, y, now: float): bool {.discardable.}
       if at >= 0: controls.moveTo(at, controls.shown[at].valueAt(x))
     if controls.is_marking:
       controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Drag, x: x, y: y))
+    if controls.carry.isSome: controls.carryTo x
   controls.look(now)
   case controls.side
   of Side.Nobody: controls.isOurs(controls.shown.find(controls.over))
@@ -783,6 +822,21 @@ func takeLeave*(controls: var Controls, now: float) =
   controls.look(now)
 
 
+func countPress(controls: var Controls; x, y, now: float) =
+  ## Count press on field in row with those that came right before it, near to it.
+  let is_next = controls.last.count > 0 and now - controls.last.at <= SECONDS_PAIR and
+      abs(x - controls.last.x) <= PIXELS_PAIR and abs(y - controls.last.y) <= PIXELS_PAIR
+  controls.last = (x, y, now, if is_next: min(controls.last.count + 1, 3) else: 1)
+
+
+func openNumber(controls: var Controls, at: int) =
+  ## Give keyboard to field of number that was pressed, with all its text marked.
+  ##   Next letter then takes place of whole number.
+  controls.focusAt at
+  controls.reveal at
+  controls.actOn(at, ActField(act: Act.MarkByProgram, is_marking: true))
+
+
 func pressField(
   controls: var Controls;
   at: int;
@@ -792,9 +846,7 @@ func pressField(
 ) =
   ## Put caret of field at pointer or finger, or mark word, or all, by press in row.
   ##   Finger counts by its place across alone, as on page. So it counts as if on line of text.
-  let is_next = controls.last.count > 0 and now - controls.last.at <= SECONDS_PAIR and
-      abs(x - controls.last.x) <= PIXELS_PAIR and abs(y - controls.last.y) <= PIXELS_PAIR
-  controls.last = (x, y, now, if is_next: min(controls.last.count + 1, 3) else: 1)
+  controls.countPress(x, y, now)
   let frame = controls.shown[at].frame
   controls.actOn(
     at,
@@ -813,18 +865,27 @@ func takeButtonDown*(
 ): bool =
   ## Take button that goes down, and tell whether controls have it.
   ##   Field alone asks for `modifiers`, since Shift has press mark up to it.
+  ##   Field of number that had no keyboard gets it as left button lifts, unless drag moved it.
+  ##     Control that had keyboard loses it at press all same.
   if button in controls.buttons: controls.endDrag none(int)  # Its lift never came, so ends here.
+  controls.endCarry
   controls.takeMotion(x, y, now)
-  let at = controls.boxAt(x, y)
+  let
+    at = controls.boxAt(x, y)
+    is_carrying = button == ButtonMouse.Left and controls.isNumber(at) and
+        controls.focus != some(controls.shown[at].id)
   if controls.buttons == {}:
     controls.side = if controls.isOurs(at): Side.Controls else: Side.Scene
-  controls.focusAt(at)
+  if is_carrying: controls.focusAt(at, is_giving = false) else: controls.focusAt(at)
   controls.buttons.incl button
   let is_taking = controls.isSlider(at) or controls.isField(at) or controls.isPressable(at)
   controls.held = if is_taking: some(controls.shown[at].id) else: none(Id)
   controls.is_held_shown = button == ButtonMouse.Left
   if controls.isSlider(at) and button == ButtonMouse.Left: controls.beginDrag(at, x, y)
-  if controls.isField(at):
+  if is_carrying:
+    controls.countPress(x, y, now)
+    controls.carry = some(Carry(id: controls.shown[at].id, x_press: x, x_last: x))
+  elif controls.isField(at):
     case button
     of ButtonMouse.Left:
       controls.pressField(at, x, y, now, modifiers)
@@ -855,7 +916,14 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
   controls.held = none(Id)
   controls.held_key = none(Id)
   if controls.endDrag(none(int)): controls.look(now)
-  if button == ButtonMouse.Left: controls.endMarking
+  if button == ButtonMouse.Left:
+    controls.endMarking
+    let opened =
+      if controls.carry.isSome and not controls.carry.get.is_moved:
+        controls.shown.find some(controls.carry.get.id)
+      else: -1
+    controls.endCarry
+    if opened >= 0: controls.openNumber opened  # Wherever it lifts, as on page.
   if button == ButtonMouse.Middle and controls.isField(held) and
       controls.focus == some(controls.shown[held].id):
     let is_moved = (x, y) != (controls.last.x, controls.last.y)
@@ -869,6 +937,8 @@ func takeTurn*(
   ##   It moves innermost part under pointer that can go that way, and stays with it for one run.
   ##   Whole notches glide. Part of one, as touchpad sends it, moves part at once.
   ##   `lines` is what person told Windows to scroll for one notch.
+  ##   Field of number that has keyboard takes it instead: each turn is one step, however far.
+  ##     Run that began elsewhere goes past it, so nobody changes number by scrolling past it.
   controls.takeMotion(x, y, now)
   let at = controls.boxAt(x, y)
   if not controls.isOurs(at): return false
@@ -876,7 +946,16 @@ func takeTurn*(
   if modifiers * {Modifier.Shift, Modifier.Control} != {}: return  # Browser zooms or goes across.
   var bits = 0
   for modifier in modifiers: bits = bits or 1 shl ord(modifier)
-  if not controls.turns.isSameRun(now, x, y, bits): controls.part_turned = none(Id)
+  if not controls.turns.isSameRun(now, x, y, bits):
+    controls.part_turned = none(Id)
+    controls.number_turned =
+      if controls.isNumber(at) and controls.focus == some(controls.shown[at].id): controls.focus
+      else: none(Id)
+  if controls.number_turned.isSome:
+    if notches != 0 and controls.focus == controls.number_turned and
+        controls.focus == some(controls.shown[at].id):
+      controls.actOn(at, ActField(act: if notches > 0: Act.Raise else: Act.Lower))
+    return
 
   # Choose part for new run.
   var part = controls.shown.find(controls.part_turned)
@@ -941,8 +1020,12 @@ func takeFingerUp*(
   if controls.scroll.lift(finger, controls.height, now, is_cancelled or is_sliding):
     let at = controls.boxMeant(x, y)
     if controls.isSlider(at): return true
+    let is_open = at >= 0 and controls.focus == some(controls.shown[at].id)
     controls.focusAt(at)
-    if controls.isField(at):
+    if controls.isNumber(at) and not is_open:
+      controls.countPress(x, y, now)
+      controls.openNumber at
+    elif controls.isField(at):
       controls.pressField(at, x, y, now, is_finger = true)
       controls.actOn(at, ActField(act: Act.Lift))
     if controls.isPressable(at):
@@ -1026,12 +1109,23 @@ func toAct(key: KeyControl, modifiers: set[Modifier]): Option[ActField] =
     none(ActField)
 
 
+func toStep(key: KeyControl, modifiers: set[Modifier]): Option[ActField] =
+  ## Say which way arrow steps number; none for Alt with Down, which does nothing on page.
+  ##   Each other key that is held with it changes nothing there.
+  if key == KeyControl.Up: some(ActField(act: Act.Raise))
+  elif Modifier.Alt in modifiers: none(ActField)
+  else: some(ActField(act: Act.Lower))
+
+
 func takeKeyField(
   controls: var Controls, at: int, key: KeyControl, modifiers: set[Modifier], is_repeated: bool
 ): bool =
   ## Take key that field in focus answers, and tell whether it did.
   ##   Key that prints is its too: text that it makes comes to `takeLetters`.
-  let act = key.toAct(modifiers)
+  let act =
+    if controls.shown[at].is_number and key in {KeyControl.Up, KeyControl.Down}:
+      key.toStep(modifiers)
+    else: key.toAct(modifiers)
   if act.isNone: return key in KEYS_PRINTING and modifiers <= {Modifier.Shift}
   result = true
   if is_repeated and act.get.act in {Act.Enter, Act.Escape}: return
@@ -1135,7 +1229,7 @@ func isAnswering*(controls: Controls): bool =
   ## Tell whether control was pressed, so next frame has to answer before any later act is taken.
   ##   Slider whose act ended is such one too, and so is field that person left or entered.
   ##     Undo is one as well, since it can give other field keyboard. Letters wait in order.
-  const acts_last = {Act.Enter, Act.Escape, Act.Undo, Act.Redo}
+  const acts_last = {Act.Enter, Act.Escape, Act.Undo, Act.Redo, Act.CarryEnd}
   controls.pressed.isSome or controls.is_left or controls.moved_sliders.anyIt(it.is_ended) or
       (controls.acts.len > 0 and controls.acts[^1].act.act in acts_last)
 
@@ -1268,13 +1362,20 @@ func answer(controls: Controls, id: Id): Press =
 
 
 func field(
-  controls: var Controls, name: string, frame: FrameLaid, index: int, is_enabled: bool
+  controls: var Controls,
+  name: string,
+  frame: FrameLaid,
+  index: int,
+  is_enabled: bool,
+  is_number = false
 ): Press {.used.} =  # Used in `fields.nim`.
-  ## Declare field of text in this frame, and say what person does to it.
+  ## Declare field of text or number in this frame, and say what person does to it.
   ##   Internal of glazier, as each routine here that `fields.nim` reaches: that one has its text.
   ##   Its ring shows whoever gave it keyboard, as on page, since person has to see where they type.
   let id = name.toId(index)
-  controls.lay Box(id: id, layer: Layer.Field, is_enabled: is_enabled, frame: frame)
+  controls.lay Box(
+    id: id, layer: Layer.Field, is_enabled: is_enabled, is_number: is_number, frame: frame
+  )
   result = controls.answer(id)
   result.is_ringed = result.is_focused
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
@@ -1300,8 +1401,9 @@ func giveTo(controls: var Controls, field: Id) {.used.} =  # Used in `fields.nim
   (controls.wanted, controls.is_marking_wanted) = (some(field), false)
 
 func pullOn(controls: var Controls) {.used.} = controls.is_pulling = true  # Used in `fields.nim`.
-  ## Ask for next frame, since text slides under pointer that marks.
-  ##   Internal of glazier: `fields.nim` slides it.
+  ## Ask for next frame, since text slides under pointer that marks, or program can have answered
+  ##     number by other one.
+  ##   Internal of glazier: `fields.nim` knows of both.
 
 
 func keepArea(
@@ -1541,5 +1643,12 @@ func finish*(controls: var Controls) =
   if controls.isField(wanted) and controls.is_marking_wanted:
     controls.actOn(wanted, ActField(act: Act.MarkByProgram))
   controls.unmet = if controls.focus == controls.wanted: none(Id) else: controls.wanted
+
+  # Let number go whose field stands grey or got keyboard, or left, which `fields.nim` tells.
+  if controls.carry.isSome:
+    let at = controls.shown.find(some(controls.carry.get.id))
+    if at < 0: controls.carry = none(Carry)
+    elif not controls.isNumber(at) or controls.focus == some(controls.carry.get.id):
+      controls.endCarry
   controls.wanted = none(Id)
   controls.look(controls.now)
