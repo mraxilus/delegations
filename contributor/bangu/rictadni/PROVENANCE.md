@@ -351,17 +351,23 @@ gloss by `toTokens`, where the search reads the gloss in place.
   would then name that gismu in each other text.
 - **Rejected: the gloss only for a word that the lists lead nowhere.** Of the same searches, 80%
   would find the thing, and `wind` would not, since the lists lead it to `brife kluza`.
-- **Cost:** each search lists 0.78 wrong things, and not 0.60, over an index of 22 things.
-- **Cost:** a resource that a person tags by hand has no gloss, so its gismu alone find it.
-- **Cost:** each copy of a tag copies one text more. An act of the page takes up to 6% more words of
-  memory, where no tag holds a gloss. `tests/costs_page.nim` counts each act over tags that do.
+- **Cost:** each search lists 0.78 wrong things, and not 0.60, over an index of 22 things. Of 3,800
+  searches that find the thing by gismu alone, 80 put it later with the gloss, and 60 of them no
+  longer first.
+- **Cost:** a resource that a person tags by hand has no gloss, so its gismu alone find it. A tag of
+  an index that kept no glosses gets one only after `untag`, since a held tag stays as it is.
+- **Cost:** the index file grows by a third, and each copy of a tag copies one text more. An act
+  that changes or reads the index takes 24 to 40% more words of memory. `tests/costs_page.nim`
+  counts that over 200 things, whose tags each hold a gloss and a confidence, 2027-01-01. Profile of
+  the tag page gives the time that a person waits.
 - **Cost:** no test reads how well the gloss of a real suggestion fits what a person types.
 
 **A query shows each resource that one of its terms finds, and the resources that meet the most
 terms come first.** The Architect ruled so (D5 c on #779). The resources that meet every term come
 first, then the resources that meet one term fewer, and so on down to one term. So a term that
-finds nothing does not empty the result. Over the tags of Alice's Adventures in Wonderland,
-`rabbit hole` and `cheshire cat` find the book, though `hole` and `cheshire` find nothing.
+finds nothing does not empty the result. Over the tags of Alice's Adventures in Wonderland, as a
+person types them, `rabbit hole` and `cheshire cat` find the book, though `hole` and `cheshire` find
+nothing.
 
 The resources that meet every term are what the conjunction of the terms finds, in the same order.
 Verified by `suites/test_search.nim`, against an oracle of the conjunction that shares no code
@@ -383,7 +389,7 @@ million. `koch count-costs` counted both forms at `570dbdaf`, 2026-12-31.
 
 The report names each term that finds nothing in the index, because the output does not show it. It
 also counts the things that a term finds by a gloss alone. Otherwise a thing with `brife` would
-stand under a line that leads `wind` to other gismu.
+stand under a line that leads `wind` to other gismu. Verified by `suites/test_commands.nim`.
 
 In a query of several terms, the report of a term with a cmavo says where its rank applies. The
 output line of a resource does not say how many terms it meets, so its form stays the same for
@@ -1069,7 +1075,8 @@ the menu then never says that it found nothing.
 One act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes
 the name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of
 `selci'a`. Where the browser refuses the clipboard, a card shows the command selected. Cost: the
-command holds words alone, so it carries no gloss and no confidence.
+command holds words alone, so it carries no gloss and no confidence. The notice says so where a tag
+has a gloss.
 
 The other act shows the report of the last suggestion on a card. The card opens by itself where the
 answer kept no gismu, since the report says why. Cost: where the answer kept some, a person opens
@@ -1539,26 +1546,31 @@ A row of its own for the middle time makes the table longer, and it parts the tw
 The rows of acts show the last act of each kind alone, since its parts say what took the time. Cost:
 a slow act goes from the panel once another one of its kind follows.
 
-These are the figures of the panel at `961a7a52`, in ms, over 15 loads. A cell gives the slowest of
+These are the figures of the panel at `896f47bc`, in ms, over 15 loads. A cell gives the slowest of
 all 45 runs, then the median of the middle ones. Measured by hand in Chromium 158 on a Linux machine
-of four cores, 2026-12-31:
+of four cores, 2027-01-01:
 
 | Work | 10 things | 100 | 1,000 | 10,000 |
 | --- | ---: | ---: | ---: | ---: |
-| read the index at load | 4.8, 1.1 | 8.4, 4.7 | 44, 37 | 505, 365 |
-| tag a thing | 4.5, 2.1 | 3.8, 2.9 | 18, 15 | 188, 145 |
-| open the menu, which lists each thing | 2.3, 1.1 | 5.9, 4.7 | 56, 37 | 518, 380 |
-| find by one gismu | 4.1, 1.2 | 1.8, 1.1 | 3.6, 1.5 | 31, 12 |
+| read the index at load | 3.4, 0.7 | 5.8, 3.5 | 32, 28 | 313, 271 |
+| tag a thing | 4.0, 1.6 | 2.5, 2.2 | 16, 13 | 152, 117 |
+| open the menu, which lists each thing | 1.2, 0.7 | 3.4, 3.1 | 28, 25 | 315, 278 |
+| find by one gismu | 2.4, 0.7 | 1.2, 0.9 | 3.2, 0.9 | 17, 8.3 |
 
 | Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
 | --- | ---: | ---: | ---: | ---: |
-| write the prompt | 1.6, 1.0 | 6.8, 0.7 | 2.8, 1.0 | 9.6, 3.6 |
-| read the answer and draw it | 3.9, 2.8 | 4.0, 2.5 | 4.1, 2.6 | 5.3, 3.9 |
+| write the prompt | 1.3, 0.3 | 0.8, 0.3 | 2.5, 0.7 | 5.8, 2.6 |
+| read the answer and draw it | 2.8, 1.9 | 2.5, 1.7 | 2.5, 1.8 | 3.1, 2.6 |
 
 So the index sets the cost of the page, and the text sets almost none. Up to 1,000 things, each run
-took 56 ms or less. At 10,000 things, the menu and the load each took up to 0.5 s. The page lists
+took 32 ms or less. At 10,000 things, the menu and the load each took up to 0.3 s. The page lists
 each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
 count of real use shows it.
+
+**The gloss of each tag adds about a quarter to a tag, and a sixth to the load.** The page at
+`7f102d43`, whose trial holds no gloss, took turns with this one over the same 15 loads. At 1,000
+things, the middle tag took 9.9 ms there and 12.6 ms here, and the load 24.6 ms and 28.0 ms. At
+10,000 things, a tag took 90 ms and 117 ms, and a search 6.9 ms and 8.3 ms.
 
 **A subcommand gives back an index only where it changed one.** So an outcome holds the index as an
 option, and no caller can write an index that no subcommand changed. JavaScript copies the whole
@@ -1596,10 +1608,10 @@ gives the larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.
 days later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
-1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
-could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves the
-write itself out. That takes 2.2 ms at 10,000 things, as the median of 15 writes, by hand on the
-same machine, 2026-12-25.
+1,465,033 characters there, more than a quarter of the room that Chromium gives. A trial that held
+it could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves
+the write itself out. With no gloss, 1,075,030 characters took 2.2 ms, as the median of 15 writes,
+by hand on another machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
@@ -2389,10 +2401,10 @@ What the probes hold, and what they leave out:
   with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
   longest word of Figures, which would take about 20 million instructions. No subcommand keeps
   anything from its last call, so a first call costs what a later one does.
-- **The index holds 200 things.** The seven probes that read it run 3.4 to 5.2 million
-  instructions, 2026-12-31. Of the 3.4 million of `show` for one thing, nearly all is that read. The
-  six others run 0.02 to 2.8 million. Cost: a small rise in one subcommand is a small part of its
-  count.
+- **The index holds 200 things,** and each gismu of it has a gloss and a confidence. The seven
+  probes that read it run 4.7 to 7.0 million instructions, 2027-01-01. Of the 4.7 million of `show`
+  for one thing, nearly all is that read. The six others run 0.02 to 2.8 million. Cost: a small rise
+  in one subcommand is a small part of its count.
 - **`tests/probes_page.nim` counts each of the five subcommands once more, as JavaScript in the tag
   page** (Drive of the tag page). Both programs take their index from `tests/things.nim`.
 - Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
@@ -2615,12 +2627,13 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
   gismu, and 14 of 36 answers pass 300. The prompt could ask for a sum that is usually below 300.
   It also says "the word of the gismu", where it means the English keyword. Each change of the
   prompt needs a trial of its own, and its gain is unmeasured.
-- **Gaps of the English search.** Verified by hand with `binaries/tagger find` on 2026-10-31,
-  over the thing with the tags that Suggestion names. `hole` leads only to lujvo meanings, such as
-  `batke+kevna`, and never to `kevna` alone, so it does not find that thing. `grin`, `fantasy`,
-  `novel`, `hatter` and `Cheshire` lead to nothing, because English reads only keywords, hints and
-  lujvo glosses. A query that holds such a term still shows what its other terms find (Index and
-  search).
+- **Gaps of the English search where no gloss helps.** Verified by hand with `binaries/tagger find`
+  on 2026-10-31, over the thing with the tags that Suggestion names, as a person types them. `hole`
+  leads only to lujvo meanings, such as `batke+kevna`, and never to `kevna` alone, so it does not
+  find that thing. `grin`, `fantasy`, `novel`, `hatter` and `Cheshire` lead to nothing in the lists.
+  A tag that came from a suggestion closes such a gap where its gloss holds the word, as `rabbit
+  hole` does for `hole`. A query that holds such a term still shows what its other terms find (Index
+  and search).
 - **The cap of six words on text given.** The tool counts the words after `readTag`, so the cap
   saves only the list and the report of the gismu. For 18 words, these took 2.81 µs at most over
   four runs on Nim 2.2.12 (Figures). It refuses a lujvo of seven words or more, whose gismu the

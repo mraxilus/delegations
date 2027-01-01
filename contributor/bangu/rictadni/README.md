@@ -15,7 +15,8 @@ each thing whose tag holds it, net of the cmavo around it. So `selci'avei` comes
 `selselci'a` does not, because its two `se` cancel.
 
 A search can also use an English word. The keywords of the gismu list and the glosses of the
-lujvo list lead that word to gismu.
+lujvo list lead that word to gismu. It also finds a thing by the English that came with a suggested
+tag.
 
 ```text
 $ tagger tag notes/plan.md notci datnyvei
@@ -133,7 +134,8 @@ binaries/suggester --nif "$page" | tagger tag "$page" -  # each tag with its glo
 ```
 
 The last form is the best one for a later search. It keeps the gloss, so `wind` finds a page that
-the model tagged `brife`, whose keyword is breeze.
+the model tagged `brife`, whose keyword is breeze. A tag that the page holds already stays as it is.
+To give it a gloss, remove it with `untag` first.
 
 The command substitution has no quotes, so the shell splits the lines into words. A gismu has
 five letters, so no space and no glob character can enter. If you want fewer tags, cut the list,
