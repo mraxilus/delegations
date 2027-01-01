@@ -82,8 +82,10 @@ func problem(key: Key[Action]): string =
   if not key.chord.isOnBoard:
     return LANGUAGE_PAGE.settingsKey(key.line, key.chord, key.chord.toKnown)
   if key.chord.isMoving: return LANGUAGE_PAGE.settingsMoving(key.line, key.chord)
-  if key.signal.isSome and key.signal.get notin SIGNALS_STEP:
+  if key.signal.isSome and key.signal.get notin SIGNALS_STEP + SIGNALS_WALK:
     return LANGUAGE_PAGE.settingsSignal(key.line, $key.signal.get)
+  if key.signal.isSome and key.signal.get in SIGNALS_WALK and key.chord.isTyping:
+    return LANGUAGE_PAGE.settingsWalking(key.line, key.chord)
   if key.action.isNone: return
   let refused = initSettings[Action]().ran(key.action.get, key.parameters).problem
   if refused.isSome:
@@ -228,12 +230,15 @@ proc openSettings*() =
 proc keyPressed*(event: JsObject): Option[Key[Action]] =
   ## Find key of text that person pressed; `none` where text gives it to nothing.
   ##   Key that types something acts only where person types into no field.
+  ##     So it takes no step of walk, which would end in first field (`problem` says so).
   let chord = toChord($event.key.to(cstring), $event.code.to(cstring),
       is_control = event.isControlled, is_alt = event.altKey.to(bool),
       is_shift = event.shiftKey.to(bool))
   for key in KEYS:
     if key.chord != chord: continue
-    if key.action.isSome or key.signal.get(Signal.Leave) in SIGNALS_STEP: return some(key)
+    if key.action.isSome or key.signal.get(Signal.Finish) in SIGNALS_STEP or
+        (key.signal.get(Signal.Finish) in SIGNALS_WALK and not key.chord.isTyping):
+      return some(key)
 
 
 proc chords*(action: Action): seq[string] =

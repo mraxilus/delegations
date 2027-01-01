@@ -571,6 +571,10 @@ proc isKeeping*(): bool = not TAGGING_PAGE.hosts.keep.hidden.to(bool)
   ## Test some gismu suggested is no tag of thing in front yet.
 
 
+proc namesKept*(): seq[string] = TAGGING_PAGE.index.resources.mapIt(it.name)
+  ## List name of each thing of index, in its order.
+
+
 proc thingMeant*(said: string, is_meant: proc(name: string): bool): Option[string] =
   ## Name thing of index that person means: one of that very name, else first that host takes so.
   ##   Cost: linear in things of index, so host asks once for each line that opens thing.

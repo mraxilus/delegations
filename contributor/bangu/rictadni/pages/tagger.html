@@ -160,6 +160,19 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
 @media (pointer: coarse) { .settings { font-size: 16px; } }
 .raw { white-space: pre-wrap; }
 
+/* Board of letters: over menu and heard words, at foot of window, where keyboard of phone stands.
+     Empty line of text keeps its height, so no letter moves as first one comes. */
+.board { position: fixed; inset: auto 0 0 0; z-index: 60; max-height: 60vh; overflow-y: auto;
+  padding: 12px 16px max(16px, env(safe-area-inset-bottom, 0px)); background: var(--surface);
+  border-top: 1px solid var(--edge); }
+.board p { min-height: 1.5em; margin: 0 0 10px; font-size: 18px; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Caret stands where next letter comes, as in field, so empty line shows that it waits. */
+.board p::after { content: ""; display: inline-block; width: 2px; height: 1.2em; margin-left: 1px;
+  background: var(--accent); vertical-align: text-bottom; }
+.board .chip { min-width: 44px; min-height: 44px; justify-content: center; font-size: 15px; }
+.board .chip[translate="no"] { font-family: var(--mono); word-spacing: -.35em; }
+
 /* Voice: button of bar, filled while page listens, and what it heard, over menu and card. */
 .voice { justify-content: center; min-width: 36px; padding: 4px; border-radius: 999px; }
 .voice.on { background: var(--accent); color: var(--bg); }
@@ -379,6 +392,7 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
           <p class="credit" id="note-models"></p>
           <p class="credit" data-word="NoteStorage"></p>
           <p class="credit" data-word="NoteVoice"></p>
+          <p class="credit" data-word="NoteWalk"></p>
           <p class="credit"><span data-word="NoteSource"></span> <a
             href="https://www.lojban.org/" translate="no">lojban.org</a></p>
           <p class="credit"><span id="note-article"></span> <a id="article-revision"></a> <a
@@ -389,6 +403,12 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
         </details>
       </div>
     </div>
+  </div>
+
+  <div id="board" class="board" role="dialog" aria-modal="true"
+    data-word-aria-label="BoardRegion" hidden>
+    <p id="board-text" translate="no" role="status"></p>
+    <div id="board-keys" class="chips"></div>
   </div>
 </div>
 

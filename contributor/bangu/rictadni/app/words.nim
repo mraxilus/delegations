@@ -35,6 +35,11 @@ type  #  Define words of page by message and language.
     # Say in bar what page holds, and offer its menu.
     BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
+    BoardRegion  ## Name board of letters to screen reader.
+    BoardSpace  ## Offer to add space to text.
+    BoardLine  ## Offer to begin next line of text.
+    BoardBack  ## Offer to take last letter back.
+    BoardDone  ## Offer to end text, and to do what Enter does in its field.
     VoiceStart  ## Offer to hear person, on button and in menu.
     VoiceStop  ## Offer to stop, on that button while page listens.
     VoiceListening  ## Say while page listens what person can say.
@@ -101,6 +106,7 @@ type  #  Define words of page by message and language.
     KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
     NoteVoice  ## Say in fold where voice goes.
+    NoteWalk  ## Say in fold how few keys reach each control.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
     NoteHistory  ## Name there link to authors of sample that is article.
 
@@ -200,6 +206,11 @@ const  #  Fix words of each message without value, language page shows, and mark
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
+    Message.BoardRegion: [Language.English: "Letters to choose from"],
+    Message.BoardSpace: [Language.English: "Space"],
+    Message.BoardLine: [Language.English: "New line"],
+    Message.BoardBack: [Language.English: "Take back"],
+    Message.BoardDone: [Language.English: "Done"],
     Message.VoiceStart: [Language.English: "Speak"],
     Message.VoiceStop: [Language.English: "Stop listening"],
     Message.VoiceListening: [Language.English: "Listening. Say a line of the menu, or the words " &
@@ -273,6 +284,9 @@ const  #  Fix words of each message without value, language page shows, and mark
         "of it shares them."],
     Message.NoteVoice: [Language.English: "Your voice goes to whoever hears for this page, as " &
         "the maker of this browser. They hear English alone."],
+    Message.NoteWalk: [Language.English: "Three keys can reach all of this page. In Settings, " &
+        "give them to `next`, `take` and `leave`, as in `(key \"F2\" (next))`. In a field, " &
+        "`take` opens letters to choose from."],
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
@@ -575,6 +589,14 @@ func settingsProblem*(language: Language; line: int; problem: string): string =
   ## Say what `tailor` finds wrong with line of file of settings; its words are in `language` too.
   case language
   of Language.English: given("Line " & $line & ": " & problem.plain)
+
+
+func settingsWalking*(language: Language; line: int; chord: string): string =
+  ## Say that key types in field, where walk would end, and name kind of key that does not.
+  case language
+  of Language.English:
+    given("Line " & $line & ": `" & chord.plain & "` types in a field, so the walk would end " &
+        "there. A key as `F2` or `Alt+J` types nothing.")
 
 
 func settingsSignal*(language: Language; line: int; signal: string): string =

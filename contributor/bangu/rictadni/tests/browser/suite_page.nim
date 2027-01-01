@@ -96,10 +96,13 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
       "  (key \"Alt+Enter\" (tag \"purdi\"))\n  (key \"Alt+T\" (times flip))\n" &
       "  (key \"F2\" (sample \"kits\"))\n  (key \"F4\" (find \"tag purdi\"))\n)\n"
     ## Hold text whose keys work page already, or name words that read as line of other act.
-  SETTINGS_IDLE = "(rictadni 1\n  (key \"F2\" (effort huge))\n  (key \"F5\" (next))\n" &
+  SETTINGS_IDLE = "(rictadni 1\n  (key \"F2\" (effort huge))\n  (key \"F5\" (finish))\n" &
       "  (key \"Tab\" (menu))\n  (key \"Shift+Slash\" (menu))\n  (effort huge)\n" &
-      "  (key \"/\" (ask))\n  (key \"Slash\" (menu))\n)\n"
-    ## Hold text whose lines 2 to 7 each do nothing on page.
+      "  (key \"/\" (ask))\n  (key \"J\" (next))\n  (key \"Slash\" (menu))\n)\n"
+    ## Hold text whose lines 2 to 8 each do nothing on page.
+  SETTINGS_WALK = "(rictadni 1\n  (key \"F6\" (next))\n  (key \"F7\" (take))\n" &
+      "  (key \"Alt+J\" (leave))\n  (key \"F9\" (previous))\n  (key \"Slash\" (menu))\n)\n"
+    ## Hold text that gives keys to walk, and one to act beside it.
   SETTINGS_OTHER = "(rictadni 1 (times off) (key \"F3\" (menu)))\n"
     ## Hold text of settings that other page keeps, and that file holds.
   TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
@@ -333,6 +336,9 @@ proc isShown(id: string): bool = not byId(id).hidden.to(bool)
 proc rows(): seq[string] =
   ## Read name of each thing menu lists, in order.
   all("#found .row[data-name]").mapIt($it.getAttribute(cstring("data-name")).to(cstring))
+
+proc countRows(): int = all("#found .row").len
+  ## Count rows of acts, samples and things that menu lists.
 
 proc acts(): seq[string] =
   ## Read each act menu lists, in order.
@@ -2846,6 +2852,174 @@ proc checkKeys() =
   ended "Key acts once, and names sample as line does"
 
 
+proc stop(): JsObject = DOCUMENT.activeElement
+  ## Give control that walk stands on.
+
+
+proc next(count = 1) =
+  ## Press key of next step so many times, wherever focus is.
+  for _ in 1..count: stop().press("F6", code = "F6")
+
+
+proc take() = stop().press("F7", code = "F7")
+  ## Press key that takes what walk stands on.
+
+
+proc leave() = stop().press("j", Held.Alt, "KeyJ")
+  ## Press key that leaves what stands on top.
+
+
+proc reach(element: JsObject, name: string): int =
+  ## Step until walk stands on element, and count presses; each one steps once round page at most.
+  let most = all("a[href], button, input, textarea, summary").len + countRows()
+  while stop() != element:
+    if result > most:
+      expectThat false, "walk reaches " & name
+      return
+    next()
+    inc result
+
+
+proc spell(letters: string): int =
+  ## Take each letter from board, by its group first, and count presses.
+  for letter in letters:
+    for is_group in [true, false]:
+      let found = all("#board-keys button").filterIt(it.translate.to(bool) == false and
+          letter in it.text and (it.text.len > 1) == is_group)
+      expectThat found.len == 1, "board offers `" & letter & "` once; got `" & $found.len & "`"
+      if found.len != 1: return
+      result += reach(found[0], "letter `" & letter & "`") + 1
+      take()
+
+
+proc checkWalk() =
+  ## Reach each control, spell words and take rows by three keys alone, as person with few keys does.
+  let kept = settingsKept()
+  typeSettings(SETTINGS_WALK)
+  typeInto("name", NAME_TAGGED)
+
+  # Walk once round page: each control that person can use comes once, in order, and back again.
+  let controls = all("a[href], button, input, textarea, summary").filterIt(
+      it.isDrawn and not it.disabled.to(bool) and it.closest(cstring"[inert]").isNull)
+  discard stop().blur()
+  var seen: seq[JsObject]
+  for _ in 1..controls.len:
+    next()
+    seen.add stop()
+  expectThat seen == controls, "walk stops once on each control, as Tab does; got `" &
+      $seen.len & "` for `" & $controls.len & "`"
+  next()
+  expectThat stop() == controls[0], "walk comes round"
+  for _ in 1..2: stop().press("F9", code = "F9")
+  expectThat stop() == controls[^2], "walk goes back"
+  discard stop().blur()
+  take()
+  expectThat not isShown("board"), "key that takes does nothing where walk stands nowhere"
+  ended "Walk by three keys stops once on each control of page"
+
+  # Tag thing by letters alone: gismu that they open stand first, and one of them ends line.
+  discard reach(byId("entry"), "field of tags")
+  take()
+  expectThat isShown("board") and not byId("entry").isHeld, "board takes page's place"
+  look("with board of letters")
+  let count = spell("cuk")
+  expectThat $byId("entry").value.to(cstring) == "cuk" and byId("board-text").text == "cuk",
+    "field and board show letters taken"
+  expectThat count < 40, "three letters take few presses; got `" & $count & "`"
+  look("with names that letters open")
+  let names = all("#board-keys button").filterIt(it.text == "cukta")
+  expectThat names.len == 1, "board offers gismu; got `" & $texts("#board-keys button") & "`"
+  discard reach(names[0], "gismu")
+  take()
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cukta"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("board") and stop() == byId("entry"), "field has focus again"
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "cukta"], INDEX_EXPECTED).index.get
+  sayLine("untag cukta")
+  checkTags(NAME_TAGGED)
+  ended "Letters alone tag thing in front"
+
+  # Write text with space and new line, take letter back, and leave letters, then board.
+  let written = $byId("text").value.to(cstring)
+  typeInto("text", "é")
+  discard reach(byId("text"), "text")
+  take()
+  for message in [Message.BoardSpace, Message.BoardLine]:
+    discard reach(all("#board-keys button").filterIt(
+        it.text == message.words(LANGUAGE_PAGE))[0], $message)
+    take()
+  discard spell("Hi!'")
+  discard reach(all("#board-keys button").filterIt(
+      it.text == Message.BoardBack.words(LANGUAGE_PAGE))[0], "way back")
+  take()
+  expectThat $byId("text").value.to(cstring) == "é \nHi!", "text holds each letter; got `" &
+      $byId("text").value.to(cstring) & "`"
+  let groups = texts("#board-keys button")
+  take()
+  expectThat texts("#board-keys button") == groups[0].split(' '), "letters of group stand there"
+  leave()
+  expectThat texts("#board-keys button") == groups, "first press leaves letters"
+  DOCUMENT.body.press("/")
+  expectThat not isShown("palette-back"), "no other key acts under board"
+  leave()
+  expectThat not isShown("board") and stop() == byId("text"), "second press leaves board"
+  typeInto("text", written)
+  ended "Letters write text, and each step back leaves one thing"
+
+  # Open menu, step through its rows and onto its field, and run line that letters spell.
+  discard reach(byId("menu-open"), "button of menu")
+  take()
+  proc chosen(): string = byId("query").attribute("aria-activedescendant")
+    ## Read id of row that menu has chosen.
+  let
+    rows = countRows()
+    first = parseInt(chosen().split('-')[1])
+  expectThat isShown("palette-back") and rows > first + 1, "menu stands open"
+  next()
+  expectThat chosen() == "found-" & $(first + 1), "walk goes by rows"
+  for _ in 1..first + 2: stop().press("F9", code = "F9")
+  expectThat stop() == byId("query") and all("#found .row[aria-selected=\"true\"]").len == 0,
+    "walk stands on field of menu"
+  next(rows + 1)
+  expectThat stop() != byId("query"), "walk goes on after last row"
+  stop().press("F9", code = "F9")
+  expectThat chosen() == "found-" & $(rows - 1), "walk comes back to last row"
+  next(1)
+  discard reach(byId("query"), "field of menu")
+  take()
+  discard spell("settin")
+  look("with board of letters over menu")
+  discard reach(all("#board-keys button").filterIt(
+      it.text == Message.BoardDone.words(LANGUAGE_PAGE))[0], "end of line")
+  take()
+  expectThat isShown("card") and not isShown("board") and not isShown("palette-back"),
+    "line that letters spell runs"
+  discard reach(all("#card .close")[0], "button of card")
+  take()
+  expectThat not isShown("card"), "walk reaches buttons of card"
+  ended "Three keys walk menu, and letters write its line"
+
+  # Name thing by letters, where index offers its names, and fill field to its bound.
+  discard reach(byId("name"), "name of thing")
+  typeInto("name", "notes/t")
+  take()
+  let offered = texts("#board-keys button").filterIt(it.startsWith("notes/"))
+  expectThat NAME_STORED in offered and NAME_TAGGED in offered, "board offers names of index"
+  discard reach(all("#board-keys button").filterIt(it.text == NAME_TAGGED)[0], "name of index")
+  take()
+  expectThat nameInFront() == NAME_TAGGED, "name comes in front"
+  typeInto("entry", repeat('a', 500))
+  discard reach(byId("entry"), "field of tags")
+  take()
+  discard spell("b")
+  expectThat byId("entry").value.to(cstring).len == 500, "field takes no letter past its bound"
+  DOCUMENT.body.press("Escape")
+  expectThat not isShown("board"), "Escape leaves board too"
+  typeInto("entry", "")
+  typeSettings(kept)
+  ended "Board offers names of index, and keeps bound of field"
+
+
 proc checkTexts() {.async.} =
   ## Replace text of settings twice, have storage refuse it, and have other page change it unheard.
   let
@@ -2895,7 +3069,7 @@ proc checkTexts() {.async.} =
   # Name each line that does nothing, in order of text, and say it once while person types on.
   typeText(SETTINGS_IDLE)
   expectThat all("#card .problems li").mapIt(it.text.strip(chars = {'['}).split(':')[0]) ==
-      (2..7).mapIt("Line " & $it), "card names each idle line; got `" &
+      (2..8).mapIt("Line " & $it), "card names each idle line; got `" &
       $texts("#card .problems li") & "`"
   look("with each idle line named on card")
   let item = all("#card .problems li")[0]
@@ -3040,6 +3214,7 @@ proc runSuite(mode: string) {.async.} =
     checkLines()
     await checkSettings()
     checkKeys()
+    checkWalk()
     await checkTexts()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)

@@ -87,6 +87,9 @@ const  #  Fix root of file, bounds of its values, and which rows are what.
   SIGNALS_STEP* = {Signal.Redo, Signal.Undo}
     ## Hold words of `tailor` that page answers by itself, as steps through changes of tags.
     ##   Table names no act so, since module reads these words in line and in file already.
+  SIGNALS_WALK* = {Signal.Leave, Signal.Next, Signal.Previous, Signal.Take}
+    ## Hold words of `tailor` by which person with few keys reaches each control (`page.nim`).
+    ##   First file gives them no key, since such person has to choose which ones.
   (OFF, ON) = ("off", "on")  ## Name values of switch, as `VALUES_SWITCH` does.
   LUT_MESSAGE_BY_ACTION*: array[Action, Message] = [
     Action.Service: Message.HelpService, Action.Model: Message.HelpModel,

@@ -191,6 +191,10 @@ proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
   discard element.addEventListener(cstring(kind), handler)
 
 
+proc focusShown*(element: JsObject) {.importjs: "#.focus({focusVisible: true})".}
+  ## Give element focus with its ring, which browser leaves out once person used mouse.
+
+
 proc focusInPlace*(element: JsObject) =
   ## Give element focus, and scroll nothing, so person goes on to read where they are.
   ##   Key Tab goes on from element, and browser then scrolls to next one.

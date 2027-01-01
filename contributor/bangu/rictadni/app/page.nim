@@ -47,9 +47,9 @@ import ricysoho/[samples, sidebar]
 import ricysoho/samples/citri_lo_glibau
 import tallier
 
-import ../src/rictadni/[index, suggestions]
+import ../src/rictadni/[english, index, suggestions]
 import ./[
-  asides, browser, changes, chords, hearing, keeping, lines, profile, settings, settings_page,
+  asides, board_page, boards, browser, changes, chords, hearing, keeping, lines, profile, settings, settings_page,
   shown, tagging, trial, voice_page, words,
 ]
 
@@ -86,6 +86,10 @@ const  #  List acts of menu, and name key of storage, parts behind menu and addr
     ## Hold each thing of text that page can keep in place for person who reads there, in order.
   PARTS_BEHIND = ["main", ".bar", ".frames"]
     ## Hold each part of page that takes no key and no click while menu stands over it.
+  PARTS_OVER = ["#palette-back", "#heard"]
+    ## Hold each part that stands over those, and that board of letters covers too.
+  SELECTOR_STOPS = "a[href], button, input, textarea, summary"
+    ## Hold each control that walk stops on; rows of menu are none, and come beside them.
   ADDRESS_WIKIPEDIA = "https://jbo.wikipedia.org/w/index.php?"
     ## Hold address of lojban Wikipedia, up to query that names revision or history.
 
@@ -117,9 +121,6 @@ proc isDrawn(element: JsObject): bool {.importjs: "(#.getClientRects().length > 
 
 proc isPressed(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
   ## Test person pressed key or mouse just now; browser that cannot tell says so.
-
-proc focusShown(element: JsObject) {.importjs: "#.focus({focusVisible: true})".}
-  ## Give element focus with its ring, which browser leaves out once person used mouse.
 
 proc wordsShown(element: JsObject): cstring {.importjs:
     "((e) => { const it = e.cloneNode(true); " &
@@ -496,6 +497,13 @@ proc select(at: int) =
   discard row.scrollIntoView(options)
 
 
+proc unselect() =
+  ## Mark no row as chosen, so walk stands on field of menu itself.
+  let last = selected()
+  if last.isSome: rowAt(last.get).mark(is_chosen = false)
+  discard byId("query").removeAttribute(cstring("aria-activedescendant"))
+
+
 proc closeMenu() =
   ## Close menu, and give focus back to what opened it.
   if byId("palette-back").hidden.to(bool): return
@@ -731,6 +739,15 @@ proc stepRow(at, by: int) =
   select((at + by + count) mod count)
 
 
+proc pressRow(at: int) =
+  ## Choose row at place for person, who goes on to type tags of thing that it opens.
+  let
+    row = rowAt(at)
+    is_thing = row.hasAttribute(cstring("data-name")).to(bool)
+  discard row.click()
+  if is_thing: discard byId("entry").focus()
+
+
 proc rowKeyPressed(event: JsObject) =
   ## Answer keys of field of menu: arrows walk rows, and Enter chooses row as click on it does.
   ##   Key held with Control or Alt belongs to text of settings, which can give it to act.
@@ -740,12 +757,7 @@ proc rowKeyPressed(event: JsObject) =
   if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone or is_held: return
   discard event.preventDefault()
   case key
-  of "Enter":
-    let
-      row = rowAt(at.get)
-      is_thing = row.hasAttribute(cstring("data-name")).to(bool)
-    discard row.click()
-    if is_thing: discard byId("entry").focus()  # person who opens thing goes on to type its tags
+  of "Enter": pressRow(at.get)
   else: stepRow(at.get, by = (if key == "ArrowDown": 1 else: -1))
 
 
@@ -764,8 +776,10 @@ proc closeHeard(): bool =
 
 
 proc closeTop(): bool =
-  ## Close menu, else card, else panel of times, and tell whether one of them stood open.
+  ## Close board of letters, else menu, else card, else panel of times, and tell whether one of them
+  ##   stood open.
   ##   Panel goes before card where it holds focus.
+  if leaveBoard(): return true
   let
     (card, panel) = (byId("card"), byId("profile"))
     is_card = not card.hidden.to(bool)
@@ -775,6 +789,60 @@ proc closeTop(): bool =
   elif is_panel and (not is_card or panel.contains(DOCUMENT.activeElement).to(bool)): flipTimes()
   elif is_card: closeCard()
   else: result = not isListening() and closeHeard()
+
+
+proc stepWalk(by: int) =
+  ## Give focus to control so many after that one which has it, or choose such row of open menu.
+  ##   Controls go in order that Tab walks, and rows after field of menu, whose arrows walk them.
+  ##   Cost: step asks browser of each control, and of no row, since each thing of index has one.
+  let
+    query = byId("query")
+    controls = DOCUMENT.querySelectorAll(cstring(SELECTOR_STOPS)).toArray.to(seq[JsObject])
+        .filterIt(it.isDrawn and not it.disabled.to(bool) and
+          it.closest(cstring("[inert]")).isNull)
+    (at, field) = (controls.find(DOCUMENT.activeElement), controls.find(query))
+    row = if field >= 0 and at == field: selected() else: none(int)
+    now =
+      if row.isSome: some(Stop(is_row: true, at: row.get))
+      elif at >= 0: some(Stop(at: at))
+      else: none(Stop)
+    stop = now.stepped(by, controls.len, if field >= 0: countRows() else: 0,
+        if field >= 0: some(field) else: none(int))
+  if stop.isNone: return
+  if stop.get.is_row:
+    if at != field: query.focusShown
+    select(stop.get.at)
+    return
+  if stop.get.at == field: unselect()
+  controls[stop.get.at].focusShown
+
+
+proc takeWalk() =
+  ## Press control that walk stands on, or row that menu has chosen; in field, open its letters.
+  ##   Field of tags offers gismu that letters open, and field of name offers things of index.
+  let (stop, chosen) = (DOCUMENT.activeElement, selected())
+  if stop == byId("query") and chosen.isSome: pressRow(chosen.get)
+  elif stop.isEditable:
+    let
+      id = stop.id.toText
+      names = if id == "entry": listGismu() elif id == "name": namesKept() else: @[]
+    openBoard(stop, (PARTS_BEHIND.toSeq & PARTS_OVER.toSeq).mapIt(
+        DOCUMENT.querySelector(cstring(it))), proc(text: string): seq[Completed] =
+      text.completed(names, is_word = id == "entry"))
+  elif stop.isControl: discard stop.click()
+
+
+proc walkPressed(key: Key[Action], event: JsObject) =
+  ## Take step of walk that key says, for person with few keys.
+  ##   Key that stays down steps on, and takes or leaves once.
+  discard event.preventDefault()
+  let is_first = not event.repeat.to(bool)
+  case key.signal.get
+  of Signal.Next: stepWalk(1)
+  of Signal.Previous: stepWalk(-1)
+  of Signal.Take: (if is_first: takeWalk())
+  of Signal.Leave: (if is_first: discard closeTop())
+  else: discard
 
 
 proc stepPressed(key: Key[Action], event: JsObject) =
@@ -809,6 +877,10 @@ proc keyPressed(event: JsObject) =
     key = pressed.get
     is_open = not byId("palette-back").hidden.to(bool)
   if key.chord.isMoving or (key.chord.isWorking and event.target.isControl): return
+  if key.signal.isSome and key.signal.get in SIGNALS_WALK:
+    walkPressed(key, event)
+    return
+  if isBoardOpen(): return
   if key.signal.isSome:
     stepPressed(key, event)
     return
@@ -974,6 +1046,7 @@ proc hear(text: string, is_whole: bool) =
   ## Show words that voice brings while they come, and do what they say once they are whole.
   byId("heard-words").textContent = cstring(text)
   if not is_whole: return
+  closeBoard()  # Voice says words whole, and no button under board answers to it.
   let
     heard = text.toHeard(IS_WRITING)
     chosen = if byId("palette-back").hidden.to(bool): none(int) else: selected()
