@@ -134,6 +134,7 @@ suite "Internal: Question":
       types = SCHEMA_PICK.parseJson["properties"].pairs.toSeq.mapIt((it.key, it.val["type"].getStr))
     checkpoint $question[0 ..< question.rfind("\nBroken: ")].digest
     check question[0 ..< question.rfind("\nBroken: ")].digest == DIGEST_TASK
+    check SENTENCES_AROUND == 15
     check types == [("repair", "integer"), ("word", "string"), ("chance", "integer")]
     check SCHEMA_PICK.parseJson["required"].to(seq[string]) == types.mapIt(it[0])
 
