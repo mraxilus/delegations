@@ -1531,12 +1531,16 @@ proc checkVoice() =
     say(Message.MenuRestore.words(LANGUAGE_PAGE))
     expectThat $byId("text").value.to(cstring) == expected, "voice brings each text back; got `" &
         $byId("text").value.to(cstring) & "`"
+  for line in ["clear", "write good line", "wrong line", "scratch that", "done"]: say(line)
+  expectThat $byId("text").value.to(cstring) == "good line", "voice takes line back; got `" &
+      $byId("text").value.to(cstring) & "`"
   byId("text").value = cstring(written)
   ended "Voice writes text, empties it and brings it back"
 
   # Open settings, and list of files, which browser serves only after press of key.
   say("settings")
   expectThat texts("#card .title") == @[Message.MenuSettings.words(LANGUAGE_PAGE)], "act by name"
+  expectThat all("#card .actions button")[^1].hidden.to(bool), "nothing stands to bring back yet"
   pressRecently(false)
   say(Message.SettingsOpen.words(LANGUAGE_PAGE))
   expectThat DOCUMENT.activeElement.text == Message.SettingsOpen.words(LANGUAGE_PAGE),
@@ -1588,6 +1592,16 @@ proc checkVoiceOpening() =
   expectThat nameInFront() == found[0] and not isShown("palette-back"), "voice opens thing found"
   say("open " & NAME_TAGGED)
   expectThat nameInFront() == NAME_TAGGED, "voice names thing; got `" & nameInFront() & "`"
+
+  # Open sample and other thing over text of person: text comes back from each.
+  for line in ["sample kits", "open " & NAME_STORED]:
+    byId("text").value = cstring"text of person"
+    say(line)
+    expectThat $byId("text").value.to(cstring) != "text of person", "`" & line & "` has other text"
+    say("restore")
+    expectThat $byId("text").value.to(cstring) == "text of person", "text comes back after `" &
+        line & "`; got `" & $byId("text").value.to(cstring) & "`"
+  typeInto("name", NAME_TAGGED)
   say("stop")
   ended "Voice finds things, and opens one by its place or by its name"
 
@@ -2582,7 +2596,6 @@ proc checkSettings() {.async.} =
   discard byId("menu-open").click()
   discard all("#found .row[data-act=\"settings\"]")[0].click()
   let (field_new, before) = (all("#card .settings")[0], settingsKept())
-  expectThat button(Message.SettingsBefore).hidden.to(bool), "nothing stands to bring back"
   discard button(Message.SettingsReset).click()
   expectThat "(key \"Slash\" (menu))" in $field_new.value.to(cstring), "first text comes back"
   discard button(Message.SettingsBefore).click()
@@ -2840,6 +2853,14 @@ proc checkTexts() {.async.} =
     closeCardSuite()
   closeCardSuite()
   WINDOW.claude = jsUndefined
+
+  # Change value twice by line: text of settings before each change comes back.
+  for model in ["one", "two"]: sayLine("model " & model)
+  choose("settings")
+  discard buttonSettings(Message.SettingsBefore).click()
+  expectThat "(model \"one\")" in settingsKept(), "value that line wrote over comes back; got `" &
+      settingsKept() & "`"
+  closeCardSuite()
   typeSettings(kept)
   ended "Text of settings goes out through host, and card says what came of it"
 
