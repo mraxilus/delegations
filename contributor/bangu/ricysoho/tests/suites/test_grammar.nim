@@ -436,6 +436,8 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo selci'a poi le nenri selci'a pe ke'a ka'e fanmo pu zo sutra .a le fanmo be le selci'a
   TEXT_INNER = "mi djica lo nu to do "
     ## lo pagbu be lo jufra be'o poi le nenri selci'a pe ke'a na ka'e fanmo pu le bavla'i pagbu
+  TEXT_PLACE = "tu'e to do doi je"
+    ## lo selci'a poi le gerna cu curmi le bavla'i be zo tu'e po'o va'o lo nu zo tu'e na lidne ke'a
   TEXT_CLOSED = "tu'e pu .i joi tu'u"
     ## lo selci'a poi le srera pe ke'a cu lidne zo tu'u
   TEXT_MOVED = "lu coi nu lu klama lu ko'a .i ko'a klama ni'o"
@@ -2388,6 +2390,15 @@ suite "Internal: Grammar":
       checkpoint text
       check text.readText.is_read  # `endsEntire`
       check text.terminalsStream.get.fault == Fault.None  # `endsEntire`
+
+
+  test "Ends that one chart finds are taken only where the part reads in its place":
+    var charts: ChartsKept
+    let
+      terminals = TEXT_PLACE.terminalsStream.get
+      inner = 1 .. terminals.high  # le bavla'i be zo tu'e
+    check charts.endsEntire(terminals, Joint.Empty, inner, inner.a).len == 1
+    check charts.endsEntire(terminals, Joint.Inner, inner, inner.a).len == 0  # `endsEntire`
 
 
   test "Texts that end early in one sentence are read, though more stand there than may be open":
