@@ -713,8 +713,8 @@ marked as hits, the resolver refused 7, on two days of November. No later claim 
 - Cost: a row that no commit holds yet is read too, and the page then names the commit before it.
 - The page is the home page of the project (#2008), so its path stands above the heading, and links
   each page above it. The build takes the title and the path from `homes.nim` of
-  `curator/overseer`, so the tables of pages stay their one source. `drive` holds that the page
-  shows that title as its path.
+  `curator/overseer`, so the tables of pages stay their one source. `drive` holds the title to the
+  one that `koch name-pages` prints, and the path that the page shows to that title.
   - The path ends with the name of the project, which `homes.nim` leaves out. The heading here is a
     finding, so it does not give that name.
   - Cost: a change of the `README.md` of the domain or of the root plans no `drive` here. So a link
