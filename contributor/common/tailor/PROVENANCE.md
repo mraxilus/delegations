@@ -305,14 +305,17 @@ lamp.
   - Cost: `go'i` beside a new action drops the question and runs that action, as "yes" does.
 - **The curved apostrophe of a phone reads as a plain one** in each word, save the words that an
   action takes. Cost: another mark of that kind, as `ʼ` or a backtick, stays unknown.
-- **The words that an action takes keep each mark of the person**, as the brackets of `(draft)`. One
-  pair of quotes around all of them goes, since it tells where the words stand. So `"a b"` gives
-  `a b`, and `"a" b` stays whole. Verified by `test_lines.nim`, with notes that are read back from
-  the file.
-  - A mark that stands between two words with no space belongs to one of them. So `note:milk` gives
-    `milk`, and `note(draft)` gives `(draft)`.
+- **The words that an action takes keep the marks of the person**, as the brackets of `(draft)` and
+  the smile of `:) milk`. Verified by `test_lines.nim`, with notes that are read back from the file.
+  - One pair of quotes around all the words goes, since it tells where they stand. So `"a b"` gives
+    `a b`, and `"a" b` stays whole.
+  - A quote or a bracket at their edge goes where its partner stands outside them. So
+    `write "milk at 33"` gives `milk`. Without a partner it stays, as in `5"`.
+  - A colon, a comma or a dash that parts the name from the words is none of them.
+  - Cost: marks with no word beside them are no words, so `write ":)" at 33` asks for words.
   - A line in brackets is the exact form first. Where an action waits for words and the line is no
     exact form, the line is its words. Cost: an exact form with a slip in it then becomes a note.
+  - A signal in brackets is never words, as `(no)`. The answer names it, and the action still waits.
 - **A place after "from" is no goal**, so "move the clock from 27 to 45" ends at 45.
 - **A word that nobody knows stops the line, and the answer names it.** Where it is one letter off a
   known word, the action is ready and waits for a yes. Rejected: to run it at once, since a
