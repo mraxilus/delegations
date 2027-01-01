@@ -771,6 +771,7 @@ type  # lo klesi pe le se tcidu pe le papri
     step: int  ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
     observer: JsObject
     is_looked: bool  ## su'o pagbu cu denpa le cnino se jarco to `lookedAnew` toi
+    is_turning: bool  ## su'o ju'agri cu denpa le cnino tarmi be lo se sitna to `quoted` toi
     is_whole: bool  ## ro pagbu cu stali lo nu se pixra to `loadedAll` toi
     chunks: seq[JsObject]  ## ro girzu be lo pagbu ta'i le porsi to `WORDS_CHUNK` toi
     is_chunk_near: seq[bool]  ## ro girzu poi zvati le se viska pe `SCREENS_KEPT`
@@ -5657,6 +5658,7 @@ proc viewFilled(flow: Flow, line: Option[Line])
 
 proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
   ## punji le cnino se jarco ro pagbu pe `slots` ta'i le porsi ze'a su'e `limit` to `#1489` toi
+  ##   .i pa pagbu poi jgari le pu pixra cu cpacu pa cnino to `quoteTurned` toi
   ##   .i le pamoi cu cpacu ri ca ro nu gunka
   ##   .i ro drata cu jarco le pu se jarco ze'a lo nu ri denpa
   ##   .i se ki'u bo no pagbu cu kunti gi'a mipri le selci'a be vo'a
@@ -5676,6 +5678,12 @@ proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
       if (now() - start) * float(count + weight) > limit * float(count): break
     count += weight
     view.elements[u].woken
+    if not view.is_loaded[u]:
+      # pa pagbu be pa se sitna cu jarco le pu tarmi ze'a lo nu denpa ti
+      view.rebuilt(u)
+      view.elements[u].looked
+      flow.shownUnits(@[(view, u)])
+      continue
     view.fills.keepItIf(it.unit != u)
     view.labels.keepItIf(it.unit != u)
     view.is_built[u] = false
@@ -5738,6 +5746,11 @@ proc unnamedTaken(view: View): seq[int] =
 
 
 proc unitsLoaded(flow: Flow)
+
+
+proc quoteSeenTurned(flow: Flow): bool
+proc quotesLater(flow: Flow)
+proc loadAsked(flow: Flow)
 
 
 proc loadStepped(flow: Flow, line: Option[Line]) =
@@ -5823,8 +5836,10 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
       let
         is_waking = view.isWaking(u)
         is_unlooked = view.isUnlooked(u)
-      if is_unlooked and bottom > 0 and top < height:
+      if (is_unlooked or (flow.is_looked and element.isStale and not IS_COMPOSING and
+          not IS_DRAW_PENDING)) and bottom > 0 and top < height:
         looks.add (farLine(top, bottom, LINE_HELD.top), (view, u))
+        if not is_unlooked: continue
       if is_waking:
         if bottom > 0 and top < height:
           waking.add (view, u)
@@ -5851,6 +5866,16 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
   #   .i ki'u bo pa dacti be pa pagbu poi no pixra cu nitcu ke'a cu se jarco no roi
   if gone.len > far: gone[far..^1].unloaded
   if gone.len > 0: flow.shownUnits(@[], gone.views)
+
+  # pa ju'agri poi se viska gi'e denpa le cnino tarmi be lo se sitna cu cpacu ri pu ro drata
+  #     to `quotesTurned` toi
+  if flow.is_turning and not IS_COMPOSING and flow.quoteSeenTurned:
+    let held = if is_held and not IS_REVEALING: some(LINE_HELD) else: none(Line)
+    if held.isSome: lineHeld(held.get)
+    elif line.isSome: line.get.lineReturned
+    flow.viewFilled(held)
+    flow.loadAsked
+    return
 
   # ro pagbu poi surla gi'e se viska cu sisti lo nu surla ca le ca pixra
   #   .i pa pagbu poi surla gi'e traji lo ka jibni cu go'i va'o lo nu no pagbu poi se viska cu surla
@@ -5917,8 +5942,9 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
       flow.shownUnits(units.mapIt((view: view, u: it)))
       flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
       return
-    flow.is_looked = false
+    flow.is_looked = flow.is_turning
     flow.restsFreed
+    flow.quotesLater
     flow.place_drawn = some(place)
     if IS_HEIGHT_HELD:
       heightFreed()
@@ -6246,6 +6272,19 @@ proc initView(model: Model, s: int): View =
   result.toJs.model = model.toJs
 
 
+proc quoteTurned(was: View): View =
+  ## le ju'agri `was` poi cpacu le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a to `quotesTurned` toi
+  ##   .i le se tcidu cu stali
+  ##   .i se ki'u bo ro linji cu stali lo ka ponse le selci'a be vo'a
+  ##   .i da'i va'o lo nu ro linji cu se ciska za'u re'u kei pa ju'agri cu cpedu `2 ms`
+  ##   .i `texts` na se fukpi to `initView` .e `VII.1` toi
+  ##   .i ki'u bo `was` ba zi se vimcu gi'e ciska no da
+  result = initView(was.model, was.s)
+  if was.names != NAMES: return
+  result.toJs.texts = was.toJs.texts
+  (result.is_rooted, result.always) = (was.is_rooted, was.always)
+
+
 proc ranked(flow: Flow) =
   ## ro ju'agri cu ponse le stuna'u be vo'a ne'i `flow.views`
   for k, view in flow.views: (view.at, view.is_last) = (k, k == flow.views.high)
@@ -6281,6 +6320,10 @@ proc treesCounted(view: View, is_carried: seq[bool]) =
   view.always.keepItIf(view.is_rooted[view.lookups.lut_root_by_bar[it]])
 
 
+proc isNamedAlike(was, view: View): bool {.importjs: "(#.texts === #.texts)".}
+  ## jdice lo du'u re ju'agri cu ponse pa liste be lo cmene be ro linji to `quoteTurned` toi
+
+
 proc carried(view: View, j: int, shown: UnitShown, is_carried: var seq[bool]) =
   ## le pagbu `j` cu cpacu le pixra be `shown` .e ro tanxe .e ro cmene .e ro selci'a be ri
   ##     to `isDrawnSame` toi
@@ -6306,7 +6349,8 @@ proc carried(view: View, j: int, shown: UnitShown, is_carried: var seq[bool]) =
   view.elements[j] = element
   (view.is_loaded[j], view.is_built[j], view.steady[j]) = (true, was.is_built[i], was.steady[i])
   view.rows_open[j] = was.rows_open[i]
-  view.textsCarried(was, was.model.treesKept(was.units[i], view.model, view.units[j]), is_carried)
+  if not isNamedAlike(was, view):
+    view.textsCarried(was, was.model.treesKept(was.units[i], view.model, view.units[j]), is_carried)
   let barred = toSeq(bars_was) & across_was
   for bar_was in barred:
     if was.lut_unit_by_bar[bar_was] != i: continue
@@ -6463,7 +6507,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
         else: height_read / float(count_read)
     var (before, at) = (JsObject(nil), 0)
     for view in splices[n].views:
-      var is_carried = newSeq[bool](view.model.bars.len)
+      var is_carried = view.lookups.lut_root_by_bar.mapIt(view.is_rooted[it])
       for j in 0..<view.units.len:
         let (s, e) = (view.s + view.units[j].s, view.s + view.units[j].e)
         view.heights[j] = height_word * float(view.units[j].weight)
@@ -6495,7 +6539,7 @@ proc spliced(flow: Flow, splices: seq[Splice], size: int, is_now: bool) =
             view.carried(j, old, is_carried)
           else:
             if view.units[j].last >= view.units[j].first and
-                was.units[i].last >= was.units[i].first:
+                was.units[i].last >= was.units[i].first and not isNamedAlike(was, view):
               view.textsCarried(was, was.model.treesKept(was.units[i], view.model, view.units[j]),
                   is_carried)
             view.staled(j, element)
@@ -8158,6 +8202,34 @@ proc placedNow() =
   DRAWING.chosenKept
 
 
+proc unseenRested(flow: Flow, place: float): seq[(float, Slot)] =
+  ## ro pagbu poi se pixra gi'e na se viska cu surla to `rested` toi
+  ##   .i dunda ro pagbu poi se viska gi'e denpa le cnino se jarco ku'o .e le ni ri cu darno `place`
+  ##   .i ki'u bo le skami cu ganra gi'e pixra le se viska po'o
+  ##   .i le papri cu tcidu le stuzi be ro pagbu pu lo nu ciska
+  let
+    height = heightView()
+    caret = unitCaret()
+    chosen = if flow.clicked.isNone: JsObject(nil) else: flow.clicked.get.view.elements[
+        flow.clicked.get.view.unitAt(flow.clicked.get.wordFirst)]
+  var resting: seq[Slot]
+  for c, chunk in flow.chunks:
+    if not flow.is_chunk_near[c]: continue
+    for (view, u) in chunk.slotsChunk:
+      if not view.is_loaded[u]: continue
+      let
+        element = view.elements[u]
+        r = element.rect
+        (top, bottom) = (r.top.to(float), r.bottom.to(float))
+      if bottom > 0 and top < height:
+        if view.isUnlooked(u): result.add (farLine(top, bottom, place), (view, u))
+      elif not element.isResting and element != chosen and element != caret and
+          not view.isTyped(u):
+        view.heights[u] = bottom - top
+        resting.add (view, u)
+  flow.restingNow(resting)
+
+
 proc lookedAnew(flow: Flow) =
   ## punji le cnino se jarco ro pagbu to `#1489` .e `#1948` toi
   ##   .i ti zbasu no valsi gi'e basti no valsi
@@ -8173,36 +8245,8 @@ proc lookedAnew(flow: Flow) =
     return
   wordClosed()
   placedNow()
-  let
-    line = flow.lineWatched
-    place = if line.isSome: line.get.top else: 0.0
-    height = heightView()
-    caret = unitCaret()
-    chosen = if flow.clicked.isNone: JsObject(nil) else: flow.clicked.get.view.elements[
-        flow.clicked.get.view.unitAt(flow.clicked.get.wordFirst)]
-
-  # ro pagbu poi na se viska cu surla to `rested` toi
-  #   .i se ki'u bo le skami cu ganra gi'e pixra le se viska po'o
-  #   .i le papri cu tcidu le stuzi be ro pagbu pu lo nu ciska
-  var
-    looks: seq[(float, Slot)]
-    resting: seq[Slot]
-  for c, chunk in flow.chunks:
-    if not flow.is_chunk_near[c]: continue
-    for (view, u) in chunk.slotsChunk:
-      if not view.is_loaded[u]: continue
-      let
-        element = view.elements[u]
-        r = element.rect
-        (top, bottom) = (r.top.to(float), r.bottom.to(float))
-      if bottom > 0 and top < height:
-        if view.isUnlooked(u):
-          looks.add (farLine(top, bottom, place), (view, u))
-      elif not element.isResting and element != chosen and element != caret and
-          not view.isTyped(u):
-        view.heights[u] = bottom - top
-        resting.add (view, u)
-  flow.restingNow(resting)
+  let line = flow.lineWatched
+  var looks = flow.unseenRested(if line.isSome: line.get.top else: 0.0)
 
   # le pagbu poi vasru le linji cu pamoi cenba
   #   .i ba bo ro pagbu poi binxo lo se viska cu sisti lo nu surla gi'e jarco le pu se jarco
@@ -9253,49 +9297,89 @@ var TIMER_QUOTES = 0
   ## le temci poi ro darno ju'agri be lo clani se sitna cu denpa ke'a to `quotesTurned` toi .a li 0
 
 
-proc quotesTurned(limit: float, should_hold: bool) =
-  ## ro ju'agri be lo clani se sitna cu cpacu le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a
-  ##   .i ro ju'agri poi se viska cu cpacu ri ca ti
-  ##   .i ro drata cu cpacu ri ta'i le ni darno be le se viska ze'a su'e `limit` ca ro nu gunka
-  ##   .i da'i va'o lo nu ro ju'agri be `Alice` cu cpacu ri ca pa nu gunka kei ri cu temci `200 ms`
-  ##   .i le linji poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `#1948` toi
-  ##   .i ro drata ju'agri cu stali
+proc quotesWaiting(flow: Flow): seq[View] =
+  ## ro ju'agri be lo clani se sitna poi denpa le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a
   ##   .i pa ju'agri poi le selci'a be ke'a pu cenba cu cpacu le tarmi ca lo nu se tcidu
+  flow.views.filterIt(it.is_quoting and it.is_quote_apart != IS_QUOTE_APART and not it.is_touched)
+
+
+func far(view: View, seen: Slice[int]): int =
+  ## le ni le ju'agri cu darno `seen` ta'i lo lerfu .a li 0 va'o lo nu ri pagbu ri
+  max(0, max(seen.a - view.s - view.model.text.lengthUnits, view.s - seen.b))
+
+
+proc quoteTurnedNow(flow: Flow, view: View) =
+  ## `view` cu cpacu le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a
+  ##   .i pa pagbu poi na cenba le stuzi be vo'a cu jarco le pu pixra ze'a lo nu ri denpa
+  flow.spliced(@[Splice(a: view.at, b: view.at + 1, views: @[view.quoteTurned])],
+      TEXT_CURRENT.lengthUnits, is_now = false)
+
+
+proc quotesTurned() =
+  ## ro ju'agri be lo clani se sitna poi darno le se viska cu cpacu le tarmi poi
+  ##     `IS_QUOTE_APART` cu cuxna ke'a
+  ##   .i le traji jibni cu pamoi ze'a su'e `MS_LOOKED` ca ro nu gunka
+  ##   .i da'i va'o lo nu ro ju'agri be `Alice` cu cpacu ri ca pa nu gunka kei ri cu temci `200 ms`
+  ##   .i pa ju'agri poi se pixra cu fanmo le nu gunka
+  ##   .i ki'u bo ro drata cu denpa lo nu ro pagbu be ri cu pixra
+  ##   .i le linji poi le prenu cu catlu ke'a cu stali le stuzi be vo'a to `#1948` toi
+  ##   .i ki'u bo pa ju'agri poi gapru cu cenba le ni clani be vo'a
   TIMER_QUOTES = 0
   let (flow, start, seen) = (DRAWING, now(), viewShown())
   if flow.isNil or IS_COMPOSING: return
-  func far(view: View): int =
-    ## le ni le ju'agri cu darno le se viska ta'i lo lerfu .a li 0 va'o lo nu ri se viska
-    max(0, max(seen.a - view.s - view.model.text.lengthUnits, view.s - seen.b))
-  var waiting = flow.views.filterIt(
-      it.is_quoting and it.is_quote_apart != IS_QUOTE_APART and not it.is_touched)
-  if waiting.len == 0: return
-  waiting.sort(proc(a, b: View): int = cmp(a.far, b.far))
+  var waiting = flow.quotesWaiting
+  waiting.sort(proc(a, b: View): int = cmp(a.far(seen), b.far(seen)))
+  let line = flow.lineWatched
+  var (count, is_drawn) = (0, false)
+  while count < waiting.len and not is_drawn:
+    if count >= 1 and (now() - start) * float(count + 1) > MS_LOOKED * float(count): break
+    is_drawn = waiting[count].is_loaded.anyIt(it)
+    flow.quoteTurnedNow(waiting[count])
+    inc count
+  if line.isSome: line.get.lineReturned
+  flow.is_turning = count < waiting.len
+  if not is_drawn: flow.quotesLater
+
+
+proc quotesLater(flow: Flow) =
+  ## cpedu lo nu `quotesTurned` cu gunka va'o lo nu su'o ju'agri cu denpa le cnino tarmi
+  if flow.is_turning and TIMER_QUOTES == 0:
+    TIMER_QUOTES = later(Work.Drawing, quotesTurned, 0)
+
+
+proc quoteSeenTurned(flow: Flow): bool =
+  ## le ju'agri poi se viska gi'e denpa gi'e traji lo ka jibni le linji poi se jgari cu cpacu le
+  ##     cnino tarmi
+  ##   .i dunda lo du'u su'o ri pu denpa
   let
-    line = flow.lineWatched
-    count_seen = waiting.countIt(it.far == 0)
-  var k = 0
-  while k < waiting.len:
-    if k >= max(1, count_seen) and (now() - start) * float(k + 1) > limit * float(k): break
-    let
-      view = waiting[k]
-      splice = Splice(a: view.at, b: view.at + 1, views: @[initView(view.model, view.s)])
-    flow.spliced(@[splice], TEXT_CURRENT.lengthUnits, is_now = true)
-    inc k
-  if should_hold and line.isSome: lineHeld(line.get)
-  if k < waiting.len:
-    TIMER_QUOTES = later(Work.Drawing, proc() = quotesTurned(limit, should_hold), 0)
+    seen = viewShown()
+    at = LINE_HELD.offset
+    waiting = flow.quotesWaiting.filterIt(it.far(seen) == 0)
+  result = waiting.len > 0
+  if result: flow.quoteTurnedNow(waiting[waiting.mapIt(it.far(at..at)).minIndex])
 
 
 proc quoted(is_apart: bool) =
   ## jarco ja mipri lo linji ne'a le zunle be ro clani se sitna to `#2311D1` toi
   ##   .i va'o lo nu mipri kei ro linji be pa se sitna cu cnita ro valsi be ri
+  ##   .i ti cu cenba no se sitna gi'e cpedu lo bavla'i pixra
+  ##   .i pa ju'agri poi se viska cu cenba ca ro pixra to `loadStepped` .e `#1489` toi
+  ##   .i ki'u bo pa ju'agri cu cpedu `7 ms`
+  ##   .i ku'i pa nu danre cu ponse `4 ms` po'o
+  ##   .i ro pagbu poi na se viska cu surla to `unseenRested` toi
+  ##   .i ki'u bo le skami da'i cu ganra ri ji'a
   IS_QUOTE_APART = is_apart
-  if DRAWING.isNil or IS_COMPOSING: return
+  if DRAWING.isNil: return
+  DRAWING.is_turning = true
+  if IS_COMPOSING: return
   wordClosed()
   placedNow()
-  unlater(TIMER_QUOTES)
-  quotesTurned(MS_LOOKED, should_hold = true)
+  let line = DRAWING.lineWatched
+  discard DRAWING.unseenRested(0)
+  if line.isSome: lineHeld(line.get)
+  DRAWING.is_looked = true
+  DRAWING.place_drawn = none((float, float, float))
+  DRAWING.loadAsked
 
 
 proc lined(is_behind: bool) =
