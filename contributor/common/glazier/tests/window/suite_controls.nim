@@ -195,6 +195,7 @@ suite "Internal: Acts":
       check shown.controls.take(shown.window, event)
     check shown.controls.isAnswering
     for _ in 1..3: check not shown.controls.takeEvent(shown.window, event)
+    expect AssertionDefect: discard shown.controls.take(shown.window, event)
     check not shown.controls.awaitEvent(shown.window, event, 0)
     shown.frame
     check shown.one.is_pressed

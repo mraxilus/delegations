@@ -20,6 +20,7 @@ const  #  Fix window of test, and how long each thing is given.
   FRAMES_MOST = 300  ## Stop test where controls never stand still.
   COUNT_ACTS_LEAST = 1360  ## Expect so many acts of page.
   COUNT_TAPS_LEAST = 400  ## Expect so many taps beside small controls.
+  COUNT_TAPS_CUT_LEAST = 200  ## Expect so many taps at edges of part.
   COUNT_TOPS_LEAST = 180  ## Expect so many places of part that Tab moved.
 
 const  #  Fix two controls and sheet, each far from others, and part at corner of window.
@@ -235,6 +236,40 @@ suite "Internal: Controls as on Page":
     check count >= COUNT_TAPS_LEAST
 
 
+  test "a finger at the edge of a part presses the row that it presses on the page":
+    var count = 0
+    for tap in TAPS_CUT_PAGE.strip.multiReplace({"\n": "; "}).split("; "):
+      let
+        words = tap.split(' ')
+        (x, y) = (words[1].parseFloat, words[2].parseFloat)
+      var
+        controls: Controls
+        top = words[0].parseFloat
+
+      proc frame(controls: var Controls, now: float): string =
+        ## Lay out part with seven buttons in it, and one below it.
+        result = "-"
+        controls.begin(SIZE.height, now)
+        controls.sheet("page", (0.0, 0.0, SIZE.width, SIZE.height)):
+          controls.part("part", (100.0, 100.0, 120.0, 80.0), 400, top):
+            for i in 0..6:
+              let
+                left = if i mod 2 == 1: 160.0 else: 105.0
+                width = if i mod 3 > 0: 50.0 else: 90.0
+                frame: FrameLaid = (left, 110 + 30 * float(i) - top, width, 24.0)
+              if controls.press("b", frame, index = i).is_pressed: result = "b" & $i
+          if controls.press("o", (100.0, 186.0, 50.0, 20.0)).is_pressed: result = "o"
+        controls.finish
+
+      discard controls.frame(0)
+      discard controls.takeFingerDown(1, x, y, 1)
+      discard controls.takeFingerUp(1, x, y, 1)
+      checkpoint tap
+      check controls.frame(1) == words[3]
+      inc count
+    check count >= COUNT_TAPS_CUT_LEAST
+
+
   test "Tab shows a control of any height where the page shows it":
     var count = 0
     for row in TOPS_PAGE.strip.multiReplace({"\n": "; "}).split("; "):
@@ -331,7 +366,10 @@ suite "Internal: Controls":
 
     template expectFrame(is_asked: bool, act: untyped) =
       ## Do act, and expect that it asks for frame or not; frame then shows it.
+      ##   Press asks for one more, since its answer changes what same frame drew before it.
       act
+      if window.controls.isAnswering:
+        window.frame
       check window.controls.isMoving == is_asked
       window.frame
       check not window.controls.isMoving
@@ -342,7 +380,7 @@ suite "Internal: Controls":
     expectFrame(true): window.controls.takeMotion(30, 90, window.now)
     expectFrame(true):
       discard window.controls.takeButtonDown(ButtonMouse.Left, 30, 90, window.now)
-    expectFrame(false): window.controls.takeMotion(31, 90, window.now)
+    expectFrame(true): window.controls.takeMotion(31, 90, window.now)  # Bar follows pointer.
     expectFrame(true): window.controls.takeMotion(150, 30, window.now)
     expectFrame(true):
       discard window.controls.takeButtonUp(ButtonMouse.Left, 150, 30, window.now)
@@ -355,6 +393,70 @@ suite "Internal: Controls":
     expectFrame(false): discard window.controls.takeKeyDown(KeyControl.Other)
     expectFrame(false):  # Scene has it.
       discard window.controls.takeButtonDown(ButtonMouse.Left, 150, 30, window.now)
+
+
+  test "an error in the answer to a press leaves that press answered":
+    var
+      window = open()
+      saves = 0
+
+    proc frame(window: var Buttons) =
+      ## Lay window out, and fail where its button is pressed.
+      window.controls.begin(SIZE.height, 0)
+      if window.controls.press("one", FRAME_ONE).is_pressed:
+        inc saves
+        raise newException(IOError, "disk is full")
+      window.controls.finish
+
+    check window.click(30, 30)
+    expect IOError: window.frame
+    check not window.controls.isAnswering
+    for _ in 1..3: window.frame
+    check saves == 1
+    # Boxes of last whole frame answer acts meanwhile.
+    window.controls.begin(SIZE.height, 0)
+    discard window.controls.press("other", (300.0, 300.0, 50.0, 50.0))
+    window.controls.begin(SIZE.height, 0)
+    check window.controls.takeMotion(30, 30, 0) and not window.controls.takeMotion(310, 310, 0)
+
+
+  test "a control that turns grey in the frame that answers it is not pressed":
+    var window = open()
+    check window.click(30, 30)
+    window.controls.begin(SIZE.height, window.now)
+    check not window.controls.press("one", FRAME_ONE, is_enabled = false).is_pressed
+    window.controls.finish
+
+
+  test "a row that is named by a number of its own keeps its press, whichever rows left before it":
+    var
+      controls: Controls
+      rows = @[11, 12, 13, 14]
+      pressed: seq[int]
+
+    proc frame(controls: var Controls) =
+      ## Lay out rows that stand below each other.
+      controls.begin(SIZE.height, 0)
+      for i, row in rows:
+        let frame: FrameLaid = (0.0, 30.0 * float(i), 100.0, 30.0)
+        if controls.press("row", frame, index = row).is_pressed: pressed.add row
+      controls.finish
+
+    controls.frame
+    # Row goes up under pointer that holds it, so next one stands there as it lifts.
+    check controls.takeButtonDown(ButtonMouse.Left, 5, 65, 0)
+    controls.frame
+    rows.delete 0
+    controls.frame
+    check controls.takeButtonUp(ButtonMouse.Left, 5, 65, 0)
+    controls.frame
+    check pressed.len == 0
+    # Row goes up between act and frame that answers it.
+    check controls.takeButtonDown(ButtonMouse.Left, 5, 35, 0)
+    check controls.takeButtonUp(ButtonMouse.Left, 5, 35, 0)
+    rows.delete 0
+    controls.frame
+    check pressed == [13]
 
 
   test "a press that no frame asked for is forgotten":
@@ -392,6 +494,12 @@ suite "Internal: Controls":
     check window.controls.takeMotion(30, 30, window.now)
     window.frame
     check window.one.is_over and window.controls.place == some((x: 30.0, y: 30.0))
+    check window.controls.takeButtonDown(ButtonMouse.Left, 30, 30, window.now)
+    window.controls.takeLeave(window.now)
+    window.frame
+    check window.one.is_held and not window.one.is_over  # Button is down still.
+    check window.controls.takeButtonUp(ButtonMouse.Left, 700, 30, window.now)
+    check not window.controls.isAnswering
     window.controls.takeLeave(window.now)
     check not window.controls.isPointerTaken and window.controls.place.isNone
     window.frame
@@ -609,6 +717,10 @@ suite "Internal: Controls":
         discard controls.press("out", (40.0, 10.0, 60.0, 20.0))
       controls.part("part", (0.0, 100.0, 50.0, 50.0), 50, top):
         discard controls.press("cut", (40.0, 110.0, 60.0, 20.0))
+        # Part within part is cut by both.
+        var top_deep = 0.0
+        controls.part("part deep", (40.0, 104.0, 60.0, 90.0), 90, top_deep):
+          discard controls.press("cut deep", (40.0, 104.0, 60.0, 90.0))
         # Sheet within part is cut with it, and so is all on it.
         controls.sheet("inner", (10.0, 130.0, 80.0, 40.0)):
           discard controls.press("deep", (20.0, 140.0, 80.0, 20.0))
@@ -617,7 +729,7 @@ suite "Internal: Controls":
     for (x, y, is_ours) in [
       (90.0, 20.0, true), (49.0, 120.0, true), (51.0, 120.0, false), (49.0, 149.0, true),
       (60.0, 149.0, false), (30.0, 151.0, false), (-1.0, 20.0, false), (0.0, 0.0, true),
-      (50.0, 0.0, false),
+      (50.0, 0.0, false), (55.0, 106.0, false), (45.0, 155.0, false), (45.0, 106.0, true),
     ]:
       checkpoint $(x, y)
       check controls.takeMotion(x, y, 0) == is_ours
@@ -878,6 +990,31 @@ suite "Internal: Parts that Scroll":
     check not controls.isMoving
 
 
+  test "Tab on and back between two frames leaves the part where its control shows":
+    var
+      controls: Controls
+      top = 0.0
+
+    proc frame(controls: var Controls) =
+      ## Lay out part with one control at its top, and one far down.
+      controls.begin(SIZE.height, 0)
+      controls.part("part", FRAME_PART, 2000, top):
+        for i, y in [10.0, 1500.0]:
+          discard controls.press("it", (0.0, y - top, 50.0, 20.0), index = i)
+      controls.finish
+
+    controls.frame
+    check controls.takeKeyDown(KeyControl.Tab)
+    controls.frame
+    check controls.takeKeyDown(KeyControl.Tab)
+    check controls.takeKeyDown(KeyControl.Tab, {Modifier.Shift})
+    controls.frame
+    check top == 0
+    for _ in 1..3: check controls.takeKeyDown(KeyControl.Tab)
+    controls.frame
+    check top == 1460
+
+
   test "a part that is left stands where it was sent, as the other one sets out":
     var window = open()
     discard window.controls.takeTurn(50, 50, -1, window.now, {})
@@ -888,6 +1025,43 @@ suite "Internal: Parts that Scroll":
     check window.tops == [PIXELS_TURN, 0.0]
     window.rest
     check window.tops == [PIXELS_TURN, 2 * PIXELS_TURN]
+
+
+  test "a part that leaves while it moves lets its window rest, and the next finger taps":
+    for is_by_finger in [false, true]:
+      var
+        controls: Controls
+        (top, now, is_open) = (0.0, 0.0, true)
+
+      proc frame(controls: var Controls): bool =
+        ## Lay out button, and part beside it while panel is open; tell whether button was pressed.
+        now += SECONDS_FRAME
+        controls.begin(SIZE.height, now)
+        result = controls.press("beside", (300.0, 0.0, 50.0, 50.0)).is_pressed
+        if is_open: controls.part("part", FRAME_PART, 9000, top): discard
+        controls.finish
+
+      discard controls.frame
+      if is_by_finger:
+        discard controls.takeFingerDown(1, 50, 90, now)
+        for i in 1..4:
+          discard controls.takeFingerMotion(1, 50, 90 - 20 * float(i), now + 0.008 * float(i))
+        discard controls.takeFingerUp(1, 50, 10, now + 0.034)
+        now += 0.034
+      else: discard controls.takeTurn(50, 50, -1, now, {})
+      for _ in 1..3: discard controls.frame
+      check top > 0 and controls.isMoving
+      is_open = false
+      for _ in 1..2: discard controls.frame  # Pointer stands over what was under it then.
+      check not controls.isMoving
+      discard controls.takeFingerDown(2, 310, 10, now)
+      discard controls.takeFingerUp(2, 310, 10, now)
+      check controls.frame
+      # It stands where it was as it comes back.
+      is_open = true
+      let top_last = top
+      for _ in 1..20: discard controls.frame
+      check top == top_last and not controls.isMoving
 
 
   test "a program moves a part itself, and the part goes on from there":
@@ -935,8 +1109,8 @@ suite "Internal: Parts that Scroll":
     var window = open()
     # Tap shows for 150 ms, and then controls stand still.
     check window.controls.takeFingerDown(7, 10, 30, window.now)
-    check window.controls.takeFingerUp(7, 10, 30, window.now)
-    let tapped = window.now
+    check window.controls.takeFingerUp(7, 10, 30, window.now + 0.01)
+    let tapped = window.now + 0.01  # Moment of finger counts, and not that of frame.
     check window.controls.isAnswering
     for _ in 1..20:
       window.now += SECONDS_FRAME
@@ -966,10 +1140,49 @@ suite "Internal: Parts that Scroll":
     check not window.controls.isAnswering
     check window.controls.takeFingerDown(1, 10, 30, window.now)
     check window.controls.takeFingerUp(1, 10, 30, window.now, is_cancelled = true)
+    check not window.controls.takeFingerMotion(1, 10, 30, window.now)  # It is gone.
     check not window.controls.isAnswering
     check window.controls.takeFingerDown(1, 10, 30, window.now)
     check window.controls.takeFingerUp(1, 10, 30, window.now)
     check window.controls.isAnswering
+
+
+  test "a finger moves the part that it stands on, and no other one":
+    # Third finger comes down on other part, while second one still rests on first part.
+    var window = open()
+    check window.controls.takeFingerDown(1, 50, 90, window.now)
+    check window.controls.takeFingerDown(2, 60, 90, window.now)
+    check window.controls.takeFingerMotion(2, 60, 20, window.now)  # Second one moves nothing.
+    check window.controls.takeFingerUp(1, 50, 90, window.now)
+    window.frame
+    check window.controls.takeFingerDown(3, 250, 90, window.now)
+    check window.controls.takeFingerMotion(3, 250, 20, window.now)
+    window.frame
+    window.frame
+    check window.tops[0] == 0 and window.tops[1] > 50
+    # Second finger on other part does not take that one over.
+    window = open()
+    check window.controls.takeFingerDown(1, 50, 90, window.now)
+    check window.controls.takeFingerDown(2, 250, 90, window.now)
+    check window.controls.takeFingerMotion(1, 50, 20, window.now)
+    window.frame
+    window.frame
+    check window.tops[0] > 50 and window.tops[1] == 0
+    # Wheel over other part takes its own, and finger then moves nothing.
+    window = open()
+    check window.controls.takeFingerDown(1, 50, 90, window.now)
+    check window.controls.takeFingerMotion(1, 50, 60, window.now)
+    window.frame
+    window.frame
+    let top_last = window.tops[0]
+    check top_last > 0
+    check window.controls.takeTurn(250, 50, -1, window.now, {})
+    window.frame
+    check window.controls.takeFingerMotion(1, 50, 10, window.now)
+    window.rest
+    check window.tops == [top_last, PIXELS_TURN]
+    check window.controls.takeFingerUp(1, 50, 10, window.now)
+    check not window.controls.isAnswering
 
 
   test "a finger belongs to who stood where it came down, until it lifts":
