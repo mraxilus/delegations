@@ -89,7 +89,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   SETTINGS_KEPT = "# mine #\n(rictadni 1 (times on) (key \"F9\" (menu)))\n"
     ## Hold text of settings that storage holds before page loads, in mode `answered`.
   SETTINGS_TYPED = "(rictadni 1\n  (times on)\n  (effort huge)\n  (key \"F2\" (tag \"purdi\"))\n" &
-      "  (key \"Foo\" (menu))\n  (key \"Alt+T\" (times flip))\n)\n"
+      "  (key \"Foo\" (menu))\n  (key \"Alt+T\" (times flip))\n  (key \"U\" (undo))\n)\n"
     ## Hold text of settings that suite types: lines 3 and 5 hold what page cannot take.
   SETTINGS_OTHER = "(rictadni 1 (times off) (key \"F3\" (menu)))\n"
     ## Hold text of settings that other page keeps, and that file holds.
@@ -172,9 +172,11 @@ proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
-proc initKeyDown(key, code: cstring; is_control, is_meta, is_alt: bool): JsObject {.importjs:
+proc initKeyDown(
+  key, code: cstring; is_control, is_meta, is_alt, is_shift, is_repeat = false
+): JsObject {.importjs:
     "new KeyboardEvent('keydown', {key: #, code: #, ctrlKey: #, metaKey: #, altKey: #, " &
-        "bubbles: true, cancelable: true})".}
+        "shiftKey: #, repeat: #, bubbles: true, cancelable: true})".}
   ## Make event of key pressed, with its place on keyboard and each key held beside it, as browser
   ##   makes it.
 
@@ -356,14 +358,18 @@ proc opacityDrawn(element: JsObject): float =
   ($WINDOW.getComputedStyle(element).opacity.to(cstring)).parseFloat
 
 
-proc checkNotice(message: Option[Message]) =
+proc checkNotice(message: Option[Message], told = "") =
   ## Check line of last act shows message, then fades; none where last act did nothing.
+  ##   What it tells screen reader alone stands after message, and nobody sees it.
   ##   Check moves time of animation itself, and leaves it at its start, so each look sees line.
   let
     notice = byId("notice")
     animations = notice.getAnimations().toArray.to(seq[JsObject])
-  expectThat notice.text == (if message.isSome: message.get.words(LANGUAGE_PAGE) else: ""),
+  let words = if message.isSome: message.get.words(LANGUAGE_PAGE) else: ""
+  expectThat notice.text == (if told.len > 0: words & " " & told else: words),
     "notice names last act; got `" & notice.text & "`"
+  expectThat texts("#notice .hidden-text") == (if told.len > 0: @[told] else: @[]),
+    "notice shows message alone"
   expectThat animations.len == (if message.isSome: 1 else: 0), "notice moves where it names act"
   if animations.len == 0:
     expectThat notice.opacityDrawn == 0.0, "notice with no act shows nothing"
@@ -433,11 +439,15 @@ proc typeInto(id, value: string) =
   discard byId(id).dispatchEvent(initInput())
 
 
-proc press(element: JsObject; key: string; held = Held.None; code = "") =
-  ## Fire key pressed at element, with key held beside it or alone.
+proc press(
+  element: JsObject; key: string; held = Held.None; code = ""; is_shift, is_repeat = false
+): bool {.discardable.} =
+  ## Fire key pressed at element, with key held beside it or alone, and with Shift or not.
   ##   Code names place of key on keyboard, for shortcut that reads place and not letter.
-  discard element.dispatchEvent(initKeyDown(cstring(key), cstring(code), held == Held.Control,
-      held == Held.Meta, held == Held.Alt))
+  ##   Key that person keeps down repeats.
+  ##   Tell whether page left key to browser, since event of script moves no text by itself.
+  element.dispatchEvent(initKeyDown(cstring(key), cstring(code), held == Held.Control,
+      held == Held.Meta, held == Held.Alt, is_shift, is_repeat)).to(bool)
 
 
 proc closeCardSuite() =
@@ -1265,6 +1275,27 @@ proc checkFocus() =
   ended "Keyboard keeps its place in tags, as each is removed"
 
 
+proc checkUndoKept() =
+  ## Keep every suggestion at once, and take that back as one change, with confidence of each.
+  ##   Test runs before first one that opens thing, since worked example goes with that.
+  let bare = INDEX_EXPECTED
+  expectThat tiles().len > 1, "law covers several suggestions"
+  byId("keep").clickFocused
+  INDEX_EXPECTED = storageText().readIndex.index
+  let kept = INDEX_EXPECTED.resource(NAME_TAGGED).get.kept
+  for suggestion in tiles():
+    expectThat kept.anyIt($it.tag == suggestion[0] and
+        $it.confidence.get(-1) & "%" == suggestion[2]), "`" & suggestion[0] & "` has its confidence"
+  let whole = INDEX_EXPECTED
+  for (key, index) in [("z", bare), ("y", whole), ("z", bare)]:
+    if key == "y": discard byId("keep").focus()
+    DOCUMENT.activeElement.press(key, Held.Control)
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+    if key == "y": expectThat byId("tiles").isFocused, "list takes focus of button that step hides"
+  ended "Every suggestion kept at once is one change, and comes back with its confidence"
+
+
 proc checkOpening() =
   ## Open thing in front again, then other thing, and check what stays of text and suggestions.
   ##   Test runs before each other that opens thing, since worked example goes with first.
@@ -1285,8 +1316,8 @@ proc checkOpening() =
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["copy", "times", "settings"],
-    "menu offers no report, since that was of last thing"
+  expectThat acts() == @["copy", "times", "settings", "undo"],
+    "menu offers no report, since that was of last thing; got `" & $acts() & "`"
   discard all("#found .row[data-name]")[1].click()
   checkTags(NAME_TAGGED)
   ended "Thing opened from menu brings no text or suggestion of last thing"
@@ -1322,8 +1353,8 @@ proc checkMenu() =
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.resources.mapIt(it.name),
     "empty query lists every thing, as `show` does"
-  expectThat acts() == @["copy", "times", "settings"],
-    "menu offers each act that has something to act on"
+  expectThat acts() == @["copy", "times", "settings", "undo"],
+    "menu offers each act that has something to act on; got `" & $acts() & "`"
   expectThat all("#found .row")[0].attribute("data-act") == "copy",
     "acts stand over things, however many things there are"
   expectThat rowChosen() == @[rows()[0]], "first thing is chosen all the same"
@@ -1542,6 +1573,119 @@ proc checkRemoval() =
   ended "Button of tag removes it as `untag` does, and Escape closes card"
 
 
+proc checkUndo() =
+  ## Take changes of tags back and do them again, by key and from menu, on thing in front alone.
+
+  # Remove two tags of three, then take both back by key from button that holds focus.
+  tagTyped("finti prenu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "finti", "prenu"], INDEX_EXPECTED).index.get
+  let
+    before = INDEX_EXPECTED
+    (first, second) = (texts("#tags .chip")[0], texts("#tags .chip")[1])
+    once = run(["untag", NAME_TAGGED, first], before).index.get
+    twice = run(["untag", NAME_TAGGED, second], once).index.get
+  for index in [once, twice]:
+    all("#tags .remove")[0].clickFocused()
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+  for (key, is_shift, held, index) in [
+    ("z", false, Held.Control, once), ("z", false, Held.Meta, before),
+    ("Z", true, Held.Control, once), ("y", false, Held.Control, twice),
+    ("Z", true, Held.Meta, twice), ("z", false, Held.Control, once),
+    ("z", false, Held.Control, before),
+  ]:
+    let
+      is_changed = INDEX_EXPECTED != index
+      is_left = DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
+    expectThat not is_left, "browser does nothing at key of undo, also where page takes no step"
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+    expectThat all("#tags .remove")[0].isFocused, "focus stays on first tag, where person left it"
+    if is_changed:
+      checkNotice(some(if key == "z": Message.NoticeUndone else: Message.NoticeRedone),
+          LANGUAGE_PAGE.noticeTags(texts("#tags .chip").join(" ")).bare)
+  ended "`Ctrl+Z` takes each change of tags back, and `Ctrl+Shift+Z` and `Ctrl+Y` do it again"
+
+  # Take change back from word of tag, which then keeps focus, and never its button `×`.
+  #   Enter would else remove tag that person only wanted to read.
+  for (at, left) in [(1, 1), (2, 1)]:
+    all("#tags .remove")[0].clickFocused
+    DOCUMENT.activeElement.press("z", Held.Control)
+    discard all("#tags .chip")[at].focus()
+    DOCUMENT.activeElement.press("Z", Held.Control, is_shift = true)
+    expectThat all("#tags .chip")[left].isFocused, "word of tag, or of last one, keeps focus"
+    DOCUMENT.activeElement.press("z", Held.Control)
+    expectThat all("#tags .chip")[left].isFocused, "word of tag at same place keeps focus"
+    checkTags(NAME_TAGGED)
+  ended "Step from word of tag leaves focus on word, so next Enter reads it and removes nothing"
+
+  # Leave undo of field that holds text, that of text area and that of open menu to browser.
+  #   Text area keeps it while empty too, since person who cleared it wants text back.
+  expectThat byId("name").press("z", Held.Control), "field of name keeps undo of browser"
+  typeInto("entry", "datni")
+  expectThat byId("entry").press("z", Held.Control), "field of tags with text keeps it"
+  typeInto("entry", "")
+  let text = $byId("text").value.to(cstring)
+  for value in ["datni", ""]:
+    typeInto("text", value)
+    expectThat byId("text").press("z", Held.Control), "text area of `" & value & "` keeps it"
+  typeInto("text", text)
+  checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("/")
+  expectThat byId("query").press("z", Held.Control), "field of menu keeps it"
+  expectThat acts() == @["copy", "times", "settings", "undo", "redo"],
+    "menu offers both steps; got `" & $acts() & "`"
+  byId("query").press("Escape")
+  checkTags(NAME_TAGGED)
+  ended "Field that holds text keeps undo of browser, and menu takes no step by key"
+
+  # Keep key down, or hold other keys beside it: no step follows.
+  #   Browser gets no key that stays down either, since Chromium goes on to letters of other field.
+  #     It would take back name that person typed, and so put other thing in front.
+  for element in [DOCUMENT.body, byId("entry")]:
+    expectThat not element.press("z", Held.Control, is_repeat = true), "key kept down does nothing"
+  expectThat DOCUMENT.body.press("Y", Held.Control, is_shift = true), "Shift with `y` is no redo"
+  for key in ["y", "z"]:
+    expectThat DOCUMENT.body.press(key, Held.Alt), "Alt with `" & key & "` takes no step"
+    expectThat DOCUMENT.body.press(key), "`" & key & "` alone takes no step"
+  checkTags(NAME_TAGGED)
+  ended "Key of undo that stays down takes one step, and no key near it takes any"
+
+  # Take change back from menu, then from empty field, where person tags next.
+  choose("redo")
+  INDEX_EXPECTED = once
+  checkTags(NAME_TAGGED)
+  choose("undo")
+  INDEX_EXPECTED = before
+  checkTags(NAME_TAGGED)
+  tagTyped("cukta")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cukta"], before).index.get
+  checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("/")
+  expectThat "redo" notin acts(), "new change drops those taken back"
+  byId("query").press("Escape")
+  byId("entry").press("z", Held.Control)
+  INDEX_EXPECTED = before
+  checkTags(NAME_TAGGED)
+  ended "Menu takes change back too, and empty field of tags leaves `Ctrl+Z` to page"
+
+  # Go to other thing, whose own changes alone step takes back.
+  let name = "notes/undo.md"
+  typeInto("name", name)
+  DOCUMENT.body.press("/")
+  expectThat acts() == @["times", "settings"], "thing that nobody tagged has no change to take back"
+  byId("query").press("Escape")
+  for element in [DOCUMENT.body, byId("entry")]:
+    expectThat not element.press("z", Held.Control), "key with no change to take back does nothing"
+  checkTags(name)
+  tagTyped("cukta")
+  byId("entry").press("z", Held.Control)
+  checkTags(name)
+  checkNotice(some(Message.NoticeUndone), LANGUAGE_PAGE.noticeTags(""))
+  typeInto("name", NAME_TAGGED)
+  ended "Each thing keeps changes of its own, so step changes thing in front alone"
+
+
 proc checkRefusedWrite() =
   ## Tag thing where browser refuses write: page says so till write holds again.
   let (prototype, write) = (WINDOW.Storage.prototype, WINDOW.Storage.prototype.setItem)
@@ -1570,13 +1714,34 @@ proc checkOtherPage() {.async.} =
   discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
   await changed
   checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("z", Held.Control)
+  checkTags(NAME_TAGGED)
   tagTyped("mlatu")
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
-  ended "Tag kept by other page of browser shows here, and stays after next tag here"
+  ended "Tag kept by other page of browser shows here, and no undo and no next tag writes over it"
+
+  # Let other page write with no event of it heard, as while browser held this page for its Back.
+  #   First it changes thing in front, so step gives way, then other thing, so step goes on.
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "danlu"], INDEX_EXPECTED).index.get
+  writeStorage(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
+  DOCUMENT.body.press("z", Held.Control)
+  checkTags(NAME_TAGGED)
+  let stood = run(["tag", NAME_THIRD, "danlu"], INDEX_EXPECTED).index.get
+  writeStorage(cstring(KEY_INDEX), cstring(stood.toNif))
+  tagTyped("cladu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cladu"], stood).index.get
+  checkTags(NAME_TAGGED)
+  writeStorage(cstring(KEY_INDEX), cstring(run(["untag", NAME_THIRD, "danlu"],
+      INDEX_EXPECTED).index.get.toNif))
+  DOCUMENT.body.press("z", Held.Control)
+  INDEX_EXPECTED = run(["untag", NAME_THIRD, "danlu"], stood).index.get
+  checkTags(NAME_TAGGED)
+  ended "Change that other page kept unheard stays after next tag here, and after next step back"
 
   # Put text page cannot read into storage between two acts, as page of later version could.
   #   Page hears no event of it, so write itself must look at what storage holds.
+  let text_known = storageText()
   for (text, tag) in [(TEXT_UNREAD, "cinfo"), ("cukta", "xarju")]:
     writeStorage(cstring(KEY_INDEX), cstring(text))
     tagTyped(tag)
@@ -1584,7 +1749,7 @@ proc checkOtherPage() {.async.} =
     expectThat storageText() == text, "page never writes over text it cannot read; got `" &
         storageText() & "`"
     expectThat isShown("warning"), "page says that it keeps nothing"
-  writeStorage(cstring(KEY_INDEX), cstring(TEXT_BEFORE))
+  writeStorage(cstring(KEY_INDEX), cstring(text_known))
   tagTyped("tirxu")
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "tirxu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
@@ -1620,11 +1785,12 @@ proc checkCostsTagging() =
   ##   Test runs before first one that opens thing, since worked example goes with that.
   const
     quiet: Costs = (0, 0, 0)  # act that changes no index
-    kept: Costs = (1, 0, 1)  # act that does, which first looks at text there
+    looked: Costs = (1, 0, 0)  # act that could, which first looks at text there
+    kept: Costs = (1, 0, 1)  # act that does
     heard: Costs = (1, 1, 1)  # first act after other page wrote
   costs("tag typed", kept): tagTyped(TAG_NEW)
-  costs("tag that thing holds", quiet): tagTyped(TAG_NEW)
-  costs("tag refused", quiet): tagTyped(WORDS_REFUSED[1])
+  costs("tag that thing holds", looked): tagTyped(TAG_NEW)
+  costs("tag refused", looked): tagTyped(WORDS_REFUSED[1])
   typeInto("entry", "")
   costs("tag read", quiet): discard all("#tags .chip")[0].click()
   costs("tag removed", kept): discard all("#tags .remove")[^1].click()
@@ -1760,7 +1926,7 @@ proc checkProfile() {.async.} =
   for work in ["Tag", "Read", "Menu", "Find"]:
     let
       changed = textChanged(byId("profile-acts"), cstring("\0"))
-      key = initKeyDown("Enter", "Enter", false, false, false)
+      key = initKeyDown("Enter", "Enter")
     stepClock(if work == "Tag": MS_AHEAD else: 0.0)
     case work
     of "Tag":
@@ -1893,6 +2059,13 @@ proc checkLines() =
   INDEX_EXPECTED = run(["untag", NAME_TAGGED, "bakni", "xirma"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   checkNotice(some(Message.NoticeRemoved))
+  let removed = INDEX_EXPECTED
+  for (line, index) in [
+    ("undo", run(["tag", NAME_TAGGED, "bakni", "xirma"], removed).index.get), ("redo", removed),
+  ]:
+    sayLine(line)
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
   sayLine("untag bakni")
   checkTags(NAME_TAGGED)
   checkNotice(some(Message.NoticeAbsent))
@@ -1958,6 +2131,15 @@ proc checkSettings() {.async.} =
   expectThat not isShown("palette-back"), "key that text no longer gives does nothing"
   DOCUMENT.body.press("F2", code = "F2")
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+
+  # Undo by key that text gives it, which types itself in field, and by no other key.
+  for element in [DOCUMENT.body, byId("entry")]:
+    expectThat element.press("z", Held.Control), "key that text no longer gives is left to browser"
+  expectThat byId("entry").press("u"), "letter types itself in field"
+  checkTags(NAME_TAGGED)
+  expectThat not DOCUMENT.body.press("u"), "letter that text gives takes step"
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
   DOCUMENT.body.press("t", Held.Alt, "KeyT")
   expectThat not isShown("profile"), "key flips setting"
@@ -2069,12 +2251,14 @@ proc runSuite(mode: string) {.async.} =
     checkTagging()
     checkCard()
     checkFocus()
+    checkUndoKept()
     checkCostsTagging()
     checkOpening()
     checkMenu()
     checkSamples()
     checkCostsFinding()
     checkRemoval()
+    checkUndo()
     checkRefusedWrite()
     await checkOtherPage()
     await checkCommand()

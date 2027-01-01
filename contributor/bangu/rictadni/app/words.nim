@@ -70,6 +70,8 @@ type  #  Define words of page by message and language.
     MenuSample  ## Say beside name of such text that menu found, what it is.
     MenuEmpty  ## Say that index holds no thing at all.
     MenuNone  ## Say that query finds no thing.
+    MenuUndo  ## Offer to take last change of tags of thing in front back.
+    MenuRedo  ## Offer to do change taken back again.
     MenuCopy  ## Offer to copy command that tags thing in front.
     MenuReport  ## Offer to read report of last ask.
     MenuProfile  ## Offer to show times of acts.
@@ -79,6 +81,8 @@ type  #  Define words of page by message and language.
     KeyMenu  ## Say what key that opens menu does.
     KeyWalk  ## Say what keys that walk menu do.
     KeySuggest  ## Say what key that asks for gismu does.
+    KeyUndo  ## Say what key that takes last change of tags back does.
+    KeyRedo  ## Say what keys that do it again do.
     KeyProfile  ## Say what key that shows times of acts does.
     KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
@@ -134,6 +138,8 @@ type  #  Define words of page by message and language.
     NoticeHeld  ## Say that thing holds each tag given already.
     NoticeRemoved  ## Say that tag went from thing.
     NoticeAbsent  ## Say that thing holds no tag that person asked to remove.
+    NoticeUndone  ## Say that last change of tags was taken back.
+    NoticeRedone  ## Say that change taken back was done again.
     NoticeCopied  ## Say that clipboard holds command.
     NoticeSetting  ## Say that file of settings holds value that `suggester` reads.
 
@@ -208,6 +214,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuSample: [Language.English: "sample"],
     Message.MenuEmpty: [Language.English: "No thing is tagged yet. Tag one, then find it here."],
     Message.MenuNone: [Language.English: "No thing found. Each line above says why."],
+    Message.MenuUndo: [Language.English: "Undo last change of these tags"],
+    Message.MenuRedo: [Language.English: "Redo last change of these tags"],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
     Message.MenuReport: [Language.English: "Report of last suggestion"],
     Message.MenuProfile: [Language.English: "Show times of each act"],
@@ -217,6 +225,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.KeyMenu: [Language.English: "this menu"],
     Message.KeyWalk: [Language.English: "move in this menu, and choose"],
     Message.KeySuggest: [Language.English: "suggest gismu for the text"],
+    Message.KeyUndo: [Language.English: "undo last change of these tags"],
+    Message.KeyRedo: [Language.English: "redo it"],
     Message.KeyProfile: [Language.English: "show times of each act, or hide them"],
     Message.KeyClose: [Language.English: "close menu, card or times"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
@@ -274,6 +284,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeHeld: [Language.English: "Kept already."],
     Message.NoticeRemoved: [Language.English: "Removed."],
     Message.NoticeAbsent: [Language.English: "No such tag here."],
+    Message.NoticeUndone: [Language.English: "Undone."],
+    Message.NoticeRedone: [Language.English: "Redone."],
     Message.NoticeCopied: [Language.English: "Copied."],
     Message.NoticeSetting: [Language.English: "Kept in settings, for suggester."],
 
@@ -406,6 +418,12 @@ func cardSure*(language: Language, value: int): string =
   ## Say with what confidence tag was suggested, on card.
   case language
   of Language.English: given("suggested at " & language.percent(value))
+
+
+func noticeTags*(language: Language, tags: string): string =
+  ## Say what tags thing has after step of undo, for screen reader; tags are empty where none is.
+  case language
+  of Language.English: given(if tags.len > 0: "Tags now: " & tags.lojban else: "No tag now")
 
 
 func cardTag*(language: Language, tanru: string): string =

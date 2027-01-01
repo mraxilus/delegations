@@ -49,7 +49,7 @@ import tallier
 
 import ../src/rictadni/[index, suggestions]
 import ./[
-  browser, chords, keeping, lines, profile, settings, settings_page, shown, tagging, trial, words,
+  browser, changes, chords, keeping, lines, profile, settings, settings_page, shown, tagging, trial, words,
 ]
 
 
@@ -75,6 +75,16 @@ const  #  Name acts of menu, place of name in storage, parts behind menu, and ad
     ## List acts that menu shows before any query, in order.
   ACTIONS_FOUND = @[Action.Ask, Action.KeepAll, Action.Sizes]
     ## List acts that it shows once query names them, since page has button for each.
+  LUT_MESSAGE_BY_STEP: array[Direction, Message] = [
+    Direction.Back: Message.MenuUndo, Direction.Again: Message.MenuRedo,
+  ]
+    ## Hold message that names step through changes of tags in menu.
+    ##   Steps stand after acts that change nothing, since Enter does first row that query finds.
+  LUT_SIGNAL_BY_STEP: array[Direction, Signal] = [
+    Direction.Back: Signal.Undo, Direction.Again: Signal.Redo,
+  ]
+    ## Hold word of `tailor` that line, key and file of settings say for step.
+    ##   Table holds no act of that name, since module reads those words by itself.
   ACTIONS_OVER = {Action.Menu, Action.Times, Action.Find}
     ## Hold acts that key runs while menu stands open; each other one waits, as page behind does.
   KEY_NAME = "rictadni name"
@@ -102,6 +112,11 @@ proc parsed(text: JsObject): JsObject {.importjs: "JSON.parse(#)".}
 proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
   ## Test element takes typing, so key there types rather than acts.
+
+proc isUndoing(element: JsObject): bool {.importjs:
+    "((e) => !!e && (!!e.closest('textarea') || !!e.closest('input') && e.value !== ''))(#)".}
+  ## Test element is field whose undo browser does by itself: text area, or field that holds text.
+  ##   Text area counts while empty too, since person who cleared it wants text back.
 
 
 
@@ -249,11 +264,18 @@ proc copyCommand() {.async.} =
 
 
 
+proc chordsNamed(name: string): seq[string] =
+  ## List keys that call act, or step through changes of tags, by name that file gives it.
+  for signal in LUT_SIGNAL_BY_STEP:
+    if name == $signal: return chords(signal)
+  chords(parseEnum[Action](name))
+
+
 proc nameKeys() =
   ## Name keys that text of settings gives, wherever page names act with its key.
   ##   Element that names them already is left alone, so page of new person writes none.
   for element in DOCUMENT.querySelectorAll(cstring("[data-key]")).toArray.to(seq[JsObject]):
-    var keys = chords(parseEnum[Action](element.getAttribute(cstring("data-key")).toText))
+    var keys = element.getAttribute(cstring("data-key")).toText.chordsNamed
     if element.hasAttribute(cstring("data-key-first")).to(bool) and keys.len > 1: keys.setLen 1
     if element.textContent.toText.splitWhitespace == keys.mapIt(it.toShown): continue
     discard element.replaceChildren()
@@ -261,7 +283,7 @@ proc nameKeys() =
       if key != keys[0]: discard element.append(textNode(cstring(" ")))
       discard element.append(make("kbd", "", key.toShown).asData)
   for element in DOCUMENT.querySelectorAll(cstring("[data-shortcut]")).toArray.to(seq[JsObject]):
-    let keys = chords(parseEnum[Action](element.getAttribute(cstring("data-shortcut")).toText))
+    let keys = element.getAttribute(cstring("data-shortcut")).toText.chordsNamed
     discard element.setAttribute(cstring("aria-keyshortcuts"),
         cstring(keys.mapIt(it.toShortcut).join(" ")))
 
@@ -396,6 +418,12 @@ proc isOffered(action: Action): bool =
   else: true
 
 
+proc isNamed(message: Message, sought: string): bool =
+  ## Test name of act in menu holds query, which is in small letters; empty one finds each act.
+  ##   Ask this before whether act is possible, since reading tags for that costs more.
+  sought.len == 0 or sought in message.words(LANGUAGE_PAGE).toLowerAscii
+
+
 proc message(action: Action): Message =
   ## Name act in menu; that of panel says what it does now.
   if action != Action.Times: LUT_MESSAGE_BY_ACTION[action]
@@ -443,10 +471,10 @@ proc rowAct(mark, name: string): JsObject =
   discard result.setAttribute(cstring(mark), cstring(name))
 
 
-proc addKeys(row: JsObject, action: Action) =
+proc addKeys(row: JsObject, chords: openArray[string]) =
   ## Show at end of row which key calls act too.
   let keys = make("span", "keys")
-  for key in chords(action): discard keys.append(make("kbd", "", key.toShown).asData)
+  for key in chords: discard keys.append(make("kbd", "", key.toShown).asData)
   discard row.append(keys)
 
 
@@ -460,7 +488,19 @@ proc itemAct(action: Action): JsObject =
   result.listen("click", proc(event: JsObject) =
     closeMenu()
     perform(action, (if action == Action.Times: @[initThing(FLIP)] else: @[]), event))
-  result.addKeys(action)
+  result.addKeys(chords(action))
+
+
+proc itemStep(direction: Direction): JsObject =
+  ## Make row of step through changes of tags, which closes menu and takes step.
+  let name = make("span")
+  name.write(LUT_MESSAGE_BY_STEP[direction].words(LANGUAGE_PAGE))
+  result = rowAct("data-act", $LUT_SIGNAL_BY_STEP[direction])
+  discard result.append(name)
+  result.listen("click", proc(event: JsObject) =
+    closeMenu()
+    timed(Work.Tag, event, proc() = turnChange(direction)))
+  result.addKeys(chords(LUT_SIGNAL_BY_STEP[direction]))
 
 
 proc itemOffer(offer: Offer): JsObject =
@@ -509,8 +549,11 @@ proc listFound() =
     is_line = offer.is_whole and ' ' in sought
   for action in ACTIONS_LISTED & ACTIONS_FOUND:
     if is_line or (sought.len == 0 and action in ACTIONS_FOUND): continue
-    if action.isOffered and sought in action.message.words(LANGUAGE_PAGE).toLowerAscii:
-      offered.add itemAct(action)
+    if action.message.isNamed(sought) and action.isOffered: offered.add itemAct(action)
+  for direction in Direction:
+    if is_line: continue
+    if LUT_MESSAGE_BY_STEP[direction].isNamed(sought) and direction.isTurnable:
+      offered.add itemStep(direction)
   for sample in SAMPLES_PAGE:
     if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
   if is_line and offered.len > 0: listShown(offered) else: findShown(query, offered)
@@ -529,16 +572,26 @@ proc listFound() =
   if is_found: select(if rows.len > offered.len: offered.len else: 0)
 
 
+proc take(index: Index, warning: Warning) =
+  ## Take index that other page of browser kept, or say why page cannot read it.
+  if warning.message.isNone: takeIndex(index)
+  warn(warning)
+
+
+proc takeOther() =
+  ## Take index that other page kept with no event heard here, so act goes on from it.
+  let other = readOther()
+  if other.isSome: take(other.get.index, other.get.warning)
+
+
 proc storageChanged(event: JsObject) =
-  ## Take index or settings other page of browser kept, so next act here goes on from them.
+  ## Take index or settings other page of browser kept, so page shows them at once.
   ##   Browser gives this event to each page of same storage but one that wrote.
-  ##     Cost: page that browser brings back by its button Back heard no change made meanwhile.
-  ##     Next act there writes over that change.
+  ##     Page that browser brings back by its button Back heard none, and takes it at next act.
   if event.key.isTruthy and event.key.toText == KEY_SETTINGS: joinSettings()
   if event.key.isTruthy and event.key.toText != KEY_INDEX: return
   let (index, warning) = readKept()
-  if warning.message.isNone: takeIndex(index)
-  warn(warning)
+  take(index, warning)
   if not byId("palette-back").hidden.to(bool): listFound()
 
 
@@ -588,6 +641,21 @@ proc closeTop() =
   else: closeCard()
 
 
+proc stepPressed(key: Key[Action], event: JsObject) =
+  ## Take step through changes of tags that key calls.
+  ##   Text area and field that holds text keep undo of browser (`isUndoing`), and menu does too.
+  ##   Key that stays down takes one step, so it never goes on from letters of field to tags.
+  ##   Elsewhere browser never gets key, also where page has no step to take.
+  ##     Chromium would take back letters of other field, as name, and so open other thing.
+  ##   Cost: person who emptied field of tags by hand brings back no word there.
+  let direction = if key.signal == some(Signal.Undo): Direction.Back else: Direction.Again
+  if not byId("palette-back").hidden.to(bool) or event.target.isUndoing: return
+  if key.chord.isTyping and event.target.isEditable: return
+  discard event.preventDefault()
+  if not event.repeat.to(bool) and direction.isTurnable:
+    timed(Work.Tag, event, proc() = turnChange(direction))
+
+
 proc keyPressed(event: JsObject) =
   ## Do act that text of settings gives to key, and close what stands on top at Escape.
   ##   Key that types something, as `/`, types itself in field, since name of thing is often path.
@@ -603,6 +671,9 @@ proc keyPressed(event: JsObject) =
   let
     key = pressed.get
     is_open = not byId("palette-back").hidden.to(bool)
+  if key.signal.isSome:
+    stepPressed(key, event)
+    return
   if (key.chord.isTyping and event.target.isEditable) or
       (is_open and key.action.get notin ACTIONS_OVER): return
   discard event.preventDefault()
@@ -644,7 +715,7 @@ proc load() =
       suggested: byId("tiles"), keep: byId("keep"), card: byId("card"), blank: byId("card-blank"),
       terms: byId("terms"), found: byId("found"), notice: byId("notice"))
   initTagging(hosts, index, if name.len > 0: name else: NAME_DEFAULT,
-      on_change = proc(index: Index) = warn(index.keep),
+      on_act = takeOther, on_change = proc(index: Index) = warn(index.keep),
       on_find = proc(query: string) = openMenu(query),
       on_open = proc(is_other: bool) =
     if is_other: resetAsk()

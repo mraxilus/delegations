@@ -157,13 +157,20 @@ proc keyPressed*(event: JsObject): Option[Key[Action]] =
       is_control = event.isControlled, is_alt = event.altKey.to(bool),
       is_shift = event.shiftKey.to(bool))
   for key in KEYS:
-    if key.chord == chord and key.action.isSome: return some(key)
+    if key.chord != chord: continue
+    if key.action.isSome or key.signal.get(Signal.Leave) in SIGNALS_STEP: return some(key)
 
 
 proc chords*(action: Action): seq[string] =
   ## List each key of keyboard that calls act, for list of keys in menu.
   for key in KEYS:
     if key.action == some(action) and key.chord.isOnBoard: result.add key.chord
+
+
+proc chords*(signal: Signal): seq[string] =
+  ## List each key of keyboard that says word of `tailor`, for list of keys in menu.
+  for key in KEYS:
+    if key.signal == some(signal) and key.chord.isOnBoard: result.add key.chord
 
 
 proc loadSettings*(apply: proc(before: Chosen)) =

@@ -167,7 +167,7 @@ proc trySizes*(text, answer: string) {.async.} =
         var
           held = TAGGING_PAGE
           idle: Tally[Work]  # Tally that never starts, so stages of trial charge nobody.
-        initTagging(hosts, index, name(count div 2), on_change = proc(index: Index) =
+        initTagging(hosts, index, name(count div 2), on_act = nil, on_change = proc(index: Index) =
           discard cstring(index.toNif), on_find = nil, on_open = nil)
         swap(held, TAGGING_PAGE)
         for work in works:

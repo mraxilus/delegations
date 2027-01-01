@@ -900,14 +900,17 @@ shows an index that storage held before load, in the form before NIF. Storage ho
 after each change.
 
 **The tabs of one browser share the index.** A tab takes the index that another one wrote, by the
-event `storage`, so its next act goes on from there. Without that, each tab would write its own copy
-over the tags of the other. Cost: a page that the browser brings back by its button Back heard no
-change made meanwhile, and its next act writes over that change. Verified in Chromium by
-`browser/suite_page.nim`, with a second page in a frame, and by hand with two tabs, 2026-12-24.
+event `storage`, so it shows that one at once. Each act that can change a tag also looks at the
+storage first, and goes on from what stands there. A page that the browser brings back by its button
+Back heard no event, so it shows the tags of before until that act. Without both, each tab would
+write its own copy over the tags of the other.
+
+Verified in Chromium by `browser/suite_page.nim`, with a second page in a frame, and with a write
+that gives no event. Verified by hand with two tabs, 2026-12-24.
 
 **The page never writes over text of the storage that it cannot read.** Such text may be the index
 of a later version. The same warning says so, and new tags then last for that visit. `tagger`
-refuses such a file too, and leaves it as it is. The page reads the text before each write. Verified
+refuses such a file too, and leaves it as it is. The page reads the text before each act. Verified
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
@@ -988,11 +991,60 @@ storage keeps it under the key `rictadni settings`, and the tabs of one browser 
 - **The text goes out as a file, and comes in again.** Another file, or the first text, leaves the
   text of before behind one button. Cost: the page forgets that text at its end.
 - Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
-- Cost: no undo yet, so a person takes back a tag or a setting by its opposite.
+- Cost: undo takes back tags alone, so a person takes a setting back by its opposite.
 
 Verified by `suites/test_settings.nim` and `suites/test_chords.nim`, and in Chromium by
 `browser/suite_page.nim`. There a person types the text, saves it, opens a file and presses the keys
 that it gives. A second page in a frame changes the text too.
+
+## Undo on the tag page
+
+**A person takes each change of tags back, and does it again, for the thing in front.** `Ctrl+Z`
+does the first, and `Ctrl+Shift+Z` or `Ctrl+Y` the second, as in `curator/teacher` and `rictaigau`.
+The menu offers each step where there is one, so a finger and a screen reader reach both. `Keep all`
+is one change. A tag that comes back has its old place and its old confidence.
+
+- **Each thing has changes of its own,** as each file of an editor has. So a person sees what a step
+  changes, and the text that they wrote for that thing stays. Rejected: one order over all things. A
+  step could then change a thing that stands nowhere on the page.
+- **`app/changes.nim` holds a thing before and after each change,** and no copy of the index. So a
+  step costs less than the act that it takes back. Rejected: the undo of `tailor`, which keeps a
+  copy of the whole state for each step. At 10,000 things, 200 steps would hold two million things.
+- **A change that another tab made to a thing drops the changes held of that thing.** A step would
+  else write over what the person did in the other tab. Each step looks at the storage first, as a
+  tag does, so that holds too where this tab heard no event.
+- **The browser keeps its own undo in the text area, and in a field that holds text.** The field of
+  tags is empty after each tag, so `Ctrl+Z` there takes the tag back. A key that stays down takes
+  one step, so it never goes on from the letters of a field to the tags.
+- **Everywhere else the browser never gets the key,** also where no change is left to take back.
+  Chromium would go on to the letters of the field that a person typed in last. That can be the
+  name, and then another thing comes in front. Verified by hand with real keys, 2027-01-01.
+- Cost: in an emptied field of tags, no key brings the letters back. `Ctrl+Y` can do a tag again
+  there, where the browser just took letters back.
+- **The focus stays where it was among the tags,** on the word of a tag or on its `×`. Enter reads a
+  tag on the first and removes it on the second. Where that tag goes, its neighbour takes the focus.
+- **A screen reader hears which tags the thing has after a step,** since the line of the notice
+  shows one word. Rejected: the tags in the line itself, since eleven of them are wider than a
+  phone.
+- **The menu lists both steps after the acts that change nothing.** Enter does the first row that a
+  query finds, so a query such as `last` then changes no tag.
+- Cost: the changes go once the page closes or loads again. The page of `suggester --serve` loads
+  again at each ask. At most 200 changes wait, a number chosen by hand.
+- **The text of the settings gives the keys,** as `(key "Ctrl+Z" (undo))`. `tailor` reads `undo` and
+  `redo` in a line and in a file by itself, so the table of acts names neither one.
+
+At 10,000 things, an undo takes 27 ms and a tag 47 ms, as the middle one of 60. The slowest undo
+took 44 ms, and the slowest tag 84 ms, the worse of two runs. A tag took the same time before undo
+came. Measured by hand in Chromium 153, on a Linux machine of four cores, 2027-01-01, from the key
+to the new layout.
+
+Verified by `suites/test_changes.nim`, over 200 random walks of 40 acts, against each state kept
+whole. Verified in Chromium by `browser/suite_page.nim`, by key and from the menu, with a second tab
+that changes the same thing. Verified by hand, 2027-01-01: six breaks each fail there:
+
+- a step that writes over another tab, and a change with a confidence that no step takes back;
+- a step taken from a field that holds text, and a key there that the browser never gets;
+- a focus that is lost, and a focus that always goes to the first tag.
 
 ## Fields of the tag page
 
@@ -1348,7 +1400,7 @@ Cost: no check repeats those breaks, so a later act of the page can lack a test.
 took 112 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31. Its guard takes
 10 to 12 s of them, by three runs there.
 
-**The drive holds 21 acts of the page, and its load, to what they cost before.**
+**The drive holds 23 acts of the page, and its load, to what they cost before.**
 `tests/probes_page.nim` works the built page as a person does, over an index of 200 things. The
 guard for pages of `tallier` counts each act there. `tests/browser/guard_page.nim` then compares the
 counts with `tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The

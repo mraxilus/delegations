@@ -75,6 +75,9 @@ const  #  Fix root of file, bounds of its values, and which rows are what.
     ## Bound letters after name of act, as fields of page do (`pages/tagger.html`).
   ACTIONS_COMMAND* = {Action.Service, Action.Model, Action.Effort, Action.Port}
     ## Hold settings that change nothing on page, since `suggester` alone reads them.
+  SIGNALS_STEP* = {Signal.Redo, Signal.Undo}
+    ## Hold words of `tailor` that page answers by itself, as steps through changes of tags.
+    ##   Table names no act so, since module reads these words in line and in file already.
   (OFF, ON) = ("off", "on")  ## Name values of switch, as `VALUES_SWITCH` does.
 
 
@@ -206,6 +209,9 @@ const
     initKey("Slash", Action.Menu, []),
     initKey("Ctrl+K", Action.Menu, []),
     initKey("Ctrl+Enter", Action.Ask, []),
+    initKey[Action]("Ctrl+Z", Signal.Undo),
+    initKey[Action]("Ctrl+Shift+Z", Signal.Redo),
+    initKey[Action]("Ctrl+Y", Signal.Redo),
     initKey("Alt+P", Action.Times, [initThing(FLIP)]),
   ]
     ## Hold keys of new person, those of editor of `rictaigau` where both do one thing.
