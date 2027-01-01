@@ -83,29 +83,31 @@ the new folder holds no index. The first change writes the new folder, and the o
 it is.
 
 - `tag <name> <word>...` adds tags to a thing. A path, a URL or a title is a name.
-- `tag <name> -` adds each suggestion that `suggester --nif` prints, and keeps its confidence.
+- `tag <name> -` adds each suggestion that `suggester --nif` prints, and keeps its gloss and its
+  confidence.
 - `untag <name> <word>...` removes tags.
 - `find <term>...` prints each thing that any term finds. The things that meet every term come
   first, then the things that meet one term fewer, and so on. Things that meet the same number of
   terms keep the rank of a lujvo with a cmavo, then the order of the index. A term is a gismu, a
-  lujvo or an English word. The report names each term that finds nothing.
+  lujvo or an English word. An English word finds a thing by the gismu that the lists give for it,
+  or by the gloss of a suggestion. The report names each term that finds nothing.
 - `show [<name>]` prints things with their tags.
 - `read <word>...` explains a word: its rafsi, its gismu, its preferred form and its English.
 
 The index file is a text of the NIF data format, which the other Lojban projects also read and
 write. Two lines of header come first. Then each line holds one thing: its name, then each tag, with
-the confidence of the suggestion that it came from:
+the gloss and the confidence of the suggestion that it came from:
 
 ```
 (.nif27)
 (.lang "rictadni-1")
-(dacti "notes/plan.md" (tcita "notci" 85) (tcita "datni+vreji"))
+(dacti "notes/plan.md" (tcita "notci" "memo" 40) (tcita "datni+vreji"))
 ```
 
-A tag that a person typed has no number. NIF escapes an apostrophe, a bracket and a few other
+A tag that a person typed has neither. NIF escapes an apostrophe, a bracket and a few other
 characters of a name, so `Alice's` reads `Alice\27s` in the file. The tagger still reads an index
 file of the form before NIF, and the first change writes it as NIF. A tagger before version 0.2.0
-cannot read the file after that.
+cannot read the file after that. Nor can a tagger before version 0.15.0 read a file with a gloss.
 
 If the system cannot save a change, as on a full disk, the tool says why and exits 1. The old index
 then stays whole. Runs that change one index at the same time take turns, so each keeps the tags of
@@ -114,7 +116,7 @@ the others.
 The flag `--nif` before the subcommand prints the things in that same form, as
 `tagger --nif find vreji`. What `find` prints is no index file, since it puts the best match first,
 and the file holds names in order. Without the flag, `tagger` prints a line for each thing, with a
-tab after the name and no confidence.
+tab after the name, and with no gloss and no confidence.
 
 ## Suggest
 
@@ -127,8 +129,11 @@ The tool reads at most the first 32 elements of the answer, and prints each gism
 tagger tag notes/plan.md $(binaries/suggester - < notes/plan.md)
 page=https://www.gutenberg.org/ebooks/11
 tagger tag "$page" $(binaries/suggester "$page")
-binaries/suggester --nif "$page" | tagger tag "$page" -  # the same tags, each with its confidence
+binaries/suggester --nif "$page" | tagger tag "$page" -  # each tag with its gloss and confidence
 ```
+
+The last form is the best one for a later search. It keeps the gloss, so `wind` finds a page that
+the model tagged `brife`, whose keyword is breeze.
 
 The command substitution has no quotes, so the shell splits the lines into words. A gismu has
 five letters, so no space and no glob character can enter. If you want fewer tags, cut the list,
@@ -139,9 +144,8 @@ every user of the machine can read the command line of a process.
 
 The tool asks for a confidence of each gismu, from 1% to 95%. It is how many of 100 searches for the
 text name that gismu, as the model judges it. One answer states 17% on average, and 13% of the
-searches that another model played name the gismu. `tagger find` reads fewer words than that, as
-`breeze` and never `wind` for `brife`. The report gives the confidence, and so does `--nif`, which
-prints the suggestions in a form for programs:
+searches that another model played name the gismu. The report gives the confidence, and so does
+`--nif`, which prints the suggestions in a form for programs:
 
 ```sh
 binaries/suggester --nif - < notes/plan.md

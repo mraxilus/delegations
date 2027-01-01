@@ -304,12 +304,13 @@ next write.
 Adding no tag changes nothing, so no resource is ever left without a tag. Verified by
 `suites/test_index.nim`.
 
-**Each tag keeps the confidence of the suggestion that it came from.** A tag that a person typed has
-none. So a later tool can show first the tags that nobody was sure of.
+**Each tag keeps the gloss and the confidence of the suggestion that it came from.** The search
+reads the gloss, and the card of the page shows both. A tag that a person typed has neither. So a
+later tool can show first the tags that nobody was sure of.
 
 A tag that a resource holds stays as it is when it is added again. So a suggestion never makes a
-typed tag look doubtful. Cost: a newer confidence of a held tag is dropped, and `untag` then `tag`
-takes it. Verified by `suites/test_index.nim`.
+typed tag look doubtful. Cost: a newer gloss and confidence of a held tag are dropped, and `untag`
+then `tag` takes them. Verified by `suites/test_index.nim`.
 
 **The reader also takes each index file of the form before NIF.** There, each line holds a name, a
 tab, then the tags. The first change writes the file as NIF, and nothing writes the old form. Cost:
@@ -336,6 +337,26 @@ and `vreji` tag together.
 Cost: order and relation are lost, so the tanru `patfu mamta` and the lujvo `mampa'u` find each
 other. Verified by `suites/test_search.nim`.
 
+**An English term also meets a resource where the gloss of one of its tags holds each word of the
+term.** A suggestion tags a text on a wind as `brife`, glossed wind, and the gismu list calls
+`brife` a breeze. So `wind` finds that text by the gloss alone. Of the simulated searches of groups,
+88% find the thing so, and 58% find it by gismu alone (Confidences and searches).
+
+The gloss counts as the gismu do. It adds no rank, and a resource that both find counts once. Each
+word of the term must stand whole in one gloss, in any case. A lojban term reads no gloss, since it
+names its gismu itself. Verified by `suites/test_search.nim`, against an oracle that splits each
+gloss by `toTokens`, where the search reads the gloss in place.
+
+- **Rejected: the gloss as one more meaning of its gismu, for each resource.** The sense of one text
+  would then name that gismu in each other text.
+- **Rejected: the gloss only for a word that the lists lead nowhere.** Of the same searches, 80%
+  would find the thing, and `wind` would not, since the lists lead it to `brife kluza`.
+- **Cost:** each search lists 0.78 wrong things, and not 0.60, over an index of 22 things.
+- **Cost:** a resource that a person tags by hand has no gloss, so its gismu alone find it.
+- **Cost:** each copy of a tag copies one text more. An act of the page takes up to 6% more words of
+  memory, where no tag holds a gloss. `tests/costs_page.nim` counts each act over tags that do.
+- **Cost:** no test reads how well the gloss of a real suggestion fits what a person types.
+
 **A query shows each resource that one of its terms finds, and the resources that meet the most
 terms come first.** The Architect ruled so (D5 c on #779). The resources that meet every term come
 first, then the resources that meet one term fewer, and so on down to one term. So a term that
@@ -360,7 +381,10 @@ each gismu sought in the tags. An English word of 107 meanings then takes 7.13 m
 against 5.18 million with the list, over 200 things. One lujvo takes 3.45 million, against 3.51
 million. `koch count-costs` counted both forms at `570dbdaf`, 2026-12-31.
 
-The report names each term that finds nothing in the index, because the output does not show it.
+The report names each term that finds nothing in the index, because the output does not show it. It
+also counts the things that a term finds by a gloss alone. Otherwise a thing with `brife` would
+stand under a line that leads `wind` to other gismu.
+
 In a query of several terms, the report of a term with a cmavo says where its rank applies. The
 output line of a resource does not say how many terms it meets, so its form stays the same for
 other tools. Verified by `suites/test_commands.nim`.
@@ -634,8 +658,14 @@ the served page read them. The index file holds resources, and `tagger --nif` pr
 | `(stidi "cukta" "book" 80)` | a suggestion: the gismu, its gloss, and its confidence in percent |
 | `(stidi "cukta" "book")` | a suggestion with no confidence |
 | `(dacti "notes/plan.md" (tcita "notci"))` | a resource: its name, then each tag |
-| `(tcita "cukta" 80)` | a tag as a tanru, and the confidence that it came with |
-| `(tcita "datni+vreji")` | a tag with no confidence, as a person types one |
+| `(tcita "cukta" "book" 80)` | a tag as a tanru, and the gloss and confidence that it came with |
+| `(tcita "cukta" "book")` | a tag that came with no confidence |
+| `(tcita "cukta" 80)` | a tag of a file that was written before the index kept glosses |
+| `(tcita "datni+vreji")` | a tag alone, as a person types one |
+
+The writer leaves an empty gloss out, and the reader refuses one, so each tag has one spelling.
+Cost: a `tagger` before 0.15.0 refuses a file that holds a gloss, and leaves it as it is. The header
+names the same version still, since each older file reads as it did.
 
 The rule of data allows Protocol Buffers or NIF between two programs (CONTRIBUTOR.md, Data). The
 Lojban projects share their trees in NIF, and `ricyso'o` exports its reader. There, a node that CLL
@@ -652,8 +682,8 @@ with each byte in a gloss or a name, and refuses each broken node at each place.
 and compiled to JavaScript. `toLiteral` of `ricyso'o` writes each literal.
 
 **The plain output of `tagger` stays a line of name, tab and tags.** A shell splits it, and it holds
-no confidence. The flag `--nif` before the subcommand gives the whole resource. Verified by
-`suites/test_commands.nim`, over each subcommand.
+no gloss and no confidence. The flag `--nif` before the subcommand gives the whole resource.
+Verified by `suites/test_commands.nim`, over each subcommand.
 
 A subcommand that exits 0 prints a whole text of NIF, and any other exit prints none. So a program
 behind a pipe reads an empty text there. `find` prints by rank, so its text is no index file, whose
@@ -799,9 +829,9 @@ one to three words that a person types weeks later. It played 20 people alone, a
 - **A search names a gismu** where one of its words stands in a gloss that an answer gave it, or
   leads to that gismu alone. So `wind` names `brife`, glossed wind. A word that leads to a lujvo
   names none of its gismu here. To count those too raises the 15% to 16%.
-- **A search finds a thing** where `tagger find` lists the thing that holds each gismu of one
-  answer. So `volcano` finds a thing with `spoja` and `cmana`. And `wind` finds no thing by `brife`,
-  whose keyword is breeze.
+- **A search finds a thing by gismu** where it meets the thing that holds each gismu of one answer,
+  with no gloss. So `volcano` finds a thing with `spoja` and `cmana`. And `wind` finds no thing by
+  `brife`, whose keyword is breeze.
 - **Searches for another text name 0.3%,** so the words of a text make the match, and not common
   words.
 
@@ -838,8 +868,9 @@ Cost: with the gloss counted, the distance falls to 62% of what it was, and not 
 - **Cost of both runs:** 109 answers of Sonnet, 42 of Opus and 550 requests that play people, for
   about $6.30 at list price. #1042 holds the texts, the two questions and the rules.
 
-**Half to two thirds of the searches find the thing, and most others lead only to gismu that the
-answer lacks.** The groups gave 2,200 searches, and each asks a thing with the gismu of one answer.
+**By gismu alone, half to two thirds of the searches find the thing, and most others lead only to
+gismu that the answer lacks.** The groups gave 2,200 searches, and each asks a thing with the gismu
+of one answer.
 
 | What the search does | Ten texts, chance of each tag | Twelve texts, count of searches |
 |---|---:|---:|
@@ -850,6 +881,24 @@ answer lacks.** The groups gave 2,200 searches, and each asks a thing with the g
 
 Counted after the fact, and the last row by a short list of endings. So each share is a lead and no
 test.
+
+**With the gloss of each tag, 88% of the searches of groups find the thing.** One build of `tagger`
+with the gloss and one without it each wrote three indexes of the 22 texts, one for each round of
+answers. Each was then asked each kept search of the groups, 6,600 in all, on 2027-01-01.
+
+| Way | Finds the thing | Puts it first | Wrong things listed |
+|---|---:|---:|---:|
+| Gismu alone | 57.6% | 47.2% | 0.60 |
+| The gloss too | 87.6% | 79.5% | 0.78 |
+| The gloss only where the lists lead a word nowhere | 79.7% | 70.5% | 0.68 |
+| The gloss, and word forms by a short list of endings | 90.7% | 81.6% | 1.00 |
+
+No search lost its thing. Of the 20 people alone for each text, 96% find it, where 74% do by gismu
+alone. A script outside the tree counted the last two rows, and gives the first two as the tool
+does.
+
+Cost: the lead came from these same searches, so they cannot test it. The same maker trained the
+model that writes the gloss and the model that plays the people.
 
 ## Tag page
 
@@ -1006,9 +1055,10 @@ the gloss and the confidence of the gismu. A line under them says what the bar m
 first card opens. A click keeps the gismu as a tag of the thing in front, or drops it again, and
 opens its card. `Keep all` keeps each one.
 
-Each of these runs `tag <name> -`, so the tag keeps the confidence of its suggestion. The card of
-such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
-that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
+Each of these runs `tag <name> -`, so the tag keeps the gloss and the confidence of its suggestion.
+The card of such a tag then says `suggested as “wind”, at 20%`. So a person sees why their word
+found the thing. The button of the card keeps both too, and a word that a person types has
+neither. Verified in Chromium by `browser/suite_page.nim`.
 
 **The menu lists acts first, then samples, then things.** It shows each act that has something to
 act on, each sample whose name holds the query, and each thing that the query finds. So a person
@@ -1019,7 +1069,7 @@ the menu then never says that it found nothing.
 One act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes
 the name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of
 `selci'a`. Where the browser refuses the clipboard, a card shows the command selected. Cost: the
-command holds words alone, so it carries no confidence.
+command holds words alone, so it carries no gloss and no confidence.
 
 The other act shows the report of the last suggestion on a card. The card opens by itself where the
 answer kept no gismu, since the report says why. Cost: where the answer kept some, a person opens
@@ -1237,7 +1287,7 @@ Verified by hand, 2027-01-01: each of 19 breaks of the walk and of the board fai
 **A person takes each change of tags back, and does it again, for the thing in front.** `Ctrl+Z`
 does the first, and `Ctrl+Shift+Z` or `Ctrl+Y` the second, as in `curator/teacher` and `rictaigau`.
 The menu offers each step where there is one, so a finger and a screen reader reach both. `Keep all`
-is one change. A tag that comes back has its old place and its old confidence.
+is one change. A tag that comes back has its old place, its old gloss and its old confidence.
 
 - **Each thing has changes of its own,** as each file of an editor has. So a person sees what a step
   changes, and the text that they wrote for that thing stays. Rejected: one order over all things. A
@@ -2554,13 +2604,12 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 ## Open questions
 
 - **Stemming.** `files` finds nothing that `file` finds. A stemmer would widen the English, at the
-  cost of a rule that no standard of the project gives. It would repair 7 to 8% of the simulated
-  searches of groups (Confidences and searches).
-- **The gloss of a suggestion as English for the search.** The index drops the gloss that comes with
-  a suggested gismu, as `wind` for `brife`. If the search read it, 86% of the simulated searches of
-  groups would find the thing, where 50 to 67% do now. Over one index with one thing for each of 22
-  texts, each search also lists 0.8 wrong things, and not 0.6. That was counted after the fact, over
-  the answers and the searches of two runs, so a trial on other texts has to show it.
+  cost of a rule that no standard of the project gives. Of the simulated searches of groups, 91%
+  would find the thing, and not 88%. Each would list 1.0 wrong things, and not 0.8 (Confidences and
+  searches).
+- **How much the gloss helps on other texts.** The searches that show its gain are those that gave
+  the lead. A trial on texts and searches that no run used has to show it. It costs about $3 at list
+  price, and waits for credit on the key.
 - **The bound that the prompt gives on the sum of the confidences.** It argues that a search holds
   three words at most, so the numbers of all tags stay well below 300. But one word can name several
   gismu, and 14 of 36 answers pass 300. The prompt could ask for a sum that is usually below 300.
