@@ -8061,6 +8061,17 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     expectThat page.defaultView.getSelection().focusOffset.to(int) == 0 and
         abs(frame.caretDrawnFramed - top_first) <= 1.0, "`Home` draws caret in line that `" &
         text_first & "` starts; got `" & $frame.caretDrawnFramed & "` for `" & $top_first & "`"
+    # le batke po'u `→` cu muvdu le korbi le krasi be le bavla'i linji ba lo nu ri bapli fi pa
+    #     kunti lerfu
+    let
+      words = frame.wordsDrawn
+      before = words[words.find(first) - 1]
+    discard page.defaultView.getSelection().collapse(before.firstChild,
+        before.firstChild.length)
+    page.getElementById("editor").keyed("ArrowRight", "ArrowRight", false, false)
+    expectThat abs(frame.caretDrawnFramed - top_first) <= 1.0, "`→` over space at end of line " &
+        "draws caret in line that `" & text_first & "` starts; got `" & $frame.caretDrawnFramed &
+        "` for `" & $top_first & "`"
   ended "Caret at start of wrapped line is drawn in that line, and not at end of line above it"
 
   # pa nu cuxna pa se jarco cu zbasu no valsi gi'e basti no valsi to `switched` toi
