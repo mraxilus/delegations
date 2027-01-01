@@ -24,8 +24,11 @@
 ##   Lens, zoom, focus, exposure and pace are read for each picture, since hand that films may
 ##       change any of them at any moment.
 ##     Lens is told by its focal length in millimetres.
-##   App before version 13 noted zoom that it had asked for, and lens follows some pictures later.
-##     So lens that sees wide counts as not zoomed where zoom is one that main lens would give.
+##   App before version 13 noted zoom that it had asked for, and picture follows some time later.
+##     Phone leaves wide lens by zooming it first, and noted zoom of main lens meanwhile.
+##       On first real recording, 6 of such 13 pictures were not zoomed yet, and 7 were, by two.
+##     Nothing tells which, so picture through wide lens is left out where main lens could give it.
+##     Cost: app of version 13 notes zoom that picture has, and loses such pictures too.
 ##   Axes of camera run right, down and ahead through picture as film stores it, unturned.
 
 {.experimental: "strictFuncs".}
@@ -169,6 +172,7 @@ func mounted*(film: Film): Axes =
 func takes*(recording: Recording; size: Size): seq[Take] =
   ## Say how camera took each picture of films, which are all of one size.
   ##   Picture that camera told no lens of is left out, as last one of film can be.
+  ##     So is one whose zoom nobody knows.
   let
     start = recording.start
     chip = recording.chip
@@ -192,10 +196,11 @@ func takes*(recording: Recording; size: Size): seq[Take] =
     zooms.add float(shot.zoom)
   if result.len == 0: return
 
-  # Main lens is one that sees at no zoom, or longest one where film never does.
-  var main = max(focals)
+  # Main lens is longest one that sees at no zoom, or longest of all where film never does.
+  var main = 0.0
   for i, zoom in zooms:
-    if abs(zoom - 1.0) < 1e-3: main = focals[i]
+    if abs(zoom - 1.0) < 1e-3: main = max(main, focals[i])
+  if main == 0.0: main = max(focals)
 
   # Lay film on chip of each lens, and crop it where phone zooms by software.
   var
@@ -219,10 +224,7 @@ func takes*(recording: Recording; size: Size): seq[Take] =
       scale = max(float(size.width) / width, float(size.height) / height)
     for i in first..result.high:
       if abs(focals[i] - focals[first]) > APART_FOCAL: continue
-      # Phone zooms past lens only up to where longer one takes over.
-      let
-        is_late = not is_main and zooms[i] >= 1.0
-        zoomed = scale * (if is_late: 1.0 else: max(zooms[i] / native, 1.0))
+      let zoomed = scale * max(zooms[i] / native, 1.0)
       template take: untyped = result[i]
         ## Alias take, which this lays on film.
       take.lens = lens
@@ -236,6 +238,12 @@ func takes*(recording: Recording; size: Size): seq[Take] =
         0.5 * float(size.height) + (take.middle.y - 0.5 * height) * zoomed - 0.5)
       done[i] = true
     if lens < Lens.high: inc lens
+
+  # Leave out pictures whose zoom nobody knows.
+  var held: seq[Take]
+  for i, take in result:
+    if take.is_main or zooms[i] < 1.0: held.add take
+  result = held
 
   # Part films where lens changes, since marks look other through other lens.
   for i in 1..result.high:
