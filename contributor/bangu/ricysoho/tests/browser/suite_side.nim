@@ -31,11 +31,13 @@ const  # lo stodi pe le cipra
   SLACK = 0.6  ## lo ni re korbi ka'e frica ki'u lo nu le skami cu jibgau `px`
   GAP_LEAST = 16.0  ## le ni le linji cu darno le mlana
   TOUCH_LEAST = 44.0  ## le ni pa batke pe pa fonxa cu clani
-  STYLE_PAGE = ".work { padding: 28px 16px 30vh; } .kind { color: rgb(1, 2, 3); } " &
+  STYLE_PAGE = ".work { padding: 28px 16px 30vh; } " &
     ".word:nth-child(3n) { position: relative; z-index: 1; } " &
-    ".page.sided .side { animation-duration: 0s; } html { overflow-anchor: none; }"
+    ".page.sided .side { animation-duration: 0s; } html { overflow-anchor: none; } " &
+    ".bar .place { white-space: nowrap; }"
     ## lo javni pe pa papri poi bavla'i le tarmi be ro papri
     ##   .i so'i valsi cu ponse `z-index` ki'u lo nu lo cmene be lo linji cu go'i ne'i pa papri
+    ##   .i la rictadni cu jgari le judri linji pa linji
     ##   .i le mlana cu muvdu ze'a no temci
     ##   .i ki'u bo da'i pa nu merli cu tcidu pa stuzi be pa dacti poi ca'o muvdu
     ##   .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
@@ -46,16 +48,22 @@ const  # lo stodi pe le cipra
   WORD_LONG = "brivlabrivlabrivlabrivlabrivlabrivlabrivla"  ## pa valsi poi zmadu le mlana
   CARD = """
 <aside class="side" id="side"><div class="side-body" id="side-body"><div class="card">
-<div class="top"><div class="titles"><span class="title">$1</span>
+<div class="top"><div class="titles"><span class="title long">$1</span>
 <span class="kind">selbri</span></div><button class="close">&times;</button></div>
-<p class="key meaning">$1</p><p class="meaning">$1 x1 goes to x2 from x3 by x4 using x5.</p>
+<p class="key meaning">$1</p><p class="key none">empty</p>
+<p class="meaning">$1 x1 goes to x2 from x3 by x4 using x5.</p>
 <div class="parts"><p class="part"><b>kla</b> $1</p></div>
 <table class="places"><caption class="heading">Places</caption><tbody>
 <tr><th>x1</th><td class="name">goer</td><td class="filler"><button>$1</button></td></tr>
 <tr><th>cus1</th><td class="name">destination</td><td class="none">empty</td></tr></tbody></table>
 <div class="note"><p>$1</p><p>$1</p></div>
-<ol><li><i class="sw"></i><span class="top"><span class="kind">sumti</span><q>$1</q></span></li>
-</ol><ol class="plain"><li><button>klama do</button></li></ol>
+<ol><li><i class="sw"></i><span class="top"><span class="kind">sumti</span><q>$1</q>
+<span class="en">argument</span></span><span class="sel">KOhA</span></li>
+<li><i class="sw dotted"></i><span class="what">klama</span></li></ol>
+<ol class="plain"><li><button>klama do</button></li></ol>
+<div class="path"><button>klama</button></div>
+<div class="waited"><b class="heading">Expected</b><p>$1</p></div>
+<details class="entry" open><summary>jbovlaste</summary><p class="credit">$1</p></details>
 <div class="actions"><button>Change <kbd>Enter</kbd></button>
 <button class="danger">Delete</button></div><p class="raw">$1</p></div></div></aside>"""
     ## le mlana .e pa karda be fi ro klesi be lo pagbu
@@ -237,6 +245,52 @@ proc wordsOver(frame: JsObject): int {.importjs: """(function(frame) {
   ##   .i le cukla kojna be le mlana na se kancu
 
 
+proc panelOver(frame: JsObject): int {.importjs: """(function(frame) {
+  var page = frame.contentDocument, box = page.getElementById('side').getBoundingClientRect();
+  var panel = page.querySelector('.frames'), rect = panel.getBoundingClientRect(), count = 0;
+  for (var y = rect.top + 3; y < rect.bottom; y += 6)
+    for (var x = Math.max(rect.left, box.left) + 3; x < rect.right; x += 6)
+      count += panel.contains(page.elementFromPoint(x, y));
+  return count;
+})(#)""".}
+  ## lo te kancu be lo stuzi be le mlana be'o poi le vreji be lo temci cu gapru ke'a
+
+
+proc hiddenAt(frame: JsObject, selector: cstring): seq[cstring] {.importjs: """((
+    frame, selector) => {
+  var page = frame.contentDocument;
+  return Array.from(page.querySelectorAll(selector)).filter(node => {
+    var box = node.getBoundingClientRect();
+    return ![box.left + 3, box.right - 3].every(x =>
+      node.contains(page.elementFromPoint(x, (box.top + box.bottom) / 2)));
+  }).map(node => node.textContent);
+})(#, #)""".}
+  ## ro dacti poi pa drata dacti cu gapru le zunle .a le pritu be ke'a
+
+
+proc lostAt(frame: JsObject): seq[cstring] {.importjs: """(function(frame) {
+  var page = frame.contentDocument, card = page.querySelector('.card'), lost = [];
+  var names = new Set(Array.from(card.querySelectorAll('*')).flatMap(n => [...n.classList]));
+  var wants = {'color': 'rgb(1, 2, 3)', 'font-size': '7px', 'padding-top': '3px',
+    'margin-top': '5px', 'font-weight': '300', 'text-align': 'right'};
+  var sheet = page.createElement('style');
+  page.head.append(sheet);
+  for (var name of names) {
+    sheet.textContent = '.' + name + '{' +
+      Object.entries(wants).map(([key, value]) => key + ':' + value).join(';') + '}';
+    for (var node of card.querySelectorAll('.' + name)) {
+      var style = frame.contentWindow.getComputedStyle(node);
+      for (var key in wants)
+        if (style.getPropertyValue(key) !== wants[key]) lost.push('.' + name + ' ' + key);
+    }
+  }
+  sheet.remove();
+  return lost;
+})(#)""".}
+  ## ro klesi be le karda be'o poi pa javni pe le papri na jinga ne'i ke'a
+  ##   .i le javni cu cmene pa klesi po'o gi'e bavla'i ro javni pe ro papri
+
+
 proc endedAt(frame: JsObject, is_end: bool) {.importjs: """((frame, is_end) => {
   ['side', 'side-body'].forEach(id => {
     var node = frame.contentDocument.getElementById(id);
@@ -267,13 +321,37 @@ proc muted(frame: JsObject) {.importjs: """(frame => {
 })(#)""".}
   ## pa dacti pe le papri cu sisti ro nu pencu .e ro nu samcu'a
 
-proc reduced(frame: JsObject) {.importjs: """(frame => {
-  Array.from(frame.contentDocument.styleSheets[0].cssRules).forEach(rule => {
-    if (rule.media && rule.media.mediaText.includes('prefers-reduced-motion: reduce'))
-      rule.media.mediaText = 'all';
+proc granted(frame: JsObject, media: cstring) {.importjs: """((frame, media) => {
+  var walk = rules => Array.from(rules).forEach(rule => {
+    if (rule.media && rule.media.mediaText.includes(media)) rule.media.mediaText = 'all';
+    if (rule.cssRules) walk(rule.cssRules);
   });
+  walk(frame.contentDocument.styleSheets[0].cssRules);
+})(#, #)""".}
+  ## ro javni poi cpedu `media` cu se pilno
+  ##   .i mupli fa lo nu le prenu cu cpedu lo nu no da muvdu .a lo nu ri pilno le degji
+
+proc slidAt(frame: JsObject): float {.importjs: """(function(frame) {
+  var side = frame.contentDocument.getElementById('side');
+  side.style.animation = 'slid 1s linear paused';
+  var left = side.getBoundingClientRect().left;
+  side.style.animation = '';
+  return left;
 })(#)""".}
-  ## le prenu cu cpedu lo nu no da muvdu
+  ## le zunle korbi be le mlana ca le krasi be lo nu ri cliva le korbi be le papri
+
+proc recorded(frame: JsObject) {.importjs: """(function(frame) {
+  var page = frame.contentDocument, add = page.addEventListener;
+  page.heard = [];
+  page.addEventListener = function(name, handler, options) {
+    page.heard.push(name + ' ' + !!options.passive);
+    return add.call(this, name, handler, options);
+  };
+})(#)""".}
+  ## morji lo cmene be ro nu fasnu poi ca'o se ganse
+
+proc heard(frame: JsObject): cstring {.importjs: "(#.contentDocument.heard.join(', '))".}
+  ## le se morji be `recorded`
 
 proc wordSeen(frame: JsObject, top: float): JsObject {.importjs: """((frame, top) =>
   Array.from(frame.contentDocument.querySelectorAll('.word')).find(
@@ -321,11 +399,15 @@ func toHtml(): string =
   #   .i se ki'u bo le papri cu cpedu no lertai
   result = "<!doctype html><html><head><meta charset=\"utf-8\"><style>" &
     style[style.find(":root {") .. ^1] & STYLE_PAGE & "</style></head>" &
-    "<body><main class=\"page\"><header class=\"bar\"><h1 class=\"brand\">cipra</h1>" &
-    "<div class=\"tools\"><button class=\"find\">Find</button></div></header><div class=\"work\">" &
+    "<body><main class=\"page\"><header class=\"bar\"><div><nav class=\"place\">" &
+    "<a href=\"#\">Delegations</a> › <a href=\"#\">Bangu</a></nav>" &
+    "<h1 class=\"brand\">cipra</h1></div><div class=\"tools\">" &
+    "<button class=\"find\">Find</button><button class=\"chip\">Menu</button></div></header>" &
+    "<div class=\"work\">" &
     "<p class=\"text\">"
   for k in 0..<COUNT_WORDS: result.add "<span class=\"word\">klama</span> "
-  result.add "</p><p class=\"start\">Select a word.</p></div>" & CARD % WORD_LONG &
+  result.add "</p><p class=\"start\">Select a word<span class=\"hint\"> with Enter</span>.</p>" &
+    "</div>" & CARD % WORD_LONG &
     "<aside class=\"frames\">Speed</aside></main></body></html>"
 
 
@@ -363,12 +445,13 @@ initReporter()
 
 suite "Internal: Sidebar of what is selected":
   test "Nothing selected shows no sidebar, and leaves the whole width to the lines":
-    for frame, _, _ in frames():
+    for frame, _, height in frames():
       for classes in ["page met", "page"]:
         checkpoint classes
         frame.classed(cstring(classes))
         check not frame.rectAt("#side").toRect.isShown
-      check frame.rectAt(".start").toRect.isShown
+      let start = frame.rectAt(".start").toRect
+      check start.isShown and start.bottom <= float(height) + SLACK  # `sticky`
       check frame.rectAt(".text").toRect.right >= frame.rectAt(".page").toRect.right - 16 - SLACK
       frame.classed(Lines.Wrap.toClasses)
       check frame.rectAt("#side").toRect.isShown
@@ -383,6 +466,7 @@ suite "Internal: Sidebar of what is selected":
         frame.freed
         let still = frame.rectAt("#side").toRect
         check still.isShown and still.top == 0 and still.bottom == float(height)
+        check frame.styleAt("#side", "border-left-width") == cstring("1px")
         check abs(still.right - frame.rectAt(".page").toRect.right) <= SLACK
         frame.fitted(TOP_KEYBOARD, height.footAt)
         check frame.rectAt("#side").toRect == still
@@ -395,7 +479,8 @@ suite "Internal: Sidebar of what is selected":
     for frame, _, _ in frames():
       frame.classed(Lines.Wrap.toClasses)
       check frame.styleAt("#side", "animation-name") == cstring("slid")
-      frame.reduced
+      check frame.slidAt >= frame.rectAt(".page").toRect.right - SLACK  # `@keyframes`
+      frame.granted("prefers-reduced-motion: reduce")
       check frame.styleAt("#side", "animation-name") == cstring("none")
 
 
@@ -493,7 +578,10 @@ suite "Internal: Sidebar of what is selected":
       frame.thumbed(true)
       frame.muted  # `capture`
       frame.classed(Lines.Wrap.toClasses)
+      frame.recorded
       fitSide(frame.sideAt)
+      # le samtci na denpa lo nu muvdu le papri
+      check "touchmove true" in $frame.heard  # `passive`
       proc tapped(left, top: float, fingers = 1) =
         ## pencu gi'e samcu'a
         frame.touched("touchstart", fingers, left, top)
@@ -528,7 +616,7 @@ suite "Internal: Sidebar of what is selected":
       frame.touched("touchmove", 1, 5, 20)
       frame.touched("touchend", 1, 5, 20)
       check frame.placeAt == (30.0, most - 30)  # `is_pinched`
-      tapped(25, 20)
+      tapped(5 + 2, 20)
       check frame.placeAt == (30.0, most - 30)  # `SLACK_CORNER`
       # pa nu srera tcidu cu catke no karda le bartu be le papri
       tapped(5, -5000)
@@ -563,34 +651,43 @@ suite "Internal: Sidebar of what is selected":
         count_moved += ord(rect.toRect != free[k].toRect)
         count_covered += ord(rect.toRect.right > side.left - GAP_LEAST)
       check count_moved > 0 and count_covered == 0
-      # le linji na muvdu
+      # le linji na muvdu fi le pamoi
       #   .i se ki'u bo le mlana cu gapru so'o valsi
       frame.classed(Lines.Behind.toClasses)
       (count_moved, count_covered) = (0, 0)
-      let cover = frame.rectAt("#side").toRect
+      let
+        cover = frame.rectAt("#side").toRect
+        words = frame.rectsAt(".word")
+        sunk = words[0].toRect.top - free[0].toRect.top  # le gapru linji pe pa fonxa cu katna
       check cover == side
-      for k, rect in frame.rectsAt(".word"):
-        count_moved += ord(rect.toRect != free[k].toRect)
-        count_covered += ord(not rect.toRect.isApart(cover))
+      for k, rect in words:
+        let (a, b) = (rect.toRect, free[k].toRect)
+        count_moved += ord(a.left != b.left or a.right != b.right or a.top != b.top + sunk)
+        count_covered += ord(not a.isApart(cover))
       check count_moved == 0 and count_covered > 0
       check frame.wordsOver == 0  # `z-index`
       check frame.styleAt("#side", "background-color") == cstring("rgb(255, 255, 255)")
 
 
-  test "Bar gives way beside the sidebar, and a sidebar with a tree is wider, with its own room":
+  test "Bar gives way beside the sidebar, and wraps before the sidebar covers a part of it":
     for frame, width, _ in frames():
       let gap = if width <= 480: 8.0 else: 16.0  # pa fonxa cu ponse lo cmalu canlu
-      frame.classed(Lines.Behind.toClasses)
-      let slim = frame.rectAt("#side").toRect
-      check abs(frame.rectAt(".tools").toRect.right - (slim.left - gap)) <= SLACK
-      frame.classed("page met sided structured cut deep")
-      let wide = frame.rectAt("#side").toRect
-      check wide.left <= slim.left
-      check abs(frame.rectAt(".tools").toRect.right - (wide.left - gap)) <= SLACK
-      for rect in frame.rectsAt(".word"):
-        if rect.toRect.right > wide.left - GAP_LEAST:
-          check false
-          break
+      for (classes, is_wide) in [
+        ($Lines.Wrap.toClasses, false), ("page met sided structured cut deep", true),
+      ]:
+        checkpoint classes
+        frame.classed(Lines.Behind.toClasses)
+        let slim = frame.rectAt("#side").toRect
+        frame.classed(cstring(classes))
+        let side = frame.rectAt("#side").toRect
+        check if is_wide: side.left <= slim.left else: side == slim
+        check frame.hiddenAt(".bar a, .bar button").len == 0  # `flex-wrap`
+        let padding = ($frame.styleAt(".bar", "padding-right")).strip(chars = {'p', 'x'}).parseFloat
+        check abs(padding - (side.right - side.left + gap)) <= SLACK
+        for rect in frame.rectsAt(".bar a, .bar button"):
+          check rect.toRect.right <= side.left - gap + SLACK
+        # le selci'a cu pilno le mulno canlu poi zunle le mlana
+        check abs(frame.rectAt(".text").toRect.right - (side.left - 20)) <= SLACK  # `.deep`
 
 
   test "Sidebar shows at once, the lines wrap one frame later, and the word being read stays":
@@ -605,6 +702,7 @@ suite "Internal: Sidebar of what is selected":
         (top, share) = (place.topAt, frame.contentWindow.scrollY.to(float))
       page.toggleSide(is_shown = true, place = place)
       check frame.hasClass("sided") and not frame.hasClass("cut")
+      check abs(place.topAt - top) <= 1  # le gapru linji ka'e cenba
       check frame.settled == 0 and not frame.hasClass("cut")  # `framed`
       check frame.settled == 1 and frame.hasClass("cut")  # `later`
       check abs(place.topAt - top) <= 1  # `held`
@@ -612,7 +710,9 @@ suite "Internal: Sidebar of what is selected":
       page.toggleSide(is_shown = false, place = place)
       check not frame.hasClass("sided") and frame.hasClass("cut")
       for _ in 1 .. 2: discard frame.settled
-      check not frame.hasClass("cut") and abs(place.topAt - top) <= 1
+      check not frame.hasClass("cut")
+      # ro pagbu be pa pixra dacti cu jmina sei da'i le re nu muvdu na simxu lo ka xruti
+      check place.topAt == top and frame.contentWindow.scrollY.to(float) == share  # `round`
 
       # pa dacti poi na se viska cu jgari no da
       #   .i pa kunti ji'a cu go'i
@@ -625,18 +725,58 @@ suite "Internal: Sidebar of what is selected":
         page.toggleSide(is_shown = false, place = other)
         for _ in 1 .. 2: discard frame.settled
 
-      # le romoi nu cpedu cu jinga
-      #   .i no linji cu se katna ca lo nu pa mlana cu kalri gi'e ganlo ze'a pa pixra
-      let counted = frame.placeCounted
+      # pa nu barda pixra cu cmalu gau `innerHeight` ne'i `iOS`
+      for (from_top, is_behind) in [(60.0, false), (0.7 * float(height), false), (60.0, true)]:
+        checkpoint $(from_top, is_behind)
+        frame.lowered(0, float(height) / 2, 2.0)
+        let
+          read = frame.wordSeen(from_top)
+          at = read.topAt
+        page.toggleSide(is_shown = true, is_behind = is_behind, place = read)
+        for _ in 1 .. 2: discard frame.settled
+        check abs(read.topAt - at) <= 1  # `heightClient`
+        page.toggleSide(is_shown = false, place = read)
+        for _ in 1 .. 2: discard frame.settled
+
+
+  test "Last request alone wraps the lines, and a page that asks for what it has reads no layout":
+    for frame, _, _ in frames():
+      frame.queued
+      frame.classed("page met")
+      let (page, counted) = (frame.pageAt, frame.placeCounted)
+      proc readsAfter(count: int) =
+        ## cipra lo te kancu be lo nu tcidu le stuzi pu je ba lo nu ro denpa cu gunka
+        check counted.reads.to(int) == count
+        for _ in 1 .. 2: discard frame.settled
+        check counted.reads.to(int) == count
+        counted.reads = 0
+      # no linji cu se katna va'o lo nu le mlana co'a kalri gi'e co'a ganlo ze'a pa pixra
       page.toggleSide(is_shown = true, place = counted)
       page.toggleSide(is_shown = false, place = counted)
-      for _ in 1 .. 2: discard frame.settled
+      readsAfter(4)  # `requests`
       check not frame.hasClass("sided") and not frame.hasClass("cut")
-      check counted.reads.to(int) == 0  # `cutLate`
-      page.toggleSide(is_shown = true)
-      page.toggleSide(is_shown = true, is_behind = true)
-      for _ in 1 .. 2: discard frame.settled
+      page.toggleSide(is_shown = true, place = counted)
+      page.toggleSide(is_shown = true, is_behind = true, place = counted)
+      readsAfter(2)  # `requests`
       check frame.hasClass("sided") and not frame.hasClass("cut")
+      page.toggleSide(is_shown = true, is_behind = true, place = counted)
+      readsAfter(0)  # `classed`
+      # pa mlana poi vasru pa tricu cu ganra zmadu
+      let slim = frame.rectAt("#side").toRect
+      page.toggleSide(is_shown = true, is_wide = true, place = counted)
+      check frame.hasClass("structured") and not frame.hasClass("deep")
+      check frame.rectAt("#side").toRect.left <= slim.left
+      for _ in 1 .. 2: discard frame.settled
+      check frame.hasClass("cut") and frame.hasClass("deep")
+      page.toggleSide(is_shown = true, is_behind = true, is_wide = true)
+      for _ in 1 .. 2: discard frame.settled
+      check frame.hasClass("structured")
+      for name in [cstring("cut"), "deep"]: check not frame.hasClass(name)
+      page.toggleSide(is_shown = true, is_wide = true)
+      for _ in 1 .. 2: discard frame.settled
+      page.toggleSide(is_shown = false, is_wide = true)
+      for _ in 1 .. 2: discard frame.settled
+      for name in [cstring("sided"), "structured", "cut", "deep"]: check not frame.hasClass(name)
 
 
   test "Card stays inside the sidebar at each width, and scrolls from its start to its end":
@@ -666,7 +806,22 @@ suite "Internal: Sidebar of what is selected":
           check last.isShown and last.bottom <= float(height) - foot + SLACK and last.top >= top
 
 
-  test "Card can be closed and scrolled, and each rule of the page wins over a shared one":
+  test "Each rule of the page that names one class wins over the shared rules of the card":
+    for frame, _, _ in frames():
+      frame.classed(Lines.Wrap.toClasses)
+      for classes in [cstring("card"), "card problem"]:
+        checkpoint $classes
+        frame.contentDocument.querySelector(cstring(".card")).className = classes
+        for name in frame.lostAt:  # `:where`
+          checkpoint $name
+          check false
+      # pa srera cu ponse pa skari
+      check frame.styleAt(".title", "color") == frame.styleAt(".danger", "background-color")
+      frame.contentDocument.querySelector(cstring(".card")).className = cstring("card")
+      check frame.styleAt(".title", "color") == frame.styleAt(".text", "color")
+
+
+  test "Card can be closed and scrolled, and a list of the page keeps its own form":
     for frame, width, _ in frames():
       frame.classed(Lines.Wrap.toClasses)
       let (side, close) = (frame.rectAt("#side").toRect, frame.rectAt(".close").toRect)
@@ -677,21 +832,32 @@ suite "Internal: Sidebar of what is selected":
         cstring(if width <= 760: "visible" else: "auto")
       check frame.styleAt("#side", "overflow-y") ==
         cstring(if width <= 760: "auto" else: "visible")
-      check frame.styleAt(".kind", "color") == cstring("rgb(1, 2, 3)")  # `:where`
+      # le papri na muvdu va'o lo nu le karda cu klama le fanmo be vo'a
+      check frame.styleAt(if width <= 760: "#side" else: "#side-body", "overscroll-behavior-y") ==
+        cstring("contain")
       # `.key` cu jinga `.meaning`
       check frame.styleAt(".key", "font-size") ==
         cstring(if side.right - side.left <= 300: "17px" else: "19px")
       # pa liste pe pa papri cu na porsi ta'i le liste be lo linji
       check frame.styleAt(".plain li", "display") == cstring("list-item")
+      # pa fonxa na ponse pa batke be fi lo lerfu
+      for selector in [cstring(".start .hint"), ".card kbd"]:
+        frame.classed("page")
+        check frame.styleAt(selector, "display") != cstring("none")
+      frame.granted("pointer: coarse")
+      for selector in [cstring(".start .hint"), ".card kbd"]:
+        check frame.styleAt(selector, "display") == cstring("none")
 
 
-  test "Panel of times stands beside the sidebar where the window has the room":
+  test "Panel of times stands beside the sidebar where the window has the room, and else behind it":
     for frame, width, _ in frames():
       for classes in [$Lines.Wrap.toClasses, "page met sided structured cut deep"]:
         checkpoint classes
         frame.classed(cstring(classes))
         let (side, panel) = (frame.rectAt("#side").toRect, frame.rectAt(".frames").toRect)
         check panel.isShown and (side.isApart(panel) == (width > 760))
+        if width > 760: check abs(panel.right - (side.left - 16)) <= SLACK
+        else: check frame.panelOver == 0  # `z-index`
 
 
 # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku
