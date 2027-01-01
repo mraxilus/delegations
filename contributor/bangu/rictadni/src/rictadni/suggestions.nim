@@ -87,7 +87,7 @@
 ##   So model sees words reader accepts.
 ##   It is same bytes on every request, so service caches it.
 ##     Rejected: definitions too, at five times size.
-##     Cost: prompt of 24,028 bytes on every request, which cache helps only within its
+##     Cost: prompt of 24,398 bytes on every request, which cache helps only within its
 ##       lifetime.
 ##   Passage is untrusted.
 ##   It goes inside one `<passage>` element with `&`, `<`, `>` and `"` escaped.
@@ -142,7 +142,7 @@
 ##     Linear time expected, unmeasured: no test holds it.
 ##     Rejected: `std/htmlparser`, deprecated in Nim 2.2, recursive, and keeping script text.
 ##     Cost: 23 named references decoded, so `&eacute;` stays as written.
-##   Cost: replies of 2xx are read in documented shapes alone until live reply is recorded.
+##   Cost: reply of 2xx from `openrouter` is read in documented shape alone, since no run got one.
 
 {.experimental: "strictFuncs".}
 
