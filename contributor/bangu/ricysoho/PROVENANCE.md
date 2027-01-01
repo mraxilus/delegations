@@ -2296,7 +2296,7 @@ ni'o **`TextsKept` cu ralte lo valsi .e lo pagbu pe so'i simsa selci'a** to `#22
   .i la ricku'i cu troci so'i selci'a poi frica pa valsi
   .i se ki'u bo `readText` ka'e cpacu le jalge pe ro selci'avla .e ro pagbu poi pu se tcidu
   .i le tcidu be lo mivyselci'a pu ralte le mintu
-  .i ca lo nu la ricku'i cu cikre 30 jufra le temci cu du `1.4 s` gi'e pu du `3.0 s` de'i
+  .i ca lo nu la ricku'i cu cikre 30 jufra le temci cu du `1.5 s` gi'e pu du `3.0 s` de'i
       `2027-01-01`
   .i `WORDS_KEPT_MOST` cu jimte le te kancu be lo valsi
       Verified by `suites/test_stream.nim`.
