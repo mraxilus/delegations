@@ -39,6 +39,7 @@ type  #  Define words of page by message and language.
     VoiceStop  ## Offer to stop, on that button while page listens.
     VoiceListening  ## Say while page listens what person can say.
     VoiceWriting  ## Say while it writes what they say into text how to stop.
+    VoiceNothing  ## Say that nothing stands where person named place or card.
     VoiceEnded  ## Say that page hears person no more, though they did not ask for that.
     VoiceFailed  ## Say that nothing hears person.
     VoiceClose  ## Offer to take away what page said last of voice.
@@ -161,6 +162,7 @@ type  #  Define words of page by message and language.
     NoticeCopied  ## Say that clipboard holds command.
     NoticeLost  ## Say that browser refuses to keep value of setting.
     NoticePress  ## Say that browser lists files only after person presses key.
+    NoticeLink  ## Say that page goes to other one only after person presses key.
     NoticeSetting  ## Say that file of settings holds value that `suggester` reads.
 
     # Say beside button of text what ask does, or why it failed.
@@ -204,6 +206,7 @@ const  #  Fix words of each message without value, language page shows, and mark
         "of a button."],
     Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop, or " &
         "“scratch that” to take a line back."],
+    Message.VoiceNothing: [Language.English: "Nothing here answers to that."],
     Message.VoiceEnded: [Language.English: "Nobody listens any more. Press the microphone to go on."],
     Message.VoiceFailed: [Language.English: "Nothing hears you: the microphone or the speech " &
         "service refused."],
@@ -334,6 +337,7 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeCopied: [Language.English: "Copied."],
     Message.NoticeLost: [Language.English: "Not kept: this browser keeps no settings."],
     Message.NoticePress: [Language.English: "Press Enter to choose the file."],
+    Message.NoticeLink: [Language.English: "Press Enter to leave for that page."],
     Message.NoticeSetting: [Language.English: "Kept in settings, for suggester."],
 
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
@@ -537,9 +541,13 @@ func noteWork*(language: Language; name, source: string): string =
 
 
 func voiceWhich*(language: Language, names: openArray[string]): string =
-  ## Ask which of buttons person means, whose names open alike.
+  ## Ask which of buttons person means, whose names open alike, each with its place.
+  ##   Words that part them can be lojban, which no speech of browser writes, so place answers too.
   case language
-  of Language.English: given("Which one: " & names.join(", or ").plain & "?")
+  of Language.English:
+    var named: seq[string]
+    for k, name in names: named.add $(k + 1) & " " & name.plain
+    given("Say “take” and a number: " & named.join(", ") & ".")
 
 
 func settingsKey*(language: Language; line: int; chord, known: string): string =

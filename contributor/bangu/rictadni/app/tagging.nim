@@ -411,10 +411,15 @@ proc untagWith*(words: openArray[string]) =
   outcome.changed
 
 
+proc isReading*(): bool =
+  ## Test card stands open on word that can be tag.
+  TAGGING_PAGE.preferred.len > 0 and not TAGGING_PAGE.hosts.card.hidden.to(bool)
+
+
 proc keepRead*(is_kept: bool) =
   ## Keep tag that open card reads on thing in front, or drop it, and say where it is so already.
+  if not isReading(): return
   let word = TAGGING_PAGE.preferred
-  if word.len == 0 or TAGGING_PAGE.hosts.card.hidden.to(bool): return
   if word.isKept != is_kept: toggle(word)
   else: showNotice(some(if is_kept: Message.NoticeHeld else: Message.NoticeAbsent))
 
@@ -564,6 +569,14 @@ proc keepSuggested*() =
 
 proc isKeeping*(): bool = not TAGGING_PAGE.hosts.keep.hidden.to(bool)
   ## Test some gismu suggested is no tag of thing in front yet.
+
+
+proc thingMeant*(said: string, is_meant: proc(name: string): bool): Option[string] =
+  ## Name thing of index that person means: one of that very name, else first that host takes for it.
+  ##   Cost: linear in things of index, so host asks once for each line that opens thing.
+  for resource in TAGGING_PAGE.index.resources:
+    if resource.name == said: return some(said)
+    if result.isNone and is_meant(resource.name): result = some(resource.name)
 
 
 proc openThing*(name: string) =

@@ -90,6 +90,8 @@ const  #  List acts of menu, and name key of storage, parts behind menu and addr
     ## Hold address of lojban Wikipedia, up to query that names revision or history.
 
 var  #  Hold what page has once: opener of menu, report, samples, count of things and warning.
+  CHOICES_ASKED: seq[JsObject]
+    ## Hold buttons of question that page asked last, which next line that person says can answer.
   OPENER_MENU: JsObject  ## Hold element with focus when menu opened, which takes it back.
   IS_WRITING = false  ## Tell whether each line that person says goes into text.
   REPORT_PAGE = ""  ## Hold report of last suggestion; empty where page shows none for its thing.
@@ -558,6 +560,19 @@ proc perform(action: Action; given: openArray[Parameter]; event: JsObject) =
   else: discard
 
 
+proc doListed(action: Action, event: JsObject) =
+  ## Do act that takes nothing, or flip setting, as its row in menu does.
+  ##   Menu closes first, so card that act opens takes opener of menu as its own.
+  closeMenu()
+  perform(action, (if action.described.has_value: @[initThing(FLIP)] else: @[]), event)
+
+
+proc step(direction: Direction, event: JsObject) =
+  ## Take step through changes of tags, as its row in menu does, which closes first.
+  closeMenu()
+  timed(Work.Tag, event, proc() = turnChange(direction))
+
+
 proc rowAct(mark, name: string): JsObject =
   ## Make row of act: `data-act` marks one that menu lists, and `data-line` line that person types.
   result = make("li", "row")
@@ -574,14 +589,11 @@ proc addKeys(row: JsObject, chords: openArray[string]) =
 
 proc itemAct(action: Action): JsObject =
   ## Make row of act that takes nothing, or of setting that act flips; it closes menu and runs act.
-  ##   Menu closes first, so card that act opens takes opener of menu as its own.
   let name = make("span")
   name.write(action.message.words(LANGUAGE_PAGE))
   result = rowAct("data-act", $action)
   discard result.append(name)
-  result.listen("click", proc(event: JsObject) =
-    closeMenu()
-    perform(action, (if action.described.has_value: @[initThing(FLIP)] else: @[]), event))
+  result.listen("click", proc(event: JsObject) = action.doListed(event))
   result.addKeys(chords(action))
 
 
@@ -591,9 +603,7 @@ proc itemStep(direction: Direction): JsObject =
   name.write(LUT_MESSAGE_BY_STEP[direction].words(LANGUAGE_PAGE))
   result = rowAct("data-act", $LUT_SIGNAL_BY_STEP[direction])
   discard result.append(name)
-  result.listen("click", proc(event: JsObject) =
-    closeMenu()
-    timed(Work.Tag, event, proc() = turnChange(direction)))
+  result.listen("click", proc(event: JsObject) = direction.step(event))
   result.addKeys(chords(LUT_SIGNAL_BY_STEP[direction]))
 
 
@@ -627,6 +637,7 @@ proc listFound() =
   ##     Line `find` gives things that its words find, and no act, though words name one.
   ##     Cost: query of two words that opens with name of act needs `find` before it.
   ##   Empty query lists no sample, since chip of each stands over list then.
+  ##     Name of act `sample` alone lists each one, so person who speaks takes one by its place.
   ##   Say in field whether menu lists any.
   ##   Fold of keys and sources stands under list while query is empty.
   let
@@ -639,7 +650,7 @@ proc listFound() =
     is_line = is_finding  # Tell whether query is act with its words, so no other act stands there.
   for offer in offers:
     if is_finding: break
-    if offer.is_whole and offer.action == Action.Sample:
+    if offer.action == Action.Sample and (offer.is_whole or offer.action.isNamedBy(sought)):
       for sample in samplesNamed(offer.words): offered.add itemSample(sample)
     elif offer.is_whole or offer.action notin ACTIONS_LISTED: offered.add itemOffer(offer)
     is_line = offer.is_whole and ' ' in sought
@@ -714,10 +725,10 @@ proc openMenu(query: string) =
   discard byId("query").focus()
 
 
-proc stepRow(by: int) =
-  ## Choose row that stands so many after chosen one, or before it, round whole list.
-  let (at, count) = (selected(), countRows())
-  if at.isSome: select((at.get + by + count) mod count)
+proc stepRow(at, by: int) =
+  ## Choose row that stands so many after chosen one `at`, or before it, round whole list.
+  let count = countRows()
+  select((at + by + count) mod count)
 
 
 proc rowKeyPressed(event: JsObject) =
@@ -735,7 +746,7 @@ proc rowKeyPressed(event: JsObject) =
       is_thing = row.hasAttribute(cstring("data-name")).to(bool)
     discard row.click()
     if is_thing: discard byId("entry").focus()  # person who opens thing goes on to type its tags
-  else: stepRow(if key == "ArrowDown": 1 else: -1)
+  else: stepRow(at.get, by = (if key == "ArrowDown": 1 else: -1))
 
 
 proc showHeard(words: string) =
@@ -866,56 +877,96 @@ proc press(control: JsObject) =
   ## Press button for person who said its name.
   ##   Voice is no press to browser, which then lists no file, and says so to nobody.
   ##     So page takes person to that button, and Enter there opens it.
-  if control.hasAttribute(cstring(MARK_PRESSED)).to(bool) and not isPressed():
+  ##   Link leaves page, with text of person and with voice that could come back, so it waits too.
+  let
+    is_link = control.hasAttribute(cstring("href")).to(bool)
+    is_file = control.hasAttribute(cstring(MARK_PRESSED)).to(bool) and not isPressed()
+  if is_link or is_file:
     control.focusShown
-    showNotice(some(Message.NoticePress))
+    showNotice(some(if is_link: Message.NoticeLink else: Message.NoticePress))
   else: discard control.click()
 
 
-proc takeAt(at: Option[int]) =
-  ## Press row of menu that person named by its place, or chosen one; else button of list in front.
-  ##   Card of English lists meanings, and gismu suggested come after them.
-  ##   With no place and no menu, page asks for nothing, so word said by chance does nothing.
+proc takeAt(at: Option[int], choices: openArray[JsObject]) =
+  ## Press button that person named by its place: of question that page asked last, else of list in
+  ##   front, which is menu, then meanings of open card, then gismu suggested.
+  ##   Open card stands for itself alone, so place past its meanings tags nothing behind it.
+  ##   With no place, row that menu has chosen goes; with no menu, word said by chance does nothing.
   let is_open = not byId("palette-back").hidden.to(bool)
   if at.isNone and not is_open: return
-  for list in (if is_open: @["#found .row"] else: @["#card .meanings button", "#tiles .tile"]):
-    let found = DOCUMENT.querySelectorAll(cstring(list)).toArray.to(seq[JsObject])
-    if found.len == 0: continue
-    let place = if at.isSome: at.get else: selected().get(0)
-    if place < found.len: press(found[place])
-    return
+  let
+    list =
+      if choices.len > 0: @choices
+      else:
+        DOCUMENT.querySelectorAll(cstring(
+          if is_open: "#found .row"
+          elif not byId("card").hidden.to(bool): "#card .meanings button"
+          else: "#tiles .tile"
+        )).toArray.to(seq[JsObject])
+    place = if at.isSome: at.get else: selected().get(list.len)
+  if place < list.len: press(list[place]) else: ask(Message.VoiceNothing.words(LANGUAGE_PAGE))
+
+
+proc doNamed(words: openArray[string]; is_opened: bool; event: JsObject): bool =
+  ## Do act or step that words name whole, as its row in menu does; tell whether they name one.
+  ##   Word that opens, as `show`, flips no setting, since that can hide what person wants to see.
+  ##   Act `listen` is none of them, since person who says so is heard already.
+  for action in ACTIONS_LISTED & ACTIONS_FOUND & @[Action.Menu]:
+    if action == Action.Listen or (is_opened and action.described.has_value): continue
+    if not (action.isNamedBy(words.join(" ")) or words.isNaming(
+        action.message.words(LANGUAGE_PAGE), is_whole = true)) or not action.isOffered: continue
+    action.doListed(event)
+    return true
+  for direction in Direction:
+    if not (words == [$LUT_SIGNAL_BY_STEP[direction]] or words.isNaming(
+        LUT_MESSAGE_BY_STEP[direction].words(LANGUAGE_PAGE), is_whole = true)) or
+        not direction.isTurnable: continue
+    direction.step(event)
+    return true
 
 
 proc obeyLine(line: string) =
   ## Do what line says: press button of that name, else run act, else find things in menu.
+  ##   Name can follow word that opens, as in `open menu`, unless thing of index has that name.
   ##   Part of name presses button too, and page asks where several open so.
+  ##   Speech writes name of thing in its own way, so page opens one whose words are those.
   let
-    words = line.toWords
-    offers = CHOSEN.offers(line)
+    (words, offers) = (line.toWords, CHOSEN.offers(line))
+    is_line = words.len > 1 and offers.len == 1 and offers[0].is_whole
+    thing =
+      if is_line and offers[0].action == Action.Open:
+        let sought = offers[0].words.toWords
+        thingMeant(offers[0].words, proc(name: string): bool = name.toWords == sought)
+      else: none(string)
+    lines = if thing.isSome: @[words] else: @[words, words.toOpened].filterIt(it.len > 0)
     event = newJsObject()
   event.timeStamp = WINDOW.performance.now()
-  var controls = words.controlsNamed(is_whole = true)
-  if controls.len == 0 and words.len > 1 and offers.len == 1 and offers[0].is_whole:
-    if not byId("palette-back").hidden.to(bool): closeMenu()
-    let offer = offers[0]
-    perform(offer.action, [offer.action.described.toParameter(offer.words)], event)
-    return
-  let is_whole = controls.len > 0
-  if not is_whole: controls = words.controlsNamed(is_whole = false)
-  if controls.len > 1 and not is_whole:
-    ask(LANGUAGE_PAGE.voiceWhich(controls.mapIt(it.name)))
-    return
-  if controls.len > 0:
-    press(controls[0].button)
+
+  # Press button, or do act, whose whole name person said.
+  for k, said in lines:
+    let controls = said.controlsNamed(is_whole = true)
+    if controls.len > 0:
+      press(controls[0].button)
+      return
+    if said.doNamed(is_opened = k > 0, event): return
+
+  # Run act with its words, as menu runs line that person types.
+  if is_line:
+    closeMenu()
+    let words = thing.get(offers[0].words)
+    perform(offers[0].action, [offers[0].action.described.toParameter(words)], event)
     return
 
-  # Act with no words answers to its name; every other line stands in menu, for person to go on.
+  # Press one button whose name opens so, or ask which; every other line stands in menu.
+  for said in lines:
+    let controls = said.controlsNamed(is_whole = false)
+    if controls.len == 0: continue
+    if controls.len == 1: press(controls[0].button)
+    else:
+      CHOICES_ASKED = controls.mapIt(it.button)
+      ask(LANGUAGE_PAGE.voiceWhich(controls.mapIt(it.name)))
+    return
   searchMenu(line)
-  for row in DOCUMENT.querySelectorAll(cstring("#found .row[data-act]")).toArray.to(seq[JsObject]):
-    if words.isNaming($row.wordsShown, is_whole = true) or
-        words == row.getAttribute(cstring("data-act")).toText.toWords:
-      discard row.click()
-      return
 
 
 proc hear(text: string, is_whole: bool) =
@@ -924,7 +975,9 @@ proc hear(text: string, is_whole: bool) =
   if not is_whole: return
   let
     heard = text.toHeard(IS_WRITING)
-    is_open = not byId("palette-back").hidden.to(bool)
+    chosen = if byId("palette-back").hidden.to(bool): none(int) else: selected()
+    choices = CHOICES_ASKED
+  CHOICES_ASKED = @[]
   IS_WRITING = heard.asked == Asked.Write or (IS_WRITING and heard.asked == Asked.Scratch)
   ask(if IS_WRITING: Message.VoiceWriting.words(LANGUAGE_PAGE) else: "")
   case heard.asked
@@ -932,11 +985,13 @@ proc hear(text: string, is_whole: bool) =
   of Asked.Write: (if heard.words.len > 0: addWritten(heard.words))
   of Asked.Scratch: (if WRITTEN_BEFORE.len > 0: restoreWritten())
   of Asked.Done: discard
-  of Asked.Next: (if is_open: stepRow(1) else: openMenu(""))
-  of Asked.Previous: (if is_open: stepRow(-1) else: openMenu(""))
-  of Asked.Take: takeAt(heard.at)
-  of Asked.Keep: keepRead(is_kept = true)
-  of Asked.Drop: keepRead(is_kept = false)
+  of Asked.Next, Asked.Previous:
+    if chosen.isSome: stepRow(chosen.get, by = (if heard.asked == Asked.Next: 1 else: -1))
+    else: openMenu("")
+  of Asked.Take: takeAt(heard.at, choices)
+  of Asked.Keep, Asked.Drop:
+    if isReading(): keepRead(is_kept = heard.asked == Asked.Keep)
+    else: ask(Message.VoiceNothing.words(LANGUAGE_PAGE))
   of Asked.Close: discard closeTop()
   of Asked.Stop: turnVoice()
 
