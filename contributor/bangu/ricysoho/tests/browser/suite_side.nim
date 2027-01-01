@@ -427,6 +427,12 @@ suite "Internal: Sidebar of what is selected":
       check frame.placeAt.top == TOP_KEYBOARD / 2
       check abs(frame.placeAt.foot - (float(height) - TOP_KEYBOARD / 2 - tall)) <= SLACK
       check $frame.styledRoot == ""  # le mlana po'o cu cpacu le re namcu
+      # pa fonxa poi mipri pa pagbu be le samtci cu clani gau le mlana
+      frame.sideAt.style.bottom = cstring("-56px")
+      frame.lowered(0, tall, 1.0)
+      check abs(frame.placeAt.foot - (float(height) + 56 - tall)) <= SLACK  # `offsetHeight`
+      frame.sideAt.style.bottom = cstring("")
+      frame.lowered(TOP_KEYBOARD / 2, tall, 1.0)
       # pa nu fasnu poi galfi no da cu ciska no da
       frame.freed
       frame.lowered(TOP_KEYBOARD / 2, tall, 1.0)
@@ -444,6 +450,16 @@ suite "Internal: Sidebar of what is selected":
       frame.classed(Lines.Wrap.toClasses)
       if width == SIZES[0][0]: frame.blinded  # `hasVisual`
       fitSide(frame.sideAt)
+      check frame.placeAt == (-1.0, -1.0)
+      # le mlana poi ganlo cu ponse no ni clani
+      #   .i ba lo nu ri kalri kei no nu cenba cu fasnu
+      frame.classed("page met")
+      discard fields[0].focus()
+      discard frame.settled
+      frame.classed(Lines.Wrap.toClasses)
+      check frame.placeAt == (0.0, height / 2)  # `heightClient`
+      discard fields[0].blur()
+      discard frame.settled
       for is_thumbed in [false, true]:
         frame.thumbed(is_thumbed)
         for k, field in fields:

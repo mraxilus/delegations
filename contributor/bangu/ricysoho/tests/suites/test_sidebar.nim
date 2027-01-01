@@ -49,21 +49,43 @@ suite "Internal: View above a keyboard":
           some((0.0, if share <= 0.8: 0.0 else: height - 0.5 * most))
 
 
-  test "Largest height stays while a keyboard is open, and each width keeps its own":
-    func placed(sizes: openArray[(float, float)]): Option[Place] =
+  test "Largest height stays while a person types, and each width keeps its own":
+    func placed(sizes: openArray[(float, float, bool)]): Option[Place] =
       ## le stuzi be le se vasru ba lo nu le papri cu cpacu ro se barda
+      ##   .i le cimoi be pa se barda cu cusku lo du'u xu kau le prenu ka'e ciska
       var fitting: Fitting
-      for (width, height) in sizes:
-        let view = View(width: width, height: height, seen: (0.0, height), scale: 1.0)
+      for (width, height, is_guessing) in sizes:
+        let view = View(width: width, height: height, seen: (0.0, height), scale: 1.0,
+            is_guessing: is_guessing)
         fitting.grow(view)
         result = fitting.placeFree(view)
     let (whole, covered) = (none(Place), some((0.0, 0.0)))
-    check placed([(390.0, 844.0)]) == whole
-    check placed([(390.0, 844.0), (390.0, 450.0)]) == covered  # le sruri papri cu galfi le ni clani
-    check placed([(390.0, 844.0), (844.0, 390.0)]) == whole  # le fonxa cu se carna
-    check placed([(390.0, 844.0), (390.0, 450.0), (844.0, 200.0)]) == covered  # `grow`
-    check placed([(390.0, 844.0), (844.0, 340.0), (390.0, 700.0)]) == covered  # `poses`
-    check placed([(1280.0, 800.0), (1000.0, 650.0)]) == whole  # pa canko na se carna
+    check placed([(390.0, 844.0, false)]) == whole
+    # le sruri papri cu galfi le ni clani
+    check placed([(390.0, 844.0, false), (390.0, 450.0, true)]) == covered
+    # le fonxa cu se carna
+    check placed([(390.0, 844.0, false), (844.0, 390.0, false)]) == whole
+    check placed([(390.0, 844.0, false), (844.0, 390.0, true)]) == some((0.0, 195.0))
+    check placed([(390.0, 844.0, false), (390.0, 450.0, true), (844.0, 200.0, true)]) == covered
+      # `grow`
+    check placed([(390.0, 844.0, false), (844.0, 340.0, true), (390.0, 700.0, true)]) == covered
+      # `poses`
+    # pa canko poi le prenu cu cmalu gau ke'a na cusku pa jbobatke
+    check placed([(1280.0, 800.0, false), (1000.0, 650.0, false)]) == whole
+    check placed([(1280.0, 800.0, false), (1000.0, 300.0, true)]) == some((0.0, 150.0))
+      # `is_turned`
+    check placed([(390.0, 900.0, false), (390.0, 600.0, false), (390.0, 600.0, true)]) ==
+      some((0.0, 300.0))  # `grow`
+
+
+  test "Person who zooms in a window that became lower gets no room for a keyboard":
+    var fitting: Fitting
+    for height in [900.0, 600.0]:
+      for scale in SCALES:
+        checkpoint $(height, scale)
+        let view = View(width: 390, height: height, seen: (0.0, height / scale), scale: scale)
+        fitting.grow(view)
+        check fitting.placeFree(view).isNone  # `grow`
 
 
   test "Touch tells how far the page moved up, and a page at another width is read anew":
@@ -76,6 +98,7 @@ suite "Internal: View above a keyboard":
     fitting.readCorner((0.0, 40.0), is_guessing = true)
     check fitting.placeFree(portrait) == some((60.0, 422.0 - 60))
     fitting.grow(landscape)
+    check fitting.placeFree(landscape) == some((0.0, 195.0))  # `shift`
     # le bartu papri cu ka'e muvdu le papri pu lo nu le degji cu pencu ri
     fitting.readCorner((0.0, 20.0), is_guessing = true)
     check fitting.placeFree(landscape) == some((0.0, 195.0))
