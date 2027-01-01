@@ -19,7 +19,7 @@
 ##   Test files run `FILES_BESIDE` at once, whichever project each belongs to.
 ##     So project with several files waits for longest one, and no longer for their sum.
 ##     File that builds what others of its project link runs before them (`LUT_FIRST_BY_PROJECT`).
-##     Each file gets temporary folder of its own (`testFiles`), so fixed name in it meets none.
+##     Each file gets temporary folder of its own (`runHeld`), so fixed name in it meets none.
 ##     Runs of one project share `testresults/pattern.json`, which nobody reads.
 ##     Cost: two files that write to one path of their project break each other.
 ##       Nothing checks for it, and run that passes shows nothing, since fault depends on moment.
@@ -111,6 +111,13 @@ type
       ## List test files that it runs in turn, relative to project; one, but where row of
       ##     `LUT_FIRST_BY_PROJECT` names none of them.
 
+  Running = object  ## Define one run of program in project beside others.
+    root: string
+    target: Target
+    name: string  ## Name run in lines that tell its start and its end.
+    program: string
+    arguments: seq[string]
+
 
 func pathTool*(bin, tool: string): string =
   ## Read path tool would have inside toolchain; bare name when `bin` names PATH.
@@ -186,6 +193,29 @@ proc runCaptured*(
   defer: process.close
   result.code = process.waitForExit
   result.output = readFile(path)
+
+
+proc runHeld(running: Running): int {.gcsafe.} =
+  ## Run program beside others, and give its exit code.
+  ##   Prints line as it starts, then all that program printed, in one write once it ends.
+  ##     So two runs never mix their lines, and koch that is stopped has shown each ended one.
+  ##   Each run writes its temporary files to folder of its own.
+  ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
+  ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
+  ##     Folder of run that failed stays where it holds anything, for reader of what it left.
+  let
+    folder = createTempDir("koch_", "_run")
+    bin = running.target.bin
+  echo "== " & running.name & " starts"
+  let (output, code) = runCaptured(
+    running.root / running.target.directory, running.program, running.arguments, bin, folder
+  )
+  var said = "== " & running.name & "\n" & output
+  if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
+  else: said.add "Temporary files of `" & running.name & "` stay in `" & folder & "`.\n"
+  stdout.write said
+  stdout.flushFile
+  code
 
 
 proc linesIn*(
@@ -296,31 +326,15 @@ proc packagesSystem*(
 
 proc testFiles(testing: Testing): seq[int] {.gcsafe.} =
   ## Run testament over each file in turn, and give its exit codes.
-  ##   Prints line as each starts, then all that testament printed, in one write once it ends.
-  ##     So two files never mix their lines, and run that is stopped has shown each ended one.
-  ##   Each file writes its temporary files to folder of its own.
-  ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
-  ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
-  ##     Folder of file that failed stays where it holds anything, for reader of what it left.
   let target = testing.target
   for file in testing.files:
-    let
-      name = target.directory & "/" & file
-      folder = createTempDir("koch_", "_tests")
-    echo "== " & name & " starts"
-    let (output, code) = runCaptured(
-      testing.root / target.directory,
-      target.bin.toolIn("testament"),
-      ["--nim:" & target.bin.pathNim, "pattern", file],
-      target.bin,
-      folder,
+    result.add runHeld Running(
+      root: testing.root,
+      target: target,
+      name: target.directory & "/" & file,
+      program: target.bin.toolIn("testament"),
+      arguments: @["--nim:" & target.bin.pathNim, "pattern", file],
     )
-    var said = "== " & name & "\n" & output
-    if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
-    else: said.add "Temporary files of `" & name & "` stay in `" & folder & "`.\n"
-    stdout.write said
-    stdout.flushFile
-    result.add code
 
 
 proc bytesTests(root: string, target: Target): int =
