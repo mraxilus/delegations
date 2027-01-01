@@ -623,8 +623,8 @@ program leaves the folder in the place of temporary files.
   probes of glazier. They moved by 216 bytes read at most, and never in the code of the program
   itself (by hand, 2026-12-31). `test_inspections.nim` holds the name.
   - Cost: a `TMPDIR` or an environment of another length still moves them. So does the folder of the
-    caller, which the shell gives to the program as `PWD`. Guard gives such a library a band, and
-    `koch check-costs` counts both of its sides in one environment and one folder.
+    caller, which the shell gives to the program as `PWD`. Guard has walks of memory of its own, so
+    its counts hang on none of this (Guard of counts).
   - The folders of a script and of a page keep the plain id, since no count there hangs on a stack.
 - **Valgrind runs with no door for a debugger, by `--vgdb=no`.** It else makes three pipes in the
   folder of temporary files, and one that is killed leaves them there. The counts are the same with
@@ -786,10 +786,47 @@ work hangs on each block that the program took before. A routine that adds 20 nu
 772 both times. Rejected: one run of the program for each routine, since no one can tell which
 set-up each of them needs. Cost: a larger block shows only by the bytes that the program writes.
 
-**Bytes in a shared library take a band of 160 for each call.** Such a library picks code by
-processor, whose registers can pass the end of a copy by their width. Over 124 calls of 1 to 70,000
-bytes, the bytes moved by up to 128 for each call, whatever the size. The rest is a margin.
-Instructions there moved by up to 95%, so nobody holds them.
+**A walk of memory counts in the program itself, by plain routines in place of nine of the C
+library.** Guard has the compiler import `walks.nim`, whose routines carry their names of C. So the
+linker finds `memcpy`, `memcmp`, `strlen` and their kin there. Each one takes 64 bytes in one step,
+then 8, then the last ones alone. Its work hangs on what it is given, and on no address.
+
+- **The C library reads by place.** Its `memcmp` takes a short text in one step of 32 bytes, and in
+  smaller ones right before the end of a page of memory. So
+  [`readModule` of glazier (#2218)](https://github.com/mraxilus/delegations/issues/2218) read
+  648,032, 619,112 and 590,672 bytes there, in three orders of its imports. It did the same work
+  each time. With these walks, it asks the library for nothing, and each count is equal.
+- **A longer copy or search shows in each count of its work now**, the dearest call among them.
+  Before, it showed in the bytes of the library alone, and their band could hide it.
+- **No walk reads dearer than the loop that it can replace**, as the root curator
+  [asked for (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8269632400).
+  A copy of 4,096 bytes counts 518 instructions, and a loop over its 512 numbers counts 1,286. Steps
+  of 8 bytes alone would lose to that loop. Cost: with `-march=x86-64-v3`, the loop that clears
+  those numbers takes 327, and `memset` here takes 519.
+- **A library that the program links walks by these routines too**, so the copies of zlib in
+  glazier count in the program. Hidden from it, four counts of glazier moved with 16 bytes more in
+  the environment, and none does now.
+- Rejected: no finding where those bytes rise alone, as #2218 proposed. A record that grew is copied
+  by the same instructions and the same calls, so its longer copy would hide.
+- Rejected: a wider band, as
+  [`rictaigau` proposed (#2223)](https://github.com/mraxilus/delegations/issues/2223). Its case
+  moved by 3.2 bytes for each call, and that of glazier by 5.1. So nobody knows a width that holds.
+- Cost: they take more instructions than the library does, so a loop beside them weighs less. Those
+  of `readModule` grew by 10%.
+- Cost: the C library itself walks by its own routines still, as in `fwrite`. So does a library that
+  the program loads as it runs.
+- Cost: a program that defines one of these routines itself links no more.
+- `inspect` counts the library that ships, since a person reads there what a routine costs.
+- Verified by `test_walks.nim`, against walks of one byte after other. Runs of 76 lengths, up to 141
+  bytes, stand at each place of a word, and end where nobody may read on. Of 22 faults planted one
+  at a time, each fails it (2027-01-01).
+- Verified by `test_guards.nim`: one text at two places of a page, a processor without AVX2, a
+  linked library, and each walk against its loop.
+
+**Bytes in any other routine of a shared library take a band of 160 for each call.** Such a library
+picks code by processor, whose registers can pass the end of a copy by their width. Over 124 calls
+of 1 to 70,000 bytes, the bytes moved by up to 128 for each call, whatever the size. The rest is a
+margin. Instructions there moved by up to 95%, so nobody holds them.
 
 - Rejected: a band of 5%, which hid a copy that grew from 95,300 to 100,000 bytes.
 - Cost: another version of the C library is untried.

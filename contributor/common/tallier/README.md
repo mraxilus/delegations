@@ -340,8 +340,12 @@ One more turn of a loop then fails the test, with a line for each count that ros
   once.
 - **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
   program took before. So a block that got larger shows only by the bytes that your code writes.
-- **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
-  code by processor. `band_library` changes that.
+- **A copy, a comparison and a search of memory count as your own code.** Guard builds the program
+  with plain routines in place of `memcpy`, `memcmp`, `strlen` and their kin. So a longer text shows
+  in `Instructions`, and no place and no processor moves a count. They take more instructions than
+  the C library that your program ships with.
+- **Bytes in any other routine of a shared library can move by 160 for each call unseen**, since the
+  library chooses its code by processor. `band_library` changes that.
 - **A routine must read no address, no time and no random number.** Else its count moves by itself,
   as that of a table with addresses as keys.
 - **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
