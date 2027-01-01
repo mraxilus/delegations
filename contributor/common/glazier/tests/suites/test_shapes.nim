@@ -526,6 +526,33 @@ suite "Internal: Shapes":
       check count > 10_000
 
 
+  test "the outside of a box holds what the box leaves, out to each side of the patch":
+    var
+      pixels = newSeq[uint8](SIDE * SIDE)
+      sum, count, count_far = 0.0
+    for _ in 1..SAMPLES_AREA:
+      let
+        box = draw(KindShape.Box).box
+        taken = ROOM.ink(Drawn(kind: KindShape.Box, box: box), WHOLE)
+      ROOM.inkOutside(WHOLE, box, pixels)
+      for j, share in pixels:
+        if share == 255 and taken[j] == 0: continue
+        let apart = abs(255 - int(share) - int(taken[j])) / 255
+        sum += apart
+        count += 1
+        if apart > 0.25: count_far += 1
+    check sum <= STRAY_MEAN * count
+    check count_far <= SHARE_FAR * count
+    check count > 10_000
+    for (left, light) in [(-400, 255'u8), (40, 0'u8), (500, 255'u8)]:
+      ROOM.inkOutside(
+        Patch(left: left, top: 40, width: SIDE, height: SIDE),
+        Box(right: 180, foot: 180, radius: 20),
+        pixels,
+      )
+      check pixels.allIt(it == light)
+
+
   test "a line covers what stands within half its thickness, and nothing far from it":
     for _ in 1..SAMPLES:
       var one = draw(KindShape.Line)

@@ -141,6 +141,25 @@ when not defined(js):
     area.write(pixels)
 
 
+  proc inkOutside*(area: var Area, patch: Patch, box: Box, pixels: var openArray[uint8]) =
+    ## Write how much of each pixel of patch lies outside of box, as browser fills it in one go.
+    ##   That is not all that `inkBox` leaves, since browser walks such outline another way.
+    let taken = box.taken
+    area.beginShape(patch, [box.least, box.most], pixels.len)
+    area.outline.addBox(
+      Box(
+        left: min(box.left, float(patch.left)) - 2,
+        top: min(box.top, float(patch.top)) - 2,
+        right: max(box.right, float(patch.left + patch.width)) + 2,
+        foot: max(box.foot, float(patch.top + patch.height)) + 2,
+      ),
+      area.shift,
+    )
+    if taken.isSome: area.outline.addBox(taken.get, area.shift, is_back = true)
+    area.fill
+    area.write(pixels)
+
+
   proc fillBorder(area: var Area, box: Box, thickness: float) =
     ## Draw border of box in one of four ways that browser has for it.
     let is_round = float32(box.radius) >= float32(thickness)  # Browser compares those of 32 bits.
