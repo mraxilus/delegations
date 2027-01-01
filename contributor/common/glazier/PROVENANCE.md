@@ -833,8 +833,8 @@ The suite leaves these out of the comparison, each by name.
 - **The letters that the caret goes by were compared over 1,848 random texts.** The rules part from
   the page at a tone on a picture that takes none, and at a form sign after U+200C. They also part
   at a sign after a flag, where the keys of Chromium stand still.
-- **226 single acts stand in tables**, each with what the page did: what ends a run of typing, how
-  far a text slides, and what the middle and the right button do to marks.
+- **226 single acts stand in tables**, each with what the page did. They hold what ends a run of
+  typing, how far a text slides, and what the middle and the right button do to marks.
 - **Unverified:** an input method, a layout of keys other than that of the United States on a real
   keyboard, and a screen keyboard.
 
