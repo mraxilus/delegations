@@ -139,8 +139,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Emits declarations too, so harness checks its calls of panel's measure against them.
   DRIVES = [
     "keys", "sky", "undo", "select", "drag", "search", "menu", "font-faces", "edit", "wheel",
-    "escape", "chords", "bulk", "fields", "hover", "load", "picks",
-    "acts", "turn", "speech",
+    "escape", "chords", "bulk", "fields", "hover", "load", "acts", "turn", "speech",
   ]
     ## List scripted runs entry point carries, each reporting checks of its own.
     ##   Help's runs are not here: one per tab, and tabs are read from source of `help.nim`.
@@ -1218,6 +1217,8 @@ proc runsDriven(): seq[RunDriven] =
   for drive in DRIVES: result.add composeRun(["--drive-" & drive])
   # Fingers make twelve gestures, and view eases to rest after each.
   result.add composeRun(["--drive-touch", "--frames:1100"])
+  # Clicks on names stand half second apart each, or window would take two for pair.
+  result.add composeRun(["--drive-picks", "--frames:640"])
   # Diagnostics settle for 220 frames in it, after drawer has glided twice.
   result.add composeRun(["--drive-diagnostics", "--frames:500"])
   # Drawer takes twelve asks, and has to come to rest after each.

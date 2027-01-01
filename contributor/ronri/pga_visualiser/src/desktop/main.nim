@@ -656,6 +656,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Tell whether menu stood once row of another object was removed, by whether it stood before.
     are_pickers_removed: array[2, bool]
       ## Tell whether picker of menu stood before its operand was removed, and after.
+    is_word_marked: bool  ## Tell whether two slow clicks on figure of row marked word of it.
 
   ActsDrive = object  ## Define what `--drive-acts` reads, for its verdict.
     is_list_shut: bool  ## Tell whether list stood shut before click that opened it.
@@ -3539,6 +3540,7 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   OFFSET_NAME_ROW = [60.0'f32, 16.0'f32]
     ## Click this far right of and below corner of row: its name.
   SIZE_NAME_ROW = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
+  PIXELS_FIGURE_ROW = 24.0'f32  ## Click this far below name: figure of same row.
   PIXELS_DUST_LIST = 1e-6
     ## Take two lengths of list for one within this: at scale 1.5 rows are thirds of pixel, and
     ##   their sum depends on order that they are added in.
@@ -3780,22 +3782,28 @@ proc driveLoad(
 
 
 const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
-  FRAMES_STEP_PICKS = framesIn(0.3) + 2
+  FRAMES_STEP_PICKS = framesIn(0.5) + 2
     ## Spend this many frames on each step: click takes three, and next one is no second of pair.
-    ##   Dear ImGui takes two clicks within 0.3 s for pair, which marks word of name.
+    ##   Window takes two clicks within 0.5 s for pair, which marks word of name.
+  FRAMES_PAIR_PICKS = framesIn(0.45)
+    ## Click figure again so long after: browser takes half second between two for pair.
   OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
   OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
+
+func boxName(panel: Panel): array[4, cfloat] =
+  ## Locate name in row that heads list.
+  let top = panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0))
+  [
+    panel.box_rows[0] + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
+    SIZE_NAME_ROW[1],
+  ]
+
 
 proc driveClicked(
   drive: var PicksDrive; window: Window; panel: var Panel; step, phase: int
 ) =
   ## Click name that heads list twice, reading picks and menu after each, for `--drive-picks`.
-  let (left, top) = (panel.box_rows[0], panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0)))
-  window.clickIn(
-    [left + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
-      SIZE_NAME_ROW[1]],
-    phase,
-  )
+  window.clickIn(panel.boxName, phase)
   if phase < FRAMES_STEP_PICKS - 1: return
   drive.picks_named[step] = panel.selection.len
   drive.are_menus_named[step] = panel.is_menu_selection_shown
@@ -3811,7 +3819,7 @@ proc drivePicks(
   ##   Page's `tools/drive/picks.ts` and `driveNamePicks` hold same acts there.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let count = count_drawn - frame_first
-  if count notin 0 ..< 9*FRAMES_STEP_PICKS: return
+  if count notin 0 ..< 10*FRAMES_STEP_PICKS: return
   let
     (step, phase) = (count div FRAMES_STEP_PICKS, count mod FRAMES_STEP_PICKS)
     is_read = phase == FRAMES_STEP_PICKS - 1
@@ -3858,6 +3866,11 @@ proc drivePicks(
       drive.are_pickers_removed[0] = panel.is_menu_selection_picking
       panel.removeRow(scene, camera, HISTORY_DESKTOP, handles[1], now)
     elif is_read and is_up: drive.are_pickers_removed[1] = panel.is_menu_selection_picking
+  of 9:
+    var box = panel.boxName
+    box[1] += PIXELS_FIGURE_ROW
+    window.clickIn(box, if phase < FRAMES_PAIR_PICKS: phase else: phase - FRAMES_PAIR_PICKS)
+    if is_read: drive.is_word_marked = isMarked()
   else: discard
 
 
@@ -5891,6 +5904,10 @@ proc verdictDriven(
       "and deleting an operand shuts the picker that would have applied to it",
       picks_drive.are_pickers_removed == [true, false],
       &"picker {picks_drive.are_pickers_removed}",
+    )
+    report(
+      "two clicks within half a second of each other mark a word, as in a browser",
+      picks_drive.is_word_marked, &"marked {picks_drive.is_word_marked}",
     )
   if options.is_reveal_driven:
     for is_adding in [false, true]:
