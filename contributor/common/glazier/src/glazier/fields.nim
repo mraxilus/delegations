@@ -137,6 +137,16 @@ when not defined(js):
     result.setLen(result.joinLines)
 
 
+  func along(line: Line; room: FrameLaid; x, y: float): float =
+    ## Say how far along its text pointer stands, from start of room.
+    ##   Over line of text it stands before its start, and under it past its end, as on page. Field
+    ##       is higher than that line, so its own edges count so too.
+    let top = room.y + 0.5 * (room.height - line.height)
+    if y < top: -Inf
+    elif y >= top + line.height: Inf
+    else: x - room.x
+
+
   func textMarked(caret: Caret): string =
     ## Read what is marked.
     let (first, last) = caret.marked
@@ -148,7 +158,7 @@ when not defined(js):
     controls: var Controls,
     rank: int,
     act: ActField,
-    left: float,
+    room: FrameLaid,
     bytes_most: int,
     field: var Field
   ) =
@@ -159,7 +169,7 @@ when not defined(js):
 
     # Bring what act needs of system, and tell program of act that ends edits.
     var (act, pasted) = (act, "")
-    act.x -= left
+    act.x = kept.line.along(room, act.x, act.y)
     case act.act
     of Act.Copy, Act.Cut:
       let text = kept.caret.textMarked
@@ -240,7 +250,7 @@ when not defined(js):
       (kept.is_brought, is_acted, is_marked) = (true, true, true)
     for act in controls.actsOn(kept.id):
       if kept.caret.isStale: kept.layOut(faces)
-      fields.answer(controls, rank, act, result.frame.x, bytes_most, result)
+      fields.answer(controls, rank, act, result.frame, bytes_most, result)
       is_acted = true
       is_marked = is_marked or act.act notin {Act.MarkByProgram, Act.PressOther}
     if kept.caret.isStale: kept.layOut(faces)
@@ -260,14 +270,15 @@ when not defined(js):
       result.is_ended = kept.caret.tell or result.is_ended
     kept.is_on = press.is_focused
 
-    # Slide text on while pointer holds marks at edge of field.
+    # Slide text on while pointer holds marks at edge of field, or anywhere past it.
     let place = controls.place
-    if kept.caret.is_held and place.isSome and frame.within(place.get.x, place.get.y).isSome:
+    if kept.caret.is_held and place.isSome:
       # Count time from last frame alone, so text goes on from where it stands after pause.
       let
         is_going_on = fields.pulled.frame == fields.frame - 1
         seconds = if is_going_on: controls.now - fields.pulled.at else: 0.0
-      if kept.caret.pull(place.get.x - result.frame.x, seconds):
+        (x, y) = place.get
+      if kept.caret.pull(x - result.frame.x, kept.line.along(result.frame, x, y), seconds):
         fields.pulled = (fields.frame, controls.now)
         controls.pullOn
 

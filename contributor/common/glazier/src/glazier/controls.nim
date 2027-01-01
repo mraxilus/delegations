@@ -761,7 +761,7 @@ func takeMotion*(controls: var Controls; x, y, now: float): bool {.discardable.}
       let at = controls.shown.find(some(controls.drags[drag].id))
       if at >= 0: controls.moveTo(at, controls.shown[at].valueAt(x))
     if controls.is_marking:
-      controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Drag, x: x))
+      controls.actOn(controls.shown.find(controls.focus), ActField(act: Act.Drag, x: x, y: y))
   controls.look(now)
   case controls.side
   of Side.Nobody: controls.isOurs(controls.shown.find(controls.over))
@@ -775,15 +775,27 @@ func takeLeave*(controls: var Controls, now: float) =
   controls.look(now)
 
 
-func pressField(controls: var Controls; at: int; x, y, now: float; modifiers: set[Modifier]) =
+func pressField(
+  controls: var Controls;
+  at: int;
+  x, y, now: float;
+  modifiers: set[Modifier] = {};
+  is_finger = false
+) =
   ## Put caret of field at pointer or finger, or mark word, or all, by press in row.
+  ##   Finger counts by its place across alone, as on page. So it counts as if on line of text.
   let is_next = controls.last.count > 0 and now - controls.last.at <= SECONDS_PAIR and
       abs(x - controls.last.x) <= PIXELS_PAIR and abs(y - controls.last.y) <= PIXELS_PAIR
   controls.last = (x, y, now, if is_next: min(controls.last.count + 1, 3) else: 1)
+  let frame = controls.shown[at].frame
   controls.actOn(
     at,
     ActField(
-      act: Act.Press, x: x, count: controls.last.count, is_marking: Modifier.Shift in modifiers
+      act: Act.Press,
+      x: x,
+      y: if is_finger: frame.y + 0.5 * frame.height else: y,
+      count: controls.last.count,
+      is_marking: Modifier.Shift in modifiers,
     )
   )
 
@@ -810,7 +822,7 @@ func takeButtonDown*(
       controls.pressField(at, x, y, now, modifiers)
       controls.is_marking = true
     of ButtonMouse.Middle, ButtonMouse.Right:
-      controls.actOn(at, ActField(act: Act.PressOther, x: x))
+      controls.actOn(at, ActField(act: Act.PressOther, x: x, y: y))
       controls.last = (x, y, now, 0)
     of ButtonMouse.Other: discard
   else: controls.last.count = 0
@@ -839,7 +851,7 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
   if button == ButtonMouse.Middle and controls.isField(held) and
       controls.focus == some(controls.shown[held].id):
     let is_moved = (x, y) != (controls.last.x, controls.last.y)
-    controls.actOn(held, ActField(act: Act.PasteMarked, x: x, is_marking: is_moved))
+    controls.actOn(held, ActField(act: Act.PasteMarked, x: x, y: y, is_marking: is_moved))
 
 
 func takeTurn*(
@@ -923,7 +935,7 @@ func takeFingerUp*(
     if controls.isSlider(at): return true
     controls.focusAt(at)
     if controls.isField(at):
-      controls.pressField(at, x, y, now, {})
+      controls.pressField(at, x, y, now, is_finger = true)
       controls.actOn(at, ActField(act: Act.Lift))
     if controls.isPressable(at):
       controls.pressed = some(controls.shown[at].id)

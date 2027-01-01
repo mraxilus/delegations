@@ -39,7 +39,9 @@ type  #  Define acts of person on field, and what they leave.
 
   ActField* = object  ## Define one act, with what it brings.
     act*: Act
-    x*: float  ## Hold where pointer stands across in window.
+    x*, y*: float
+      ## Hold where pointer stands in window. Field then counts `x` along its text, where it goes by
+      ##     infinity over line of text and under it.
     count*: int  ## Count presses that came one right after other there, up to three.
     is_marking*: bool
       ## Tell whether marks go on: Shift was down at press, or middle button moved before it lifted.
@@ -167,9 +169,11 @@ func drag(caret: var Caret, x: float) =
   of Grain.Text: discard
 
 
-func pull*(caret: var Caret; x, seconds: float): bool =
-  ## Slide text while pointer that marks stands at edge of field, and tell whether it goes on.
-  ##   `x` counts from start of room, and `seconds` from last slide.
+func pull*(caret: var Caret; x, along, seconds: float): bool =
+  ## Slide text while pointer that marks stands at edge of field or past it, and tell whether it
+  ##     goes on.
+  ##   `x` counts from start of room, and `seconds` from last slide. `along` is place that marks go
+  ##       to, which pointer over line of text or under it has at its start or end.
   let
     most = max(0.0, floor(caret.slideMost))
     depth = min(x - PIXELS_PULL, 0.0) + max(x - caret.room + PIXELS_PULL, 0.0)
@@ -177,7 +181,7 @@ func pull*(caret: var Caret; x, seconds: float): bool =
   if depth == 0 or (depth < 0 and caret.slide <= 0) or (depth > 0 and caret.slide >= most):
     return false
   caret.slide = slide
-  caret.drag(x)
+  caret.drag(along)
   true
 
 
