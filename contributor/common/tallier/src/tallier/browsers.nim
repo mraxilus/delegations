@@ -138,7 +138,7 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
       garbage = new WeakRef(unheld);
     }
   };
-  const mark = () => {
+  const markOpen = () => {
     if (depth !== 1) return;
     collect({ type: "minor" });
     unheld = null;
@@ -198,8 +198,8 @@ const  #  Fix flags of engine, names of page, and scripts of both sides.
       if (waits === 0) return true;
       throw new Error("Each wait must end before its program, so follow each one that waits.");
     },
-    tallierOpen() { enter(); debugger; mark(); },
-    tallierOpenPage() { enter(); debugger; mark(); },
+    tallierOpen() { enter(); debugger; markOpen(); },
+    tallierOpenPage() { enter(); debugger; markOpen(); },
     tallierOpenLoad() { debugger; },
     tallierClose() {
       if (--depth === 0) {
