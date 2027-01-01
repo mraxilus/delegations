@@ -210,8 +210,15 @@ when defined(js):
     ## le stuzi be le dizlo be pa dacti ne'i le se viska
   proc hasPart(bar, place: JsObject): bool {.importjs: "(#.contains(#))".}
     ## jdice lo du'u xu kau `place` cu pagbu `bar`
-  proc isAside(place: JsObject): bool {.importjs: "(!!#.closest('.side'))".}
-    ## jdice lo du'u xu kau le mlana cu vasru `place`
+  proc toKnown(page, place: JsObject): JsObject {.importjs: """(function(page, place) {
+    if (place && !place.closest('.side')) page.sidePlace = place;
+    return page.sidePlace && page.sidePlace.isConnected ? page.sidePlace : null;
+  })(#, #)""".}
+    ## dunda le dacti poi `held` cu bilga lo nu jgari le stuzi be ke'a
+    ##   .i pa dacti poi le mlana cu vasru ke'a na muvdu kansa le papri
+    ##   .i se ki'u bo le romoi se cpedu poi na go'i cu basti ri
+    ##   .i ji'a go'i va'o lo nu no da se cpedu
+    ##   .i dunda no da va'o lo nu le papri na vasru le dacti ca ti
   proc hasClass(page: JsObject, name: cstring): bool {.importjs: "(#.classList.contains(#))".}
     ## jdice lo du'u xu kau `page` cu ponse le klesi
   proc toggled(page: JsObject, name: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
@@ -352,14 +359,14 @@ when defined(js):
     ##
     ## ni'o va'o lo nu `place` na zvati le se viska kei no da se jgari
     ##   .i ki'u bo le prenu cu tcidu pa drata stuzi
-    ##   .i pa dacti poi le mlana cu vasru ke'a ji'a na se jgari
-    ##   .i ki'u bo ca lo nu le papri cu muvdu kei le mlana na muvdu
+    ##   .i va'o lo nu le mlana cu vasru `place` kei le romoi drata cu se jgari to `toKnown` toi
     ##
     ## ni'o va'o lo nu le gapru linji cu clani binxo gi'e mipri `place` kei `place` cu muvdu
     ##   .i le nu le degji cu zvati na banzu lo nu le prenu cu viska le se cuxna
     let
       window = page.ownerDocument.defaultView
-      top = (if place.isNil or place.isAside: none(float) else: some(place.topOf))
+      known = page.toKnown(place)
+      top = (if known.isNil: none(float) else: some(known.topOf))
     if top.isNone or top.get < 0 or top.get >= window.heightClient:
       change()
       page.settle
@@ -371,16 +378,16 @@ when defined(js):
       wanted = top.get + page.owed
     change()
     page.settle
-    page.placed(place, wanted)
+    page.placed(known, wanted)
 
-    # muvdu `place` le dizlo be le gapru linji va'o lo nu le linji co'a mipri `place`
+    # muvdu `known` le dizlo be le gapru linji va'o lo nu le linji co'a mipri `known`
     #   .i le linji cu se katna ca lo nu le mlana co'a kalri
     #   .i pa linji poi gapru le mulno canko cu mipri ro da
     if bar.isNil or bar.foot <= low: return
     let
-      is_hidden = place.topOf < bar.foot and not bar.hasPart(place)
+      is_hidden = known.topOf < bar.foot and not bar.hasPart(known)
       free = bar.foot + GAP_BAR
-    if is_hidden and free < window.heightClient: page.placed(place, free)
+    if is_hidden and free < window.heightClient: page.placed(known, free)
 
 
   proc classed(page, place: JsObject, classes: openArray[tuple[name: cstring, is_on: bool]]) =
