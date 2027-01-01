@@ -6162,12 +6162,12 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
   many of them outweigh the chip, which alone tells the size. Three rounds in place of one put the
   path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up to 128
   looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
-  - **They are looked for again where that moved the path by more than 3 cm on average.** A mark 2 m
+  - **They are looked for again where that moved half of the path by more than 3 cm.** A mark 2 m
     away then lay past the edge of the search, so many marks were missed. Verified by the law "path
     that is bent comes straight, since marks are found again where it moved far".
   - The rough path of the drawn film of 20 minutes was 26 cm off. Its marks, found once, left it 1.4
     cm off, and its own measures refused it. Found twice, they left it 0.3 cm off.
-  - Films of up to 7 minutes move by 0.3 to 2.6 cm, and need no second time.
+  - Films of up to 7 minutes move by 1.3 cm at most, and need no second time.
 - **A picture that got fewer than 60 looks so is asked for more, by marks that it still lacks.** A
   phone that lies still sees the same few marks in all of a film. With the limit for each mark
   alone, a longer film then left fewer looks to each picture, and was refused for it. Verified by
@@ -6175,7 +6175,7 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
   - Cost: such a mark has as many looks as it has pictures, and time grows with them.
 - **A long film keeps fewer looks in each picture** (`thinned` of `capture/rooms.nim`), since time
   grows with looks. All of a film of a minute stay, and each picture keeps 150 at least, of the
-  marks that most pictures show. Verified by the law "long film keeps some looks of each picture,
+  marks that most pictures show. Verified by the law "long film keeps looks at marks that stay long,
   and short one keeps all".
   - The drawn film of 20 minutes then took 16 minutes to solve. With 500 looks in each picture it
     took 28 minutes, and came out 0.2 cm off where it is 0.3 cm off.
@@ -6194,7 +6194,9 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
     "step of room asks for few ways, since its claims say how film moves as one body".
   - Rejected: joints that grow too. A film that grows costs little as well, but to name that saved
     no way. Where a phone stands still, to grow is to slide, and rounding then broke the split.
-  - One guide serves later rounds, until it asks for 30 ways more than it first did.
+  - One guide serves later rounds, until it asks for 30 ways more than it first did. A new one goes
+    on from where that one stands. Verified by the law "guide that tires gives way to new one, which
+    asks for no more ways than one that is first".
   - A long film has 200 joints at most, since the split of the whole grows with their cube. Verified
     by the law "film has so many joints at most, however long it is".
   - The laws of `tests/suites/test_equations.nim` verify the step, its guide and its doubt.
@@ -6207,17 +6209,18 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
   - What is left of a step is then up to 9 times as much as its last way, on 18 drawn films. The
     next round goes on from there. At one hundredth, one of 13 long films that show few marks came
     out twice as far off.
-  - A step that is cut short says so, and no round ends by it.
+  - A guide that left some unknowns nearly free can hide more. Such a step gained 98% at least of
+    what the best one gains, on 60 drawn films.
+  - A step that is cut short says so, and then nothing says how far a number may be off. Verified by
+    the law "step that is cut short says so, and then nothing says how far number may be off".
   - Rejected: to stop where the rest gains little of the whole cost. It saved two fifths of the
     time, and left out the soft ways. They gain next to nothing, and they move the path most. A
     phone that lay in the dark came out 1.7 cm off, where it comes out 0.1 cm off.
   - The first guess is solved to one millionth, since no later round repairs it. At one hundredth, 5
     of 13 long films that show few marks came out at twice their size or more.
-- **Rounds end where the claims promise next to nothing** (`settled` of `capture/rooms.nim`). Each
-  step says by how much it should ease the claims. One step can go too far and gain little, where
-  much is left to gain. To end there left the same phone in the dark 2 cm off. Two laws verify this:
-  - "step says by how much it eases claims, also where it is damped or guide is made anew";
-  - "light that goes out over phone that lies still does no harm".
+- **Rounds end where one gains next to nothing** (`settled` of `capture/rooms.nim`).
+  - Rejected: to ask besides that its step was whole, and that the claims promise no more. The path
+    was the same to the last digit on 68 drawn films.
 - **The cost that accepts a step weighs each claim as the equations do.** Where the two differ, the
   solver finds steps that its own cost refuses, and creeps. Verified by the law "claims pull each
   unknown just as cost of room falls".
@@ -6235,6 +6238,8 @@ figure was measured on 2027-01-01, by probes outside the tree, on one core of a 
   - Cost: films then share fewer marks. The same mark stands twice in the room more often, and the
     next stage took 36 s in place of 19 s. All 77 drawn sets of films on 11 hands were joined as
     before, 0.4 cm off at the median and 1.4 cm at worst.
+  - Cost: a film of 20 minutes is tried at one picture in some two minutes. So it stays loose where
+    it shows for less than that what another film shows. No trial of this was made.
 - **A long film is solved at fewer pictures.** Time grows with their count. So up to 300 moments
   stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths, the
   first real recording was refused. Verified by the law "long film is solved at pictures further
