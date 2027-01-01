@@ -296,6 +296,12 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_DERIVED_LEAST = 150
     ## lo dzijimte be lo te kancu be lo selci'a poi le gerna cu zbasu ku'o poi curmi ke'a zi'e poi
     ##     ro kravla pe ke'a cu ponse lo famvla to `Article IX.3` toi
+  TEXTS_COMPLETED = ["cu", "vei fu'a pa cu", "to klama cu", "lo nu lu do li'u ku'o"]
+    ## lo selci'a poi to'e se curmi
+    ##   .i zo boi cu sepli le re namcu va'o lo nu zo fu'a cu lidne
+  COUNT_COMPLETED_LEAST = 500
+    ## lo dzijimte be lo te kancu be lo to'e se curmi poi lo mecraigenvla cu mulno gau ke'a to
+    ##     `Article IX.3` toi
   HEADS_WIDE = [
     "text", "text-1", "paragraphs", "paragraph", "statement", "statement-1", "statement-2",
     "statement-3", "free", "fragment",
@@ -470,6 +476,13 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo pagbu be lo cunso selci'a be'o poi so'o valsi pe ke'a cu cenba
   TEXT_JOINED = "lu do klama joi "
     ## lo pagbu be lo jufra be'o poi le nenri selci'a pe ke'a cu fanmo pu zo joi
+  TEXTS_BOUNDED = [
+    (TEXT_JOINED.repeat(TERMINALS_ENTIRE_MOST div 4), true),
+    (TEXT_JOINED.repeat(TERMINALS_ENTIRE_MOST div 4) & "do", false),
+    ("tu'e to klama .i ja ".repeat(TERMINALS_ENTIRE_MOST div 5), false),
+  ]
+    ## lo selci'a .e lo du'u xu kau pa mulcmi ka'e tcidu ri
+    ##   .i le mulcmi pe le romoi selci'a cu vasru 185077 cmima
   TEXT_LATE = "to na sutra"
     ## lo selci'a poi le nenri selci'a pe ke'a ka'e fanmo pu zo sutra .a le fanmo be le selci'a
   TEXT_INNER = "mi djica lo nu to do "
@@ -2479,6 +2492,34 @@ suite "Internal: Grammar":
     check min(count_read, count_refused) >= COUNT_CHANGED_LEAST  # `Article IX.3`
 
 
+  test "Words before an error are allowed once the shortest words that grammar wants follow them":
+    privateAccess(Chart)
+    var
+      rng = initRand(SEED_NESTED)
+      texts = TEXTS_COMPLETED.mapIt(it.terminalsStream.get)
+      count = 0
+    for _ in 0 ..< COUNT_DERIVED:
+      var terminals: seq[Terminal]
+      terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), 50 + rng.rand(45))
+      if terminals.len notin 2 .. WORDS_NESTED_MOST: continue
+      swap(terminals[rng.rand(terminals.high)], terminals[rng.rand(terminals.high)])
+      texts.add terminals
+    for k, terminals in texts:
+      var
+        chart: Chart
+        trees: seq[Node]
+      let refusal = chart.refusalWhole(terminals)
+      check refusal.isSome or k > TEXTS_COMPLETED.high
+      if refusal.isNone: continue
+      checkpoint $terminals.mapIt($it)
+      var completed = terminals[0 ..< refusal.get.at]
+      completed.addRests(chart.sets)
+      check chart.readWhole(completed, trees).is_read  # `addRests`
+      inc count
+    checkpoint $count
+    check count >= COUNT_COMPLETED_LEAST  # `Article IX.3`
+
+
   test "Texts that end early in one sentence are read, though more stand there than may be open":
     # ro selci'a .e le fanmo cu vasru vo genvla
     const (ending, count_most) = ("mi noi klama ku'o", TERMINALS_ENTIRE_MOST div 4 - 1)
@@ -2500,6 +2541,14 @@ suite "Internal: Grammar":
     for (text, is_read) in TEXTS_LIMITED:
       checkpoint text
       check text.readText.is_read == is_read  # `is_long`
+
+
+  test "One chart reads a part only where its words and the items of the chart are few":
+    privateAccess(Run)
+    for (text, is_bounded) in TEXTS_BOUNDED:
+      checkpoint text
+      var charts: ChartsKept
+      check charts.isBounded(Run(terminals: text.terminalsStream.get)) == is_bounded  # `isBounded`
 
 
   test "Each error after a text that ends early has grammar read its own words alone":
