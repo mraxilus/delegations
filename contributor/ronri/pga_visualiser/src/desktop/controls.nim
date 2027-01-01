@@ -385,6 +385,7 @@ proc tip*(x, y, width, height: float; text: cstring; radius = 0.0) =
   TIP_OVER = some(
     Told(x: x, y: y, width: width, height: height, words: hash(text), row: gui.idHere())
   )
+  TIP_SOUGHT[0] = '\0'  # Control laid out last lies over others, as cross of search over its field.
   if IS_TIP_HUSHED and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get): return
   if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius)): return
   # Copy words, since caller composes some in storage that ends with its own frame.
