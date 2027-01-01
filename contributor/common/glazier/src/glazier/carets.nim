@@ -118,11 +118,14 @@ func lay*(caret: var Caret, stops: openArray[Stop], room: float) =
 
 func follow(caret: var Caret, place: int) =
   ## Mark on by whole words up to place, from far side of word that press marked first.
-  let (first, last) = caret.typed.text.pieceAround(place)
+  ##   Over that word itself, caret stays on side where it was last.
+  let
+    (first, last) = caret.typed.text.pieceAround(place)
+    is_before = caret.typed.caret < caret.typed.start
   (caret.typed.start, caret.typed.caret) =
-    if first < caret.held.first: (caret.held.last, first)
-    elif last > caret.held.last: (caret.held.first, last)
-    else: caret.held
+    if first < caret.held.first or (is_before and last <= caret.held.last):
+      (caret.held.last, min(first, caret.held.first))
+    else: (caret.held.first, max(last, caret.held.last))
 
 
 func press(caret: var Caret, act: ActField) =
