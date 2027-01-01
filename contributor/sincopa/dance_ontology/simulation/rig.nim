@@ -37,8 +37,8 @@
 ##         whichever binds first holds.  Edge has no ease; these ranges keep theirs.
 ##   Ranges are what dancer will do without pain, not what joint can
 ##       be forced to.  Past range is refused, and joint is named.
-##     Last stretch before it is reported as strain, so pose near its edge
-##         is seen coming.
+##     Last stretch before it is reported as discomfort, so pose near its
+##         edge is seen coming.
 ##   Torso's section is ellipse of tape's round.  Chest and waist are about three quarters as
 ##       deep as they are broad.  ANSUR gives chest depth 0.25 to breadth 0.31, and waist 0.22
 ##       to 0.30.  Round section of same girth stands 3 cm too far out at front and 3 cm too far
@@ -47,7 +47,7 @@
 ##         round.
 ##     Cost: one more number in rig, and contact test that scales
 ##         section to circle first.  Accepted -- alternative is model
-##         that reports handshake as strain.
+##         that reports handshake as discomfort.
 
 {.experimental: "strictFuncs".}
 
@@ -79,10 +79,10 @@ type  #  Define body's parts and bands, arm's freedoms and their ranges, and rig
     Fore,  ## Mark girdle swung about trunk's up: protraction positive, retraction negative.
     Up  ## Mark girdle swung about trunk's fore: elevation positive, depression negative.
 
-  Range* = object  ## Define how far one freedom goes, and where it starts to strain.
+  Range* = object  ## Define how far one freedom goes, and where discomfort starts.
     lower*, upper*: Radians  ## Hold ends.  Past either is refused.
     ease_lower*, ease_upper*: Radians
-      ## Measure how far short of each end strain begins.
+      ## Measure how far short of each end discomfort begins.
       ##   Nought where end is stop that can be leant on.
     neutral*: Radians
       ## Locate where joint rests; elbow's is where `rigid` springs held arm's elbow.
@@ -315,7 +315,7 @@ func mirrored*(range: Range): Range =
   )
 
 
-func strainRange*(range: Range, value: Radians): float =
+func discomfortRange*(range: Range, value: Radians): float =
   ## Measure how far into ease before either end `value` sits.
   ##   Nought outside every ease, one at end, more past it.
   ##   Stop with no ease costs nothing to lean on.  It counts only once value is past it by more

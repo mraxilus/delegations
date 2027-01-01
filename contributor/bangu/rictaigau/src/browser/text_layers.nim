@@ -32,15 +32,16 @@ import std/[algorithm, jsffi, math, options, sequtils, sets, sugar, tables]
 from std/strutils import find, join, parseEnum, parseFloat, replace, split, splitLines,
   splitWhitespace, strip, toLowerAscii
 
-import ricysoho/[grammar, layers, names, prose, samples, stream, terms]
+import ricysoho/[grammar, layers, names, prose, stream, terms]
 from ricysoho/nif import HEADER, spelling, toNif
 from ricysoho/places import toConverted, toPlace, toPlaces
+from ricysoho/samples import TEXT_TALE
 from ricysoho/style import Shade
 from ricysoho/tanru import Reading, Refusal, readWord
 import ./[editor, frames, kept, lessons]
 from ./search import Entry, Field, Match, `<`, matched, normal, ranked, toEntry
 from ./sentences import Sentence, StopNamed, isJoinable, isRefused, nodesJoined, stopAfter,
-    toGroups, toSentence, toSentences
+    stopFirst, toGroups, toSentence, toSentences
 from ./draw import nil
 
 
@@ -226,8 +227,8 @@ const  # lo stodi pe le papri
     ## le klani be lo linji be fi `NIF` pe pa girzu to `linesPlaced` toi
     ##   .i le samtci cu jitro ro girzu ca ro pixra
     ##   .i pa girzu cu clani su'o `144 px` gi'e mleca le se viska
-    ##   .i `Alice` cu vasru 856 ju'agri
-    ##   .i se ki'u bo le samtci cu jitro 107 girzu
+    ##   .i `Alice` cu vasru 811 ju'agri
+    ##   .i se ki'u bo le samtci cu jitro 102 girzu
   LETTERS_HEADER = max(HEADER.splitLines.mapIt(it.len))
     ## le ni clani be le traji clani linji be le minde poi krasi le selci'a be fi `NIF`
     ##   .i le ni ganra be le minde cu jdice le ni ganra be pa lerfu to `linesNear` toi
@@ -1289,18 +1290,19 @@ proc toParagraph(text: string, is_placed: bool): Paragraph =
   for found in (if is_placed: reading.toConverted else: @[]):
     model.converted.add ConvertedView(first: found.first, head: found.head,
         conversions: found.conversions)
-  if reading.tree.stop.isSome:
+  let first = reading.tree.stopFirst
+  if first.isSome:
     # le gerna cu sisti bu'u le pamoi valsi pe pa pagbu .a le fanmo be le ju'agri
     #   .i `Stop` na cusku le krinu
     #   .i se ki'u bo `is_deep` cu tcidu lo nu le gerna cu denpa no da
     #   .i pa gensu'a poi vasru no valsi cu ka'e cfari ba le romoi valsi
     #   .i se ki'u bo le romoi valsi cu se sinxa va'o lo nu `is_deep` jetnu
     let
-      stop = reading.tree.stop.get
+      (rule_stop, stop) = first.get
       is_deep = stop.wanted.len == 0 and stop.expected.len == 0
       at = if is_deep: min(stop.at, reading.units.high) else: stop.at
     var found = StopView(at: start(at), ending: units[text.len], is_open: at >= reading.units.len,
-        is_deep: is_deep, opened: start(min(stop.opened, at)), rule: cstring(reading.tree.rule))
+        is_deep: is_deep, opened: start(min(stop.opened, at)), rule: cstring(rule_stop))
     for rule in stop.wanted: found.wanted.add cstring(rule)
     for terminal in stop.expected: found.expected.add cstring($terminal)
     model.stops.add found
@@ -2398,25 +2400,45 @@ func isInner(model: Model, bridi: int): bool =
     parent = model.bars[parent].parent
 
 
+const  # lo selma'o pe lo valsi poi krasi gi'a fanmo pa selci'a poi na pagbu le jufra poi vasru ri
+  GLOSSES_OPENING = [cstring("LU"), "LOhU", "TO"]
+  GLOSSES_CLOSING = [cstring("LIhU"), "LEhU", "TOI"]
+
+
 func sentenceFrom(model: Model, word: int): int =
   ## le pamoi valsi be le jufra poi vasru le valsi `word`
   ##   .i le jufra cu cfari ba le lamli'u cmavo be `I` .a `NIhO`
   ##   .i ji'a le jufra cu cfari bu'u le krasi be `model` ki'u lo nu pa se tcidu cu vasru pa
   ##       ju'agri po'o
+  ##   .i pa jufra poi pa se sitna .a pa selci'a be zo to cu vasru ke'a cu cfari ne'i ri
+  ##   .i pa se sitna poi ganlo cu pagbu le jufra gi'e ka'e vasru zo .i
   result = word
-  while result > 0 and model.words[result - 1].gloss != "I" and
-      model.words[result - 1].gloss != "NIhO": dec result
+  var depth = 0  # le klani be lo selci'a poi ca'o kalri
+  while result > 0:
+    let gloss = model.words[result - 1].gloss
+    if gloss in GLOSSES_CLOSING: inc depth
+    elif depth == 0 and (gloss == "I" or gloss == "NIhO" or gloss in GLOSSES_OPENING): return
+    elif gloss in GLOSSES_OPENING: dec depth
+    dec result
 
 
 proc mood(model: Model, bridi: int): Mood =
   ## le klesi be le jufra poi vasru le bridi `bridi` to `D3 b` pe `#1256` toi
-  ##   .i le jufra cu cfari ba le lamli'u cmavo be `I` .a `NIhO`
+  ##   .i `sentenceFrom` cu dunda le pamoi valsi be le jufra
   ##   .i se ki'u bo pa valsi pu le linji be le bridi mu'u zo xu cu pagbu le jufra
+  ##   .i lo valsi poi se sitna gi'a zvati pa selci'a be zo to cu na galfi le klesi
+  ##   .i mu'a lu mi cusku lu ko klama li'u li'u na minde
   let last = min(model.bars[bridi].last, model.words.high)
-  var glosses: seq[string]
+  var
+    glosses: seq[string]
+    depth = 0  # le klani be lo selci'a poi ca'o kalri gi'e na pagbu le jufra
   for i in model.sentenceFrom(model.bars[bridi].first)..last:
-    let found = toMeaning(model.words[i].spoken)
-    if found.isSome: glosses.add $found.get.gloss
+    let gloss = model.words[i].gloss
+    if gloss in GLOSSES_OPENING: inc depth
+    elif gloss in GLOSSES_CLOSING: depth = max(0, depth - 1)
+    elif depth == 0 and (i == 0 or model.words[i - 1].gloss != "ZO"):
+      let found = toMeaning(model.words[i].spoken)
+      if found.isSome: glosses.add $found.get.gloss
   mood(glosses)
 
 
@@ -2963,9 +2985,11 @@ proc columns(view: View, u: int): JsObject =
 
 func units(model: Model): seq[Unit] =
   ## ro pagbu be pa ju'agri poi pa linji be le se ciska cu krasi bu'u ke'a to `D1 c` toi
-  ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO` poi no linji be le selci'a cu sepli ke'a
-  ##       le valsi poi lidne ke'a
+  ##   .i pa pagbu cu cfari ca pa valsi pe `I` .a `NIhO`
   ##   .i ri cfari bu'u le pamoi lerfu poi na kunti gi'e lidne le valsi
+  ##   .i va'o lo nu pa linji fanmo cu lidne le valsi kei le pagbu cu cfari ba le linji fanmo
+  ##   .i ki'u bo le linji fanmo cu fanmo pa pagbu gi'e zbasu no kunti linji
+  ##   .i se ki'u bo le kunti lerfu poi krasi pa linji cu krasi le pagbu be ri to `#1489` toi
   ##   .i se ki'u bo le pagbu cu mapti le linji poi `columns` cu cfari ke'a
   ##   .i pa ju'agri poi vasru no valsi cu ponse pa pagbu poi vasru no valsi to `#1457D1` toi
   let text = model.text
@@ -2974,12 +2998,13 @@ func units(model: Model): seq[Unit] =
     unit.last = i
     if i + 1 >= model.words.len: break
     let next_s = model.words[i + 1].s
-    if $model.words[i + 1].gloss notin ["I", "NIhO"] or
-        text.slice(model.words[i].e, next_s).lines.len != 1: continue
+    if $model.words[i + 1].gloss notin ["I", "NIhO"]: continue
 
-    # le pagbu cu fanmo bu'u le pamoi lerfu poi na kunti gi'e lidne le bavla'i valsi
-    var cut = next_s
-    while cut > max(unit.s, model.words[i].e) and not text.isSpace(cut - 1): dec cut
+    # le romoi linji fanmo .a le pamoi lerfu poi na kunti cu fendi re pagbu
+    let lines = text.slice(model.words[i].e, next_s).lines
+    var cut = next_s - (if lines.len > 1: lines[^1].lengthUnits else: 0)
+    if lines.len == 1:
+      while cut > max(unit.s, model.words[i].e) and not text.isSpace(cut - 1): dec cut
     unit.e = cut
     result.add unit
     unit = Unit(first: i + 1, last: i + 1, s: cut, e: text.lengthUnits)
@@ -4178,14 +4203,19 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
   #   .i ki'u bo lo cmene na se cpana lo cmalu pagbu poi zvati lo fanmo be lo linji
   #   .i ro linji poi ponse pa pagbu ne'i `fills` cu ponse pa stuna'u ne'i `placed` po'o
   #   .i ki'u bo le temci cu zenba ta'i le klani be `fills` po'o to `#1489` toi
+  #   .i re pagbu poi mintu le ni ganra ta'i pa mulno `px` cu se jdice le porsi pe le selci'a
+  #   .i ki'u bo le porsi be `fills` cu du le porsi be lo nu pixra le pagbu
   var placed: seq[(int, int, int, float)]  # `bar` .e `unit` .e `line` .e `width` pe pa `Fill`
   for fill in view.fills:
-    let slot = view.lut_slot_by_bar[fill.bar]
+    let (slot, width) = (view.lut_slot_by_bar[fill.bar], round(fill.width))
     if slot < 0:
       view.lut_slot_by_bar[fill.bar] = placed.len
-      placed.add (fill.bar, fill.unit, fill.line, fill.width)
-    elif fill.width > placed[slot][3] + 0.5:
-      placed[slot] = (fill.bar, fill.unit, fill.line, fill.width)
+      placed.add (fill.bar, fill.unit, fill.line, width)
+      continue
+    template kept: untyped = placed[slot]
+    if width > kept[3] or (width == kept[3] and (fill.unit < kept[1] or
+        (fill.unit == kept[1] and fill.line < kept[2]))):
+      placed[slot] = (fill.bar, fill.unit, fill.line, width)
 
   # pa pagbu poi pa cmene cu klama ja cliva ke'a cu se cmene ji'a
   #   .i pa cmene be pa linji poi ponse no pagbu cu cliva le pagbu poi ri pu zvati ke'a
@@ -10553,7 +10583,7 @@ proc wiredEditor() =
 proc wiredControls() =
   ## jitro ro batke pe lo mupli .e le ci batke po'u `Show`
   let chips = byId("samples")
-  for (name, text) in SAMPLES:
+  for (name, text) in SAMPLES_SHOWN:
     let button = spanned("button", "chip", cstring(name)).lojbanic
     button.attribute("data-sample", cstring(text))
     chips.append button
