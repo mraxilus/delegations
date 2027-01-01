@@ -53,6 +53,8 @@ suite "Internal: Hearing":
       check text.toHeard(is_writing = true) == Heard(asked: Asked.Write, words: text)
     check "Done.".toHeard(is_writing = true) == Heard(asked: Asked.Done)
     check "stop".toHeard(is_writing = true) == Heard(asked: Asked.Stop)
+    for is_writing in [true, false]:
+      check "Scratch that.".toHeard(is_writing) == Heard(asked: Asked.Scratch)
 
 
   test "words name control whole, or open its name":

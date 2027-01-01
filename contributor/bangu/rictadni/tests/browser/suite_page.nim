@@ -988,6 +988,20 @@ proc checkFront() =
   ended "Front holds thing, its tags, its text and gismu suggested, and every other act is in menu"
 
 
+proc buttonSettings(message: Message): JsObject =
+  ## Find button of card of settings by its words; null where card offers none such.
+  for button in all("#card .actions button"):
+    if button.text == message.words(LANGUAGE_PAGE): return button
+
+
+proc checkSettingsFirst() =
+  ## Open settings before any change of them: no button brings back text that nobody replaced.
+  choose("settings")
+  expectThat buttonSettings(Message.SettingsBefore).hidden.to(bool), "nothing stands to bring back"
+  closeCardSuite()
+  ended "Settings of new person have no text of before"
+
+
 proc checkTags(name: string) =
   ## Check page shows and keeps index `run` gives, with thing of name in front.
   let
@@ -1540,7 +1554,6 @@ proc checkVoice() =
   # Open settings, and list of files, which browser serves only after press of key.
   say("settings")
   expectThat texts("#card .title") == @[Message.MenuSettings.words(LANGUAGE_PAGE)], "act by name"
-  expectThat all("#card .actions button")[^1].hidden.to(bool), "nothing stands to bring back yet"
   pressRecently(false)
   say(Message.SettingsOpen.words(LANGUAGE_PAGE))
   expectThat DOCUMENT.activeElement.text == Message.SettingsOpen.words(LANGUAGE_PAGE),
@@ -2735,12 +2748,6 @@ proc checkKeys() =
   ended "Key acts once, and names sample as line does"
 
 
-proc buttonSettings(message: Message): JsObject =
-  ## Find button of card of settings by its words; null where card offers none such.
-  for button in all("#card .actions button"):
-    if button.text == message.words(LANGUAGE_PAGE): return button
-
-
 proc checkTexts() {.async.} =
   ## Replace text of settings twice, have storage refuse it, and have other page change it unheard.
   let
@@ -2913,6 +2920,7 @@ proc runSuite(mode: string) {.async.} =
     checkExample()
     await checkFaces()
     checkFront()
+    checkSettingsFirst()
     checkTagging()
     checkCard()
     await checkSide()
