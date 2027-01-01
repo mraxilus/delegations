@@ -163,6 +163,9 @@ func toNif*(index: Index): string = index.resources.toNif
 
 func isKept(module: ModuleNif, k: int): bool =
   ## Test node at place has shape of tag: tanru, then gloss or none, then percent or none.
+  ##   Reader of index finds gloss and percent again, by kind of each field.
+  ##     Rejected: record of fields that this routine gives, as JavaScript copies each text of it.
+  ##       Page then takes index of 200 things with 5% more words (`tests/costs_page.nim`).
   let fields = module.children(k)  # Only compound has any, so count tells its kind too.
   if not module.isNamed(k, TAG_KEPT) or fields.len notin 1..3 or
       not module.isLiteral(fields[0]): return false

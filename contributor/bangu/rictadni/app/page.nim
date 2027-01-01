@@ -281,7 +281,9 @@ proc copyCommand() {.async.} =
     command = commandFront()
     copied = await clipped(cstring(command)).settled
   if copied.ok.to(bool):
-    showNotice(some(Message.NoticeCopied))
+    showNotice(some(
+      if hasGlossFront(): Message.NoticeCopiedBare else: Message.NoticeCopied
+    ))
     return
   let
     range = DOCUMENT.createRange()

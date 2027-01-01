@@ -170,6 +170,7 @@ type  #  Define words of page by message and language.
     NoticeUndone  ## Say that last change of tags was taken back.
     NoticeRedone  ## Say that change taken back was done again.
     NoticeCopied  ## Say that clipboard holds command.
+    NoticeCopiedBare  ## Say so where command leaves out what suggestions said of its tags.
     NoticeLost  ## Say that browser refuses to keep value of setting.
     NoticePress  ## Say that browser lists files only after person presses key.
     NoticeLink  ## Say that page goes to other one only after person presses key.
@@ -358,6 +359,8 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeUndone: [Language.English: "Undone."],
     Message.NoticeRedone: [Language.English: "Redone."],
     Message.NoticeCopied: [Language.English: "Copied."],
+    Message.NoticeCopiedBare: [Language.English: "Copied. The command holds the tags alone, and " &
+        "not the English that came with them."],
     Message.NoticeLost: [Language.English: "Not kept: this browser keeps no settings."],
     Message.NoticePress: [Language.English: "Press Enter to choose the file."],
     Message.NoticeLink: [Language.English: "Press Enter to leave for that page."],
@@ -492,14 +495,13 @@ func cardSuggested*(language: Language; gloss: string; confidence: Option[int]):
   ## Say with what gloss and what confidence tag was suggested, on card.
   ##   Gloss is empty where index kept none, and confidence is none where model gave none.
   ##   Gloss is English in every language of page, so quote marks set it apart.
+  let chance = if confidence.isSome: language.percent(confidence.get) else: ""
   case language
-  of Language.English:
-    let chance = if confidence.isSome: "at " & language.percent(confidence.get) else: ""
-    given(
-      if gloss.len == 0: "suggested " & chance
-      elif chance.len == 0: "suggested as “" & gloss.plain & "”"
-      else: "suggested as “" & gloss.plain & "”, " & chance
-    )
+  of Language.English: given(
+    if gloss.len == 0: "suggested at " & chance
+    elif confidence.isNone: "suggested as “" & gloss.plain & "”"
+    else: "suggested as “" & gloss.plain & "”, at " & chance
+  )
 
 
 func noticeTags*(language: Language, tags: string): string =

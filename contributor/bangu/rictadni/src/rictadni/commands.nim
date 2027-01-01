@@ -36,8 +36,8 @@
 ##     Test reads resources found alone, since they hold every resource any term satisfies.
 ##     It counts what gloss of suggestion alone shows for term too.
 ##       Gismu that lists give for term then stand in no tag of thing, so list would puzzle reader.
-##     Term reading as neither tag nor English of lists says so on its own line, and gloss of
-##         suggestion can still hold it.
+##     Term reading as neither tag nor English of lists says so on one line of its own, with what
+##         gloss of suggestion shows for it, or that none holds it.
 ##     Term of query of several ranks only among resources satisfying same count of terms.
 ##     So its report says so.
 
@@ -102,8 +102,13 @@ func toLine(resource: Resource): string =
   resource.name & "\t" & resource.tags.mapIt($it).join(" ") & "\n"
 
 
+func toThings(count: int): string =
+  ## Render count of resources, as report names it.
+  $count & (if count == 1: " thing" else: " things")
+
+
 func describe(term: Term, is_alone = true): string =
-  ## Render how term read: as tag with its gismu, as English with its meanings, or as nothing.
+  ## Render how term read: as tag with its gismu, or as English with its meanings.
   ##   Term not alone in query ranks only among resources satisfying same count of terms.
   let text = "`" & term.reading.text & "`"
   if term.reading.is_tag:
@@ -117,16 +122,21 @@ func describe(term: Term, is_alone = true): string =
           ", matched by its gismu; its cmavo only group or cancel, so nothing comes first"
         else: ""
     return text & " reads as tag `" & tanru & "`" & ranking & ".\n"
-  if term.meanings.len == 0:
-    return text & " reads as neither tag nor English of lists, so " &
-        (if term.tokens.len > 0: "only gloss of suggestion can hold it" else: "finds nothing") &
-        "; " & term.reading.explain & "\n"
   var shown: seq[string]
   for meaning in term.meanings[0..<min(term.meanings.len, COUNT_MEANINGS_SHOWN)]:
     shown.add meaning.words.mapIt($it).join("+") & " (" & meaning.textEnglish & ")"
   let rest = term.meanings.len - shown.len
   text & " reads as English: " & shown.join(", ") &
       (if rest > 0: ", and " & $rest & " more" else: "") & ".\n"
+
+
+func describeUnlisted(term: Term, count: int): string =
+  ## Render how term read that is neither tag nor English of lists, with count of resources that
+  ##   gloss shows for it.
+  "`" & term.reading.text & "` reads as neither tag nor English of lists, " & (
+    if count > 0: "but gloss of suggestion holds it: " & count.toThings & " found."
+    else: "and stands in no gloss, so finds nothing; " & term.reading.explain
+  ) & "\n"
 
 
 
@@ -281,14 +291,16 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     let terms = rest.mapIt(it.readTerm)
     result.printed = index.find(terms)
     for term in terms:
-      result.report.add term.describe(is_alone = terms.len == 1)
-      if (term.alternatives.len > 0 or term.tokens.len > 0) and
-          not result.printed.anyIt(it.isSatisfying(term)):
-        result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
       let count = result.printed.countGlossed(term)
+      if term.alternatives.len == 0:
+        result.report.add term.describeUnlisted(count)
+        continue
+      result.report.add term.describe(is_alone = terms.len == 1)
       if count > 0:
-        result.report.add "`" & term.reading.text & "` finds " & $count &
-            (if count == 1: " thing" else: " things") & " by gloss of suggestion alone.\n"
+        result.report.add "`" & term.reading.text & "` finds " & count.toThings &
+            " by gloss of suggestion alone.\n"
+      elif not result.printed.anyIt(it.isSatisfying(term)):
+        result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
     result.code = (if result.printed.len > 0: 0 else: 1)
   of Subcommand.Show:
     if rest.len == 0:

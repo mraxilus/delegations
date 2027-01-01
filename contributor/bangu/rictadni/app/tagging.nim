@@ -329,7 +329,14 @@ proc showNotice*(message: Option[Message], told = "") =
 
 proc commandFront*(): string =
   ## Render command of `tagger` that tags thing in front as it stands; empty where it has no tag.
+  ##   Command holds words alone, so gloss and confidence of each tag stay behind.
   toCommand(TAGGING_PAGE.name, tagsInFront().mapIt($it))
+
+
+proc hasGlossFront*(): bool =
+  ## Test some tag of thing in front holds gloss, which its command leaves out.
+  let resource = TAGGING_PAGE.index.resource(TAGGING_PAGE.name)
+  resource.isSome and resource.get.kept.anyIt(it.gloss.len > 0)
 
 
 
