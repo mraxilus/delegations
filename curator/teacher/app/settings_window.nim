@@ -4,6 +4,7 @@
 ##   Window reads file and never writes it, since page is where person changes text.
 ##     Line that nobody can read stops program that is starting, as `terminal.nim` does.
 ##     File chosen later changes nothing then, and title names its first such line until next key.
+##       Title says so too where nobody can read file at all, or where system opens no dialog.
 ##       Finding of each line goes to error stream at both times.
 ##   Key does here what it does on page (`settings_page.nim`), by same table and same rules:
 ##       key that stays down steps on, but flips once, and all its steps are one act.
@@ -40,6 +41,7 @@ var  #  Hold keys of file, and routines of window; event comes alone, so they ar
   IS_STEPPING = false  ## Tell whether key that stepped amount is still down.
   LINE_WRONG: Option[Problem]
     ## Hold what is wrong with file that person chose last, until next key.
+    ##   Line is 0 where no line of it is wrong, as where no dialog opened.
 
 
 
@@ -64,14 +66,16 @@ proc openFile(path: string, is_act: bool): bool =
     return true
   refusals.write(stderr, unread.mapIt(it.toNotice(path)), none(Layout))
   stderr.writeLine lineUnread(path, unread)
-  if unread[0].line == 0: return  # No file stands there, so no line of it is wrong.
-  LINE_WRONG = some(readFile(path).readSettings(ROOT, KEPT_FIRST).problems.sortedByIt(it.line)[0])
+  LINE_WRONG =
+    if unread[0].line == 0: some(Problem(words: Message.LineFileUnread.toWords))
+    else: some(readFile(path).readSettings(ROOT, KEPT_FIRST).problems.sortedByIt(it.line)[0])
 
 
 proc problemSettings*(language: Language): Option[string] =
   ## Say what is wrong with file that person chose last, in words of page; none where nothing is.
   if LINE_WRONG.isNone: return
-  some(language.problemShown(LINE_WRONG.get.line, LINE_WRONG.get.words[language.toSpoken]))
+  let (line, words) = (LINE_WRONG.get.line, LINE_WRONG.get.words[language.toSpoken])
+  some(if line == 0: words else: language.problemShown(line, words))
 
 
 proc prepareSettings*(
@@ -101,7 +105,7 @@ proc answerSettings*(): bool =
   case answer.get.ending
   of Ending.Chosen: discard openFile(answer.get.path, is_act = true)
   of Ending.Dismissed: discard
-  of Ending.Absent: stderr.writeLine "No dialog is here. Name file as program starts."
+  of Ending.Absent: LINE_WRONG = some(Problem(words: Message.LineDialogAbsent.toWords))
 
 
 

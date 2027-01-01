@@ -69,6 +69,8 @@ type  #  Define words of page by message and language.
     # Text of settings file, and acts on it.
     HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
     NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
+    # Answers of dialog that title of window tells (`settings_window.nim`).
+    LineFileUnread, LineDialogAbsent
     # Views that person keeps: list, acts on it, and what is wrong with view of file.
     HeadViews, LineViews, NameViewKeep, NameViewRemove, NameViewBefore
     NameViewsSave, NameViewsOpen, NameViewsOut, NameViewsBroken
@@ -529,6 +531,15 @@ const  #  Hold first language, words of each message, and message of each pictur
     Message.LineKeyUnknown: [
       Language.English: "No key has this name. Write it as P, Comma or Ctrl+Shift+K.",
       Language.Lojban: "no batke cu se cmene le valsi .i mu'a zoi gy. Ctrl+Shift+K .gy.",
+    ],
+    Message.LineFileUnread: [
+      Language.English: "Nobody can read that file.",
+      Language.Lojban: "no da ka'e tcidu le datnyvei",
+    ],
+    Message.LineDialogAbsent: [
+      Language.English: "No dialog opens here. Name the file as the program starts.",
+      Language.Lojban: "na ka'e cuxna pa datnyvei ne'i le vi samtci .i ko cusku le cmene be le " &
+          "datnyvei ca lo nu le samtci co'a gunka",
     ],
     Message.HeadViews: [
       Language.English: "Kept views",
