@@ -15,7 +15,7 @@ import std/[importutils, math, options, os, sequtils, strutils, unicode, unittes
 import ../../src/glazier/[acts, controls, fields, glyphs, lines, sdl3, typing, windows]
 
 import ../suites/[font_faces, letter_faces]
-import ./[fields_page, hands]
+import ./[fields_page, hands, keys]
 
 
 privateAccess(Field)
@@ -145,38 +145,9 @@ func shown(page: Page, field: int): string =
   else: text[0..<first] & "[" & text[first..<last] & "]" & text[last..^1]
 
 
-func toKey(name: string): KeyControl =
-  ## Name key as page does.
-  case name
-  of "ArrowLeft": KeyControl.Left
-  of "ArrowRight": KeyControl.Right
-  of "ArrowUp": KeyControl.Up
-  of "ArrowDown": KeyControl.Down
-  of "Home": KeyControl.Home
-  of "End": KeyControl.End
-  of "Backspace": KeyControl.Backspace
-  of "Delete": KeyControl.Delete
-  of "Insert": KeyControl.Insert
-  of "Tab": KeyControl.Tab
-  of "Enter": KeyControl.Enter
-  of "Escape": KeyControl.Escape
-  of "a": KeyControl.A
-  of "c": KeyControl.C
-  of "v": KeyControl.V
-  of "x": KeyControl.X
-  of "y": KeyControl.Y
-  of "z": KeyControl.Z
-  else: KeyControl.Letter
-
-
 proc strike(page: var Page, name: string) =
   ## Press key and let it go, with those that change it before its name.
-  let
-    parts = name.split('+')
-    key = parts[^1].toKey
-  var modifiers: set[Modifier]
-  if "Shift" in parts: modifiers.incl Modifier.Shift
-  if "Control" in parts: modifiers.incl Modifier.Control
+  let (key, modifiers) = name.toKeys
   page.give page.controls.takeKeyDown(key, modifiers)
   page.give page.controls.takeKeyUp(key)
 
@@ -211,9 +182,6 @@ proc press(
     page.give page.controls.takeMotion(x_next, y_next, page.now)
     place = (x_next, y_next)
   page.give page.controls.takeButtonUp(button, place[0], place[1], page.now)
-
-func unquoted(words: string): string = words.strip(chars = {'"'})
-  ## Read text that recording puts in quotes where it holds blank.
 
 
 proc act(page: var Page, act: string) =
@@ -970,10 +938,8 @@ suite "Internal: Fields":
       case words[0]
       of "type": discard page.controls.takeLetters(words[1])
       of "key":
-        let parts = words[1].split('+')
-        discard page.controls.takeKeyDown(
-          parts[^1].toKey, if parts.len > 1: {Modifier.Control} else: {}
-        )
+        let (key, modifiers) = words[1].toKeys
+        discard page.controls.takeKeyDown(key, modifiers)
       else:
         discard page.controls.takeButtonDown(
           ButtonMouse.Left, words[1].parseFloat, words[2].parseFloat, page.now
@@ -1247,7 +1213,7 @@ suite "Internal: Fields":
       for x in places:
         page.give page.controls.takeMotion(x, 94, page.now)
         page.frame
-      for _ in 1..2 * FRAMES_MOST: page.frame
+      for _ in 1 .. 2 * FRAMES_MOST: page.frame
       check not page.controls.isMoving
       check (count, places, page.told[1].x == -153) == (count, places, not is_sliding)
       if not is_sliding and not (defined(windows) and count == 2):  # Word ends elsewhere there.
@@ -1410,10 +1376,8 @@ suite "Internal: Fields":
       let words = act.split(' ')
       if words[0] == "type": discard page.controls.takeLetters(words[1])
       else:
-        let parts = words[1].split('+')
-        discard page.controls.takeKeyDown(
-          parts[^1].toKey, if parts.len > 1: {Modifier.Control} else: {}
-        )
+        let (key, modifiers) = words[1].toKeys
+        discard page.controls.takeKeyDown(key, modifiers)
       for _ in 1..3: frame()
       check (top_before, act, top) == (top_before, act, top_after)
 
