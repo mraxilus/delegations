@@ -3,7 +3,7 @@
 ##     One file of settings serves both, so key that person gives there acts here too
 ##         (`settings_window.nim`).
 ##   Each act changes state alone, and next frame shows it, so many acts cost one drawing.
-##     Paused window waits for next event, and draws nothing meanwhile.
+##     Window that is paused, or that nobody can see, waits for next event and draws nothing.
 ##   Window shows picture alone, in largest square that fits, on ground of same picture.
 ##     Title says what page says beside picture: its name, its faults, and what frame costs.
 ##     Reason: glazier draws no words in window so far (#2025), so list and curve of page wait.
@@ -50,18 +50,25 @@ const  #  Fix window, its pace and its usage.
   SIDE_LEAST = 240  ## Count them to side of smallest window, as page does for its picture.
   SECONDS_TITLE = 0.5  ## Give time from one title to next, so that person can read it.
   MS_IDLE = 1000
-    ## Bound wait of paused window for its next event.
+    ## Bound wait for next event of window that has nothing to draw.
     ##   Event ends wait at once, so this bounds only how long new scale of screen goes unseen.
+  MS_FRAME = 16
+    ## Give time from one frame to next where driver waits for no screen, as screen of 60 Hz has.
   FRAMES_TIMED = 5
     ## Count frames before first figure, whose median then stands over two slow ones.
 
 type View = object  ## Define what window knows beside what person picked.
   language: Language
   is_open, is_paused: bool
+  is_unseen: bool  ## Tell whether nobody can see window (`isUnseen`).
   is_asked: bool  ## Tell whether window has to draw again, though it is paused.
   turns: seq[float]  ## Hold each turn of colours that no frame has answered yet.
   seconds_title: float  ## Hold time since system got title that has figure.
   title: string  ## Hold title that system shows, so that same one is never sent again.
+
+let  #  Take flags of window that `sdl3.nim` of glazier leaves out; header gives their numbers.
+  WINDOW_MINIMIZED {.header: "<SDL3/SDL.h>", importc: "SDL_WINDOW_MINIMIZED".}: uint64
+  WINDOW_OCCLUDED {.header: "<SDL3/SDL.h>", importc: "SDL_WINDOW_OCCLUDED".}: uint64
 
 var  #  Hold works and what person chose; studio is too large for stack.
   STUDIO_WINDOW: Studio
@@ -73,8 +80,9 @@ var  #  Hold works and what person chose; studio is too large for stack.
 template sheet: untyped = STUDIO_WINDOW.sheet(PICKED.work)
   ## Alias sheet of picked work, never as copy.
 
-func isDue(view: View): bool = view.is_asked or not view.is_paused
-  ## Tell whether window has frame to draw; paused one has it only where person asked for something.
+func isDue(view: View): bool = view.is_asked or not (view.is_paused or view.is_unseen)
+  ## Tell whether window has frame to draw.
+  ##   Paused or unseen one has it only where person or system asked for something.
 
 
 
@@ -168,8 +176,9 @@ proc showSettings(kept: Kept, is_act: bool, extent: settings.Extent) =
 
 proc take(window: Window, event: Event) =
   ## Do what person asks by one event.
-  SEEN.is_asked = true
-  case event.kind.toEventKind
+  let kind = event.kind.toEventKind
+  if kind != EventKind.MouseMotion: SEEN.is_asked = true  # Nothing here follows pointer.
+  case kind
   of EventKind.Quit: SEEN.is_open = false
   of EventKind.MouseWheel: turnWheel(float(event.wheel.y))
   of EventKind.KeyDown:
@@ -207,9 +216,16 @@ proc drawFrame(window: Window, texture: var Texture, seconds: float) =
   window.draw(texture, window.sizeLaid.square)
 
 
+proc isUnseen(window: Window): bool =
+  ## Tell whether window is hidden, minimised or covered whole, as far as system says so.
+  let hidden = WINDOW_HIDDEN or WINDOW_MINIMIZED or WINDOW_OCCLUDED
+  (window.handle.getWindowFlags and hidden) != 0
+
+
 proc hear(window: var Window) =
-  ## Take each event that waits; paused window waits for one, since it has nothing to draw.
+  ## Take each event that waits; window with nothing to draw waits for one.
   var event: Event
+  SEEN.is_unseen = window.isUnseen
   if window.followScale: SEEN.is_asked = true
   if not SEEN.isDue and window.awaitEvent(event, MS_IDLE): window.take(event)
   while window.takeEvent(event): window.take(event)
@@ -230,7 +246,10 @@ proc step(window: var Window, texture: var Texture, seconds: float) =
 #[ Entry ]#
 
 proc run(window: var Window) =
-  ## Draw frame after frame until person closes window; screen sets pace (`present`).
+  ## Draw frame after frame until person closes window.
+  ##   Screen sets pace, as `present` waits for it. Driver in software may have no screen to wait
+  ##       for, so program then waits by clock.
+  let is_waited = window.waitScreen(true)
   var
     texture = initTexture()
     time = getMonoTime()
@@ -239,6 +258,7 @@ proc run(window: var Window) =
     let time_prev = time
     time = getMonoTime()
     window.step(texture, float(inNanoseconds(time - time_prev)) / 1e9)
+    if not is_waited: sleep(max(0, MS_FRAME - int(inMilliseconds(getMonoTime() - time))))
 
 
 proc tryPictures(window: var Window): int =
