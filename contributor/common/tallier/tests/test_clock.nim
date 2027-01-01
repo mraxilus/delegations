@@ -51,9 +51,11 @@ when defined(js):
 (() => {
   const ms = performance.now();
   globalThis.READS = 0;
-  Performance.prototype.now = () => { globalThis.READS += 1; return ms; };
+  const value = () => { globalThis.READS += 1; return ms; };
+  Object.defineProperty(performance, "now", { value });
 })()""".}
     ## Hold clock of engine still from now on, and count its reads, as drive of importer can.
+    ##   Node 18 keeps `now` read-only, so assignment would leave clock running, and say nothing.
 
 
   proc takeReads(): int {.importjs: "((reads) => { READS = 0; return reads; })(READS@)".}
