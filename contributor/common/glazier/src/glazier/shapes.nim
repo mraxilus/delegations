@@ -159,10 +159,24 @@ when not defined(js):
     area.fill
     area.write(pixels)
 
+  func isRound(box: Box, thickness: float): bool = float32(box.radius) >= float32(thickness)
+    ## Tell whether border so thick has round corners inside too; browser asks in 32 bits.
 
-  proc fillBorder(area: var Area, box: Box, thickness: float) =
+
+  func toFull(thickness, alpha: float): int =
+    ## Find how dark hairline is, of 255, whose colour covers so much.
+    int(round(float(thickness.toFull) * clamp(alpha, 0.0, 1.0)))
+
+
+  func dim(pixels: var openArray[uint8], alpha: float) =
+    ## Let coverage hold how much its colour covers, where each pixel was drawn once.
+    if alpha >= 1: return
+    for share in pixels.mitems: share = uint8(round(float(share) * max(alpha, 0.0)))
+
+
+  proc fillBorder(area: var Area; box: Box; thickness, alpha: float) =
     ## Draw border of box in one of four ways that browser has for it.
-    let is_round = float32(box.radius) >= float32(thickness)  # Browser compares those of 32 bits.
+    let is_round = box.isRound(thickness)
     if is_round and thickness > 1:
       area.source.addBox(box.within(thickness / 2), area.shift)
       area.draw(is_closed = true, thickness, miter = 4, Joint.Miter)
@@ -171,7 +185,7 @@ when not defined(js):
       let
         middle = box.within(thickness / 2)
         (corners, first) = (middle.corners, middle.firstCorner)
-        full = thickness.toFull
+        full = thickness.toFull(alpha)
       for i in first .. first + 3:
         let (from_side, corner, until_side) = corners[i and 3]
         area.inkHair(corners[(i+3) and 3].until_side, from_side, full)
@@ -184,15 +198,22 @@ when not defined(js):
 
 
   proc inkBorder*(
-    area: var Area, patch: Patch, box: Box, thickness: float, pixels: var openArray[uint8]
+    area: var Area,
+    patch: Patch,
+    box: Box,
+    thickness: float,
+    pixels: var openArray[uint8],
+    alpha = 1.0,
   ) =
     ## Write how much of each pixel of patch lies inside border of box, so thick.
     ##   Round one of one pixel or less is hairline, whose ink is as much less.
+    ##   `alpha` says how much colour of border covers, and pixels hold that too, as in `inkLine`.
     doAssert thickness > 0, "Border must have thickness; got `" & $thickness & "`."
     let taken = box.taken
     area.beginShape(patch, [box.least, box.most], pixels.len)
-    if taken.isSome: area.fillBorder(taken.get, thickness)
+    if taken.isSome: area.fillBorder(taken.get, thickness, alpha)
     area.write(pixels)
+    if thickness > 1 or (taken.isSome and not taken.get.isRound(thickness)): pixels.dim(alpha)
 
 
   func softness(at: float32): float32 =
@@ -357,7 +378,7 @@ when not defined(js):
       "Joint must reach `" & $PLACE_MOST & "` pixels at most; got `miter` of `" & $miter & "`."
     area.beginShape(patch, points, pixels.len)
     if thickness <= 1:
-      let full = int(round(float(thickness.toFull) * clamp(alpha, 0.0, 1.0)))
+      let full = thickness.toFull(alpha)
       for i in 1..points.high: area.inkHair(points[i-1], points[i], full)
       if is_closed and points.len > 1: area.inkHair(points[^1], points[0], full)
     else:
@@ -365,8 +386,7 @@ when not defined(js):
       area.draw(is_closed, thickness, miter, Joint.Miter)
       area.fill
     area.write(pixels)
-    if thickness > 1 and alpha < 1:
-      for share in pixels.mitems: share = uint8(round(float(share) * max(alpha, 0.0)))
+    if thickness > 1: pixels.dim(alpha)
 
 
   proc inkInside*(
@@ -390,7 +410,12 @@ else:
     ## Refuse on page.
 
   proc inkBorder*(
-    area: var Area, patch: Patch, box: Box, thickness: float, pixels: var openArray[uint8]
+    area: var Area,
+    patch: Patch,
+    box: Box,
+    thickness: float,
+    pixels: var openArray[uint8],
+    alpha = 1.0,
   ) {.error: REFUSAL_BOX.}
     ## Refuse on page.
 

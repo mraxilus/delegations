@@ -143,6 +143,11 @@ when not defined(js):
     group.bounds = group.bounds.around(bounds)
 
 
+  func full(colour: Colour): Colour =
+    ## Give colour that covers all, for ink that holds its alpha.
+    Colour(red: colour.red, green: colour.green, blue: colour.blue, alpha: 1)
+
+
   func toShares(colour: Colour): array[4, uint16] =
     ## Give colour as card adds it up: lights times alpha, then alpha.
     let alpha = clamp(colour.alpha, 0.0, 1.0)
@@ -334,6 +339,9 @@ when not defined(js):
   ) =
     ## Draw box with round corners: all of it, its border, or both where they share one edge.
     ##   `amount` is how far box keeps off its edge, or how thick border is.
+    var digest = 0'u64
+    let is_thin = kind == Kind.Border and amount <= 1  # Its ink holds alpha of colour.
+    if is_thin: digest.mix(ground.alpha)
     let
       (wide, high) = (float(box.width), float(box.height))
       key = Key(
@@ -342,6 +350,7 @@ when not defined(js):
         height: int32(box.height),
         radius: float32(radius),
         amount: float32(amount),
+        path: digest,
       )
       edge = Box(right: wide, foot: high, radius: radius)
       within = Box(
@@ -363,7 +372,9 @@ when not defined(js):
       "` pixels of screen."
     let tiles = plan.framed(key, region, corner, has_second = kind == Kind.Ring):
       case kind
-      of Kind.Border: plan.area.inkBorder(piece, edge, amount, plan.pixels)
+      of Kind.Border: plan.area.inkBorder(
+        piece, edge, amount, plan.pixels, if is_thin: ground.alpha else: 1
+      )
       of Kind.Ring:
         # Stand coverage of outer edge beside that of all outside of inner one.
         let (width, count) = (piece.width, piece.width * piece.height)
@@ -375,7 +386,9 @@ when not defined(js):
           plan.pixels[at] = plan.pixels_other[i]
           plan.pixels[at+width] = plan.pixels_other[count+i]
       else: plan.area.inkBox(piece, within, plan.pixels)
-    plan.addTiles(Stay.Moving, tiles, box.x, box.y, ground, border)
+    plan.addTiles(
+      Stay.Moving, tiles, box.x, box.y, if is_thin: ground.full else: ground, border
+    )
 
 
   proc addBox*(plan: var Plan, frame: FrameLaid, style: StyleBox) =
@@ -592,8 +605,7 @@ when not defined(js):
           patch, plan.points, thick, miter, is_closed, plan.pixels, if is_thin: colour.alpha else: 1
         )
       tiles = plan.stores[Stay.Moving].keepPatch(key, patch, plan.pixels)
-    let full = Colour(red: colour.red, green: colour.green, blue: colour.blue, alpha: 1)
-    plan.addTiles(Stay.Moving, tiles, int(left), int(top), if is_thin: full else: colour)
+    plan.addTiles(Stay.Moving, tiles, int(left), int(top), if is_thin: colour.full else: colour)
 
 
   proc addLine*(
