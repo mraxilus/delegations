@@ -19,9 +19,11 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestAbortOnError:on $options $file"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, random, sequtils, unittest]
+import std/[importutils, options, random, sequtils, unittest]
 
 import ./solves
+import ../capture/[equations {.all.}, rooms {.all.}]
+import ../simulation/vector
 
 
 const  #  Set what is drawn.
@@ -34,6 +36,26 @@ const  #  Set what is drawn.
     ##     comes out by small gains alone.
   LONG = [(0.6, 120.6)]  ## Let one film last two minutes.
   FAR = [(0.6, 3.2), (33.6, 36.2)]  ## Let films part so far that nothing joins them.
+
+const  #  Set how slope of cost is read.
+  WAYS = 12  ## Read it along so many ways, each of which moves all unknowns at once.
+  OFF = 1e-3  ## Move room off its best place by so much first, so that each claim pulls.
+  NUDGE = 1e-6  ## Read cost so far to each side.
+  SLOPES_MOST = 0.01  ## Let slope be off by such share of most.
+
+privateAccess(Equations)
+privateAccess(equations.Mark)
+
+
+proc stepped(rng: var Rand; room: Room; size: float): Step =
+  ## Draw step of every unknown, each by about such size.
+  for _ in room.moments:
+    var own: Own
+    for value in own.mitems: value = rng.gauss(0.0, size)
+    result.moments.add own
+  for value in result.shared.mitems: value = rng.gauss(0.0, size)
+  for _ in room.marks:
+    result.marks.add (rng.gauss(0.0, size), rng.gauss(0.0, size), rng.gauss(0.0, size))
 
 
 suite "Internal: Rooms":
@@ -131,6 +153,42 @@ suite "Internal: Rooms":
       checkpoint $seconds & " s: " & $chosen.len
       check chosen.len <= moments + 2  # Both ends of film are always among them.
       check chosen.len >= 8 * moments div 10
+
+
+  test "claims pull each unknown just as cost of room falls":
+    # Else solver takes steps that its own cost refuses, and creeps.
+    var rng = initRand(SEEDS[0])
+    let
+      (felt, looks) = (outcomes[0].survey.felt, outcomes[0].looks)
+      room = outcomes[0].room.moved(rng.stepped(outcomes[0].room, OFF))
+      carries = room.carries(felt)
+    var slopes: seq[Slopes]
+    for i, carry in carries:
+      slopes.add felt.slopes(room.moments[i].at, room.moments[i+1].at, room.bias, carry)
+    let equations = room.claims(looks, carries, slopes, STRAY)
+    var asked, found: seq[float]
+    for _ in 1..WAYS:
+      let step = rng.stepped(room, NUDGE)
+      var back = step
+      for own in back.moments.mitems:
+        for value in own.mitems: value = -value
+      for value in back.shared.mitems: value = -value
+      for mark in back.marks.mitems: mark = -mark
+      let (ahead, behind) = (room.moved(step), room.moved(back))
+      found.add ahead.cost(looks, ahead.carries(felt), STRAY) -
+        behind.cost(looks, behind.carries(felt), STRAY)
+
+      # Cost is sum of squares, so each claim pulls by half of how it falls.
+      var pull = 0.0
+      for i, own in step.moments:
+        for k, value in own: pull += equations.push[EACH*i+k] * value
+      for k, value in step.shared: pull += equations.push[EACH*step.moments.len+k] * value
+      for i, mark in step.marks: pull += dot(equations.marks[i].push, mark)
+      asked.add -4.0 * pull
+    let most = max(asked.mapIt(abs(it)))
+    for i in 0..asked.high:
+      checkpoint $found[i] & " asked " & $asked[i]
+      check abs(found[i] - asked[i]) < SLOPES_MOST * most
 
 
   test "no film stands loose, and bend of main lens comes out as it was drawn":
