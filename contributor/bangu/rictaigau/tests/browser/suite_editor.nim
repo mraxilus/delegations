@@ -211,6 +211,20 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   TEXT_WIDE = "mi klama " & "le zarci .e ".repeat(60) & "le zdani"
     ## pa jufra poi zmadu ro korbi pe `WIDTHS_WINDOW` lo ka ganra
   TEXT_STOPPED = "lo mlatu cu cu klama"  ## pa jufra poi le gerna cu sisti bu'u le remoi zo cu
+  TEXTS_QUOTED = [
+      "mi cusku lu mi klama le zarci .i do citka le plise .i ko'a viska le mlatu .i mi djica " &
+      "lo nu do cliva li'u .i mi gleki .i do badri",
+      "coi do .i la .alis. cusku lu xu do djuno .i mi na djuno .i ko cusku lu mi klama .i do " &
+      "stali li'u mi .i mi cusku ri li'u la .bab. .i mi cliva",
+      "mi tavla do to mi jinvi lo du'u do jimpe .i do cinri toi lo bangu .i mi pensi tu'e lo " &
+      "nu mi cliva .i lo nu do stali tu'u .i mi surla",
+      "mi cusku lu mi klama le zarci .i do citka le plise .i mi djica lo nu do cliva li'u " &
+      "klama mi gleki .i do badri"]
+    ## lo ju'agri poi pa linji ne'i ke'a cu vasru so'o jufra
+  EDITS_QUOTED = [(25, "klama", true), (17, ".e le mlatu", false), (4, "ui", true)]
+    ## ci nu cenba le pamoi selci'a pe `TEXTS_QUOTED`
+    ##   .i ro ri cu cusku le stuna'u be pa valsi .e lo se ciska .e lo du'u ri basti le valsi
+    ##   .i le remoi cu rinka lo nu ro cmene ne'i le jufra poi bavla'i le se sitna cu denpa
   TEXT_STEADY = "mi klama le zarci .i do stali le zdani .i ko'a citka le plise " &
       "\n  .i mi tavla do " & "le zarci .e ".repeat(12) & "le zdani , .i la .alis. cu melbi .i " &
       "le verba cu kelci\n.i mi viska " & "le mlatu .e ".repeat(7) & "le gerku .i ri xagji"
@@ -238,6 +252,9 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   ELEMENTS_WORD = 4
     ## le klani be ro dacti be pa valsi be'o .e ro dacti be le kunti stuzi poi bavla'i
     ##   .i ro dacti be lo linji cu na se kancu
+  FRAMES_BETWEEN = 1
+    ## le klani be lo pixra poi jbini re nu cenba
+    ##   .i le papri cu cmene ro jufra poi stali ba za'u pixra to `unnamedTaken` toi
   FRAMES_LOOKED = 60
     ## le traji klani be lo pixra poi ro pagbu poi se viska cu cenba pu le fanmo be ke'a
     ##   .i pa pagbu cu cenba ca pa pixra
@@ -1225,6 +1242,12 @@ proc tokenReadsCounted(): seq[int] {.importjs: "(function() { var w = window.tok
   "return [w.counts.size, most]; })()".}
   ## sisti lo nu kancu gi'e dunda le klani be lo dacti pe `.col` .e le traji klani be lo nu tcidu
   ##     pa ri
+proc unitsTokenRead(): int {.importjs: "(function() { var w = window.tokenReads, " &
+  "units = new Set(); w.on = false; " &
+  "w.counts.forEach(function(n, t) { var u = t.closest('.unit'); if (u) units.add(u); }); " &
+  "return units.size; })()".}
+  ## sisti lo nu kancu gi'e dunda le klani be lo pagbu poi le papri cu tcidu le stuzi be lo valsi be
+  ##     ke'a
 proc unitsWatched() {.importjs: "(function() { var w = window.unitsHeld = { counts: {} }; " &
   "var key = function(n) { var h = n.querySelector('[data-s]'); " &
   "return h ? String(n.view.s + n.start + (+h.dataset.s)) : null; }; " &
@@ -6855,6 +6878,92 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
     await settled()
     ended "Space keeps drawing of each unit whose words and bars stay, reads none of them, and " &
         "each kept unit reads as whole draw"
+
+  # pa nu cenba pa jufra ne'i pa se sitna cu pixra no drata jufra be le se sitna to `#1489` toi
+  #   .i la'e di'u cu fasnu va'o lo nu lo linji poi pagbu re jufra cu stali
+  #   .i ku'i ro pagbu poi stali cu mintu pa mulno pixra be le mintu selci'a
+  if is_refused:
+    report "  [SKIPPED] Edit of sentence in quotation draws no other sentence again, and each " &
+        "kept sentence reads as whole draw: page without worker draws whole read at once"
+  else:
+    var (count_edits, count_kept, count_units) = (0, 0, 0)
+    for text in TEXTS_QUOTED:
+      for k in 0 .. text.count(" .i "):
+        for (way, added) in [("interjection", " ui"), ("verb", "ciska"), ("verb and more", "ciska"),
+            ("clause", " poi do nelci lo nu mi viska ke'a")]:
+          drawn(cstring(text).toModel(true), none((int, int, bool)))
+          await settled()
+          await loadsStilled()
+          editor.focused
+          var start = 0  # le krasi be le jufra `k`
+          for n in 0 ..< k: start = text.find(" .i ", start) + 4
+          let
+            second = text.find(' ', start) + 1  # le krasi be le remoi valsi
+            third = text.find(' ', second)
+            next = text.find(" .i ", start)
+            ending = if next < 0: text.len else: next
+            (a, f) = if way.startsWith("verb"): (second, third)
+              elif way == "clause": (ending, ending)
+              else: (second - 1, second - 1)
+          selected(a, f)
+          tokenReadsWatched()
+          editor.inputted("insertText", cstring(added))
+          selected(a + added.len, a + added.len)
+          editor.inputted("insertText", " ")
+          # le remoi nu cenba cu lidne lo nu ro jufra poi stali cu cpacu le cnino cmene be vo'a
+          if way == "verb and more":
+            for _ in 0 ..< FRAMES_BETWEEN: await nextFrame()
+            let last = ($current().text).len
+            selected(last, last)
+            editor.inputted("insertText", " ui")
+            editor.inputted("insertText", " ")
+          await settled()
+          await loadsStilled()
+          let read = unitsTokenRead()
+          if way == "interjection":
+            inc count_edits
+            count_units += unitElements().len
+            count_kept += unitElements().len - read
+          let (kept, styled_kept) = (unitsWhole(), unitsStyled())
+          drawn(current(), none((int, int, bool)))
+          await settled()
+          await loadsStilled()
+          let (whole, styled_whole) = (unitsWhole(), unitsStyled())
+          expectThat $unitsDiffering(kept, whole) == "" and
+              $unitsDiffering(styled_kept, styled_whole) == "", way & " in sentence " & $k &
+              " of `" & text & "` leaves each sentence as whole draw; got units `" &
+              $unitsDiffering(kept, whole) & "`, and styles `" &
+              $unitsDiffering(styled_kept, styled_whole) & "`"
+    # pa cmene poi cliva pu lo nu le tricu be ri cu se ciska cu xruti to `unitsNamedAmiss` toi
+    drawn(cstring(TEXTS_QUOTED[0] & " ").toModel(true), none((int, int, bool)))
+    await settled()
+    await loadsStilled()
+    for (place, added, is_replaced) in EDITS_QUOTED:
+      let
+        word = queryAll("#editor .w[data-w]")[place]
+        a = word.opening
+        f = a + ($word.textContent.to(cstring)).len
+        added_all = (if is_replaced: "" else: " ") & added
+      selected(if is_replaced: a else: f, f)
+      editor.inputted("insertText", cstring(added_all))
+      let ending = (if is_replaced: a else: f) + added_all.len
+      selected(ending, ending)
+      editor.inputted("insertText", " ")
+      for _ in 0 ..< 2 * FRAMES_BETWEEN: await nextFrame()
+    await settled()
+    await loadsStilled()
+    let kept = unitsWhole()
+    drawn(current(), none((int, int, bool)))
+    await settled()
+    await loadsStilled()
+    expectThat $unitsDiffering(kept, unitsWhole()) == "", "three edits beside each other leave " &
+        "each sentence as whole draw; got units `" & $unitsDiffering(kept, unitsWhole()) & "`"
+    expectThat count_kept >= count_units - 2 * count_edits, "edit in quotation draws at most " &
+        "two sentences; got `" & $(count_units - count_kept) & "` of `" & $count_units & "` in `" &
+        $count_edits & "` edits"
+    await settled()
+    ended "Edit of sentence in quotation draws no other sentence again, and each kept sentence " &
+        "reads as whole draw"
 
   # pa stuna'u be pa valsi .a pa linji cu cuxna no javni pe `CSS` to `staled` .e `#1489` toi
   #   .i ki'u bo pa nu vimcu ro stuna'u be pa pu pixra cu cenba le tarmi be no dacti
