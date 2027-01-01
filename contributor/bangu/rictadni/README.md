@@ -137,9 +137,11 @@ for example with `binaries/suggester "$page" | head -n 10`.
 The argument `-` reads the text from standard input. Use it for a long or private text, because
 every user of the machine can read the command line of a process.
 
-The tool asks for a confidence of each gismu, from 5% to 95%. It is the chance that a person who
-looks for the text searches by that gismu, as the model judges it. No run has measured how right it
-is. The report gives it, and so does `--nif`, which prints the suggestions in a form for programs:
+The tool asks for a confidence of each gismu, from 1% to 95%. It is how many of 100 searches for the
+text name that gismu, as the model judges it. On average, it fits searches that another model
+played: 14% stated, and 15% counted. `tagger find` reads fewer words than that, as `breeze` and
+never `wind` for `brife`. The report gives the confidence, and so does `--nif`, which prints the
+suggestions in a form for programs:
 
 ```sh
 binaries/suggester --nif - < notes/plan.md
@@ -150,7 +152,7 @@ The output is a text of the NIF data format, which the other Lojban projects als
 ```
 (.nif27)
 (.lang "rictadni-1")
-(stidi "cukta" "book" 85)
+(stidi "cukta" "book" 45)
 (stidi "ractu" "rabbit")
 ```
 
@@ -325,8 +327,8 @@ page. They also run each act with the subcommands of `tagger`, compiled the same
 
 The tag page serves on your machine, and a suite posts a text to it and reads the report back.
 `nim r tools/build.nim drive` runs a suite of the page in Chromium, which drives each function
-through the events of the page. Its Artifact has not asked
-Claude live yet, so the answers of Opus at `high` without a schema are unmeasured.
+through the events of the page. Its Artifact has not asked Claude live yet. Its prompt has, through
+the Messages API: on 2027-01-01, its reader took each of 42 answers of Opus at `high`.
 
 The tags, the index, the search and the command line work, and the suites hold them to CLL. They
 read each word through `ricyso'o`.
@@ -334,5 +336,6 @@ read each word through `ricyso'o`.
 `suggester` works on recorded replies. On 2026-10-31, it read a live page,
 `https://www.gutenberg.org/ebooks/11`, through the HTTP proxy of a sandbox with TLS. On
 2026-11-26, it read one live reply of the Messages API through the proxy of a cloud sandbox. A
-text of 125 bytes gave 14 gismu, and the replay of that exchange file gave the same 14. Nothing
-here has been read line by line by a human.
+text of 125 bytes gave 14 gismu, and the replay of that exchange file gave the same 14. On
+2027-01-01, it read 36 live answers under the present prompt, each with a confidence for each gismu.
+Nothing here has been read line by line by a human.

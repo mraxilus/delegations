@@ -477,14 +477,13 @@ It holds no cmavo, because no tag may be one. `claude` and `openrouter` mark the
 cache, and `chat` caches nothing. Rejected: the definitions too, at five times the size. Verified
 by `suites/test_suggestions.nim`.
 
-Cost: the text goes with each request, and the cache helps only within its lifetime. It is 24,028
-bytes by one command on 2026-12-24:
+Cost: the text goes with each request, and the cache helps only within its lifetime. It is 24,398
+bytes by one command on 2027-01-01:
 `nim r --hints:off --path:src --eval:'import rictadni/suggestions; echo PROMPT_SYSTEM.len'`.
 The list with cmavo gave 24,918 bytes at `bf9c82d8` on 2026-10-31, by the same command with the
-module `lojban_tagger/suggestions`. On `claude`, with Opus 5.5 at effort `medium`, one live
-reply on 2026-11-26 shows 12,977 tokens written to the cache. They count the whole prefix up
-to the mark on the system text, so they include what the API adds for the schema. That text asked
-for no confidence, and held 23,699 bytes.
+module `lojban_tagger/suggestions`. On `claude`, each of 36 live replies on 2027-01-01 writes or
+reads 13,353 tokens of cache. They count all up to the mark on the system text, so they include what
+the API adds for the schema.
 
 **The passage is data inside one element.** Its `&`, `<`, `>` and `"` are escaped, so it can
 never close the element. The URL in the element keeps its scheme, host, port and path, so no user
@@ -523,8 +522,9 @@ at `medium` as Opus keeps again, at about two thirds of the cost of Opus at `med
 Verified by hand with `binaries/suggester` on 2026-11-26. With no model and no effort set, the
 replay of an exchange of Sonnet at `xhigh` from the grid matched.
 
-Cost: Sonnet at `xhigh` spends thinking tokens, and Opus at `medium` spent none. So an answer of
-Sonnet at `xhigh` probably takes longer, and the time is unmeasured. Sonnet at `max` reached the
+Cost: Sonnet at `xhigh` spends thinking tokens, and Opus at `medium` spent none. Its answer takes
+2.4 to 9.8 s, with a median of 5.7 s. That is the time of `suggester`, by hand over 30 answers in a
+cloud sandbox, 2027-01-01. The time of Opus at `medium` is unmeasured. Sonnet at `max` reached the
 limit of 16,000 output tokens on the article of the grid. Sonnet at `xhigh` stayed under it in 30
 answers, with at most 1,582 output tokens.
 
@@ -595,16 +595,24 @@ cut split, and never counts it as ill-formed. Verified by `suites/test_suggestio
 
 ## Confidence and form
 
-**Each suggestion has a confidence, the chance that a person who looks for the text searches by that
-gismu.** The Architect asked for a confidence on #1673. The prompt names that event, so a count of
-real searches could prove a confidence wrong. Rejected: the chance that the gismu fits the text,
-since a gismu can fit a text that nobody searches for by it.
+**Each suggestion has a confidence: how many of 100 searches for the text name that gismu.** The
+Architect asked for a confidence on #1673. The prompt names that event, so a count of real searches
+could prove a confidence wrong. Rejected: the chance that the gismu fits the text, since a gismu can
+fit a text that nobody searches for by it.
 
-The schema gives 19 whole percents, from 5 to 95 in steps of 5. Structured outputs of Claude refuse
+**The prompt says that one search holds one to three words.** It tells the model that the
+confidences of one answer stay below 300 together. Rejected: the chance of each tag alone, with no
+such bound, which the model states about twice too high (Confidences and searches). Cost: one word
+can name several gismu, as `queen` names `nobli`, `traji` and `turni`. So the true sum can pass 300.
+The limit of three words is a choice of the project too, and no count of real searches stands behind
+it.
+
+The schema gives 23 whole percents: 1, 2, 3, 5, 7, and each step of 5 from 10 to 95. Most gismu of a
+text stand in few searches, so the steps are finer there. Structured outputs of Claude refuse
 `minimum` and `maximum`, and take an `enum` of numbers. They also keep the order of required
 properties, so the model writes the gismu and the gloss before it judges them. Verified by reading
 `https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules` on
-2026-12-24. No live request sent this schema yet.
+2026-12-24, and by 36 live answers of Sonnet 5.5 on 2027-01-01, which each read whole.
 
 **The reader takes a whole percent from 1 to 99, and keeps the gismu without one otherwise.** A
 server of `chat` can ignore the schema, and the page sends none, so either can give any value. A
@@ -612,9 +620,9 @@ fraction such as `0.8` counts as none, because it can mean 80% or less than 1%. 
 that the gismu has no confidence. The tool never sorts by the confidence, so the order of the answer
 stands. Verified by `suites/test_suggestions.nim`.
 
-Cost: a confidence is what the model states, and no run compared it with searches. Open questions
-names that gap. Cost: an exchange replays only under the prompt and the schema that it was recorded
-with, so one that asks for no confidence never answers.
+Cost: a confidence is what the model states, and a model played the people who tested it
+(Confidences and searches). Cost: an exchange replays only under the prompt and the schema that it
+was recorded with, so each change of the prompt retires it.
 
 **Suggestions and resources have one form for programs, a text of the NIF data format.**
 `nif.nim` writes and reads it. `suggester --nif` prints suggestions, and `tagger tag <name> -` and
@@ -653,7 +661,8 @@ names are in order. Verified by `suites/test_commands.nim`.
 ## Live replies
 
 **Each figure of this section comes from the prompt that asked for no confidence.** So each one is
-unmeasured for the present prompt and schema (Article VII.6).
+unmeasured for the present prompt and schema (Article VII.6). The next section gives what the
+present ones do.
 
 **One live reply of `claude` reads as its documented shape.** One request under `--record:`
 reached the Messages API through the proxy of a cloud sandbox, and the service answered 200 with
@@ -763,6 +772,69 @@ recall, each count and each cost by the rules above. Verified by hand with `bina
 on 2026-11-26.
 
 Opus at `low` and Haiku have one sample of each text, so their spread is unmeasured.
+
+## Confidences and searches
+
+**A confidence has the right size on average, and the search of the tool finds far fewer of its
+gismu.** Sonnet 5.5 at `xhigh` states 14.0% on average, and 14.9% of simulated searches name the
+gismu. `tagger find` finds it in 2.9%. Opus 5.5 at `high`, in the form of the tag page, states
+12.7%, and 15.0% name it.
+
+| Stated by Sonnet | Gismu | Stated mean | Searches that name it | Searches that find it |
+|---|---:|---:|---:|---:|
+| 51 to 70% | 5 | 60% | 45% | 28% |
+| 26 to 50% | 42 | 37% | 41% | 10% |
+| 8 to 25% | 106 | 14% | 15% | 1% |
+| 1 to 7% | 134 | 5% | 6% | 1% |
+
+On 2027-01-01, a live run sent twelve texts through `binaries/suggester`, three times each. Ten are
+short English texts, one is the tale of the shared samples, and one is the start of *The Time
+Machine*. Each gismu takes the mean of the confidences that it got. Opus answered each text once.
+
+**A model plays the people who search.** Opus 5.5 at `low` read each text, and gave the search of
+one to three words that a person types weeks later. It played 20 people alone, and 100 in groups of
+20. Each measured share is the mean over the two kinds.
+
+- **A search names a gismu** where one of its words stands in a gloss that an answer gave it, or
+  leads to it in `tagger find`. So `wind` names `brife`, glossed wind.
+- **A search finds a gismu** where `binaries/tagger find` lists its thing, over an index with one
+  thing for each gismu. So `wind` does not find `brife`, whose keyword is breeze.
+- **Searches for another text name 0.3%,** so the words of a text make the match, and not common
+  words.
+
+Cost: no real person searched. One maker trained both models, the one that writes the gloss and the
+one that plays the people. So they can share words that people would not use. A single answer can be
+far off: the mean distance for one gismu is 13.7 points.
+
+**The order holds in seven pairs of ten.** In 2,827 pairs of gismu of one text, more searches name
+one than the other. It has the higher confidence in 72% of them.
+
+**The count of searches replaced the chance of each tag alone, since it passed four points.** The
+rule stood on #1042 before the run, and the same twelve texts went out under both prompts. The rule
+counts what `tagger find` finds. The last row came after the fact.
+
+| Point | Chance of each tag alone | Count of searches | Bound |
+|---|---:|---:|---|
+| Mean distance between stated and found | 26.5 points | 12.7 points | at most half |
+| Pairs in the right order, by what is found | 69% | 67% | 5 points less |
+| First five gismu of the old answers given again | 96% | 96% | 90% |
+| Searches that find the thing | 39% | 41% | 3 points less |
+| Stated mean, and mean that searches name | 28.6%, 16.0% | 14.0%, 14.9% | none |
+
+- **A gismu of a high confidence comes back.** Under the chance of each tag alone, over ten other
+  texts, each gismu at 55% or more came back in both other answers. Of those at 25% or less, 71%
+  did.
+- **The form of the tag page reads whole.** Its reader took each of 42 answers of Opus 5.5 at
+  `high`, with no system text and no schema, and dropped 1 of 792 elements. Each had a confidence.
+  Cost: two of 12 answers under the present prompt add up to more than 300.
+- **Cost of both runs:** 109 answers of Sonnet, 42 of Opus and 550 requests that play people, for
+  about $6.30 at list price. #1042 holds the texts, the two questions and the rules.
+
+**Most searches that fail use a word that leads to no gismu.** The groups gave 1,200 searches, and
+42% find the thing by a gismu of one of its three answers. Another 36% hold no word that leads to
+any gismu, as `kettle`, `apartment` and `volcano`. Then 13% lead to gismu that no answer gives, and
+9% fail by the form of a word alone, as `roses` for `rose`. Counted after the fact, by a short list
+of endings, so each share is a lead and no test.
 
 ## Tag page
 
@@ -2466,7 +2538,13 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 ## Open questions
 
 - **Stemming.** `files` finds nothing that `file` finds. A stemmer would widen the English, at the
-  cost of a rule that no standard of the project gives.
+  cost of a rule that no standard of the project gives. It would repair 6 to 9% of the simulated
+  searches (Confidences and searches).
+- **The gloss of a suggestion as English for the search.** The index drops the gloss that comes with
+  a suggested gismu, as `wind` for `brife`. If the search read it, 84 to 86% of the simulated
+  searches would find the thing, where 38 to 65% do now. That was counted after the fact, over the
+  answers and the searches of two runs. A trial on other texts has to show it, and how many wrong
+  things it finds.
 - **Gaps of the English search.** Verified by hand with `binaries/tagger find` on 2026-10-31,
   over the thing with the tags that Suggestion names. `hole` leads only to lujvo meanings, such as
   `batke+kevna`, and never to `kevna` alone, so it does not find that thing. `grin`, `fantasy`,
@@ -2487,12 +2565,10 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **The hits of the cache.** In the grid of Live replies, 115 of 120 requests read the system
   text from the cache. Those requests came within minutes of each other. No run measured the hits
   of requests that come hours apart.
-- **How right a confidence is.** The model states each one. To measure it, compare each confidence
-  with how often people search for the text by that gismu, over many texts. A cheaper check sends
-  the same texts again, and asks whether a gismu of 80% comes back more often than one of 30%. No
-  live run read any confidence yet.
-- **Answers of the tag page.** No grid measured Opus at `high` through `sample`, with no system
-  role and no schema.
+- **How right a confidence is for real people.** It fits simulated searches on average (Confidences
+  and searches). To measure it, count what people type to find a text that they kept.
+- **Answers of the tag page through its host.** The form of the page reads whole through the
+  Messages API. No run sent it through `sample` of the host, whose own settings are unknown.
 - **Line ends of text from the page.** A text area gives no final line break. So a text posted
   through `--serve` misses an exchange that the command line recorded from a file that ends in
   one. A review of #1062 saw this with the garden text of the grid. A form also sends each line
