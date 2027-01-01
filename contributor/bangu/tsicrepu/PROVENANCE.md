@@ -652,13 +652,13 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `852e04b0560a9d8056ba0b9e2012a92519859603`, version
-  0.9.5, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `contributor/common/tallier`, version 0.5.0, and
-  `contributor/common/glazier`, version 0.4.0, under the same licence. So one pin moves all three.
+  `contributor/bangu/ricysoho`. The commit is `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c`, version
+  0.9.7, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `contributor/common/tallier`, version 0.6.1, and
+  `contributor/common/glazier`, version 0.9.0, under the same licence. So one pin moves all three.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
-- The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-31, a trial outside
+- The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-01, a trial outside
   the repository ran that parser and this one over the texts of the recordings. Each read as many
   words, in the three ways of `drive`. The reading of the Architect ran so on version 0.6.0 alone,
   on 2026-12-27. Nobody ran the counts by loudness again.
@@ -697,18 +697,36 @@ before the first speech stop at `60ch`, about 70 characters, since they are pros
 - A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
   each syllable is one.
 
-**The text ends beside the open panel of times, so the panel hides no syllable.** On a phone, the
-panel stands in the column instead. The cost is 320 pixels of each line while the panel is open.
+**The card of a syllable stands in the sidebar that all Lojban pages share (#1920).** It opens with a
+syllable and closes with it, and the lines end beside it. So it hides no syllable, and nothing of it
+stands on the page while no syllable is chosen. Its rules are `STYLE_SIDE` of `ricysoho/style`, and
+`toggleSide` of `ricysoho/sidebar` opens it.
 
-- The lines change as the panel opens, so a page that stood at its end goes there again. Else it
-  would be too far from its end to follow live speech.
-- Rejected: a longer page under the panel, as the card has it. On 2026-12-27, such a page stood too
-  far from its end as well, and the panel still covered syllables further up.
+- The chosen syllable keeps its place in the window as the lines change. Where the person scrolled
+  on before they close the card, the first syllable below the bar keeps its place instead.
+- The cost is width. The sidebar takes 400 pixels of 1,280, and 196 of 390, so a phone then shows
+  two or three syllables to a line.
+- A page at its end can stop to follow live speech once the sidebar opens, since the longer text puts
+  its end further away. It follows again once the person scrolls to its end.
+- Rejected: a card over the foot of the window. On 2026-12-27, it covered 45 syllables in the middle
+  of a long text at 1,280 pixels.
+- `fitSide` of the same module stays out. It makes room for the keyboard of a phone, and this page
+  takes no typing.
 
-**The card of a syllable lies over the foot of the window.** While it is open, the page is longer,
-so each syllable can be scrolled past it. The cost is what it covers until then: 45 syllables in the
-middle of a long text at 1,280 pixels, on 2026-12-27. A sidebar that all these pages share replaces
-the card, once `ricysoho/style` holds one (#1920).
+**The panel of times hides no syllable either, and a person sees it where they open it.** In a wide
+window with no sidebar, the text ends beside it, which costs 320 pixels of each line. On a phone, and
+beside the sidebar, it stands behind the text and sticks to the foot of the window. The cost is that
+it lies over the last lines of the window there, until the person scrolls on.
+
+- The page gets longer or its lines change as the panel opens, so a page that stood at its end goes
+  there again. Else it would be too far from its end to follow live speech.
+- Rejected: the panel above the text. A person who scrolled down and pressed `Times` saw nothing.
+- Rejected: a longer page under a panel over the text, in a wide window. On 2026-12-27, such a page
+  stood too far from its end as well, and the panel still covered syllables further up.
+
+**A key that moves to a button scrolls nothing.** `×` of the panel gives the key back to the button
+`Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
+browser scrolled by up to 388 pixels at that act, although the button was in sight (2027-01-01).
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
