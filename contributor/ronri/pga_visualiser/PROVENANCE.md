@@ -506,8 +506,8 @@ These differences stay:
   it can stand a letter or two apart where letters outside ASCII stand before it;
 - the names in the 3D scene and the notice at the foot stay out of marks on both sides.
 
-*Checked.* Verified on 2027-01-01 by the suite of `marking`, on both backends. Each of 28 faults put
-into the module failed it. The 17 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
+*Checked.* Verified on 2027-01-01 by the suite of `marking`, on both backends. Each of 38 faults put
+into the module fails it. The 17 states of `SCRIPT_MARKS` hold marks, pictures and copies of both
 front-ends against each other. Two of them drag through the whole list of 60 objects.
 
 The 16 states of `SCRIPT_MARKS_KEPT` hold what becomes of marks. Texts under them change, go, come
