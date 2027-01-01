@@ -5613,18 +5613,18 @@ proc verdictDriven(
       text_axis = curve.text_axis.toText
     var
       speeds_wanted: set[Speed]
-      marks_reached: set[0..MARKS.high]
+      lines_reached: set[0..LINES_REFERENCE.high]
     for bucket in span.first..span.last:
       speeds_wanted.incl speedAt(float(bucket) * MILLISECONDS_BUCKET)
-    for index, mark in MARKS:
-      if mark.milliseconds <= curve.axis.milliseconds: marks_reached.incl index
+    for index, line in LINES_REFERENCE:
+      if line.milliseconds <= curve.axis.milliseconds: lines_reached.incl index
     report(
-      "the curve of frame times is drawn whole, against its marks and in colour of its bands",
+      "the curve of frame times is drawn whole, against its reference lines and in its colours",
       curve.span.isSome and curve.count_points == span.last - span.first + 2 and
-          curve.speeds == speeds_wanted and curve.marks <= marks_reached and
-          marks_reached.toSeq[^1] in curve.marks,
+          curve.speeds == speeds_wanted and curve.lines <= lines_reached and
+          lines_reached.toSeq[^1] in curve.lines,
       &"{curve.count_points} points over buckets {span.first} to {span.last}, bands " &
-        &"{curve.speeds}, marks {curve.marks} of {marks_reached} that the axis reaches",
+        &"{curve.speeds}, lines {curve.lines} of {lines_reached} that the axis reaches",
     )
     report(
       "the plot of last frames starts at the first one since the section opened, as on the page",

@@ -136,8 +136,8 @@ const  #  Fix bounds of text and rows, and inks of plots.
   WIDTH_TEXT_TALLY = 24  ## Bound count beside name, as `(5038 of 5038)`.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
   WIDTH_TEXT_CURVE = 192  ## Bound each line of text beside curve, as split that names six stages.
-  ALPHA_AXIS_RULE = 0.18  ## Draw rules, marks and figures of curve this faint, as page does.
-  ALPHA_AXIS_MARK = 0.30
+  ALPHA_AXIS_RULE = 0.18  ## Draw rules, reference lines and figures of curve as faint as page.
+  ALPHA_AXIS_LINE = 0.30
   ALPHA_AXIS_TEXT = 0.75
   ALPHA_AXIS_HALO = 0.85
   STAGES_TALLIED = {
@@ -264,7 +264,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_logarithmic*: bool  ## Tell whether curve reads against decades, which its switch asks.
     count_points*: int  ## Count points that last frame drew, for scripted run.
     count_times*: int  ## Count frames that plot under it drew last, for scripted run.
-    marks*: set[0..MARKS.high]  ## Name marks that last frame drew, for scripted run.
+    lines*: set[0..LINES_REFERENCE.high]  ## Name reference lines drawn last, for scripted run.
     speeds*: set[Speed]  ## Name bands that last frame drew curve in, for scripted run.
     said_axis: Option[tuple[milliseconds: int, is_logarithmic: bool]]
       ## Record what `text_axis` was composed for, so still axis composes nothing.
@@ -1817,9 +1817,9 @@ proc layoutNote(flow: var Flow, note: Wording) =
 
 
 proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
-  ## Draw rules and marks of curve under it, in box of plot.
+  ## Draw rules and reference lines of curve under it, in box of plot.
   ##   Rule wears its label under its line at left margin, but foot of plot, where curve starts.
-  ##   Mark is dashed line named twice: rate at its top, and duration at its foot.
+  ##   Reference line is dashed, and named twice: rate at its top, and duration at its foot.
   let
     (left, top) = (float(box[0]), float(box[1]))
     (width, height) = (float(box[2]), float(box[3]))
@@ -1843,12 +1843,12 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
       width_rules = max(width_rules, Control.Plot.widthLine(cstring(rule.label)))
       Control.Plot.writeAt(left + 2.0, top + y, cstring(rule.label), ALPHA_AXIS_TEXT)
 
-  # Measure both labels of each mark, then place each mark whose labels find room.
+  # Measure both labels of each reference line, then place each whose labels find room.
   var
-    labels: array[MARKS.len, array[2, array[8, char]]]
-    widths: array[MARKS.len, float]
-  for index, mark in MARKS:
-    for (at, value, digits) in [(0, mark.rate, 0), (1, mark.milliseconds, 1)]:
+    labels: array[LINES_REFERENCE.len, array[2, array[8, char]]]
+    widths: array[LINES_REFERENCE.len, float]
+  for index, line in LINES_REFERENCE:
+    for (at, value, digits) in [(0, line.rate, 0), (1, line.milliseconds, 1)]:
       let label = buildChars(labels[index][at]):
         appendFixed(labels[index][at], cursor, value, digits)
       widths[index] = max(widths[index], Control.Plot.widthLine(label))
@@ -1859,7 +1859,7 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
     let x = left + placed.x
     for dash in 0 .. int(height / 5.0):
       let y = top + 5.0 * float(dash)
-      line(x, y, x, min(y + 2.0, top + height), ALPHA_AXIS_MARK)
+      line(x, y, x, min(y + 2.0, top + height), ALPHA_AXIS_LINE)
     for at in 0..1:
       let
         label = cstring(addr labels[index][at][0])
@@ -1913,7 +1913,7 @@ template textOrAbsent(line: untyped): cstring =
 
 proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
-  ##   Same marks, bands, axis and glide as page's, from `exceedance`.
+  ##   Same reference lines, bands, axis and glide as page's, from `exceedance`.
   ##   Axis is eased in each frame, and shares under it are taken five times in second.
   let
     top_plot = flow.start(0.0)

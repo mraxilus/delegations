@@ -184,7 +184,7 @@ type  #  Define flat buffers, keys of overlay, results of apply and drag, frame'
   FrameSlowest = object  ## Define slowest frame that tally keeps, as panel's two lines say it.
     time, split: cstring
 
-  FramesShared = object  ## Define share of frames that took at least each mark, and how many.
+  FramesShared = object  ## Define share of frames over each reference line, and their count.
     shares: seq[float]
     count_frames: int
 
@@ -1303,9 +1303,9 @@ proc nimMillisecondsBucket(): float {.exportc.} = MILLISECONDS_BUCKET
   ## Say how much of duration one bucket of curve spans.
 
 
-proc nimMarksCurve(): seq[float] {.exportc.} =
-  ## List marks of curve, fastest first: rate, duration and band of each.
-  for mark in MARKS: result.add [mark.rate, mark.milliseconds, float(ord(mark.speed))]
+proc nimLinesReference(): seq[float] {.exportc.} =
+  ## List reference lines of curve, fastest first: rate, duration and band of each.
+  for line in LINES_REFERENCE: result.add [line.rate, line.milliseconds, float(ord(line.speed))]
 
 
 proc nimColoursSpeed(): seq[float32] {.exportc.} =
@@ -1360,14 +1360,14 @@ proc nimRulesLabels(is_logarithmic: bool): seq[cstring] {.exportc.} =
   for rule in rules(is_logarithmic): result.add cstring(rule.label)
 
 
-proc nimPlaceMarks(
+proc nimPlaceLines(
   widths: seq[float], width_plot, milliseconds_axis, width_rules: float
 ): seq[float] {.exportc.} =
-  ## Place each mark on plot, `widths` giving wider label of each; see `exceedance.place`.
+  ## Place each reference line on plot, `widths` giving wider label of each; see `exceedance.place`.
   ##   Three figures each: whether it is shown, whether its labels stand left, and where line is.
-  var widths_mark: array[MARKS.len, float]
-  for index in 0..<MARKS.len: widths_mark[index] = widths[index]
-  for placed in place(widths_mark, width_plot, milliseconds_axis, width_rules):
+  var widths_line: array[LINES_REFERENCE.len, float]
+  for index in 0..<LINES_REFERENCE.len: widths_line[index] = widths[index]
+  for placed in place(widths_line, width_plot, milliseconds_axis, width_rules):
     result.add [float(ord(placed.is_shown)), float(ord(placed.is_label_left)), placed.x]
 
 
@@ -1456,7 +1456,7 @@ proc nimMillisecondsReading(): cfloat {.exportc.} = cfloat(MILLISECONDS_READING)
   ## Report span that short mean of row covers, which window's rows keep too.
 
 proc nimRateFrameFast(): cfloat {.exportc.} = cfloat(RATE_FRAME_FAST)
-  ## Report rate of exceedance curve's fastest mark, twice least workable rate.
+  ## Report rate of exceedance curve's fastest reference line, twice least workable rate.
 
 proc nimFramesHistory(): cint {.exportc.} = cint(FRAMES_HISTORY)
   ## Report how many recent frame times page's sparkline keeps, as desktop's plot does.

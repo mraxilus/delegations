@@ -15,7 +15,7 @@
 const RATE_FRAME_LEAST = nimRateFrameLeast();
 // Frames sparkline keeps, from `timings.FRAMES_HISTORY`, which desktop's plot keeps too.
 const FRAMES_HISTORY = nimFramesHistory();
-// Fastest mark, from `timings.RATE_FRAME_FAST`: frame twice as fast as floor.
+// Fastest reference line, from `timings.RATE_FRAME_FAST`: frame twice as fast as floor.
 const RATE_FRAME_FAST = nimRateFrameFast();
 let time_frame_last = performance.now();
 const sparkline = elementById<HTMLCanvasElement>('sparkline');
@@ -260,7 +260,7 @@ function isPhaseShown(name: string) {
 //     seventeen seconds at least workable rate. That is long enough to hold stall, and short
 //     enough that one ages out again rather than flattening chart for minute.
 //   Tally summarises them as share at or over each duration, only when curve is drawn.
-//   Marks, bands, buckets and axis are core's; see `exceedance.nim`, which window reads too.
+//   Reference lines, bands, buckets and axis are core's; window reads `exceedance.nim` too.
 const MILLISECONDS_BUCKET = nimMillisecondsBucket();
 /** Hold share of frames at or over each bucket's own duration, as curve last read them. */
 let shares_exceedance: number[] = [];
@@ -303,14 +303,14 @@ function scanExceedance(): number {
 //   part curve around digits, little enough that it reads as ground rather than
 //   as box drawn behind them.
 const HALO_LABEL_EXCEEDANCE = 'rgba(22, 27, 34, 0.85)';
-// Marks that curve is read against, fastest first, each named by rate it is; see `MARKS`.
-const MARKS_EXCEEDANCE = (() => {
-  const flat = nimMarksCurve();
-  const marks: Array<{ label: string; milliseconds: number }> = [];
+// Reference lines of curve, fastest first, each named by rate it is; see `LINES_REFERENCE`.
+const LINES_REFERENCE = (() => {
+  const flat = nimLinesReference();
+  const lines: Array<{ label: string; milliseconds: number }> = [];
   for (let at = 0; at < flat.length; at += 3) {
-    marks.push({ label: String(flatAt(flat, at)), milliseconds: flatAt(flat, at + 1) });
+    lines.push({ label: String(flatAt(flat, at)), milliseconds: flatAt(flat, at + 1) });
   }
-  return marks;
+  return lines;
 })();
 // Resolved once, like colours below: this is redrawn at frame rate while axis.
 //   glides, and each draw was asking layout for same font token.
@@ -379,7 +379,7 @@ function axisEased(bucket_last: number) {
   return milliseconds_axis;
 }
 
-// Axis layer of exceedance curve: rules, marks and their labels, cached between draws.
+// Axis layer of exceedance curve: rules, reference lines and their labels, cached between draws.
 //   Same size as curve's canvas; `drawExceedance` composites it under curve.
 const axis_exceedance = document.createElement('canvas');
 const context_axis_found = axis_exceedance.getContext('2d');
@@ -422,31 +422,31 @@ function drawAxisExceedance(
     context.fillStyle = 'rgba(139, 150, 163, 0.75)';
     context.fillText(label_rule, 2, y + 1);
   }
-  // Marks themselves, **each named twice**: rate at top of line and.
-  //   duration at its foot, so one dashed mark answers both "how smooth is that" and "how
+  // Reference lines themselves, **each named twice**: rate at top of line and.
+  //   duration at its foot, so one dashed line answers both "how smooth is that" and "how
   //   long is that" and reader never has to convert between them in their head.
   //   Both sit *over* plot rather than in rows of their own. Rows were tried, and they
-  //   do buy clearance -- curve reaches 100% in top right, under slowest mark's
-  //   label, and 0% in bottom left, under fastest mark's duration -- but they cost
+  //   do buy clearance -- curve reaches 100% in top right, under slowest line's
+  //   label, and 0% in bottom left, under fastest line's duration -- but they cost
   //   22px of drawer that has none to spare, and number reader can find beside its
   //   own line is worth more than guarantee it is never crossed. Labels are drawn
   //   before curve, so where two meet it is curve that reads as continuous.
-  //   Drawn only where axis actually reaches them: 15 fps mark stays away until window
-  //   holds frame that slow. Floor is set so slowest mark
+  //   Drawn only where axis actually reaches them: 15 fps line stays away until window
+  //   holds frame that slow. Floor is set so slowest line
   //   axis is guaranteed to reach -- 30 fps -- stands clear of right edge with room
-  //   for its own labels; see `exceedance.SHARE_MARK_LEAST`.
-  //   **Mark gives way where its labels would run into slower mark beside it.** Walked
-  //   slowest first, so mark nearer floor keeps its place. On axis of 90 ms, 240 fps line
+  //   for its own labels; see `exceedance.SHARE_LINE_LEAST`.
+  //   **Line gives way where its labels would run into slower line beside it.** Walked
+  //   slowest first, so line nearer floor keeps its place. On axis of 90 ms, 240 fps line
   //   stood 17 px from 120's, and its labels covered 120's own line. Curve keeps its
   //   bands either way, since they come from list and not from what is drawn.
   context.setLineDash([2, 3]);
-  const widths_label = MARKS_EXCEEDANCE.map((mark) => Math.max(
-    context.measureText(mark.label).width,
-    context.measureText(mark.milliseconds.toFixed(1)).width,
+  const widths_label = LINES_REFERENCE.map((line) => Math.max(
+    context.measureText(line.label).width,
+    context.measureText(line.milliseconds.toFixed(1)).width,
   ));
   const width_rules = Math.max(...labels_rule.map((label) => context.measureText(label).width));
-  const places = nimPlaceMarks(widths_label, w, milliseconds_full, width_rules);
-  for (const [index, mark] of MARKS_EXCEEDANCE.entries()) {
+  const places = nimPlaceLines(widths_label, w, milliseconds_full, width_rules);
+  for (const [index, line] of LINES_REFERENCE.entries()) {
     if (flatAt(places, 3 * index) === 0) continue;
     const is_label_left = flatAt(places, 3 * index + 1) === 1;
     const x = flatAt(places, 3 * index + 2);
@@ -474,8 +474,8 @@ function drawAxisExceedance(
       context.lineWidth = 1;
       context.setLineDash([2, 3]);
     };
-    write(mark.label, 1, 'top');
-    write(mark.milliseconds.toFixed(1), h - 1, 'bottom');
+    write(line.label, 1, 'top');
+    write(line.milliseconds.toFixed(1), h - 1, 'bottom');
   }
   context.setLineDash([]);
   context.textAlign = 'left';
