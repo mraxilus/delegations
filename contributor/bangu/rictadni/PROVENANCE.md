@@ -1016,9 +1016,11 @@ text takes the whole width of the window.
   no room for that, so the text has the height of one window under it while a card is open.
 - Without that room, the gismu moved down by two lines at 1280 pixels, and *Suggest gismu* came
   under the finger. A second click then asks the model, which costs money.
-- **Where nothing of the text opened the card, the first thing under the bar stays.** That is a card
-  from the menu, and a card that closes once its opener is gone. `placeRead` of `app/page.nim` finds
+- **Where what opened the card is not in view, the first thing under the bar stays.** That is a card
+  from the menu, and a card that closes once the person read on. `placeRead` of `app/page.nim` finds
   it.
+- **Nothing that the page holds goes behind the bar.** The bar of a phone takes a second row beside
+  the sidebar, so a gismu pressed right under it goes down by as much.
 - **A press gives a button the focus in each browser.** Safari gives it none, which is recalled and
   not tested there. The card then knows what opened it, and gives the focus back to it.
 - **Where the thing has no name, the line that asks for it comes into view instead.** The press then
