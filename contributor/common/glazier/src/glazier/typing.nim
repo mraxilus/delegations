@@ -21,7 +21,7 @@
 ##     Here run of any letters is one word. Cost: those names step in longer strides than on page.
 ##     Space of no width is sign here, and one letter of equations takes blank before it there.
 ##   Field holds one line, of length that is fixed at build, so its text takes no heap.
-##   Pasted text can hold byte of no letter. It counts as one sign, and shows as U+FFFD on page.
+##   Pasted text can hold letter that is cut. It counts as one sign, which page shows as U+FFFD.
 
 {.experimental: "strictFuncs".}
 
