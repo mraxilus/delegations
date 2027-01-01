@@ -48,7 +48,7 @@
 ##   | `partsLujvo`      | ro valsi poi ro rafsi be pa lujvo cu sinxa ke'a                        |
 ##   | `unitsByByte`     | le stuzi pe `UTF-16` pe ro stuzi pe `UTF-8` ne'i pa selci'a            |
 ##   | `toParagraphs`    | le stuzi be ro ju'agri be pa selci'a                                   |
-##   | `joinOpen`        | pa selci'a gi'e gunma ro ju'agri poi zvati pa nenri selci'a            |
+##   | `joinOpen`        | pa selci'a poi pa nenri selci'a cu zvati pa ju'agri po'o ne'i ke'a     |
 ##   |-------------------|------------------------------------------------------------------------|
 ##
 ## ni'o lo jbocme be pa stuzi cu du lo sumti poi le stuzi cu pamoi ne'i ke'a

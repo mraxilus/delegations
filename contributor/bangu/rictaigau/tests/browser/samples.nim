@@ -17,7 +17,7 @@ const  # lo cmene be lo mupli poi lo cipra cu cuxna ke'a
     ## le cmene be le lisri poi le papri cu jarco ke'a ca lo nu cfari
   NAME_LONG* = "citri lo glibau"  ## le cmene be le mupli poi zmadu le se viska lo ka clani
   TEXT_WHOLE* = TEXT_ARTICLE.split("\n\n").mapIt(it.splitWhitespace.join(" ")).join("\n")
-    ## le prosa pe `NAME_LONG` gi'e vasru pa clani ju'agri po'o gi'e ponse pa linji be ro zo ni'o
+    ## le prosa pe `NAME_LONG` poi vasru pa clani ju'agri po'o gi'e cfari pa linji bu'u ro zo ni'o
     ##   .i le mupli cu vasru 17 ju'agri poi le gunka cu tcidu ke'a ta'i lo mulno
     ##   .i ku'i lo cipra be lo nu tcidu ta'i lo jufra cu nitcu pa ju'agri poi zmadu
     ##       `LENGTH_WHOLE_MOST` pe `text_layers.nim`

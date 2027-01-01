@@ -2980,7 +2980,7 @@ func units(model: Model): seq[Unit] =
     let next_s = model.words[i + 1].s
     if $model.words[i + 1].gloss notin ["I", "NIhO"]: continue
 
-    # le pagbu cu fanmo ba le romoi linji fanmo .a bu'u le pamoi lerfu poi na kunti
+    # le romoi linji fanmo .a le pamoi lerfu poi na kunti cu fendi re pagbu
     let lines = text.slice(model.words[i].e, next_s).lines
     var cut = next_s - (if lines.len > 1: lines[^1].lengthUnits else: 0)
     if lines.len == 1:
