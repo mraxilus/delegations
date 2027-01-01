@@ -50,11 +50,13 @@ import ./[browser, changes, keeping, profile, shown, tagging, trial, words]
 
 
 type  #  Define what menu offers beside things.
-  Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
-    Undo  ## Mark step that takes last change of tags of thing in front back.
-    Redo  ## Mark step that does it again.
+  Act {.pure.} = enum
+    ## Define each act menu lists over things it finds, in order.
+    ##   Act that changes tags stands after those that change nothing, since Enter does first one.
     Copy  ## Mark copy of command that tags thing in front.
     Report  ## Mark read of report of last suggestion.
+    Undo  ## Mark step that takes last change of tags of thing in front back.
+    Redo  ## Mark step that does it again.
     Profile  ## Mark panel of times shown or hidden.
 
   Sample = object  ## Define lojban text that person can try page on.

@@ -1258,7 +1258,7 @@ proc checkOpening() =
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Undo", "Copy", "Profile"],
+  expectThat acts() == @["Copy", "Undo", "Profile"],
     "menu offers no report, since that was of last thing; got `" & $acts() & "`"
   discard all("#found .row[data-name]")[1].click()
   checkTags(NAME_TAGGED)
@@ -1295,9 +1295,9 @@ proc checkMenu() =
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.resources.mapIt(it.name),
     "empty query lists every thing, as `show` does"
-  expectThat acts() == @["Undo", "Copy", "Profile"],
+  expectThat acts() == @["Copy", "Undo", "Profile"],
     "menu offers each act that has something to act on; got `" & $acts() & "`"
-  expectThat all("#found .row")[0].attribute("data-act") == "Undo",
+  expectThat all("#found .row")[0].attribute("data-act") == "Copy",
     "acts stand over things, however many things there are"
   expectThat rowChosen() == @[rows()[0]], "first thing is chosen all the same"
   expectThat all("#found [role=\"option\"]").len == acts().len + rows().len,
@@ -1574,7 +1574,7 @@ proc checkUndo() =
   checkTags(NAME_TAGGED)
   DOCUMENT.body.press("/")
   expectThat byId("query").press("z", Held.Control), "field of menu keeps it"
-  expectThat acts() == @["Undo", "Redo", "Copy", "Profile"],
+  expectThat acts() == @["Copy", "Undo", "Redo", "Profile"],
     "menu offers both steps; got `" & $acts() & "`"
   byId("query").press("Escape")
   checkTags(NAME_TAGGED)
