@@ -33,8 +33,8 @@
 ##   Proposal for Nim may carry its change twice, as edits at pin and as edits to port. So it
 ##     moves onto port alone, and those built on it keep form that evaluation can build.
 ##     `changesNimony` lists what goes before those edits, and `drive` applies them all in order.
-##     Cost: two texts of one proposal can part, and no check compares them. Second goes, and its
-##       edits take place of first, once evaluation builds with Nimony.
+##     Cost: two texts of one proposal can part, and no check compares them. Second takes place
+##       of first once evaluation builds with Nimony.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
