@@ -67,6 +67,7 @@ type
   Blocks = object  ## Define blocks of one frame, in order of page.
     items: array[BLOCKS_MOST, Block]
     count: int
+    count_over: int  ## Count those told of past them, which are kept nowhere.
 
   Anchoring* = object  ## Define what is held, and what stood where in last frame.
     blocks: array[bool, Blocks]  ## Hold blocks of last frame and of this one, in turns.
@@ -163,7 +164,7 @@ func begin*(
     is_scrolled = abs(scroll - anchoring.scroll_due) >= 0.5 and not is_cut
   anchoring.is_odd = not anchoring.is_odd  # Blocks change places, and none is copied.
   anchoring.held = anchoring.held_next
-  anchoring.next.count = 0
+  (anchoring.next.count, anchoring.next.count_over) = (0, 0)
   (anchoring.scroll, anchoring.height_view) = (scroll, height_view)
   (anchoring.cursor, anchoring.shift) = (0, 0.0)
   anchoring.before = none(Kept)
@@ -209,7 +210,9 @@ func settle(anchoring: var Anchoring, kept: Kept): float =
 func hold*(anchoring: var Anchoring, one: Block): float =
   ## Take block that is about to be laid out, and say how far up it and all after it have to move.
   ##   Place of block is where it would stand if nothing had moved it.
-  if anchoring.next.count == BLOCKS_MOST: return
+  if anchoring.next.count == BLOCKS_MOST:
+    inc anchoring.next.count_over
+    return
   let index_next = anchoring.next.count
   anchoring.next.items[index_next] = one
   inc anchoring.next.count
@@ -249,6 +252,9 @@ func note*(anchoring: var Anchoring; piece: Piece; rank: int; height: float; is_
 func forget*(anchoring: var Anchoring) =
   ## Take back block that `hold` took last, since press on it shut it as it was laid out.
   ##   Whatever follows has moved up already, so next block that shows is held where it stood.
+  if anchoring.next.count_over > 0:
+    dec anchoring.next.count_over
+    return
   if anchoring.next.count == 0: return
   dec anchoring.next.count
   let index = anchoring.next.count

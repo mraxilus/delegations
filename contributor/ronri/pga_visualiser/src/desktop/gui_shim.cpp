@@ -585,10 +585,13 @@ bool guiFontFaceHasGlyph(int face, unsigned int codepoint) {
 static bool keepStroke(const SDL_Event* event);
 static bool keepTurn(const SDL_Event* event);
 // Keep alt itself from Dear ImGui, which takes keyboard from its control to look for bar of menus.
-//   Key that is pressed with it still says so.
+//   Key that is pressed with it still says so, and its own lift says that it is held no longer.
 static bool keepAlt(const SDL_Event* event) {
-  return (event->type == SDL_EVENT_KEY_DOWN || event->type == SDL_EVENT_KEY_UP) &&
-    (event->key.key == SDLK_LALT || event->key.key == SDLK_RALT);
+  if ((event->type != SDL_EVENT_KEY_DOWN && event->type != SDL_EVENT_KEY_UP) ||
+      (event->key.key != SDLK_LALT && event->key.key != SDLK_RALT))
+    return false;
+  if ((event->key.mod & SDL_KMOD_ALT) == 0) ImGui::GetIO().AddKeyEvent(ImGuiMod_Alt, false);
+  return true;
 }
 bool guiProcessEvent(const SDL_Event* event) {
   return keepAlt(event) || keepStroke(event) || keepTurn(event) ||
@@ -1772,10 +1775,11 @@ static struct { ImGuiWindow* window; float x, y, width, height, radius; } sheets
 // Open hole under point in each sheet that point does not meet, as at its round corner.
 //   Dear ImGui looks through one hole of each window, and shuts it as that window begins.
 static void holeCorners(ImVec2 at) {
+  const bool is_placed = ImGui::IsMousePosValid(&at);  // Pointer that left stands nowhere.
   for (const auto& sheet : sheets_round) {
     if (sheet.window == nullptr) continue;
     const bool is_cut =
-      !isMet(at, sheet.x, sheet.y, sheet.width, sheet.height, sheet.radius);
+      is_placed && !isMet(at, sheet.x, sheet.y, sheet.width, sheet.height, sheet.radius);
     const ImVec2 inside(ImFloor(at.x - sheet.window->Pos.x), ImFloor(at.y - sheet.window->Pos.y));
     sheet.window->HitTestHoleOffset = is_cut ? ImVec2ih(inside) : ImVec2ih();
     sheet.window->HitTestHoleSize = is_cut ? ImVec2ih(1, 1) : ImVec2ih();
@@ -2245,6 +2249,7 @@ enum StrokeKind {
 };
 static struct { int kind; bool is_marking; } strokes_held[16];
 static int strokes_count = 0;
+static bool is_mark_refused = false;  // Letter came over marks, and number field refused it.
 static int steps_typed = 0;  // Presses of undo in field since last frame, less those of redo.
 
 static bool isNumberTyped();
@@ -2441,6 +2446,11 @@ static bool followKeys(ImGuiID id, const char* before, char* text, bool is_writt
   } else if (start != caret_from || caret != caret_until || isCaretKeyed()) {
     typedClose();
   }
+  // Letter that field refuses still takes what is marked with it, as in browser.
+  //   Other letters of same paste can have taken that already, and nothing is marked then.
+  if (is_mark_refused && start != caret && strokes_count == 0)
+    strokes_held[strokes_count++] = {STROKE_ERASE_LEFT, false};
+  is_mark_refused = false;
   bool is_changed = false;
   for (int i = 0; i < strokes_count; ++i)
     is_changed |=
@@ -2729,9 +2739,7 @@ static int answerNumber(ImGuiInputTextCallbackData* data) {
     }
     const bool is_refused = data->EventChar > 127 ||
       !isLetterTaken(state.TextA.Data, state.TextLen, from, until, (int)data->EventChar);
-    // Letter that field refuses still takes what is marked with it, as in browser.
-    if (is_refused && from != until && strokes_count == 0)
-      strokes_held[strokes_count++] = {STROKE_ERASE_LEFT, false};
+    is_mark_refused |= is_refused && from != until;
     return is_refused;
   }
   char text[64];

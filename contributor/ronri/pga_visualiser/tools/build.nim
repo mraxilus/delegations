@@ -1610,7 +1610,7 @@ proc head() =
 
 proc main(): int =
   ## Run verb named on command line; exit code, 2 on usage error and 1 on failure.
-  if paramCount() != (if paramStr(1) == "wander": 2 else: 1):
+  if paramCount() == 0 or paramCount() != (if paramStr(1) == "wander": 2 else: 1):
     stderr.write USAGE
     return 2
   try:
