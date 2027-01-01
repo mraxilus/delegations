@@ -1006,6 +1006,8 @@ keeps the place of the chosen entry.
   `Escape` takes it, as a press beside the list does.
   - This is what the browser does, though few would guess it. Somebody who walks with the arrows and
     presses `Escape` has chosen.
+  - It also takes the set one where the keyboard goes elsewhere, and where the list turns grey. So a
+    program that calls `blur` loses no choice of a person.
 - **An entry that scrolls under a resting pointer is not lit.** Only a pointer that moves lights
   one. Else each page key would lose its entry to the pointer.
 - **Letters on the open list and those on the shut one are two words.** The browser keeps them
@@ -1023,11 +1025,13 @@ keeps the place of the chosen entry.
   - For the same reason, a row gives the place of its entry and no name.
 - **The bar that scrolls the list is the program's own.** A press that it declares after `open`
   stands over the list, and takes no keyboard. `scrollTo` then moves the list.
+  - No other control may come after `open`. A slider there would hear a finger and no pointer. So
+    the program stops at its first frame, whether a list is open or not.
   - Cost: each program has to write the arithmetic of its bar, as for any other part.
 - **All entries have one height.** A browser makes a row higher where its font face is. That user
-  measured up to 3 px more in 11 of 14 rows, and gives the larger height.
+  has 11 rows of 27 px and 3 of 30 px in one list, and gives 30 px to all.
 - **A list opens also for a program**, by `unfold`, and `takeEntry` takes an entry. A reader of the
-  screen asks for both.
+  screen asks for both, and can do so in one round.
 
 ### Where a list and its page part
 
@@ -1035,8 +1039,11 @@ keeps the place of the chosen entry.
   it keeps the letters of that text.
 - **The ring stays on the field while its list stands open.** Chromium paints none of its own then.
   A program that wants that asks `is_open`.
-- **A finger beside the open list shuts it as it lifts.** Not compared, since no tool here moves a
-  finger over a window of the system.
+- **A finger takes the entry under its middle, and shuts the list from each other place.** Not
+  compared, since no tool here moves a finger over a window of the system. A control that stands
+  alone also gets a finger that lands near it (Controls).
+- **An entry that goes while it is lit is forgotten, and the chosen one is lit in its place.** In
+  Chromium, `Escape` then leaves nothing chosen, where a key had lit that entry.
 
 ### What holds the lists
 
@@ -1047,10 +1054,11 @@ keeps the place of the chosen entry.
     of which one in five is grey.
   - 900 random keys and letters on 150 shut lists were compared apart from those, and none parted.
   - Nine pictures of the screen showed which entry the field shows while its list stands open.
-- **Random places of a field hold where its list stands.** 4,000 of them in windows of random size
-  hold that it stays inside, and covers its field only where neither side has room.
-- **Real keys, a real pointer and a real loss of the keyboard go through a real window**, at each
-  scale and on Windows.
+- **Random places of a field hold where its list stands.** 4,000 were tried in windows of random
+  size, and no key opens the half that is out of sight. Each other list stays inside its window, and
+  covers its field only where neither side has room.
+- **Real keys and a real pointer go through a real window**, at each scale and on Windows. So does a
+  real loss of the keyboard, on Linux alone.
 - **Cost: a frame with one shut list takes 0.5 µs, and with an open one 2.4 µs.** A letter that no
   name begins with asks each of them, and takes 0.7 µs in 60 names and 58 µs in 5,040. Measured on
   the machine of a delegate, 2027-01-01.

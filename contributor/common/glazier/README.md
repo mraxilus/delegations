@@ -617,7 +617,8 @@ var lists: Lists  # One for each window, beside its controls.
 let list = lists.choose(controls, "operation", (20.0, 60.0, 200.0, 28.0), NAMES, chosen)
 if list.is_changed: chosen = list.index
 pane.addBox((20.0, 60.0, 200.0, 28.0), if list.press.is_ringed: LOOK_RINGED else: LOOK)
-pane.addText(FACES, lineOf(NAMES[list.index_shown]), 28, 63, INK)  # Line that you laid out.
+if list.index_shown >= 0:  # None can be chosen, where you gave -1.
+  pane.addText(FACES, lineOf(NAMES[list.index_shown]), 28, 63, INK)  # Line that you laid out.
 
 # After the last control of the frame:
 let open = lists.open(controls, (width, height), height_row = 24.0)
@@ -635,7 +636,7 @@ if open.isSome:
   which a key lit last, as on a page. Your own choice changes once the list shuts.
 - **Call `open` once in each frame, after the last control.** So the open list stands over all of
   them, and nothing under it gets the pointer. A program that forgets it stops, and the message says
-  so.
+  so. It also stops where a control other than a `press` comes after `open`.
 - **`greys` names the entries that nobody can choose**, as `[false, true]`. They show, and the keys
   and the pointer go past them. Each entry past its end can be chosen.
 - **A row says all that its looks need**: `index`, `frame`, `is_lit`, `is_chosen` and `is_grey`.
@@ -661,8 +662,9 @@ if open.isSome:
   if bar.is_held: lists.scrollTo(controls, topFor(controls.place.get.y))
   ```
 
-- **A reader of the screen opens a list by `controls.unfold("operation")`.** Once it stands open,
-  `controls.takeEntry(3)` takes an entry of it. The next frame then tells `is_changed`.
+- **A reader of the screen opens a list by `controls.unfold("operation")`.** Then
+  `controls.takeEntry(3)` takes an entry of it, and the next frame tells `is_changed`. It gives
+  false where no list is open or about to open.
 - **While a list has the keyboard, each letter is for it.** So ask `controls.isTyping` before you
   take a plain letter for your own, as with a field of text.
 
