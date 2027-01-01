@@ -1536,8 +1536,9 @@ proc checkUndo() =
     ("Z", true, Held.Meta, twice), ("z", false, Held.Control, once),
     ("z", false, Held.Control, before),
   ]:
-    let is_changed = INDEX_EXPECTED != index
-    let is_left = DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
+    let
+      is_changed = INDEX_EXPECTED != index
+      is_left = DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
     expectThat is_left != is_changed, "browser does nothing more at key that takes step"
     INDEX_EXPECTED = index
     checkTags(NAME_TAGGED)

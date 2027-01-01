@@ -2,7 +2,7 @@
 ##   Each thing has changes of its own, as each file of editor has, so step goes by thing in front.
 ##     So person sees what step changes, and text written for that thing stays.
 ##     Rejected: one order over all things, where step can change thing that stands nowhere on page.
-##   Change holds one thing before and after, so step back costs what act itself cost.
+##   Change holds one thing before and after, so step back costs less than act itself.
 ##     Rejected: copy of index for each step, as `tailor` keeps state of few values.
 ##       Two hundred copies of 10,000 things would hold two million things.
 ##   Change that other tab made to thing drops those held of it, and of no other thing.
@@ -43,7 +43,8 @@ type  #  Define one change, and those that person can take back or do again.
       ## Hold changes that each step goes to, of every thing, next one of each thing last.
 
 const CHANGES_MAX* = 200
-  ## Bound changes that wait in each direction, as `tailor` bounds its own; oldest goes first.
+  ## Bound changes that wait in each direction; oldest goes first.
+  ##   Chosen by hand: more acts than person takes back one by one, and little to hold.
 
 
 func standing*(index: Index, name: string): Resource =
