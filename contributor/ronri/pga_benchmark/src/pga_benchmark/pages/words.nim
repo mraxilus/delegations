@@ -854,15 +854,26 @@ func textBoundedAt*(algebra: string; language: Language = LANGUAGE_SHOWN): strin
 
 #[ Performance ]#
 
+func textGigahertz*(clock: float; language: Language = LANGUAGE_SHOWN): string =
+  ## Write clock, as `4 GHz`; symbol of unit is notation.
+  case language
+  of Language.English: toData(clock.decimal(0, language) & " GHz")
+
+
 func textTimed*(
-  dates, pin_measured, machine: string; runs: int; language: Language = LANGUAGE_SHOWN
+  dates, pin_measured, machine: string;
+  runs: int;
+  clock: float;
+  language: Language = LANGUAGE_SHOWN;
 ): string =
-  ## Say when and where times were taken; pin they were measured at is markup, empty at stamp.
+  ## Say when and where times were taken, and clock they are stated at, zero where record has none.
+  ##   Pin they were measured at is markup, empty at stamp.
   toShown(
     case language
     of Language.English:
       "time " & dates & (if pin_measured.len > 0: " at pga " & pin_measured else: "") & ", " &
-          machine & (if runs > 1: ", median of " & runs.grouped(language) & " runs" else: "")
+          machine & (if runs > 1: ", median of " & runs.grouped(language) & " runs" else: "") &
+          (if clock > 0: ", each stated at " & clock.textGigahertz(language) else: "")
   )
 
 
@@ -1385,13 +1396,16 @@ func textImplementedIn*(commit: string; language: Language = LANGUAGE_SHOWN): st
   )
 
 
-func textTried*(date, pin_measured, machine: string; language: Language = LANGUAGE_SHOWN): string =
-  ## Say when and where proposal was evaluated; pin it was measured at is markup, empty at stamp.
+func textTried*(
+  date, pin_measured, machine: string; clock: float; language: Language = LANGUAGE_SHOWN
+): string =
+  ## Say when and where proposal was evaluated, and clock its times are stated at, zero for none.
+  ##   Pin it was measured at is markup, empty at stamp.
   toShown(
     case language
     of Language.English:
       "tried " & date & (if pin_measured.len > 0: " at pga " & pin_measured else: "") & ", " &
-          machine
+          machine & (if clock > 0: ", times stated at " & clock.textGigahertz(language) else: "")
   )
 
 

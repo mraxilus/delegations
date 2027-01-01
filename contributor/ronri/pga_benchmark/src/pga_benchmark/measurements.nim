@@ -23,8 +23,8 @@
 ##     straight-line forms still vectorise. Suite `Internal: Inspector` holds it.
 ##   Results start half page past start of page, and pools at start of one (`Results`). Place of
 ##     results on stack moved each run, and moved time of identical code by up to one fifth.
-##   Each round counts cycles, by clock read beside it (`clock.nim`). So step of clock moves no
-##     time.
+##   Each round counts cycles, by clock read beside it, and gives them as time at one clock. So
+##     step of clock moves time of few loops alone (`clock.nim`).
 ##   Loop over one pool has twin in `batches.nim`, which tallier times. Fix to one is finished only
 ##     when both are checked (Article II.9).
 ##
@@ -158,18 +158,14 @@ func summarise*(rounds: openArray[float], objects: int): tuple[median, minimum: 
 
 template timeRounds(rounds, clocks: var array[ROUNDS, float], loop: untyped) =
   ## Run loop `ROUNDS` times, recording nanoseconds of each at `CLOCK_TIMES`, and its clock.
-  ##   Clock is read before and after each round, and higher reading stands. Interrupt makes one
-  ##     reading low, and low clock would make round read short, as minimum over rounds keeps.
-  var clock_before = readClock()
+  var readings: array[ROUNDS + 1, float]  # Clock before first round, and after each one.
+  readings[0] = readClock()
   for r in 0..<ROUNDS:
     let started = getMonoTime()
     loop
-    let
-      ns = float((getMonoTime() - started).inNanoseconds)
-      clock_after = readClock()
-    clocks[r] = max(clock_before, clock_after)
-    rounds[r] = ns.nsSteady(clocks[r])
-    clock_before = clock_after
+    rounds[r] = float((getMonoTime() - started).inNanoseconds)
+    readings[r+1] = readClock()
+  (rounds, clocks) = roundsSteady(rounds, readings)
 
 
 macro defineMeasurand(

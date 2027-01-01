@@ -231,6 +231,7 @@ func htmlProposal*(
       escapeHtml(evaluation{"taken", "date"}.getStr),
       pinMeasured(evaluation{"taken"}),
       escapeHtml(evaluation{"taken", "machine"}.getStr),
+      evaluation{"taken", "clock"}.getFloat,
     )
   result.add "</p>"
 

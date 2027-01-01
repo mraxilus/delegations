@@ -875,6 +875,7 @@ func bodyDocket*(
         pinMeasured(taken),
         escapeHtml(taken{"machine"}.getStr),
         count_runs,
+        taken{"clock"}.getFloat,
       ) & " · " & words(Message.CountsExact) & "</p><label class=\"toggle\"><input " &
       "type=\"checkbox\" id=\"typed\"> " & words(Message.TypedShow) & "</label></header><nav " &
       "class=\"tabs\" aria-label=\"" & words(Message.AlgebrasNamed) & "\">"

@@ -47,6 +47,7 @@ type  # Define function read from emitted C, and what its text spends.
     fills_zero*: int
       ## Count `nimZeroMem` calls wider than one word, i.e. whole-object zero fills.
       ##   Fill of word or less is one store of zero, as set of bases at every algebra here is.
+      ##     So is pair of scalars at 32 bits, whose fill then counts in bytes alone.
     bytes_zeroed*: int  ## Count bytes that every `nimZeroMem` call fills, of word or less too.
     fills_unsized*: int
       ## Count `nimZeroMem` calls whose type no definition sizes, which model refuses.
@@ -213,11 +214,11 @@ func toMultiple(bytes, alignment: int): int =
   ceilDiv(bytes, alignment) * alignment
 
 
-func sized(source: string): string =
-  ## Write bytes of each zero fill in place of type that its `sizeof` names.
+func sizesTypes*(source: string): Table[string, tuple[bytes, alignment: int]] =
+  ## Read bytes and alignment of each type that C source defines, as its own compiler lays it out.
   ##   C defines type before it uses it: `typedef NU16 <set>;`, `typedef NF <array>[<n>];` or
   ##     `struct <object> {` with one field per line. So one pass in order sizes each type.
-  ##   Field or type that reader cannot size leaves its object unsized, and `sizeof` stands.
+  ##   Type with field that no definition sizes is absent, as type of other shape is.
   var sizes: Table[string, tuple[bytes, alignment: int]]
   for (name, bytes) in SIZES_SCALAR: sizes[name] = (bytes, bytes)
 
@@ -265,19 +266,28 @@ func sized(source: string): string =
         alignment = max(alignment, size.alignment)
       if is_sized and bytes > 0:
         sizes[line["struct ".len..^3]] = (bytes.toMultiple(alignment), alignment)
+  sizes
 
-  # Write bytes of each fill.
+
+func sized(source: string): string =
+  ## Write bytes of each zero fill in place of type that its `sizeof` names.
+  ##   Fill of type that reader cannot size keeps its `sizeof`.
+  let sizes = source.sizesTypes
   var position = 0
   while true:
+    let opening = source.find(OPENING_FILL, position)
+    if opening < 0: break
     let
-      opening = source.find(OPENING_FILL, position)
-      at = if opening < 0: -1 else: source.find(OPENING_SIZE, opening)
-      stop = if at < 0: -1 else: source.find("));", at)
-    if stop < 0: break
-    let size = sizes.getOrDefault(source[at+OPENING_SIZE.len..<stop])
-    result.add source[position..<at]
-    result.add if size.bytes > 0: ", " & $size.bytes & ");" else: source[at..stop+2]
-    position = stop + 3
+      stop = source.find(';', opening)  # Fill is one statement, and no name in it holds `;`.
+      at = source.find(OPENING_SIZE, opening, stop)
+    if at >= 0:
+      let size = sizes.getOrDefault(source[at+OPENING_SIZE.len..<stop-2])
+      if size.bytes > 0:
+        result.add source[position..<at] & ", " & $size.bytes & ")"
+        position = stop
+        continue
+    result.add source[position..<stop]
+    position = stop
   result.add source[position..^1]
 
 

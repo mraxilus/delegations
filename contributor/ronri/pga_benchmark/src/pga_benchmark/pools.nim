@@ -9,8 +9,9 @@
 ##     each round radius row, same before and after flats.
 ##   Pools are module globals sized by `OBJECTS`, filled by one proc, walked by `lent`.
 ##   Nothing on timed path allocates or reseeds.
-##   Each pool starts on cache line, so dense and typed objects read same layout in every
-##   build. Linker alone puts pool anywhere 8 bytes apart.
+##   Each pool starts page, so dense and typed objects read same layout in every build, and
+##     results stand at one distance from each (`Results`). Linker alone puts pool anywhere 8
+##     bytes apart.
 ##
 ##   Cost: memory is `OBJECTS` × every pool, i.e. few megabytes at 6D; taken once.
 
@@ -29,16 +30,19 @@ export widening
 
 const BYTES_PAGE* = 4_096
   ## Count bytes of page, which low 12 bits of address count through.
-  ##   Processor first compares low 12 bits alone of load with those of each store before it. So
-  ##     load that matches store of another page waits for it, and pays for place of its data.
+  ##   Intel counts load that "got blocked due to false dependencies due to partial compare on
+  ##     address", on host of baselines too (`LD_BLOCKS_PARTIAL.ADDRESS_ALIAS`, model 167).
+  ##     So load can wait for store of another page whose low 12 bits match.
+  ##     That it explains times here is expected, since cloud host lets no guest read counter.
 
 type Results*[T] = object
   ## Define results of one round, which start half page past start of page.
-  ##   Every pool starts at start of page. So each result stands half page from operand of same
-  ##     index, as far from false match as it can.
+  ##   Every pool starts page. So results stand at one distance from operands in each run and build.
+  ##     Result and operand of one width then stay half page apart, as far as they can. Those of
+  ##     two widths meet in low 12 bits, and at same indices in each run.
   ##   Results on stack stood at new distance in each run before. Of 182 timed loops at rga4d, 59
   ##     then spread by more than 5% over 41 runs, and 13 do so here (2027-01-01). Distance from
-  ##     1 024 to 3 840 bytes serves alike, and one under 512 bytes spreads more.
+  ##     1 024 to 3 840 bytes serves alike, and one of 512 bytes or less spreads more.
   padding {.align(BYTES_PAGE).}: array[BYTES_PAGE div 2, byte]  ## Hold first half of page apart.
   elements*: array[OBJECTS, T]  ## Hold result of each object.
 

@@ -2,14 +2,18 @@
 ##   Cloud host steps clock of its cores as it likes, e.g. from 3.88 to 3.58 GHz on host that timed
 ##     baselines (2027-01-01). Step that falls between two builds reads as change of 8%.
 ##     So each round counts cycles, and its time is that count at `CLOCK_TIMES`.
+##   Most loops take same cycles at every clock, and few do not (2027-01-01).
+##     At rga4d and cga5d, 41 loops met two clocks over 300 runs. In cycles, 31 of them moved by 2%
+##       or less, and 1 did in wall time. Worst read ×0.89 at slower clock, and why is not known.
+##     So evaluation compares runs at one clock alone, where enough are (`evaluations.nim`).
 ##   Clock is read by chain of multiplies. Each waits for one before it, so chain of known length
 ##     takes known count of cycles, and its time gives clock.
 ##     Plain Nim reads same clock as same chain in assembly, within 0.1% (2027-01-01).
 ##     Rejected: counter of cycles of processor, since cloud host gives its guests none.
 ##
 ##   Cost: time here is not wall time. Record keeps clock it read, so reader can turn one to other.
-##   Cost: work that waits for memory past core's own caches takes no fewer cycles at slower clock.
-##     So step still moves its time. Pools fit in second cache (`kinds.nim`).
+##   Cost: work that waits for memory past core's own caches takes fewer cycles at slower clock.
+##     So its time here would read too short. Pools fit in second cache (`kinds.nim`).
 ##   Cost: multiply that took other than three cycles would scale each clock by same factor.
 ##     So ratio of two times holds on every processor, and time itself on those of three cycles.
 
@@ -37,6 +41,18 @@ var CHAIN: uint64
 
 func nsSteady*(ns, clock: float): float {.inline.} = ns * clock / CLOCK_TIMES
   ## State time that ran at clock as time of same cycles at `CLOCK_TIMES`.
+
+
+func roundsSteady*[N: static int](
+  ns: array[N, float], readings: array[N + 1, float]
+): tuple[ns, clocks: array[N, float]] =
+  ## State time of each round at `CLOCK_TIMES`, and give clock it ran at.
+  ##   Clock is read before first round and after each one, and higher of readings beside round
+  ##     stands. Interrupt makes reading low and never high. Low clock would make its round read
+  ##     short, as minimum over rounds keeps.
+  for r in 0..<N:
+    result.clocks[r] = max(readings[r], readings[r+1])
+    result.ns[r] = ns[r].nsSteady(result.clocks[r])
 
 
 proc readClock*(): float =

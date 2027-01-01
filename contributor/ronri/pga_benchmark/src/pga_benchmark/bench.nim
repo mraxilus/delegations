@@ -29,6 +29,7 @@ func nodeMeasurement(f: Measurement): JsonNode =
   %*{
     "ns_median": f.ns_median,
     "ns_min": f.ns_min,
+    "clock": f.clock.round(2),
     "allocations": f.allocations,
     "share_nan": f.share_nan,
   }

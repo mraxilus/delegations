@@ -1155,10 +1155,13 @@ proc evaluate(which: string, is_thorough: bool) =
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
     "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION,
     "clock": CLOCK_TIMES}
-  var names_algebra: Table[string, seq[string]]
-  for candidate in selected: names_algebra[candidate.name] =
-    algebrasEvaluated(is_thorough, tried_before.getOrDefault(candidate.name))
-  tried(selected, names_algebra, taken, initTable[string, JsonNode](), findings)
+  tried(
+    selected,
+    algebrasEvaluated(selected, is_thorough, tried_before),
+    taken,
+    initTable[string, JsonNode](),
+    findings,
+  )
   report(findings)
 
 
@@ -1394,7 +1397,11 @@ proc sweep() =
       let library = measured{"library"}
       if not library.isNil and library.kind == JObject: medians[id] = library{"ns_median"}
     swept[$dimensions&"d"] = medians
-  let recorded = %*{"schema": 1, "kind": "sweep", "taken": documents[0]{"taken"},
+  var (taken, clocks) = (documents[0]{"taken"}.copy, newJObject())
+  for index, dimensions in SWEEP.toSeq:
+    clocks[$dimensions&"d"] = documents[index]{"taken", "clock_read"}
+  taken["clock_read"] = clocks  # Each dimension runs at clock of its own.
+  let recorded = %*{"schema": 1, "kind": "sweep", "taken": taken,
       "runs": RUNS_BENCH, "dimensions": swept, "digest_c": digests}
   writeKept(PATH_SWEEP, pretty(recorded) & "\n")
   echo "Recorded ", PATH_SWEEP

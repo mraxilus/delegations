@@ -17,7 +17,7 @@
 ##       cold, and divided twice there (2026-12-25).
 ##
 ##   Clock of processor is read after each batch of measurand, and its time is given at
-##     `CLOCK_TIMES`, as `bench` gives each. So step of clock moves no ratio of two (`clock.nim`).
+##     `CLOCK_TIMES`, as `bench` gives each (`clock.nim`). So ratio of two reads few steps of clock.
 ##
 ##   Each batch bears name of its measurand, so its figure takes no batch of another.
 ##     Tallier keeps newest 64 batches of any name, so each figure is read before next measurand.
@@ -128,12 +128,14 @@ proc nodeFigure(round: Round, measure: Measure): JsonNode =
   if figure.isSome: %figure.get else: newJNull()
 
 
-proc nodeMeasurand(round: Round, is_counting: bool, clock = CLOCK_TIMES): JsonNode =
+proc nodeMeasurand(
+  round: Round; is_counting: bool; clocks: openArray[float] = [CLOCK_TIMES]
+): JsonNode =
   ## Read measurand of round: nanoseconds per object, or counts of one whole batch.
-  ##   Time ran at clock given, and reads as time at `CLOCK_TIMES`.
+  ##   Time ran at median of clocks given, and reads as time at `CLOCK_TIMES`.
   if not is_counting:
     let ms = TALLY_ROUNDS.median(Unit.Call, round, Measure.Time).get
-    return %*{"ns_median": nsSteady(ms * 1e6, clock) / float(ROUNDS * OBJECTS)}
+    return %*{"ns_median": nsSteady(ms * 1e6, clocks.median) / float(ROUNDS * OBJECTS)}
   %*{
     "copies": nodeFigure(round, Measure.Copies),
     "fills": nodeFigure(round, Measure.Fills),
@@ -166,7 +168,7 @@ proc main(): int =
     for clock in clocks.mitems:
       TALLY_ROUNDS.batch(round, ROUNDS): routine()
       clock = readClock()
-    measurands[$round] = nodeMeasurand(round, IS_COUNTING, clocks.median)
+    measurands[$round] = nodeMeasurand(round, IS_COUNTING, clocks)
   TALLY_ROUNDS.stop()
   var written = document(
     "batches",
@@ -176,6 +178,7 @@ proc main(): int =
   written["taken"]["batches"] = %BATCHES
   written["taken"]["rounds"] = %ROUNDS
   written["taken"]["objects"] = %OBJECTS
+  written["taken"]["clock"] = %CLOCK_TIMES
   written["measurands"] = measurands
   writeFile(paramStr(1), pretty(written) & "\n")
   echo "algebra ", NAME_ALGEBRA, " measurands ", measurands.len, " batches ", BATCHES,
