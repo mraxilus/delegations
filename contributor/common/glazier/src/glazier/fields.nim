@@ -375,7 +375,7 @@ when not defined(js):
     of Act.Carry: fields.carry(rank, act.by)
     of Act.CarryEnd:
       field.is_ended = kept.isCut or field.is_ended
-      kept.numeral.is_carried = false
+      (kept.numeral.is_carried, kept.numeral.stood) = (false, kept.numeral.number)
     of Act.Enter:
       field.is_entered = true
       field.is_ended = fields.endNumber(rank) or field.is_ended
@@ -606,6 +606,7 @@ when not defined(js):
       fields.meet(result.rank, value)
       if not kept.numeral.is_carried: kept.numeral.stood = value
     kept.numeral.is_met = false
+    let stood = kept.numeral.stood
 
     # Answer person, and give program number that they left.
     #   It has number already as edits end, and can show other one of its own under this name then.
@@ -614,6 +615,8 @@ when not defined(js):
       result.is_changed = kept.numeral.number.isOther(value)
       value = kept.numeral.number
       kept.numeral.is_told = false
+    # Steps up and down between two frames end at number that stood before both.
+    if result.is_ended: result.is_ended = kept.numeral.stood.isOther(stood)
     if result.is_changed or result.is_ended: controls.pullOn  # Program can answer by other number.
     if not kept.is_on:
       # Show number of program at once where person left field that they only looked into.
