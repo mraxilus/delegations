@@ -63,7 +63,8 @@ const
     ##   At 0.01, one of 13 long films that show few marks came out twice as far off.
     ##   Share of step alone says so, and never share of cost. Soft ways gain next to nothing, and
     ##       move path most: phone that lay in dark came out 2 cm off by share of cost.
-  WAYS_MOST = 400  ## Go down by so many ways at most. Step that stops there still leads down.
+  WAYS_MOST = 400
+    ## Go down by so many ways of new guide at most. Step that stops there still leads down.
 
 
 type  #  Define claims, and their sums.
@@ -306,11 +307,12 @@ func toBends(equations: Equations): tuple[bends: seq[array[2, Bend]], joints: in
       long = moments[(part + 1) * last div parts].standing.at - begun
       s = if long > 0.0: (moment.standing.at - begun) / long else: 0.0
       each_second = if long > 0.0: 1.0 / long else: 0.0
-      # Hold share of joint, and how fast that grows, and same of its speed.
+      # Hold share of joint, and how fast that grows, and same of its speed by second.
       sides = [
         ((1.0 + 2.0 * s) * (1.0 - s)^2, 6.0 * s * (s - 1.0),
-          s * (1.0 - s)^2, (1.0 - s) * (1.0 - 3.0 * s)),
-        (s^2 * (3.0 - 2.0 * s), 6.0 * s * (1.0 - s), s^2 * (s - 1.0), s * (3.0 * s - 2.0))]
+          s * (1.0 - s)^2 * long, (1.0 - s) * (1.0 - 3.0 * s) * long),
+        (s^2 * (3.0 - 2.0 * s), 6.0 * s * (1.0 - s),
+          s^2 * (s - 1.0) * long, s * (3.0 * s - 2.0) * long)]
     var bends: array[2, Bend]
     for side, (share, grows, drift, drift_grows) in sides:
       bends[side].joint = part + side
@@ -558,18 +560,18 @@ func alone(equations: Equations; firms, pulls: seq[float]): float =
 
 
 func descend(
-  step, pulls: var seq[float]; equations: Equations; guide: Guide;
+  step, pulls: var seq[float]; gained: var float; equations: Equations; guide: Guide;
   inverses: openArray[array[3, Vector]]; firms: seq[float]; left: float; ways_most: int
 ): tuple[ways: int, is_near: bool] =
   ## Go down from step by one way after other, each told by guide, and none undoing any before it,
   ##     until last one made such share of it at most (conjugate gradients).
   ##   Count ways, and say whether they came so near. Step is empty where sums hold none.
+  ##   Gain of whole step goes on through each guide, or later one brings rest as near as step.
   ##   Guide that left some unknown nearly free says that nothing is left where step is not begun.
   ##       So it is asked besides what each unknown could gain `alone`.
   var
     way = guide.guided(pulls)
     pull = product(pulls, way)
-    gained = 0.0
   for count in 1..ways_most:
     result = (count, pull == 0.0)  # Exact: nothing pulls any more.
     if result.is_near: return
@@ -624,10 +626,11 @@ func solved*(
   # Go down by guide of earlier round, and go on by new one where that one is tired.
   var
     step = newSeq[float](pulls.len)
-    is_near = false
+    (gained, is_near) = (0.0, false)
   template descend(most: int) =
     ## Go down by guide from where step stands.
-    (guide.ways, is_near) = step.descend(pulls, equations, guide, inverses, firms, left, most)
+    (guide.ways, is_near) = step.descend(
+      pulls, gained, equations, guide, inverses, firms, left, most)
   if guide.pieces.len > 0 and guide.bends.len == equations.moments.len:
     descend(guide.ways_first + WAYS_TIRED)
   if not is_near:
