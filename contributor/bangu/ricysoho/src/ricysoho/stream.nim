@@ -1543,16 +1543,13 @@ func advance(
   none(ReadingStream)
 
 
-func readStream*(text: string, is_lohu = false): ReadingStream =
+func readStream*(text: string): ReadingStream =
   ## tcidu lo valsi pe le selci'a ja'i lo javni pe `CLL` po'o
   ##   .i ro valsi cu ponse lo denpa poi lidne le valsi ku'o .e lo nu basna poi le selci'a cu sinxa
   ##       ke'a
   ##   .i to'e curmi bu'u le pamoi pagbu poi no javni cu curmi ke'a
   ##   .i le pagbu cu valsi ja sinxa
   ##   .i cusku le stuzi be le pagbu
-  ##
-  ## ni'o va'o lo nu `is_lohu` jetnu kei le selci'a cu cfari ne'i lo valsi poi zo lo'u sitna ke'a
-  ##   .i lo mivyselci'a cu tcidu le selci'a ta'i la'e di'u ba zo lo'u noi ca'o denpa
   ##
   ## ni'o lo selci'a poi zo zoi .a zo la'o sitna ke'a mulno gi'e du pa valsi pe le porsi gi'e na
   ##     selga'i
@@ -1563,7 +1560,7 @@ func readStream*(text: string, is_lohu = false): ReadingStream =
   ## ni'o le porsi cu sisti ba zo fa'o poi no nu sitna cu vasru ke'a
   ##   .i zo fa'o fanmo lo selci'a poi ka'e se tcidu to `CLL 21.1` toi
   var
-    progress = initProgressStream(is_lohu)
+    progress = initProgressStream(is_lohu = false)
     kept: WordsKept
   let refused = progress.advance(kept, text, text)
   if refused.isSome: return refused.get
