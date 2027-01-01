@@ -108,8 +108,10 @@ holds, the mechanism is mandatory. Where it does not hold, to use the mechanism 
    when that cost changes. To remove a generator and regain comprehension, then restore a
    smaller one, is progress.
 8. Never depend on what the project exists to understand. Derive it. Prefer the standard
-   library for every other need. An external concern (windowing, drivers, codecs, protocols)
-   may be a dependency, and each one is justified where it is imported.
+   library for every other need. Where it gives no answer, import the shared project of this
+   repository that does. Ask that project for what it lacks, before you write your own. An
+   external concern (windowing, drivers, codecs, protocols) may be a dependency, and each one
+   is justified where it is imported.
 9. Duplicate only what a real constraint forces: a target that cannot share the dependencies
    of the original, or a boundary that cannot be crossed. Each copy names its original. Where
    both stand in one project, each names the other, and a fix to one is finished only when you

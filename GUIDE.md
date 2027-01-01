@@ -566,6 +566,33 @@ its pages. Take such code as a copy that names its original (Article II.9).
   XIII.10 asks for such a suite, where the project shows words of a language that a parser reads.
   `koch check` refuses the import in each other file of the project (#2153D1 a).
 
+**Look in this table before you write a part of your own** (#2210D1 a). Article II.8 asks you to
+import the shared project that has it.
+
+- A project of `contributor/common/` exists so that others import it, so your need is reason enough.
+- So is a rule that asks for the part, as `STYLE.md` §3 asks for crier and §4 for bouncer.
+- Import each other one only where it is fundamental to your work.
+- Name the need in the header of the module that imports it, as step 4 says.
+
+| Your program needs | Import |
+| --- | --- |
+| The time or the work of some code | `contributor/common/tallier` |
+| Settings in a file, or actions by key, touch, typed line or voice | `contributor/common/tailor` |
+| A window, letters and shapes, a picture, a film or a saved file | `contributor/common/glazier` |
+| How a part scrolls, or what keys do in a text field | `contributor/common/glazier` |
+| A test that longer words fit, or that finds words in a source | `contributor/common/glazier` |
+| To print the findings of a check, for a person and for a log | `curator/crier` |
+| An identifier that the build checks against its type | `curator/bouncer` |
+| To run independent jobs, one for each core | `curator/knoller` |
+| To parse Lojban | `contributor/bangu/ricysoho` |
+
+Where a shared project lacks a part, open an issue that asks for it. Give that issue the role of the
+project as its label. Until the project has the part, you can write it yourself, with the number of
+the issue beside it. Take yours out once the project has it.
+
+Where you start a project in `contributor/common/`, ask for its row here, on an issue with the label
+`curator`.
+
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
 `atlas.config`. Do these steps in place of step 2, as `curator/assayer` requires knoller and
