@@ -22,10 +22,9 @@ proposals above P04 still build on the form for Nim 2.
 - **A type of no bases takes no bytes.** Under Nim 2 it takes 8. Its value still widens to zero.
 - **No alignment.** Nimony starts each block of its allocator at 16 bytes, as for P05. So
   `alignment` of the form for Nim 2 stays out.
-- **The tests spell their own chains.** One function serves whole and typed operands here, so a whole
-  result is no reference for a typed one. The suite spells each operator built from others over
-  whole multivectors. One more test holds the exact type that each gives for a
-  vector.
+- **The tests spell their own chains.** One function serves whole and typed operands here, so a
+  whole result is no reference for a typed one. The suite spells each operator built from others
+  over whole multivectors. One more test holds the exact type that each gives for a vector.
 
 ### Evidence
 

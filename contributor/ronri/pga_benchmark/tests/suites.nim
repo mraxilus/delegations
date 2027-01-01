@@ -3246,8 +3246,8 @@ suiteInProc "Internal: Proposals":
       (changes, why) = changesNimony(all, own)
     check why.len == 0 and changes.mapIt(it.edits[0].path) ==
         @["held.nim", "held_above.nim", "port.nim", "base_ported.nim", "base_above_ported.nim"]
-      # base that port holds goes in as written for Nim, and other one as written for port
-      # each base stands after those it builds on, and withdrawn port counts for none
+      # Base that port holds goes in as written for Nim, and other one as written for port.
+      #   Each base stands after those it builds on, and withdrawn port counts for none.
     check own.change_nimony.edits[0].path == "own_ported.nim"
     check own.change.edits[0].path == "own.nim"  # both texts stand, each in its own field
     check changesNimony(all, over)[1].mapIt(it.message) ==
