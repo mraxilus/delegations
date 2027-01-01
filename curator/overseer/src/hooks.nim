@@ -1166,7 +1166,7 @@ func wordsShell(command: string): seq[seq[Word]] =
         if command[k] == '\\': inc k
         inc k
       min(k, command.high)
-    scripts.add command[i + 1 ..< stop]
+    scripts.add command[i + 1 ..< max(stop, i + 1)]  # Span left open can end at once.
     word.text.add command[i .. stop]
     (word.is_expanded, is_open, i) = (true, true, stop)
 
@@ -1187,7 +1187,7 @@ func wordsShell(command: string): seq[seq[Word]] =
         if command[i] != '\n': word.text.add command[i]
       elif command.continuesWith("$(", i):
         let stop = command.endSubstitution(i + 2)
-        scripts.add command[i + 2 ..< stop]
+        scripts.add command[i + 2 ..< max(stop, i + 2)]  # Span left open can end at once.
         word.text.add command[i .. stop]
         (word.is_expanded, i) = (true, stop)
       elif c == '`':
@@ -1229,6 +1229,8 @@ func wordsShell(command: string): seq[seq[Word]] =
         for body in skipped.bodies: script(body)
       heredocs.setLen 0
       (i, is_shell_line) = (skipped.last, false)
+    elif c == '&' and word.text.len > 0 and word.text[^1] in {'<', '>'}:
+      word.text.add c  # Redirection to stream, as `2>&1`, ends no command.
     elif c in {';', '&', '|', '(', ')'}: finish()
     elif c in {' ', '\t', '\r'}: close()
     else:
