@@ -463,11 +463,14 @@ const  # lo stodi pe le cipra pe le gerna
       "tu'e lu to klama lu cu klama ni'o lu cu " & "klama ".repeat(TERMINALS_ENTIRE_MOST - 12) &
       "li'u", true
     ),
+    ("tu'e .i ni'o tu'e cu ni'o to " & "do ".repeat(TERMINALS_ENTIRE_MOST div 2) & ".i", false),
   ]
     ## lo selci'a poi jibni pa jimte pe `solveEntire` ku'o .e lo du'u xu kau ri se curmi
     ##   .i le pamoi cu vasru 208 genvla
     ##   .i le remoi cu vasru 209 genvla
     ##   .i le cimoi cu dukse fi `ITEMS_ENTIRE_MOST` po'o gi'e se curmi ki'u `startAgain`
+    ##   .i le vomoi cu dukse fi `ITEMS_ENTIRE_MOST` gi'e cipra lo nu `cut` pe `mark` cu vimcu
+    ##       ro me zo tu'e poi le pagbu be ke'a cu se vimcu
   TEXTS_CHANGED = [
     "lu do klama joi mi", "to na sutra", "tu'e to do doi je", "la to klama ni'o tu'e to klama ni'o",
     "lu do klama cu xamgu", "tu'e mi klama .i do cadzu", "mi cusku lu do klama", ".i je tu'e",
