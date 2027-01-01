@@ -23,6 +23,8 @@ which the other parts arrive.
 | `glazier/windows` | a window with OpenGL 3.3, its scale and its events | SDL3, OpenGL |
 | `glazier/dialogs` | the question where to save a file, or which one to open | SDL3, OpenGL |
 | `glazier/panes` | text, boxes, lines and pictures over the scene of a window | SDL3, OpenGL |
+| `glazier/controls` | what the pointer, a finger and the keys do to a button or a row | nothing |
+| `glazier/acts` | each event of a window, for its controls or for its scene | SDL3, OpenGL |
 | `glazier/views` | a scene in part of a window, and where the pointer is in it | SDL3, OpenGL |
 | `glazier/textures` | a picture of plain pixels in the window | SDL3, OpenGL |
 | `glazier/glyphs` | a font face: its letters, their widths and their outlines | nothing |
@@ -375,10 +377,84 @@ proc saveScene(path: string, scene: Scene) =
 - **Pass on the notice of Skia** (`src/glazier/NOTICE.md`) with a program that draws letters or
   shapes. Its code is a port of Skia.
 
+### Controls
+
+A page gets its buttons from the browser: what a press is, where `Tab` goes, and when a ring shows.
+A window gets the same from here. Nothing is drawn, so each look stays yours.
+
+```nim
+import glazier
+
+var
+  controls: Controls  # One for each window.
+  top_rows = 0.0  # How far rows went, which you keep.
+
+while is_open:
+  window.followScale
+  while controls.takeEvent(window, event):
+    if isActed(event): continue  # Key that a person set wins over control in focus.
+    if controls.take(window, event): continue
+    scene.take(event)  # What no control took.
+  controls.begin(window)
+  controls.sheet("panel", (20.0, 20.0, 260.0, 400.0)):
+    let save = controls.press("save", (36.0, 36.0, 120.0, 32.0))
+    pane.drawButton(save)  # Look is yours, by `is_held`, `is_over` and `is_ringed`.
+    if save.is_pressed: saveScene()
+    let frame: FrameLaid = (20.0, 80.0, 260.0, 340.0)
+    controls.part("rows", frame, height_rows, top_rows):
+      pane.cut(frame):
+        for i, row in rows:
+          let box: FrameLaid = (36.0, 80 + 24 * float(i) - top_rows, 200.0, 24.0)
+          if controls.press("row", box, KindControl.Name, index = i).is_pressed: select(i)
+  controls.finish
+  window.draw(pane)
+  window.present
+```
+
+A window that rests takes the first event of each round by `controls.awaitEvent`:
+
+```nim
+  var is_waiting = not scene.isMoving  # It waits for nothing while controls move.
+  while (
+    if is_waiting: controls.awaitEvent(window, event, 1000)
+    else: controls.takeEvent(window, event)
+  ):
+    is_waiting = false
+    if not controls.take(window, event): scene.take(event)
+  if controls.isMoving or scene.isMoving: draw()  # As above, from `begin` to `present`.
+```
+
+- **Take events through `controls.takeEvent`**, in place of that of the window. It stops at a press,
+  so the next frame answers that one before any later act. Draw that frame.
+- **Hand each event to `controls.take`**, and leave it to your scene where the answer is `false`. An
+  event that you act on yourself goes to neither.
+- **Declare each control in each frame, in the order in which `Tab` goes on.** A later one stands
+  over an earlier one. Declare those out of view too, since `Tab` brings them in.
+- **An act is answered by the boxes of the last frame**, because the person acted on what it showed.
+- **A name stands for its control from frame to frame.** Give rows of one name an `index`.
+- **`KindControl` says which keys press it.** `Button` takes `Space` and `Enter`, `Tick` takes
+  `Space`, and `Link` takes `Enter`. `Name` takes the pointer alone, and `Tab` goes past it.
+  - Declare your scene as a `View`, before each other control, where `Tab` has to stop at it. The
+    pointer over it stays with the scene.
+- **Draw a control as pressed in where `is_held`**, as `:active` of a page does. It stays so while
+  the pointer leaves with the button down, and `Space` and a finger hold one that no pointer stands
+  over.
+- **A `sheet` takes the pointer from what it covers.** A `part` scrolls what it holds, and cuts it.
+  - Write another place into its `top` to move a part yourself, as by a bar that you draw.
+  - Ask `answerPart` for the ring of a part. It takes the keyboard where no control in it does.
+- **Draw the next frame while `isMoving` says so.** A window that rests asks it after each event. It
+  says `true` where any control would look otherwise, as where the pointer comes over one.
+  `controls.awaitEvent` waits only where it says `false`. So a press is answered at once, and an act
+  behind it is not left for the end of a rest.
+- **Call `blur` after a press by the pointer where the keys belong to your scene.** A browser leaves
+  the keyboard on the pressed button, and then `Space` presses it again.
+- **Ask `isPointerTaken` before your scene shows what is under the pointer.**
+- **This says which control was pressed, and never what that does.**
+
 ### What scrolls, and what is typed
 
 Both modules hold rules alone. They open no window and read no clock. A page gets both from its
-browser, and needs neither.
+browser, and needs neither. A `part` of the controls scrolls by the first one already.
 
 ```nim
 import glazier/scrolls

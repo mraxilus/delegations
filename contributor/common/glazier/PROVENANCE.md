@@ -24,10 +24,12 @@ gcc 13.3.0, zlib 1.3 and Chromium 159.0.8154.112.
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and seven groups of parts are here. They open a
-window, draw over its scene, write files, set text, draw letters and shapes, scroll and type, and
-test shown words. A browser gives a page its letters, its controls, its files and its words for a
-screen reader. A window has none of these, so its program has to bring them.
+Nobody can then tell the two apart. Intended. A browser gives a page its letters, its controls, its
+files and its words for a screen reader. A window has none of these, so its program has to bring
+them.
+
+Eight groups of parts are here. They open a window, draw over its scene, and answer its controls.
+They write files, set text, draw letters and shapes, scroll and type, and test shown words.
 
 - **A user brings its own looks, colours and words**, and glazier holds none of them. Presentation
   stays with each user, as repository issue 1986 asks. A default look was rejected, because two
@@ -61,8 +63,8 @@ with any version.
 - `programs.nim` is for `glyphs.nim`. It reads the outlines of a font face whose curves are cubic.
 - `scripts.nim` is for `lines.nim`. It tells the script of a letter.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
-- `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim` and `views.nim`. It holds the
-  arithmetic of sizes.
+- `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim`, `views.nim` and `controls.nim`.
+  It holds the arithmetic of sizes.
 - `cards.nim` is for `textures.nim`, `panes.nim` and `views.nim`. It compiles shaders, and puts back
   each setting of OpenGL.
 - `plans.nim` and `stores.nim` are for `panes.nim`. They say what the card draws in one frame, and
@@ -598,6 +600,89 @@ read off SDL3.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
 - **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux
   desktop, macOS and Wayland.
+
+## Controls
+
+**`controls.nim` answers a button, a tick or a row as Chromium answers it on a page.** It says what
+is pressed, held, under the pointer and in focus. It draws nothing, because each user has looks of
+its own. The header of the module maps its names to those of a page.
+
+- **Glazier answers controls itself, without Dear ImGui.** `contributor/ronri/pga_visualiser` draws
+  each control itself already. 2,978 lines of C++ there bend that library to what a page does.
+  - Cost: the input of languages that compose their letters has to be written here.
+- **The program declares each control in each frame**, and keeps no object for one. A panel then
+  shows what its data says, and nothing has to be told that a row left.
+  - Cost: a row out of view is declared too, so that `Tab` finds it. A frame of 3,000 controls takes
+    0.15 ms on the machine of a delegate, and the time grows with their count (2027-01-01).
+- **An act is answered by the boxes of the last frame.** A person acted on what that frame showed.
+  So the order of layers needs no second pass.
+- **One frame answers one press, and later acts wait for it.** Two controls are answered in the
+  order of the code, and not in the order of the presses. A program could then save a text before
+  the letter that came first. With one press for each frame, no order is lost.
+  - SDL3 ends a round of `SDL_PollEvent` with a mark in its queue, and a round that stops at a press
+    leaves that mark there. So `takeEvent` goes past it. Else the next acts come one frame late.
+  - Cost: sixty presses in a second at most, on a screen of so many frames.
+- **The program sees each event before the controls do.** So a key that a person set can win over
+  the button in focus, as on a page that listens first. The controls then hear that key lift alone,
+  and press nothing by it.
+- **A window that rests asks `isMoving` after each event.** It holds what the last frame showed of
+  the controls against what the next one would. So a pointer that moves within one button costs no
+  frame.
+- **The program owns how far a part went**, as a number that it hands over. So it can keep it, and a
+  bar that it draws needs no call.
+  - A part whose size is no number yet stands at its top, as while a program divides by zero. Each
+    frame goes on from the place before, so it would never recover else.
+- **A key stays with who had it first**, and so does a button or a finger. A scene that turns while
+  a key is down never misses its way up.
+
+### Where the page and the window part
+
+The suite leaves these out of the comparison, each by name.
+
+- **`Tab` after the last control goes to the first one.** A page hands it to the bar of its browser,
+  and a window has none.
+- **A key with Control, Alt or Command is for the program.** On a page, `Space` with one of them
+  presses the button in focus too. A program that binds such a key would then do both.
+- **A scene under the controls gets its clicks itself**, so a `View` is never pressed or held.
+- **A grey control and a link look held on a page where they do not here.** Chromium shows a grey
+  button as held, and a link as held past the loss of its focus. A control that answers nothing
+  should not look as if it did.
+- **A finger leaves no hover behind.** Chromium takes its place for that of the pointer.
+- **The finger has a width of 25 px.** Chromium takes 20 to 32 px by the real width, and gives a
+  finger near a control to that control. SDL3 tells no width. The page of the recording took 25.
+- **A finger on the scene takes the keyboard from a control as it lands.** A page waits until it
+  lifts.
+- **`blur` gives the scene the arrows too.** On a page they go on scrolling the part that was
+  pressed last.
+- **`Space` that lifts while a button of the mouse holds another control presses nothing.** Chromium
+  presses what the mouse holds.
+- **A click between the controls of a sheet has `Tab` set out from the start of that sheet.** A page
+  knows the text that was clicked, and sets out from there. Glazier knows the boxes alone.
+- **`Control` with Home or End scrolls no part**, since that key is for the program.
+- **The ring after a `focus` by the program can differ.** It did in 5 of 675 recorded ones, where
+  the pointer had pressed beside each control before. The rule of Chromium for them is not known
+  here.
+
+### What holds the controls
+
+- **The suite plays 1,360 random acts that a page of Chromium 159 was driven through.** After each
+  one it compares what is held, under the pointer, in focus and ringed, the press, and how far two
+  parts went. None differs but for the list above.
+  - It also holds 400 taps beside nine small controls that stand close, and what each one pressed.
+    111 of them were picked, since each tells one rule from a near one.
+  - It holds where `Tab` leaves a part, for 180 places, heights and starts of one control.
+  - 11,200 more acts and 5,000 more taps were played so once and are not kept. None of them
+    differed.
+  - It holds rules that nobody would guess. Any button that goes down sets what a lift presses. A
+    page key goes down by whole pixels. A control that a finger tapped looks held for 150 ms.
+  - The scripts stand on repository issue 2025.
+- **The suite of the window holds that real acts arrive**, by pointer, wheel and keys of the system
+  (Suites of the window). It runs at each scale and on Windows, and posts its fingers itself. It
+  compares each kind of event with the act that it means.
+- **Verified by 391 faults planted one at a time on 2027-01-01**, of which 377 fail a test. 371 were
+  made by a script, as each `<` turned to `<=` and each line left out. None of the 14 that pass can
+  show, as -2 in place of -1 where a search finds nothing.
+- **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
 
 ## What scrolls
 
@@ -1563,6 +1648,7 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
 They draw a word, its halo, a panel, the top of a tall border and a curve.
 
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
+They declare the 120 controls of a list, and move the pointer over them.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
@@ -1685,6 +1771,9 @@ that requires glazier clones nothing more, and names no second package.
 - **Should a program open two windows?** The events of all windows come on one queue, and the window
   that takes an event carries it by its own scale. The first program that needs a second window
   decides it.
+- **Should a program name its own order of `Tab`?** Controls stand over each other in the order in
+  which they are declared, and `Tab` follows that order too. The first program whose layers stand
+  otherwise decides it. A sheet could then name its layer.
 - **Should SDL3 be built with D-Bus?** A Linux desktop can then show its own dialog, where Zenity is
   not installed, and SDL3 can hear of its settings. It costs one more package for each machine that
   builds. A person whose Linux desktop shows no dialog would decide it.
