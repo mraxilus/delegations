@@ -545,21 +545,21 @@ suite "Internal: Plans":
     for scale in [1.0, 1.1]:  # Second one rounds each place, and otherwise once it slid.
       var plan: Plan
       proc count(across: float): int =
-        ## Count tiles that are kept once frame with graph of 9,000 pixels was added there.
-        let points = (0..3_000).mapIt(
-          Place(x: (3 * float(it) + across) / scale, y: float(50 + it mod 9) / scale)
+        ## Count tiles that are kept once frame with graph of 30,000 pixels was added there.
+        let points = (-1_500..1_500).mapIt(
+          Place(x: (10 * float(it) + across) / scale, y: float(50 + it mod 9) / scale)
         )
         plan.begin(scale, (WIDTH, HEIGHT))
         plan.addLine(points, INK)
         plan.clean
         plan.stores[Stay.Moving].rank
-      let first = count(-4_000)
+      let first = count(0)
       checkpoint &"scale {scale}, {first} at first"
       check first > 0
-      for across in 1..9: check count(-4_000 - 7 * float(across)) <= first + 2  # One block at most.
-      let second = count(-4_063)
-      check second == count(-4_000) and second == count(-4_063)  # What was inked serves again.
-      check count(-5_500) in second + 1 .. second + 6
+      for across in 1..9: check count(-7 * float(across)) <= first + 2  # One block at most.
+      let second = count(-63)
+      check second == count(0) and second == count(-63)  # What was inked serves again.
+      check count(-1_500) in second + 1 .. second + 6
 
 
   test "a line that runs far past the window shows what it shows where it ends near":
@@ -592,6 +592,20 @@ suite "Internal: Plans":
         count += int(share > 0)
       checkpoint &"{x}, {y}, {turn}, {far}, {thickness}: {most} of 255 apart, {sum / count} in mean"
       check count > 0 and most <= APART_MOST_LINE and sum / count < APART_MEAN_LINE
+
+
+  test "a line that turns straight back before it runs far off shows all its way":
+    for is_across in [false, true]:
+      for far in [-9_000.0, 9_000.0]:
+        # It goes toward far end last, so what it shows before that lies on same way.
+        let ways = [100.0, if far > 0: 20 else: 180, far]
+        var plan = begun()
+        plan.addLine(ways.mapIt(if is_across: Place(x: it, y: 60) else: Place(x: 60, y: it)), INK, 4)
+        let shares = plan.shown(Stay.Moving)
+        for at in [30, 90, 150]:
+          let is_drawn = if far > 0: at > 20 else: at < 180
+          checkpoint &"across: {is_across}, far {far}, {at}"
+          check shares[if is_across: 60*WIDTH+at else: at*WIDTH+60] == 255 * ord(is_drawn)
 
 
   test "a line whose middle stands far off shows its edge where that is in the window":
