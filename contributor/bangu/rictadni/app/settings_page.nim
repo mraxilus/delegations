@@ -92,16 +92,30 @@ func problem(key: Key[Action]): string =
     return LANGUAGE_PAGE.settingsProblem(key.line, refused.get[spoken.Language.English])
 
 
+func isWalking(key: Key[Action]): bool =
+  ## Tell whether key takes step of walk, as no key does that field keeps for itself.
+  key.signal.isSome and key.signal.get in SIGNALS_WALK and not key.chord.isTyping
+
+
 proc take(text: string) =
   ## Read text as settings, keys and problems, which stand in order of its lines.
+  ##   Key of walk stays where new text gives its step none, and gives that key to nothing else.
+  ##     Else person with few keys takes text that has none, as first one, and has no way back.
+  ##     Cost: person who wants to end walk has to load page again, and card says so.
   let read = text.readSettings(ROOT, CHOSEN)
-  (TEXT, CHOSEN, KEYS) = (text, read.settings, read.keys)
+  var held: seq[Key[Action]]
+  for key in KEYS:
+    if key.isWalking and not read.keys.anyIt(
+        it.chord == key.chord or (it.isWalking and it.signal == key.signal)): held.add key
+  (TEXT, CHOSEN, KEYS) = (text, read.settings, read.keys & held)
   var found: seq[tuple[line: int, words: string]]
   for it in read.problems:
     found.add (it.line, LANGUAGE_PAGE.settingsProblem(it.line, it.words[spoken.Language.English]))
-  for key in KEYS:
+  for key in read.keys:
     if key.problem.len > 0: found.add (key.line, key.problem)
   PROBLEMS = found.sortedByIt(it.line).mapIt(it.words)
+  if held.len > 0:
+    PROBLEMS.add LANGUAGE_PAGE.settingsHeld(held.mapIt($it.signal.get).deduplicate)
 
 
 proc show(text: string) =

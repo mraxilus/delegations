@@ -102,6 +102,8 @@ var  #  Hold what page has once: opener of menu, report, samples, count of thing
   SAMPLES_PAGE: seq[Sample]  ## Hold each sample of menu, in order.
   VISITS_PAGE = 0
     ## Count times that page reset ask, so answer to ask before is told apart.
+  WALKED: tuple[control: JsObject, at: int]
+    ## Hold control that walk stood on last, and its place, since act can take control away.
   WARNING_PAGE: Warning  ## Hold warning page shows.
   WRITTEN_BEFORE: Asides  ## Hold each text of field that act, voice or other thing took place of.
 
@@ -128,6 +130,9 @@ proc wordsShown(element: JsObject): cstring {.importjs:
         "mark.remove(); " &
         "return it.textContent; })(#)".}
   ## Read words that element shows, with no key and no number beside them.
+
+proc precedes(a, b: JsObject): bool {.importjs: "(!!(#.compareDocumentPosition(#) & 4))".}
+  ## Test first element stands before second one on page, and not around it.
 
 proc isControl(element: JsObject): bool {.importjs:
     "(#.closest('a, button, summary') !== null)".}
@@ -177,11 +182,14 @@ proc readReport(is_asked: bool) =
 proc show(shown: Shown) =
   ## Show gismu of what page shows as toggles of tagging part, then its status.
   ##   Report opens on card where page kept no gismu, since it says why.
+  ##     It waits in menu while person writes on card, whose field it would take away.
   suggest(shown.suggestions)
   REPORT_PAGE = shown.report
   setStatus(shown.status, shown.is_fail)
   closeStale()
-  if shown.is_fail: readReport(is_asked = false)
+  let is_writing = isBoardOpen() or
+      (DOCUMENT.activeElement.isEditable and byId("card").contains(DOCUMENT.activeElement).to(bool))
+  if shown.is_fail and not is_writing: readReport(is_asked = false)
 
 
 proc resetAsk() =
@@ -733,10 +741,16 @@ proc openMenu(query: string) =
   discard byId("query").focus()
 
 
-proc stepRow(at, by: int) =
+proc stepRow(at: Option[int], by: int) =
   ## Choose row that stands so many after chosen one `at`, or before it, round whole list.
+  ##   Walk can stand on field, with no row chosen; first row comes next there, and last one before.
   let count = countRows()
-  select((at + by + count) mod count)
+  if count == 0: return
+  select(
+    if at.isSome: (at.get + by + count) mod count
+    elif by > 0: 0
+    else: count - 1
+  )
 
 
 proc pressRow(at: int) =
@@ -754,11 +768,12 @@ proc rowKeyPressed(event: JsObject) =
   let
     (key, at) = ($event.key.to(cstring), selected())
     is_held = event.isControlled or event.altKey.to(bool)
-  if key notin ["ArrowDown", "ArrowUp", "Enter"] or at.isNone or is_held: return
+  if key notin ["ArrowDown", "ArrowUp", "Enter"] or is_held: return
+  if at.isNone and key == "Enter": return
   discard event.preventDefault()
   case key
   of "Enter": pressRow(at.get)
-  else: stepRow(at.get, by = (if key == "ArrowDown": 1 else: -1))
+  else: stepRow(at, by = (if key == "ArrowDown": 1 else: -1))
 
 
 proc showHeard(words: string) =
@@ -791,22 +806,38 @@ proc closeTop(): bool =
   else: result = not isListening() and closeHeard()
 
 
+proc controlsWalked(): seq[JsObject] =
+  ## List each control that person can use now, in order that Tab walks.
+  ##   Cost: step asks browser of each control, and of no row, since each thing of index has one.
+  DOCUMENT.querySelectorAll(cstring(SELECTOR_STOPS)).toArray.to(seq[JsObject]).filterIt(
+    it.isDrawn and not it.disabled.to(bool) and it.closest(cstring("[inert]")).isNull)
+
+
+proc haltNow(controls: openArray[JsObject], field: int): Halt =
+  ## Say where walk stands: on row, on control, or between two where act took control away.
+  ##   Act can give focus to title or to list, which is no control; walk goes on after that.
+  ##   Browser gives page itself focus where control goes off or hides, so place of last one counts.
+  let
+    focused = DOCUMENT.activeElement
+    at = controls.find(focused)
+    row = if field >= 0 and at == field: selected() else: none(int)
+  if row.isSome: return Halt(is_row: true, at: row.get)
+  if at >= 0: return Halt(at: at)
+  let place = if focused == DOCUMENT.body: WALKED.control else: focused
+  Halt(is_between: true, at:
+    if place.isTruthy and place.isConnected.to(bool): controls.countIt(it.precedes(place))
+    else: min(WALKED.at, controls.len))
+
+
 proc stepWalk(by: int) =
   ## Give focus to control so many after that one which has it, or choose such row of open menu.
-  ##   Controls go in order that Tab walks, and rows after field of menu, whose arrows walk them.
-  ##   Cost: step asks browser of each control, and of no row, since each thing of index has one.
+  ##   Rows come after field of menu, whose arrows walk them.
   let
     query = byId("query")
-    controls = DOCUMENT.querySelectorAll(cstring(SELECTOR_STOPS)).toArray.to(seq[JsObject])
-        .filterIt(it.isDrawn and not it.disabled.to(bool) and
-          it.closest(cstring("[inert]")).isNull)
-    (at, field) = (controls.find(DOCUMENT.activeElement), controls.find(query))
-    row = if field >= 0 and at == field: selected() else: none(int)
-    now =
-      if row.isSome: some(Halt(is_row: true, at: row.get))
-      elif at >= 0: some(Halt(at: at))
-      else: none(Halt)
-    halt = now.stepped(by, controls.len, if field >= 0: countRows() else: 0,
+    controls = controlsWalked()
+    field = controls.find(query)
+    at = controls.find(DOCUMENT.activeElement)
+    halt = controls.haltNow(field).stepped(by, controls.len, if field >= 0: countRows() else: 0,
         if field >= 0: some(field) else: none(int))
   if halt.isNone: return
   if halt.get.is_row:
@@ -814,22 +845,30 @@ proc stepWalk(by: int) =
     select(halt.get.at)
     return
   if halt.get.at == field: unselect()
-  controls[halt.get.at].focusShown
+  WALKED = (controls[halt.get.at], halt.get.at)
+  WALKED.control.focusShown
 
 
 proc takeWalk() =
   ## Press control that walk stands on, or row that menu has chosen; in field, open its letters.
   ##   Field of tags offers gismu that letters open, and field of name offers things of index.
+  ##   Menu that walk opens chooses no row, so walk stands on its field, before each act and thing.
+  ##     Else person would pass each thing of index before they reach field that narrows them.
   let (control, chosen) = (DOCUMENT.activeElement, selected())
+  if control != WALKED.control: WALKED = (control, max(0, controlsWalked().find(control)))
   if control == byId("query") and chosen.isSome: pressRow(chosen.get)
   elif control.isEditable:
     let
       id = control.id.toText
       names = if id == "entry": listGismu() elif id == "name": namesKept() else: @[]
     openBoard(control, (PARTS_BEHIND.toSeq & PARTS_OVER.toSeq).mapIt(
-        DOCUMENT.querySelector(cstring(it))), proc(text: string): seq[Completed] =
-      text.completed(names, is_word = id == "entry"))
-  elif control.isControl: discard control.click()
+        DOCUMENT.querySelector(cstring(it))), proc(): seq[Completed] =
+      if names.len > 0:  # Long text has none, so nobody reads it whole.
+        result = control.value.toText.completed(names, is_word = id == "entry"))
+  elif control.isControl:
+    let is_closed = byId("palette-back").hidden.to(bool)
+    discard control.click()
+    if is_closed and not byId("palette-back").hidden.to(bool): unselect()
 
 
 proc walkPressed(key: Key[Action], event: JsObject) =
@@ -1049,7 +1088,7 @@ proc hear(text: string, is_whole: bool) =
   closeBoard()  # Voice says words whole, and no button under board answers to it.
   let
     heard = text.toHeard(IS_WRITING)
-    chosen = if byId("palette-back").hidden.to(bool): none(int) else: selected()
+    is_open = not byId("palette-back").hidden.to(bool)
     choices = CHOICES_ASKED
   CHOICES_ASKED = @[]
   IS_WRITING = heard.asked == Asked.Write or (IS_WRITING and heard.asked == Asked.Scratch)
@@ -1060,7 +1099,7 @@ proc hear(text: string, is_whole: bool) =
   of Asked.Scratch: (if WRITTEN_BEFORE.len > 0: restoreWritten())
   of Asked.Done: discard
   of Asked.Next, Asked.Previous:
-    if chosen.isSome: stepRow(chosen.get, by = (if heard.asked == Asked.Next: 1 else: -1))
+    if is_open: stepRow(selected(), by = (if heard.asked == Asked.Next: 1 else: -1))
     else: openMenu("")
   of Asked.Take: takeAt(heard.at, choices)
   of Asked.Keep, Asked.Drop:

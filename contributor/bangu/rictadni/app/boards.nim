@@ -12,7 +12,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[math, options, strutils]
+import std/[math, options, sequtils, strutils]
 
 
 type
@@ -21,12 +21,19 @@ type
 
   Halt* = object  ## Define where walk halts: on control of page, or on row of open menu.
     is_row*: bool
+    is_between*: bool  ## Tell whether walk stands just before control, as one that had it is gone.
     at*: int  ## Hold place of control among controls, or of row among rows.
+
+  Lettering* {.pure.} = enum  ## Define what letters of one group are, for person who hears them.
+    Small, Digits, Marks, Brackets, Signs, Capitals
 
 const
   GROUPS* = [
-    "abcdefg", "hijklmn", "opqrstu", "vwxyz'", "0123456789", ".,/-_:;?!", "\"()[]{}<>",
-    "@#$%&*+=\\|^~`", "ABCDEFG", "HIJKLMN", "OPQRSTU", "VWXYZ",
+    (Lettering.Small, "abcdefg"), (Lettering.Small, "hijklmn"), (Lettering.Small, "opqrstu"),
+    (Lettering.Small, "vwxyz'"), (Lettering.Digits, "0123456789"), (Lettering.Marks, ".,/-_:;?!"),
+    (Lettering.Brackets, "\"()[]{}<>"), (Lettering.Signs, "@#$%&*+=\\|^~`"),
+    (Lettering.Capitals, "ABCDEFG"), (Lettering.Capitals, "HIJKLMN"),
+    (Lettering.Capitals, "OPQRSTU"), (Lettering.Capitals, "VWXYZ"),
   ]
     ## Hold letters by group, in order that steps walk them; space has button of its own.
     ##   Small letters come first, since words of lojban take those alone, and `'` is one of them.
@@ -37,7 +44,7 @@ const
 
 static:
   for letter in '!'..'~':
-    doAssert GROUPS.join.count(letter) == 1,
+    doAssert GROUPS.countIt(letter in it[1]) == 1,
       "Each sign that keyboard types should stand in one group; got `" & letter & "`."
 
 
@@ -61,21 +68,21 @@ func completed*(text: string; names: openArray[string]; is_word: bool): seq[Comp
     result.add Completed(name: name, text: text[0..<opening] & name)
 
 
-func stepped*(now: Option[Halt]; by, controls, rows: int; field = none(int)): Option[Halt] =
-  ## Say where so many steps lead from halt, round whole page; none where page has no halt.
+func stepped*(now: Halt; by, controls, rows: int; field = none(int)): Option[Halt] =
+  ## Say where so many steps lead from halt, round whole page; none where page has nothing to halt
+  ##   on.
   ##   Rows stand right after field of menu, so person steps from it to what it finds.
-  ##   With no halt yet, first step leads to first control, and step back to last one.
+  ##   Between two controls, one step leads to either of them.
   let
     total = controls + rows
     last = if rows > 0 and field.isSome: field.get else: controls
   if total == 0: return
   let
     place =
-      if now.isNone: (if by > 0: -1 else: total)
-      elif now.get.is_row: last + 1 + now.get.at
-      elif now.get.at > last: now.get.at + rows
-      else: now.get.at
-    goal = floorMod(place + by, total)
+      if now.is_row: last + 1 + now.at
+      elif now.at > last: now.at + rows
+      else: now.at
+    goal = floorMod(place + by - (if now.is_between and by > 0: 1 else: 0), total)
   some(
     if goal <= last: Halt(at: goal)
     elif goal <= last + rows: Halt(is_row: true, at: goal - last - 1)

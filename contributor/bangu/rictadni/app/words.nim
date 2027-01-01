@@ -36,6 +36,10 @@ type  #  Define words of page by message and language.
     BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
     BoardRegion  ## Name board of letters to screen reader.
+    BoardDigits  ## Name group of digits to screen reader.
+    BoardMarks  ## Name group of marks that end and part words.
+    BoardBrackets  ## Name group of brackets and quote.
+    BoardSigns  ## Name group of each other sign.
     BoardSpace  ## Offer to add space to text.
     BoardLine  ## Offer to begin next line of text.
     BoardBack  ## Offer to take last letter back.
@@ -207,6 +211,10 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
     Message.BoardRegion: [Language.English: "Letters to choose from"],
+    Message.BoardDigits: [Language.English: "Digits"],
+    Message.BoardMarks: [Language.English: "Marks between words"],
+    Message.BoardBrackets: [Language.English: "Quote and brackets"],
+    Message.BoardSigns: [Language.English: "Other signs"],
     Message.BoardSpace: [Language.English: "Space"],
     Message.BoardLine: [Language.English: "New line"],
     Message.BoardBack: [Language.English: "Take back"],
@@ -591,12 +599,31 @@ func settingsProblem*(language: Language; line: int; problem: string): string =
   of Language.English: given("Line " & $line & ": " & problem.plain)
 
 
+func boardCapitals*(language: Language; first, last: char): string =
+  ## Name group of capitals to screen reader, which says them as it says small letters.
+  case language
+  of Language.English: given("Capitals " & first & " to " & last)
+
+
 func settingsWalking*(language: Language; line: int; chord: string): string =
-  ## Say that key types in field, where walk would end, and name kind of key that does not.
+  ## Say that field keeps key, so walk would end there, and name kind of key that it does not.
   case language
   of Language.English:
-    given("Line " & $line & ": `" & chord.plain & "` types in a field, so the walk would end " &
-        "there. A key as `F2` or `Alt+J` types nothing.")
+    given("Line " & $line & ": a field keeps `" & chord.plain & "` for itself, so the walk " &
+        "would end there. It keeps no key as `F2` or `Alt+J`.")
+
+
+func settingsHeld*(language: Language, signals: openArray[string]): string =
+  ## Say that text gives those steps of walk no key, and that keys of before go on meanwhile.
+  case language
+  of Language.English:
+    var named = ""
+    for at, signal in signals:
+      if at > 0: named.add (if at == signals.high: " and " else: ", ")
+      named.add "`" & signal.plain & "`"
+    given("This text gives no key to " & named & ". " &
+        (if signals.len == 1: "The key of before stays" else: "The keys of before stay") &
+        " until you close this page.")
 
 
 func settingsSignal*(language: Language; line: int; signal: string): string =
