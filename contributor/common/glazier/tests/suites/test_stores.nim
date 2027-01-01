@@ -230,4 +230,4 @@ suite "Internal: Stores":
   test "a patch of other size than its pixels is refused":
     var store: Store
     expectStop "Patch must hold one number for each of its pixels; got `3`.":
-      store.add(Patch(width: 2, height: 2), [1'u8, 2, 3])
+      store.keepPatch(key(0), Patch(width: 2, height: 2), [1'u8, 2, 3])

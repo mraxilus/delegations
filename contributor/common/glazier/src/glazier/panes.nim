@@ -232,6 +232,8 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
   ) =
     ## Draw line through points, in pixels of layout.
     ##   Line that stays as it is, or moves by whole pixels of screen, is inked once.
+    ##     What comes into sight as it moves is inked then, in blocks.
+    ##   One that moves by part of pixel is inked anew, so round way that it slid.
     pane.start
     pane.plan.addLine(points, colour, thickness, miter, is_closed)
 
