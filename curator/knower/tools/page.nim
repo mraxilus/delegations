@@ -7,7 +7,8 @@
 ##   | page    | read logs of claims of tree, fill their figures, words of `app/shown.nim`, |
 ##   |         | title and path of tables of pages and each font face of store into         |
 ##   |         | `pages/forecasts.html`, and write `build/page/forecasts.html`              |
-##   | drive   | build page, one in false voice and one of figures at their ends, run       |
+##   | drive   | build page, one in false voice and one of figures at their ends, hold      |
+##   |         | title of page to one that `koch name-pages` prints, run                    |
 ##   |         | `tests/browser/suite_page.nim` in each mode, collect strings that page     |
 ##   |         | draws, and write `build/font-faces/written.json` for `koch drive`          |
 ##   |---------|----------------------------------------------------------------------------|
@@ -195,7 +196,9 @@ proc filledPage(
   let (opens, closes) = (shell.find("<!--"), shell.find("-->"))
   result = shell[0..<opens] & shell[closes+4..^1]
 
-  # Fill place of page, words, parts and tag of language.
+  # Fill place of page, words, parts and tag of language; name typed in place of token is refused.
+  for token in [TOKEN_PATH, TOKEN_TITLE, TOKEN_NAME]:
+    if token notin result: raise newException(ValueError, "Shell should hold `" & token & "`.")
   result = result.multiReplace((TOKEN_PATH, place.path), (TOKEN_TITLE, escape(place.title)),
     (TOKEN_NAME, escape(place.name)))
   for name in result.tokensAsked(TOKEN_WORD):
@@ -330,6 +333,20 @@ proc runSuite(chromium: string; kind: Kind; mode: string; width, height: int): b
         "`; got exit `" & $run.code & "`."
 
 
+proc isTitledByKoch(): bool =
+  ## Tell whether page that ships has title that `koch name-pages` prints for it.
+  ##   Build cuts last name of path from title, so suite of page compares that name with itself.
+  ##     Here koch gives title, and suite then holds path to it.
+  let
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+      " name-pages " & DIRECTORY_PROJECT & " --root:" & quoteShell(ROOT_TREE))
+    title = "<title>" & escape(output.splitLines[0]) & "</title>"
+  result = code == 0 and title in readFile(PATH_PAGE)
+  if not result:
+    stderr.writeLine "Page should have title that `koch name-pages` prints; got exit `" & $code &
+      "` and `" & output.strip & "`."
+
+
 proc prepareDrive(): string =
   ## Build page of each kind, suite and collector, and give Chromium; empty where any of them fails.
   let scripts = [
@@ -365,7 +382,8 @@ proc runDrive(): int =
   let chromium = prepareDrive()
   if chromium.len == 0: return 1
 
-  # Run every mode, so that one run of drive shows each failure.
+  # Hold title, then run every mode, so that one run of drive shows each failure.
+  if not isTitledByKoch(): result = 1
   for run in RUNS_SUITE:
     if not chromium.runSuite(run.kind, run.mode, run.width, run.height): result = 1
   if result != 0: return result
