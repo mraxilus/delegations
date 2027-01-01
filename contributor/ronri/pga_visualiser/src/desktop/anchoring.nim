@@ -158,9 +158,11 @@ func begin*(
   ## Begin frame at scroll that part has now; `is_free` holds nothing in it.
   ##   Reader who scrolled, or `is_anew`, has anchor chosen again; see `choose` for `is_typing`.
   ##   Part whose rows went stands nearer its top without reader, and keeps its anchor.
+  ##     Its end came nearer then. Reader who leaves end by one pixel, as glide does, moves no end.
   let
     end_last = max(0.0, anchoring.height_last - height_view)
-    is_cut = scroll < anchoring.scroll_due and abs(scroll - end_last) < 1.5
+    is_cut = scroll < anchoring.scroll_due and round(end_last) < anchoring.scroll_due and
+      abs(scroll - end_last) < 1.5
     is_scrolled = abs(scroll - anchoring.scroll_due) >= 0.5 and not is_cut
   anchoring.is_odd = not anchoring.is_odd  # Blocks change places, and none is copied.
   anchoring.held = anchoring.held_next
