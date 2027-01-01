@@ -470,12 +470,14 @@ is about `valsi` and `skari`, and through them about text, language and style.
 - **A line finds a setting by its tags where no name fits** (`programs/findings.nim`). A value then
   tells settings apart that a word fits alike. So "skari off" is the colours of words, since the
   theme takes no "off".
-- **`rictadni` and `ricysoho` come as one clone of this repository**, in the feature `programs` of
-  the nimble file. So a project that imports the module takes neither. Origin:
-  `https://github.com/mraxilus/delegations`, in `contributor/bangu/`, at commit
-  `6a301be0f0c7216e59656eb8bf1d350bee86b06e`. Each stands under the Prosperity Public License 3.0.0.
+- **`rictadni`, `ricysoho` and `tallier` come as one clone of this repository**, in the feature
+  `programs` of the nimble file. So a project that imports the module takes none of them. The page
+  of settings reads the first two, and `tests/probes.nim` alone counts by `tallier`. Origin:
+  `https://github.com/mraxilus/delegations`, in `contributor/bangu/` and
+  `contributor/common/tallier/`, at commit `6a301be0f0c7216e59656eb8bf1d350bee86b06e`. Each stands
+  under the Prosperity Public License 3.0.0.
 - Rejected: a copy of the gismu list, since the page is to show how real tags sort settings.
-  Cost: a restore clones this repository, and holds 108 MB.
+  Cost: a restore clones this repository, and held 138 MB on 2027-01-01 by `du -sm`.
 - To pin the lock again, run `atlas pin --feature:programs`. Without the feature, Atlas writes a
   lock with no commit.
 
