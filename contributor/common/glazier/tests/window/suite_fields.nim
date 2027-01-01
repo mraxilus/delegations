@@ -442,6 +442,17 @@ suite "Internal: Fields":
         (@["press 88 94 2", "key Control+Shift+z", "extend 47 94"], "g 9,0"),
         (@["press 88 94 2", "key Shift+ArrowRight", "extend 47 94"], "g 4,2"),
         (@["press 66 94 3", "extend 145 94"], "g 0,47"), (@["words 125 94 107"], "g 10,15"),
+        # Key that moves ends it also where it found no way to go, but for small arrow.
+        (@["press 168 34 2", "extend 60 34"], "f 16,0"),
+        (@["press 168 34 2", "key Shift+ArrowRight", "extend 60 34"], "f 16,0"),
+        (@["press 168 34 2", "key Control+c", "extend 60 34"], "f 16,0"),
+        (@["press 168 34 2", "key Shift+End", "extend 60 34"], "f 15,4"),
+        (@["press 168 34 2", "key Control+Shift+ArrowRight", "extend 60 34"], "f 15,4"),
+        (@["press 60 34 3", "key Shift+ArrowRight", "extend 60 34"], "f 0,16"),
+        (@["press 60 34 3", "key Control+z", "extend 60 34"], "f 0,16"),
+        (@["press 60 34 3", "key Shift+ArrowDown", "extend 60 34"], "f 0,4"),
+        (@["press 60 34 3", "key Control+a", "extend 60 34"], "f 0,4"),
+        (@["press 60 34 3", "select f", "extend 60 34"], "f 0,4"),
       ]:
         var page = initPage()
         page.rest
