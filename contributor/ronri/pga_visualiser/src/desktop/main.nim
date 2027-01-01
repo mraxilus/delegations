@@ -4574,8 +4574,10 @@ proc driveAlike(
       (stop, frame) = (phase div FRAMES_TAB_ALIKE, phase mod FRAMES_TAB_ALIKE)
     if frame == 0 and stop > 0: drive.stops.add stopKept(drive.stops.len)
     if stop < abs(count) and frame in 0..1:
+      # Let go of shift with its key, or next press of mouse would stretch what is marked.
+      let is_shifted = count < 0 and frame == 0
       pushKey(
-        window, Scancode.Tab, 9'u32, (if count < 0: MODIFIER_SHIFT_LEFT else: 0'u16),
+        window, Scancode.Tab, 9'u32, (if is_shifted: MODIFIER_SHIFT_LEFT else: 0'u16),
         is_down = frame == 0,
       )
   of ActAlike.Size:
