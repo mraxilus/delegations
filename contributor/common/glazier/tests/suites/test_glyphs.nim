@@ -8,7 +8,7 @@
 import std/[options, sequtils, strformat, strutils, unicode, unittest]
 
 import ../../src/glazier/[glyphs, letters]
-import ./[font_faces, letter_faces]
+import ./[fixtures, font_faces, letter_faces]
 
 
 const  #  Name contours that outlines are built of, each point with whether it goes through.
@@ -444,6 +444,14 @@ suite "Technical Note 5177 — Type 2 Charstring Format":
       expect AssertionDefect: FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)
 
 
+  test "a number of a dictionary that is none is refused":
+    # Technical Note 5176, 4: `B` is `E`, `A` is dot, and `F` ends number.
+    for number in [@[0xbf'u8], @[0xff'u8], @[0x1b'u8, 0xff], @[0xaa'u8, 0xff], @[0x1e'u8, 0x2f]]:
+      let more = @[30'u8] & number & op(12, 6)
+      expectStop "Number of font face must be one; got `":
+        FACE.read cubicFace(cubicTable([program(op(14))], more = more), 1)
+
+
   test "a font face with several dictionaries, or in other units, is refused":
     for more in [
       numbers(1, 2, 3) & op(12, 30),  # `ROS`.
@@ -521,6 +529,15 @@ suite "GPOS and GSUB — Neighbours":
 
 
 suite "Internal: Font Face":
+  test "a font face of bitmaps is refused by words that name outlines":
+    var file = cubicFace(@[], 1)
+    for i in 0 ..< file.len - 3:
+      if file[i..i+3] == @[uint8(ord('C')), uint8(ord('F')), uint8(ord('F')), uint8(ord(' '))]:
+        file[i..i+3] = [uint8(ord('C')), uint8(ord('B')), uint8(ord('D')), uint8(ord('T'))]
+        break
+    expectStop "Font face must hold outlines, in table `glyf` or `CFF `.": FACE.read file
+
+
   test "a file that is no font face, or lacks what letters need, is refused":
     let whole = Built(advances: @[500], glyphs: @[outlined([TRIANGLE])]).build
     FACE.read(whole)
