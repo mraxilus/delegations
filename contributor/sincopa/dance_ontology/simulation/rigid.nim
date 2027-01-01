@@ -223,9 +223,9 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     twist*, bend*, wrist*: array[2, Radians]  ## Hold each arm's three joints.
     apart*: Metres  ## Measure how far engine has pulled two hands apart.
 
-  Strain* = object  ## Define where couple's pose is nearest some end.
+  Discomfort* = object  ## Define where couple's pose is nearest some end.
                         ##   It reads every arm, both waists and every shoulder girdle.
-    most*: float  ## Hold most strain: nought outside every ease, one at some end, more past it.
+    most*: float  ## Hold most discomfort: nought outside every ease, one at some end, more past it.
     at*: Option[tuple[who: Body, joint: Joint]]
       ## Name joint it sits at, and whose; none where every joint sits in its ease.
 
@@ -237,7 +237,7 @@ type  #  Define couple as engine builds it: links, capsules, freedoms and dancer
     Waist  ## Mark waist, which turns shoulders on hips, and is no arm's.
 
   Joint* = object
-    ## Define one joint strain is read at, by its freedom that has ends.
+    ## Define one joint discomfort is read at, by its freedom that has ends.
     ##   Each kind that is arm's holds its arm, so waist holds none and no arm's joint lacks one.
     case kind*: KindJoint
     of KindJoint.Freedom: freedom*: tuple[arm: Arm, dof: Dof]
@@ -2294,22 +2294,22 @@ proc gives*(couple: Couple): Stop =
 
 
 
-#[ Pose Strain ]#
+#[ Pose Discomfort ]#
 
-proc strainWorst*(couple: Couple): Strain =
+proc discomfortWorst*(couple: Couple): Discomfort =
   ## Find how near couple's pose is to any end, and where.
   ##   Take worst of every joint of every arm held or free, each waist, and each collarbone's
   ##       two swings.
   ##   Read where laws read: swing off pose in body's own terms.  Twist, bend and
   ##       wrist are read off engine's own joints, twist's ends mirrored for left arm.
   ##   Every arm, not held ones alone.  Free arm shoved to its twist's end by
-  ##       partner's trunk is strain couple feel.  Asking held arms alone let
+  ##       partner's trunk is discomfort couple feel.  Asking held arms alone let
   ##       couple stand with free arm at its end and read as at ease.
-  result = Strain(most: 0.0)
+  result = Discomfort(most: 0.0)
   for who in Body:
-    let waist = strainRange(couple.rig.waist, asWorld(engine.angleOf(couple.who[who].waist)))
+    let waist = discomfortRange(couple.rig.waist, asWorld(engine.angleOf(couple.who[who].waist)))
     if waist > result.most:
-      result = Strain(most: waist, at: some((who: who, joint: Joint(kind: KindJoint.Waist))))
+      result = Discomfort(most: waist, at: some((who: who, joint: Joint(kind: KindJoint.Waist))))
     for arm in Arm:
       let
         (swings, twist_angle, bend_angle, wrist_angle) = couple.jointsNow(who, arm)
@@ -2319,15 +2319,15 @@ proc strainWorst*(couple: Couple): Strain =
                           (Dof.Twist, turning, twist_angle),
                           (Dof.Bend, couple.rig.range[Dof.Bend], bend_angle),
                           (Dof.Wrist, couple.rig.range[Dof.Wrist], wrist_angle)]:
-        let got = strainRange(joint_range, value)
+        let got = discomfortRange(joint_range, value)
         if got > result.most:
           let joint = Joint(kind: KindJoint.Freedom, freedom: (arm, dof))
-          result = Strain(most: got, at: some((who: who, joint: joint)))
+          result = Discomfort(most: got, at: some((who: who, joint: joint)))
       for k in Collar:
-        let got = strainRange(
+        let got = discomfortRange(
           collarRange(couple.rig, arm, k),
           asWorld(engine.angleOf(couple.who[who].arm[arm].swing[k])),
         )
         if got > result.most:
           let joint = Joint(kind: KindJoint.Girdle, girdle: (arm, k))
-          result = Strain(most: got, at: some((who: who, joint: joint)))
+          result = Discomfort(most: got, at: some((who: who, joint: joint)))

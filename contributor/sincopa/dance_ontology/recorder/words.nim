@@ -1,6 +1,7 @@
 ## Hold every word that recorder shows, by message and language (Article XIII.1).
 ##   Rows are grouped by place that shows them, since reader of table looks for them there.
 ##   Page has one language, so nothing here chooses one yet.
+##   App of phone shares this table, since both name same limbs and same acts (`phone/`).
 
 {.experimental: "strictFuncs".}
 
@@ -29,7 +30,19 @@ type  #  Define words of page by message and language.
     Wearing, WristsOfBoth, LeadAlone,
     # Names of limbs, and what strip draws.
     LeadWristLeft, LeadWristRight, FollowWristLeft, FollowWristRight,
-    LeadAnkleLeft, LeadAnkleRight, FollowAnkleLeft, FollowAnkleRight, Turn, Sound
+    LeadAnkleLeft, LeadAnkleRight, FollowAnkleLeft, FollowAnkleRight, Turn, Sound,
+    # App of phone: its name, recording, and notice that stands while screen is off.
+    NameApp, Recording, TapToOpen, LedeNight, Film, EndFilm, WideLens, UsualLens, WaitsNearby,
+    ClosesFiles,
+    # Search for bands, and card of band.
+    LooksForBands, LookForBands, StopLooking, Nearby, Add, VeryNear, RadioIsOff, BrokenNight,
+    # Newer program for band.
+    OlderProgram, UpdateBand, PressButton, UpdateWaits, StartsProgram, UpdateFailed,
+    # What person sets, and log for whoever mends app.
+    More, BandsSleep, KeepPlace, CopyLog, StartLogAnew,
+    # What went wrong.
+    NoSearch, LocationIsOff, PhoneFull, NoCamera, AppBroke, FilmBroke, SoundBroke, FileBroke,
+    FileCut
 
   Words = array[Language, string]  ## Define words of one message in each language.
 
@@ -86,6 +99,54 @@ const
     Message.FollowAnkleRight: [Language.English: "Follow’s right ankle"],
     Message.Turn: [Language.English: "how fast it turns"],
     Message.Sound: [Language.English: "how loud the room is"],
+    Message.NameApp: [Language.English: "Dance recorder"],
+    Message.Recording: [Language.English: "Recording"],
+    Message.TapToOpen: [Language.English: "Tap to open and stop"],
+    Message.LedeNight: [Language.English: "Records the bands, the music and how this phone " &
+        "moves, for a whole night. It goes on while the screen is off."],
+    Message.Film: [Language.English: "Film"],
+    Message.EndFilm: [Language.English: "End the film"],
+    Message.WideLens: [Language.English: "Wide lens"],
+    Message.UsualLens: [Language.English: "Usual lens"],
+    Message.WaitsNearby: [Language.English: "Waiting for what a band still holds. Bring " &
+        "each band near."],
+    Message.ClosesFiles: [Language.English: "Closing the files."],
+    Message.LooksForBands: [Language.English: "Looking for bands. A band that was worn before " &
+        "joins by itself."],
+    Message.LookForBands: [Language.English: "Look for bands"],
+    Message.StopLooking: [Language.English: "Stop looking"],
+    Message.Nearby: [Language.English: "Bands nearby"],
+    Message.Add: [Language.English: "Add"],
+    Message.VeryNear: [Language.English: "very near"],
+    Message.RadioIsOff: [Language.English: "Bluetooth is off. Switch it on to link the bands."],
+    Message.BrokenNight: [Language.English: "Out of reach. The band keeps half a minute, " &
+        "and the phone looks for it."],
+    Message.OlderProgram: [Language.English: "This band has an older program."],
+    Message.UpdateBand: [Language.English: "Update the band"],
+    Message.PressButton: [Language.English: "Press the button on the band once. The update then " &
+        "goes on by itself."],
+    Message.UpdateWaits: [Language.English: "The update goes on after this recording."],
+    Message.StartsProgram: [Language.English: "The band has its new program, and starts it now."],
+    Message.UpdateFailed: [Language.English: "The update did not go through. Hold the band " &
+        "beside the phone, and try again."],
+    Message.More: [Language.English: "More"],
+    Message.BandsSleep: [Language.English: "After they lose the phone, bands sleep in"],
+    Message.KeepPlace: [Language.English: "Keep the place, to find the venue later"],
+    Message.CopyLog: [Language.English: "Copy the log"],
+    Message.StartLogAnew: [Language.English: "Start the log anew"],
+    Message.NoSearch: [Language.English: "The phone did not search for bands. Switch Bluetooth " &
+        "off and on, then look again."],
+    Message.LocationIsOff: [Language.English: "This phone finds no band while its location is " &
+        "off. Switch it on, then look again."],
+    Message.PhoneFull: [Language.English: "The recording stopped, since the phone is nearly full."],
+    Message.NoCamera: [Language.English: "This phone has no back camera."],
+    Message.AppBroke: [Language.English: "Something went wrong, and the app goes on."],
+    Message.FilmBroke: [Language.English: "The film stopped. The rest goes on."],
+    Message.SoundBroke: [Language.English: "The sound stopped. The rest goes on."],
+    Message.FileBroke: [Language.English: "The phone did not write the recording. The app holds " &
+        "it, and tries again each second."],
+    Message.FileCut: [Language.English: "The end of the recording is lost, since the phone " &
+        "refused it for a minute."],
   ]
     ## List words of each message that holds no value.
   LUT_MESSAGE_BY_LIMB*: array[Limb.LeadWristLeft..Limb.FollowAnkleRight, Message] = [
@@ -153,3 +214,111 @@ func stripShown*(language: Language, limb: string): string =
   ## Say for reader who sees no picture what strip draws.
   case language
   of Language.English: &"Last ten seconds of {limb}: how fast it turns, and how loud the room is"
+
+
+
+#[ Words of App ]#
+
+func nightShown*(language: Language, seconds: int): string =
+  ## Write time that night takes so far, with its hours.
+  case language
+  of Language.English: &"{seconds div 3600}:{seconds div 60 mod 60:02}:{seconds mod 60:02}"
+
+
+func standShown*(language: Language; quiet, battery, megabytes: int): string =
+  ## Say how loud sound is under its limit, how full battery is, and how large recording is.
+  case language
+  of Language.English: &"Sound −{quiet} dB, battery {battery}%, {megabytes} MB"
+
+
+func linkShown*(language: Language; lost: int; behind: float; is_live: bool): string =
+  ## Say how link of band does: what it lost, and how many seconds it is behind.
+  case language
+  of Language.English:
+    let
+      first =
+        if lost == 0: "Nothing lost" elif lost == 1: "1 packet lost" else: &"{lost} packets lost"
+      second =
+        if is_live: "up to date" elif behind > 0.5: &"{behind:.1f} s behind" else: "catching up"
+    &"{first}, {second}"
+
+
+func mutedShown*(language: Language, seconds: int): string =
+  ## Say for how long phone let app hear nothing, as it does while other app has microphone.
+  case language
+  of Language.English:
+    let time = if seconds == 1: "1 second" else: &"{seconds} seconds"
+    &"The phone muted the microphone for {time}."
+
+
+func filmShown*(language: Language; number, pictures: int): string =
+  ## Say which film runs, and how many pictures it has.
+  case language
+  of Language.English:
+    if pictures == 1: &"film {number}, 1 picture" else: &"film {number}, {pictures} pictures"
+
+
+func restShown*(language: Language, minutes: int): string =
+  ## Say after how long bands sleep.
+  case language
+  of Language.English:
+    if minutes == 60: "1 hour"
+    elif minutes mod 60 == 0: &"{minutes div 60} hours"
+    elif minutes == 1: "1 minute"
+    else: &"{minutes} minutes"
+
+
+func updateShown*(language: Language, share: int): string =
+  ## Say how much of new program band has.
+  case language
+  of Language.English: &"Updating, {share}%. Keep the band beside the phone."
+
+
+func othersShown*(language: Language, count: int): string =
+  ## Say how many other devices phone hears, so that person sees whether its radio works.
+  case language
+  of Language.English:
+    if count == 1: "1 other device heard" else: &"{count} other devices heard"
+
+
+func lastShown*(language: Language, limb: string): string =
+  ## Say where band was worn last.
+  case language
+  of Language.English: &"last on: {limb}"
+
+
+func answerShown*(language: Language, name: string): string =
+  ## Say that band never came.
+  case language
+  of Language.English: &"{name} did not answer. Hold it closer, and add it again."
+
+
+func refusedShown*(language: Language, leave: string): string =
+  ## Say which leave phone did not give, by name that Android has for it.
+  case language
+  of Language.English:
+    let app = LUT_WORDS_BY_MESSAGE[Message.NameApp][language]
+    &"The phone refused {leave}. Allow it in Settings, Apps, {app}, Permissions."
+
+
+func brokeShown*(language: Language; words, detail: string): string =
+  ## Say what broke, with words that system has for it.
+  case language
+  of Language.English: &"{words} The phone says: {detail}"
+
+
+func keptShown*(language: Language; name: string; seconds, megabytes: int): string =
+  ## Say what was saved, and where.
+  case language
+  of Language.English:
+    &"Saved in Downloads, folder Dance: {name}, {language.nightShown(seconds)}, {megabytes} MB."
+
+
+func wornShown*(language: Language; packets, breaks, silence: int): string =
+  ## Say how band did in night that ended: longest silence comes in milliseconds.
+  case language
+  of Language.English:
+    let
+      came = if packets == 1: "1 packet" else: &"{packets} packets"
+      times = if breaks == 1: "1 break" else: &"{breaks} breaks"
+    &"{came}, {times}, longest silence {float(silence) / 1000.0:.1f} s"

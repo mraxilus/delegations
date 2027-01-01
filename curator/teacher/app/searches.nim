@@ -11,15 +11,6 @@ import pkg/tailor/lines
 import ./settings
 
 
-const PHRASES = settings.phrases(KEPT_FIRST)
-  ## Hold words that name each setting and value, worked out as page is built.
-  ##   Table is all that they follow from, and tailor would derive them again for each line.
-
-
-func phrases*(kept: Kept): seq[Phrase[Setting]] = PHRASES
-  ## Give those words, in place of routine by which tailor derives them.
-
-
 func isNamed(setting: Setting, word: string): bool =
   ## Tell whether word stands in name of setting, in any language.
   setting.described.shown.anyIt(word in it.toWords)

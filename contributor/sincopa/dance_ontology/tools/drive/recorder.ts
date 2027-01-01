@@ -11,6 +11,7 @@
 import type { Browser, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { overflow } from './longer';
 
 /** Handles that stand-ins give test. */
 type Bands = {
@@ -52,9 +53,6 @@ const PATIENCE = 5;
 
 /** Cards, one for each band. */
 const PLACES = [0, 1, 2, 3];
-
-/** Share of its length by which each text grows, as other language may ask. */
-const LONGER = 0.4;
 
 
 /** Throw where law does not hold. */
@@ -317,20 +315,7 @@ export async function holdRecorder(browser: Browser, _hosted: string): Promise<v
   // Keep words inside page, on small screen and with longer words than table holds.
   for (const width of [320, 700, 1180]) {
     await page.setViewportSize({ width, height: 900 });
-    const over = await page.evaluate((longer) => {
-      const kept = new Map<Text, string>();
-      const main = document.querySelector('main')!;
-      const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode() !== null) {
-        const text = walker.currentNode as Text;
-        if (text.data.trim() === '') continue;
-        kept.set(text, text.data);
-        text.data += ` ${text.data.trim().slice(0, Math.ceil(text.data.length * longer))}`;
-      }
-      const over = document.documentElement.scrollWidth - window.innerWidth;
-      for (const [text, data] of kept) text.data = data;
-      return over;
-    }, LONGER);
+    const over = await overflow(page);
     check(over <= 0, `longer words stay on page ${width} wide`, over);
   }
 

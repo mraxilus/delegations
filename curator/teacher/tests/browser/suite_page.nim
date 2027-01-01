@@ -30,6 +30,7 @@
 
 import std/[algorithm, jsffi, math, sequtils, strutils]
 
+import pkg/glazier/words as longer
 import pkg/tallier
 
 import ../../app/shown
@@ -119,10 +120,6 @@ proc textLeaves(element: JsObject): bool {.importjs:
 
 proc scrollToMiddle(element: JsObject) {.importjs: "#.scrollIntoView({block: 'center'})".}
   ## Scroll page until element stands in middle of window.
-
-proc standsInWindow(element: JsObject): bool {.importjs:
-    "((r) => r.top >= -1 && r.bottom <= innerHeight + 1)(#.getBoundingClientRect())".}
-  ## Tell whether window shows whole height of element, where page stands now.
 
 proc isUnder(element, other: JsObject): bool {.importjs:
     "((e, o) => { const [a, b] = [e.getBoundingClientRect(), o.getBoundingClientRect()]; " &
@@ -768,9 +765,14 @@ proc checkHearing() =
   ended "Person who hears page hears bars, rows and curve"
 
 
+func isMarked(text: string): bool =
+  ## Tell whether text holds no word, or stands between marks of false language.
+  not text.isWords or (text.startsWith(MARK_OPENING) and text.endsWith(MARK_CLOSING))
+
+
 proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
-  ##   Under false language, hold too that each shown word stands in brackets, as table gives it.
+  ##   Under false language, hold too that each shown word stands between marks, as table gives it.
   ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
   let widths = all(".path a, .path span, .keys dt").mapIt(
     it.getBoundingClientRect().width.to(float))
@@ -794,7 +796,7 @@ proc checkBoxes(is_false: bool) =
         if words.allCharsInSet({'0'..'9', '.', ','}): continue  # Bare number is no word.
         let
           is_inside = not element.textLeaves
-          is_held = not is_false or (words.startsWith("[") and words.endsWith("]"))
+          is_held = not is_false or words.isMarked
         if not (is_inside and is_held): seen.add words
         expectThat is_inside, "words stay in box: `" & words & "`"
         expectThat is_held, "table holds words `" & words & "`"
@@ -806,17 +808,17 @@ proc checkBoxes(is_false: bool) =
   stepPanel()
   for element in all(".heard"):
     let words = element.text
-    expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
-      "table holds words `" & words & "`"
+    expectThat not is_false or words.isMarked, "table holds words `" & words & "`"
   for element in all("[aria-label], [title], [placeholder], [alt]"):
     for name in ["aria-label", "title", "placeholder", "alt"]:
       let value = element.getAttribute(cstring(name))
       if value.isNull: continue
       let words = $value.to(cstring)
-      expectThat not is_false or (words.startsWith("[") and words.endsWith("]")),
-        "table holds name `" & words & "`"
-  let title = $DOCUMENT.title.to(cstring)
-  expectThat title == Message.Title.words(SPOKEN, is_false), "table holds title `" & title & "`"
+      expectThat not is_false or words.isMarked, "table holds name `" & words & "`"
+  let
+    title = $DOCUMENT.title.to(cstring)
+    named = Message.Title.words(SPOKEN)
+  expectThat title == (if is_false: named.lengthen else: named), "table holds title `" & title & "`"
   ended "Table holds each name that person hears"
 
 

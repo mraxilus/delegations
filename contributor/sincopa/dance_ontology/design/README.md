@@ -6,8 +6,8 @@ them, and the rig viewer. The project stands behind both pages. The reasons are 
 prose of the pages.
 
 **A check holds a drawing to a rule as it is written.** It does not show that a couple can dance
-what the drawing shows. The frame states to trust are cells of the Reference that are kept, modelled
-and confirmed. `CONFIRMED` in `reference_page.nim` names each confirmed cell.
+what the drawing shows. The frame states to trust are cells of the Reference that are approved,
+modelled and confirmed. `CONFIRMED` in `reference_page.nim` names each confirmed cell.
 
 ## Pages
 
@@ -24,21 +24,21 @@ and confirmed. `CONFIRMED` in `reference_page.nim` names each confirmed cell.
 nim r tools/build.nim pages      # checks every standing rule, then writes every page
 nim r tools/build.nim rig        # records the sweeps the viewer plays: rig.json
 nim r tools/build.nim modelled   # records which cards the simulation reaches: modelled.json
-nim r tools/build.nim fixtures   # records what each ruled card is drawn as: review-fixtures.json
-nim r tools/build.nim confirmed  # records the still of each confirmed card: confirmed-fixtures.json
-nim r tools/build.nim watched    # records the stills the C cards show: watched-fixtures.json
+nim r tools/build.nim snapshots  # records what each ruled card is drawn as: snapshots_review.json
+nim r tools/build.nim confirmed  # records each confirmed card's still: snapshots_confirmed.json
+nim r tools/build.nim watched    # records the stills the C cards show: snapshots_watched.json
 nim r tools/build.nim record     # records rig, modelled, answers and the report from one queue
 nim r tools/build.nim floors     # prints how far the plan carries each rig sweep
 nim r tools/build.nim shot       # builds the helper that screenshots a page
 ```
 
 The build does not write a page whose checks fail. Each page is a product of the build, under
-`build/`, and is not committed. The build reads what `rig`, `modelled`, `fixtures` and `confirmed`
+`build/`, and is not committed. The build reads what `rig`, `modelled`, `snapshots` and `confirmed`
 record, and does not write it. Each verb that writes a JSON file is run by hand. `rig` and
 `modelled` keep a stamp of the physics with what they record, and record nothing again when it is
 the same.
 
-No page reads `watched-fixtures.json`. A law of `../tests/suites/test_asks.nim` holds the stills to
+No page reads `snapshots_watched.json`. A law of `../tests/suites/test_asks.nim` holds the stills to
 it, and `watched` runs in the pull request that moves them.
 
 ## Rules
@@ -392,7 +392,7 @@ design/
   checks.nim             each standing rule, checked on every build
   parts.nim              each figure the Reference places, keyed by name
   page.nim               the style sheet and wrapper the Reference and the rig viewer share
-  reference_page.nim     reference.html, and which cards are kept and confirmed
+  reference_page.nim     reference.html, and which cards are approved and confirmed
   marks.nim              checks and builds reference.html
   plain.nim              reads prose, and holds it to the two countable rules
   font_faces.nim         the font faces each page embeds
@@ -406,7 +406,7 @@ design/
   rig_page.nim           rig.html
   rig_view.nim           the viewer, which draws what the engine collides
   twins.nim              each reflected twin still, mirrored from the still it names
-  watch.nim              the stills the C cards show, as watched: watched-fixtures.json
+  watch.nim              the stills the C cards show, as watched: snapshots_watched.json
   drawn.nim              where each point of the world lands on the viewer's canvas
   shot.nim               a screenshot of one page, light and dark
   render.nim             each page wrapped as the publish host serves it, for `drive`
