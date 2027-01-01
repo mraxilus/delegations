@@ -162,9 +162,11 @@ proc textChanged(element: JsObject, text: cstring): Future[void] {.importjs:
 proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
   ## Copy iterable of browser into array.
 
-proc initKeyDown(key, code: cstring; is_control, is_meta, is_alt: bool): JsObject {.importjs:
+proc initKeyDown(
+  key, code: cstring; is_control, is_meta, is_alt, is_shift = false
+): JsObject {.importjs:
     "new KeyboardEvent('keydown', {key: #, code: #, ctrlKey: #, metaKey: #, altKey: #, " &
-        "bubbles: true, cancelable: true})".}
+        "shiftKey: #, bubbles: true, cancelable: true})".}
   ## Make event of key pressed, with its place on keyboard and each key held beside it, as browser
   ##   makes it.
 
@@ -409,11 +411,11 @@ proc typeInto(id, value: string) =
   discard byId(id).dispatchEvent(initInput())
 
 
-proc press(element: JsObject; key: string; held = Held.None; code = "") =
-  ## Fire key pressed at element, with key held beside it or alone.
+proc press(element: JsObject; key: string; held = Held.None; code = ""; is_shift = false) =
+  ## Fire key pressed at element, with key held beside it or alone, and with Shift or not.
   ##   Code names place of key on keyboard, for shortcut that reads place and not letter.
   discard element.dispatchEvent(initKeyDown(cstring(key), cstring(code), held == Held.Control,
-      held == Held.Meta, held == Held.Alt))
+      held == Held.Meta, held == Held.Alt, is_shift))
 
 
 proc closeCardSuite() =
@@ -1227,7 +1229,8 @@ proc checkOpening() =
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Copy", "Profile"], "menu offers no report, since that was of last thing"
+  expectThat acts() == @["Undo", "Copy", "Profile"],
+    "menu offers no report, since that was of last thing; got `" & $acts() & "`"
   discard all("#found .row[data-name]")[1].click()
   checkTags(NAME_TAGGED)
   ended "Thing opened from menu brings no text or suggestion of last thing"
@@ -1263,8 +1266,9 @@ proc checkMenu() =
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.resources.mapIt(it.name),
     "empty query lists every thing, as `show` does"
-  expectThat acts() == @["Copy", "Profile"], "menu offers each act that has something to act on"
-  expectThat all("#found .row")[0].attribute("data-act") == "Copy",
+  expectThat acts() == @["Undo", "Copy", "Profile"],
+    "menu offers each act that has something to act on; got `" & $acts() & "`"
+  expectThat all("#found .row")[0].attribute("data-act") == "Undo",
     "acts stand over things, however many things there are"
   expectThat rowChosen() == @[rows()[0]], "first thing is chosen all the same"
   expectThat all("#found [role=\"option\"]").len == acts().len + rows().len,
@@ -1482,6 +1486,85 @@ proc checkRemoval() =
   ended "Button of tag removes it as `untag` does, and Escape closes card"
 
 
+proc checkUndo() =
+  ## Take changes of tags back and do them again, by key and from menu, on thing in front alone.
+
+  # Remove two tags of three, then take both back by key from button that holds focus.
+  tagTyped("finti prenu")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "finti", "prenu"], INDEX_EXPECTED).index.get
+  let
+    before = INDEX_EXPECTED
+    (first, second) = (texts("#tags .chip")[0], texts("#tags .chip")[1])
+    once = run(["untag", NAME_TAGGED, first], before).index.get
+    twice = run(["untag", NAME_TAGGED, second], once).index.get
+  for index in [once, twice]:
+    all("#tags .remove")[0].clickFocused()
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+  for (key, is_shift, held, index) in [
+    ("z", false, Held.Control, once), ("z", false, Held.Meta, before),
+    ("Z", true, Held.Control, once), ("y", false, Held.Control, twice),
+    ("Z", true, Held.Meta, twice), ("z", false, Held.Control, once),
+    ("z", false, Held.Control, before),
+  ]:
+    let is_changed = INDEX_EXPECTED != index
+    DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+    expectThat all("#tags .remove").anyIt(it == DOCUMENT.activeElement),
+      "focus stays among tags, so next key goes on from there"
+    if is_changed:
+      checkNotice(some(if key == "z": Message.NoticeUndone else: Message.NoticeRedone))
+  ended "`Ctrl+Z` takes each change of tags back, and `Ctrl+Shift+Z` and `Ctrl+Y` do it again"
+
+  # Leave undo of field that holds text, and that of open menu, to browser.
+  byId("name").press("z", Held.Control)
+  checkTags(NAME_TAGGED)
+  typeInto("entry", "datni")
+  byId("entry").press("z", Held.Control)
+  typeInto("entry", "")
+  checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("/")
+  byId("query").press("z", Held.Control)
+  expectThat acts() == @["Undo", "Redo", "Copy", "Profile"],
+    "menu offers both steps; got `" & $acts() & "`"
+  byId("query").press("Escape")
+  checkTags(NAME_TAGGED)
+  ended "Field that holds text keeps undo of browser, and menu takes no step by key"
+
+  # Take change back from menu, then from empty field, where person tags next.
+  choose("Redo")
+  INDEX_EXPECTED = once
+  checkTags(NAME_TAGGED)
+  choose("Undo")
+  INDEX_EXPECTED = before
+  checkTags(NAME_TAGGED)
+  tagTyped("cukta")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cukta"], before).index.get
+  checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("/")
+  expectThat "Redo" notin acts(), "new change drops those taken back"
+  byId("query").press("Escape")
+  byId("entry").press("z", Held.Control)
+  INDEX_EXPECTED = before
+  checkTags(NAME_TAGGED)
+  ended "Menu takes change back too, and empty field of tags leaves `Ctrl+Z` to page"
+
+  # Go to other thing, whose own changes alone step takes back.
+  let name = "notes/undo.md"
+  typeInto("name", name)
+  DOCUMENT.body.press("/")
+  expectThat acts() == @["Profile"], "thing that nobody tagged has no change to take back"
+  byId("query").press("Escape")
+  DOCUMENT.body.press("z", Held.Control)
+  checkTags(name)
+  tagTyped("cukta")
+  byId("entry").press("z", Held.Control)
+  checkTags(name)
+  typeInto("name", NAME_TAGGED)
+  ended "Each thing keeps changes of its own, so step changes thing in front alone"
+
+
 proc checkRefusedWrite() =
   ## Tag thing where browser refuses write: page says so till write holds again.
   let (prototype, write) = (WINDOW.Storage.prototype, WINDOW.Storage.prototype.setItem)
@@ -1510,10 +1593,12 @@ proc checkOtherPage() {.async.} =
   discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(INDEX_EXPECTED.toNif))
   await changed
   checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("z", Held.Control)
+  checkTags(NAME_TAGGED)
   tagTyped("mlatu")
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "mlatu"], INDEX_EXPECTED).index.get
   checkTags(NAME_TAGGED)
-  ended "Tag kept by other page of browser shows here, and stays after next tag here"
+  ended "Tag kept by other page of browser shows here, and no undo and no next tag writes over it"
 
   # Put text page cannot read into storage between two acts, as page of later version could.
   #   Page hears no event of it, so write itself must look at what storage holds.
@@ -1697,7 +1782,7 @@ proc checkProfile() {.async.} =
   for work in ["Tag", "Read", "Menu", "Find"]:
     let
       changed = textChanged(byId("profile-acts"), cstring("\0"))
-      key = initKeyDown("Enter", "Enter", false, false, false)
+      key = initKeyDown("Enter", "Enter")
     stepClock(if work == "Tag": MS_AHEAD else: 0.0)
     case work
     of "Tag":
@@ -1852,6 +1937,7 @@ proc runSuite(mode: string) {.async.} =
     checkSamples()
     checkCostsFinding()
     checkRemoval()
+    checkUndo()
     checkRefusedWrite()
     await checkOtherPage()
     await checkCommand()

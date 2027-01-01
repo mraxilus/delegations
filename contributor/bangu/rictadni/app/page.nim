@@ -46,11 +46,13 @@ import ricysoho/samples/citri_lo_glibau
 import tallier
 
 import ../src/rictadni/[index, suggestions]
-import ./[browser, keeping, profile, shown, tagging, trial, words]
+import ./[browser, changes, keeping, profile, shown, tagging, trial, words]
 
 
 type  #  Define what menu offers beside things.
   Act {.pure.} = enum  ## Define each act menu lists over things it finds, in order.
+    Undo  ## Mark step that takes last change of tags of thing in front back.
+    Redo  ## Mark step that does it again.
     Copy  ## Mark copy of command that tags thing in front.
     Report  ## Mark read of report of last suggestion.
     Profile  ## Mark panel of times shown or hidden.
@@ -86,6 +88,10 @@ proc parsed(text: JsObject): JsObject {.importjs: "JSON.parse(#)".}
 proc isEditable(element: JsObject): bool {.importjs:
     "((e) => !!e && !!e.closest('input, textarea, [contenteditable=\"true\"]'))(#)".}
   ## Test element takes typing, so key there types rather than acts.
+
+proc isHoldingText(element: JsObject): bool {.importjs:
+    "((e) => !!e && !!e.closest('input, textarea') && e.value !== '')(#)".}
+  ## Test element is field that holds text, whose undo browser does by itself.
 
 
 
@@ -342,6 +348,8 @@ proc closeMenu() =
 proc isOffered(act: Act): bool =
   ## Test act has something to act on: tag of thing in front, or report.
   case act
+  of Act.Undo: Direction.Back.isTurnable
+  of Act.Redo: Direction.Again.isTurnable
   of Act.Copy: commandFront().len > 0
   of Act.Report: REPORT_PAGE.len > 0
   of Act.Profile: true
@@ -350,6 +358,8 @@ proc isOffered(act: Act): bool =
 proc message(act: Act): Message =
   ## Name act in menu; act of panel says what it does now.
   case act
+  of Act.Undo: Message.MenuUndo
+  of Act.Redo: Message.MenuRedo
   of Act.Copy: Message.MenuCopy
   of Act.Report: Message.MenuReport
   of Act.Profile:
@@ -366,6 +376,8 @@ proc itemAct(act: Act): JsObject =
   result.listen("click", proc(event: JsObject) =
     closeMenu()
     case act
+    of Act.Undo: turnChange(Direction.Back)
+    of Act.Redo: turnChange(Direction.Again)
     of Act.Copy: discard copyCommand()
     of Act.Report: readReport(is_asked = true)
     of Act.Profile: showProfile())
@@ -390,7 +402,8 @@ proc listFound() =
     sought = query.strip.toLowerAscii
   var offered: seq[JsObject]
   for act in Act:
-    if act.isOffered and sought in act.message.words(LANGUAGE_PAGE).toLowerAscii:
+    let is_named = sought.len == 0 or sought in act.message.words(LANGUAGE_PAGE).toLowerAscii
+    if is_named and act.isOffered:  # Name first, since it costs less than reading tags does.
       offered.add itemAct(act)
   for sample in SAMPLES_PAGE:
     if sought.len > 0 and sought in sample.name.toLowerAscii: offered.add itemSample(sample)
@@ -453,6 +466,9 @@ proc rowKeyPressed(event: JsObject) =
 proc keyPressed(event: JsObject) =
   ## Answer keys of page: `/` and Control with `k` open menu, Alt with `p` shows times or hides
   ##   them, and Control with Enter asks for gismu for text.
+  ##   Control with `z` takes last change of tags back, and with Shift, or with `y`, does it again.
+  ##     Field that holds text keeps undo of browser.
+  ##     Cost: person who emptied field by hand brings back no word there, but tag.
   ##   Escape closes menu, else card, else panel of times; panel goes first where it holds focus.
   ##   `/` types itself in field, since name of thing is often path; editor opens its menu there.
   ##   Each other key pressed with Control, Meta or Alt belongs to browser.
@@ -468,6 +484,12 @@ proc keyPressed(event: JsObject) =
     timed(Work.Menu, event, proc() = openMenu(""))
   elif is_control and key == "Enter" and not is_open:
     if not byId("suggest").disabled.to(bool): discard byId("form").requestSubmit()
+  elif is_control and key.toLowerAscii in ["y", "z"]:
+    let
+      is_back = key.toLowerAscii == "z" and not event.shiftKey.to(bool)
+      direction = if is_back: Direction.Back else: Direction.Again
+    if is_open or event.target.isHoldingText or not direction.isTurnable: return
+    timed(Work.Tag, event, proc() = turnChange(direction))
   elif is_control: return
   elif key == "Escape":
     let panel = byId("profile")

@@ -11,6 +11,7 @@
 ##   Host opens and closes its own menu, where it lists things found, through `on_find` and
 ##       `on_open`.
 ##     It empties its own text there where thing is other than last one.
+##   Each change of tags can be taken back and done again, by thing in front (`changes.nim`).
 ##   Gismu suggested is kept as `tag <name> -` keeps it: with its confidence, from same NIF.
 ##     Card of tag then names that confidence, and word person typed has none.
 ##   Focus stays where person left it: act changes its button in place where it can.
@@ -26,6 +27,7 @@
 ##   | `tagWith`      | run `tag` on thing in front, and show tags or why words were refused |
 ##   | `tagSuggested` | run `tag` on it with gismu suggested, and keep confidence of each    |
 ##   | `untagWith`    | run `untag` on thing in front                                        |
+##   | `turnChange`   | take last change of thing in front back, or do it again              |
 ##   | `commandFront` | command of `tagger` that tags thing in front as it stands            |
 ##   | `openCard`     | open card of title and kind, which caller fills                      |
 ##   | `openRaw`      | open card on text of command line, which closes once text is stale   |
@@ -48,7 +50,7 @@ from ricysoho import `$`  # Renders `Word`; rest of parser would clash with name
 import tallier
 
 import ../src/rictadni/[commands, english, index, nif, suggestions, tags]
-import ./[browser, profile, shown, words]
+import ./[browser, changes, profile, shown, words]
 
 
 type  #  Define elements part draws into, and what part holds.
@@ -66,6 +68,7 @@ type  #  Define elements part draws into, and what part holds.
 
   Tagging* = object  ## Define what part holds, and how it tells host.
     index*: Index  ## Hold every tagged thing.
+    changes: Changes  ## Hold changes of it that person can take back or do again.
     name*: string  ## Hold name of thing in front.
     suggested*: seq[Suggestion]  ## Hold gismu suggested for text, in order.
     preferred: string  ## Hold tag card reads, in preferred form; empty where it reads none.
@@ -146,6 +149,13 @@ proc named(button: JsObject, words: string): JsObject =
   discard button.append(name, make("span", "", "×").asData)
   discard button.lastChild.setAttribute(cstring("aria-hidden"), cstring("true"))
   button
+
+
+proc focusedTag(): Option[int] =
+  ## Find tag of thing in front whose item holds focus, by index; `none` where none does.
+  let items = TAGGING_PAGE.hosts.tags.children
+  for k in 0..<items.length.to(int):
+    if items[k].contains(DOCUMENT.activeElement).to(bool): return some(k)
 
 
 proc focusTag(at: int) =
@@ -291,12 +301,22 @@ proc commandFront*(): string =
 
 #[ Acts ]#
 
+proc keep() =
+  ## Tell host that index changed, so it keeps index.
+  if TAGGING_PAGE.on_change.isNil: return
+  TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
+
+
 proc changed(outcome: Outcome) =
   ## Take index outcome holds, tell host where it changed, and draw thing in front again.
+  ##   Hold thing before and after, so person can take change back.
   if outcome.index.isSome:
+    let before = TAGGING_PAGE.index.standing(TAGGING_PAGE.name)
     TAGGING_PAGE.index = outcome.index.get
-    if not TAGGING_PAGE.on_change.isNil:
-      TALLY_PAGE.stage(Work.Keep): TAGGING_PAGE.on_change(TAGGING_PAGE.index)
+    TAGGING_PAGE.changes.record(
+      Change(before: before, after: TAGGING_PAGE.index.standing(TAGGING_PAGE.name))
+    )
+    keep()
   renderFront()
 
 
@@ -336,6 +356,24 @@ proc untagWith*(word: string) =
     answer(["untag", TAGGING_PAGE.name, word], TAGGING_PAGE.index)
   if outcome.index.isSome: showNotice(some(Message.NoticeRemoved))
   outcome.changed
+
+
+proc isTurnable*(direction: Direction): bool =
+  ## Tell whether thing in front has change that step can go to.
+  TAGGING_PAGE.changes.isPossible(TAGGING_PAGE.name, direction)
+
+
+proc turnChange*(direction: Direction) =
+  ## Take last change of tags of thing in front back, or do last one taken back again.
+  ##   Tag that held focus can go, so its neighbour takes focus then, as where person removes it.
+  let at = focusedTag()
+  if not TAGGING_PAGE.changes.turn(TAGGING_PAGE.index, TAGGING_PAGE.name, direction): return
+  keep()
+  showNotice(some(
+    if direction == Direction.Back: Message.NoticeUndone else: Message.NoticeRedone
+  ))
+  renderFront()
+  if at.isSome: focusTag(at.get)
 
 
 proc closeCard*() =
@@ -507,7 +545,9 @@ proc findShown*(query: string, offered: openArray[JsObject]) =
 
 proc takeIndex*(index: Index) =
   ## Hold index host read again, as where other page changed it, and draw thing in front.
+  ##   Changes of each thing that other page changed go, since step would write over that.
   TAGGING_PAGE.index = index
+  TAGGING_PAGE.changes.forget(index)
   renderFront()
 
 
