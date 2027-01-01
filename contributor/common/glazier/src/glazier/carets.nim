@@ -41,7 +41,8 @@ type  #  Define acts of person on field, and what they leave.
     act*: Act
     x*: float  ## Hold where pointer stands across in window.
     count*: int  ## Count presses that came one right after other there, up to three.
-    is_marking*: bool  ## Tell whether Shift was down, so marks go on from where they began.
+    is_marking*: bool
+      ## Tell whether marks go on: Shift was down at press, or middle button moved before it lifted.
     stroke*: Stroke
     letters*: array[BYTES_TYPED, char]  ## Hold what was typed, up to its first zero.
 
@@ -273,8 +274,8 @@ func take*(
   of Act.Cut:
     if first < last: caret.cut(steps, field)
   of Act.PasteMarked:
-    # Leave marks that stayed as button went down on them, and go to where it lifts.
-    if first < last:
+    # Leave marks that stayed as button went down on them, unless it lifts elsewhere.
+    if first < last and not act.is_marking:
       let place = caret.stopNear(act.x + caret.slide)
       caret.mark(place, place)
     caret.change(steps, field, caret.typed.insert(pasted, bytes_most), Edit.Whole)

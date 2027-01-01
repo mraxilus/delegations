@@ -811,7 +811,7 @@ func takeButtonDown*(
       controls.is_marking = true
     of ButtonMouse.Middle, ButtonMouse.Right:
       controls.actOn(at, ActField(act: Act.PressOther, x: x))
-      controls.last.count = 0
+      controls.last = (x, y, now, 0)
     of ButtonMouse.Other: discard
   else: controls.last.count = 0
   controls.side == Side.Controls
@@ -822,7 +822,9 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
   ##   Left one presses control that it lifts over, where last button went down on that too.
   ##   Any button that lifts ends press, so right one that comes and goes takes it back.
   ##     It ends hold of Space too, which else would press again.
+  ##   Middle one pastes in field that it went down on, wherever it lifts.
   controls.takeMotion(x, y, now)
+  let held = controls.shown.find(controls.held)
   result = controls.side == Side.Controls
   controls.buttons.excl button
   if controls.buttons == {}: controls.side = Side.Nobody
@@ -834,9 +836,10 @@ func takeButtonUp*(controls: var Controls; button: ButtonMouse; x, y, now: float
   controls.held_key = none(Id)
   if controls.endDrag(none(int)): controls.look(now)
   if button == ButtonMouse.Left: controls.endMarking
-  if button == ButtonMouse.Middle and controls.isField(at) and
-      controls.focus == some(controls.shown[at].id):
-    controls.actOn(at, ActField(act: Act.PasteMarked, x: x))
+  if button == ButtonMouse.Middle and controls.isField(held) and
+      controls.focus == some(controls.shown[held].id):
+    let is_moved = (x, y) != (controls.last.x, controls.last.y)
+    controls.actOn(held, ActField(act: Act.PasteMarked, x: x, is_marking: is_moved))
 
 
 func takeTurn*(
