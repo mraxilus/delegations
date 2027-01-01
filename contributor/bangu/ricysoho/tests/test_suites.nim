@@ -1,11 +1,15 @@
 discard """
 action: run
 cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $options $file"
-matrix: "-d:nimAllocStats"
+matrix: "-d:nimAllocStats -d:release --gcc.options.speed:-O1"
 """
 ## pilno ro cipra poi zvati `suites/` ta'i pa samtci
 ##   .i se ki'u bo le liste .e le fadni samtci pe `Nim` se fanva pa roi
 ##   .i `nimAllocStats` cu kancu lo nu cpedu lo canlu to `test_nif.nim` toi
+##   .i de'i `2026-12-31` lo nu cipra cu nitcu `90 s` va'o lo nu `release` .e `-O1` cu se pilno gi'e
+##       nitcu `271 s` secau la'e di'u
+##   .i ro nu birti cu stali
+##   .i jdima fa lo nu lo cipra poi spofu na cusku lo stuzi pe lo srera
 ##
 ## ni'o le vi datnyvei cu seltai lo tarmi be `curator/overseer/tests/test_suites.nim` noi
 ##     `STYLE.md §6` cusku ke'a ta'i lo mupli
