@@ -310,11 +310,11 @@ func roughAlone(survey: Survey; looks: var seq[Look]): Room =
     var room = own.begun(survey.takes, chosen, survey.felt, survey.told, float(survey.size.width),
       bias, turns)
     if room.isBare(own):
-      # It shows too little, so its moments are kept and nothing else.
+      # It shows too little, so its moments are kept as chip turned them, and nothing else.
       own.setLen 0
       room = Room(width: float(survey.size.width), told: survey.told)
-      for i in chosen:
-        room.moments.add Moment(take: i, at: survey.takes[i].seenAtMiddle, axes: AXES_ROOM)
+      for k, i in chosen:
+        room.moments.add Moment(take: i, at: survey.takes[i].seenAtMiddle, axes: turns[k])
     else: room = survey.settledInSteps(room, own)
 
     # Put it behind ones before it.
@@ -396,20 +396,19 @@ func pathed*(survey: Survey, room: Room): Stream[Stand, 3] =
   let span = survey.felt.span
   var ats: seq[float]
   for i in 0..int((span.b - span.a) * PACE): ats.add span.a + float(i) / PACE
-  let walk = room.walked(survey.felt, ats)
+  let walks = room.walked(survey.felt, ats)
   result = initStream[Stand, 3](ats.len, toSpan(2.0 / PACE))
   var i = 0  # Hold take of picture that came last.
   for k, at in ats:
-    let unsure = room.unsure(at)
-    if walk[k].isNone or unsure > UNSURE_MOST: continue
+    if walks[k].isNone or walks[k].get.unsure > UNSURE_MOST: continue
     while i < survey.takes.high and survey.takes[i+1].seenAtMiddle <= at: inc i
     let
       take = survey.takes[i]
       glass = room.glasses[take.lens]
-      phone = walk[k].get
+      phone = walks[k].get.phone
       camera = phone.axes * take.camera * toAxes(glass.lean)
       (c, s) = (cos(take.turned), sin(take.turned))
-      trust = float32(unsure).toTrust
+      trust = float32(walks[k].get.unsure).toTrust
     var sample = Sample[Stand, 3](at: Tick(0) + toSpan(at))
     for stand, way in [
       Stand.At: phone.place + phone.axes.outward(glass.place),

@@ -12,6 +12,7 @@
 ##     Share is curve that begins and ends with no jolt, so speed stays whole as well.
 ##   Before first moment and after last one, and across long gap, chip alone carries phone.
 ##     It is left alone for `REACH` seconds at most, since it is metres off soon after.
+##     Across gap, it carries phone from one side alone, so that side alone says how sure place is.
 
 {.experimental: "strictFuncs".}
 
@@ -20,6 +21,11 @@ import std/[math, options]
 import ./rooms
 
 export rooms
+
+
+type Walk* = object  ## Define where phone was at one moment, and how far off that may be.
+  phone*: Moment
+  unsure*: float  ## Hold it in metres, as one spread; endless where no film tells place.
 
 
 const
@@ -58,63 +64,84 @@ func carriedBack(moment: Moment; carry: Carry; at: float): Moment =
     place: moment.place - speed * step - DOWN * (0.5 * step * step) - axes.outward(carry.way))
 
 
-func walked*(room: Room; felt: Felt; ats: openArray[float]): seq[Option[Moment]] =
-  ## Find phone at each moment; moments come in order.
-  ##   Linear in time between first and last one, where moments lie near each other.
-  let bias = room.bias
+func isLoose(room: Room, i: int): bool = i < room.loose.len and room.loose[i]
+  ## Say whether chip alone ties moment to rest; nobody said so of room that is not tied yet.
+
+
+func waits(room: Room): tuple[since, until: seq[float]] =
+  ## Say how long chip alone carries phone to each moment from last one that film tells, and from
+  ##     next one back.
+  ##   Nought where film tells moment itself, and endless where chip carries none into it.
+  let count = room.moments.len
+  (result.since, result.until) = (newSeq[float](count), newSeq[float](count))
+  for i in 0..<count:
+    if not room.isLoose(i): continue
+    result.since[i] =
+      if i > 0 and isCarried(room.moments[i-1], room.moments[i]):
+        result.since[i-1] + room.moments[i].at - room.moments[i-1].at
+      else: Inf
+  for i in countdown(count - 1, 0):
+    if not room.isLoose(i): continue
+    result.until[i] =
+      if i < count - 1 and isCarried(room.moments[i], room.moments[i+1]):
+        result.until[i+1] + room.moments[i+1].at - room.moments[i].at
+      else: Inf
+
+
+func unsure(waits: varargs[float]): float =
+  ## Say how far place may be off that chip carried for so long from each side.
+  ##   Both sides carry phone, so nearer one counts for more.
+  var known = 0.0
+  for seconds in waits:
+    if seconds < Inf: known += 1.0 / max(drift(seconds) * drift(seconds), SURE * SURE)
+  if known == 0.0: Inf else: sqrt(1.0 / known)
+
+
+func walked*(room: Room; felt: Felt; ats: openArray[float]): seq[Option[Walk]] =
+  ## Find phone at each moment, and how far off it may be; moments come in order.
+  ##   Linear in moments of room and of walk, and in time between those of room.
+  let
+    bias = room.bias
+    waits = room.waits
   var i = -1  # Hold solved moment that is last before this one.
   for at in ats:
-    if at notin felt.span or room.moments.len == 0:
-      result.add none(Moment)
-      continue
+    result.add none(Walk)
+    if at notin felt.span or room.moments.len == 0: continue
     while i < room.moments.high and room.moments[i+1].at <= at: inc i
-    if i < 0:
-      let first = room.moments[0]
-      result.add if first.at - at > REACH: none(Moment)
-                 else: some(first.carriedBack(felt.carry(at, first.at, bias), at))
-      continue
-    let before = room.moments[i]
-    if i == room.moments.high:
-      result.add if at - before.at > REACH: none(Moment)
-                 else: some(before.carried(felt.carry(before.at, at, bias), at))
+
+    # Say how long chip carried phone from each side; neither side where room ends there.
+    let
+      (is_first, is_last) = (i < 0, i == room.moments.high)
+      since = if is_first: Inf else: at - room.moments[i].at
+      until = if is_last: Inf else: room.moments[i+1].at - at
+      since_told = if is_first: Inf else: since + waits.since[i]
+      until_told = if is_last: Inf else: until + waits.until[i+1]
+    if is_first or is_last or not isCarried(room.moments[i], room.moments[i+1]):
+      # Nothing says what chip is off by here, so side that film tells better carries phone alone.
+      #   Film that is loose tells nothing, so it carries phone only where other side does not
+      #       either, and place is endlessly unsure there.
+      if since_told <= until_told and not is_first and since <= REACH:
+        result[^1] = some(Walk(
+          phone: room.moments[i].carried(felt.carry(room.moments[i].at, at, bias), at),
+          unsure: unsure(since_told)))
+      elif until_told <= since_told and not is_last and until <= REACH:
+        result[^1] = some(Walk(
+          phone: room.moments[i+1].carriedBack(felt.carry(at, room.moments[i+1].at, bias), at),
+          unsure: unsure(until_told)))
       continue
 
     # Share out what chip is off at next moment.
     let
-      after = room.moments[i+1]
+      (before, after) = (room.moments[i], room.moments[i+1])
       span = after.at - before.at
-    if span > CARRIED_MOST:
-      # No film says what chip is off by here, so nearer one carries phone for as long as it may.
-      let (since, until) = (at - before.at, after.at - at)
-      result.add if min(since, until) > REACH: none(Moment)
-                 elif since <= until: some(before.carried(felt.carry(before.at, at, bias), at))
-                 else: some(after.carriedBack(felt.carry(at, after.at, bias), at))
-      continue
-    let
-      here = felt.carry(before.at, at, bias)
       whole = before.carried(felt.carry(before.at, after.at, bias), after.at)
       (off_place, off_speed) = (after.place - whole.place, after.speed - whole.speed)
       off_turn = (whole.axes.flipped * after.axes).toTurn
-      u = (at - before.at) / span
-    var moment = before.carried(here, at)
-    moment.place = moment.place + off_place * (u * u * (3.0 - 2.0 * u)) +
+      u = since / span
+    var phone = before.carried(felt.carry(before.at, at, bias), at)
+    phone.place = phone.place + off_place * (u * u * (3.0 - 2.0 * u)) +
       off_speed * (span * u * u * (u - 1.0))
-    moment.speed = moment.speed + off_place * (6.0 * u * (1.0 - u) / span) +
+    phone.speed = phone.speed + off_place * (6.0 * u * (1.0 - u) / span) +
       off_speed * (u * (3.0 * u - 2.0))
-    moment.axes = moment.axes * toAxes(off_turn * u)
-    result.add some(moment)
-
-
-func unsure*(room: Room, at: float): float =
-  ## Say how far place may be off at moment, off nearest moments that film tells on each side.
-  ##   Both sides carry phone, so nearer one counts for more.
-  ##   Moment that is loose tells nothing here, since chip alone carried its film there.
-  var (before, after) = (Inf, Inf)
-  for i, moment in room.moments:
-    if i < room.loose.len and room.loose[i]: continue
-    if moment.at <= at: before = min(before, at - moment.at)
-    if moment.at >= at: after = min(after, moment.at - at)
-  var known = 0.0
-  for seconds in [before, after]:
-    if seconds < Inf: known += 1.0 / max(drift(seconds) * drift(seconds), SURE * SURE)
-  if known == 0.0: Inf else: sqrt(1.0 / known)
+    phone.axes = phone.axes * toAxes(off_turn * u)
+    result[^1] = some(Walk(phone: phone, unsure: unsure(since_told, until_told)))

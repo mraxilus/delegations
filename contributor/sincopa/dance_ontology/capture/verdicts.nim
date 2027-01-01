@@ -268,7 +268,7 @@ func unseen(
   for k, i in others:
     if walk[k].isNone: continue
     moment_by_take[i] = between.moments.len
-    between.moments.add walk[k].get
+    between.moments.add walk[k].get.phone
     between.moments[^1].take = i
   for place, name in room.names:
     while mark_by_name.len <= name: mark_by_name.add -1
@@ -312,6 +312,16 @@ func blind(room: Room; looks: openArray[Look]; takes: openArray[Take]): float =
     if counts[i] >= MARKS_LEAST: since = i
 
 
+func silent(room: Room, felt: Felt): float =
+  ## Measure longest time for which chip said nothing while it had to carry phone.
+  ##   It carries none across long gap, so silence there costs nothing.
+  var since = 0  # Hold moment from which chip carries phone without break.
+  for i in 0..room.moments.high:
+    if i < room.moments.high and isCarried(room.moments[i], room.moments[i+1]): continue
+    result = max(result, felt.silence(room.moments[since].at..room.moments[i].at))
+    since = i + 1
+
+
 func judged*(
   room: Room; looks: openArray[Look]; glimpses: openArray[Glimpse]; takes: openArray[Take];
   chosen: openArray[int]; edges: openArray[Edge]; felt: Felt; height: float
@@ -324,7 +334,7 @@ func judged*(
   if leaning.isSome: result[Measure.Upright] = some(radToDeg(leaning.get))
   result[Measure.Blind] = some(room.blind(looks, takes))
   result[Measure.Late] = some(abs(room.late).orBroken)
-  result[Measure.Silent] = some(felt.silence(room.moments[0].at..room.moments[^1].at))
+  result[Measure.Silent] = some(room.silent(felt))
 
 
 func isHeld*(verdict: Verdict, measure: Measure): bool =
