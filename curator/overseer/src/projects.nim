@@ -229,6 +229,8 @@ proc runHeld(running: Running): int {.gcsafe.} =
   ##     Two files of `pga_visualiser` run same suite, which writes fixed names there.
   ##       In one folder, 3 of 42 pairs broke each other, and none in two (container, 2026-12-28).
   ##     Folder of run that failed stays where it holds anything, for reader of what it left.
+  ##     So does one that program left behind, as browser that dies, still writes to.
+  ##       Removal raises there, and verdict of each run beside it would go too.
   ##   Run that names caches builds there, and each other one in those of machine.
   let
     folder = createTempDir("koch_", "_run")
@@ -239,9 +241,13 @@ proc runHeld(running: Running): int {.gcsafe.} =
   let (output, code) = runCaptured(
     directory, running.program, running.arguments, bin, folder, caches
   )
-  var said = "== " & running.name & "\n" & output
-  if code == 0 or toSeq(walkDir(folder)).len == 0: removeDir(folder)
-  else: said.add "Temporary files of `" & running.name & "` stay in `" & folder & "`.\n"
+  var
+    said = "== " & running.name & "\n" & output
+    is_kept = code != 0 and toSeq(walkDir(folder)).len > 0
+  if not is_kept:
+    try: removeDir(folder)
+    except OSError: is_kept = true
+  if is_kept: said.add "Temporary files of `" & running.name & "` stay in `" & folder & "`.\n"
   stdout.write said
   stdout.flushFile
   code
