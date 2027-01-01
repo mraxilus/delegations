@@ -1457,8 +1457,8 @@ Three things that the clock does not reach are set on the simulated page:
 
 - The style engine runs CSS transitions on real time. `hastenTransitions` runs its timeline 10,000
   times fast, so no check waits on real time to see a transition end.
-- The idle callback of Playwright grants no time, so the slow pass of the diagnostics tree would
-  wait for ever. The page is granted 50 ms, the longest idle period that a browser grants.
+- The idle callback of Playwright grants no time, so each slow pass of the diagnostics tree would
+  wait out its 200 ms. The page is granted 50 ms, the longest idle period that a browser grants.
 - A page function that waits on its timers runs through `evaluateOver`. The clock moves a fixed span
   that covers its waits, and yields to the page between timers, so each await resolves in order.
 
@@ -2712,6 +2712,16 @@ or more.
 
 The pass runs about once in 200 ms, so few frames of the mean can hold it. The check of `render`
 keeps the pass from running, and held in 8 runs of 8.
+
+**A figure of the idle pass waits at most 200 ms for idle time.** A job runs in an idle period that
+has room for what it cost last, so it takes no time from a frame. One dear draw can then cost more
+than any period has. The browser still grants each period, so its own timeout never comes. So the
+pass counts the wait itself, from the first ask, and runs each job that waits once it is over. The
+cost is one late frame, where a job is dear indeed.
+
+Measured on 2027-01-01 in Chromium on software GL, with a last cost of 40 ms, over 3 s at 60 frames
+in a second. The curve was drawn 3 times, as with a low cost. With the timeout of the browser alone,
+it was drawn 0 times, over 133 periods. Verified by driven check, on the simulated clock.
 
 *Checked.* Verified by driven check, on the real page in Chromium. A timer that holds the thread for
 120 ms between two frames reads as `tasks` and `script`. A callback beside that of the page reads in
