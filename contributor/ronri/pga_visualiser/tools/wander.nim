@@ -11,7 +11,7 @@
 ##     | letter `e` in number        | page tells no text of number that is none                |
 ##     | section of diagnostics      | its figures are readings, which no two runs share        |
 ##     | files, pictures, links      | browser and system show dialog of their own              |
-##     | drag over words of panel    | page alone marks them (repository issue 2105)            |
+##     | drag at edge of drawer      | it scrolls on, and frames of both fall at other times    |
 ##     |-----------------------------|----------------------------------------------------------|
 ##   Cost: script knows nothing of what stands on screen, so act can find nothing, and does nothing.
 ##     Log of each side names it, so they part there too where one side alone finds it.
@@ -60,6 +60,8 @@ const  #  List what person does, in words of `alike.nim`; weights are guesses at
   TYPED = ["7", "42", "0.5", "x", "-", "o"]  ## Write these there.
   VIEW = (left: 420, top: 60, right: 1430, foot: 890)  ## Move pointer inside 3D view.
   DRAWER = (left: 10, top: 60, right: 390, foot: 890)  ## Move it inside drawer.
+  WORDS = (left: 30, top: 90, right: 380, foot: 870)
+    ## Mark words of drawer inside this, clear of its edges, where drag scrolls it.
   TICKS = (left: 17, top: 240, right: 33, foot: 560)
     ## Move it along boxes of rows, which are too small for chance to meet.
   SKY = "700 20"
@@ -122,6 +124,26 @@ proc press(walk: var Walk) =
     key == "/" or (key notin ["Enter", "Escape"] and (walk.is_held or "Tab" in key))
 
 
+proc mark(walk: var Walk) =
+  ## Mark words of drawer by drag, or by second or third click, and now and then copy them.
+  walk.shut()
+  walk.add("move", walk.place(WORDS))
+  if walk.random.rand(1.0) < 0.3: walk.add("clicks", $walk.random.rand(2..3), REST_CLICK)
+  else:
+    walk.add("press", walk.random.sample(["left", "left", "left shift"]))
+    walk.add("move", walk.place(WORDS))
+    walk.add("lift", "left", REST_CLICK)
+  (walk.is_held, walk.is_listed) = (false, true)
+  if walk.random.rand(1.0) < 0.2:
+    walk.add("key", "Control+c", REST_KEY)
+    walk.shut()
+    walk.add("over", "search\t0")
+    walk.add("press", "left")
+    walk.add("lift", "left", REST_CLICK)
+    walk.add("key", "Control+v", REST_KEY)
+    (walk.is_held, walk.is_listed) = (true, true)
+
+
 proc drag(walk: var Walk) =
   ## Mark words of field by presses, drag out of it, or drag view.
   walk.shut()
@@ -173,7 +195,8 @@ proc act(walk: var Walk) =
     walk.add("press", "left")
     walk.add("lift", "left", REST_CLICK)
     (walk.is_held, walk.is_listed) = (false, true)
-  else: walk.drag()
+  elif share < 0.965: walk.drag()
+  else: walk.mark()
 
 
 proc wander*(seed, states: Positive): string =

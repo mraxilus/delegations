@@ -612,9 +612,7 @@ export async function driveAlike(
       continue;
     }
     if (act === 'chance') {
-      // Mark no words of panel, since window marks those of fields alone.
       is_chance = true;
-      await page.addStyleTag({ content: 'body :not(input) { user-select: none !important; }' });
       continue;
     }
     if (act === 'pace') {
