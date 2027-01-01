@@ -727,7 +727,9 @@ one source, and koch builds all three from it.
      reader who does not know the project.
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
-   - koch reads no word of the table, so write it in the language of your records.
+   - Give a page that a person uses as a program, as an editor, the state `tool`, also where it is
+     your home page. koch reads no other word of the table but `en` below. So write the rest in the
+     language of your records.
    - The page of the repository and those of the domains are in English. So where your records keep
      another language, write one row right below the first, as ``| `en` | home | `the text` |``. It
      gives the text of the first row in English. `koch check-files` asks for it.
@@ -777,9 +779,13 @@ one source, and koch builds all three from it.
    - `nim r koch name-pages contributor/<domain>/<project>` prints the title of each page of the
      table, and one line of HTML with the same path as links. Nobody types a path.
    - Give the title as `title` in each call that publishes, also where it stays the same. The hook
-     on such a call refuses another title for a page of the table, and a page that does not link
-     its path. Any other page, as one made from film, takes a title of the same form.
-   - Put the line of HTML above the heading of the page. The heading itself stays short.
+     on such a call refuses another title for a page of the table. It also refuses a page to read
+     that does not link its path. Any other page, as one made from film, takes a title of the same
+     form.
+   - Put the line of HTML above the heading of a page to read. The heading itself stays short.
+   - **Show no such line on a page that a person uses as a program.** It belongs to a page to read,
+     and looks out of place over the name of a program. koch knows such a page by its state `tool`,
+     and prints the line for it too, so leave it out.
    - Give each page an icon of its own, where the tool takes one. A narrow tab cuts the end of a
      title, which is the part that differs.
 5. **Give a page that the repository must not name in a file outside it.** A page made from film is
@@ -798,7 +804,7 @@ one source, and koch builds all three from it.
    and `curator` gives the page of the curator projects. With no folder, koch writes
    `repository.html` there.
    - The first address in the `README.md` of a domain is that of its page. The path of each page
-     below it then links it, and the hook asks for that link.
+     to read below it then links it, and the hook asks for that link.
    - The page of the repository gives each domain one row, also where the domain holds no project
      yet. Its picture and its name open the page of the domain, once that page stands. Each name in
      its list opens the home page of that project.
