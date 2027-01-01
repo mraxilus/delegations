@@ -22,6 +22,7 @@ const
   PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
   PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
+  LENGTH_NAME = 210  ## Bound names of routines that baseline holds here: longer than two lines.
   BUILD_BEFORE = Baseline(
     nim: "2.4.4",
     compiler: "GCC 13.3.0",
@@ -152,12 +153,19 @@ suite "Internal: Guards":
 
 
   test "baseline of any text is written as module of lines that fit":
+    # Tracer is that of page, whose text would fit but for name of its field before it (#2220).
     var baseline = BUILD_BEFORE
-    baseline.compiler = "GCC \"13\" \\ of \t tab"
+    baseline.compiler = "GCC \"13\" \\ of \t tab,\nand \"" & "∧".repeat(200) & "\""
     baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
+    baseline.tracer = "HeadlessChrome/153.0.8010.12 1280x800 --disable-smooth-scrolling " &
+      "--font-render-hinting=none"
     baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     for count in Count: baseline.costs[0].counts[count] = 1_234_567_890
     baseline.costs[1].uncounted = {Count.BytesRead, Count.CallsLibrary}
+    baseline.costs[2].uncounted = {Count.low..Count.high}
+    for length in 0..LENGTH_NAME:  # Name of one word, then name with word at its end.
+      for name in ["x".repeat(length), "x".repeat(length) & " of module"]:
+        baseline.costs.add Cost(name: name)
     let text = baseline.toModule("folder/some.nim")
     for line in text.splitLines: check line.runeLen <= 100
     check "Instructions: 1_234_567" in text and "`some.nim`" in text
