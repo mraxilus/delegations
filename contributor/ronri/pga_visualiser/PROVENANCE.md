@@ -230,6 +230,17 @@ Architect set this rule on 2026-12-25. Three checks hold it, because a gap betwe
 to miss: whoever works on one front-end does not see the other. Two stand here, and the third
 compares what both draw (Scripts that both front-ends walk).
 
+**A difference is repaired where it is significant, or where a person could point at it.** The
+Architect set this limit on 2027-01-01. A difference of a pixel or two that nobody would name stays,
+and nobody looks for more of them. Such a search costs days, and gives a reader nothing. So a thing
+that one side lacks, or that acts otherwise, is repaired. So is one that reads as blurred, cut,
+misplaced or of another colour.
+
+A person decides what can be named, and no check does. The comparison of pictures tells smaller
+things too, since its limits stand just over what both sides reach. A finding there says where to
+look, and not that a repair is due. Where the difference stays, the state takes a wider limit there,
+with its reason.
+
 **A check reads which front-end shows each word** (`tools/front_ends.nim`). `checkWording` runs it
 in each build. It reads each key of `wording.nim`, and each routine there that gives text back or
 writes it in place. A name that the core renders reaches both front-ends.
@@ -1213,7 +1224,7 @@ update that the window gives the library, as the library writes it out, and asks
 control of the log stands there with its role, name, value, states and description. Each node stands
 under one other.
 
-`--drive-alike` holds the same in each of its 406 states. The adapter of the library stays out of
+`--drive-alike` holds the same in each of its 408 states. The adapter of the library stays out of
 these runs, so they hold no bus and no thread of it.
 
 It then writes `1e300` into each field of number that stands open, 34 of them, and the camera still
@@ -1298,6 +1309,22 @@ leave fractions of a pixel. Rejected: 2 as well, which leaves halves alone, and 
 browser starts at the scale (`--force-device-scale-factor`). Rejected: the scale that Playwright
 emulates, where a browser lays out at scale 1 and enlarges the result. Its borders were 1.5 pixels
 wide there, which no reader sees.
+
+**The page draws its plots in the pixels of the screen** (`fitCanvas` of `sizes.ts`), as the window
+does. A browser enlarges a canvas that holds fewer, so the letters of the curve were blurred on
+every dense screen. Each cell of the map of the object pool takes whole pixels. A cell that ends
+inside one left a seam to the next, and the map wore a grid of fine lines at 1.25.
+`drivePlotsSharp` holds both at 1.25. Cost: the pictures hold as many more pixels as the scale
+squared.
+
+**These differences stay at 1.25 and 1.5, each a pixel of the screen or two:**
+
+- a part that scrolls stands on whole pixels of layout in the window, and on those of the screen in
+  a browser;
+- the caret of a field is two pixels wide at 1.5 where a browser can draw one;
+- the name of a picked object stands a pixel higher or lower;
+- the row that `add` opens stands up to 0.6 pixels of layout lower, since its bar is wider;
+- the map of the object pool has square corners in the window, and round ones on the page.
 
 Each move of the pointer in that script is posted in the units of SDL (`pushPointer`), so a wrong
 scale of the mouse fails there.
