@@ -108,8 +108,6 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
     ## Hold px of step that Chromium lays out boxes in, so no width has smaller part of pixel.
   WIDTH_SIDE_RAW = 400
     ## Hold px that sidebar takes at least for text of command line, where window has as many.
-  DEPTH_READ = 130.0
-    ## Hold px under top of window where person reads, under two rows of bar of small window.
   PART_COVERED = 0.4  ## Hold part of window that keyboard of phone covers, in this suite.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
@@ -1054,7 +1052,6 @@ proc checkTagging() =
     of "entry": byId("entry").press("Enter")
     of "name": discard tile(TAG_STORED).click()
     else: DOCUMENT.body.press("Enter", Held.Control)
-    if isShown("card"): closeCardSuite()  # page then stands as wide as before
     checkProblems(problems)
     let
       line = byId(id & "-problem")
@@ -1242,6 +1239,13 @@ proc checkSide() {.async.} =
     expectThat (TAG_STORED in pressed()) == is_kept, "next press finds gismu there too"
     pressed.checkPlace(place, "gismu stays there, kept or dropped")
 
+  # Go back to each control by keyboard: bar, which has two rows beside sidebar on phone, hides none.
+  let scrolled = WINDOW.scrollY.to(float)
+  for control in all("#name, #entry, #suggest, #tags button, #tiles button"):
+    discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+    expectThat control.isHeld, "bar leaves `" & control.text & "` free beside sidebar"
+  discard WINDOW.scrollTo(0, scrolled)
+
   # Cover foot of window as keyboard does: card keeps clear of it.
   coverWindow(PART_COVERED)
   let foot = ($WINDOW.getComputedStyle(side).paddingBottom.to(cstring)).lengthRead
@@ -1258,8 +1262,11 @@ proc checkSide() {.async.} =
   ended "Sidebar comes out at edge while card is open, and text wraps beside it"
 
   # Open card from menu, where nothing of text was pressed: first thing under bar stays.
+  #   Gismu is that thing here, since page scrolls it to just under depth that style keeps for bar.
+  let reading = 8 + ($WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
+      .to(cstring)).lengthRead
   DOCUMENT.body.style.minHeight = cstring("300vh")
-  discard WINDOW.scrollBy(0, pressed.box.top - DEPTH_READ)
+  discard WINDOW.scrollBy(0, pressed.box.top - reading)
   await painted()
   putClipboard((proc(text: cstring): JsObject = rejected(newJsObject())).toJs)
   let changed = textChanged(byId("card"), cstring("\0"))
@@ -1267,20 +1274,20 @@ proc checkSide() {.async.} =
   await changed
   await painted()
   expectThat side.isDrawn and abs(text.box.right - whole.right) > 1, "card of command opens"
-  pressed.checkPlace(DEPTH_READ, "what person reads stays as card opens from menu")
+  pressed.checkPlace(reading, "what person reads stays as card opens from menu")
   closeCardSuite()
   await painted()
-  pressed.checkPlace(DEPTH_READ, "what person reads stays as that card closes")
+  pressed.checkPlace(reading, "what person reads stays as that card closes")
 
   # Open card from tag, drop that tag on card, and read on: card then closes with no opener.
   press(all("#tags .chip")[0])
   await painted()
   press(all("#card .actions button")[0])
-  discard WINDOW.scrollBy(0, pressed.box.top - DEPTH_READ)
+  discard WINDOW.scrollBy(0, pressed.box.top - reading)
   await painted()
   DOCUMENT.body.press("Escape")
   await painted()
-  pressed.checkPlace(DEPTH_READ, "what person reads stays once opener of card is gone")
+  pressed.checkPlace(reading, "what person reads stays once opener of card is gone")
   DOCUMENT.body.style.minHeight = cstring("")
   ended "Text stays in place as card opens from menu, and as card closes whose opener is gone"
 
