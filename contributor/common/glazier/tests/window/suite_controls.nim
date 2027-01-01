@@ -151,7 +151,9 @@ suite "Internal: Acts":
     check shown.await(proc(shown: Shown): bool = shown.one.is_pressed)
     check shown.one.is_focused and not shown.one.is_ringed and not shown.two.is_pressed
     check shown.passed.len == 0
+    # Click once pointer is there: SDL3 puts click at last move that it saw, and Windows tells late.
     shown.pointAt(SCENE.x, SCENE.y)
+    check shown.await(proc(shown: Shown): bool = not shown.one.is_over)
     click()
     check shown.await(proc(shown: Shown): bool = EventKind.MouseButtonUp in shown.passed)
     for kind in [EventKind.MouseMotion, EventKind.MouseButtonDown]: check kind in shown.passed
