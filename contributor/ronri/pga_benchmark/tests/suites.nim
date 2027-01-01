@@ -3167,6 +3167,16 @@ suiteInProc "Internal: Evaluations":
     check algebrasEvaluated(true) == @["rga4d", "cga5d", "rga3d", "cga4d"]  # thorough adds
 
 
+  test "evaluation keeps each algebra that last one holds":
+    func earlier(names: varargs[string]): JsonNode =
+      ## Build evaluation that holds algebras named.
+      result = %*{"algebras": {}}
+      for name in names: result["algebras"][name] = newJObject()
+    check algebrasEvaluated(false, earlier("rga4d", "cga4d")) == @["rga4d", "cga5d", "cga4d"]
+    check algebrasEvaluated(false, earlier("rga4d", "cga5d")) == @["rga4d", "cga5d"]  # none more
+    check algebrasEvaluated(true, earlier("rga4d")) == algebrasEvaluated(true)  # no second one
+
+
   test "evaluation tries all, stale or named candidates, and never one that Nim does not build":
     let
       own = Candidate(name: "own")
