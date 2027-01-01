@@ -1110,14 +1110,12 @@ Cost: somebody has to write them there first, with a whole keyboard.
   field of tags offers gismu, and the field of the thing offers names of the index. At most five
   gismu share four letters, from `broda` to `brodu`. So four letters always lead to names, and three
   do for most of them.
-- **`leave` goes back from the letters to their groups, then closes what stands on top,** as
-  `Escape` does.
-  From the letters of a group it goes to that group, and *Take back* keeps its place. So a wrong
-  letter costs few presses.
+- **`leave` goes back from the letters to their group, then closes what stands on top,** as
+  `Escape` does. *Take back* keeps its place, so a wrong letter costs few presses.
 - **A key that a field keeps for itself can take no step,** and the card of the settings says so.
   Else the walk would end in the first field.
 - **A report that opens by itself waits in the menu while a person writes on the card,** whoever
-  writes. It took the field away before.
+  writes. Else the field would go under their hands.
 - **Cost:** letters go to the end of a text, and come back from there. A person changes the middle
   of a text by a keyboard or a voice.
 - **Cost:** with the setting `lines behind`, a control can stand under the card as the walk reaches
@@ -1128,14 +1126,15 @@ Cost: somebody has to write them there first, with a whole keyboard.
 To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
 step takes 0.8 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
 4.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters, of two runs.
+
 In a text of 168,012 letters, one letter more or less takes 36 ms at most, and 23 ms in the middle
 of 10. The browser alone takes 16 ms of that, in the middle, for the same change of the text. All
 were taken in headless Chromium on a Linux machine of four cores, 2027-01-01.
 
 **A screen reader hears which field the board writes into, and its text, as the board opens.** After
-each letter it hears the last word. The groups of capitals, digits and marks have names in words,
-since a capital sounds as a small letter does, and a mark can stay silent. Unverified: a real screen
-reader, and what it says of one mark alone.
+each letter it hears the last word. The groups of capitals, digits and marks have names in words. A
+capital sounds as a small letter does, and a mark can stay silent. Unverified: a real screen reader,
+and what it says of one mark alone.
 
 **Eyes, swipes and one button have no code here.** Each control is a native one, so a tool of the
 system that steps or rests on controls can press it, and the letters too. Nobody tried one.
