@@ -3137,10 +3137,12 @@ func addRemains(
 #[ ni'o ni'o ni'o lo jalge poi stali ]#
 
 func forgetSets*(charts: var ChartsKept) =
-  ## vimcu ro mulcmi gi'e ralte le jalge pe `readKept`
+  ## vimcu so'a mulcmi gi'e ralte le jalge pe `readKept`
   ##   .i le jalge cu cmalu gi'e sidju lo nu tcidu za'u re'u
-  (charts.whole, charts.everywhere) = (Chart(), Chart())
-  (charts.nested, charts.ending) = (Chart(), Chart())
+  ##   .i ji'a `charts.ending` cu stali va'o lo nu ri cmalu
+  ##   .i ki'u bo lo nu ciska pa lerfu cu galfi le fanmo be ri po'o to `solveEntire` toi
+  (charts.whole, charts.everywhere, charts.nested) = (Chart(), Chart(), Chart())
+  if charts.ending.terminals.len > TERMINALS_ENTIRE_MOST: charts.ending = Chart()
 
 
 type
@@ -3319,9 +3321,11 @@ func toKey(terminals: openArray[Terminal], mark = MARK_ALONE): KeyText =
   if mark != MARK_ALONE: string(result)[terminals.len] = mark
 
 
-func placeKept(charts: ChartsKept, terminals: openArray[Terminal]): Option[int] =
-  ## dunda le stuna'u pe le jalge va'o lo nu le genvla pu se tcidu ta'i lo nu sepli
-  let place = charts.parts.places.getOrDefault(terminals.toKey, -1)
+func placeKept(
+    charts: ChartsKept, terminals: openArray[Terminal], mark = MARK_ALONE
+): Option[int] =
+  ## dunda le stuna'u pe le jalge va'o lo nu le genvla pu se tcidu ta'i `mark`
+  let place = charts.parts.places.getOrDefault(terminals.toKey(mark), -1)
   if place >= 0: return some(place)
 
 
@@ -3904,6 +3908,8 @@ func isBounded(charts: var ChartsKept, run: Run): bool =
   ## jdice lo du'u xu kau `solveEntire` ka'e tcidu le genvla ca lo tordu temci
   ##   .i lo nu zbasu ro selcmi cu sutra
   ##   .i ku'i lo nu cuxna pa tricu cu masno va'o lo nu so'i cmima cu zvati
+  ##   .i no mulcmi cu tcidu lo genvla poi le jalge be ke'a pu stali to `readKept` toi
+  if charts.placeKept(run.terminals, MARK_ENDS).isSome: return true
   if run.terminals.len > TERMINALS_ENTIRE_MOST: return false
   charts.ending.is_ending = true
   discard charts.ending.fillSets(run.terminals, is_everywhere = false)
