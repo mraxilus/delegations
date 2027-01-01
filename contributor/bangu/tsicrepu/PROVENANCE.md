@@ -685,49 +685,6 @@ tree stands there, since other projects own them.
 - Each page that a build writes runs koch once more. That took 0.5 s on 2026-12-31, on the machine
   of this delegate, with koch compiled before.
 
-**Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
-Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
-text 1,841 of them. The cost is that the eye has a long way back to the next line there. The words
-before the first speech stop at `60ch`, about 70 characters, since they are prose.
-
-- `browser/suite_speech.nim` holds the edges of each part and the end of each line, in windows of
-  2,560, 1,920, 1,280 and 390 pixels. It holds no wider window, and not the width of that prose.
-- It repeats the seven syllables of one phrase to fill those lines. Real speech of that length would
-  take minutes to hear.
-- A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
-  each syllable is one.
-
-**The card of a syllable stands in the sidebar that all Lojban pages share (#1920).** It opens with a
-syllable and closes with it, and the lines end beside it. So it hides no syllable, and nothing of it
-stands on the page while no syllable is chosen. Its rules are `STYLE_SIDE` of `ricysoho/style`, and
-`toggleSide` of `ricysoho/sidebar` opens it.
-
-- The chosen syllable keeps its place in the window as the lines change. Where the person scrolled
-  on before they close the card, the first syllable below the bar keeps its place instead.
-- The cost is width. The sidebar takes 400 pixels of 1,280, and 196 of 390, so a phone then shows
-  two or three syllables to a line.
-- A page at its end can stop to follow live speech once the sidebar opens, since the longer text puts
-  its end further away. It follows again once the person scrolls to its end.
-- Rejected: a card over the foot of the window. On 2026-12-27, it covered 45 syllables in the middle
-  of a long text at 1,280 pixels.
-- `fitSide` of the same module stays out. It makes room for the keyboard of a phone, and this page
-  takes no typing.
-
-**The panel of times hides no syllable either, and a person sees it where they open it.** In a wide
-window with no sidebar, the text ends beside it, which costs 320 pixels of each line. On a phone, and
-beside the sidebar, it stands behind the text and sticks to the foot of the window. The cost is that
-it lies over the last lines of the window there, until the person scrolls on.
-
-- The page gets longer or its lines change as the panel opens, so a page that stood at its end goes
-  there again. Else it would be too far from its end to follow live speech.
-- Rejected: the panel above the text. A person who scrolled down and pressed `Times` saw nothing.
-- Rejected: a longer page under a panel over the text, in a wide window. On 2026-12-27, such a page
-  stood too far from its end as well, and the panel still covered syllables further up.
-
-**A key that moves to a button scrolls nothing.** `×` of the panel gives the key back to the button
-`Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
-browser scrolled by up to 388 pixels at that act, although the button was in sight (2027-01-01).
-
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
 cost is speed: a window takes about 0.45 s on one thread there, and 0.08 s natively on two. The page
@@ -875,6 +832,51 @@ message of Chromium where a page never reports its end.
 drive and `suites/test_drive.nim` are copies of those of `rictadni`. Its record gives the reason and
 the three false programs that hold this (`contributor/bangu/rictadni/PROVENANCE.md`, Drive of the
 tag page).
+
+## Layout of the page
+
+**Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
+Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
+text 1,841 of them. The cost is that the eye has a long way back to the next line there. The words
+before the first speech stop at `60ch`, about 70 characters, since they are prose.
+
+- `browser/suite_speech.nim` holds the edges of each part and the end of each line, in windows of
+  2,560, 1,920, 1,280 and 390 pixels. It holds no wider window, and not the width of that prose.
+- It repeats the seven syllables of one phrase to fill those lines. Real speech of that length would
+  take minutes to hear.
+- A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
+  each syllable is one.
+
+**The card of a syllable stands in the sidebar that all Lojban pages share (#1920).** It opens with
+a syllable and closes with it, and the lines end beside it. So it hides no syllable, and nothing of
+it stands on the page while no syllable is chosen. Its rules are `STYLE_SIDE` of `ricysoho/style`,
+and `toggleSide` of `ricysoho/sidebar` opens it.
+
+- The chosen syllable keeps its place in the window as the lines change. Where the person scrolled
+  on before they close the card, the first syllable below the bar keeps its place instead.
+- The cost is width. The sidebar takes 400 pixels of 1,280, and 196 of 390, so a phone then shows
+  two or three syllables to a line.
+- A page at its end can stop to follow live speech once the sidebar opens, since the longer text
+  puts its end further away. It follows again once the person scrolls to its end.
+- Rejected: a card over the foot of the window. On 2026-12-27, it covered 45 syllables in the middle
+  of a long text at 1,280 pixels.
+- `fitSide` of the same module stays out. It makes room for the keyboard of a phone, and this page
+  takes no typing.
+
+**A person sees the panel of times as they open it, and can read each syllable while it is open.**
+In a wide window with no sidebar, the text ends beside it, which costs 320 pixels of each line. On
+a phone, and beside the sidebar, it stands behind the text and sticks to the foot of the window.
+The cost is that it lies over the last lines of the window there, until the person scrolls on.
+
+- The page gets longer or its lines change as the panel opens, so a page that stood at its end goes
+  there again. Else it would be too far from its end to follow live speech.
+- Rejected: the panel above the text. A person who scrolled down and pressed `Times` saw nothing.
+- Rejected: a longer page under a panel over the text, in a wide window. On 2026-12-27, such a page
+  stood too far from its end as well, and the panel still covered syllables further up.
+
+**A key that moves to a button scrolls nothing.** `×` of the panel gives the key back to the button
+`Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
+browser scrolled by up to 388 pixels at that act, although the button was in sight (2027-01-01).
 
 ## Pace of the page
 
