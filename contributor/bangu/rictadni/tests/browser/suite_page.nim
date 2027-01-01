@@ -1539,7 +1539,7 @@ proc checkUndo() =
     let
       is_changed = INDEX_EXPECTED != index
       is_left = DOCUMENT.activeElement.press(key, held, is_shift = is_shift)
-    expectThat is_left != is_changed, "browser does nothing more at key that takes step"
+    expectThat not is_left, "browser does nothing at key of undo, also where page takes no step"
     INDEX_EXPECTED = index
     checkTags(NAME_TAGGED)
     expectThat all("#tags .remove")[0].isFocused, "focus stays on first tag, where person left it"
@@ -1582,7 +1582,10 @@ proc checkUndo() =
   ended "Field that holds text keeps undo of browser, and menu takes no step by key"
 
   # Keep key down, or hold other keys beside it: no step follows.
-  expectThat DOCUMENT.body.press("z", Held.Control, is_repeat = true), "key kept down takes no step"
+  #   Browser gets no key that stays down either, since Chromium goes on to letters of other field.
+  #     It would take back name that person typed, and so put other thing in front.
+  for element in [DOCUMENT.body, byId("entry")]:
+    expectThat not element.press("z", Held.Control, is_repeat = true), "key kept down does nothing"
   expectThat DOCUMENT.body.press("Y", Held.Control, is_shift = true), "Shift with `y` is no redo"
   for key in ["y", "z"]:
     expectThat DOCUMENT.body.press(key, Held.Alt), "Alt with `" & key & "` takes no step"
@@ -1614,7 +1617,8 @@ proc checkUndo() =
   DOCUMENT.body.press("/")
   expectThat acts() == @["Profile"], "thing that nobody tagged has no change to take back"
   byId("query").press("Escape")
-  DOCUMENT.body.press("z", Held.Control)
+  for element in [DOCUMENT.body, byId("entry")]:
+    expectThat not element.press("z", Held.Control), "key with no change to take back does nothing"
   checkTags(name)
   tagTyped("cukta")
   byId("entry").press("z", Held.Control)
