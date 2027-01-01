@@ -1766,6 +1766,13 @@ press | left
 lift | left
 travel | 1
 state | tab-after-beside-view
+click | hide | 0
+key | Tab
+key | Enter
+key | Tab
+state | tick-tabbed
+click | undo | 0
+click | undo | 0
 click | search | 0
 travel | 1
 key | /
@@ -1816,6 +1823,10 @@ state | pasted-nothing
 key | Control+z
 rest | 30
 state | pasted-nothing-undone
+key | End
+key | Control+x
+rest | 30
+state | cut-unmarked
 key | Escape
 key | Escape
 click | add | 0
