@@ -449,6 +449,11 @@ page this, and a window has none of it. The header of the module maps each rule 
 - **A part follows the first finger alone.** A page makes a pinch of two fingers, and no window has
   one. So the page went 58 px where one finger rested and the other went 400 px, and this goes
   395 px. The page also goes on with the second finger once the first lifts, and this does not.
+- **A part that moves sideways is a second `Scroll`, given each place the other way round.** So the
+  rules know one direction. Five fingers over a part that scrolls both ways end within 0.6 px of the
+  page, straight and slanted ones.
+  - A finger that turns on its way keeps its first direction here. On a page, one part that scrolls
+    both ways lets it turn. Unverified: a part in a part that each scroll one way.
 - **Two rules of Chromium are left out, since neither shows.** It lets no part run under 30 px in a
   second, and leaves out steps under 0.1 px. Such a run ends within 0.2 px.
 - **A finger that rests on its place is a tap, however long it rests.** The page pressed its button

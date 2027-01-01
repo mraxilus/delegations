@@ -282,7 +282,9 @@ let top = scroll.step(now, least = 0.0, most = height_whole - height)  # Once in
 - **A part follows the first finger alone.** A second one moves nothing, and neither is a tap then.
 - **`Turns` keeps one run of the wheel with one part.** So a field of a number that comes under the
   pointer keeps its number.
-- **A part moves up and down alone.**
+- **A part moves up and down alone.** For one that moves sideways, keep a `Scroll` of its own, and
+  give it each place the other way round: `row.land(finger, y, x, now)`. Hand each finger to both,
+  and each one moves by its own direction.
 
 ```nim
 import glazier/typing
