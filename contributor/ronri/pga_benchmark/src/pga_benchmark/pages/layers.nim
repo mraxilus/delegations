@@ -614,20 +614,18 @@ func routesShown(
 ): seq[Route] =
   ## Route each link drawn along trunk of its card where selection draws other link of that trunk.
   ##   Else link rides bus of its base, so lines out of one base leave as one line.
-  ##   Link alone of its base leaves as one line on trunk too, so it takes trunk always.
   ##   `is_joinable` tells whether link of trunk may ride bus; else it keeps route `is_trunk` gives.
+  ##     Link alone of its base leaves as one line on trunk too, so it never rides bus.
   ##   Link no selection draws takes no route.
   for at, (base, built) in links:
     if showing[at].len == 0: continue
-    if not is_joinable[at]:
+    if not is_joinable[at] or links.countIt(it[0] == base) == 1:
       result.add Route(link: at, is_trunk: is_trunk[at], showing: showing[at])
       continue
     let
       partners = toSeq(0..<links.len).filterIt(it != at and links[it][1] == built and
           columns[links[it][0]] == columns[base])
-      is_lone = links.countIt(it[0] == base) == 1
-      joined = showing[at].filterIt((let selection = it;
-          is_lone or partners.anyIt(selection in showing[it])))
+      joined = showing[at].filterIt((let selection = it; partners.anyIt(selection in showing[it])))
       alone = showing[at].filterIt(it notin joined)
     if joined.len > 0: result.add Route(link: at, is_trunk: true, showing: joined)
     if alone.len > 0: result.add Route(link: at, showing: alone)
