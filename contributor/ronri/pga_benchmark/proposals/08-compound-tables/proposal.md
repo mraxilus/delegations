@@ -116,6 +116,9 @@ Each typed form then fills an intermediate between its steps too.
   So P03 is written again on this base before it lands.
 - **P12, `cayley-cells`.** It lands first, and P01 builds on it (#1385D1 a). The edits of this
   proposal build no cell, so they apply on P01 as written.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above
+  P04 and P01. There one call for each chain serves whole and typed operands, so the edits of the
+  typed forms go.
 - **Change `cayleys-hygiene`.** Its edits are void once P01 lands.
 - **Changes `doc-comments` and `doc-comments-2`.** They edit other lines of `pga/cayleys.nim`, and
   each is quoted again against P01 or carried in its text. `doc-comments` also writes in the
