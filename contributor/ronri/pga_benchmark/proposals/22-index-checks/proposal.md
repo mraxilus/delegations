@@ -5,7 +5,7 @@ no operator checks an index as it runs. Every signature and every result stays a
 
 **What it is for.** `nim js` keeps the check of each index, also where the index is a constant. So a
 geometric product at rga4d calls a check hundreds of times on a page. Without the checks, it takes
-610 ns in Chromium in place of 2 270, and at cga5d 1 010 in place of 10 220. In C, an operator built
+0.61 µs in Chromium in place of 2.27, and at cga5d 1.01 in place of 10.22. In C, an operator built
 from others gains too: a support at rga4d takes ×0.55 to ×0.59 of pin.
 
 **What it costs.** An index in this module that missed its array would no longer stop the program.
