@@ -5372,6 +5372,18 @@ ni'o **pa dacti poi le samtci cu muvdu le papri ke'a cu cnita le gapru linji** t
   .i ki'u bo pa linji poi zmadu le xadba be pa cmalu canko da'i cu catke le dacti le bartu
   .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le cnino namcu
 
+ni'o **le gapru linji na mipri le se danre** to `held` toi
+    Verified by `browser/suite_side.nim`.
+  .i le linji cu se katna ca lo nu le mlana co'a kalri
+  .i da'i le linji cu mipri pa valsi poi zvati le gapru be le se viska
+  .i se ki'u bo le valsi cu muvdu le dizlo be le linji
+  .i le stuzi cu mintu le stuzi poi `scroll-padding` cu cuxna ke'a
+  .i jdima fa lo nu le valsi cu darno le degji
+  .i le valsi cu stali ca lo nu le mlana cu ganlo
+  .i se to'e cuxna fa lo nu ro papri cu zukte la'e di'u ta'i vo'a
+  .i ki'u bo ro papri poi ponse le mlana cu ponse ji'a le mintu linji
+  .i pa linji poi gapru le mulno canko cu mipri ro da
+
 ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
     Verified by `browser/suite_side.nim`.
   .i re papri cu nitcu le samtci to `#1920` toi

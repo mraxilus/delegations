@@ -206,6 +206,10 @@ when defined(js):
     ##   .i le skami cu cusku la'e di'u pu lo nu pixra
   proc topOf(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
     ## le stuzi be le gapru be pa dacti ne'i le se viska
+  proc foot(node: JsObject): float {.importjs: "(#.getBoundingClientRect().bottom)".}
+    ## le stuzi be le dizlo be pa dacti ne'i le se viska
+  proc hasPart(bar, place: JsObject): bool {.importjs: "(#.contains(#))".}
+    ## jdice lo du'u xu kau `place` cu pagbu `bar`
   proc hasClass(page: JsObject, name: cstring): bool {.importjs: "(#.classList.contains(#))".}
     ## jdice lo du'u xu kau `page` cu ponse le klesi
   proc toggled(page: JsObject, name: cstring, is_on: bool) {.importjs: "#.classList.toggle(#, #)".}
@@ -322,6 +326,23 @@ when defined(js):
     window.scrolled(top)
 
 
+  proc placed(page, place: JsObject, wanted: float) =
+    ## muvdu `page` ja'e lo nu `place` cu zvati `wanted` ne'i le se viska
+    ##   .i lo samtci cu muvdu le papri lo mulno namcu po'o
+    ##   .i ro nu muvdu cu srera fi su'e pa xadba be pa `px`
+    ##   .i se ki'u bo le srera cu se morji
+    ##   .i da'i ro srera cu sumji ca lo nu le prenu cu danre so'i roi
+    ##   .i `Chromium` ka'e pu muvdu le papri ta'i vo'a
+    ##   .i se ki'u bo `exact` cu du pa stuzi be le papri gi'e na du pa ni muvdu
+    ##   .i no papri ka'e muvdu le gapru be le krasi be vo'a
+    let
+      at = page.ownerDocument.defaultView.scrollY.to(float)
+      exact = max(0.0, at + place.topOf - wanted)
+      scroll = round(exact)
+    if scroll != at: page.moved(scroll)
+    page.owe(scroll - exact)
+
+
   proc held(page, place: JsObject, change: proc()) =
     ## zukte `change` gi'e jgari le stuzi be `place` ne'i le se viska
     ##   .i pa linji poi se katna cu galfi le ni gapru be ro bavla'i linji
@@ -329,6 +350,9 @@ when defined(js):
     ##
     ## ni'o va'o lo nu `place` na zvati le se viska kei no da se jgari
     ##   .i ki'u bo le prenu cu tcidu pa drata stuzi
+    ##
+    ## ni'o va'o lo nu le gapru linji cu clani binxo gi'e mipri `place` kei `place` cu muvdu
+    ##   .i le nu le degji cu zvati na banzu lo nu le prenu cu viska le se cuxna
     let
       window = page.ownerDocument.defaultView
       top = (if place.isNil: none(float) else: some(place.topOf))
@@ -336,20 +360,23 @@ when defined(js):
       change()
       page.settle
       return
-    let wanted = top.get + page.owed
+    # jgari le stuzi
+    let
+      bar = page.querySelector(cstring(".bar"))
+      low = (if bar.isNil: 0.0 else: bar.foot)
+      wanted = top.get + page.owed
     change()
     page.settle
-    # lo samtci cu muvdu le papri lo mulno namcu po'o
-    #   .i ro nu muvdu cu srera fi su'e pa xadba be pa `px`
-    #   .i se ki'u bo le srera cu se morji
-    #   .i da'i ro srera cu sumji ca lo nu le prenu cu danre so'i roi
-    #   .i `Chromium` ka'e pu muvdu le papri ta'i vo'a
-    #   .i se ki'u bo `exact` cu du pa stuzi be le papri gi'e na du pa ni muvdu
+    page.placed(place, wanted)
+
+    # muvdu `place` le dizlo be le gapru linji va'o lo nu le linji co'a mipri `place`
+    #   .i le linji cu se katna ca lo nu le mlana co'a kalri
+    #   .i pa linji poi gapru le mulno canko cu mipri ro da
+    if bar.isNil or bar.foot <= low: return
     let
-      exact = window.scrollY.to(float) + place.topOf - wanted
-      scroll = round(exact)
-    if scroll != window.scrollY.to(float): page.moved(scroll)
-    page.owe(scroll - exact)
+      is_hidden = place.topOf < bar.foot and not bar.hasPart(place)
+      free = bar.foot + GAP_BAR
+    if is_hidden and free < window.heightClient: page.placed(place, free)
 
 
   proc classed(page, place: JsObject, classes: openArray[tuple[name: cstring, is_on: bool]]) =
