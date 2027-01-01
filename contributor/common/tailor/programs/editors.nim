@@ -194,6 +194,10 @@ func listed*(editor: Editor): seq[Setting] = editor.curation.listed
   ## List settings that stand in menu.
 
 
+func isAlike*(a, b: Editor): bool = a.settings.isAlike(b.settings) and a.places == b.places
+  ## Tell whether page shows both alike, since choice of value that shows already is in file alone.
+
+
 func actionsOffered*(editor: Editor, actions: typedesc[Setting]): seq[Setting] =
   ## List settings of menu in order of its outline, so steps go down as eyes do.
   editor.curation.tree.order(editor.curation.placed)

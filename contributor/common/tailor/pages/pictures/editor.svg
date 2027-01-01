@@ -1,11 +1,11 @@
 <!-- Menu of page: outline with one branch open, whose setting is on. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#2a5d60"/>
-<path d="M44 42l12 12l12 -12M50 146l12 12l-12 12" stroke="#61afb4" stroke-width="7"
+<rect width="320" height="200" fill="#322d27"/>
+<path d="M44 42l12 12l12 -12M50 146l12 12l-12 12" stroke="#998d7e" stroke-width="7"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M92 48H188M92 158H160" stroke="#f3f3e3" stroke-width="16" stroke-linecap="round"/>
-<rect x="84" y="78" width="204" height="54" rx="14" fill="#1a4448"/>
-<path d="M112 105H172" stroke="#61afb4" stroke-width="12" stroke-linecap="round"/>
+<path d="M92 48H188M92 158H160" stroke="#fff0de" stroke-width="16" stroke-linecap="round"/>
+<rect x="84" y="78" width="204" height="54" rx="14" fill="#231f1b"/>
+<path d="M112 105H172" stroke="#998d7e" stroke-width="12" stroke-linecap="round"/>
 <rect x="212" y="90" width="60" height="30" rx="15" fill="#f7b953"/>
-<circle cx="257" cy="105" r="10" fill="#1a4448"/>
+<circle cx="257" cy="105" r="10" fill="#231f1b"/>
 </svg>

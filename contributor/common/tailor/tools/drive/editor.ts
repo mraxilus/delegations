@@ -32,7 +32,7 @@ const branch = (topic: string): string => `#topic-${topic}`;
 const choice = (setting: string, change: string): string =>
   `#control-${setting} [data-change="${change}"]`;
 const letter = (index: number): string => `[data-letter="${index}"]`;
-const [BACK, FINISH] = [LETTERS.length, LETTERS.length + 1];
+const [BACK, FINISH, TURN] = [LETTERS.length, LETTERS.length + 1, LETTERS.length + 2];
 
 /** Page of settings, with what person sees of its menu. */
 class Desk extends Seat {
@@ -83,7 +83,10 @@ class Desk extends Seat {
       if (SWITCHES.includes(setting)) await take(row(setting));
       else if (setting === 'heading') {
         if (!(await this.page.isVisible('#letters'))) await take('#abc');
-        for (const index of [BACK, LETTERS.indexOf('x'), FINISH]) await take(letter(index));
+        for (const index of [BACK, TURN, LETTERS.indexOf('x'), FINISH])
+          await take(letter(index));
+        const heading = await this.value('heading');
+        report('board turns to capitals', heading.endsWith('X'), heading);
       } else await take(choice(setting, changes[setting as keyof typeof changes]));
     }
   }
@@ -125,7 +128,7 @@ async function driveEditorTouch(browser: Browser): Promise<void> {
   await seat.changeAll(press);
   await seat.checkEach('Touch');
   report('press writes file', await seat.value('theme') === 'dark' &&
-    await seat.value('size') === '27' && await seat.value('heading') === 'three sentencex',
+    await seat.value('size') === '27' && await seat.value('heading') === 'three sentenceX',
   await seat.file());
   report('answer names action and who gave it', await seat.told() === '(theme dark)Touch',
     await seat.told());
@@ -284,6 +287,53 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
     'it opened first setting');
 }
 
+/** Quick steps of one field, which are one action to undo, and nothing of action before them. */
+async function driveEditorUndo(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const undone = async (setting: string): Promise<string> => {
+    await page.click('#undo');
+    return `${await seat.value(setting)} ${await seat.value('theme')}`;
+  };
+  const press = (selector: string): Promise<void> => page.click(selector);
+  await seat.line('dark');
+  await seat.pass(1000);
+
+  // Field that starts with letter that stood there already makes no step, and words after it do.
+  await seat.reach('heading', press);
+  for (const text of ['three sentences', 'three sentencesX', 'three sentencesXY'])
+    await page.fill('#field-heading', text);
+  const heading = await undone('heading');
+  report('undo of field leaves action before it', heading === 'three sentences dark', heading);
+  await page.fill('#field-heading', 'three sentencesX');
+  await seat.pass(1000);
+  await page.fill('#field-heading', 'three sentencesXY');
+  const paused = await undone('heading');
+  report('pause ends step of field', paused === 'three sentencesX dark', paused);
+  await page.click('#undo');
+
+  // Node is broken between two amounts, so first letter of new one changes nothing yet.
+  await seat.pass(1000);
+  await page.click('#tab-text');
+  const text = await seat.file();
+  for (const size of ['', '3', '33'])
+    await page.fill('#file', text.replace(/\(size \d+\)|\n\)\s*$/, `\n  (size ${size})\n)\n`));
+  const size = await undone('size');
+  report('undo of file leaves action before it', size.endsWith(' dark'), size);
+
+  // Slider that comes back to its start leaves nothing to undo, so theme is next.
+  //   File lacks size, so only choice of person shows there, and that is no change to see.
+  await seat.pass(1000);
+  await page.fill('#file', '(.nif27)\n(tailor 1\n  (theme dark)\n)\n');
+  await page.click('#tab-editor');
+  await seat.reach('size', press);
+  await seat.pass(1000);
+  await page.fill('#field-size', '40');
+  await page.fill('#field-size', '26');
+  const theme = await undone('theme');
+  report('slider that comes back leaves no step', theme.startsWith('auto'), theme);
+}
+
 /** Three keys of file alone, for person who reaches no more of them. */
 async function driveEditorSteps(browser: Browser): Promise<void> {
   const seat = await Desk.start(browser);
@@ -312,9 +362,19 @@ async function driveEditorSteps(browser: Browser): Promise<void> {
       const letters = await page.$$eval('#letters button', (all) => all.length);
       await seat.keys('F3');
       for (let i = 2; i < letters; i += 1) await seat.keys('F2');  // Way out stands last.
-      report('steps show letter and end of words', first === 'a' && await stood() === 'Done',
-        `${first} ${await stood()}`);
+      const turn = await stood();
+      report('turn of board says where it leads',
+        await page.getAttribute(letter(TURN), 'title') === 'Capitals', turn);
+      await seat.keys('F3', 'F2', 'F2');
+      const capital = await stood();
       await seat.keys('F3');
+      for (let i = 0; i < FINISH; i += 1) await seat.keys('F2');
+      report('steps show letter, turn of board and end of words',
+        [first, turn, capital, await stood()].join() === 'a,ABC,A,Done',
+        [first, turn, capital, await stood()].join());
+      await seat.keys('F3');
+      report('three keys write letter, and capital',
+        await seat.value('heading') === 'three sentencesaA', await seat.value('heading'));
     } else await seat.keys('F2');
     report(`page says what ${walked[at]} changes`, said.length > 0, said);
     await seat.keys('F4');
@@ -430,6 +490,15 @@ async function driveEditorText(browser: Browser): Promise<void> {
   report('near miss asks first', await page.isVisible('#yes'), await seat.told());
   await page.click('#no');
   report('no drops it', !(await page.isVisible('#yes')), await seat.told());
+  await seat.line('in lojban');
+  for (const button of ['#no', '#yes'] as const) {
+    await seat.line('hide the glasses');
+    const [words, before] = [await seat.text(button), await seat.value('glosses')];
+    await seat.line(words);
+    report(`“${words}” answers as its button does`, !(await page.isVisible('#yes')) &&
+      (await seat.value('glosses') !== before) === (button === '#yes'), await seat.told());
+  }
+  await seat.line('in english');
   await seat.line('open the window');
   report('word that nobody knows is named, and line stays', /open/.test(await seat.told()) &&
     await page.inputValue('#line') === 'open the window', await seat.told());
@@ -468,6 +537,27 @@ async function driveEditorVoice(browser: Browser): Promise<void> {
     await seat.shown());
   await seat.say('Developer.');
   report('voice opens view', await page.isVisible('#view-project'), await seat.told());
+  await seat.say('editor');
+
+  // Browser lists files only after press, which voice is not; page is told that there was none.
+  let count = 0;
+  page.on('filechooser', () => { count += 1; });
+  await seat.unpressed(true);
+  await seat.say('open a file');
+  report('voice leads to button that lists files, and says why',
+    count === 0 && await seat.focused() === 'open' && /after a press/.test(await seat.told()),
+    `${count} ${await seat.focused()} ${await seat.told()}`);
+  await seat.unpressed(false);
+  await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+  report('one press there lists them', count === 1, `${count}`);
+  await page.click('#tab-editor');
+  await Promise.all([page.waitForEvent('filechooser'), seat.line('open a file')]);
+  report('typed line lists files at once', count === 2, `${count}`);
+  await seat.unpressed(true);
+  await seat.say('open the file');
+  report('command is known with its other article', /after a press/.test(await seat.told()),
+    await seat.told());
+  await seat.unpressed(false);
   await seat.say('editor');
   await seat.say('fly to the moon');
   report('page repeats what it heard', /fly to the moon/.test(await seat.told()),
@@ -514,6 +604,27 @@ async function driveEditorFile(browser: Browser): Promise<void> {
     /mine/.test(document.querySelector('#told')?.textContent ?? ''));
   report('opened file counts', await page.getAttribute('html', 'data-look') === 'dark',
     await seat.file());
+
+  // File that opens right after letter is step of its own.
+  const own = await seat.file();
+  const opens = async (name: string, nodes: string): Promise<void> => {
+    await page.setInputFiles('#pick', { name: `${name}.nif`, mimeType: 'text/plain',
+      buffer: Buffer.from(`(.nif27)\n(tailor 1\n  ${nodes}\n)\n`) });
+    await page.waitForFunction((name) =>
+      document.querySelector('#told')?.textContent?.includes(name), name);
+  };
+  await page.fill('#file', own.replace('(size 30)', '(size 31)'));
+  await opens('next', '(theme paper)\n  (size 32)');
+  await page.click('#undo');
+  report('opened file is step of its own', await seat.value('size') === '31', await seat.file());
+
+  // Comment of shell hides node past it, and leaves its own words bare.
+  await opens('shell', '(theme paper)  # my own look\n  (size 32)  # big');
+  const lines = (await seat.texts('#file-problems li')).join();
+  report('each line that comment of shell loses is named once',
+    /3.*comment.*4.*brackets/.test(lines) && (await seat.text('#file-state')).startsWith('2 lines'),
+    `${await seat.text('#file-state')} ${lines}`);
+  await page.fill('#file', own);
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
   report('saved file is text of page', readFileSync(await download.path(), 'utf8') ===
     await seat.file(), download.suggestedFilename());
@@ -556,6 +667,18 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   await seat.pass(2300);
   report('switch flips once in one rest', await seat.value('bars') === 'on', await seat.told());
   await seat.changeAll(rest);
+  await page.click('#eyes');
+  await page.click('#tab-text');
+  await page.click('#eyes');
+  await seat.unpressed(true);
+  await rest('#open');
+  report('eyes are led to button that lists files too, with ring', await page.isVisible(
+    '#open:focus-visible') && /after a press/.test(await seat.told()),
+  `${await seat.focused()} ${await seat.told()}`);
+  await seat.unpressed(false);
+  await page.click('#eyes');
+  await page.click('#tab-editor');
+  await page.click('#eyes');
   await seat.checkEach('Eyes');
   await lookAt(row('theme'));
   await page.evaluate(() => { document.querySelector<HTMLElement>('#voice')?.click(); });
@@ -566,6 +689,15 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
   report('eyes turn language', (await seat.rows()).startsWith('ciska'), await seat.rows());
   await rest('#tab-ways');
   report('eyes open view', await page.isVisible('#view-ways'), await seat.told());
+  await rest('#tab-text');
+  const [download] = await Promise.all([page.waitForEvent('download'), rest('#save')]);
+  report('eyes save file', download.suggestedFilename().includes('.nif'),
+    download.suggestedFilename());
+  const saved = await seat.told();
+  await rest('#copy');
+  report('eyes copy text', await seat.told() !== saved, await seat.told());
+  await rest('#reset');
+  report('eyes start over', await seat.value('theme') === 'auto', await seat.file());
 }
 
 async function driveEditorSwipes(browser: Browser): Promise<void> {
@@ -581,20 +713,21 @@ async function driveEditorSwipes(browser: Browser): Promise<void> {
       (await seat.shown()).startsWith('bars'), await seat.shown());
     if (setting !== 'heading') { await seat.sweep(1, 0); continue; }
 
-    // Tap opens letters; swipes then walk them, and tap takes one.
+    // Tap opens letters; swipes then walk them, by rows and then along row, and tap takes one.
     await tap();
-    await seat.sweep(1, 0);
-    await tap();
-    for (let i = 0; i < 8; i += 1) {
-      const at = Number(await page.getAttribute('.stepped', 'data-letter'));
-      if (at === FINISH) break;
-      if (Math.floor(at / 8) < Math.floor(FINISH / 8)) await seat.sweep(0, 1);
-      else await seat.sweep(1, 0, Math.min(5, FINISH - at));
+    for (const goal of [LETTERS.indexOf('b'), TURN, LETTERS.indexOf('b'), FINISH]) {
+      for (let i = 0; i < 12; i += 1) {
+        const at = Number(await page.getAttribute('.stepped', 'data-letter'));
+        if (at === goal) break;
+        const side = goal > at ? 1 : -1;
+        if (Math.floor(at / 8) !== Math.floor(goal / 8)) await seat.sweep(0, side);
+        else await seat.sweep(side, 0, Math.min(5, Math.abs(goal - at)));
+      }
+      await tap();
     }
-    await tap();
   }
   await seat.checkEach('Swipes');
-  report('swipe writes letter', await seat.value('heading') === 'three sentencesb',
+  report('swipes write letter, and capital', await seat.value('heading') === 'three sentencesbB',
     await seat.value('heading'));
   await tap();
   report('tap gives next value', await seat.value('theme') === 'paper', await seat.value('theme'));
@@ -901,6 +1034,21 @@ async function driveEditorWords(browser: Browser): Promise<void> {
         }
       }
     }
+
+    // Board of letters is narrowest place for words, and stands open here alone.
+    await other.page.click('#tab-editor');
+    await other.page.click(row('heading'));
+    await other.page.click('#abc');
+    for (const width of WIDTHS) {
+      await other.page.setViewportSize({ width, height: 844 });
+      for (const language of ['jbo', 'en']) {
+        await other.page.click(`[data-language="${language}"]`);
+        const loose = await findWordsLoose(other.page, is_dressed);
+        report(`words of board stand in their boxes, ${is_dressed ? 'dressed, ' : ''}` +
+          `${language}, ${width} wide`,
+        loose.length === 0 && await other.page.isVisible('#letters'), loose.join('; '));
+      }
+    }
   }
 }
 
@@ -914,7 +1062,7 @@ export async function openEditor(browser: Browser): Promise<Page> {
 }
 
 /** Drives of this page, each on page of its own. */
-export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorSteps, driveEditorText,
-  driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes, driveEditorButton,
-  driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews, driveEditorPhone,
-  driveEditorWords];
+export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorUndo, driveEditorSteps,
+  driveEditorText, driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes,
+  driveEditorButton, driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews,
+  driveEditorPhone, driveEditorWords];

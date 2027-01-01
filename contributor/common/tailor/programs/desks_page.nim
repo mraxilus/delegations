@@ -72,7 +72,7 @@ var  #  Hold state of page; it has one person and one desk, so state is global.
   TALK: Dialogue[Desk, Action]
   VIEW_SHOWN = View.Desk
   MARKS: Grid[Action]
-  RAN_LAST = none(Ran[Action])  ## Hold action that marks counted last.
+  RUNS_LAST = 0  ## Count actions that marks counted.
   BY_LAST = Modality.Touch  ## Hold modality that gave last signal.
   MOTION_NOW = Motion.None
   MOTION_THING = none(string)
@@ -92,7 +92,6 @@ var  #  Hold state of page; it has one person and one desk, so state is global.
   NOTED: array[Modality, seq[Pointed]]
     ## Hold focus at each word that points, apart for typed line and for voice, since both can stand
     ##     unfinished at one time.
-  FILE_TIME = -1e9
   IS_FILE_EDITED = false  ## Tell whether person writes in file, so page leaves its text alone.
 
 
@@ -362,13 +361,18 @@ proc drawStrip() =
       if choice.letter == ' ': letters.addChoice(i, "wide", $shown(Framed.Space.words))
       else: letters.addChoice(i, "", $choice.letter)
     of Choosing.Back:
+      # Words need more room than letter has on phone, so these stand past board, beside way out.
       if not is_open: continue
-      letters.addChoice(i, "wide", $shown(Message.Back.words))
+      strip.addChoice(i, "", $shown(Message.Back.words))
     of Choosing.Finish:
       let
-        parent = if is_text and is_open: letters else: strip
         words = if TALK.isReady: Framed.Yes.words else: Message.Finish.words
-      parent.addChoice(i, "choice", $shown(words))
+      strip.addChoice(i, "choice", $shown(words))
+    of Choosing.Turn:
+      if not is_open: continue
+      let turn = strip.addChoice(i, "", TALK.board.next.sample)
+      turn.attribute("title", shown(TALK.board.next.shown))
+      turn.attribute("data-is", "data")
     of Choosing.Leave:
       if is_text and not is_open:
         let more = makeButton("", "abc")
@@ -409,8 +413,8 @@ proc drawGrid() =
 
 proc countMarks() =
   ## Note which modalities did last action, alone or together.
-  if TALK.last.isNone or TALK.last == RAN_LAST: return
-  RAN_LAST = TALK.last
+  if TALK.last.isNone or TALK.runs == RUNS_LAST: return
+  RUNS_LAST = TALK.runs
   MARKS.count(TALK.last.get)
   drawGrid()
 
@@ -477,7 +481,7 @@ proc chosen(i: int, modality: Modality) =
   if i < 0 or i >= choices.len: return
   noted(modality)
   TALK.pick(choices[i], modality)
-  if choices[i].kind notin {Choosing.Letter, Choosing.Back}: focusDesk()
+  if choices[i].kind notin {Choosing.Letter, Choosing.Back, Choosing.Turn}: focusDesk()
   draw()
 
 
@@ -764,7 +768,8 @@ proc looked(x, y: float) =
   looksAgain()
   let
     node = DOCUMENT.elementFromPoint(x, y)
-    choices = "button[data-choice], [data-view], [data-language], #here, #undo, #redo, #eyes"
+    choices = "button[data-choice], [data-view], [data-language], #here, #undo, #redo, #eyes, " &
+        "#save, #open, #copy, #reset"
     choice =
       if TALK.isWanting({Kind.Thing}) and not TALK.isOnLine:
         node.closest(cstring(choices & ", .thing"))
@@ -1021,15 +1026,12 @@ proc fileEdited(text: string) =
   let
     read = text.toDesk
     list = byId("file-problems")
-    count = TALK.undone.len
   IS_FILE_EDITED = true
   list.replaceChildren()
   for problem in read.problems:
     list.add make("li", "", $shown(problemShown(problem.line, problem.words)))
   if read.problems.anyIt(it.words == ROOT.rootMissing) or read.desk == TALK.state: return
-  TALK.replace(read.desk)
-  if now() - FILE_TIME < PAUSE_JOIN and count > 0: TALK.undone.setLen count
-  FILE_TIME = now()
+  TALK.grouped("file"): TALK.replace(read.desk)
   draw(some(Shown.FollowsFile.words))
 
 
