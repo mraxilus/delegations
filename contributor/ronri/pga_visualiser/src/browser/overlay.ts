@@ -237,6 +237,7 @@ function appendMarker(
 
 function refreshOverlay(cursor: PointLocal | null) {
   count_staged = 0;
+  labels_staged.length = 0;
   // Size of view is asked for once, before layer changes: each later ask lays it out again.
   const w = canvas.clientWidth, h = canvas.clientHeight;
   // One clock reading for whole overlay, before any pulse is shaped:
@@ -329,7 +330,6 @@ function refreshOverlay(cursor: PointLocal | null) {
     element.setAttribute('x', String(flatAt(held, 0)));
     element.setAttribute('y', String(flatAt(held, 1)));
   }
-  labels_staged.length = 0;
 }
 
 // Draw four wedges of open choice menu.
