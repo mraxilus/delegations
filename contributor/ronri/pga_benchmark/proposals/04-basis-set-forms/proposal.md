@@ -231,6 +231,9 @@ are D6 a, D7 a, D8 a, D9 b, D10 b, D11 b, D12 b, D13 b and D51 b.
 - **P14, `typed-sums`.** This proposal builds on it. Its forms name their result types through
   `zeroNamed`, and its tests follow the suite `Arithmetic` of P14. Every edit quotes text of pin
   as P14 leaves it.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, with the same
+  values and types. There one generic function for each operator serves whole and typed operands.
+  Its evaluation waits until an evaluation can build with Nimony.
 - **P05, `multivector-align`.** It goes in first, and aligns the whole set to 16 bytes (#2205D2 a).
   This proposal then quotes its line in place of the line of pin. It keeps that alignment, and
   aligns each other type by its count (D15 b).
