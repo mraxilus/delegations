@@ -3173,6 +3173,22 @@ nothing. A test of shown words still runs the parser of their language (Article 
 - Cost: a module of the project itself that has the name of such a package is a finding too.
 - Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
 
+**`GUIDE.md` names the shared projects in one table, and no check asks a project to import one.**
+Article II.8 sends a project there where the standard library gives no answer. A check of the source
+cannot tell a part that somebody wrote twice from a part that only looks like it.
+
+- The Architect ruled so on #2210D1, option a, with a check later.
+- Rejected: a gate on settings and input now. `tailor` still changes what an importer sees, and one
+  other project alone runs on it, read on 2027-01-01.
+- Cost: a project that reads past the table writes its own part, and nothing turns red.
+- The check that follows tries each control of a page by each way of input (#2263). It also refuses
+  a page that takes keys or keeps settings without `tailor`.
+- Verified by `suites/test_domains.nim`: each project of `contributor/common/` has a row with its
+  need. Reading alone holds the rows of the other projects, and what each row says.
+- Cost: the plan does not run that suite for a new project of `contributor/common/`. So the next
+  change that selects overseer fails, unless somebody asked for the row. `GUIDE.md` says so below
+  the table.
+
 **A build script imports no package, itself or through a module of its project.**
 `koch list-packages` runs the subcommand `system` of each build script before the runner restores
 `dependencies/`. So a build script that imports a package does not compile there, and the runner
