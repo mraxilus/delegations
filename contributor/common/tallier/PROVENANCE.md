@@ -787,9 +787,10 @@ work hangs on each block that the program took before. A routine that adds 20 nu
 set-up each of them needs. Cost: a larger block shows only by the bytes that the program writes.
 
 **A walk of memory counts in the program itself, by plain routines in place of nine of the C
-library.** Guard has the compiler import `walks.nim`, whose routines carry their names of C. So the
-linker finds `memcpy`, `memcmp`, `strlen` and their kin there. Each one takes 64 bytes in one step,
-then 8, then the last ones alone. Its work hangs on what it is given, and on no address.
+library.** Guard has the compiler import `walks_tallier.nim`, whose routines carry their names of C.
+So the linker finds `memcpy`, `memcmp`, `strlen` and their kin there. A copy, a fill and a
+comparison take 64 bytes in one step, then 16 or 8, then the last word. A search for a part takes 8,
+and the others take one. The work of each hangs on what it is given, and on no address.
 
 - **The C library reads by place.** Its `memcmp` takes a short text in one step of 32 bytes, and in
   smaller ones right before the end of a page of memory. So
@@ -798,11 +799,17 @@ then 8, then the last ones alone. Its work hangs on what it is given, and on no 
   each time. With these walks, it asks the library for nothing, and each count is equal.
 - **A longer copy or search shows in each count of its work now**, the dearest call among them.
   Before, it showed in the bytes of the library alone, and their band could hide it.
-- **No walk reads dearer than the loop that it can replace**, as the root curator
+- **A long walk by call reads less than the loop that it can replace**, as the root curator
   [asked for (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8269632400).
-  A copy of 4,096 bytes counts 518 instructions, and a loop over its 512 numbers counts 1,286. Steps
-  of 8 bytes alone would lose to that loop. Cost: with `-march=x86-64-v3`, the loop that clears
-  those numbers takes 327, and `memset` here takes 519.
+  Over 4,096 bytes, a copy takes 795 instructions and its loop 1,286. A fill takes 547 and 646, a
+  comparison 2,093 and 3,081, and a search 3,418 and 4,737.
+  - Over numbers of 4 bytes, a copy reads less from some 100 bytes on, and a fill from some 500. A
+    shorter one reads at most 28 instructions more, since a call costs some itself.
+  - Cost: with `-march=x86-64-v3`, the loops of that copy and that fill take 647 and 327.
+- **A search for a byte stops at its match**, since C lets its size pass the end of memory there.
+  Cost: it takes one byte in a step, so such a search weighs some three times as much as by words.
+- **The module has the name of tallier in its own**, since the import puts that name into each
+  module of the program. As `walks`, it broke a program with a module or a constant of that name.
 - **A library that the program links walks by these routines too**, so the copies of zlib in
   glazier count in the program. Hidden from it, four counts of glazier moved with 16 bytes more in
   the environment, and none does now.
@@ -812,14 +819,14 @@ then 8, then the last ones alone. Its work hangs on what it is given, and on no 
   [`rictaigau` proposed (#2223)](https://github.com/mraxilus/delegations/issues/2223). Its case
   moved by 3.2 bytes for each call, and that of glazier by 5.1. So nobody knows a width that holds.
 - Cost: they take more instructions than the library does, so a loop beside them weighs less. Those
-  of `readModule` grew by 10%.
-- Cost: the C library itself walks by its own routines still, as in `fwrite`. So does a library that
-  the program loads as it runs.
+  of `readModule` grew by 6%.
+- Cost: the C library itself walks by its own routines still, as where it writes a file. So nine of
+  the 21 probes of glazier moved by up to 351 bytes among four processors, and the band stays.
 - Cost: a program that defines one of these routines itself links no more.
 - `inspect` counts the library that ships, since a person reads there what a routine costs.
 - Verified by `test_walks.nim`, against walks of one byte after other. Runs of 76 lengths, up to 141
-  bytes, stand at each place of a word, and end where nobody may read on. Of 22 faults planted one
-  at a time, each fails it (2027-01-01).
+  bytes, stand at each place of a word, and end where nobody may read on. Of 42 faults planted one
+  at a time, 37 fail it, and five give the same results (2027-01-01).
 - Verified by `test_guards.nim`: one text at two places of a page, a processor without AVX2, a
   linked library, and each walk against its loop.
 
