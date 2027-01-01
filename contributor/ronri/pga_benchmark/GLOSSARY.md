@@ -88,7 +88,7 @@ _Avoid_: inspect document, counts, static analysis
 
 **Runtime measurement**:
 A timing, an allocation count or a NaN share, taken by a run of the measurand over its
-pool.
+pool. A timing is stated at 4 GHz, whatever clock the processor ran at.
 _Avoid_: bench document, timing, benchmark result
 
 **Machine measurement**:

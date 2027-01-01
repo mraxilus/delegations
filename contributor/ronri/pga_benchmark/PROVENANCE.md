@@ -346,58 +346,6 @@ vectorised the loop of `+`. Three alternating runs of each build at rga4d, on `l
 The norms stay at ×1.7 and the antigrade selection at ×2.9, so those gaps are the library's.
 Suite `Internal: Inspector` holds each timed loop in a C function of its own.
 
-**Each time is given at one clock, 4 GHz** (`clock.nim`). A cloud host steps the clock of its cores
-as it likes. On 2027-01-01, on a Xeon of family 6 model 167, it read 3.48 to 4.08 GHz while the
-bench ran. Before this rule, six unchanged functions in a row read ×1.07 to ×1.08 of pin for that
-cause alone ([the clock of the processor
-(#2272)](https://github.com/mraxilus/delegations/issues/2272)).
-
-So `timeRounds` reads the clock before and after each round, and multiplies the time of the round by
-it. A chain of 4 000 multiplies gives the clock, since each one waits three cycles for the one
-before it. The higher of the two readings stands, because an interrupt makes a reading low and never
-high. The time is then the cycles of the round at 4 GHz, where 1 ns is 4 cycles. Each runtime
-document keeps the clock that it read, as `clock_read`.
-
-- The cost: a time here is not wall time. It reads near it, since the host runs at 3.5 to 4.1 GHz.
-- The cost: a round that waits for main memory takes no more cycles at a slower clock. The pools fit
-  in the second cache, so no round here does.
-- Rejected: the counter of cycles of the processor, since a cloud host gives its guests none.
-- Rejected: the chain in assembly. It reads the same clock within 0.1%, and ties the bench to one
-  kind of processor.
-- `unitized` leaves the clock in, and its module says why.
-
-**Each pool starts a page, and the results of a round start half a page on** (`Results` in
-`pools.nim`). The results stand on the stack, whose place moves at each run. A processor first
-compares only the low 12 bits of a load with those of the stores before it. So a load can wait for a
-store of another page, and the time of one build then depends on where its stack fell.
-
-One build ran 41 times in turns with the same bench under both rules, on 2027-01-01, on that Xeon:
-
-| | Before, rga4d | Now, rga4d | Before, cga5d | Now, cga5d |
-|--|---:|---:|---:|---:|
-| median spread of a function | ×1.060 | ×1.005 | ×1.070 | ×1.007 |
-| functions that spread over 5% | 65 of 111 | 3 of 111 | 156 of 211 | 23 of 211 |
-| one pair of runs within 2% | 64% | 93% | 57% | 89% |
-
-The spread is the 95th percentile of the 41 times over the 5th. The pair is the library at pin and
-P12, which moves no function. Over all 41 pairs both rules read each function within 2%, save one at
-cga5d before. So the gain is a pair of runs that says as much as many did.
-
-The two rules share that gain. At rga4d, with the dense forms, 69 to 80 of 182 loops spread over 5%
-under neither rule, over three sets of 41 runs. With the clock alone, 47 to 59 do. With both, 13 do,
-over one set.
-
-- Rejected: results at the start of a page. Then 25 to 34 of the 182 loops spread over 5%.
-- Distances of 1 024 to 3 840 bytes serve alike, at 12 to 14 loops. Half a page is the farthest from
-  a false match on either side.
-- What the 13 loops have left is not known. Their data can still meet in the second cache, whose
-  places the system chooses anew at each run.
-- A pool off a cache line also puts a multivector across three lines and not two. So typed and dense
-  operands would read different layouts.
-
-Suite `Internal: Measurements` holds the start of each pool and of the results. Suite `Internal:
-Inspector` holds each timed loop to its two readings of the clock.
-
 **Result elements start uninitialised (`noinit`).** A fill of zeros that the compiler sees lets it
 delete each store of zero that repeats the fill. The bench then times fewer stores than a caller
 pays.
@@ -486,6 +434,82 @@ instrument reads the real clock, as Article IX.12 lets an instrument test do. It
 clock was read, that each minimum sits at or under its median, and that results reach a non-zero
 sink. No limit on time decides it. The positive control raises the counter, and then no measurand
 allocates over a preallocated loop.
+
+## Clock and place of a time
+
+**Each time is given at one clock, 4 GHz** (`clock.nim`). A cloud host steps the clock of its cores
+as it likes. On 2027-01-01, on a Xeon of family 6 model 167, it read 3.48 to 4.08 GHz while the
+bench ran. Before this rule, six unchanged functions in a row read ×1.07 to ×1.08 of pin for that
+cause alone ([the clock of the processor
+(#2272)](https://github.com/mraxilus/delegations/issues/2272)).
+
+So `timeRounds` reads the clock before and after each round, and multiplies the time of the round by
+it. A chain of 4 000 multiplies gives the clock, since each one waits three cycles for the one
+before it. The higher of the two readings stands, because an interrupt makes a reading low and never
+high. The time is then the cycles of the round at 4 GHz, where 1 ns is 4 cycles. Each runtime
+document keeps the clock of each measurand in each run, as `clock_runs`.
+
+**Most loops take the same cycles at every clock, and a few do not.** On that Xeon, 41 loops at
+rga4d and cga5d met two clocks over 300 runs. In cycles, 31 of them moved by 2% or less between the
+two, and in wall time 1 did. The worst is `wedge_anti_plane_line` of the typed reference, which
+reads ×0.89 at the slower clock. Why it takes fewer cycles there is not known. So a division by the
+clock removes most of its step, and not all.
+
+- The cost: a time here is not wall time. It reads near it, since the host runs at 3.5 to 4.1 GHz.
+- The cost: a round that waits for main memory takes fewer cycles at a slower clock, so its time
+  here would read too short. The pools fit in the second cache, at 768 KiB at most at 5D.
+- The cost: a run of the bench takes longer, 82 ms in place of 58 at rga4d, and 258 in place of 207
+  at cga5d. Each is the median of 11 runs in turns, on 2027-01-01.
+- The cost: no test holds the three cycles of a multiply. Another count would scale each time alike.
+- Rejected: the counter of cycles of the processor, since a cloud host gives its guests none.
+- Rejected: the chain in assembly. It reads the same clock within 0.1%, and ties the bench to one
+  kind of processor.
+- `unitized` leaves the clock in, and its module says why.
+
+**Each pool starts a page, and the results of a round start half a page on** (`Results` in
+`pools.nim`). The results stand on the stack, whose place moves at each run, and the time of one
+build moved with it. The expected cause is a false dependence, where a load waits for a store of
+another page whose low 12 bits match. Intel gives its processors of model 167 a counter for it,
+[`LD_BLOCKS_PARTIAL.ADDRESS_ALIAS`][alias]. It counts a load that "got blocked due to false
+dependencies due to partial compare on address". No counter was read here, since a cloud host gives
+its guests none.
+
+One build ran 41 times in turns with the same bench under both rules, on 2027-01-01, on that Xeon:
+
+| | Before, rga4d | Now, rga4d | Before, cga5d | Now, cga5d |
+|--|---:|---:|---:|---:|
+| median spread of a function | ×1.060 | ×1.005 | ×1.070 | ×1.007 |
+| functions that spread over 5% | 65 of 111 | 3 of 111 | 156 of 211 | 23 of 211 |
+| one pair of runs within 2% | 64% | 93% | 57% | 89% |
+
+The spread is the 95th percentile of the 41 times over the 5th. The pair is the library at pin and
+P12, which moves no function.
+
+**More runs did not cure the bench before.** P22 changes the C of some loops at rga4d, and leaves
+the machine code of others the same. Of 87 such loops, 19 still read past 2% over all 41 pairs, down
+to ×0.91. Under both rules here, 2 of 83 do. One of them, `expand_bulk`, read ×1.058, since its two
+builds met two clocks in 22 of the 41 pairs. Evaluations leave such pairs out, as Runs and spread
+says, and it then reads ×1.004.
+
+The two rules share the gain from run to run. At rga4d, with the typed references, 69 and 80 of 182
+loops spread over 5% under neither rule, in two sets of 41 runs. With the clock alone, 47 and 59 do.
+With both, 13 do, in one set.
+
+- Rejected: results at the start of a page, as the pools. Then 25 to 34 of the 182 loops spread over
+  5%.
+- Rejected: results at a fixed place in a page, and pools where the linker puts them. It is as
+  steady from run to run, at 12 to 17 loops. But the linker chooses the distance for each build. It
+  put the pools 832 bytes into a page in one build of the bench, and 1 088 in another. At another
+  distance, one loop reads up to ×1.10 of itself.
+- Distances of 1 024 to 3 840 bytes serve alike, at 12 to 14 loops. Half a page is the farthest from
+  a false match on either side, for a result and an operand of one width.
+- Of the 13 loops that stay, 4 take other cycles at another clock, as above. What moves the other 9
+  is not known.
+- A pool off a cache line also puts a multivector across three lines and not two. So typed and dense
+  operands would read different layouts.
+
+Suite `Internal: Measurements` holds the start of each pool and of the results, and the clock of
+each round. Suite `Internal: Inspector` holds each timed loop to its two readings of the clock.
 
 ## Inspector and bytes moved
 
@@ -1509,6 +1533,19 @@ On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. Wi
 its place, it would read ×0.89 to ×1.07. Many of the first takes also ran on another processor, so
 noise explains only a part of that difference.
 
+**A pair of runs counts where both sides ran at one clock,** within 2% (`pairsSteady`). Some loops
+take other cycles at another clock, as Clock and place of a time says. On 2027-01-01 at rga4d, two
+builds of `expand_bulk` with the same machine code met two clocks in 22 of 41 pairs. Its ratio read
+×1.058 over every pair, and ×1.004 over the 19 pairs of one clock.
+
+Where fewer than 15 pairs of one clock are left, every pair counts. The evaluation then lists that
+measurand under `clocks_apart`. The median of 15 pairs is off where 8 of them are. At cga5d 11% of
+pairs read past 2%, so that happens 7 times in 100 000. Suite `Internal: Evaluations` holds both
+rules.
+
+- Rejected: the clock divided out alone, which leaves that ×1.058.
+- The cost: a measurand under `clocks_apart` can still be off by a few percent. No page marks it.
+
 **An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
 moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
 times their fastest or slower. A pair reads the copy slow when only the run of the copy is slow,
@@ -1522,7 +1559,7 @@ of 31 pairs read ×0.996 to ×1.003. On 2026-11-05, 5% of runs ran slow on a mac
 name. There five pairs were off by ×1.77 at worst, and 31 pairs by ×1.02. Counts are exact, and
 carry the verdicts.
 
-The cost is some 30 s for each evaluation, since one run takes 0.10 s at rga4d and 0.34 s at
+The cost is some 30 s for each evaluation, since one run takes 0.08 s at rga4d and 0.26 s at
 cga5d.
 
 Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
@@ -3307,6 +3344,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   read the same counts. It would leave one reader of the trace in this repository. Cost: a pin of
   tallier could then move the baselines of this project.
 
+[alias]: https://github.com/torvalds/linux/blob/master/tools/perf/pmu-events/arch/x86/rocketlake/pipeline.json
 [geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
 [replications]: https://gitlab.com/mraxilus/replications
 [terathon]: https://github.com/EricLengyel/Terathon-Math-Library
