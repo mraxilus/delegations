@@ -23,10 +23,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, unicode]
+import std/unicode
 
 when not defined(js):
-  import std/math
+  import std/[math, options]
 
   import ./[outlines, scripts, texts]
 
