@@ -6561,7 +6561,10 @@ proc moved(event: JsObject): bool =
     text = TEXT_CURRENT
     is_extending = event.shiftKey.to(bool)
     is_word = event.ctrlKey.to(bool) or event.altKey.to(bool)
-  proc first(offset: int): Place = placeAt(offset, is_last = false)
+  proc first(offset: int): Place =
+    ## le pamoi stuzi poi du `offset` .a le romoi stuzi va'o lo nu le lerfu poi lidne ri cu kunti
+    ##   .i le korbi poi bapli fi pa kunti lerfu cu cfari le bavla'i valsi to `#2273` toi
+    placeAt(offset, is_last = offset > 0 and text.isSpace(offset - 1))
   proc last(offset: int): Place = placeAt(offset, is_last = true)
   # le linji pe le korbi cu se facki ne'i le pagbu pe le korbi po'o to `#1489` toi
   let
