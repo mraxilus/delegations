@@ -566,6 +566,8 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_LACKING = 9000  ## lo te kancu be lo cunso selci'a poi re nu sisku cu se karbi fi ke'a
   COUNT_LACKING_LEAST = 900
     ## lo dzijimte be lo te kancu be lo selci'a poi le genturfa'i cu sisti secau lo nu sisku
+  COUNT_CHARTS_KEPT = 4000
+    ## lo te kancu be lo selci'a poi pa mulcmi poi stali cu tcidu ke'a to `readTree` toi
   COUNT_NEXTS_LEAST = 2500  ## lo dzijimte be lo te kancu be lo remei be lo genvla poi se cipra
   COUNT_NEXTS_REFUSED_LEAST = 6000
     ## lo dzijimte be lo te kancu be lo remei be lo genvla poi no selci'a cu curmi lo nu ke'a lamji
@@ -2507,6 +2509,52 @@ suite "Internal: Grammar":
       discard charts.readGrammarParts("lu mi klama li'u".terminalsStream.get)
       check charts.parts.parts.len == count_left  # `sweep`
       check charts.parts.count_terminals == 2 * count_left  # `readGrammarParts`
+
+
+  test "Charts kept from one text to the next give each text the answer that new charts give":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    privateAccess(ReadingGrammar)
+    var
+      rng = initRand(SEED_NESTED)
+      charts: ChartsKept
+      counts: array[bool, int]
+      trees: seq[Node]
+      terminals: seq[Terminal]
+    let (pool, words) = (poolSentences(), WORDS_LACKING.terminalsStream.get)
+    for n in 0 ..< COUNT_CHARTS_KEPT:
+      # ro ci bavla'i selci'a cu frica le purci pa genvla
+      if n mod 4 == 0 or terminals.len == 0:
+        terminals.setLen(0)
+        if n mod 3 == 0: terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), narrow = 40)
+        else: terminals.addNested(rng, pool, 2)
+      else:
+        let at = rng.rand(terminals.high)
+        case rng.rand(2)
+        of 0: terminals.delete at
+        of 1: terminals[at] = rng.sample(words)
+        else: terminals.insert(rng.sample(words), at)
+      if terminals.len > WORDS_NESTED_MOST: continue
+      checkpoint $terminals.mapIt($it)
+      trees.setLen(0)
+      let
+        kept = charts.readTree(terminals, trees)
+        alone = terminals.readGrammar
+      check kept.is_read == alone.is_read
+      inc counts[kept.is_read]
+      if kept.is_read:
+        check trees.len == 1 and trees[0].shape == alone.tree.shape
+        continue
+      check (kept.at, kept.rule, kept.opened) == (alone.at, alone.rule, alone.opened)
+      check (kept.expected, kept.wanted) == (alone.expected, alone.wanted)
+      check kept.is_deep == alone.is_deep
+    checkpoint $counts
+    for count in counts: check count >= COUNT_CHARTS_KEPT div 8  # `Article IX.3`
+
+    # lo jalge poi no nu tcidu cu pilno ke'a cu se vimcu va'o lo nu le te kancu cu dukse
+    charts.parts.count_terminals = 3 * max(TERMINALS_KEPT_MOST, charts.parts.count_stayed)
+    discard charts.readTree(terminals, trees)
+    check charts.parts.count_terminals < 2 * TERMINALS_KEPT_MOST  # `startTurn`
 
 
   test "Edit of a quotation past limit of kept trees drops no sentence that it does not change":

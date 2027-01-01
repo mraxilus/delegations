@@ -4447,6 +4447,17 @@ func mark(
     if at >= terminals.len: return
 
 
+func startTurn(charts: var ChartsKept) =
+  ## cfari pa cnino nu tcidu gi'e vimcu ro jalge poi to'e cnino va'o lo nu lo jalge cu dukse
+  ##   .i pa nu galfi cu rinka so'o nu tcidu poi le pamoi be ke'a cu tcidu le selci'a poi selfa'o
+  ##       le nu galfi po'o
+  ##   .i se ki'u bo le jimte cu zmadu le te kancu be lo se tcidu re roi
+  ##   .i va'o lo drata ro nu galfi pa clani cu rinka lo nu ro bavla'i jufra cu se tcidu za'u re'u
+  if charts.parts.count_terminals > max(TERMINALS_KEPT_MOST, 2 * charts.parts.count_stayed):
+    charts.parts.sweep(TERMINALS_KEPT_MOST div 2)
+  inc charts.parts.turn
+
+
 func readGrammarParts*(
     charts: var ChartsKept, terminals: openArray[Terminal], is_live = false, is_kept = false
 ): tuple[parts: seq[Node], open: seq[int]] =
@@ -4472,13 +4483,7 @@ func readGrammarParts*(
   ##       ji'a le tricu pe ro pagbu
   ##   .i ki'u bo ro nu galfi pa lerfu ba le kravla cu rinka lo nu raptcidu ro pagbu poi se lidne ri
   let open = (if is_live: terminals.unclosed(0, terminals.len) else: @[])
-  # pa nu galfi cu rinka so'o nu tcidu poi le pamoi be ke'a cu tcidu le selci'a poi selfa'o le nu
-  #     galfi po'o
-  #   .i se ki'u bo le jimte cu zmadu le te kancu be lo se tcidu re roi
-  #   .i va'o lo drata ro nu galfi pa clani cu rinka lo nu ro bavla'i jufra cu se tcidu za'u re'u
-  if charts.parts.count_terminals > max(TERMINALS_KEPT_MOST, 2 * charts.parts.count_stayed):
-    charts.parts.sweep(TERMINALS_KEPT_MOST div 2)
-  inc charts.parts.turn
+  charts.startTurn
   var marked = charts.mark(terminals, open, is_kept or open.len > 0)
   swap(result.parts, marked.nodes)
   result.open = open
@@ -4542,7 +4547,7 @@ func assembleText(
 
 
 func readTree(
-    terminals: openArray[Terminal], trees: var seq[Node]
+    charts: var ChartsKept, terminals: openArray[Terminal], trees: var seq[Node]
 ): ReadingGrammar {.used.} =  # selpli ne'i `prose.nim`
   ## tcidu lo genvla pe le selci'a ja'i le gerna pe `CLL 21.1` gi'e zbasu lo tricu pe lo javni poi
   ##     selcme
@@ -4552,8 +4557,12 @@ func readTree(
   ##   .i se ki'u bo lo temci cu zensmi lo ni le selci'a cu clani to `#849` toi
   ##   .i le nu to'e curmi cu ckini le pagbu poi vasru le stuzi po'o
   ##   .i se ki'u bo no pagbu be lo srejge cu se sisku
+  ##
+  ## ni'o `charts` cu ralte ro jalge pe ro pagbu poi pu se tcidu
+  ##   .i se ki'u bo re selci'a poi simsa cu se tcidu pa roi bu'u ro pagbu poi mintu
+  charts.is_bare = true
+  charts.startTurn
   var
-    charts = ChartsKept(is_bare: true)
     marked = charts.mark(terminals, is_strict = true, is_joining = true)
     at = 0
   if marked.refused.isSome or marked.clash.isSome:
@@ -4570,8 +4579,10 @@ func readTree(
 
 func readGrammar*(terminals: openArray[Terminal]): ReadingGrammar =
   ## tcidu lo genvla ta'i lo nu `readTree` cu tcidu kei gi'e punji le tricu le jalge
-  var trees: seq[Node]
-  result = terminals.readTree(trees)
+  var
+    charts: ChartsKept
+    trees: seq[Node]
+  result = charts.readTree(terminals, trees)
   if result.is_read: result.tree.take(trees[0])
 
 
