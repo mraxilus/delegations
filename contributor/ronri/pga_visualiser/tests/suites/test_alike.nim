@@ -183,5 +183,11 @@ suite "Alike":
       @["pointer: window's shape default for text"]
 
 
+  test "what takes the keys is held, though it has no place":
+    const (control, view) = ("keys\t0\t0\t0\t0\tcontrol\n", "keys\t0\t0\t0\t0\tview\n")
+    check found(control, control).len == 0
+    check found(view, control) == @["keys: window's taken by control for view"]
+
+
   test "a line of log that lacks a cell stops the comparison":
     expect AssertionDefect: discard "text\t1.0\t2.0\t3.0\t4.0\t0\t11.5\n".toDrawn

@@ -4608,9 +4608,12 @@ proc keepAlike(
     panel.isMessageTurning(float(count_drawn) * SECONDS_FRAME_DRIVEN): return
   if step.act == ActAlike.Pace: drive.frames_act = step.text.parseInt
   if step.act == ActAlike.State:
+    let keyed =
+      if gui.isTyping() or gui.isFocused() or gui.isPopupOpen(): "control" else: "view"
     writeFile(
       directory / "window" / step.text & ".txt",
       $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" &
+      &"keys\t0\t0\t0\t0\t{keyed}\n" &
       (if isMarked(): &"marked\t0\t0\t0\t0\t{panel.textMarked(scene).toLogged}\n" else: "") &
       drive.stops.join,
     )

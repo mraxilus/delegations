@@ -416,6 +416,13 @@ function logPointer([x, y]: readonly [number, number]): string {
   return ['pointer', 0, 0, 0, 0, shape].join('\t') + '\n';
 }
 
+/** Write what takes keys: control, or view where none holds keyboard. */
+function logKeys(): string {
+  const held = document.activeElement;
+  const is_view = held === null || held === document.body || held instanceof HTMLCanvasElement;
+  return ['keys', 0, 0, 0, 0, is_view ? 'view' : 'control'].join('\t') + '\n';
+}
+
 declare global {
   function textOfMarks(): string; // Of `marking.ts`.
 }
@@ -654,7 +661,8 @@ export async function driveAlike(
         await settleTransitions(page);
       }
       const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
-        await page.evaluate(logPointer, pointer) + await page.evaluate(logMarked);
+        await page.evaluate(logPointer, pointer) + await page.evaluate(logKeys) +
+        await page.evaluate(logMarked);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
       // Ask browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
       const { data } = await metrics.send(

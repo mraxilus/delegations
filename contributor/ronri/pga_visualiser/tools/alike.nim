@@ -12,6 +12,7 @@
 ##     | ring    | colour                                  |
 ##     | stop    | which press of Tab brought ring here    |
 ##     | pointer | shape, as style sheets name it          |
+##     | keys    | what takes them: `control` or `view`    |
 ##     | marked  | text that mouse marked, as copy has it  |
 ##     | missed  | act of chance that found nothing        |
 ##     | said    | role, name, value, states, description  |
@@ -20,8 +21,8 @@
 ##     | field   | rank of entry that it shows             |
 ##     |---------|-----------------------------------------|
 ##   Last three tell of list that stands open, and its field; window alone has first and last one.
-##   Pointer, marked text, missed act and entry on page have no place, so their four figures are
-##       zero. Marked text writes `⏎` for new line and `⇥` for tab.
+##   Pointer, keys, marked text, missed act and entry on page have no place, so their four figures
+##       are zero. Marked text writes `⏎` for new line and `⇥` for tab.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
 ##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
@@ -40,6 +41,7 @@ type
     Box = "box"
     Entry = "entry"
     Field = "field"
+    Keys = "keys"
     List = "list"
     Mark = "mark"
     Marked = "marked"
@@ -71,9 +73,9 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Entry: 2, Kind.Field: 1, Kind.List: 2, Kind.Mark: 2, Kind.Marked: 1,
-    Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1, Kind.Text: 4,
-    Kind.Tick: 1,
+    Kind.Box: 4, Kind.Entry: 2, Kind.Field: 1, Kind.Keys: 1, Kind.List: 2, Kind.Mark: 2,
+    Kind.Marked: 1, Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1,
+    Kind.Text: 4, Kind.Tick: 1,
   ]
 
 
@@ -125,6 +127,8 @@ func apart(a, b: Drawn): seq[string] =
     if a.cells[1] != "0" and isColourApart(a.cells[3], b.cells[3]):
       result.add &"border {b.cells[3]} for {a.cells[3]}"
   of Kind.Entry, Kind.Field, Kind.List, Kind.Marked: discard  # See `compareListed` and next one.
+  of Kind.Keys:
+    if a.cells[0] != b.cells[0]: result.add &"taken by {b.cells[0]} for {a.cells[0]}"
   of Kind.Mark:
     if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
       result.add &"turned {b.cells[0]} for {a.cells[0]}"
@@ -156,7 +160,7 @@ func named(one: Drawn): string =
   if one.kind == Kind.Text: &"text `{one.cells[3]}` at {place}"
   elif one.kind == Kind.Said: &"{one.cells[0]} said `{one.cells[1]}` at {place}"
   elif one.kind == Kind.Stop: &"stop {one.cells[0]} at {place}"
-  elif one.kind == Kind.Pointer: "pointer"
+  elif one.kind in {Kind.Keys, Kind.Pointer}: $one.kind
   elif one.kind == Kind.Missed: &"missed act `{one.cells[0]}`"
   else: &"{one.kind} at {place}"
 
