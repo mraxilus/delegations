@@ -346,12 +346,57 @@ vectorised the loop of `+`. Three alternating runs of each build at rga4d, on `l
 The norms stay at ×1.7 and the antigrade selection at ×2.9, so those gaps are the library's.
 Suite `Internal: Inspector` holds each timed loop in a C function of its own.
 
-**Pools and results start on a cache line.** The linker put each pool 32 bytes into a line at
-rga4d, so a multivector read spanned three lines and not two. Typed objects straddle lines in
-other patterns, so dense and typed operands read different layouts. On the same machine and
-day, one straight-line form ran 6.40 to 7.59 ns as its arrays moved. Without aligned results,
-`dual_weight_point` at rga4d ran 5.44 ns against 2.71 ns. Suite `Internal: Measurements` holds
-each pool to a line.
+**Each time is given at one clock, 4 GHz** (`clock.nim`). A cloud host steps the clock of its cores
+as it likes. On 2027-01-01, on a Xeon of family 6 model 167, it read 3.48 to 4.08 GHz while the
+bench ran. Before this rule, six unchanged functions in a row read ×1.07 to ×1.08 of pin for that
+cause alone ([the clock of the processor
+(#2272)](https://github.com/mraxilus/delegations/issues/2272)).
+
+So `timeRounds` reads the clock before and after each round, and multiplies the time of the round by
+it. A chain of 4 000 multiplies gives the clock, since each one waits three cycles for the one
+before it. The higher of the two readings stands, because an interrupt makes a reading low and never
+high. The time is then the cycles of the round at 4 GHz, where 1 ns is 4 cycles. Each runtime
+document keeps the clock that it read, as `clock_read`.
+
+- The cost: a time here is not wall time. It reads near it, since the host runs at 3.5 to 4.1 GHz.
+- The cost: a round that waits for main memory takes no more cycles at a slower clock. The pools fit
+  in the second cache, so no round here does.
+- Rejected: the counter of cycles of the processor, since a cloud host gives its guests none.
+- Rejected: the chain in assembly. It reads the same clock within 0.1%, and ties the bench to one
+  kind of processor.
+- `unitized` leaves the clock in, and its module says why.
+
+**Each pool starts a page, and the results of a round start half a page on** (`Results` in
+`pools.nim`). The results stand on the stack, whose place moves at each run. A processor first
+compares only the low 12 bits of a load with those of the stores before it. So a load can wait for a
+store of another page, and the time of one build then depends on where its stack fell.
+
+One build ran 41 times in turns with the same bench under both rules, on 2027-01-01, on that Xeon:
+
+| | Before, rga4d | Now, rga4d | Before, cga5d | Now, cga5d |
+|--|---:|---:|---:|---:|
+| median spread of a function | ×1.060 | ×1.005 | ×1.070 | ×1.007 |
+| functions that spread over 5% | 65 of 111 | 3 of 111 | 156 of 211 | 23 of 211 |
+| one pair of runs within 2% | 64% | 93% | 57% | 89% |
+
+The spread is the 95th percentile of the 41 times over the 5th. The pair is the library at pin and
+P12, which moves no function. Over all 41 pairs both rules read each function within 2%, save one at
+cga5d before. So the gain is a pair of runs that says as much as many did.
+
+The two rules share that gain. At rga4d, with the dense forms, 69 to 80 of 182 loops spread over 5%
+under neither rule, over three sets of 41 runs. With the clock alone, 47 to 59 do. With both, 13 do,
+over one set.
+
+- Rejected: results at the start of a page. Then 25 to 34 of the 182 loops spread over 5%.
+- Distances of 1 024 to 3 840 bytes serve alike, at 12 to 14 loops. Half a page is the farthest from
+  a false match on either side.
+- What the 13 loops have left is not known. Their data can still meet in the second cache, whose
+  places the system chooses anew at each run.
+- A pool off a cache line also puts a multivector across three lines and not two. So typed and dense
+  operands would read different layouts.
+
+Suite `Internal: Measurements` holds the start of each pool and of the results. Suite `Internal:
+Inspector` holds each timed loop to its two readings of the clock.
 
 **Result elements start uninitialised (`noinit`).** A fill of zeros that the compiler sees lets it
 delete each store of zero that repeats the fill. The bench then times fewer stores than a caller
@@ -496,7 +541,8 @@ helper of the bench does so at the pin.
 The inspector then counts what the C spells:
 
 - multiplies, adds, subtractions and divides;
-- `nimZeroMem` calls, intermediates and whole-object copies;
+- `nimZeroMem` calls wider than a word, the bytes of every such call, intermediates and whole-object
+  copies;
 - `nimErr_` branches, call sites, allocation calls and lines.
 
 A term inside a loop counts once for each trip, where the bound of the loop is a literal.
@@ -519,6 +565,18 @@ Functions that share stems are numbered by overload index: `{}` over grade and a
 `[]` beside its `var` twin. The compiler assigns that index in declaration order, so the keys
 hold whatever order the C emits them in. Emission order moves when a module is renamed, so a
 key by position would swap.
+
+**A zero fill counts the bytes of the type that it names.** The C gives `sizeof` a type, and defines
+that type before it uses it, as `typedef NU16 <set>;` or `struct <object> {`. So the inspector sizes
+each type from that definition, and writes its bytes into the text of the function. A fill of a set
+of bases takes 2 bytes at rga4d, and is one store of zero. So a fill of 8 bytes or less adds its
+bytes, and counts as no fill of an object. The model refuses a fill whose type no definition sizes.
+
+- The cost is a reader of C definitions of some 60 lines.
+- Rejected: the bytes of the result for each fill. `+` at rga4d then read 128 bytes for 2, and `|∙`
+  read 32 for 144, since it fills a whole multivector beside its result.
+- A copy still counts the bytes of the result of the function whose total holds it. No function of
+  the library copies at pin, so this misleads no count there.
 
 The model turns counts and type sizes into bytes read, written, zeroed, copied and materialised for
 each call. Their sum is the bytes moved. It counts the bytes that the code names, and is not a
@@ -545,6 +603,7 @@ Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Inspector`. I
   stems of one count;
 - loops of literal, nested and variable bound;
 - divisions inside a loop and inside a callee, and callee folding;
+- a fill of a set, of an object with padding, in a loop, and of a type that no definition sizes;
 - bytes moved from stems, and the size of the typed motor;
 - the nimcache of the test binary itself, which holds every catalogued symbol at its arity.
 
@@ -1359,7 +1418,8 @@ The evaluation then checks the claims. The document names the pin and a digest o
 tried: every edit, every claim and every program, and never the prose. So an evaluation is current
 exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclidean algebras,
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
---thorough`, they measure rga3d and cga4d as well, as the Architect chose.
+--thorough`, they measure rga3d and cga4d as well, as the Architect chose. An evaluation taken again
+keeps each algebra that its last one holds, so none drops out in silence.
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
 `Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
@@ -1448,13 +1508,6 @@ The cost is a spread that reads narrower than one take gives, so a page marks mo
 On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. With each first take in
 its place, it would read ×0.89 to ×1.07. Many of the first takes also ran on another processor, so
 noise explains only a part of that difference.
-
-**The clock of the processor makes part of the spread, and no take removes it.** On 2027-01-01, on a
-Xeon of family 6 model 167, the clock stepped between 3.88 and 3.58 GHz while the bench ran. Six
-unchanged functions in a row then read ×1.07 to ×1.08 of pin. With the clock divided out, they read
-×0.99 to ×1.00. The bench reads no clock yet, so a change under 8% at one algebra can be this step.
-[The clock of the processor (#2272)](https://github.com/mraxilus/delegations/issues/2272) holds the
-work.
 
 **An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
 moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
@@ -3143,10 +3196,7 @@ carrier are generated. Its hand-written `-` carries `noinit` and writes each coe
 fills nothing.
 
 Its `+` of two multivectors carries `noinit` too, and its C fills no result either. It zeroes the
-set of the bases that its loop reads, which takes 2 bytes at rga4d. The inspector counts that call
-as a fill of the whole result, so the static baselines read 128 bytes there.
-[The size of each zero fill (#2238)](https://github.com/mraxilus/delegations/issues/2238) holds that
-fault.
+set of the bases that its loop reads, which takes 2 bytes at rga4d.
 
 The cost that stays is the fill of the other hand-written functions, as `fills_zero` in the static
 baselines reads. At rga4d the norms, the normalizations, the four projections, the grade
@@ -3256,8 +3306,6 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
   read the same counts. It would leave one reader of the trace in this repository. Cost: a pin of
   tallier could then move the baselines of this project.
-- Why the C of `+` of two multivectors at `681633c` fills its result with zeros, although its
-  source carries `noinit`.
 
 [geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
 [replications]: https://gitlab.com/mraxilus/replications
