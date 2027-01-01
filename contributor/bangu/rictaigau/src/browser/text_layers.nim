@@ -4773,8 +4773,9 @@ proc namedUnits(view: View, key: Option[Key], is_unit_asked: seq[bool], edge: fl
         ending = fill.left + fill.width - fill.tail
         # pa linji poi le bavla'i linji be le selci'a ji'a cu vasru ke'a cu romoi ne'i le ca linji
         #   .i se ki'u bo le cmene be ri cu pilno le kunti stuzi poi le korbi cu fanmo ke'a
-        room = if fill.tail > 0: max(ending, edge - fill.tail - GAP) else: edge
-        limit = if is_whole: Inf elif is_turned: edge else: room
+        #   .i pa linji poi carna fi le dizlo na ponse lo sferi pe le fanmo
+        room = if fill.tail > 0 and not is_turned: max(ending, edge - fill.tail - GAP) else: edge
+        limit = if is_whole: Inf else: room
       # pa bridi cu jarco le pamoi cmene be `formsRest` poi mapti le kunti stuzi to `#2311D3 a` toi
       #   .i pa cmene cu mapti va'o lo nu ri fanmo pu le bavla'i linji .e le fanmo be le se ciska
       #   .i se ki'u bo ri ka'e cliva le linji be vo'a fi le pritu
