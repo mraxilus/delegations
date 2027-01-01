@@ -158,9 +158,10 @@ for each part, by steps 1 and 2 of this list.
 
 - **It shows** one picture of the works in a window of the system, and no page. It draws by the same
   works, and answers the keys of the same settings file. `contributor/common/glazier` opens the
-  window, tells its events, and shows the pixels.
+  window, tells its events, and shows the pixels. The runner tries the program on Windows too.
 - **Files:** `app/*window.nim`, `tests/window/`, `tools/window.nim`.
-- **Words:** `windowShown`, `sdl3`, `app/window`, `tools/window`, `window|`, `suite_window`.
+- **Words:** `windowShown`, `sdl3`, `app/window`, `tools/window`, `window|`, `suite_window`,
+  `windows|`, `system_windows`, `system-windows`, `LineFileUnread`, `LineDialogAbsent`.
 
 ### Contrast
 
@@ -200,6 +201,7 @@ nim r tools/build.nim recount    # tests/costs_page.nim, which holds what each a
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
 nim r tools/build.nim window     # binaries/works_window, one picture in a window of its own
+nim r tools/build.nim windows    # build/windows/teacher, as a person on Windows gets it
 binaries/works --help
 binaries/works --work:lace --picture
 binaries/works --work:texts --fault:each          # one run with no fault, then one for each fault
@@ -208,6 +210,7 @@ binaries/works --work:julia --fault:all           # every fault in each frame
 binaries/works --settings:teacher.nif.txt         # picture and faults that the page saved
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
 binaries/works_window teacher.nif.txt             # picture, faults and keys that the page saved
+binaries/works_window --try                       # each picture once, held against what was drawn
 nim r -d:release app/poster_terminal.nim julia julia.png  # large picture, drawn on each core
 ```
 

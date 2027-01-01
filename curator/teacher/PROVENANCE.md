@@ -897,8 +897,11 @@ by the suite of the window, which the drive runs at the scales 1 and 1.5 of the 
 - **The title says what the page says beside the picture:** its name, its faults and the time of its
   frame. Glazier draws no words in a window yet ([the list of parts (#2025)][parts]). So the list of
   stages, the curve and the buttons wait for that.
-- **A paused window draws nothing until the next event.** A window that plays draws at the pace of
-  the screen.
+- **A window that is paused, hidden or minimised draws nothing until the next event,** and waits for
+  that event at no cost. A move of the pointer asks for no frame, since nothing here follows it.
+- **A window that plays draws at the pace of the screen.** A driver in software can have no screen
+  to wait for. The program then waits by the clock, 16 ms from one frame to the next. Without that
+  wait, it drew 136 to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
 
 **The keys are those of the settings file, so one file serves the page and the window.** A person
 saves the file on the page, and names it as the window starts. Ctrl+O asks for one in the dialog of
@@ -909,6 +912,8 @@ the system, and takes it as a step that undo takes back.
 - **A line that nobody can read stops the program as it starts,** as in the terminal program. A file
   that a person chooses later changes nothing then. The title names its first such line until the
   next key.
+- **The title also answers where nobody can read a chosen file, and where no dialog opens.** A
+  person who starts the program from a desktop sees no error stream.
 - **Two keys of a new person do nothing here:** the scale of the curve and the census. Both belong
   to the panel of the page.
 - **The four faults of a browser cost nothing here,** since no browser draws the window. The title
@@ -918,12 +923,35 @@ the system, and takes it as a step that undo takes back.
 - **Cost:** a person with a mouse or a finger alone can turn the colours, and nothing else. The
   buttons that they need come with text in a window.
 
-**`SDL_SetWindowTitle` is bound in `app/window.nim`,** since glazier binds no such call. The line
-goes once glazier has one.
+**A person on Windows gets the same program as one folder, and the runner starts it there.** The
+subcommand `windows` builds it on Linux, and `handWindows` of glazier lays the folder out with each
+licence. The name of the program is `teacher.exe`, since glazier names it after the project.
 
-Verified by hand, 2027-01-01: 26 errors were planted one at a time in the three modules of
-the window, and each one fails the suite. The window was seen on a screen without a card alone.
-Nobody tried a real screen, a real card, Windows or a screen reader.
+- **`--try` shows each picture once with nobody at the window,** and compares what the card drew
+  with what the studio gave. It prints one line for each picture, and ends with 1 where one parts.
+  So a run on the runner needs no person. A person can use it too, where a picture looks wrong.
+- **The suite of the window asks the same routine.** Therefore both allow the same 2 of 255, and no
+  second rule says when a picture is right.
+- **Cost:** the trial holds the picture alone. So a window that is smaller than the program asked
+  for passes, and so does a wrong title. Where another window covers this one, the system may keep
+  no pixels of it. The trial could then report a picture that is right. Nobody met that.
+- **Cost:** the program brings one module that only a trial runs, `app/trial_window.nim`. Rejected:
+  a build of its own for the runner, since the run would then try another program than a person
+  gets.
+- **Cost:** a change of this project takes the two jobs for Windows more.
+- The program keeps its console on Windows, since a wrong file is named there as it starts.
+
+**`app/window.nim` binds `SDL_SetWindowTitle` and two flags of a window itself,** since glazier
+binds none of the three. The flags say that a window is minimised, or covered whole. Each line goes
+once glazier has it.
+
+Verified by hand, 2027-01-01: 40 errors were planted one at a time in the modules of the window. The
+suite fails for 39 of them. It passes where a screen of another scale asks for no new frame, because
+Xvfb has one scale. A picture that stood one pixel aside made `--try` end with 1. The trial passed
+under Wine 9.0 too, at the scales 1 and 1.5.
+
+Not verified: a real screen, a real card and a screen reader. No window manager runs beside the
+suite, so the suite hides the window and never minimises it.
 
 ## Contrast
 
