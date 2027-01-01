@@ -28,7 +28,7 @@ import std/[options, unicode]
 when not defined(js):
   import std/math
 
-  import ./[outlines, scripts]
+  import ./[outlines, scripts, texts]
 
   {.localPassC: FLAGS_INK.}  # Browser counts sizes in 32 bits, and each step has to round so.
 
@@ -126,10 +126,9 @@ when not defined(js):
       at = 0
       before = Rune(0)
     while at < text.len:
-      var
-        found = Letter(at: at)
-        letter: Rune
-      fastRuneAt(text, at, letter)
+      let (letter, size) = text.letterAt(at)
+      var found = Letter(at: at)
+      at += size
       if letter == Rune(' ') and before == letter and not style.is_typed: continue
       before = letter
       for rank in 0..<faces.len:  # Font face has no name here, since loop would copy each one.
@@ -155,7 +154,7 @@ when not defined(js):
       if one.isSome:
         script = one.unsafeGet
         continue
-      let sign = text.runeAt(line.letters[i].at)
+      let sign = text.letterAt(line.letters[i].at).letter
       for back in countdown(line.opened.high, 0):
         if line.opened[back].closing != sign: continue
         script = line.opened[back].script
@@ -175,6 +174,7 @@ when not defined(js):
   ) =
     ## Lay text out in one line, for screen of such scale.
     ##   Longer than sixty lines: runs, letters in them and their places walk same lists.
+    doAssert faces.len > 0, "Text must have one font face at least."
     line.choose(faces, style, text)
     line.fillScripts(text)
     let
@@ -347,8 +347,9 @@ when not defined(js):
     ## Tell whether line of page can end before this byte of text, which starts letter.
     if at <= 0 or at >= text.len: return false
     let
-      (before, _) = text.lastRune(at - 1)
-      after = text.runeAt(at)
+      start = text.startBefore(at)
+      before = text.letterAt(start).letter
+      (after, size_after) = text.letterAt(at)
     if after == Rune(' '): return false
     if before == Rune(' '): return true
     let (sign_before, sign_after) = (before.sign, after.sign)
@@ -357,9 +358,8 @@ when not defined(js):
     # Keep dash with word that it opens, and hyphen with digit unless it stands within word.
     #   Hyphen that opens word of ASCII parts from it all same.
     let
-      start = at - before.size
-      is_opening = start == 0 or text.lastRune(start - 1)[0].sign in {Sign.Joiner} or
-          text[start-1] == ' '
+      is_opening = start == 0 or text[start-1] == ' ' or
+          text.letterAt(text.startBefore(start)).letter.sign == Sign.Joiner
       is_digit = text[at] in {'0'..'9'}
     if before == Rune('-') and is_digit:
       return start > 0 and text[start-1] in {'0'..'9', 'A'..'Z', 'a'..'z'}
@@ -375,27 +375,27 @@ when not defined(js):
     if sign_after in units:
       var back = start
       if text[back] in {')', ']', '}'} or (sign_before == Sign.Ellipsis and before != Rune(0x2026)):
-        back = if back == 0: -1 else: back - text.lastRune(back - 1)[1]
+        back = if back == 0: -1 else: text.startBefore(back)
       while back >= 0 and text[back] in {'.', ',', ':', ';', '/'}: dec back
       return not (back >= 0 and text[back] in {'0'..'9'})
     if sign_before in units and sign_after in {Sign.Opening, Sign.OpeningOther}:
-      let next = at + after.size
+      let next = at + size_after
       return not (next < text.len and text[next] in {'0'..'9'})
     true
 
 
   func stopAfter(text: string, at: int, is_cut: bool): int =
     ## Find next place past this one where line can end, or next letter where word is cut.
-    result = at + text.runeLenAt(at)
+    result = at + text.letterAt(at).size
     while not is_cut and result < text.len and not text.isBreak(result):
-      result += text.runeLenAt(result)
+      result += text.letterAt(result).size
 
 
   func stopBefore(text: string; first, at: int; is_cut: bool): int =
     ## Find last place, this one or before it, where line from `first` can end; `first` if none.
     result = at
     while result > first and result < text.len and not (is_cut or text.isBreak(result)):
-      result -= text.lastRune(result - 1)[1]
+      result = text.startBefore(result)
 
 
   func trimmed(text: string; first, last: int): int =
@@ -454,7 +454,7 @@ when not defined(js):
         if not isHolding(next): break
         last = next
       while last > first and not isHolding(last):
-        last = text.stopBefore(first, last - text.lastRune(last - 1)[1], is_cut)
+        last = text.stopBefore(first, text.startBefore(last), is_cut)
       if last == first:
         last = text.stopAfter(first, is_cut)
         discard isHolding(last)
