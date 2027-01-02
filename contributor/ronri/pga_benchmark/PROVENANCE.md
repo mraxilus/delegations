@@ -1753,6 +1753,12 @@ A planted fault in each new part shows in one of these programs, or fails a suit
 Cost: somebody runs the programs by hand, until an evaluation builds with Nimony. And P07, P09, P15,
 P16, P19 and P20 add no test to the library, so its suites do not hold them.
 
+**The port holds five programs that must not build,** in `tests/refused`, each with the message that
+it must give. A suite has to build before it runs, so it cannot hold that a misuse stops the build.
+`hastur`, the test runner of Nimony, builds each program and compares the message whole. Cost: a
+message can name a line of the library, as that of P19 does, so an edit above that line changes it.
+Somebody then writes the file again. And no suite runs them, so `regress.md` gives the command.
+
 **A quote must hold whole lines.** P10 quotes `export operators`, and P03 makes that line longer. An
 edit of a part of a line would leave the rest of it behind another export, so `drive` names such a
 quote. A blank line at either end of a quote must stand in the file too, or the edit would join two

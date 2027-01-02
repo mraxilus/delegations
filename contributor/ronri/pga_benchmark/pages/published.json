@@ -5,7 +5,7 @@
   },
   "cayley-derivation": {
     "url": "https://claude.ai/artifact/2fi2hTpobqChXSTPq4vB6q",
-    "digest": "e4df2bed949a8259"
+    "digest": "6cfb7a731d1975a6"
   },
   "typed-multivectors": {
     "url": "https://claude.ai/artifact/V34TAWXNvrHBGN9fNBWYWX",
@@ -13,11 +13,11 @@
   },
   "partner-sign": {
     "url": "https://claude.ai/artifact/2fUYLonsQo7ejouCvCnpWf",
-    "digest": "1897c139c585bf36"
+    "digest": "750e26b12f84abfd"
   },
   "basis-set-forms": {
     "url": "https://claude.ai/artifact/UPfjVLGbsVLBz756DMkPJe",
-    "digest": "bf9e26012d61191d"
+    "digest": "de80fb65d328434b"
   },
   "multivector-align": {
     "url": "https://claude.ai/artifact/AB3BNtWPEzguWswwnx5ckh",
@@ -25,7 +25,7 @@
   },
   "proposals": {
     "url": "https://claude.ai/artifact/CW9ZL5eotsVYrZPjMnTLoG",
-    "digest": "a85921b93e4f07be"
+    "digest": "d20638151cee0941"
   },
   "float-width": {
     "url": "https://claude.ai/artifact/Q3R1yz93Drk7Cwq5qhymDZ",
@@ -33,23 +33,23 @@
   },
   "part-scale": {
     "url": "https://claude.ai/artifact/6hW9rjiotnjdjBVwatW5Dj",
-    "digest": "c390655e23915ec0"
+    "digest": "51e3b6d8b36c7564"
   },
   "compound-tables": {
     "url": "https://claude.ai/artifact/TczTs551nkXVaWiyHzfVAn",
-    "digest": "e0c33b3ba8aa2bda"
+    "digest": "b8f89b53385c31e3"
   },
   "object-names": {
     "url": "https://claude.ai/artifact/XtPy7LToDTT2P8S1FfGauX",
-    "digest": "d11c52a80f1e9506"
+    "digest": "dda0a08a8340a8d9"
   },
   "homogeneous-scalar": {
     "url": "https://claude.ai/artifact/5NwSv2YW9ZfDa5BbbVrv1D",
-    "digest": "a7bdd46926587005"
+    "digest": "278e31929a83b8db"
   },
   "unitize-general": {
     "url": "https://claude.ai/artifact/3P9PNEcD7JyH3YAb5GuUqy",
-    "digest": "9c28fce0131c48a4"
+    "digest": "c0e5e936c8b106f3"
   },
   "progress": {
     "url": "https://claude.ai/artifact/TsUU8dwwthrgRvbAvCeinV",
@@ -65,7 +65,7 @@
   },
   "transform-operator": {
     "url": "https://claude.ai/artifact/G5en4TE1nRNxAuoCHHAhsw",
-    "digest": "cdd5550757be98f0"
+    "digest": "309b18388ea0901c"
   },
   "typed-sums": {
     "url": "https://claude.ai/artifact/NdUQo9YpLqCbYi5SBpUKDB",
@@ -73,15 +73,15 @@
   },
   "nimony-port": {
     "url": "https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9",
-    "digest": "0a3c4ed180fbfb35"
+    "digest": "cc3f580668222ce2"
   },
   "narrow-scale": {
     "url": "https://claude.ai/artifact/5RmFAuUabz3DjYGcZiaeGz",
-    "digest": "431457136288ea7f"
+    "digest": "c7abf17d2312829d"
   },
   "typed-comparison": {
     "url": "https://claude.ai/artifact/5L9Ma72hfB29w5wKAaQdW5",
-    "digest": "74bf9d78fb160610"
+    "digest": "9e17031e448bccc5"
   },
   "grade-in-place": {
     "url": "https://claude.ai/artifact/6qpsNpcaSqRkUhEzEZPfym",
@@ -93,11 +93,11 @@
   },
   "typed-selection": {
     "url": "https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb",
-    "digest": "30bbc0889acc4733"
+    "digest": "c1122a1710b275be"
   },
   "typed-queries": {
     "url": "https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J",
-    "digest": "54a4d496979aee3a"
+    "digest": "d38900e4acffcba5"
   },
   "index-checks": {
     "url": "https://claude.ai/artifact/EFxyPaMAB3U42dDP2TghnJ",

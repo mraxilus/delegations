@@ -75,7 +75,7 @@ import std/[assertions, strutils, tables]
 ## Edit `pga/deps/emitters.nim`
 
 ```nim
-    if term.left.isIn(left) and term.right.isIn(right): result = result or (1'u64 shl term.target)
+    if term.left in left and term.right in right: result.incl term.target
 
 
 
@@ -85,7 +85,7 @@ type Evaluation = object  ## Define set of bases that call gives, once each of i
 ```
 
 ```nim
-    if term.left.isIn(left) and term.right.isIn(right): result = result or (1'u64 shl term.target)
+    if term.left in left and term.right in right: result.incl term.target
 
 
 
@@ -97,7 +97,7 @@ type
   Sandwich = object  ## Define terms of sandwich over bases of both operands.
     names: seq[string]  ## Names of bases of algebra.
     product, reverse: seq[seq[Term]]  ## Terms of ⟇ by both factors, and of ~∘ by its one.
-    a, b: uint64  ## Bases of 𝐦 and of 𝐧.
+    a, b: set[Position]  ## Bases of 𝐦 and of 𝐧.
     entries: seq[EntrySandwich]  ## Entries by output, then by basis of 𝐦.
   Spelling = object  ## Define code of sandwich so far, and count of its multiplies and adds.
     code: string
@@ -115,7 +115,7 @@ type Evaluation = object  ## Define set of bases that call gives, once each of i
 ## Edit `pga/deps/emitters.nim`
 
 ```nim
-  like: NifCursor  ## Hold literal of one of its sets, whose symbols and types result takes.
+  like: NifCursor  ## Hold literal of one of its sets, whose symbols result takes.
 
 proc evaluate(name: string; arguments: NifCursor): Evaluation
 
@@ -123,11 +123,11 @@ proc evaluate(bases: NifCursor): Evaluation =
 ```
 
 ```nim
-  like: NifCursor  ## Hold literal of one of its sets, whose symbols and types result takes.
+  like: NifCursor  ## Hold literal of one of its sets, whose symbols result takes.
 
 proc evaluate(name: string; arguments: NifCursor): Evaluation
-proc constructSandwich(texts: string; a, b: uint64): Sandwich
-proc reached(sandwich: Sandwich): uint64
+proc constructSandwich(texts: string; a, b: set[Position]): Sandwich
+proc reached(sandwich: Sandwich): set[Position]
 
 proc evaluate(bases: NifCursor): Evaluation =
 ```
@@ -146,126 +146,16 @@ proc evaluate(bases: NifCursor): Evaluation =
 ## Edit `pga/deps/emitters.nim`
 
 ```nim
-  if result != "s": result.add &(".stored[", position, "]")
-
-proc emitComputation(n: NifCursor): NifBuilder =
-```
-
-```nim
-  if result != "s": result.add &(".stored[", position, "]")
-
-type Computation = object
-  ## Define request for lines: text that tells what to compute, and both operands with their bases.
-  terms: string
-  left, right: uint64
-  operand_left, operand_right: NifCursor
-
-proc readComputation(n: NifCursor): Computation =
-  ## Read `(stmts <name> <text> <bases> <m> <bases> <n>)`.
-  var args = callArgs(n)
-  let terms = stringValue(args)
-  skip args
-  let left = mask(args)
-  skip args
-  let operand_left = args
-  skip args
-  let right = mask(args)
-  skip args
-  Computation(
-    terms: terms, left: left, right: right, operand_left: operand_left, operand_right: args
-  )
-
-proc emitComputation(n: NifCursor): NifBuilder =
-```
-
-## Edit `pga/deps/emitters.nim`
-
-```nim
-  var args = callArgs(n)
-  let text = stringValue(args)
-  skip args
-  let left = mask(args)
-  skip args
-  let operand_left = args
-  skip args
-  let right = mask(args)
-  skip args
-  let operand_right = args
-
-  let
-    (count, terms) = toTerms(text)
-    is_product = '*' in text
-  var sums = newSeq[string](count)
-  for term in terms:
-    if not (term.left.isIn(left) and term.right.isIn(right)): continue
-    var product = spellElement(operand_left, countBelow(left, term.left))
-    if is_product:
-      product.add &(" * ", spellElement(operand_right, countBelow(right, term.right)))
-    if sums[term.target].len > 0: sums[term.target].add " + "
-    sums[term.target].add(if term.is_negated: &("-(", product, ")") else: product)
-
-  let reached = basesReached(text, left, right)
-```
-
-```nim
-  let
-    call = readComputation(n)
-    (left, right) = (call.left, call.right)
-    (count, terms) = toTerms(call.terms)
-    is_product = '*' in call.terms
-  var sums = newSeq[string](count)
-  for term in terms:
-    if not (term.left.isIn(left) and term.right.isIn(right)): continue
-    var product = spellElement(call.operand_left, countBelow(left, term.left))
-    if is_product:
-      product.add &(" * ", spellElement(call.operand_right, countBelow(right, term.right)))
-    if sums[term.target].len > 0: sums[term.target].add " + "
-    sums[term.target].add(if term.is_negated: &("-(", product, ")") else: product)
-
-  let reached = basesReached(call.terms, left, right)
-```
-
-## Edit `pga/deps/emitters.nim`
-
-```nim
-  var args = callArgs(n)
-  let op = stringValue(args)
-  skip args
-  let left = mask(args)
-  skip args
-  let operand_left = args
-  skip args
-  let right = mask(args)
-  skip args
-  let operand_right = args
-
-  let union = left or right
-```
-
-```nim
-  let
-    call = readComputation(n)
-    (op, left, right) = (call.terms, call.left, call.right)
-    union = left or right
-```
-
-## Edit `pga/deps/emitters.nim`
-
-```nim
-      code.add spellElement(operand_left, countBelow(left, basis))
-      if basis.isIn(right): code.add &(" ", op, " ")
-    elif op == "-": code.add op
-    if basis.isIn(right): code.add spellElement(operand_right, countBelow(right, basis))
-    code.add "\n"
   result = toTree(code, n.info)
+
+
+
+proc transform(n: NifCursor): NifBuilder =
+  ## Emit what template asks for.
+  case pluginName(n)
 ```
 
 ```nim
-      code.add spellElement(call.operand_left, countBelow(left, basis))
-      if basis.isIn(right): code.add &(" ", op, " ")
-    elif op == "-": code.add op
-    if basis.isIn(right): code.add spellElement(call.operand_right, countBelow(right, basis))
-    code.add "\n"
   result = toTree(code, n.info)
 
 
@@ -293,7 +183,7 @@ proc namesOf(count: int): seq[string] =
   while (1 shl dimensions) < count: inc dimensions
   names(dimensions)
 
-proc constructSandwich(texts: string; a, b: uint64): Sandwich =
+proc constructSandwich(texts: string; a, b: set[Position]): Sandwich =
   ## Construct sandwich 𝐧 ⟇ 𝐦 ⟇ 𝐧̰ over bases `a` of 𝐦 and pairs of bases `b` of 𝐧.
   ##   Term 𝐧ᵢ𝐦ₖ𝐧ⱼ lands where 𝐞ᵢ ⟇ 𝐞ₖ ⟇ 𝐞̰ⱼ does. Coefficients commute, so cross pair sums both
   ##     orders, which comes out even in each algebra, and keeps half, as its product reads
@@ -315,14 +205,14 @@ proc constructSandwich(texts: string; a, b: uint64): Sandwich =
   var bases: seq[int] = @[]
   for flags in 0..<count:
     for basis in 0..<count:
-      if basis.isIn(b) and names[basis].toFlags == uint(flags): bases.add basis
+      if basis in b and names[basis].toFlags == uint(flags): bases.add basis
 
   # Gather weight of each pair in each output, over both orders of pair.
   for index in 0..<bases.len:
     for index_other in index..<bases.len:
       let (i, j) = (bases[index], bases[index_other])
       for k in 0..<count:
-        if not k.isIn(a): continue
+        if k notin a: continue
         var
           outputs: seq[int] = @[]
           weights: seq[int] = @[]
@@ -345,11 +235,11 @@ proc constructSandwich(texts: string; a, b: uint64): Sandwich =
             i: i, j: j, coefficient: if i == j: weights[at] else: weights[at] div 2
           )
 
-proc reached(sandwich: Sandwich): uint64 =
+proc reached(sandwich: Sandwich): set[Position] =
   ## Gather output bases that some entry of sandwich reaches.
-  result = 0'u64
+  result = {}
   for at, entry in sandwich.entries:
-    if entry.len > 0: result = result or (1'u64 shl (at div sandwich.names.len))
+    if entry.len > 0: result.incl at div sandwich.names.len
 
 proc toSummand(product: string; is_negated: bool): string =
   ## Spell product as term of sum.
@@ -428,13 +318,13 @@ proc spellMatrix(sandwich: Sandwich; m, n: NifCursor): Spelling =
   ##   Each product and sum stands right before its first read, so few are live at once.
   let (count, names) = (sandwich.names.len, sandwich.names)
   result = initSpelling()
-  for basis in 0..<count: result.values.add spellElement(n, countBelow(sandwich.b, basis))
+  for basis in 0..<count: result.values.add spellElement(n, index(sandwich.b, basis))
   var siblings = initTable[string, seq[EntrySandwich]]()
   for entry in sandwich.entries: siblings.mgetOrPut(entry.toKey, @[]).add entry
 
   let reached = sandwich.reached
   for output in 0..<count:
-    if not output.isIn(reached): continue
+    if output notin reached: continue
     var sum = ""
     for k in 0..<count:
       let entry = sandwich.entries[output * count + k]
@@ -445,10 +335,10 @@ proc spellMatrix(sandwich: Sandwich; m, n: NifCursor): Spelling =
       if sum.len > 0:
         sum.add " + "
         inc result.operations
-      let operand = spellElement(m, countBelow(sandwich.a, k))
+      let operand = spellElement(m, index(sandwich.a, k))
       sum.add toSummand(&(result.values[factor], " * ", operand), entry[0].coefficient < 0)
       inc result.operations
-    result.code.add &("result.stored[", countBelow(reached, output), "] = ", sum, "\n")
+    result.code.add &("result.stored[", index(reached, output), "] = ", sum, "\n")
 
 proc spellChain(sandwich: Sandwich; m, n: NifCursor): Spelling =
   ## Spell sandwich as chain: 𝐭 = 𝐧 ⟇ 𝐦 first, then 𝐭 ⟇ 𝐧̰ for each output.
@@ -458,51 +348,51 @@ proc spellChain(sandwich: Sandwich; m, n: NifCursor): Spelling =
   result = initSpelling()
   var
     sums_t, sums_output = newSeq[string](count)
-    bases_t = 0'u64  # Bases that 𝐧 ⟇ 𝐦 reaches.
-    bases_read = 0'u64  # Bases of 𝐭 that some output reads.
+    bases_t: set[Position] = {}  # Bases that 𝐧 ⟇ 𝐦 reaches.
+    bases_read: set[Position] = {}  # Bases of 𝐭 that some output reads.
   for i in 0..<count:
     for k in 0..<count:
-      if i.isIn(sandwich.b) and k.isIn(sandwich.a):
-        for term in sandwich.product[i * count + k]: bases_t = bases_t or (1'u64 shl term.target)
+      if i in sandwich.b and k in sandwich.a:
+        for term in sandwich.product[i * count + k]: bases_t.incl term.target
 
   # Gather terms ±𝐭ₓ𝐧ᵧ of each output, and bases of 𝐭 that they read.
   for x in 0..<count:
     for y in 0..<count:
-      if not (x.isIn(bases_t) and y.isIn(sandwich.b)): continue
+      if not (x in bases_t and y in sandwich.b): continue
       for reversed in sandwich.reverse[y]:
         for term in sandwich.product[x * count + reversed.target]:
-          if not term.target.isIn(reached): continue
-          bases_read = bases_read or (1'u64 shl x)
+          if term.target notin reached: continue
+          bases_read.incl x
           if sums_output[term.target].len > 0:
             sums_output[term.target].add " + "
             inc result.operations
-          let product = &("t_", names[x], " * ", spellElement(n, countBelow(sandwich.b, y)))
+          let product = &("t_", names[x], " * ", spellElement(n, index(sandwich.b, y)))
           sums_output[term.target].add toSummand(product, term.is_negated xor reversed.is_negated)
           inc result.operations
 
   # Gather terms ±𝐧ᵢ𝐦ₖ of each basis of 𝐭 that some output reads.
   for i in 0..<count:
     for k in 0..<count:
-      if not (i.isIn(sandwich.b) and k.isIn(sandwich.a)): continue
+      if not (i in sandwich.b and k in sandwich.a): continue
       for term in sandwich.product[i * count + k]:
-        if not term.target.isIn(bases_read): continue
+        if term.target notin bases_read: continue
         if sums_t[term.target].len > 0:
           sums_t[term.target].add " + "
           inc result.operations
         let product = &(
-          spellElement(n, countBelow(sandwich.b, i)), " * ",
-          spellElement(m, countBelow(sandwich.a, k))
+          spellElement(n, index(sandwich.b, i)), " * ",
+          spellElement(m, index(sandwich.a, k))
         )
         sums_t[term.target].add toSummand(product, term.is_negated)
         inc result.operations
 
   # Spell each basis of 𝐭 once, then each output from them.
   for x in 0..<count:
-    if x.isIn(bases_read): result.code.add &("let t_", names[x], " = ", sums_t[x], "\n")
+    if x in bases_read: result.code.add &("let t_", names[x], " = ", sums_t[x], "\n")
   for output in 0..<count:
-    if output.isIn(reached):
+    if output in reached:
       result.code.add &(
-        "result.stored[", countBelow(reached, output), "] = ", sums_output[output], "\n"
+        "result.stored[", index(reached, output), "] = ", sums_output[output], "\n"
       )
 
 proc emitSandwichOperator(n: NifCursor): NifBuilder =
@@ -541,11 +431,19 @@ proc emitSandwich(n: NifCursor): NifBuilder =
   ##   result.stored[0] = -(pair_E2_E2 * m.stored[0]) + pair_E1_E2 * m.stored[1]
   ##   result.stored[1] = pair_E2_E2 * m.stored[1]
   let call = readComputation(n)
+  if call.every.len == 0: return needTypes(call.basis)
+
   let
-    sandwich = constructSandwich(call.terms, call.left, call.right)
+    sandwich = constructSandwich(call.text, call.left, call.right)
     matrix = spellMatrix(sandwich, call.operand_left, call.operand_right)
     chain = spellChain(sandwich, call.operand_left, call.operand_right)
   result = toTree(if chain.operations < matrix.operations: chain.code else: matrix.code, n.info)
+
+
+
+proc transform(n: NifCursor): NifBuilder =
+  ## Emit what template asks for.
+  case pluginName(n)
 ```
 
 ## Edit `pga/deps/emitters.nim`
@@ -617,6 +515,16 @@ func `∧`*[B: static Bases](s: Coefficient, m: MultivectorOf[B]): MultivectorOf
 ## Edit `tests/suites.nim`
 
 ```nim
+  empty: default(Bases),
+```
+
+```nim
+  empty: toBases({}),
+```
+
+## Edit `tests/suites.nim`
+
+```nim
   checkTyped(operator, operator, a, as_exact = true)
 
 
@@ -633,7 +541,7 @@ template checkTypedSandwich(a, b: untyped) {.untyped.} =
   ##   Operator and chain sum their terms in other orders, so they agree within tolerance alone.
   ##   Also check its type holds each basis that chain reaches, and no other.
   block:
-    var reached = default(Bases)
+    var reached: set[Basis] = {}
     for _ in 0..<SAMPLES:
       let
         m = sampleOf[static(a)]()
@@ -643,7 +551,7 @@ template checkTypedSandwich(a, b: untyped) {.untyped.} =
       check (m ⟇⟇~∘ n).toMultivector =~ chain
       for c in Basis:
         if abs(chain[c]) > TOLERANCE_ABS: reached.incl(c)
-    check basesType(sampleOf[static(a)]() ⟇⟇~∘ sampleOf[static(b)]()).mask == reached.mask
+    check basesType(sampleOf[static(a)]() ⟇⟇~∘ sampleOf[static(b)]()).bases == reached
 
 
 template checkTypedMaps(a: untyped) {.untyped.} =

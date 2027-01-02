@@ -1,33 +1,35 @@
 # Figures of the port
 
 This file holds what the runs of the port measured, where `proposal.md` gives the result alone. The
-sources, the compilers and the machine are those of its Evidence. Each table of times ran on
-2027-01-01, with the proposals of layer 0 on both sides. A figure of 2026-12-31 says so. After the
-tables ran, the port changed some names, docs and line breaks, and two checks that run as it builds.
+sources, the compilers and the machine are those of its Evidence. The times of the suites and of the
+kernels are of 2027-01-02, with the proposals of layer 0 on both sides. Those of layer 0 and of
+forced inlining are of 2027-01-01, when `Bases` held a mask. A figure of 2026-12-31 says so.
 
 ## Build and run of each suite
 
-Each row is one clean build and run of the suite of that algebra, alone on the machine. `Lines`
-counts the lines that the program of `regress.md` prints. Both compilers print the same bytes there.
+Each row is the clean build and run of the suite of that algebra, alone on the machine, as the
+median of 3 rounds. One round differs from it by up to 14% with Nimony, and by 29% with Nim 2.
+`Lines` counts the lines that the program of `regress.md` prints, where both compilers print the
+same bytes.
 
 | Algebra | Lines | Nim 2, s | Nimony, s | Ratio | Nimony, CPU s | Nim 2 again, s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| rga2d | 7 194 | 3.4 | 11.6 | ×3.4 | 31.1 | 1.7 |
-| rga3d | 11 942 | 3.7 | 11.8 | ×3.2 | 30.8 | 2.0 |
-| rga4d | 22 430 | 4.4 | 14.2 | ×3.2 | 33.7 | 2.7 |
-| rga5d | 49 402 | 7.5 | 25.7 | ×3.4 | 46.2 | 5.4 |
-| rga6d | 128 714 | 19.1 | 74.3 | ×3.9 | 98.3 | 19.0 |
-| cga3d | 12 376 | 4.0 | 13.2 | ×3.3 | 33.4 | 2.3 |
-| cga4d | 23 078 | 5.0 | 17.0 | ×3.4 | 37.5 | 3.2 |
-| cga5d | 50 440 | 10.2 | 36.2 | ×3.5 | 58.0 | 7.9 |
-| cga6d | 130 494 | 30.3 | 112.9 | ×3.7 | 138.0 | 28.5 |
+| rga2d | 7 194 | 3.5 | 12.3 | ×3.5 | 32.2 | 1.7 |
+| rga3d | 11 942 | 3.8 | 13.0 | ×3.4 | 33.1 | 2.0 |
+| rga4d | 22 430 | 4.7 | 15.2 | ×3.2 | 35.3 | 2.9 |
+| rga5d | 49 402 | 7.4 | 25.8 | ×3.5 | 46.5 | 5.5 |
+| rga6d | 128 714 | 17.4 | 69.4 | ×4.0 | 90.8 | 15.2 |
+| cga3d | 12 376 | 3.8 | 13.0 | ×3.4 | 32.5 | 2.1 |
+| cga4d | 23 078 | 4.9 | 17.7 | ×3.6 | 37.8 | 3.2 |
+| cga5d | 50 440 | 9.4 | 34.2 | ×3.7 | 55.4 | 7.5 |
+| cga6d | 130 494 | 25.9 | 108.2 | ×4.2 | 131.1 | 24.1 |
 
-A second run of the same source takes Nimony 0.0 s to 0.1 s, since it builds and links nothing
+A second run of the same source takes Nimony 0.1 s at most, since it builds and links nothing
 again. Nim 2 links and runs again, as the last column gives.
 
 **The tests of P14 cause most of the extra time over Nim 2.** The port as it stood
 before layer 0 took 5.3 s at rga4d and 31.5 s at rga6d (2026-12-31). Its library alone builds as
-fast now: a program of three sums takes 5.0 s at rga4d, where Nim 2 takes 2.0 s. But each pair of
+fast now: a program of three sums takes 5.0 s at rga4d, where Nim 2 takes 2.1 s. But each pair of
 types that a program adds runs the plugin twice, and the suite adds many pairs.
 
 The port of 2026-11 took 40.4 s at rga4d where Nim 2 took 4.0 s, on another machine.
@@ -58,30 +60,30 @@ its result, which can overlap an operand for all that gcc knows. Nimony returns 
 
 | Dimension | Kernel | Nim 2, ns | Nimony, ns | Nimony to Nim 2 |
 | --- | --- | ---: | ---: | ---: |
-| 4D | `wedgeDot` | 45.2 | 45.7 | ×1.01 |
-| 4D | `wedge` | 19.9 | 19.8 | ×0.99 |
-| 4D | `antiwedge` | 20.9 | 21.0 | ×1.01 |
-| 4D | `complement` | 3.2 | 3.1 | ×0.99 |
-| 4D | `unitize` | 5.7 | 5.6 | ×0.98 |
-| 4D | `+` | 2.9 | 2.9 | ×1.00 |
+| 4D | `wedgeDot` | 45.4 | 45.3 | ×1.00 |
+| 4D | `wedge` | 19.2 | 19.7 | ×1.02 |
+| 4D | `antiwedge` | 20.4 | 20.5 | ×1.00 |
+| 4D | `complement` | 3.1 | 3.0 | ×0.98 |
+| 4D | `unitize` | 5.7 | 5.7 | ×0.99 |
+| 4D | `+` | 2.8 | 2.8 | ×0.98 |
 | 4D | `-` | 2.8 | 2.4 | ×0.87 |
 | 4D | `grade` | 22.3 | 5.4 | ×0.24 |
-| 5D | `wedgeDot` | 203.2 | 203.9 | ×1.00 |
-| 5D | `wedge` | 57.2 | 58.0 | ×1.01 |
-| 5D | `antiwedge` | 57.8 | 59.1 | ×1.02 |
-| 5D | `complement` | 4.5 | 4.5 | ×0.99 |
-| 5D | `unitize` | 10.7 | 10.9 | ×1.02 |
-| 5D | `+` | 4.9 | 5.5 | ×1.11 |
-| 5D | `-` | 4.5 | 4.2 | ×0.95 |
-| 5D | `grade` | 41.3 | 14.6 | ×0.35 |
-| 6D | `wedgeDot` | 995.7 | 1015.7 | ×1.02 |
-| 6D | `wedge` | 220.6 | 203.3 | ×0.92 |
-| 6D | `antiwedge` | 222.9 | 203.4 | ×0.91 |
-| 6D | `complement` | 27.7 | 13.7 | ×0.50 |
-| 6D | `unitize` | 47.2 | 50.0 | ×1.06 |
+| 5D | `wedgeDot` | 202.0 | 202.4 | ×1.00 |
+| 5D | `wedge` | 55.8 | 58.3 | ×1.04 |
+| 5D | `antiwedge` | 58.1 | 57.5 | ×0.99 |
+| 5D | `complement` | 4.4 | 4.5 | ×1.02 |
+| 5D | `unitize` | 10.7 | 11.1 | ×1.04 |
+| 5D | `+` | 5.0 | 5.2 | ×1.06 |
+| 5D | `-` | 4.4 | 4.0 | ×0.91 |
+| 5D | `grade` | 42.1 | 14.9 | ×0.35 |
+| 6D | `wedgeDot` | 977.8 | 1003.6 | ×1.03 |
+| 6D | `wedge` | 227.9 | 205.5 | ×0.90 |
+| 6D | `antiwedge` | 224.2 | 206.4 | ×0.92 |
+| 6D | `complement` | 28.4 | 13.7 | ×0.48 |
+| 6D | `unitize` | 49.1 | 56.4 | ×1.15 |
 | 6D | `+` | 26.7 | 11.6 | ×0.44 |
-| 6D | `-` | 27.0 | 11.2 | ×0.41 |
-| 6D | `grade` | 70.0 | 35.0 | ×0.50 |
+| 6D | `-` | 27.1 | 11.2 | ×0.41 |
+| 6D | `grade` | 70.1 | 35.6 | ×0.51 |
 
 `grade` reads the grade of each basis, and then tests whether a multivector has mixed grades. Each
 input of the kernel has mixed ones, so that test ends at the second basis.
@@ -113,14 +115,14 @@ figure is the least of 3 runs of 2 million calls, less the start of Node. The su
 
 | Kernel | JavaScript of Nim 2 | JavaScript of Nimony | Ratio | WebAssembly | Ratio |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `wedgeDot` | 661 | 259 | ×0.39 | 123 | ×0.19 |
-| `wedge` | 442 | 162 | ×0.37 | 63 | ×0.14 |
-| `antiwedge` | 452 | 155 | ×0.34 | 58 | ×0.13 |
-| `complement` | 334 | 108 | ×0.32 | 29 | ×0.09 |
-| `unitize` | 630 | 2231 | ×3.54 | 94 | ×0.15 |
-| `+` | 344 | 77 | ×0.22 | 21 | ×0.06 |
-| `-` | 345 | 66 | ×0.19 | 23 | ×0.07 |
-| `grade` | 33 | 138 | ×4.24 | 34 | ×1.03 |
+| `wedgeDot` | 655 | 158 | ×0.24 | 102 | ×0.16 |
+| `wedge` | 444 | 133 | ×0.30 | 49 | ×0.11 |
+| `antiwedge` | 448 | 131 | ×0.29 | 51 | ×0.11 |
+| `complement` | 335 | 98 | ×0.29 | 27 | ×0.08 |
+| `unitize` | 615 | 2246 | ×3.65 | 90 | ×0.15 |
+| `+` | 347 | 79 | ×0.23 | 17 | ×0.05 |
+| `-` | 342 | 63 | ×0.18 | 18 | ×0.05 |
+| `grade` | 34 | 135 | ×4.01 | 29 | ×0.86 |
 
 - **Why Nim 2 is slow there.** Each result is an array of 128 bytes, which costs a browser about 0.5
   µs to allocate (`trial.md`). Its JavaScript also copies each result and each `let` of a
@@ -131,8 +133,8 @@ figure is the least of 3 runs of 2 million calls, less the start of Node. The su
   test for mixed grades falls from 1 396 to 160 ns as JavaScript, and from 346 to 55 as WebAssembly.
 - **Why `unitize` is slow as JavaScript.** Nimony computes `sqrt` in software there (Y54 of
   `upstream.md`).
-- **Size.** The program of one kernel takes 45 KB as JavaScript of Nim 2, 520 KB as JavaScript of
-  Nimony, and 47 KB as WebAssembly.
+- **Size.** The program of one kernel takes 45 KB as JavaScript of Nim 2, 485 KB as JavaScript of
+  Nimony, and 41 KB as WebAssembly.
 
 ## What each proposal of layer 0 does here
 
@@ -163,7 +165,7 @@ medians of 5 rounds.
 
 | On | `/m`, JavaScript | `m ⟑ n`, JavaScript | Scene, 512 | Scene, 2 048 | Bytes of scene |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| sums alone, as the port has it | 126 | 351 | 0.56 | 2.08 | 58 190 |
+| sums alone, as the port had it then | 126 | 351 | 0.56 | 2.08 | 58 190 |
 | sums and operators of one operand | 101 | 359 | 0.58 | 2.26 | 59 096 |
 | every operator | 93 | 293 | 0.47 | not timed | 134 477 |
 
@@ -204,7 +206,7 @@ trial showed on 2026-12-31.
 | `$` of a tuple, for the text of an object | gives the text of Nim 2 | yes (B3) |
 | Folder `deps` for a plugin | builds as before | yes (S4) |
 | `{.assume.}` for a natural exponent | the power builds | yes (L12) |
-| One `[]` that returns `var` | refused, since a multivector is a plain value | no (L7) |
+| One `[]` that returns `var` | allows `m[b] += x`, and doubles a read in a browser | no (L7) |
 | A constant of a `range` type, as a check | stops the build, and gives no reason | no (L2) |
 | `{.feature: "staticContracts".}` | refuses each `array[Basis, T]` read by a parameter | no |
 | Plugin `avoidtemps`, against temporary values | 0.93 to 1.05 times the time | no |
@@ -225,27 +227,32 @@ trial showed on 2026-12-31.
 | Operators alone, built as trees | 145 | same code, longer |
 | Two programs that write text | 128 | same code, and 0.3 s slower to build |
 | One program that writes text | 138 | the port before layer 0 |
-| The same, with the types and the lines of sums | 256 | in the port |
+| The same, with the types and the lines of sums | 251 | in the port |
 
 ## What the tests do not see
 
 Three faults were set by hand in the port at rga4d, one at a time:
 
-- **No negation in the plugin.** 6 tests of the suite fail, and 5971 of the 21 334 regression lines
+- **No negation in the plugin.** 6 tests of the suite fail, and 5971 of the 22 430 regression lines
   differ.
 - **`13` in place of `31` in the order of the bases.** The suite passes whole. The regression
   program does not build, since it names each basis.
 - **One bit more in the count of swaps.** Nothing fails. The bit is always 0 there, since the two
   bases share no factor, so this fault changes no result.
 
-Six more were set in the sums at rga3d, on 2027-01-01. The suite fails on five of them:
+Six more were set in the sums at rga3d, on 2027-01-02. The suite or its build fails on each of them:
 
 - **No negation of a basis that the left operand lacks.** 8 of its 40 tests fail.
-- **No step to the next element of the right operand.** 16 tests fail.
+- **The first element of the right operand for each basis.** 15 tests fail.
 - **Bases of both operands in place of either.** The library does not build.
+- **One more in the count of bases before one.** The library does not build, since a position then
+  lies past the last element.
 - **`s - m` with its operands swapped.** 1 test fails.
 - **No answer for a set united with itself.** The suite does not build, since one test adds in a
   generic routine.
-- **`"i64"` in place of the type that the input gives.** The suite passes, and so does the
-  regression program in C. As JavaScript the library does not build, since a literal has another
-  type there. So a build for a browser belongs to each check of the port.
+
+One more stands in `[]`, and no suite sees it:
+
+- **A contract that always holds.** All 40 tests pass, since each test reads a basis that its type
+  stores. `basis_missing` of `tests/refused` then builds, and `hastur` reports it. So the refused
+  programs belong to each check of the port.

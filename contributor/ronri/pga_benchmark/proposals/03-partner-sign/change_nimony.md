@@ -8,8 +8,8 @@ This is P03 written on P21, P04, P01 and P08. The two tables are those of `chang
   type, as it writes each other operator. So it needs no `as_private`.
 - **`pga/compounds.nim` keeps the partner.** Its type names both steps, which the plugin writes in
   `pga/operators.nim`.
-- **A type of one grade runs no scan.** The condition spells the grades by their masks, since `when`
-  folds those.
+- **A type of one grade runs no scan.** The condition compares the set with each grade in turn,
+  since `when` decides that and runs no loop.
 - **The suite holds the chain within the tolerance.** The two tables add the terms of the chain in
   another order, so from 5D on some last places differ. At cga5d the worst of 2 000 bivectors
   differs by 2.5 · 10⁻¹³ of its size, under both compilers. Typed and whole operands still give the
@@ -120,17 +120,17 @@ import std/assertions
 ```
 
 ```nim
-  template isOneGrade(bases: untyped): bool {.untyped.} =
+  template isOneGrade(held: untyped): bool {.untyped.} =
     ## Determine if set lies in one grade, so its type holds no value of mixed grade.
-    ##   Spells each grade out by masks, since `when` folds those and walks no set.
+    ##   Spells each grade out, since `when` folds comparison of sets and runs no loop.
     ##     Cost: grade past highest one reads highest again.
-    (bases.mask and not SETS_NAMED.by_grade[0].mask) == 0'u64 or
-      (bases.mask and not SETS_NAMED.by_grade[1].mask) == 0'u64 or
-      (bases.mask and not SETS_NAMED.by_grade[2].mask) == 0'u64 or
-      (bases.mask and not SETS_NAMED.by_grade[3].mask) == 0'u64 or
-      (bases.mask and not SETS_NAMED.by_grade[min(4, DIMENSIONS)].mask) == 0'u64 or
-      (bases.mask and not SETS_NAMED.by_grade[min(5, DIMENSIONS)].mask) == 0'u64 or
-      (bases.mask and not SETS_NAMED.by_grade[min(6, DIMENSIONS)].mask) == 0'u64
+    held.bases <= SETS_NAMED.by_grade[0].bases or
+      held.bases <= SETS_NAMED.by_grade[1].bases or
+      held.bases <= SETS_NAMED.by_grade[2].bases or
+      held.bases <= SETS_NAMED.by_grade[3].bases or
+      held.bases <= SETS_NAMED.by_grade[min(4, DIMENSIONS)].bases or
+      held.bases <= SETS_NAMED.by_grade[min(5, DIMENSIONS)].bases or
+      held.bases <= SETS_NAMED.by_grade[min(6, DIMENSIONS)].bases
 
 
   func `⊛`*[B: static Bases](m: MultivectorOf[B]): typeof(partnerMeet(partnerContainer(m), m))

@@ -6,6 +6,16 @@ This is P19 written on P21 and P04. Each selection gives the type and the values
   Nimony either. So `m{Grade(2)}` is a template, which hands the set of grade 2 to `selectBases`.
   `selected` of the plugin then gives the type.
 - **The run-time form walks the bases.** For Nim 2, a macro writes one loop for each grade.
+- **The message for a grade that is too high changes.** It comes from the selection now, so the file
+  `grade_missing.msgs` of `tests/refused` changes with it. It names a line of
+  `pga/multivectors.nim`, which an edit above that line moves.
+
+```text
+tests/refused/grade_missing.nim(4, 15) Trace: instantiation from here
+pga/multivectors.nim(167, 53) Error: Type mismatch at [position]
+selectBases(e1(1.0))
+[1] <type error> does not match constraint Bases (declared in pga/multivectors.nim(154, 1))
+```
 
 ### Evidence
 
@@ -66,7 +76,7 @@ template selectGradeAnti*[B: static Bases](m: MultivectorOf[B], g: GradeAnti): u
 ```nim
   of "reached": result.bases = basesReached(terms, sets[0].bases, sets[1].bases)
   of "selected":
-    if sets[0].bases != sets[2].bases: result.bases = sets[0].bases and sets[1].bases
+    if sets[0].bases != sets[2].bases: result.bases = sets[0].bases * sets[1].bases
 ```
 
 ## Edit `pga/deps/emitters.nim`

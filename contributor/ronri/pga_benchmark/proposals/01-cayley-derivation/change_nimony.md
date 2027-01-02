@@ -26,9 +26,9 @@ skip in the rigid algebras, and two in the conformal ones. Four faults planted i
 each fail 3 to 19 routes at rga4d: a dropped sign in `applyMap`, one in `constructAnti`, a wrong
 grade of the dot, and a wrong sign of an order.
 
-A program that imports the library alone builds in 8.2 s at rga4d, against 8.0 s on P21, and in
-15.9 s against 15.7 at cga5d. Each is the median of 3 to 5 clean builds in turns, on 2027-01-01, and
-both differences lie inside the spread.
+A program that imports the library alone builds in 5.1 s at rga4d with P04 under it, against 5.2 s
+for P04 alone, and in 11.6 s against 11.8 at cga5d. Each is the median of 5 clean builds in turns,
+on 2027-01-02.
 
 ## Edit `pga/cayleys.nim`
 
@@ -351,7 +351,8 @@ func constructDual(
       of Chirality.Left: complements.left
       of Chirality.Right: complements.right
 
-  for operand, product in exomorphism:
+  for operand in Basis:
+    let product = exomorphism[operand]
     if product.len == 0: continue
     let
       product_signed = product.toSigned
@@ -1094,7 +1095,8 @@ func constructDualDirect(
       of Chirality.Right: complements.right
 
   # Complement image of each operand under exomorphism.
-  for operand, product in exomorphism:
+  for operand in Basis:
+    let product = exomorphism[operand]
     if product.len == 0: continue
     let
       product_signed = product.toSigned

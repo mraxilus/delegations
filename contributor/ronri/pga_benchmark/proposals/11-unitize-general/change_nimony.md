@@ -69,7 +69,7 @@ func unitize*[B: static Bases](m: MultivectorOf[B]): typeof(^m) {.inline, untype
 ```nim
 #[ Unitize ]#
 
-func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =
+func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
 ```
 
 ```nim
@@ -80,7 +80,7 @@ when IS_CONFORMAL:
     ## Determine if multivector holds one grade alone, as round object does.
     ##   Count coefficient as zero within tolerance of largest one.
     var largest = Coefficient(0.0)
-    for i in 0..<B.len: largest = max(largest, abs(m.stored[i]))
+    for i in 0..<B.bases.card: largest = max(largest, abs(m.stored[i]))
     var
       i = 0
       grades = 0'u  # One bit for each grade found.
@@ -91,16 +91,18 @@ when IS_CONFORMAL:
     (grades and (grades - 1'u)) == 0'u
 
 
-func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =
+func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
 ```
 
 ## Edit `pga/operators.nim`
 
 ```nim
-func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =
+func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
+  {.alwaysInline, noinit, untyped.} =
   ## Normalize multivector so weight norm has unit antiscalar magnitude (𝟙).
   ##   I.e. 𝐦̂∘ = 𝐦 ÷ ‖𝐦‖∘.
   ##   Performs no-op where weight norm is 0.
+  ##   Forced inline, since body spells bases of type, and Nimony inlines none past 200 tokens.
   let
     norm_weight_m = (`|∘²`m).coefficientOr(Basis.scalarAnti).sqrt
     reciprocal = if norm_weight_m != 0.0: 1.0 / float(norm_weight_m) else: 1.0  # As Nim 2 widens.
@@ -118,10 +120,12 @@ func divisorWeight[B: static Bases](m: MultivectorOf[B]): Coefficient {.untyped.
     (if is_weighted and m.hasOneGrade: weight_squared else: radius_squared).sqrt
 
 
-func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =
+func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
+  {.alwaysInline, noinit, untyped.} =
   ## Normalize multivector so its weight has unit antiscalar magnitude (𝟙), i.e. 𝐦 ÷ W(𝐦).
   ##   W(𝐦) is round weight norm for round object in CGA, else √|𝐦∘𝐦|; see `normalizeWeight`.
   ##   Performs no-op where W(𝐦) is 0.
+  ##   Forced inline, since body spells bases of type, and Nimony inlines none past 200 tokens.
   let
     divisor = m.divisorWeight
     reciprocal = if divisor != 0.0: 1.0 / float(divisor) else: 1.0  # As Nim 2 widens.
@@ -142,10 +146,21 @@ func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, n
 ## Edit `tests/suites.nim`
 
 ```nim
+  m div (s + t)
+
+
+
 suite "Internal":
+  test "`$`(b: BasisDigits): string":
+    let
+      a = $BasisDigits("")
 ```
 
 ```nim
+  m div (s + t)
+
+
+
 when IS_CONFORMAL:
   func toRoundPoint(m: Multivector): Multivector =
     ## Lift Euclidean part of multivector to round point of radius zero.
@@ -207,4 +222,9 @@ suite "Internal":
           if grade < DIMENSIONS - 1:
             check toMultivector(|□(^(scale ∧ (𝐮 ∧ 𝐞ₙ)))) =~ 𝟙  # Carrier ends at unit flat weight.
           𝐮 = 𝐮 ∧ samplePoint()
+
+
+  test "`$`(b: BasisDigits): string":
+    let
+      a = $BasisDigits("")
 ```

@@ -16,6 +16,8 @@ holds none of it, since P04 is written on the port next.
   from 0.24 to 0.22 ms in the same run, against `toMultivectorOf` with both sets spelled.
 - **It serves rga4d alone.** A form for each algebra is work for P04 on the port. That form can give
   each result its type by a plugin, as the sums of the port do (S11 of `deviations.md`).
+- **It applies to the port as it stands.** The suite of rga4d passes with it (2027-01-02). The trial
+  ran with an older text of the port, as `proposal.md` says.
 
 ## Edit `pga/deps/emitters.nim`
 
@@ -46,7 +48,7 @@ proc toTypeName(bases: seq[string]; named: seq[Named]): string =
   ## Name type that holds exactly these bases, or spell it where none has them.
   for t in named:
     if t.bases == bases: return t.name
-  result = "MultivectorOf[static(toBases(" & bases.join(", ") & "))]"
+  result = "MultivectorOf[static toBases({" & bases.join(", ") & "})]"
 
 proc constructSums(
   bases: seq[string]; table: NifCursor; left, right: Named; factor: string
@@ -132,11 +134,11 @@ proc transform(n: NifCursor): NifBuilder =
 ## Edit `pga/multivectors.nim`
 
 ```nim
-  elements: array[B.len, Coefficient]  ## TODO: Document.
+    elements: array[B.bases.card, Coefficient]  ## TODO: Document.
 ```
 
 ```nim
-  elements*: array[B.len, Coefficient]  ## TODO: Document.
+    elements*: array[B.bases.card, Coefficient]  ## TODO: Document.
 ```
 
 ## Edit `pga/multivectors.nim`
