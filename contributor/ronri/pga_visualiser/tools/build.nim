@@ -1603,6 +1603,7 @@ proc endian() =
   ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
   ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
+  ##   Ends red by one case, which loads Brotli: program that is linked static cannot do that.
   checkPrograms(PACKAGES_SYSTEM_BIG_ENDIAN)
   createDir BUILD_BIG_ENDIAN
 
