@@ -1475,8 +1475,11 @@ ni'o **le prenu cu ka'e cuxna lo nu lo cmalu latmo lerfu cu gapru ro lerfu pe la
       Verified by `browser/suite_letters.nim`.
   .i ro linji cu cpacu pa canlu le gapru be vo'a to `roomAbove` toi
       Verified by `suites/test_letters.nim`.
-  .i ri cu du `5.5 px` ne'i la'o gy. Balvi .gy. .e la'o gy. Crisa .gy. .e la'o gy. Drakono .gy.
-  .i ri cu du `7.3 px` ne'i la'o gy. Manri .gy. .e `8.5 px` ne'i la'o gy. Dunda .gy.
+  .i ri cu du `5.4 px` ne'i la'o gy. Balvi .gy. .e la'o gy. Crisa .gy. .e la'o gy. Drakono .gy.
+  .i ri cu du `7.1 px` ne'i la'o gy. Manri .gy. .e `8.4 px` ne'i la'o gy. Dunda .gy.
+  .i le tanxe be pa srera cu vasru lo cmalu Verified by `browser/suite_letters.nim`.
+  .i ro cmalu cu stali lo ka se viska ca lo nu se cuxna Verified by `browser/suite_letters.nim`.
+  .i ki'u bo le fadni skari be lo se cuxna da'i cu mipri le xadba be ri
   .i pa `.` .a pa `,` cu ponse no cmalu Verified by `suites/test_letters.nim`.
   .i le se jdima cu du lo nu pa barda zunsna cu jarco pa cmalu latmo lerfu
   .i ji'a pa lerfu po'u `Ai` cu jarco `AI`
@@ -1487,9 +1490,17 @@ ni'o **ro lertai be lo lerfu pe la zbalermorna cu vasru lo cmalu latmo lerfu to
   .i la'e di'u da'i cu rinka lo nu ro batke cu masno
   .i le tarmi cu klama la'o gy. Noto Sans .gy. to `SIL Open Font License 1.1` toi
   .i ro xinmo be ri cu mintu le xinmo be le krasi Verified by `browser/suite_letters.nim`.
+  .i pa cmalu poi ganra zmadu le lertarmi be vo'a cu se pixra ta'i pa cinla lerfu to `SQUEEZES` toi
+      Verified by `suites/test_spellings.nim`.
+  .i ki'u bo le cmalu be re slaka da'i cu simxu lo ka pencu
+  .i mu'a `mo'u` da'i cu simsa `mou` ne'i la'o gy. Crisa .gy.
+  .i mi merli ro valsi pe la'o gy. Alice .gy. de'i `2027-01-02`
+  .i no valsi cu vasru re cmalu poi simxu lo ka pencu ne'i vo lertai
+  .i mu valsi cu go'i ne'i la'o gy. Drakono .gy. ki'u lo nu le lertai cu punji pa lerfu fi pa drata
+  .i le se jdima cu du lo nu le cmalu be `maumau` cu simxu lo ka pencu ne'i re lertai
   .i ri cu galfi no lerfu poi ri gapru ke'a Verified by `browser/suite_letters.nim`.
-  .i pa lertai cu zenba le ni clani be vo'a `20–24 kB`
-  .i la'e di'u cu zenba le ni le papri cu clani `1.7 %`
+  .i pa lertai cu zenba le ni clani be vo'a `26–29 kB`
+  .i la'e di'u cu zenba le ni le papri cu clani `2.0 %`
   .i lo lertai poi vasru pa pagbu pe la'o gy. Noto Sans .gy. cu bilga lo nu ponse le mintu crujva
   .i ku'i le crujva pe la'o gy. Dunda .gy. na curmi la'e di'u
   .i la'e di'u cu pagbu le nabmi poi `#2342D3` cu jdice ke'a
