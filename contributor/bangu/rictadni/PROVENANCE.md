@@ -1267,7 +1267,7 @@ Cost: somebody has to write them there first, with a whole keyboard.
 - **Cost:** the board holds the letters of ASCII alone, as that of `tailor` does. It also holds `"`,
   which each key in the settings needs.
 
-To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
+To tag a thing with `cukta` takes 27 presses from the top of the page, 4 of them to the field. A
 step takes 0.8 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
 4.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters, of two runs.
 
@@ -2196,6 +2196,8 @@ in the place of the index. Where the system refuses one step, `tagger` names its
   as `/dev/null`, which keeps none, and would wait at a pipe that nobody reads.
 - Cost: a save waits for the disk itself, and for the folder that holds the file (Figures).
 - Cost: a program that is killed in a save leaves the second file, as `glazier_1.part`.
+- Cost: `glazier` resolves the whole path first. So a person who stands in a folder, and may not
+  pass one above it, is refused there, also for a name with no folder.
 - Rejected: the flag `-d:nimPreviewCheckedFlush`. In `nim.cfg` it reaches the page too, and
   `pga_benchmark` found that it renames symbols there.
 - Rejected: a save of its own, which this project had. The shared one keeps more of the old file,
