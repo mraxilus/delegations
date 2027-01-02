@@ -256,6 +256,16 @@ suite "Internal: Saves":
     removeFile(pipe)
     removeDir(folder)
 
+    # Link leads save to device, which would take text and keep none, or to folder.
+    let link = directory / "link"
+    for named in ["/dev/null", directory]:
+      createSymlink(named, link)
+      for is_private in [false, true]:
+        check link.problem("new", is_private) == "Not a plain file"
+      check link.symlinkExists  # private save takes place of link to plain file alone
+      removeFile(link)
+    check names().len == 0
+
 
   test "save writes where system leads path, past link and `..` behind it":
     # Text alone names `folder/three`, which stands nowhere, and system `folder/one/three`.
