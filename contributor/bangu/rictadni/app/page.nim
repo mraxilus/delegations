@@ -320,10 +320,16 @@ proc nameKeys() =
 
 proc placeRead(): JsObject =
   ## Find what person reads in text: what opened card, else first thing under bar; nil where none.
+  ##   Line that asks for name of thing goes first where it is in view.
+  ##     Gismu pressed brought it there, and it would leave window as text wraps beside card.
   ##   Card opened from menu has button of bar as its opener.
   ##   Opener of older card can be gone, or above window once person read on.
   ##   Style says how far bar reaches beside sidebar, where that of small window has two rows.
-  let (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
+  let
+    (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
+    asked = field("name").problem
+  if not asked.hidden.to(bool) and asked.topDrawn >= 0 and
+      asked.topDrawn < WINDOW.innerHeight.to(float): return asked
   if opener.isTruthy and text.contains(opener).to(bool) and opener.topDrawn >= 0: return opener
   let depth = WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
   for element in text.querySelectorAll(cstring(SELECTOR_READ)).toArray.to(seq[JsObject]):
