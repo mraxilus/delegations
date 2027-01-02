@@ -5,11 +5,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import tallier/probes
 
-import ../programs/[curations, desks, editors, findings], ../src/tailor
+import ../programs/[curations, desks, editors, findings, wordings], ../src/tailor
 
 
 type Row = enum  ## Define settings of table as long as that of teacher, which share their words.
@@ -27,7 +27,14 @@ func rows(): array[Row, Described] =
     )
 
 
-const LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+const
+  LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+  CURATION_FIRST = readCuration[Setting](TEXT_PLACES)
+    ## Hold what project decides; constant, since list built at start moves counts of other probes.
+  TOPICS_NAMED = (
+    CURATION_FIRST.tree & CURATION_FIRST.tree.candidates(CURATION_FIRST.tagsListed)
+  ).filterIt(it.len > 1)
+    ## Hold each topic that view of project writes as one word, also those that tree leaves out.
 
 template described(row: Row): Described = LUT_DESCRIBED_BY_ROW[row]
   ## Name row of table.
@@ -121,11 +128,26 @@ proc placeSettings() {.apart.} =
   FOUND += readCuration[Setting](TEXT_PLACES).tree.len
 
 
+proc judgeTopics() {.apart.} =
+  ## Weigh each topic that tree keeps or leaves out, and propose tree, as view of project does.
+  ##   View does so at each letter of text of project that changes what that text says.
+  let (tree, tags) = (CURATION_FIRST.tree, CURATION_FIRST.tagsListed)
+  FOUND += tags.propose(CURATION_FIRST.words).len
+  for topic in tree & tree.candidates(tags): FOUND += topic.judge(tree, tags).actions.len
+
+
+proc nameTopics() {.apart.} =
+  ## Write each topic as one word that opens it, as view of project does at each draw.
+  ##   Menu does so too, for each topic that it shows anew, as where person opens branch.
+  ##   No other probe reaches routines of `rictadni` that join gismu.
+  for topic in TOPICS_NAMED: FOUND += topic.toLujvo.len
+
+
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
     readBroken, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor, sayTable,
-    searchEditor, rewriteFile, placeSettings
+    searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics
   ]:
     let before = FOUND
     probe()

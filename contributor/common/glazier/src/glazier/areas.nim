@@ -76,6 +76,15 @@ when not defined(js):
         $place.y & "`."
 
 
+  func checkLine*(thickness, miter: float) =
+    ## Refuse line that no number here holds.
+    doAssert thickness > 0 and thickness <= PLACE_MOST,
+      "Line must have thickness, and `" & $PLACE_MOST & "` pixels at most; got `" & $thickness &
+      "`."
+    doAssert thickness * miter <= 2 * PLACE_MOST,
+      "Joint must reach `" & $PLACE_MOST & "` pixels at most; got `miter` of `" & $miter & "`."
+
+
   func begin(area: var Area, patch: Patch, count: int) =
     ## Clear outlines, and give area its patch, whose pixels program has room for so many of.
     patch.checkRoom(count)

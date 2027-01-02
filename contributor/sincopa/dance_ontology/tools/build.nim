@@ -149,6 +149,11 @@ const  #  Locate and set up build: directories, options, usage, packages, clones
       should_install: false,
       purpose: "browser `shot` drives; helper takes its path from environment",
     ),
+    Package(
+      name: "ffmpeg",
+      should_install: true,
+      purpose: "decode films of recording for `tools/rooms.nim`, which `test_films` drives",
+    ),
   ]
     ## List system packages this build needs present before it runs, with what each is for.
     ##   CONTRIBUTOR.md, "System dependencies", asks for this list as data.
