@@ -52,10 +52,15 @@
 #times-sounds-bar { --work: var(--work-reading); }
 #times-drawing-bar { --work: var(--work-drawing); }
 
-/* Buttons take one line beside sidebar, and scroll there, so text below them stays where it is.
-     On phone they would take five, and move short text down by 200 pixels. */
+/* Buttons take as many lines beside sidebar as without it, and scroll there.
+     Text below them then stays in place, also where page cannot scroll above its start.
+     On phone they would else take five lines in place of two.
+     Window of 331 to 582 pixels gives them two lines, and wider one gives one. */
 .page.cut .row { flex-wrap: nowrap; margin: -4px; padding: 4px; overflow-x: auto; }
 .page.cut .row .chip { flex: none; }
+@media (max-width: 582px) {
+  .page.cut .row { display: grid; grid: auto auto / auto-flow max-content; justify-items: start; }
+}
 </style>
 </head>
 <body>

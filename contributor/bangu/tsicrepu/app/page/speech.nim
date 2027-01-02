@@ -171,8 +171,7 @@ proc placeRead(): JsObject =
   let (button, bar) = (buttonChosen(), byId("bar"))
   if not button.isAbsent and button.isBelow(bar): return button
   if countBelow() < PIXELS_NEAR: return byId("heard").querySelector(cstring(".leaf:last-of-type"))
-  let held = STATE.held
-  if not held.isAbsent and held.isBelow(bar) and abs(held.topOf - STATE.top_held) <= 1: return held
+  if not STATE.held.isAbsent and abs(STATE.held.topOf - STATE.top_held) <= 1: return STATE.held
   firstBelow(".leaf", bar)
 
 
