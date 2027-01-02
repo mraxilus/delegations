@@ -22,6 +22,7 @@ suite "Windows":
     let text = readme("0.1.30", "commit 0123")
     check "PGA Visualiser 0.1.30 for Windows" in text
     check "Source: commit 0123" in text
+    check "graphics driver with OpenGL 3.3" in text
     for line in text.splitLines: check line.len <= 80
 
 
