@@ -411,6 +411,56 @@ suite "Internal: What Reader Asks":
     page.controls.finish
 
 
+  test "a click takes the press of Space that is down, as on the page":
+    # Page was asked so by hand, and mouse that is down kept its press there, as it does here.
+    for (is_space, count) in [(true, 1), (false, 2)]:
+      var page = initPage()
+      page.controls.focus("a")
+      page.rest
+      if is_space: check page.controls.takeKeyDown(KeyControl.Space)
+      else: check page.controls.takeButtonDown(ButtonMouse.Left, 50, 30, page.now)
+      page.rest
+      page.controls.click("a")
+      page.rest
+      if is_space: check page.controls.takeKeyUp(KeyControl.Space)
+      else: check page.controls.takeButtonUp(ButtonMouse.Left, 50, 30, page.now)
+      page.rest
+      checkpoint $is_space
+      check page.said == "a".repeat(count).mapIt($it)
+
+
+  test "clicks on a field and on buttons leave the keyboard with the last one":
+    for names in [@["t", "a"], @["a", "l", "t"], @["t", "a", "t"], @["a", "t", "l"]]:
+      var page = initPage()
+      for name in names: page.controls.click(name)
+      page.rest
+      checkpoint $names
+      check page.controls.focused.get.name == names[^1]
+      check page.said == names.filterIt(it != "t") and not page.controls.isMoving
+
+
+  test "a click waits for the answer to an act that an error put off":
+    for is_cut in [false, true]:
+      var
+        controls: Controls
+        is_written = false
+        count = 0
+      for i in 0..8:
+        controls.begin(HEIGHT, SECONDS_FRAME)
+        count += int(controls.press("go", (0.0, 0.0, 9.0, 9.0), is_enabled = is_written).is_pressed)
+        if is_cut and i == 1: continue  # Error ends frame here.
+        discard controls.field("name", (0.0, 20.0, 90.0, 20.0), 0, true, false, 0)
+        while controls.actFirst("name".toId(0)).isSome:
+          is_written = true
+          controls.dropActFirst "name".toId(0)
+        controls.finish
+        if i == 0:
+          controls.write("name", "Point a")
+          controls.click("go")
+      checkpoint $is_cut
+      check count == 1
+
+
   test "a click finds its control as the press before it left that":
     # First one enables second one and takes third one away, as answer of page to click does.
     var
