@@ -77,6 +77,18 @@ The text then names its version, as `(version 1)`, and a key that the person tak
   once to a person who took it out.
 - **Never use a number twice**, also once its key is gone.
 
+**Name the key that a person presses by `toChord`**, and look for that name in the keys of the
+file. A page fills `Press` from its event, and a window from what its system gives:
+
+```nim
+let chord = Press(key: "/", code: "Digit7", modifiers: {Modifier.Shift}).toChord  # German keyboard
+doAssert chord == "Slash" and chord.toShown == "/"
+```
+
+- `chord.toShown` is the name for a menu, and `chord.toShortcut` the one for `aria-keyshortcuts`.
+- `chord.isTyping` tells that a field of words takes the key itself.
+- `key.chord.problem` says why a key of the file can never act, for your list of problems.
+
 **Where one node of your file holds several values, read it yourself**, as
 `(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,
 with the reason to show:

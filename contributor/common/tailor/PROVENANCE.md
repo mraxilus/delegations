@@ -247,6 +247,24 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     now, so a note that holds this one word needs `write finish`.
   - Verified by `test_lines.nim` and `test_settings.nim`, over each signal, and by the drive for
     undo, the next step, take and leave.
+- **A key goes by what it types, else by its own name, else by its place** (`chords.nim`). So
+  `Slash` in a file is the key that types `/`, on each keyboard. The names are those of the W3C,
+  with `Up` for `ArrowUp`. Verified by `test_chords.nim`, over each place of a common keyboard with
+  each set of held keys, and by the drive with a German `/`.
+  - The rule is that of `contributor/bangu/rictadni`, which built it first. `curator/teacher` holds
+    one file for a page and a window, so the routine takes plain values and no event.
+  - Rejected: each program names its keys itself. Four copies did so, and differed on 11 of 25
+    presses of keyboards of six kinds. So one line of a file meant two keys. Taken on 2027-01-02.
+  - Rejected: the place of a key alone. The `Comma` of a file would be `;` on a French keyboard.
+  - A sign that has a name takes no Shift, since a German `/` needs it and an American one does not.
+    Cost: two keys can share a name, as `-` and `ß` on a German keyboard, and both then act.
+  - A sign without a name goes by its place. So `?` is `Shift+Slash` on an American keyboard, and
+    another name on a German one. No project binds such a sign today.
+  - A key of the number pad is its twin, since most laptops have no such pad. Cost: a file cannot
+    tell the two apart.
+  - **The reader takes each name, and the program asks `problem` about it.** A pedal or a board of
+    keys can give a name of its own. The notice also gives a near name, as `Ctrl+K` for `ctrl+k`.
+  - Not tried: a real keyboard of another country. What each one types comes from memory.
 - **A stored text takes a key that a later version of its program brings.** The program gives each
   such key the version that brought it, as `since = 2`, and calls `withKeys` on each text that comes
   in. The text names the version that it had, as `(version 2)`. So a key that a person took out
@@ -659,9 +677,9 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **A key of the file works in each view**, and a change of the file binds it anew at once. A
   signal waits outside a field of words, since a browser gives that field an undo of its own. A key
   that stays down goes on for a step and an undo, and takes once.
-- **A key goes by its letter, and by its place where it has none.** Y and Z change places on a
-  German keyboard, and A and Q on a French one. Cost: Alt on a Mac writes a sign in place of a
-  letter, so the place stands in for it there. Verified by the drive, with a German Z.
+- **A key goes by what it types** (Text and files). Y and Z change places on a German keyboard, and
+  A and Q on a French one. Verified by the drive, with a German `Z` and a German `/`. The text names
+  each key that no keyboard has.
   - A key that a person holds to steer a view is no action here, since an action runs once. Such a
     key goes by its place, where the hand rests, and the program reads it itself. That is how
     `contributor/ronri/pga_visualiser` moves its eye, by its own account on 2026-12-31.
