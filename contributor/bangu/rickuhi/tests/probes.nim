@@ -30,6 +30,8 @@ const  #  Fix texts that probes read, and answers of model.
   TEXTS_HABITS = ["mi tavla do", "do tavla mi", "mi klama le zarci", "le zarci cu barda"]
     ## Hold texts that show which word follows which.
   HEARD = "TAV,?a"  ## Hold speech with one unclear sound.
+  HEARD_QUOTED = "lu.?b?.lo"
+    ## Hold speech that opens quotation, and whose likely words parser refuses inside it.
   ANSWER_PICK = """{"repair": 2, "word": "klama", "chance": 97}"""
   ANSWER_SLIPS = """{"slips": [{"sentence": 1, "written": "clani troci",
 "meant": "clani tricu", "chance": 96}]}"""
@@ -96,6 +98,9 @@ proc countHabits() {.apart.} =
 proc guessWords() {.apart.} = ANSWERED += HABITS.guesses(HEARD).len
   ## Guess words of short speech.
 
+proc guessQuoted() {.apart.} = ANSWERED += HABITS.guesses(HEARD_QUOTED).len
+  ## Guess words of speech in open quotation, where parser refuses row after row.
+
 
 template test(probe: untyped) =
   ## Run probe once, and leave by failure where it adds nothing, since it did not do its work.
@@ -114,6 +119,7 @@ proc main() =
   test findSlips
   test countHabits
   test guessWords
+  test guessQuoted
 
 
 main()
