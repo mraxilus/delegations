@@ -49,7 +49,7 @@ const  # lo valsi pe lo selci'a poi selzba
   COUNT_NESTED_READ* = 15
     ## lo te kancu be lo nu rapli be'o poi lo genturfa'i cu tcidu ro selci'a pe ke'a
     ##   .i le te kancu cu zmadu lo te kancu be lo nu lo prenu cu ciska
-  COUNT_NESTED_REFUSED* = 200
+  COUNT_NESTED_REFUSED* = 500
     ## lo te kancu be lo nu rapli be'o poi lo genturfa'i cu to'e curmi ro selci'a pe ke'a
     ##   .i ca lo nu no jimte cu zasti kei le samtci cu spofu bu'u ri
 
