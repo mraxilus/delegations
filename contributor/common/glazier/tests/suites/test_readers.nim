@@ -251,6 +251,53 @@ suite "Internal: What Stands in Frame":
     check chosen == 3 and controls.standing.mapIt(it.form).count(FormStanding.Entry) == 0
 
 
+  test "entries come after all else, whatever rank that has":
+    var
+      controls: Controls
+      lists: Lists
+    for _ in 1..3:
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      discard lists.choose(controls, "unit", (20.0, 20.0, 100.0, 20.0), ["one", "two"], 0)
+      controls.sheet("drawer", (200.0, 0.0, 90.0, 90.0), rank = 2):
+        discard controls.press("late", (200.0, 0.0, 20.0, 20.0))
+      discard lists.open(controls, (600.0, HEIGHT), 20)
+      controls.finish
+      controls.unfold("unit")
+    check controls.standing.mapIt(it.name & " " & $it.index) ==
+        ["unit 0", "drawer 0", "late 0", "unit 0", "unit 1"]
+
+
+  test "entries of the last frame keep the name of their list while the next one shuts it":
+    # Error can end frame between both, and program can ask in mid of one.
+    for is_other in [false, true]:
+      var
+        controls: Controls
+        lists: Lists
+
+      proc draw(is_cut = false) =
+        ## Lay out two lists, and entries of one that stands open, unless error ends frame there.
+        controls.begin(HEIGHT, SECONDS_FRAME)
+        for i, name in ["unit", "view"]:
+          discard lists.choose(
+            controls, name, (20.0 + 200 * float(i), 20.0, 100.0, 20.0), ["one", "two"], 0
+          )
+        if is_cut: return
+        discard lists.open(controls, (600.0, HEIGHT), 20)
+        controls.finish
+
+      # Shut list by other act, and have error end that frame before its entries.
+      draw()
+      controls.unfold("unit")
+      for _ in 1..2: draw()
+      controls.takeMotion(50, 50, SECONDS_FRAME)
+      let stood = controls.standing.mapIt(it.name & " " & $it.index)
+      check stood == ["unit 0", "view 0", "unit 0", "unit 1"]
+      if is_other: controls.unfold("view") else: check controls.takeKeyDown(KeyControl.Escape)
+      draw(is_cut = true)
+      check controls.standing.mapIt(it.name & " " & $it.index) == stood
+      check controls.standing[^1].holder.get.name == "unit" and controls.under.get.name == "unit"
+
+
   test "what is declared first of all holds and is held as any other":
     # Cut around first control has no name, and list that stands first gives its entries one.
     var

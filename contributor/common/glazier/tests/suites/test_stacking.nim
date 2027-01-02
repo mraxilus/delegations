@@ -261,6 +261,16 @@ suite "Internal: What Stands over What":
     check top == 10 + PIXELS_TURN
 
 
+  test "a cut takes no name that a control can have":
+    var controls: Controls
+    controls.begin(HEIGHT, SECONDS_FRAME)
+    for i in 0..2: discard controls.press("cut", (0.0, 0.0, 20.0, 20.0), index = i)
+    controls.cut((0.0, 0.0, 50.0, 50.0)):
+      discard controls.press("cut", (0.0, 0.0, 20.0, 20.0), index = 3)
+    controls.finish
+    check controls.standing.len == 4
+
+
   test "a cut inside a cut leaves what both share, and Tab never sets out from one":
     var controls: Controls
 
