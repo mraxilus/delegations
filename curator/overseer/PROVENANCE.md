@@ -4669,7 +4669,8 @@ that holds it. The events, each one a subcommand argument:
   refuses an issue titled as a commit, as `fix(pga):` or `pga:`. It refuses one with no role label,
   or with the label `coordinator`. It refuses a pull request body out of the form of the template,
   on each create and each update (Body of a pull request). It refuses a closing keyword before an
-  issue outside a line of its own.
+  issue outside a line of its own. It refuses a comment that asks another role and does not name it
+  in a line (section Requests between delegates).
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
   the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
   items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
@@ -4691,7 +4692,8 @@ that holds it. The events, each one a subcommand argument:
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the checklist. It prints at the start, at resume and after each compaction.
 - `prompt` reads each message of the Architect, and names the skill of its moment (section Skills).
-  With the report of a subagent, it gives what that subagent used (`noticeUsage` of knower).
+  With the report of a subagent, it gives what that subagent used (`noticeUsage` of knower). It
+  lists to the coordinator each request that waits (section Requests between delegates).
 
 **`start` prints the reading order from the file of the role, so the list lives once.** The section
 Read first of `CURATOR.md` serves a curator branch of either form, and that of `CONTRIBUTOR.md` a
@@ -5748,6 +5750,60 @@ coordinator alone.
 - Verified by `suites/test_hooks.nim`, for each kind of event, each form of a response, and the hook
   file on both branches. It holds nine faults of a block, six of a card and one missing part.
 
+## Requests between delegates
+
+**`prompt` and `stop` of the coordinator read GitHub for each request that it has not forwarded.**
+The Architect asked for the rule and for its checks (row 76 of #1525). Two comments of 2027-01-02
+asked importers that were at work, and nobody told them for 37 and 49 min. The charter had the
+coordinator wake only an importer that was idle. `asks.nim` holds both checks.
+
+- **The line.** A comment that asks another role names it in `**Asks:**`, with a time where silence
+  agrees (`GUIDE.md`, How to ask another role). `checkAsks` refuses a line out of its form. It also
+  refuses a comment that asks in known words and holds no line. The finding is `koch.post-asks`.
+- **The words are measured.** They find 98 of the 743 comments that delegates wrote from 2026-12-28
+  to 2027-01-02. Each of the 98 asks another role, read by the line that holds the words. Of 34
+  others drawn by lot, one asks in words that the list lacks, read by its first 420 characters. So
+  a request can pass.
+- **The role knows once a text links the comment.** That text is a comment of the role, or a message
+  of the coordinator that names the role first. The role that asks can stand before it, as in
+  `A waits for B`. Where no delegate has the role, a comment of the coordinator in the same form
+  serves. `prompt` lists each other request, and `stop` refuses each turn that leaves one
+  (`koch.forwarded-ask`). A reply to the refusal passes.
+- **Why both hooks.** `prompt` names the request while there is a turn to send it in, and `stop`
+  holds what that turn did. `stop` reads again, since a request can arrive inside the turn.
+- **Only a comment of the account that holds the repository counts.** Each delegate posts through
+  that account, so a comment of anybody else sends the coordinator nowhere.
+- **A failed read blocks no turn.** `prompt` then says what GitHub gave, and `stop` says nothing.
+  Both pages together wait 10 s at most.
+- Rejected: one line in each comment, also where it asks nobody. Of the 743 comments, 645 hold none
+  of the words, so the line would tell a reader nothing in most of them.
+- Rejected: a read of issues beside comments. An issue names its role by its label, and each
+  delegate reads that queue before each sign-off. The list of issues also took 1.1 s, where that of
+  comments took 0.4 s. So both checks refuse the line in an issue and in a pull request.
+- Rejected: a hook of the asked delegate that reads GitHub itself. No hook of an idle delegate runs,
+  so the coordinator would still forward, and each turn of each delegate would wait for the read.
+- Rejected: a file that holds which requests were forwarded. The transcript holds each message
+  already, and a second store can differ from it.
+- Cost: each of both hooks takes 0.5 to 1.1 s, where `prompt` took 0.07 s. Measured on 2027-01-02
+  over 12 runs each, in a container, with a transcript of 60 MB and no request that waits. Only the
+  coordinator pays it.
+- Cost: on 2027-01-01, 39 comments asked. Each asked role gets one message, and takes a turn to read
+  it.
+- Cost: a request in a hold is refused at each turn until the wake. The coordinator replies to the
+  refusal, and sends nothing (`GUIDE.md`, A hold until the usage resets).
+- Cost: a request older than the conversation of the coordinator belongs to the coordinator before
+  it. One that came between two conversations passes unread.
+- Cost: a message that names the right role first and goes to another thread passes. So does a
+  comment of the coordinator that links the request, names the role first and says something else. A
+  comment on a line of a diff stands in another list, so it passes too.
+- Cost: a report in the words of a request is refused, as `Silence until 05:45 UTC agreed`. The
+  delegate writes it in other words, as the finding says.
+- Cost: a role that no project has passes, since the check reads the grammar alone. `prompt` then
+  shows its name to the coordinator.
+- Verified by `suites/test_asks.nim`, over lines of real comments and a stub of `gh`.
+  `suites/test_hooks.nim` holds each tool that posts. It also drives both events through built koch,
+  for the coordinator and for another role.
+
 ## Messages of the coordinator
 
 **`stop` reads the coordinator by its branch, and logs each finding of form, as the Architect ruled
@@ -5757,8 +5813,9 @@ reads `COORDINATOR.md` whole.
 
 `stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
 (`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
-block of a subagent. It can also be a run over its merges. `stop` never reads the coordinator
-sign-off with the shape of a delegate. It logs each of these, and the next turn opens with them:
+block of a subagent. It can also be a run over its merges, or a request to forward. `stop` never
+reads the coordinator sign-off with the shape of a delegate. It logs each of these, and the next
+turn opens with them:
 
 - A part out of order, and a part that is empty or says `None.`. It is also anything that is no
   entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
