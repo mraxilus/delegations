@@ -28,6 +28,11 @@
 ##   | `field`              | `<input type=text>`, `<input type=number>`    |
 ##   | `list`               | `<select>`                                    |
 ##   | `shape`              | `cursor` of style sheet                       |
+##   | `radius`             | `border-radius` of style sheet                |
+##   | `rank`               | place in document, and order here `z-index`   |
+##   | `cut`                | `overflow: clip` of style sheet               |
+##   | `presses`            | `detail` of event `mousedown`                 |
+##   | `standing`           | tree for screen reader                        |
 ##   | `start`              | sequential focus navigation starting point    |
 ##   | `boxMeant`           | `touch_adjustment.cc`                         |
 ##   |----------------------|-----------------------------------------------|
@@ -1548,7 +1553,7 @@ func presses*(controls: Controls): int = controls.last.count
   ## Count last press of left button with those that came right before it, near to it.
   ##   It is `detail` of event `mousedown` of page: one, two, three, and then one again.
   ##   Press of other button ends row, and counts as 0 here.
-  ##   Ask it right after `take` of press, as where second one marks word of text that program draws.
+  ##   Ask it right after `take` of press, as where second one marks word that program drew.
 
 
 func shape*(controls: Controls): PointerShape =
@@ -1596,7 +1601,7 @@ func click*(controls: var Controls, name: string, index = 0) =
   ## Press control as screen reader asks, and as its button of mouse would.
   ##   It gets keyboard, and next frame that is free answers press. Button shows no ring by that.
   ##   List opens, or shuts where it stands open. Slider and view get keyboard alone.
-  ##     So does field, as by `focus`: ring of what comes after it shows by keys before it, as there.
+  ##     So does field, as by `focus`, so ring of what comes after it still shows by keys before it.
   ##   One that is grey, or does not stand in last frame, does nothing.
   ##   Nothing but field scrolls into view by it, as on page.
   if controls.isField(controls.shown.find(some(name.toId(index)))):
@@ -2077,7 +2082,7 @@ template sheet*(
   controls: var Controls, name: string, frame: FrameLaid, radius: float, body: untyped
 ) =
   ## Declare sheet so, with rank of what holds it.
-  ##   Nim gives no block to template whose default stands before it, so each form is one of its own.
+  ##   Nim gives no block to template whose default stands before it, so each form stands alone.
   controls.sheet(name, frame, radius, 0, body)
 
 

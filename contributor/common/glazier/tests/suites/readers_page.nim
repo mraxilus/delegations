@@ -1,11 +1,12 @@
 ## Hold what screen reader asked of controls of page, and what each of them left there.
 ##   Chromium 159.0.8154.112 on Linux was asked on 2027-01-02, over bus of system (AT-SPI 2.52).
 ##     Acts were drawn at random, and keys of person came among them.
-##   Each line is one act, then what page showed after it: what has keyboard, whether its ring shows,
-##       how far part is scrolled, what was pressed or changed, and whether list stands open.
-##   Page has these controls, in order of Tab: `v` canvas, `a` button, `d` grey one, `l` link, `c`
-##       tick, `r` and `q` of one group, `z` in part that scrolls, `t` field, `s` and `u` sliders,
-##       `e` list.
+##   Each line is one act, and then what page showed after it: what has keyboard, and whether its
+##       ring shows. How far part is scrolled comes next, then what was pressed or changed.
+##     Last word says whether list stands open.
+##   Page has these controls, in order of Tab.
+##     `v` is canvas, `a` button, `d` grey one, `l` link and `c` tick. `r` and `q` are one group.
+##     `z` stands in part that scrolls. `t` is field, `s` and `u` are sliders, and `e` is list.
 ##   Left out: press of slider. Chromium puts its handle in middle then, and steps one that has no
 ##       step by 1. `PROVENANCE.md` says why window does neither.
 

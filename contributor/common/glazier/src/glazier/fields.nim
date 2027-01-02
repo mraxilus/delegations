@@ -45,8 +45,8 @@ when not defined(js):
       marked*: FrameLaid  ## Hold box behind what is marked, of no width where nothing is.
       caret*: FrameLaid  ## Hold box of caret, of no width while it is hidden.
       start*, until*: int
-        ## Hold bytes of text between which it is marked, for who says it aloud: where marking began,
-        ##     and where caret stands. Both are one where nothing is marked.
+        ## Hold bytes of text between which it is marked: where marking began, and where caret is.
+        ##   Both are one where nothing is marked. They are for who says text aloud.
       is_changed*: bool  ## Tell whether person changed text or number, which program has now.
       is_ended*: bool
         ## Tell whether they entered or left it with other text or number than it had, so undo of

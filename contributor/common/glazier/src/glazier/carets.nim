@@ -396,8 +396,8 @@ func take*(
   of Act.Undo: result = steps.stepBack
   of Act.Redo: result = steps.stepOn
   of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.StepByProgram,
-      Act.WriteByProgram, Act.Carry, Act.CarryEnd, Act.Open, Act.OpenByProgram, Act.Blank, Act.Light, Act.Take, Act.TakeByProgram, Act.Step, Act.Page,
-      Act.End:
+      Act.WriteByProgram, Act.Carry, Act.CarryEnd, Act.Open, Act.OpenByProgram, Act.Blank,
+      Act.Light, Act.Take, Act.TakeByProgram, Act.Step, Act.Page, Act.End:
     discard
   # End run of typing where caret or marks moved by themselves; press at same place ends none.
   const acts_changing = {Act.Letters, Act.Cut, Act.Paste, Act.PasteMarked}

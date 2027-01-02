@@ -1,5 +1,5 @@
 ## Hold what screen reader hears of controls, and what it asks of them.
-##   Chromium 159 on Linux was asked over bus of system (AT-SPI 2.52), on 2027-01-02, as Orca asks it.
+##   Chromium 159 on Linux was asked over bus of system (AT-SPI 2.52), on 2027-01-02.
 ##     Its page logged each event that came of that.
 
 {.experimental: "strictFuncs".}
