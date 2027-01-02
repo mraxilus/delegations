@@ -1616,6 +1616,7 @@ func clickFirst(controls: var Controls) =
 func click*(controls: var Controls, name: string, index = 0) =
   ## Press control as screen reader asks, and as its button of mouse would.
   ##   It gets keyboard, and next frame that is free answers press. Button shows no ring by that.
+  ##     Space that is down on it lifts without second press, as on page.
   ##   List opens, or shuts where it stands open. Slider and view get keyboard alone.
   ##     So does field, as by `focus`, so ring of what comes after it still shows by keys before it.
   ##   One that is grey, or does not stand in last frame, does nothing.
@@ -1644,6 +1645,7 @@ func write*(controls: var Controls; name, text: string; index = 0) =
 func stepBy*(controls: var Controls, name: string, steps: int, index = 0) =
   ## Move slider or number by so many of its steps, up where that is over zero, as reader asks.
   ##   It is done at once, and keyboard stays where it is; next frame answers it.
+  ##   All of them are one act, so one undo takes back those of number.
   let at = controls.shown.find(some(name.toId(index)))
   if steps == 0: return
   if controls.isSlider(at):
@@ -2105,6 +2107,7 @@ template sheet*(
 
 template sheet*(controls: var Controls, name: string, frame: FrameLaid, rank: int, body: untyped) =
   ## Declare sheet so, with sharp corners.
+  ##   Call names `radius` and `rank`, since whole number without name is rank, never radius.
   controls.sheet(name, frame, 0.0, rank, body)
 
 
