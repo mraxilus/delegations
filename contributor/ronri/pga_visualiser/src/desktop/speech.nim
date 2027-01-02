@@ -69,7 +69,8 @@ const
 
 when IS_SPEAKING:
   import std/[atomics, locks]
-  import ./[accesskit, sdl3]
+  from glazier/sdl3 import HandleWindow
+  import ./accesskit
 
   type
     Laid = object  ## Define one node of frame under way.
@@ -187,12 +188,12 @@ when IS_SPEAKING:
     request.freeRequest()
 
 
-  proc open*(window: Window) =
+  proc open*(window: HandleWindow) =
     ## Answer screen reader for window from here on; call before window is shown.
     ##   Reader need not run yet: library waits for one, and window composes nothing until then.
     when defined(windows):
       ADAPTER = initAdapter(
-        Hwnd(sdl3.handleWindows(window)), activate, nil, accesskit.Asking(wish), nil
+        Hwnd(sdl3.handleOfWindows(window)), activate, nil, accesskit.Asking(wish), nil
       )
     else: ADAPTER = initAdapter(activate, nil, wish, nil, deactivate, nil)
 
@@ -455,11 +456,11 @@ when IS_SPEAKING:
 
 
   when not defined(windows):
-    proc tellPlace(window: Window) =
+    proc tellPlace(window: HandleWindow) =
       ## Tell library where window stands and whether it holds keyboard, where either changed.
       ##   Still window that person drags says nothing new, and its places on screen move.
       ##   Bus tells places on screen, which X11 alone gives of window.
-      let is_focused = (sdl3.getWindowFlags(window) and WINDOW_INPUT_FOCUS) != 0
+      let is_focused = (sdl3.getWindowFlags(window) and sdl3.WINDOW_INPUT_FOCUS) != 0
       if is_focused != IS_WINDOW_FOCUSED:
         ADAPTER.setWindowFocus(is_focused)
         IS_WINDOW_FOCUSED = is_focused
@@ -477,7 +478,7 @@ when IS_SPEAKING:
         BOUNDS_TOLD = bounds
 
 
-  proc tell*(window: Window, caption: string) =
+  proc tell*(window: HandleWindow, caption: string) =
     ## Tell reader what this frame said, where it said other than last one; call at end of frame.
     defer: forget()
     when not defined(windows):  # Windows tells library that itself.
@@ -539,13 +540,13 @@ when IS_SPEAKING:
 
 
 else:
-  import ./sdl3
+  from glazier/sdl3 import HandleWindow
 
   proc isHeard*(): bool = gui.isKept()
     ## Tell whether anything hears what controls say, so other frames compose nothing.
 
   # Stand for reader that this build cannot tell, so callers ask no build of theirs.
-  proc open*(window: Window) = discard
+  proc open*(window: HandleWindow) = discard
   proc close*() = discard
   proc hear*() = discard
   proc rehearse*() =
@@ -553,7 +554,7 @@ else:
   proc treeRehearsed*(): string = discard
   proc countRehearsed*(): int = discard
   proc askRehearsed*(id: uint64; ask: Ask; text = cstring"") = discard
-  proc tell*(window: Window, caption: string) = discard
+  proc tell*(window: HandleWindow, caption: string) = discard
   proc sayText*(x, top, width, height: float; text: cstring; count: int) = discard
   template hushLines*(lines: untyped) = lines
   template sayLines*(x, top, width, height: float; text: cstring; lines: untyped) = lines

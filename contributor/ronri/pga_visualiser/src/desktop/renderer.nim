@@ -23,8 +23,8 @@
 
 import std/[options, strformat]
 
+import glazier/opengl as gl
 import ../pga_visualiser/[camera, look, mesh, shaders]
-import ./opengl as gl
 
 
 

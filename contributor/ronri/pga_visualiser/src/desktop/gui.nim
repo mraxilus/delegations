@@ -17,10 +17,11 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, strutils]
+import std/[os, strutils]
 
+import glazier/sdl3
 import ../pga_visualiser/[look, mesh]
-import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
+import ./[alternates, ink_letters, ink_shapes, kerning]
 from ../pga_visualiser/typing import BYTES_TYPED
 
 
@@ -136,8 +137,8 @@ proc heightOf(face: cint, size: cfloat): cfloat {.cdecl, exportc: "heightOf".} =
 #   Compiler assumes imported body is pure, so `func` calling one would compile.
 #   Marked, only `proc` may reach effects, which is what makes `func` mean anything here.
 proc init*(
-  window: Window;
-  context: GlContext;
+  window: HandleWindow;
+  context: HandleContext;
   path_interface, path_strong, path_title, path_mono, path_math, path_symbol: cstring;
 ): bool {.importc: "guiInit", sideEffect.}
   ## Start Dear ImGui over SDL3 window and OpenGL context, with font face for each `look.Face`.

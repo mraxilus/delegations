@@ -24,8 +24,7 @@
 ##                       |       ^--------^                  ^
 ##   camera -> picking --+-> interaction ---------------------
 ##                       +-> outline ---------------------------
-##   sdl3 -> gui ----------------------------------------------
-##   opengl -> renderer -----------------------------------------
+##   glazier -> [gui, renderer] ---------------------------------
 ##   scene -> storyboard -------------------------------------------
 ##   ```
 ##
@@ -40,7 +39,6 @@
 ##   `interaction` tracks mouse drag from one object to another, and applies what they make.
 ##   `panel` lays out widgets user edits scene through.
 ##   `storyboard` scripts construction, one operation per exported frame.
-##   `image` encodes frame readback as PNG.
 ##
 ## Render paths: this file is native desktop entry point; `src/browser/bridge.nim` is
 ## browser's.
@@ -136,7 +134,7 @@ import std/[
 ]
 from std/unicode import runeLen, runeStrAtPos
 
-import glazier/[films, pictures]
+import glazier/[dialogs, extents, films, opengl as gl, pictures, sdl3, windows]
 import pga
 import tallier
 import ../pga_visualiser/[
@@ -144,8 +142,7 @@ import ../pga_visualiser/[
   outline, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[
-  arena, controls, dialog, extent, glide, gui, opengl as gl, panel, renderer, sampler, screen, sdl3,
-  speech, texts, touch,
+  arena, controls, glide, gui, panel, renderer, sampler, speech, texts, touch,
 ]
 when defined(windows): import ./outside
 
@@ -163,6 +160,9 @@ const  #  Fix window's title and size, font faces and their variables, and expor
     ##     Nothing importing this file links without SDL and GL.
   PIXELS_WIDTH* = 1440
   PIXELS_HEIGHT* = 900
+  HINT_CLICK_FOCUS = "SDL_MOUSE_FOCUS_CLICKTHROUGH"
+    ## Name hint that hands on click which brings window forward; SDL drops it else.
+    ##   Stands here until `glazier` sets it as it opens window (#1986).
   WIDTH_WINDOW_LEAST = 320
     ## Bound how narrow person may make window: smallest phone that page is walked at.
   HEIGHT_WINDOW_LEAST = 480
@@ -1674,9 +1674,9 @@ proc renderFrame(
     drawTip()
     let (copied, chosen) = panel.settleMarks(scene, now)
     if copied.len > 0: sdl3.setClipboardText(cstring(copied))
-    if chosen.len > 0: sdl3.setPrimarySelectionText(cstring(chosen))
+    if chosen.len > 0: sdl3.setMarkedText(cstring(chosen))
     gui.frameEnd()
-    speech.tell(window, TITLE)
+    speech.tell(window.handle, TITLE)
   (int(width), int(height))
 
 
@@ -1715,36 +1715,42 @@ proc serveFiles(
   ##   Each act starts from path that last one took, so second save goes where first one went.
   ##   Dismissed dialog does nothing and says nothing. System with none takes path as it stands,
   ##       and so does run that nobody attends.
-  const lut_words_by_asked = [
-    Asked.SaveImage: (NameFileImage, cstring"png"),
-    Asked.SaveScene: (NameFileScene, cstring"pgascene"),
-    Asked.LoadScene: (NameFileScene, cstring"pgascene;rgascene"),
+  const lut_words_by_asked: array[FileAsked, tuple[name: Wording, endings: string]] = [
+    FileAsked.SaveImage: (NameFileImage, "png"),
+    FileAsked.SaveScene: (NameFileScene, "pgascene"),
+    FileAsked.LoadScene: (NameFileScene, "pgascene;rgascene"),
   ]
-  proc act(panel: var Panel; scene: var Scene; asked: Asked) =
+  proc act(panel: var Panel; scene: var Scene; asked: FileAsked) =
     ## Write or read file at path that panel now holds.
     case asked
-    of Asked.SaveImage: panel.is_export_requested = true
-    of Asked.SaveScene: panel.storeScene(scene, now)
-    of Asked.LoadScene: panel.openScene(scene, camera, HISTORY_DESKTOP, now)
+    of FileAsked.SaveImage: panel.is_export_requested = true
+    of FileAsked.SaveScene: panel.storeScene(scene, now)
+    of FileAsked.LoadScene: panel.openScene(scene, camera, HISTORY_DESKTOP, now)
   if panel.file_asked.isSome:
     let
       asked = panel.file_asked.get
-      (name, extensions) = lut_words_by_asked[asked]
+      (name, endings) = lut_words_by_asked[asked]
       proposed =
-        if asked == Asked.SaveImage: panel.path_export.toText else: panel.path_scene.toText
-    panel.file_asked = none(Asked)
-    if is_attended: ask(window, asked, words(name), extensions, proposed)
-    else: panel.act(scene, asked)
-  var path: array[PATH_MAX, char]
-  let found = answered(path)
-  if found.isNone or found.get.answer == Answer.Dismissed: return
-  let asked = found.get.asked
-  if found.get.answer == Answer.Chosen:
+        if asked == FileAsked.SaveImage: panel.path_export.toText else: panel.path_scene.toText
+      way = if asked == FileAsked.LoadScene: Asked.Open else: Asked.Save
+    panel.file_asked = none(FileAsked)
+    if not is_attended: panel.act(scene, asked)
+    elif window.ask(way, $words(name), endings, proposed): panel.file_awaited = some(asked)
+  let answer = answer()
+  if answer.isNone or panel.file_awaited.isNone: return
+  let asked = panel.file_awaited.get
+  panel.file_awaited = none(FileAsked)
+  case answer.get.ending
+  of Ending.Dismissed: return
+  of Ending.Absent: discard  # Take path as it stands, where system shows no dialog.
+  of Ending.Chosen:
     # Give name without extension one that this program reads back.
-    let chosen =
-      if path.toText.splitFile.ext.len > 0 or asked == Asked.LoadScene: path.toText
-      else: path.toText & (if asked == Asked.SaveImage: ".png" else: EXTENSION_SCENE)
-    if asked == Asked.SaveImage: toChars(chosen, panel.path_export)
+    let
+      path = answer.get.path
+      chosen =
+        if path.splitFile.ext.len > 0 or asked == FileAsked.LoadScene: path
+        else: path & (if asked == FileAsked.SaveImage: ".png" else: EXTENSION_SCENE)
+    if asked == FileAsked.SaveImage: toChars(chosen, panel.path_export)
     else: toChars(chosen, panel.path_scene)
   panel.act(scene, asked)
 
@@ -1769,7 +1775,7 @@ func downsampleInto(
 #[ Input Handling ]#
 
 const SCANCODES_PRESS = [
-  uint32(Scancode.Space), uint32(Scancode.Return), uint32(Scancode.EnterKeypad)
+  uint32(Scancode.Space), uint32(Scancode.Enter), uint32(Scancode.NumpadEnter)
 ]  ## List keys that press focused control.
 
 func isKeyOfView(event: Event; is_typing, is_focused: bool): bool =
@@ -1791,13 +1797,13 @@ func keyFor(scancode: uint32): Option[Key] =
   ## Translate one SDL scancode into key view knows it by, if it is one.
   ##   Only numbering is this build's own; what each key does is `interaction.actionFor`'s.
   ##     So both render paths and help answer from one table.
-  if scancode == uint32(Scancode.W): some(Key.W)
-  elif scancode == uint32(Scancode.A): some(Key.A)
-  elif scancode == uint32(Scancode.S): some(Key.S)
-  elif scancode == uint32(Scancode.D): some(Key.D)
-  elif scancode == uint32(Scancode.Q): some(Key.Q)
-  elif scancode == uint32(Scancode.E): some(Key.E)
-  elif scancode == uint32(Scancode.F): some(Key.F)
+  if scancode == uint32(Scancode.KeyW): some(Key.W)
+  elif scancode == uint32(Scancode.KeyA): some(Key.A)
+  elif scancode == uint32(Scancode.KeyS): some(Key.S)
+  elif scancode == uint32(Scancode.KeyD): some(Key.D)
+  elif scancode == uint32(Scancode.KeyQ): some(Key.Q)
+  elif scancode == uint32(Scancode.KeyE): some(Key.E)
+  elif scancode == uint32(Scancode.KeyF): some(Key.F)
   elif scancode == uint32(Scancode.ShiftLeft) or scancode == uint32(Scancode.ShiftRight):
     # Take either shift key, since reader holds whichever hand is free; see `Scancode`.
     some(Key.Shift)
@@ -1806,15 +1812,15 @@ func keyFor(scancode: uint32): Option[Key] =
       scancode == uint32(Scancode.ControlRight):
     # Take either control key, on same reading as shift.
     some(Key.Control)
-  elif scancode == uint32(Scancode.Left): some(Key.Left)
-  elif scancode == uint32(Scancode.Right): some(Key.Right)
-  elif scancode == uint32(Scancode.Up): some(Key.Up)
-  elif scancode == uint32(Scancode.Down): some(Key.Down)
+  elif scancode == uint32(Scancode.ArrowLeft): some(Key.Left)
+  elif scancode == uint32(Scancode.ArrowRight): some(Key.Right)
+  elif scancode == uint32(Scancode.ArrowUp): some(Key.Up)
+  elif scancode == uint32(Scancode.ArrowDown): some(Key.Down)
   elif scancode == uint32(Scancode.BracketLeft): some(Key.BracketLeft)
   elif scancode == uint32(Scancode.BracketRight): some(Key.BracketRight)
   elif scancode == uint32(Scancode.Minus): some(Key.Minus)
-  elif scancode == uint32(Scancode.Equals): some(Key.Plus)
-  elif scancode == uint32(Scancode.Return): some(Key.Enter)
+  elif scancode == uint32(Scancode.Equal): some(Key.Plus)
+  elif scancode == uint32(Scancode.Enter): some(Key.Enter)
   elif scancode == uint32(Scancode.Home): some(Key.Home)
   else: none(Key)
 
@@ -2089,7 +2095,7 @@ proc handleEvent(
       askAll()
     elif is_accelerator and event.key.keycode.isPrinted('c') and not is_shifted and not is_alted:
       askCopy()
-    elif is_accelerator and event.key.scancode == uint32(Scancode.Q):
+    elif is_accelerator and event.key.scancode == uint32(Scancode.KeyQ):
       is_running = false
     elif is_accelerator and event.key.keycode.isPrinted('z') and not is_shifted:
       # Read undo and redo by key printed, as page's `e.key` does.
@@ -2375,6 +2381,7 @@ const FRAME_RELEASE_MORE = 9
 
 
 proc driveDrag(
+  window: Window;
   scene: Scene;
   interaction: Interaction;
   camera: Camera;
@@ -2404,11 +2411,11 @@ proc driveDrag(
     var reach = Event(kind: uint32(EventKind.MouseMotion))
     reach.motion.x = cfloat(at.x)
     reach.motion.y = cfloat(at.y)
-    postEvent(reach)
+    window.postEvent(reach)
     if count_drawn == frame_release:
       var release = Event(kind: uint32(EventKind.MouseButtonUp))
       release.button.button = uint8(MouseButton.Right)
-      postEvent(release)
+      window.postEvent(release)
     return
   if count_drawn notin [frame_reach_source, frame_press, frame_reach_target]: return
   let handle = if count_drawn == frame_reach_target: 1 else: 0
@@ -2423,11 +2430,11 @@ proc driveDrag(
   var event = Event(kind: uint32(EventKind.MouseMotion))
   event.motion.x = cfloat(screen.x)
   event.motion.y = cfloat(screen.y)
-  postEvent(event)
+  window.postEvent(event)
   if count_drawn == frame_press:
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.button = uint8(MouseButton.Right)
-    postEvent(press)
+    window.postEvent(press)
 
 
 func stepKey(scancode: Scancode, keycode: uint32, is_down = true): KeyStep =
@@ -2455,26 +2462,26 @@ const KEYS_DRIVEN = [
   stepKey(Scancode.BracketRight, uint32(ord(']')), is_down = false),
   stepKey(Scancode.BracketRight, uint32(ord(']'))),
   stepKey(Scancode.BracketRight, uint32(ord(']')), is_down = false),
-  stepKey(Scancode.Return, 13'u32),  # Return is ASCII carriage return.
-  stepKey(Scancode.Return, 13'u32, is_down = false),
+  stepKey(Scancode.Enter, 13'u32),  # Return is ASCII carriage return.
+  stepKey(Scancode.Enter, 13'u32, is_down = false),
   # Hold W four frames and let go.
   #   Middle frames prove movement runs while key is down, release proves key-up wiring exists.
   #   Handler called directly would prove neither.
-  stepKey(Scancode.W, uint32(ord('w'))),
+  stepKey(Scancode.KeyW, uint32(ord('w'))),
   stepHold(), stepHold(), stepHold(),
-  stepKey(Scancode.W, uint32(ord('w')), is_down = false),
+  stepKey(Scancode.KeyW, uint32(ord('w')), is_down = false),
   stepHold(),  # Nothing held: pivot must stand still across this frame.
   # Hold shift and W together, which must cover `FACTOR_HASTE` times ground.
   stepKey(Scancode.ShiftLeft, KEYCODE_SHIFT),
-  stepKey(Scancode.W, uint32(ord('w'))),
+  stepKey(Scancode.KeyW, uint32(ord('w'))),
   stepHold(), stepHold(), stepHold(),
-  stepKey(Scancode.W, uint32(ord('w')), is_down = false),
+  stepKey(Scancode.KeyW, uint32(ord('w')), is_down = false),
   stepKey(Scancode.ShiftLeft, KEYCODE_SHIFT, is_down = false),
   # Orbit and dolly, each held frame, so both reach camera too.
-  stepKey(Scancode.Right, KEYCODE_RIGHT), stepHold(),
-  stepKey(Scancode.Right, KEYCODE_RIGHT, is_down = false),
-  stepKey(Scancode.Equals, uint32(ord('='))), stepHold(),
-  stepKey(Scancode.Equals, uint32(ord('=')), is_down = false),
+  stepKey(Scancode.ArrowRight, KEYCODE_RIGHT), stepHold(),
+  stepKey(Scancode.ArrowRight, KEYCODE_RIGHT, is_down = false),
+  stepKey(Scancode.Equal, uint32(ord('='))), stepHold(),
+  stepKey(Scancode.Equal, uint32(ord('=')), is_down = false),
   # Tab is ASCII horizontal tab: first lands on 3D view, and next on first control.
   stepKey(Scancode.Tab, 9'u32), stepKey(Scancode.Tab, 9'u32, is_down = false),
   stepKey(Scancode.Tab, 9'u32),
@@ -2495,13 +2502,12 @@ proc pushKey(
   ##     Dear ImGui's SDL3 backend drops key naming none.
   ##     So scripted key would reach view and never panel.
   var event = Event(kind: uint32(if is_down: EventKind.KeyDown else: EventKind.KeyUp))
-  event.key.window_id = sdl3.windowId(window)
   event.key.scancode = uint32(scancode)
   event.key.keycode = keycode
   event.key.is_down = is_down
   event.key.is_repeated = is_repeated
   event.key.modifiers = modifiers
-  postEvent(event)
+  window.postEvent(event)
 
 
 var PLACE_PUSHED: array[2, cfloat]
@@ -2510,13 +2516,13 @@ var PLACE_PUSHED: array[2, cfloat]
 
 proc pushPointer(window: Window; x, y: cfloat) =
   ## Post one motion of pointer onto SDL's queue, as system posts it.
-  ##   Units of SDL are read off window here, and not asked of `screen`, so each run that moves
-  ##     pointer at another scale holds `takeEvent` to them.
+  ##   Units of SDL are read off window here, and `window.postEvent` is passed by, so each run
+  ##     that moves pointer at another scale holds `takeEvent` to them.
   var
     width, height: cint
     reach = Event(kind: uint32(EventKind.MouseMotion))
-  window.getWindowSize(addr width, addr height)
-  reach.motion.window_id = sdl3.windowId(window)
+  window.handle.getWindowSize(addr width, addr height)
+  reach.motion.window_id = sdl3.windowId(window.handle)
   reach.motion.x = x * (cfloat(width) / gui.viewportWidth())
   reach.motion.y = y * (cfloat(height) / gui.viewportHeight())
   reach.motion.xrel = reach.motion.x - PLACE_PUSHED[0]
@@ -2549,9 +2555,8 @@ proc typeText(window: Window, text: cstring) =
   ## Post text onto SDL's queue, as reader's keyboard types it into field.
   ##   Stamped with this window, since Dear ImGui's backend drops event naming none of its own.
   var event = Event(kind: uint32(EventKind.TextInput))
-  event.text.window_id = sdl3.windowId(window)
   event.text.text = text
-  postEvent(event)
+  window.postEvent(event)
 
 
 proc typeKeyed(window: Window, text: cstring) =
@@ -2654,10 +2659,9 @@ proc driveSelect(
 
   if not is_acting:
     var reach = Event(kind: uint32(EventKind.MouseMotion))
-    reach.motion.window_id = sdl3.windowId(window)
     reach.motion.x = cfloat(screen.x)
     reach.motion.y = cfloat(screen.y)
-    postEvent(reach)
+    window.postEvent(reach)
     return
   # Pick alone on first click; two after it add, which is what shift means.
   sdl3.setModState(if handle == 0 and step == 1: 0'u16 else: MODIFIER_SHIFT)
@@ -2670,13 +2674,13 @@ proc driveSelect(
   event.button.button =
     if isMenuRevealedOn(PointerButton.Right): uint8(MouseButton.Right)
     else: uint8(MouseButton.Left)
-  postEvent(event)
+  window.postEvent(event)
   # Post click as press and release in one drain.
   #   Drag's two halves are frames apart, so cursor really travels between them.
   if step < steps_click:
     var release = Event(kind: uint32(EventKind.MouseButtonUp))
     release.button.button = event.button.button  # Button that pressed is one that lifts.
-    postEvent(release)
+    window.postEvent(release)
 
 
 const  #  Fix label, notches and inset that `--drive-wheel` uses.
@@ -2723,19 +2727,18 @@ proc driveWheel(
     )
     if count_drawn == frame_first:
       var reach = Event(kind: uint32(EventKind.MouseMotion))
-      reach.motion.window_id = sdl3.windowId(window)
       reach.motion.x = cfloat(screen.x)
       reach.motion.y = cfloat(screen.y)
-      postEvent(reach)
+      window.postEvent(reach)
       return
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.button =
       if isMenuRevealedOn(PointerButton.Right): uint8(MouseButton.Right)
       else: uint8(MouseButton.Left)
-    postEvent(press)
+    window.postEvent(press)
     var release = Event(kind: uint32(EventKind.MouseButtonUp))
     release.button.button = press.button.button
-    postEvent(release)
+    window.postEvent(release)
     return
 
   # Reach menu once pick's ease has run, where menu then stays.
@@ -2746,10 +2749,9 @@ proc driveWheel(
       return
     drive.frame_menu = some(count_drawn)
     var reach = Event(kind: uint32(EventKind.MouseMotion))
-    reach.motion.window_id = sdl3.windowId(window)
     reach.motion.x = panel.box_menu_selection[0] + PIXELS_INSIDE_MENU
     reach.motion.y = panel.box_menu_selection[1] + PIXELS_INSIDE_MENU
-    postEvent(reach)
+    window.postEvent(reach)
     return
 
   # Turn wheel frame after pointer arrived, once Dear ImGui has read pointer there.
@@ -2758,9 +2760,8 @@ proc driveWheel(
   drive.is_over_menu = gui.wantsMouse() and panel.is_menu_selection_hovered
   for _ in 1..NOTCHES_WHEEL_DRIVEN:
     var notch = Event(kind: uint32(EventKind.MouseWheel))
-    notch.wheel.window_id = sdl3.windowId(window)
     notch.wheel.y = 1.0  # Away from user, which zooms in.
-    postEvent(notch)
+    window.postEvent(notch)
 
 
 proc driveBulk(
@@ -2907,7 +2908,7 @@ proc driveHover(
     window.pushPointer(middle_x, middle_y)
     return
   of 1, 2: pushKey(window, Scancode.BracketRight, uint32(ord(']')), 0, is_down = step == 1)
-  of 3, 4: pushKey(window, Scancode.Return, 13'u32, 0, is_down = step == 3)  # Carriage return.
+  of 3, 4: pushKey(window, Scancode.Enter, 13'u32, 0, is_down = step == 3)  # Carriage return.
   else: discard
   if step <= 4: return
 
@@ -2921,11 +2922,12 @@ proc driveHover(
     drive.hovered_eased = interaction.index_hover
     drive.outlines_eased = panel.count_outlines_hover
     drive.frame_held = some(count_drawn)
-    pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
+    pushKey(window, Scancode.ArrowRight, KEYCODE_RIGHT, 0, is_down = true)
     return
   let held = count_drawn - drive.frame_held.get
   if held in 1..FRAMES_HELD_HOVER and interaction.index_hover.isSome: inc drive.frames_lit
-  if held == FRAMES_HELD_HOVER: pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = false)
+  if held == FRAMES_HELD_HOVER:
+    pushKey(window, Scancode.ArrowRight, KEYCODE_RIGHT, 0, is_down = false)
   # Read hover three frames after each act, as after key that was let go.
   case held - FRAMES_HELD_HOVER
   of 3:
@@ -2937,7 +2939,7 @@ proc driveHover(
   of 9:
     drive.hovered_back = interaction.index_hover
     var leave = Event(kind: uint32(EventKind.WindowMouseLeave))
-    postEvent(leave)
+    window.postEvent(leave)
   of 12: drive.hovered_outside = interaction.index_hover
   else: discard
 
@@ -2957,7 +2959,7 @@ proc driveTurn(drive: var TurnDrive; window: Window; camera: Camera; count_drawn
   if count_drawn == frame_first:
     drive.ratio_most = 1.0
     pushKey(window, Scancode.ShiftLeft, KEYCODE_SHIFT, 0, is_down = true)
-    pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
+    pushKey(window, Scancode.ArrowRight, KEYCODE_RIGHT, 0, is_down = true)
   else:
     let step = abs(azimuth - drive.azimuth)
     drive.radians += min(step, TAU - step)  # Azimuth starts again after whole turn.
@@ -2967,7 +2969,7 @@ proc driveTurn(drive: var TurnDrive; window: Window; camera: Camera; count_drawn
     inc drive.frames
   (drive.azimuth, drive.scale) = (azimuth, scale)
   if drive.radians >= TAU:
-    pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = false)
+    pushKey(window, Scancode.ArrowRight, KEYCODE_RIGHT, 0, is_down = false)
     pushKey(window, Scancode.ShiftLeft, KEYCODE_SHIFT, 0, is_down = false)
 
 
@@ -3040,19 +3042,17 @@ proc pushButton(
   ##   `place` is where mouse stands, which matters after finger alone: motion tells it else.
   var press =
     Event(kind: uint32(if is_down: EventKind.MouseButtonDown else: EventKind.MouseButtonUp))
-  press.button.window_id = sdl3.windowId(window)
   press.button.button = uint8(button)
   press.button.x = cfloat(place.x)
   press.button.y = cfloat(place.y)
-  postEvent(press)
+  window.postEvent(press)
 
 
 proc pushWheel(window: Window, notches: float) =
   ## Post one turn of wheel onto SDL's queue, away from reader where `notches` is above zero.
   var notch = Event(kind: uint32(EventKind.MouseWheel))
-  notch.wheel.window_id = sdl3.windowId(window)
   notch.wheel.y = cfloat(notches)
-  postEvent(notch)
+  window.postEvent(notch)
 
 
 proc pointAt(window: Window; box: array[4, cfloat]; at_x = 0.5'f32) =
@@ -3087,10 +3087,9 @@ proc pushFinger(window: Window; kind: EventKind; place: ScreenPosition; id = 1'u
   var event = Event(kind: uint32(kind))
   event.finger.finger_id = id
   event.finger.touch_id = 77  # Any device that SDL does not know: scripted finger has none.
-  event.finger.window_id = sdl3.windowId(window)
   event.finger.x = cfloat(place.x) / gui.viewportWidth()
   event.finger.y = cfloat(place.y) / gui.viewportHeight()
-  postEvent(event)
+  window.postEvent(event)
 
 
 proc placeOfLabel(scene: Scene; camera: Camera; label: string): Option[ScreenPosition] =
@@ -3528,7 +3527,7 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
     # Scroll by keys, which leave keyboard where it is, then enter list from its foot, whose last
     #   row wheel took off screen.
-    stepPress(Scancode.Down, 1073741905'u32), stepPress(Scancode.PageDown, 1073741902'u32),
+    stepPress(Scancode.ArrowDown, 1073741905'u32), stepPress(Scancode.PageDown, 1073741902'u32),
     stepPress(Scancode.Home, 1073741898'u32), stepPress(Scancode.End, 1073741901'u32),
     StepList(act: ClickFoot), StepList(act: ClickFoot), stepWheel(60.0),
     stepPress(Scancode.Tab, 9'u32, MODIFIER_SHIFT_LEFT),
@@ -3552,7 +3551,7 @@ func frames(step: StepList): int =
   let seconds =
     if step.act == TurnWheel: SECONDS_WHEEL_SHORT
     elif step.act == PressKey and
-        step.scancode in [Scancode.Down, Scancode.PageDown, Scancode.Home, Scancode.End]:
+        step.scancode in [Scancode.ArrowDown, Scancode.PageDown, Scancode.Home, Scancode.End]:
       SECONDS_KEY
     else: 0.0
   FRAMES_STEP_LIST + framesIn(seconds)
@@ -3926,7 +3925,7 @@ proc driveGlide(
   of AskGlide.Tab:
     if phase in 0..1: window.pushKey(Scancode.Tab, 9'u32, 0, is_down = phase == 0)
   of AskGlide.Arrow:
-    if phase in 0..1: window.pushKey(Scancode.Down, 1073741905'u32, 0, is_down = phase == 0)
+    if phase in 0..1: window.pushKey(Scancode.ArrowDown, 1073741905'u32, 0, is_down = phase == 0)
   of AskGlide.Foot:
     if phase == 0: window.pushWheel(-100.0)
   of AskGlide.Lens:
@@ -4002,13 +4001,12 @@ when defined(windows):
       of AskOutside.View, AskOutside.Notch, AskOutside.Foot: panel.boxes_heading[Section.View]
       of AskOutside.Lens, AskOutside.Step: panel.box_lens
     if drive.frames == 0:
-      let place = window.placeOnScreen(box[0] + 0.5 * box[2], box[1] + 0.5 * box[3])
-      outside.movePointer(place.x, place.y)
+      outside.movePointer(window, box[0] + 0.5 * box[2], box[1] + 0.5 * box[3])
     elif ask in {AskOutside.Notch, AskOutside.Foot, AskOutside.Step}:
       if drive.frames == frame_down: outside.turnWheel(if ask == AskOutside.Foot: -20 else: -1)
     elif drive.frames == frame_down:
       if ask == AskOutside.low:
-        drive.is_behind = (window.getWindowFlags and WINDOW_INPUT_FOCUS) == 0
+        drive.is_behind = (window.handle.getWindowFlags and WINDOW_INPUT_FOCUS) == 0
       outside.pressButton()
     elif drive.frames == frame_up: outside.releaseButton()
 
@@ -4310,16 +4308,17 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
   KEYS_ALIKE = [
     ("Backspace", Scancode.Backspace, 8'u32), ("Escape", Scancode.Escape, 27'u32),
     ("/", Scancode.Slash, uint32(ord('/'))),
-    ("Tab", Scancode.Tab, 9'u32), ("Enter", Scancode.Return, 13'u32),
+    ("Tab", Scancode.Tab, 9'u32), ("Enter", Scancode.Enter, 13'u32),
     ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
-    ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
-    ("ArrowDown", Scancode.Down, 1073741905'u32), ("ArrowUp", Scancode.Up, KEYCODE_UP),
+    ("ArrowRight", Scancode.ArrowRight, 1073741903'u32),
+    ("ArrowLeft", Scancode.ArrowLeft, 1073741904'u32),
+    ("ArrowDown", Scancode.ArrowDown, 1073741905'u32), ("ArrowUp", Scancode.ArrowUp, KEYCODE_UP),
     ("Delete", Scancode.Delete, 127'u32), ("F4", Scancode.F4, KEYCODE_F4),
     ("PageDown", Scancode.PageDown, 1073741902'u32), ("PageUp", Scancode.PageUp, 1073741899'u32),
-    ("a", Scancode.A, uint32(ord('a'))), ("c", Scancode.C, uint32(ord('c'))),
-    ("o", Scancode.O, uint32(ord('o'))), ("v", Scancode.V, uint32(ord('v'))),
-    ("x", Scancode.X, uint32(ord('x'))),
-    ("y", Scancode.Y, uint32(ord('y'))), ("z", Scancode.Z, uint32(ord('z'))),
+    ("a", Scancode.KeyA, uint32(ord('a'))), ("c", Scancode.KeyC, uint32(ord('c'))),
+    ("o", Scancode.KeyO, uint32(ord('o'))), ("v", Scancode.KeyV, uint32(ord('v'))),
+    ("x", Scancode.KeyX, uint32(ord('x'))),
+    ("y", Scancode.KeyY, uint32(ord('y'))), ("z", Scancode.KeyZ, uint32(ord('z'))),
   ]
     ## List keys that script names, as page's walk spells them, with code of each.
     ##   Letter goes with modifier, or finds entry of list: `Type` writes text into field.
@@ -4553,7 +4552,7 @@ proc driveAlike(
       )
   of ActAlike.Size:
     let size = step.text.splitWhitespace.mapIt(it.parseInt)
-    if phase == 0: window.sizeWindow(size[0], size[1])
+    if phase == 0: window.resize((size[0], size[1]))
     if phase == drive.frames_act div 2: window.pushAway()
   of ActAlike.Pace, ActAlike.Rest, ActAlike.State: discard
   gui.lookKeep(true)
@@ -4601,12 +4600,12 @@ proc keepAlike(
 
 
 const KEYS_UNDO_DRIVEN = [
-  (Scancode.Right, uint32(1073741903), 0'u16, true),  # SDLK_RIGHT, no modifier: orbit.
-  (Scancode.Right, uint32(1073741903), 0'u16, false),
-  (Scancode.Up, uint32(1073741906), 0'u16, true),  # SDLK_UP: rise.
-  (Scancode.Up, uint32(1073741906), 0'u16, false),
-  (Scancode.Z, uint32(ord('z')), MODIFIER_CONTROL, true),  # Undo under test.
-  (Scancode.Z, uint32(ord('z')), MODIFIER_CONTROL, false),
+  (Scancode.ArrowRight, uint32(1073741903), 0'u16, true),  # SDLK_RIGHT, no modifier: orbit.
+  (Scancode.ArrowRight, uint32(1073741903), 0'u16, false),
+  (Scancode.ArrowUp, uint32(1073741906), 0'u16, true),  # SDLK_UP: rise.
+  (Scancode.ArrowUp, uint32(1073741906), 0'u16, false),
+  (Scancode.KeyZ, uint32(ord('z')), MODIFIER_CONTROL, true),  # Undo under test.
+  (Scancode.KeyZ, uint32(ord('z')), MODIFIER_CONTROL, false),
 ]  ## List keys `--drive-undo` sends after construction lands.
   ##   Orbit and rise, held frame each, then undo.
   ##     Far enough that view left there cannot be mistaken for one construction was made from.
@@ -4645,7 +4644,7 @@ proc driveUndo(
       var reach = Event(kind: uint32(EventKind.MouseMotion))
       reach.motion.x = cfloat(screen.x)
       reach.motion.y = cfloat(screen.y)
-      postEvent(reach)
+      window.postEvent(reach)
       return
     var event = Event(
       kind:
@@ -4656,7 +4655,7 @@ proc driveUndo(
     #   Right release commits wedge cursor stands in.
     #     Scripted cursor on its target stands in none; left takes proposal.
     event.button.button = uint8(MouseButton.Left)
-    postEvent(event)
+    window.postEvent(event)
     return
 
   # Leave frame of slack after release.
@@ -4685,7 +4684,9 @@ proc positionOverSky(
       if handle.isSome and scene.geometryAt(handle.get).isHorizonPlane: return some(at)
 
 
-proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int; now: float) =
+proc driveSky(
+  window: Window; scene: var Scene; camera: Camera; width, height, count_drawn: int; now: float
+) =
   ## Drive left drag across bare sky, then plain click on it, one step per frame.
   ##   For `--drive-sky`.
   ##   Guards one regression pickable horizon plane could cause.
@@ -4737,7 +4738,7 @@ proc driveSky(scene: var Scene; camera: Camera; width, height, count_drawn: int;
     event.motion.x = cfloat(over_sky.get.x + float(40 * step))
     event.motion.y = cfloat(over_sky.get.y)
     event.motion.xrel = cfloat(40)
-  postEvent(event)
+  window.postEvent(event)
 
 
 const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send.
@@ -4804,14 +4805,13 @@ proc driveEscape(
       camera.initMatrixViewProjection(width / height), width, height, anchor.get
     )
     var reach = Event(kind: uint32(EventKind.MouseMotion))
-    reach.motion.window_id = sdl3.windowId(window)
     reach.motion.x = cfloat(screen.x)
     reach.motion.y = cfloat(screen.y)
-    postEvent(reach)
+    window.postEvent(reach)
   elif step == 1:
     var press = Event(kind: uint32(EventKind.MouseButtonDown))
     press.button.button = uint8(MouseButton.Left)
-    postEvent(press)
+    window.postEvent(press)
   elif step == 2:
     panel.selection.selectOnly(picked.get)
     panel.showSelectionMenu()
@@ -4879,9 +4879,9 @@ proc driveChords(
   elif step == 2 * held + 2:
     drive.eye_lowered = eye
     pushKey(window, Scancode.AltLeft, KEYCODE_ALT, MODIFIER_ALT, true)
-    pushKey(window, Scancode.W, uint32(ord('w')), MODIFIER_ALT, true)
+    pushKey(window, Scancode.KeyW, uint32(ord('w')), MODIFIER_ALT, true)
   elif step == 3 * held + 2:
-    pushKey(window, Scancode.W, uint32(ord('w')), MODIFIER_ALT, false)
+    pushKey(window, Scancode.KeyW, uint32(ord('w')), MODIFIER_ALT, false)
     pushKey(window, Scancode.AltLeft, KEYCODE_ALT, 0, false)
   elif step == 3 * held + 3:
     drive.eye_alted = eye
@@ -4889,21 +4889,21 @@ proc driveChords(
     HISTORY_DESKTOP.record(scene, camera)
     drive.count_added = len(scene)
   elif step == 3 * held + 4:
-    pushKey(window, Scancode.Y, uint32(ord('z')), MODIFIER_CONTROL, true)
-    pushKey(window, Scancode.Y, uint32(ord('z')), MODIFIER_CONTROL, false)
+    pushKey(window, Scancode.KeyY, uint32(ord('z')), MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.KeyY, uint32(ord('z')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 5:
     drive.count_undone = len(scene)
-    pushKey(window, Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, true)
-    pushKey(window, Scancode.Z, uint32(ord('y')), MODIFIER_CONTROL, false)
+    pushKey(window, Scancode.KeyZ, uint32(ord('y')), MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.KeyZ, uint32(ord('y')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 6:
     drive.count_redone = len(scene)
     toChars(path_image, panel.path_export)
-    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, true)
+    pushKey(window, Scancode.KeyW, uint32(ord('s')), MODIFIER_CONTROL, true)
   elif step == 3 * held + 7:
     drive.is_image_written = fileExists(path_image)
     removeFile(path_image)
-    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, true, is_repeated = true)
-    pushKey(window, Scancode.W, uint32(ord('s')), MODIFIER_CONTROL, false)
+    pushKey(window, Scancode.KeyW, uint32(ord('s')), MODIFIER_CONTROL, true, is_repeated = true)
+    pushKey(window, Scancode.KeyW, uint32(ord('s')), MODIFIER_CONTROL, false)
   elif step == 3 * held + 8:
     drive.is_image_again = fileExists(path_image)
     removeFile(path_image)
@@ -5920,7 +5920,7 @@ proc sizeOpening(window: Window, options: Options): Extent =
 
 
 proc runInteractive(
-  window: Window,
+  window: var Window,
   renderer: var Renderer,
   options: Options,
   panel: var Panel,
@@ -6051,11 +6051,12 @@ proc runInteractive(
     if options.is_search_driven: driveSearch(window, panel, scene, count_drawn)
     if options.is_edit_driven: driveEdit(panel, scene, camera, count_drawn, now)
     if options.is_sky_driven:
-      driveSky(scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, count_drawn, now)
+      driveSky(window, scene, camera, PIXELS_WIDTH, PIXELS_HEIGHT, count_drawn, now)
     if options.is_drag_driven or options.is_select_driven or options.is_undo_driven:
       let scale_driven = camera.drawExtentFor(PIXELS_HEIGHT, REACH_SCENE)
       if options.is_drag_driven:
         driveDrag(
+          window,
           scene,
           interaction,
           camera,
@@ -6125,9 +6126,9 @@ proc runInteractive(
       driveAlike(alike_drive, window, panel, options.directory_alike, count_drawn)
 
     TALLY_FRAME.enter(Stage.Events)
-    window.followScale(WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
+    if window.followScale: setScaleScreen(window.scale)
     var event: Event
-    while takeEvent(event):
+    while window.takeEvent(event):
       # Tell sheets where mouse is before its button, where finger tapped them last.
       if gui.isTouched():
         case event.kind
@@ -6247,7 +6248,7 @@ proc runInteractive(
     # Change swap interval only when checkbox flips, not every frame.
     if panel.is_vsync_enabled != is_vsync_active:
       is_vsync_active = panel.is_vsync_enabled
-      sdl3.glSetSwapInterval(if is_vsync_active: 1 else: 0)
+      window.waitScreen(is_vsync_active)
 
     # Export on final frame of bounded run, so build can be checked without screen.
     inc count_drawn
@@ -6264,7 +6265,7 @@ proc runInteractive(
       echo report
 
     TALLY_FRAME.stage(Stage.Swap):
-      sdl3.glSwapWindow(window)
+      window.present
       renderer.awaitFrame()
     for act in Act: finishAct(act)  # Result of each that began in this frame now stands on screen.
     if is_final: is_running = false
@@ -6405,7 +6406,7 @@ proc runStoryboard(
 
       for _ in 1..FRAMES_SETTLE: discard renderAt(now_settled)
       echo exportFrameOrQuit(directory / (stem & ".png"))
-      sdl3.glSwapWindow(window)
+      window.present
 
   scene.restoreFrom initScene()
   addSeeds(scene, clock)
@@ -6492,56 +6493,34 @@ proc main() =
   ##   Kept whole past sixty lines: each `defer` undoes setup above it, and splitting
   ##   would hide that order.
   let options = parseOptions()
-  doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
-  defer: sdl3.quit()
-
-  # Ask for core profile, whose GLSL 3.30 `shaders` opens each source in.
-  sdl3.glSetAttribute(GL_CONTEXT_MAJOR_VERSION, 3)
-  sdl3.glSetAttribute(GL_CONTEXT_MINOR_VERSION, 3)
-  sdl3.glSetAttribute(GL_CONTEXT_PROFILE_MASK, GL_CONTEXT_PROFILE_CORE)
-  sdl3.glSetAttribute(GL_DOUBLEBUFFER, 1)
-  # Make window hidden, since what answers screen reader has to stand before it shows.
-  var flags = WINDOW_OPENGL or WINDOW_RESIZABLE or WINDOW_HIDDEN
-  # Storyboard is one size on every machine, so it asks for no pixels past those of its window.
-  if len(options.path_storyboard) == 0: flags = flags or WINDOW_HIGH_PIXEL_DENSITY
-
-  # Ask for no samples: scene is drawn on canvas that has them (`renderer.beginFrame`).
-  #   Depth serves frames of scripted run alone, which skip that canvas.
-  sdl3.glSetAttribute(GL_DEPTH_SIZE, 24)
-  # Take fingers and pens as themselves: SDL would send first of them as mouse too.
-  sdl3.setHint(HINT_TOUCH_MOUSE, "0")
-  sdl3.setHint(HINT_PEN_MOUSE, "0")
   # Let click out of other program act at once, as browser does, and not bring window forward alone.
   sdl3.setHint(HINT_CLICK_FOCUS, "1")
-  let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
-  doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
-  defer: sdl3.destroyWindow(window)
-  if not options.is_hidden:
-    if not options.isDriven: speech.open(window)
-    sdl3.showWindow(window)
-  defer: speech.close()
-  sdl3.setWindowMinimumSize(window, WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST)
   # Storyboard is one size on every machine, so it follows no scale.
-  if len(options.path_storyboard) == 0 and
-      window.followScale(WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST):
-    window.sizeWindow(PIXELS_WIDTH, PIXELS_HEIGHT)
-  if not (options.is_hidden or options.isDriven): window.fitScreen(PIXELS_WIDTH, PIXELS_HEIGHT)
-  if options.is_outside_driven:
-    window.fitScreen(SIZE_OUTSIDE_DRIVEN.width, SIZE_OUTSIDE_DRIVEN.height)
-    sdl3.setWindowAlwaysOnTop(window, true)  # Mouse goes to whatever window stands on top.
-    # Hand keyboard to other window, as where person clicks here out of other program.
-    doAssert sdl3.createWindow(TITLE, 64, 64, 0) != nil,
-      &"SDL3 must open a second window; got `{sdl3.getError()}`."
+  var opened = openWindow(
+    TITLE, (PIXELS_WIDTH, PIXELS_HEIGHT), (WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST),
+    is_scaled = len(options.path_storyboard) == 0,
+  )
+  doAssert opened.isSome, &"Window must open with OpenGL 3.3; got `{windows.failure()}`."
+  var window = move opened.get
+  setScaleScreen(window.scale)
+  # Show window after what answers screen reader stands.
+  if not options.is_hidden:
+    if not options.isDriven: speech.open(window.handle)
+    window.show
+  defer: speech.close()
+  if not (options.is_hidden or options.isDriven): window.fit((PIXELS_WIDTH, PIXELS_HEIGHT))
+  when defined(windows):
+    if options.is_outside_driven:
+      window.fit(SIZE_OUTSIDE_DRIVEN)
+      outside.stayOnTop(window)  # Mouse goes to whatever window stands on top.
+      # Hand keyboard to other window, as where person clicks here out of other program.
+      doAssert not sdl3.createWindow(TITLE, 64, 64, 0).isNil,
+        &"SDL3 must open a second window; got `{sdl3.getError()}`."
   # Let button go, where run stops between press and its end: whole machine would drag else.
   defer:
     when defined(windows):
       if options.is_outside_driven: outside.releaseButton()
-
-  let context = sdl3.glCreateContext(window)
-  doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
-  defer: sdl3.glDestroyContext(context)
-  gl.loadEntries()
-  sdl3.glSetSwapInterval(if options.is_novsync: 0 else: 1)
+  window.waitScreen(not options.is_novsync)
   echo &"OpenGL: {gl.getString(gl.VERSION)}"
 
   let
@@ -6555,8 +6534,8 @@ proc main() =
   #   Four bindings outlive call, and Dear ImGui copies each path before returning.
   #     So no pointer here outlives string behind it.
   doAssert gui.init(
-    window,
-    context,
+    window.handle,
+    window.context,
     cstring(path_font),
     cstring(path_font_strong),
     cstring(path_font_title),

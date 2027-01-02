@@ -21,6 +21,8 @@
 
 {.experimental: "strictFuncs".}
 
+when defined(windows): import glazier/[sdl3, windows]
+
 
 const SHARES_SCREEN* = 65_536  ## Count parts that Windows cuts each side of screen into.
 
@@ -74,8 +76,22 @@ when defined(windows):
     doAssert count == 1, "Windows must take act of mouse; got `" & $count & "` taken."
 
 
-  proc movePointer*(x, y: int) =
-    ## Move pointer to this pixel of first screen.
+  proc setWindowAlwaysOnTop(window: HandleWindow; is_on_top: bool): bool
+    {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_SetWindowAlwaysOnTop", sideEffect.}
+    ## Keep window over those of other programs; `glazier` binds no such call, as no program asks.
+
+
+  proc stayOnTop*(window: Window) = window.handle.setWindowAlwaysOnTop(true)
+    ## Keep window over each other one, so that mouse reaches it.
+
+
+  proc movePointer*(window: Window; x, y: float) =
+    ## Move pointer to place of layout in window, which stands on first screen.
+    var left, top: cint
+    window.handle.getWindowPosition(addr left, addr top)
+    let
+      units = float(window.handle.getWindowDisplayScale / window.handle.getWindowPixelDensity)
+      (x, y) = (int(left) + int(x * units), int(top) + int(y * units))
     send Mouse(
       x: int32(x.toShare(getSystemMetrics(METRIC_WIDTH))),
       y: int32(y.toShare(getSystemMetrics(METRIC_HEIGHT))),
