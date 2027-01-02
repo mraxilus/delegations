@@ -561,11 +561,13 @@ Run the formatter before each commit, and the gate runs its mode that only check
    derivations. A façade takes grouped one-line declarations. A generator takes its data first
    and its thin lowering last. A replication test keeps the notation of its source.
 8. A presentation target ships each font face that it draws with. Noto Serif sets headings, Noto
-   Sans sets body and interface text, and Commit Mono sets code, data and figures. Commit Mono keeps
-   its ligatures wherever the renderer shapes text. That split is a preference of the Architect
-   rather than a finding, so taste decides, and the record says so. A Noto font face ships whole,
-   and never as a subset. Where one font face lacks characters of a page, merge several by codepoint
-   range, then render each codepoint to verify that none draws `.notdef`.
+   Sans sets body and interface text, and Commit Mono sets code, data and figures. Where no Noto
+   font draws a script, another family leads the text shown in that script, and no other text.
+
+   Commit Mono keeps its ligatures wherever the renderer shapes text. That split is a preference of
+   the Architect rather than a finding, so taste decides, and the record says so. A Noto font face
+   ships whole, and never as a subset. Where one font face lacks characters of a page, merge
+   several by codepoint range, then render each codepoint to verify that none draws `.notdef`.
 9. A space in an expression stands only where this list puts it, and where `STYLE.md`, Form,
    adds an exception:
    - one on each side of a binary operator, and of `=`;

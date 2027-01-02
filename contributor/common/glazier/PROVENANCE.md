@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2027-01-01 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 40ec078b78074b5d |
+| Rules   | ef778f1bf315d854 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the rulings of the Architect on repository issue 1986. Its
@@ -64,6 +64,8 @@ with any version.
 - `scripts.nim` is for `lines.nim`. It tells the script of a letter.
 - `entries.nim` is for `lists.nim`. It says which entry a key or a letter leads to.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
+- `pointers.nim` is for `windows.nim` and `controls.nim`, which both export its one type. It names
+  the shapes of the pointer. So the rules of the controls link no SDL3 for it.
 - `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim`, `views.nim` and `controls.nim`.
   It holds the arithmetic of sizes.
 - `cards.nim` is for `textures.nim`, `panes.nim` and `views.nim`. It compiles shaders, and puts back
@@ -313,12 +315,37 @@ store, which held such a shape to some 1,000 pixels.
   than what comes into sight. A block that is full or empty takes no room.
 - **A side of more than 16,384 pixels leaves its middle out of the ink**, and the card stretches one
   pixel there. So both ends stand where numbers of 32 bits still tell a part of a pixel.
-- **A line is cut 4,096 pixels past the window.** Each place outside of that box goes to the nearest
-  one of it. So each side inside stays as it is, and an outline runs around each place as often as
-  before.
+- **A line that slides is inked in blocks of 256 pixels, counted from its own corner.** A block is
+  inked whole, past the edge of the window or of a `cut` too, so it serves wherever the line slides
+  to. The digest of its places tells a line that slid from a new one.
+  - **A line that the last frame did not draw is inked only as far as it shows.** It can be another
+    one in the next frame, as a graph that changes. Blocks from the first frame on were tried. One
+    curve then changed in a `cut` of 20 by 20 pixels, and the store was full every 39 frames. Ten
+    still graphs beside it were inked again each time, for 11 to 15 ms.
+    - Cost: a line is inked once more as it begins to slide. It is twice where both inks need more
+      pages than the store keeps.
+    - The plan recalls the lines of the last frame, and not the store. A store that forgot all would
+      else take a line that slides for a new one in each frame.
+  - **All blocks that lack ink get it in one go, by the whole line.** Each pixel then is that of the
+    line inked whole, as far as the line was not cut. 60 random curves on 1,400 by 900 pixels showed
+    it. Rejected: to leave out the parts of a line that never come near a block. It is as fast, but
+    0.4% of the pixels stood off by more than 2 of 255. The walk takes its steps from all sides in a
+    row, so each of them counts.
+  - The digest counts 1,024 places in each pixel. The sum of a place and a way is rounded, so a
+    finer digest would take a line that slid for a new one. Each place goes up to the next count at
+    a share of 0.4142. At a half, each place on a grid of 1/2,048 pixel could go either way.
+  - Cost: a line that slides by part of a pixel is inked anew in each frame.
+  - Cost: a frame asks for more of each line. 300 lines that stood still took 0.29 ms in place of
+    0.25.
+- **A line is cut 1,024 pixels past the blocks that are inked.** Each place outside of that box goes
+  to the nearest one of it. So each side inside stays as it is, and an outline runs around each
+  place as often as before.
   - Skia puts both ends of a side at a quarter of a pixel, and gives its slope 16 bits. A side that
-    is cut close turns by the first rule, and one that is cut far off by the second. Ink of a line
-    with its end at 500 to 1,000,000 px stood as far from the true area each time.
+    is cut close turns by the first rule, and one that is cut far off by the second. The edges of
+    250 random lines stood 2.9 to 3.1 of 255 from the true area in mean, cut at 256 to 1,024 px. At
+    2,048 px it was 3.4, at 4,096 px 4.4, and at 12,000 px 6.8 (2027-01-01).
+  - Cost: two blocks that were inked in different frames can cut one long side at two places. So it
+    can have a step of up to a quarter of a pixel between them.
   - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 38 of
     255, mostly by less than 7.
 - Cost: a circle of more than 32,000 pixels still stops the program, and so does a shadow so far
@@ -332,7 +359,12 @@ Each is a median, of 5 first frames and of 41 others:
 | Shadow that spreads by 9,999 px | 36 ms | under 0.1 ms | under 0.1 ms |
 | Circle of 2,200 px with a border | 46 ms | under 0.1 ms | under 0.1 ms |
 | Panel of 900 by 40,000 px with border and shadow | 3 ms | under 0.1 ms | under 0.1 ms |
-| Line of 5,000 points over 250,000 px | 18 ms | 0.3 ms | 16 ms |
+| Line of 5,000 points over 250,000 px | 10 ms | under 0.1 ms | under 0.1 ms |
+| Ten lines of 5,000 points over 5,000 px | 12 ms | 0.4 ms | 0.4 ms |
+
+Each of the last two was taken over 300 frames that slid by 7 px. Its first slide took as long as
+its first frame, and the slowest one after that took 1.3 ms. Inked anew in each frame, as before,
+they took 12 to 24 ms.
 
 ### Where the page and the pane still part
 
@@ -660,6 +692,30 @@ its own. The header of the module maps its names to those of a page.
 - **A group recalls which one of it had the keyboard last.** One that no frame declares recalls
   nothing, as one that left a page.
 
+- **The topmost box under the pointer says its shape, whatever a button holds.** Chromium does so
+  too. While somebody marks text and the pointer leaves the field, the arrow shows, and not the
+  beam. A slider that is dragged keeps its own, as in Chromium. The drag of a number does too, as
+  the page of `contributor/ronri/pga_visualiser` has it.
+  - **A scene decides itself which shape it keeps while it is turned.** In Chromium, a scene that
+    catches the pointer keeps its own over each control, and one that does not catch it does not.
+    So `controls.shape` is for the second, and `isPointerTaken` tells a program when to ask it for
+    the first. Cost: one condition in each program whose scene keeps its shape.
+  - Each shape was read from the X server on 2027-01-01, over 19 kinds of element that Chromium 159
+    showed. 15 values of `cursor` served to tell the pictures apart.
+  - Glazier has six shapes, which are all that its users named on repository issue 1986. SDL3 has no
+    open or closed hand, which `grab` and `grabbing` show.
+  - **The suite of the window reads the picture of the pointer back from the system.** On Linux it
+    asks the X server. On Windows it asks for the picture that the thread of the program has, since
+    a machine without a mouse shows none.
+    - **The name of a picture follows from the name of the shape.** SDL3 and a style sheet call each
+      one the same. The X server tells the name of the picture that it shows, and the suite refuses
+      the one of another shape. A theme without names, and Windows, tell only that two pictures
+      differ.
+  - **A window turns the pointer only while that stands over it**, since SDL3 has one pointer for
+    each program. So a second window leaves the shape over the first one alone.
+  - 15 faults were planted by hand, and 13 fail a test. The other two keep a picture until SDL3
+    ends, or count for a system that lacks one.
+
 ### Where the page and the window part
 
 The suite leaves these out of the comparison, each by name.
@@ -669,6 +725,8 @@ The suite leaves these out of the comparison, each by name.
 - **A key with Control, Alt or Command is for the program.** On a page, `Space` with one of them
   presses the button in focus too. A program that binds such a key would then do both.
 - **A scene under the controls gets its clicks itself**, so a `View` is never pressed or held.
+- **The pointer is an arrow over plain words.** Chromium shows a beam there, since a person can mark
+  the words of a page. Words that a program draws are no control, and nobody can mark them.
 - **A grey control and a link look held on a page where they do not here.** Chromium shows a grey
   button as held, and a link as held past the loss of its focus. A control that answers nothing
   should not look as if it did.
@@ -2041,8 +2099,10 @@ form of pixel, begin a film, add a frame to it and end it. They also save a text
 They draw a word, its halo, a panel, the top of a tall border and a curve.
 
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
-They declare the 120 controls of a list, and move the pointer over them. They lay out a list of 60
-names that stands open, and type a letter that only the last name begins with.
+They draw four more of a graph of 5,000 points. The first one inks it. In the next ones it begins to
+slide, slides within the blocks that were inked, and brings a new block into sight. They declare the
+120 controls of a list, and move the pointer over them. They lay out a list of 60 names that stands
+open, and type a letter that only the last name begins with.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
@@ -2054,6 +2114,8 @@ make labels longer.
   - `readScriptLong` holds one long text, and many comments inside one write. A search that starts
     anew at each place takes time by the square of either one. Two such forms were planted. One made
     ten times the instructions, and one read 95 MB more.
+- **`addGraphSlid` holds that a graph which slides inks nothing.** It executed 0.75 million
+  instructions, where the first frame of the graph took 90 million (2027-01-01).
 - **`readOutlines` holds that no outline copies its font face.** A nested routine once captured the
   font face, and each call then copied 255 KB. The count of bytes showed it, and no test could.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one

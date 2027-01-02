@@ -9,7 +9,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[enumutils, math, options, os, sequtils, strutils, unittest]
+import std/[enumutils, hashes, math, options, os, sequtils, strutils, unittest]
 
 when not defined(windows):
   import std/[osproc, strformat, tempfiles]
@@ -218,12 +218,71 @@ else:
     {.dynlib: "opengl32", importc: "glGetIntegerv", sideEffect, stdcall.}
     ## Read number that OpenGL holds; program for Windows links no library of it.
 
+when not defined(windows):
+  {.passL: "-lXfixes -lX11".}  # SDL3 takes both by their headers too.
+  type  #  Define how server shows pointer.
+    PictureOfPointer {.header: "<X11/extensions/Xfixes.h>", importc: "XFixesCursorImage".} = object
+      width, height: cushort
+      pixels: ptr UncheckedArray[culong]
+      name: cstring
+
+  proc openServer(name: cstring): pointer {.header: "<X11/Xlib.h>", importc: "XOpenDisplay".}
+    ## Ask X server for connection of its own.
+
+  proc closeServer(server: pointer) {.header: "<X11/Xlib.h>", importc: "XCloseDisplay".}
+    ## Let connection go.
+
+  proc readPicture(server: pointer): ptr PictureOfPointer
+    {.header: "<X11/extensions/Xfixes.h>", importc: "XFixesGetCursorImage".}
+    ## Read picture of pointer as server shows it.
+
+
+  proc picturePointer(): Hash =
+    ## Read what pointer looks like on screen, by its pixels.
+    let
+      server = openServer(nil)
+      picture = server.readPicture
+    for i in 0 ..< int(picture.width) * int(picture.height): result = result !& hash(
+      picture.pixels[i]
+    )
+    server.closeServer
+    result = !$result
+
+
+  proc isPictureOther(shape: PointerShape): bool =
+    ## Tell whether server names picture of pointer as style sheet names other shape.
+    ##   Theme that lacks such name says nothing here.
+    let
+      server = openServer(nil)
+      name = $server.readPicture.name
+    server.closeServer
+    name != $shape and PointerShape.items.toSeq.anyIt($it == name)
+else:
+  proc getCursor(): pointer {.sideEffect, stdcall, dynlib: "user32", importc: "GetCursor".}
+    ## Read which picture this thread has for pointer.
+
+  proc picturePointer(): Hash = hash(getCursor())
+    ## Read what pointer looks like, by handle of its picture.
+    ##   `GetCursorInfo` tells what shows on screen, and names none on machine that has no mouse.
+
 proc readAttribute(attribute: uint32, value: ptr cint): bool
   {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetAttribute".}
   ## Read what context of OpenGL has, off context itself.
 
+proc readCursor(): HandleCursor {.header: "<SDL3/SDL.h>", importc: "SDL_GetCursor".}
+  ## Read which pointer SDL3 shows over windows of program, before server hears of it.
+
 proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
   ## Read how SDL3 does one thing, by its name.
+
+
+proc awaitPicture(window: Window, before: openArray[Hash], is_new: bool): Hash =
+  ## Read how pointer looks, once it is none of these, or one of them; last one where neither comes.
+  var event: Event
+  for _ in 1..ROUNDS_MOST:
+    result = picturePointer()
+    if (result notin before) == is_new: return
+    discard window.awaitEvent(event, MILLISECONDS_ROUND)
 
 
 proc frame(window: Window): Frame =
@@ -505,6 +564,45 @@ proc hold() =
         check turned.isSome and turned.get.wheel.y == 1
         check turned.isSome and abs(turned.get.wheel.mouse_x * SCALE - float(x)) < 0.001
         check turned.isSome and abs(turned.get.wheel.mouse_y * SCALE - float(y)) < 0.001
+
+
+    test "the pointer looks otherwise by each shape, and takes its arrow back":
+      var window = openShown()
+      window.pointAt(100, 100)
+      check window.await(EventKind.MouseMotion).isSome
+
+      var pictures = @[picturePointer()]
+      if pictures[0] == hash(pointer(nil)): skip()  # Machine without mouse can have no pointer.
+      else:
+        for shape in PointerShape.Hand..PointerShape.high:
+          window.showPointer shape
+          let picture = window.awaitPicture(pictures, is_new = true)
+          check picture notin pictures
+          when not defined(windows): check not shape.isPictureOther
+          pictures.add picture
+          window.showPointer shape  # Asking again changes nothing.
+          check picturePointer() == picture
+        window.showPointer PointerShape.Arrow
+        check window.awaitPicture(pictures[0..0], is_new = false) == pictures[0]
+
+
+    test "a window says how the pointer looks over itself, and over no other one":
+      var (window, other) = (openShown(), openWindow(TITLE, SIZE))
+      check other.isSome
+      window.pointAt(100, 100)
+      check window.await(EventKind.MouseMotion).isSome
+
+      let arrow = picturePointer()
+      if arrow == hash(pointer(nil)) or other.isNone: skip()
+      else:
+        window.showPointer PointerShape.Hand
+        let (hand, cursor) = (window.awaitPicture([arrow], is_new = true), readCursor())
+        check hand != arrow
+        for _ in 1..2:  # Each window says its own in each frame, and either can be last one.
+          other.get.showPointer PointerShape.Beam
+          check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
+          window.showPointer PointerShape.Hand  # Picture that it asked for before serves again.
+          check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
 
 
     test "a key says its place on the keyboard, and what it prints":

@@ -42,7 +42,7 @@ type  #  Define patches that are kept, and where each one stands.
     size*: float32  ## Set size of letter in pixels of screen.
     amount*: float32  ## Set thickness, reach of halo, or blur.
     radius*: float32
-    width*, height*: int32  ## Set sides of box.
+    width*, height*: int32  ## Set sides of box, or which block of line it is, across and down.
     path*: uint64  ## Hold digest of points of line, or of all that shadow is made by.
 
   Tile* = object  ## Define part of patch that shows something, and where it stands.
@@ -175,9 +175,9 @@ func keep*(store: var Store, key: Key, begun: int): Slice[int] {.discardable.} =
   store.kept[key] = result
 
 
-func add*(store: var Store, patch: Patch, pixels: openArray[uint8]) =
-  ## Add patch, cut into tiles.
-  doAssert pixels.len == patch.width * patch.height,
+func add(store: var Store; patch, whole: Patch; pixels: openArray[uint8]) =
+  ## Add part of whole patch that these pixels show, cut into tiles.
+  doAssert pixels.len == whole.width * whole.height,
     "Patch must hold one number for each of its pixels; got `" & $pixels.len & "`."
   for top in countup(0, patch.height - 1, SIDE_TILE):
     for left in countup(0, patch.width - 1, SIDE_TILE):
@@ -186,10 +186,17 @@ func add*(store: var Store, patch: Patch, pixels: openArray[uint8]) =
         Patch(left: patch.left + left, top: patch.top + top, width: width, height: height),
         width,
         height,
-        first = top * patch.width + left,
-        row_width = patch.width,
+        first = (patch.top + top - whole.top) * whole.width + patch.left + left - whole.left,
+        row_width = whole.width,
         pixels,
       )
+
+
+func keepPart*(store: var Store; key: Key; patch, whole: Patch; pixels: openArray[uint8]) =
+  ## Add part of whole patch that these pixels show, and keep its tiles under key.
+  let begun = store.rank
+  store.add(patch, whole, pixels)
+  store.keep(key, begun)
 
 
 func keepPatch*(
@@ -197,7 +204,7 @@ func keepPatch*(
 ): Slice[int] {.discardable.} =
   ## Add patch, and keep its tiles under key.
   let begun = store.rank
-  store.add(patch, pixels)
+  store.add(patch, patch, pixels)
   store.keep(key, begun)
 
 

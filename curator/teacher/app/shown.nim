@@ -42,7 +42,7 @@ type  #  Define words of page by message and language.
     NameAttractor, NameJulia, NameLace
     LineAttractor, LineJulia, LineLace
     # Cost of frame: curve of frame times, and two lines of it.
-    HeadCost, NameInterval, NameLogarithmic, NameScale, LineWaits
+    HeadCost, NameInterval, NameGhost, NameLogarithmic, NameScale, LineWaits
     # List of what takes time in frame: its two bars, its columns and its rows.
     HeadSpent, NameEvery, NameSlowest
     ColumnStage, ColumnMean, ColumnLongest, ColumnSteps
@@ -153,6 +153,10 @@ const  #  Hold first language, words of each message, and message of each pictur
     Message.NameInterval: [
       Language.English: "Code, browser, wait",
       Language.Lojban: "mulno nu pixra",
+    ],
+    Message.NameGhost: [
+      Language.English: "Without a fault",
+      Language.Lojban: "secau lo cfila",
     ],
     Message.NameLogarithmic: [
       Language.English: "log",
@@ -855,6 +859,12 @@ func budgetShown*(language: Language, budget: float): string =
   case language
   of Language.English: dressed(&"Code, {time} at most", IS_FALSE)
   of Language.Lojban: dressed(&"samselpla · jimte: {time}", IS_FALSE)
+
+
+func ghostShown*(language: Language; code, interval: float): string =
+  ## Say both times of frame without fault, in order of lines above it: code, then whole frame.
+  dressed(
+    &"{language.numberShown(code)}, {language.numberShown(interval)}{SPACE_UNIT}ms", IS_FALSE)
 
 
 func axisShown*(language: Language, milliseconds: float): string =

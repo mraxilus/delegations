@@ -2,7 +2,8 @@
 ##   Style that browser computed gives each colour, so check reads page and not its source.
 ##     Ground of text is nearest element around it that has colour of its own.
 ##   Text is held to level AAA (1.4.6), and each figure and control that person needs to 1.4.11:
-##       curves, pieces of bars, dots and swatches that name them, and fill of check box and slider.
+##       curves and their ghosts, pieces of bars, dots and swatches that name them, and fill of
+##       check box and slider.
 ##     Piece `Wait` and its dot are rings in colour of lines, and are not held.
 ##       Reason: it is rest of bar, and its words and figure stand in text beside it.
 ##     Border of control is not held either, since words in it name control.
@@ -33,7 +34,7 @@ const  #  Name what person has to read, beside words, and floors of what page sh
     ## Name faults under which one stage has two counts in one line.
   WORKS = ["Attractor", "Julia", "Lace"]  ## Hold pictures, each of which has colours of its own.
   TEXTS_LEAST = 60  ## Count texts below which check did not read page.
-  CURVES = 2
+  CURVES = 4  ## Count both curves and both ghosts, whose colours stand also while none is drawn.
   PIECES_LEAST = 6  ## Count pieces and dots below which page showed no bar yet.
   CONTROLS_LEAST = 18  ## Count check box of each fault, and slider.
 
@@ -114,6 +115,8 @@ proc checkFigures() =
   for element in all(SELECTOR_SWATCHES):
     let style = element.styleBefore
     checkInk(element, $style.borderTopColor.to(cstring), "swatch of curve", least)
+    if $style.borderBottomWidth.to(cstring) != "0px":  # Swatch of ghosts has line for each one.
+      checkInk(element, $style.borderBottomColor.to(cstring), "swatch of ghost", least)
   for element in all(SELECTOR_PIECES):
     inc pieces
     let ratio = contrast(element.groundBehind, element.parentElement.groundBehind)
@@ -122,7 +125,7 @@ proc checkFigures() =
     inc controls
     let style = element.styleOf
     checkInk(element.parentElement, $style.accentColor.to(cstring), "control", least)
-  expectThat curves == CURVES, &"page shows both curves; got `{curves}`"
+  expectThat curves == CURVES, &"page shows curves and ghosts; got `{curves}`"
   expectThat pieces >= PIECES_LEAST, &"bars have pieces, and rows have dots; got `{pieces}`"
   expectThat controls >= CONTROLS_LEAST, &"page has its controls; got `{controls}`"
 

@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 40ec078b78074b5d |
+| Rules   | ef778f1bf315d854 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a curator project, from the brief of the Architect. It is domain-neutral, so that
@@ -849,6 +849,34 @@ times of `contributor/bangu/ricysoho`. From them come three parts:
   faults loses a row that moves.
 - **No bar shows the frames over 8.3 ms.** At 60 frames in a second, each frame is one of them.
 
+**The curves of the same picture without a fault stay as faint ghosts while a fault is planted.**
+The Architect asked for them, so that a person compares both at one look. A line under the curves
+names them, and gives both of their times.
+
+- **They come from the last figures without a fault,** in the act that plants one. A press on
+  *Clear* takes them away, since the curves then show such a frame again.
+- **Each picture has ghosts of its own,** and so has an open census, since its chart costs time too.
+  Therefore both frames draw the same picture, with the census alike.
+- **Few frames never take the place of many.** Newer figures count from 100 frames on. Fewer do so
+  only where the older ones are fewer still. The count also begins again at the first turn of the
+  colours and after a pause, and then the longer figures stay for the ghosts.
+- **One axis holds the curves and the ghosts,** the longer one. Each axis is a doubling of 48 ms, so
+  each time of the longer one stands on both. So no point of a ghost is guessed.
+- **A ghost has half of the colour of its curve, and half of the ground.** That is 3.1 to 1 or
+  more, and 1.4.11 of WCAG asks 3 to 1. Rejected: a line with opacity, since the check of contrast
+  cannot read it.
+- **Cost:** a picture that opens with a fault has no ghost until a person takes each fault away. The
+  page could run it without the fault for a second, but then it would show what nobody picked.
+- **Cost:** the place of the line stays empty while no fault is planted, so that nothing moves as a
+  person plants one. The picture is 24 pixels smaller in a wide window.
+- **Cost:** the ghosts hold no more than both of these times. The bars and the rows have none.
+- **Cost:** a press that plants a fault does 15% more work, counted in words, and one that clears it
+  0.2% more. A typed line does 5% more.
+- **The page draws the ghosts again only where they, their axis or the scale changed.** So the row
+  of these figures does not pay for them.
+- **Cost:** one late frame without a fault makes the axis long beside each later fault, until 100
+  newer frames without one came.
+
 **Each row says what its stage did, beside its time.** It gives the steps, and the runs, copies, new
 arrays, new elements and sizes read where there are any. So a planted fault shows by its name, in
 the stage that holds it.
@@ -856,7 +884,10 @@ the stage that holds it.
 **Each pick is counted for eight frames, and timed after that.** Tallier slows a small copy to about
 three times its time while it counts. So one tally for both would show a cost that nobody pays. A
 part that takes longer than 0.4 s ends after two frames. The count starts again at the first move of
-the slider, and where the census opens or closes, since the frame then does other work.
+the slider, since the frame then does other work.
+
+**Where the census opens or closes, each figure goes,** since it told of another frame. A page that
+is paused keeps its figures until it plays again.
 
 **Each part keeps the frames that it reads, and no more.** Tallier takes its memory at each start,
 and each pick starts it twice. So a press on a fault takes 6 ms, and with the defaults of tallier it
@@ -926,6 +957,9 @@ scales and both curves, the place of each mark, and labels that leave each other
 mean and the longest time of a row, and the pieces of both bars. It holds the curve of the code past
 2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
 panel, and each one fails that suite. Verified by hand, 2026-12-25.
+
+The mode `ghosts` holds the ghosts in the same way. Eighteen errors were planted one at a time in
+their code, and each one fails it. Verified by hand, 2027-01-02.
 
 ## Window
 

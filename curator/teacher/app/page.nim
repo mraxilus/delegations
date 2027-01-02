@@ -61,6 +61,7 @@ type View = object  ## Define what page knows of its frames, beside what person 
   is_turn_counted: bool  ## Tell whether tally counted frames in which colours turned, since pick.
   is_paused: bool
   is_census_open: bool
+  is_census_measured: bool  ## Tell whether figures that panel shows are those of open census.
   is_asked: bool  ## Tell whether page asked browser for frame that has not come.
   time_last: float  ## Hold time of last frame, in milliseconds.
   time_shown: Option[float]  ## Hold time when panel drew last, none since pick.
@@ -111,10 +112,13 @@ proc measureFrames() =
 
 
 proc dropFigures() =
-  ## Drop figures of picks before, and measure those that hold now from next frame.
+  ## Drop figures of frame before, and measure what page draws now from next frame.
   PAGE.revision_measured = PICKED.revision
+  PAGE.is_census_measured = PAGE.is_census_open
   PAGE.time_shown = none(float)
-  dropCosts()
+  dropCosts(Drawn(
+    work: PICKED.work, faults: PICKED.faults, is_census_open: PAGE.is_census_open
+  ))
   showWaits()
   measureFrames()
 
@@ -263,7 +267,8 @@ proc switchMotion(is_paused: bool) =
   ##     Button of scale keeps its words, so it takes one; both at once would say change twice.
   PAGE.is_paused = is_paused
   if is_paused: stopMeasuring()
-  measureFrames()
+  if not is_paused and PAGE.is_census_measured != PAGE.is_census_open: dropFigures()
+  else: measureFrames()
   byId("pause").say(if is_paused: Message.NamePlay else: Message.NamePause)
   showWaits()
   keepSettings()
@@ -359,7 +364,8 @@ proc main() =
   byId("census").listen("toggle", proc (event: JsObject) =
     PAGE.is_census_open = event.target.open.to(bool)
     keepSettings()
-    measureFrames()  # Frame has stage more, or less, from now on.
+    # Frame has stage more, or less, from now on; page that is paused keeps figures it has.
+    if not PAGE.is_paused: dropFigures()
     ask())
   byId("turn").listen("change", proc (event: JsObject) = keepSettings())
   sayValues()

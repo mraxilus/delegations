@@ -16,9 +16,9 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     "--font-render-hinting=none",
   costs: @[
     CostPage(name: "chooseLanguage of probes_page", counts: [
-      Calls: 11, CallsInside: 771_108, Words: 27_734_873, WordsFirst: 2_576_143,
-      WordsMiddle: 2_507_327, WordsMost: 2_524_419, Copies: 147_593, Nodes: 1_067, Styles: 11,
-      Layouts: 11, ElementsStyled: 3_157,
+      Calls: 11, CallsInside: 781_472, Words: 28_121_820, WordsFirst: 2_611_460,
+      WordsMiddle: 2_542_336, WordsMost: 2_559_736, Copies: 148_528, Nodes: 1_089, Styles: 11,
+      Layouts: 11, ElementsStyled: 3_223,
     ]),
     CostPage(name: "drawAttractor of probes_page", counts: [
       Calls: 11, CallsInside: 3_388_252, Words: 219_251_764, WordsFirst: 19_713_237,
@@ -31,19 +31,19 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 1, ElementsStyled: 26,
     ]),
     CostPage(name: "drawLace of probes_page", counts: [
-      Calls: 45, CallsInside: 129_744, Words: 119_962_134, WordsFirst: 2_598_554,
+      Calls: 45, CallsInside: 129_790, Words: 119_969_562, WordsFirst: 2_598_554,
       WordsMiddle: 2_593_356, WordsMost: 5_020_670, Copies: 16_565, Nodes: 28, Styles: 2,
-      Layouts: 2, ElementsStyled: 51,
+      Layouts: 2, ElementsStyled: 53,
     ]),
     CostPage(name: "openPage of probes_page", counts: [
-      Calls: 1, CallsInside: 11_177_133, Words: 606_039_440, WordsFirst: 606_039_440,
-      WordsMiddle: 606_039_440, WordsMost: 606_039_440, Copies: 377_909, Nodes: 0, Styles: 0,
+      Calls: 1, CallsInside: 11_177_259, Words: 606_046_779, WordsFirst: 606_046_779,
+      WordsMiddle: 606_046_779, WordsMost: 606_046_779, Copies: 377_924, Nodes: 0, Styles: 0,
       Layouts: 0, ElementsStyled: 0,
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "plantFault of probes_page", counts: [
-      Calls: 11, CallsInside: 736_711, Words: 25_837_815, WordsFirst: 2_569_855,
-      WordsMiddle: 2_326_478, WordsMost: 2_327_114, Copies: 143_643, Nodes: 44, Styles: 11,
-      Layouts: 11, ElementsStyled: 77,
+      Calls: 11, CallsInside: 790_215, Words: 27_888_977, WordsFirst: 2_820_512,
+      WordsMiddle: 2_330_092, WordsMost: 2_683_601, Copies: 148_821, Nodes: 55, Styles: 11,
+      Layouts: 11, ElementsStyled: 179,
     ]),
     CostPage(name: "turnColours of probes_page", counts: [
       Calls: 11, CallsInside: 70_506, Words: 31_213_664, WordsFirst: 2_723_230,
@@ -51,9 +51,9 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
       Layouts: 11, ElementsStyled: 5,
     ]),
     CostPage(name: "typeLine of probes_page", counts: [
-      Calls: 11, CallsInside: 2_248_643, Words: 77_290_699, WordsFirst: 7_088_849,
-      WordsMiddle: 7_009_442, WordsMost: 7_030_928, Copies: 412_141, Nodes: 77, Styles: 11,
-      Layouts: 11, ElementsStyled: 99,
+      Calls: 11, CallsInside: 2_352_164, Words: 81_205_123, WordsFirst: 7_444_708,
+      WordsMiddle: 7_365_296, WordsMost: 7_386_787, Copies: 421_546, Nodes: 77, Styles: 11,
+      Layouts: 11, ElementsStyled: 187,
     ]),
   ],
 )
