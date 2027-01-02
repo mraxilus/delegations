@@ -163,10 +163,10 @@ func keyTwice*(chord: string): Words =
 
 
 func keyUnknown*(chord, near: string): Words =
-  ## Name chord that no keyboard has, and near one that it has; empty one is left out.
+  ## Name chord by which no key goes, and near one that some key has; empty one is left out.
   let (english, lojban) =
     if near.len == 0: ("", "") else: (&" Write `{near}`.", &" .i ko ciska zoi gy. {near} .gy.")
-  [&"No keyboard has the key `{chord}`.{english}",
+  [&"No key goes by the name `{chord}`.{english}",
       &"no da batke gi'e se cmene zoi gy. {chord} .gy.{lojban}"]
 
 

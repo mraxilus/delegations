@@ -20,7 +20,7 @@ when compileOption("profiler"):
 
 import std/[options, sequtils, sets, strutils]
 
-import ./[parameters, texts, words]
+import ./[chords, parameters, texts, words]
 
 
 type  #  Define action as text gives it.
@@ -84,6 +84,13 @@ func toLine*[A](key: Key[A]): string =
   if key.action.isSome: toText($key.action.get, key.parameters)
   elif key.signal.isSome: "(" & $key.signal.get & ")"
   else: ""
+
+
+func keyPressed*[A](keys: openArray[Key[A]], press: Press): Option[Key[A]] =
+  ## Find key that person pressed, by first of its names that keys hold (`names`).
+  for name in press.names:
+    for k in 0..<keys.len:  # Index, since loop over keys copies each one in page.
+      if keys[k].chord == name: return some(keys[k])
 
 
 func toText*[A](key: Key[A]): string =
