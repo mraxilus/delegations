@@ -8,7 +8,7 @@
 #   Parser is package, at commit of `main` that `atlas.lock` holds.
 #   `atlas.config` names repository and folder it lives in, since requirement reads no folder.
 
-version = "0.1.9"
+version = "0.2.0"
 author = "Emmanuel M. Smith"
 description = "Write lojban speech as syllables, for parser to read."
 license = "Prosperity-3.0.0"
