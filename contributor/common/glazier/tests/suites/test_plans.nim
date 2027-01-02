@@ -13,6 +13,10 @@ const  #  Fix window and what is drawn in it.
   INK = Colour(red: 1, alpha: 0.5)  ## Hold colour of each thing here.
   (WIDTH, HEIGHT) = (300, 200)
   SAMPLES_LARGE = 60  ## Count random large shapes of each kind.
+  SAMPLES_MOVED = 200  ## Count random boxes that stand between two pixels.
+  AREA_APART = 0.01
+    ## Bound how far ink of such box stands from its area, in pixels for each pixel of its edge.
+    ##   Coverage counts 255 parts, and place of edge 256.
   (APART_MOST_LINE, APART_MEAN_LINE) = (32, 3.0)
     ## Bound how far ink of line stands from that of same line with nearer end, of 255.
   SAMPLES_SIDE = 4
@@ -48,6 +52,17 @@ func shown(plan: Plan, stay: Stay, is_second = false): Shares =
           down = int(quad.texel[1]) + int(quad.kind[1]) * (y - int(quad.box[1]))
           page = plan.steps.filterIt(it.act == Act.Quads)[0].pages[stay]
         result[y*WIDTH+x] += int(plan.stores[stay].pixels(page)[down*SIDE_PAGE+across])
+
+
+proc readFace() =
+  ## Read font face whose one letter is triangle.
+  FACE[0].read Built(
+    ascent: 800,
+    descent: 200,
+    advances: @[900],
+    glyphs: @[outlined([@[(0, 0, true), (600, 0, true), (300, 600, true)]])],
+    letters: segmented([(ord('a'), ord('a'), 0)]),
+  ).build
 
 
 func countShadow(frame: FrameLaid, shadow: Shadow): int =
@@ -311,13 +326,7 @@ suite "Internal: Plans":
           (if wrong == Inf: 8 else: 0)
 
     # Text at no place shows nowhere, and neither does what stands too far away for any window.
-    FACE[0].read Built(
-      ascent: 800,
-      descent: 200,
-      advances: @[900],
-      glyphs: @[outlined([@[(0, 0, true), (600, 0, true), (300, 600, true)]])],
-      letters: segmented([(ord('a'), ord('a'), 0)]),
-    ).build
+    readFace()
     var line: Line
     line.lay(FACE, Style(size: 20), "a")
     for wrong in [NaN, Inf, -Inf, 1e30, -1e30]:
@@ -328,6 +337,80 @@ suite "Internal: Plans":
         plan.addBox((x, y, 30.0, 30.0), StyleBox(radius: 4, ground: INK, border: INK, thickness: 1))
         plan.addLine([Place(x: x, y: y), Place(x: 1, y: wrong)], INK)
         check plan.quads.len == 0
+
+
+  test "a box that moves by whole pixels is the box that stands there":
+    for radius in [0.0, 9.0]:
+      let style = StyleBox(
+        radius: radius, ground: INK, border: INK, thickness: 2, shadow: Shadow(colour: INK, blur: 4)
+      )
+      for scale in [1.0, 2.0]:
+        var (moved, stood) = (begun(scale), begun(scale))
+        moved.addBox((20.0, 30.0, 40.0, 20.0), style, moved = Place(x: 7.5 * scale, y: -3))
+        stood.addBox((20.0 + 7.5 * scale, 27.0, 40.0, 20.0), style)
+        check (moved.quads == stood.quads) == (scale == 2)  # Half pixel is none of scale 1.
+
+
+  test "a box between two pixels covers as much as it is large, wherever it stands":
+    randomize(20270102)
+    for i in 1..SAMPLES_MOVED:
+      let
+        moved = Place(x: rand(-9.0..9.0), y: rand(-9.0..9.0))
+        (wide, high, thick) = (float(rand(8..60)), float(rand(8..60)), float(rand(1..3)))
+        frame: FrameLaid = (40.0, 40.0, wide, high)
+        opaque = Colour(red: 1, alpha: 1)
+      for is_moved in [false, true]:
+        var (full, ring) = (begun(), begun())
+        if is_moved:
+          full.addBox(frame, StyleBox(ground: opaque), moved)
+          ring.addBox(frame, StyleBox(border: opaque, thickness: thick), moved)
+        else:
+          let stood: FrameLaid = (40 + moved.x, 40 + moved.y, wide, high)
+          full.addRectangle(stood, StyleBox(ground: opaque))
+          ring.addRectangle(stood, StyleBox(border: opaque, thickness: thick))
+        let
+          (area, sum) = (wide * high, float(full.shown(Stay.Moving).sum) / 255)
+          # Border of page stands within its box, and that of drawing astride its edge.
+          area_ring =
+            if is_moved: area - (wide - 2 * thick) * (high - 2 * thick)
+            else: 2 * thick * (wide + high)
+          sum_ring = float(ring.shown(Stay.Moving).sum) / 255
+        checkpoint $(i, is_moved, moved, wide, high, thick, sum, sum_ring)
+        check abs(sum - area) < AREA_APART * (wide + high)
+        check abs(sum_ring - area_ring) < 2 * AREA_APART * (wide + high)
+
+
+  test "text that turns by nothing, and a shadow without blur, are text where it stands":
+    readFace()
+    var line: Line
+    line.lay(FACE, Style(size: 20), "aa")
+    for (x, y) in [(50.0, 40.0), (50.25, 40.0), (50.5, 41.0)]:
+      var (text, turned, shade) = (begun(), begun(), begun())
+      text.addText(FACE, line, x + 3, y - 2, INK)
+      shade.addShade(FACE, line, x, y, Shadow(colour: INK, x: 3, y: -2, spread: 9))
+      check text.shown(Stay.Kept) == shade.shown(Stay.Kept)
+      # Page sets what it turns on whole pixel first, so only text that stands on one stays there.
+      turned.addTextTurned(FACE, line, x + 3, y - 2, INK, 360, Place(x: 9, y: 7))
+      check (text.shown(Stay.Kept) == turned.shown(Stay.Moving)) == (x == 50)
+
+
+  test "a turn or a way that is none draws text as it stands, or not at all":
+    readFace()
+    var line: Line
+    line.lay(FACE, Style(size: 20), "a")
+    for wrong in [NaN, Inf, -Inf]:
+      var (turned, moved, stood) = (begun(), begun(), begun())
+      turned.addTextTurned(FACE, line, 50, 40, INK, wrong, Place(x: 50, y: 40))
+      check turned.quads.len == 0
+      for place in [Place(x: wrong), Place(y: wrong)]:
+        turned.addTextTurned(FACE, line, 50, 40, INK, 30, place)
+        check turned.quads.len == 0
+        (moved, stood) = (begun(), begun())
+        moved.addText(FACE, line, 50, 40, INK, moved = place)
+        moved.addBox((20.0, 30.0, 40.0, 20.0), StyleBox(ground: INK), moved = place)
+        stood.addText(FACE, line, 50, 40, INK)
+        stood.addBox((20.0, 30.0, 40.0, 20.0), StyleBox(ground: INK))
+        check moved.quads == stood.quads
 
 
   test "a border thicker than its box fills it":

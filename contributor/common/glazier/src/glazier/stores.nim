@@ -32,7 +32,7 @@ const  #  Fix how large pages and tiles are.
 
 type  #  Define patches that are kept, and where each one stands.
   Kind* {.pure.} = enum  ## Define what patch shows.
-    Letter, Halo, Box, Border, Ring, Shadow, Line, Inside,
+    Letter, Halo, Shade, Box, Border, Ring, Under, Over, Shadow, Line, Inside,
 
   Key* = object  ## Define all that tells patch from others; part that kind has no use for is zero.
     kind*: Kind

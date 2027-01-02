@@ -244,7 +244,8 @@ when not defined(js):
       ##   All that lack ink get it in one go, so small ones cost no more and hide less ink.
       ##   Smaller ones would take more boxes of card, whose tiles are half as wide.
     SIDE_INKED = 16_384  ## Bound side that is inked as long as it is, where `areas.nim` takes it.
-    SPREAD_MOST = 20_000.0  ## Bound spread of shadow, which then covers any window around its box.
+    SPREAD_MOST = 20_000.0
+      ## Bound spread of shadow, which then covers any window around its box, and border of drawing.
 
   type Piece = tuple[shown, wide, first, inked: int]
     ## Define part of side: first pixel that it shows and count, then first one inked and count.
@@ -355,10 +356,39 @@ when not defined(js):
     radius + spread * (1 - pow(1 - radius / spread, 3) * (1 - pow(coverage, 3)))
 
 
-  proc addShadow(plan: var Plan, box: Frame, style: StyleBox, radius: float) =
+  func toBox(frame: Frame, across = 0.0, down = 0.0): Box =
+    ## Give box by its edges, so far on from whole pixels.
+    Box(
+      left: float(frame.x) + across,
+      top: float(frame.y) + down,
+      right: float(frame.x + frame.width) + across,
+      foot: float(frame.y + frame.height) + down,
+    )
+
+
+  func standing(edges: Box): tuple[box: Frame, within: Box] =
+    ## Give whole pixels that box touches, and where its edges stand in those.
+    let (left, top) = (floor(edges.left), floor(edges.top))
+    result.box = (int(left), int(top), int(ceil(edges.right - left)), int(ceil(edges.foot - top)))
+    result.within = Box(
+      left: edges.left - left,
+      top: edges.top - top,
+      right: edges.right - left,
+      foot: edges.foot - top,
+    )
+
+
+  func mixEdges(digest: var uint64, box: Frame, within: Box) =
+    ## Add to digest where edges stand between two pixels; box on whole ones adds nothing.
+    if within == Box(right: float(box.width), foot: float(box.height)): return
+    for place in [within.left, within.top, within.right, within.foot]: digest.mix(place)
+
+
+  proc addShadow(plan: var Plan, edges: Box, style: StyleBox, radius: float) =
     ## Draw shadow of box, and leave out what lies under box, as browser does.
     ##   Under opaque box it leaves out one pixel less on each side, so no ground shows between.
     let
+      (box, within) = edges.standing
       shadow = style.shadow
       (x, y) = (shadow.x.orZero * plan.scale, shadow.y.orZero * plan.scale)
       spread = min(shadow.spread.orZero * plan.scale, SPREAD_MOST)
@@ -383,10 +413,10 @@ when not defined(js):
       more: Extent = (
         box.width.middle(width, corner), box.height.middle(height, corner)
       )
-      (wide, high) = (float(box.width - more.width), float(box.height - more.height))
       region = Patch(left: left, top: top, width: width - more.width, height: height - more.height)
     var digest = 0'u64
     for value in [x, y, spread, radius_shadow, inset]: digest.mix(value)
+    digest.mixEdges(box, within)
     let
       key = Key(
         kind: Kind.Shadow,
@@ -396,19 +426,27 @@ when not defined(js):
         amount: float32(sigma),
         path: digest,
       )
+      (right, foot) = (within.right - float(more.width), within.foot - float(more.height))
+
+    func cut(place: float): float =
+      ## Round edge of sharp box to whole pixel, since browser cuts it out of shadow so.
+      if radius - inset > 0: place else: floor(place + 0.5)
+
+    let
       cast_shadow = Box(
-        left: x - spread,
-        top: y - spread,
-        right: wide + x + spread,
-        foot: high + y + spread,
+        left: within.left + x - spread,
+        top: within.top + y - spread,
+        right: right + x + spread,
+        foot: foot + y + spread,
         radius: radius_shadow,
       )
+      radius_hole = max(0.0, radius - inset)
       hole = Box(
-        left: inset,
-        top: inset,
-        right: wide - inset,
-        foot: high - inset,
-        radius: max(0.0, radius - inset),
+        left: cut(within.left + inset),
+        top: cut(within.top + inset),
+        right: cut(right - inset),
+        foot: cut(foot - inset),
+        radius: radius_hole,
       )
     plan.addFramed(
       key, region, more, corner, has_second = false, box.x, box.y, shadow.colour, Colour()
@@ -422,23 +460,28 @@ when not defined(js):
 
 
   proc addRound(
-    plan: var Plan; box: Frame; kind: Kind; radius, amount: float; ground: Colour; border = Colour()
+    plan: var Plan; edges: Box; kind: Kind; radius, amount: float; ground: Colour; border = Colour()
   ) =
-    ## Draw box with round corners: all of it, its border, or both where they share one edge.
+    ## Draw box by its edges: all of it, its border, or both where they share one edge.
     ##   `amount` is how far box keeps off its edge, or how thick border is.
+    let (box, place) = edges.standing
     var digest = 0'u64
-    let is_thin = kind == Kind.Border and amount <= 1  # Its ink holds alpha of colour.
+    let
+      is_sharp = kind == Kind.Border and radius <= 0
+      is_thin = kind == Kind.Border and amount <= 1 and not is_sharp  # Ink holds alpha of colour.
     if is_thin: digest.mix(ground.alpha)
+    if kind == Kind.Under: digest.mix(border.alpha)
+    digest.mixEdges(box, place)
     let
       # Curve that ends between two pixels leaves trace past its edge, and page shows it.
       #   Page cuts box whose border lets background through to its edge, so that one shows none.
-      past = if kind == Kind.Ring: 0 else: 1
+      past = if kind in {Kind.Ring, Kind.Under, Kind.Over}: 0 else: 1
       corner = int(ceil(max(radius, amount))) + 2 + past
       more: Extent = (
         box.width.middle(box.width + 2 * past, corner),
         box.height.middle(box.height + 2 * past, corner),
       )
-      (wide, high) = (float(box.width - more.width), float(box.height - more.height))
+      (right, foot) = (place.right - float(more.width), place.foot - float(more.height))
       key = Key(
         kind: kind,
         width: int32(box.width),
@@ -447,12 +490,12 @@ when not defined(js):
         amount: float32(amount),
         path: digest,
       )
-      edge = Box(right: wide, foot: high, radius: radius)
+      edge = Box(left: place.left, top: place.top, right: right, foot: foot, radius: radius)
       within = Box(
-        left: amount,
-        top: amount,
-        right: wide - amount,
-        foot: high - amount,
+        left: place.left + amount,
+        top: place.top + amount,
+        right: right - amount,
+        foot: foot - amount,
         radius: max(0.0, radius - amount),
       )
       region = Patch(
@@ -466,9 +509,16 @@ when not defined(js):
       key, region, more, corner, has_second = kind == Kind.Ring, box.x, box.y, colour, border
     ):
       case kind
-      of Kind.Border: plan.area.inkBorder(
-        piece, edge, amount, plan.pixels, if is_thin: ground.alpha else: 1
-      )
+      of Kind.Border:
+        if is_sharp:  # Take box within from box, each by its exact edges.
+          plan.area.inkBox(piece, edge, plan.pixels)
+          plan.pixels_other.setLen(plan.pixels.len)
+          plan.area.inkBox(piece, within, plan.pixels_other)
+          for i, share in plan.pixels.mpairs: share -= min(share, plan.pixels_other[i])
+        else:
+          plan.area.inkBorder(
+            piece, edge, amount, plan.pixels, if is_thin: ground.alpha else: 1
+          )
       of Kind.Ring:
         # Stand coverage of outer edge beside that of all outside of inner one.
         let (width, count) = (piece.width, piece.width * piece.height)
@@ -479,17 +529,54 @@ when not defined(js):
           let at = 2 * width * (i div width) + i mod width
           plan.pixels[at] = plan.pixels_other[i]
           plan.pixels[at+width] = plan.pixels_other[count+i]
+      of Kind.Under, Kind.Over:
+        # Page fills sharp box and border over it, then cuts both by outer edge.
+        let count = piece.width * piece.height
+        plan.area.inkBox(piece, edge, plan.pixels)
+        plan.pixels_other.setLen(2 * count)
+        plan.area.inkOutside(piece, within, plan.pixels_other.toOpenArray(0, count - 1))
+        plan.area.inkBox(
+          piece,
+          Box(left: edge.left, top: edge.top, right: edge.right, foot: edge.foot),
+          plan.pixels_other.toOpenArray(count, 2 * count - 1),
+        )
+        for i, share in plan.pixels.mpairs:
+          let over = float(share) * float(plan.pixels_other[i]) / 255
+          share = uint8(round(
+            if kind == Kind.Over: over
+            else:
+              let alpha = border.alpha * float(plan.pixels_other[i]) / 255
+              float(share) * float(plan.pixels_other[count+i]) / 255 * (1 - alpha) /
+                  (1 - border.alpha * over / 255)
+          ))
       else: plan.area.inkBox(piece, within, plan.pixels)
 
 
-  proc addBox*(plan: var Plan, frame: FrameLaid, style: StyleBox) =
+  proc addMoved(plan: var Plan; edges: Box; radius, thickness: float; ground, border: Colour) =
+    ## Draw box whose edges stand between two pixels, and its border inside them.
+    # Keep background off round border alone, as where box stands on whole pixels.
+    if radius > 0 and ground.alpha > 0 and thickness > 0 and border.alpha < 1:
+      plan.addRound(edges, Kind.Under, radius, thickness, ground, border)
+      plan.addRound(edges, Kind.Over, radius, thickness, border)
+      return
+    if ground.alpha > 0:
+      plan.addRound(edges, Kind.Box, radius, if radius > 0: thickness / 2 else: 0.0, ground)
+    if thickness > 0: plan.addRound(edges, Kind.Border, radius, thickness, border)
+
+
+  proc addBox*(plan: var Plan, frame: FrameLaid, style: StyleBox, moved = Place()) =
     ## Draw box as element of page with such style shows it: shadow, background, then border.
-    ##   Its edges end on whole pixels of screen, by rule of browser (`extents.nim`).
+    ##   Its edges end on whole pixels of screen, by rule of browser (`extents.nim`), and `moved`
+    ##       takes them on from there, as `translate` of page does, to between two pixels too.
     ##   Border stands within box, as `box-sizing: border-box` has it.
+    var box = frame.frameDrawn(plan.scale)
     let
-      box = frame.frameDrawn(plan.scale)
       (ground, border) = (style.ground, style.border)
+      (across, down) = (moved.x.orZero * plan.scale, moved.y.orZero * plan.scale)
     if box.width <= 0 or box.height <= 0: return
+    if not (abs(across) + abs(down) < PLACE_SHOWN_MOST): return
+    box.x += int(floor(across))
+    box.y += int(floor(down))
     let
       side = min(box.width, box.height)
       radius = clamp(style.radius.orZero * plan.scale, 0.0, side / 2)
@@ -497,7 +584,11 @@ when not defined(js):
       thickness = if thick > 0 and border.alpha > 0: max(1, int(thick)) else: 0
       (is_grounded, is_bordered) = (ground.alpha > 0, thickness > 0)
       edge = box.toBounds
-    if style.shadow.colour.alpha > 0: plan.addShadow(box, style, radius)
+      edges = box.toBox(across - floor(across), down - floor(down))
+    if style.shadow.colour.alpha > 0: plan.addShadow(edges, style, radius)
+    if edges != box.toBox:
+      plan.addMoved(edges, radius, float(thickness), ground, border)
+      return
 
     # Draw sharp box as few full ones.
     if radius <= 0:
@@ -519,10 +610,10 @@ when not defined(js):
 
     # Keep background off round border: half under opaque one, and by one shared edge else.
     if is_grounded and is_bordered and border.alpha < 1:
-      plan.addRound(box, Kind.Ring, radius, float(thickness), ground, border)
+      plan.addRound(edges, Kind.Ring, radius, float(thickness), ground, border)
       return
-    if is_grounded: plan.addRound(box, Kind.Box, radius, thickness / 2, ground)
-    if is_bordered: plan.addRound(box, Kind.Border, radius, float(thickness), border)
+    if is_grounded: plan.addRound(edges, Kind.Box, radius, thickness / 2, ground)
+    if is_bordered: plan.addRound(edges, Kind.Border, radius, float(thickness), border)
 
 
   proc addBox*(plan: var Plan, frame: FrameLaid, colour: Colour, radius = 0.0) =
@@ -530,10 +621,48 @@ when not defined(js):
     plan.addBox(frame, StyleBox(ground: colour, radius: radius))
 
 
+  proc addRectangle*(plan: var Plan, frame: FrameLaid, style: StyleBox) =
+    ## Draw rectangle as `rect` of drawing in page shows it: its edges stay where they fall, and its
+    ##     border stands astride them, as thick as style says.
+    ##   `shadow` of style has no use here, as there.
+    let sum = abs(frame.x) + abs(frame.y) + abs(frame.width) + abs(frame.height)
+    if not (sum * plan.scale < PLACE_SHOWN_MOST): return
+    let
+      edges = Box(
+        left: frame.x * plan.scale,
+        top: frame.y * plan.scale,
+        right: (frame.x + frame.width) * plan.scale,
+        foot: (frame.y + frame.height) * plan.scale,
+      )
+      side = min(edges.right - edges.left, edges.foot - edges.top)
+      radius = clamp(style.radius.orZero * plan.scale, 0.0, max(0.0, side / 2))
+      thickness = min(style.thickness.orZero * plan.scale, SPREAD_MOST)
+      half = thickness / 2
+    if side <= 0: return
+    if style.ground.alpha > 0: plan.addRound(edges, Kind.Box, radius, 0, style.ground)
+    if thickness > 0 and style.border.alpha > 0: plan.addRound(
+      Box(
+        left: edges.left - half,
+        top: edges.top - half,
+        right: edges.right + half,
+        foot: edges.foot + half,
+      ),
+      Kind.Border,
+      if radius > 0: radius + half else: 0.0,
+      thickness,
+      style.border,
+    )
+
+
 
   #[ Text ]#
 
-  func bounds(steps: openArray[StepOutline], placing: Placing, reach: float): Patch =
+  func bounds(
+    steps: openArray[StepOutline],
+    placing: Placing,
+    reach: float,
+    turn: tuple[cosine, sine: float] = (1.0, 0.0),
+  ): Patch =
     ## Find pixels that letter can touch, by all its points, with ink that reaches so far past them.
     var
       (left, top, right, foot) = (Inf, Inf, -Inf, -Inf)
@@ -550,7 +679,11 @@ when not defined(js):
       if step.kind in {KindStep.Move, KindStep.Line}: points[1] = points[0]
       if step.kind != KindStep.Cubic: points[2] = points[0]
       for (x, y) in points:
-        let (place_x, place_y) = (float(x + across) * placing.scale, -float(y + up) * placing.scale)
+        let
+          (at_x, at_y) = (float(x + across) * placing.scale, -float(y + up) * placing.scale)
+          (place_x, place_y) = (
+            at_x * turn.cosine - at_y * turn.sine, at_x * turn.sine + at_y * turn.cosine
+          )
         (left, right) = (min(left, place_x), max(right, place_x))
         (top, foot) = (min(top, place_y), max(foot, place_y))
     if left > right: return
@@ -568,32 +701,39 @@ when not defined(js):
     x, y: float;
     colour: Colour;
     reach: float;
+    moved: Place;
+    sigma = 0.0;
   ) =
-    ## Draw letters of line, or ring around each that reaches so far.
+    ## Draw letters of line, or ring around each that reaches so far, or shadow so soft.
     ##   Runs for each letter of each frame: one look into table, and ink for new ones alone.
     if not (colour.alpha > 0) or line.letters.len == 0: return
     # No test on x86 reaches this, since number that is none turns to lowest whole one there.
     #   It turns to zero on ARM, so text would stand in corner of window.
-    if not (max(abs(x), abs(y)) < PLACE_SHOWN_MOST): return
+    let moved = Place(x: moved.x.orZero, y: moved.y.orZero)
+    if not (abs(x) + abs(y) + abs(moved.x) + abs(moved.y) < PLACE_SHOWN_MOST): return
     doAssert line.scale == plan.scale, "Line must be laid out for scale of window, i.e. `" &
         $plan.scale & "`; got one for `" & $line.scale & "`."
     let
       (size, scale) = (line.size, plan.scale)
       level = levelInk(colour.red.toShare, colour.green.toShare, colour.blue.toShare)
+      # What moves text takes it on from where it stands on screen, so that is rounded first.
       left = floor(x * scale * 64) / 64
-      baseline = int(floor(y * scale + 0.5)) + int(round(line.baseline * scale))
+      across = float32(moved.x * scale)
+      baseline = int(floor(y * scale + 0.5)) + int(round(line.baseline * scale)) +
+          int(floor(moved.y * scale + 0.5))
     for letter in line.letters:
       let
-        quarters = int(floor((left + letter.x * scale) * 4 + 0.5))
+        # Browser adds this up in 32 bits, which says where letter between two quarters goes.
+        quarters = int(floor((float32(left + letter.x * scale) + across + 0.125'f32) * 4))
         (at, quarter) = (floorDiv(quarters, 4), floorMod(quarters, 4))
         key = Key(
-          kind: if reach > 0: Kind.Halo else: Kind.Letter,
+          kind: if sigma > 0: Kind.Shade elif reach > 0: Kind.Halo else: Kind.Letter,
           quarter: uint8(quarter),
-          level: uint8(level),
+          level: if sigma > 0: 0'u8 else: uint8(level),  # Shadow goes through no table.
           glyph: letter.glyph,
           face: faces[letter.face].digest,
           size: float32(size),
-          amount: float32(reach),
+          amount: float32(if sigma > 0: sigma else: reach),
         )
       var tiles: Slice[int]
       if not plan.stores[Stay.Kept].find(key, tiles):
@@ -601,22 +741,115 @@ when not defined(js):
           scale: size / float(faces[letter.face].units), quarter: Quarter(quarter)
         )
         faces[letter.face].outline(letter.glyph, plan.outline)
-        let patch = plan.outline.bounds(placing, reach)
+        let patch = plan.outline.bounds(
+          placing,
+          if sigma > 0: float(sigma.reachSoft) + 1 else: reach
+        )
         plan.pixels.setLen(patch.width * patch.height)
         if plan.pixels.len > 0:
-          if reach > 0:
+          if sigma > 0: plan.area.inkShadow(patch, plan.outline, placing, sigma, plan.pixels)
+          elif reach > 0:
             plan.area.inkHalo(patch, plan.outline, placing, reach, level, plan.pixels)
           else: plan.area.inkLetter(patch, plan.outline, placing, level, plan.pixels)
         tiles = plan.stores[Stay.Kept].keepPatch(key, patch, plan.pixels)
       plan.addTiles(Stay.Kept, tiles, at, baseline, colour)
 
 
-  proc addText*(
-    plan: var Plan; faces: openArray[FontFace]; line: Line; x, y: float; colour: Colour
+  func rounded(place: float, is_whole: bool): tuple[at: int, quarter: Quarter] =
+    ## Round place of letter to quarter of pixel, or to whole one.
+    if is_whole: return (int(floor(place + 0.5)), Quarter(0))
+    let quarters = int(floor(QUARTERS * place + 0.5))
+    (floorDiv(quarters, QUARTERS), Quarter(floorMod(quarters, QUARTERS)))
+
+
+  proc addTextTurned*(
+    plan: var Plan;
+    faces: openArray[FontFace];
+    line: Line;
+    x, y: float;
+    colour: Colour;
+    turn: float;
+    about: Place
   ) =
-    ## Draw line of text, by upper left corner of its box.
+    ## Draw line of text turned about place, by so many degrees clockwise.
+    ##   Runs for each letter: one look into table, and ink for new ones alone. Turn that goes on
+    ##       inks each letter anew in each frame, so it is for mark or for few words.
+    if not (colour.alpha > 0) or line.letters.len == 0: return
+    if not (abs(x) + abs(y) + abs(about.x) + abs(about.y) < PLACE_SHOWN_MOST): return
+    if not (abs(turn) < Inf): return
+    doAssert line.scale == plan.scale, "Line must be laid out for scale of window, i.e. `" &
+        $plan.scale & "`; got one for `" & $line.scale & "`."
+    let
+      (size, scale) = (line.size, plan.scale)
+      turn = floorMod(turn, 360.0)
+      level = levelInk(colour.red.toShare, colour.green.toShare, colour.blue.toShare)
+      (cosine, sine) = turn.sinesTurn
+      (is_level, is_upright) = (sine.relaxed == 0, cosine.relaxed == 0)
+      # Page sets corner of what it turns on whole pixel, and then place about which it turns.
+      (left, top) = (floor(x * scale + 0.5), floor(y * scale + 0.5))
+      # It counts way between both in 32 bits, where last bits of larger places are gone.
+      (across, down) = (
+        left + float32((about.x - x) * scale), top + float32((about.y - y) * scale)
+      )
+      baseline = top + round(line.baseline * scale)
+    for letter in line.letters:
+      let
+        (way_x, way_y) = (left + letter.x * scale - across, baseline - down)
+        # Browser sets letter at whole pixel across its line, where that line goes along axis.
+        at_x = rounded(across + way_x * cosine - way_y * sine, is_whole = is_upright)
+        at_y = rounded(down + way_x * sine + way_y * cosine, is_whole = is_level)
+      var digest = 0'u64
+      for value in [turn, float(at_y.quarter)]: digest.mix(value)
+      let key = Key(
+        kind: Kind.Letter,
+        quarter: uint8(at_x.quarter),
+        level: uint8(level),
+        glyph: letter.glyph,
+        face: faces[letter.face].digest,
+        size: float32(size),
+        path: digest,
+      )
+      var tiles: Slice[int]
+      if not plan.stores[Stay.Moving].find(key, tiles):
+        var placing = line.sizeAsked.toPlacing(faces[letter.face].units, (cosine, sine))
+        (placing.quarter, placing.quarter_down) = (at_x.quarter, at_y.quarter)
+        faces[letter.face].outline(letter.glyph, plan.outline)
+        let patch = plan.outline.bounds(placing, 0, (cosine, sine))
+        plan.pixels.setLen(patch.width * patch.height)
+        if plan.pixels.len > 0:
+          plan.area.inkLetter(patch, plan.outline, placing, level, plan.pixels)
+        tiles = plan.stores[Stay.Moving].keepPatch(key, patch, plan.pixels)
+      plan.addTiles(Stay.Moving, tiles, at_x.at, at_y.at, colour)
+
+
+  proc addShade*(
+    plan: var Plan;
+    faces: openArray[FontFace];
+    line: Line;
+    x, y: float;
+    shadow: Shadow;
+    moved = Place()
+  ) =
+    ## Draw shadow of each letter of line that stands there; add text itself after it.
+    let sigma = shadow.blur.orZero * plan.scale / 2
+    checkSoftness(sigma)
+    plan.addLetters(
+      faces, line, x, y, shadow.colour, reach = 0,
+      Place(x: moved.x.orZero + shadow.x.orZero, y: moved.y.orZero + shadow.y.orZero), sigma
+    )
+
+
+  proc addText*(
+    plan: var Plan;
+    faces: openArray[FontFace];
+    line: Line;
+    x, y: float;
+    colour: Colour;
+    moved = Place()
+  ) =
+    ## Draw line of text, by upper left corner of its box, and `moved` on from there.
     ##   Font faces and scale are those that `lay` took.
-    plan.addLetters(faces, line, x, y, colour, reach = 0)
+    plan.addLetters(faces, line, x, y, colour, reach = 0, moved)
 
 
   proc addHalo*(
@@ -625,10 +858,11 @@ when not defined(js):
     line: Line;
     x, y: float;
     colour: Colour;
-    reach: float
+    reach: float;
+    moved = Place()
   ) =
     ## Draw ring around each letter of line, which reaches so far past it; add text itself after it.
-    if reach > 0: plan.addLetters(faces, line, x, y, colour, reach * plan.scale)
+    if reach > 0: plan.addLetters(faces, line, x, y, colour, reach * plan.scale, moved)
 
 
 
