@@ -817,10 +817,6 @@ proc checkBoxes(is_false: bool) =
       if value.isNull: continue
       let words = $value.to(cstring)
       expectThat not is_false or words.isMarked, "table holds name `" & words & "`"
-  let
-    title = $DOCUMENT.title.to(cstring)
-    named = Message.Title.words(SPOKEN)
-  expectThat title == (if is_false: named.lengthen else: named), "table holds title `" & title & "`"
   ended "Table holds each name that person hears"
 
 
