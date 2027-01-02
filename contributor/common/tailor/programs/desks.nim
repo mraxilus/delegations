@@ -507,6 +507,7 @@ func toDesk*(text: string): tuple[desk: Desk, problems: seq[Problem]] =
   ## Build desk by actions of file, from empty one.
   let read = readActions[Action](text, ROOT)
   result.problems = read.problems
+  let count_read = result.problems.len
   for told in read.actions:
 
     # Clock, picture and cup come onto desk where file first names them.
@@ -518,6 +519,9 @@ func toDesk*(text: string): tuple[desk: Desk, problems: seq[Problem]] =
     let outcome = result.desk.ran(told.action, told.parameters, told.name)
     if outcome.problem.isNone: result.desk = outcome.state
     else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
+
+  # Put them in order again only where desk added some, since page copies each one on its way.
+  if result.problems.len > count_read: result.problems = result.problems.inOrder
 
 
 const TEXT_FIRST* = VERSION & """

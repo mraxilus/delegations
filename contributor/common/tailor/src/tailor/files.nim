@@ -214,6 +214,7 @@ func readActions*[A](text, root: string): tuple[
     result.problems.add Problem(line: spans[node].line, words: said)
   if roots.len == 0:
     result.problems.add Problem(line: 1, words: root.rootMissing)
+    result.problems = result.problems.inOrder
     return
 
   # Say where newer program wrote file, since it can hold actions that this one lacks.
