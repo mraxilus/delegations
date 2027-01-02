@@ -5765,7 +5765,9 @@ proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
       discard prior.elements[last].rect
       if isOver: break
     count += weight
-    if view.is_loaded[u] and view.elements[u].isColourless:
+    # pa pagbu poi na pu se merli cu nitcu le mulno gunka va'o lo nu ri na surla
+    if view.is_loaded[u] and view.elements[u].isColourless and
+        (view.is_built[u] or view.elements[u].isResting):
       view.elements[u].recoloured
       continue
     view.elements[u].woken
@@ -5999,7 +6001,11 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
   # pa pagbu poi denpa le cnino se jarco cu jarco le pu se jarco to `relooked` toi
   var named: seq[Slot]
   for slot in waking:
-    let is_readied = slot.view.elements[slot.u].isReadied
+    let
+      element = slot.view.elements[slot.u]
+      is_readied = element.isReadied
+    # le skari po'o cu na cedra pa pagbu gi'e se ki'u bo na fanta lo nu ri se merli gi'e se cmene
+    if element.isColourless: element.recoloured
     slot.view.loaded(slot.u)
     if not (is_readied or slot.view.isUnlooked(slot.u)): named.add slot
   waking.keepItIf(not it.view.isUnlooked(it.u))
@@ -8390,7 +8396,8 @@ proc coloured(flow: Flow, is_shown: bool) =
   ## jarco ja mipri lo skari be lo valsi .e lo linji to `#2368` toi
   ##   .i pa skari cu galfi le stuzi be no da
   ##   .i se ki'u bo ro pagbu poi se viska cu cenba ca le gunka be le nu danre
-  ##   .i ro drata pagbu cu cenba ba le bavla'i pixra to `relooked` toi
+  ##   .i ro drata pagbu poi jibni cu cenba ba le bavla'i pixra to `relooked` toi
+  ##   .i ro darno pagbu cu cenba ca lo nu ri binxo lo jibni
   ##   .i ki'u bo le skami da'i cu pixra ro pagbu ze'a `18–20 ms` ca pa pixra to `#1489` toi
   ##   .i ji'a le mlana .e le liste be lo valsi poi se sisku cu cenba
   ##   .i le liste be ro skari cu stali ki'u lo nu ri ctuca lo nu pa skari cu sinxa ma kau
