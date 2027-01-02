@@ -3,7 +3,7 @@
 {.experimental: "strictFuncs".}
 
 import std/[sequtils, strutils, unittest]
-import ../../src/[findings, font_families]
+import ../../src/[assets, findings, font_families, font_files]
 
 
 const KEEPING = """
@@ -79,6 +79,31 @@ suite "Font families":
     check isFamily("Commit Mono UI")
     check not isFamily("Instrument Sans")  # different family, similar words
     check not isFamily("Spline Sans Mono")
+
+
+  test "script no Noto font draws takes family of its own, under each name that opens with it":
+    for name in ["Zbalermorna", "Zbalermorna Balvi", "Zbalermorna Crisa"]:
+      check isFamily(name)
+      check checkFontFamilies(
+        "p.html", "  .letters { font-family: \"" & name & "\", \"Noto Sans\"; }\n"
+      ).len == 0
+    check not isFamily("Crisa")  # name of font alone tells no script
+    check not isFamily("Zbaler")
+    # Noto Serif cannot draw heading in that script, so its family leads there too.
+    check checkFontFamilies("p.html", "  h1 { font-family: \"Zbalermorna\"; }\n").len == 0
+
+
+  test "each family of script draws what no Noto font of store maps (Article X.8)":
+    # Row is exception to X.8, and this is its reason, as far as store shows it.
+    for family in FAMILIES_SCRIPT:
+      var drawing: seq[string]
+      for (file, _, _, ranges) in ASSETS:
+        let held = ranges.toRanges
+        if file.toLowerAscii.startsWith("noto"):
+          check held.allIt(it.b < family.codepoints.a or it.a > family.codepoints.b)
+        elif held.anyIt(it.a <= family.codepoints.a and it.b >= family.codepoints.b):
+          drawing.add file
+      check drawing.len > 0  # store serves font face that draws whole script
 
 
   test "first family is read unquoted, whatever quoting stack uses":

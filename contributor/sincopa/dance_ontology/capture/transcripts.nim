@@ -1,15 +1,16 @@
 ## Turn recording into session: each band as two sources, and phone, on clock of recorder.
 ##
-##   |-------------|------------------------------------------------------------------------|
-##   | Code        | Meaning                                                                |
-##   |-------------|------------------------------------------------------------------------|
-##   | Wearing     | one band from when it woke until it slept, with what it read           |
-##   | wearings    | each wearing of recording, with packets that never came                |
-##   | tie         | clock of both streams of wearing, set by marks                         |
-##   | start       | moment of recorder from which session counts                           |
-##   | motion      | what phone itself felt, in form that motion of band has                |
-##   | toSession   | file of session that holds each of them                                |
-##   |-------------|------------------------------------------------------------------------|
+##   |---------------|------------------------------------------------------------------------|
+##   | Code          | Meaning                                                                |
+##   |---------------|------------------------------------------------------------------------|
+##   | Wearing       | one band from when it woke until it slept, with what it read           |
+##   | wearings      | each wearing of recording, with packets that never came                |
+##   | tie           | clock of both streams of wearing, set by marks                         |
+##   | start         | moment of recorder from which session counts                           |
+##   | shotByPicture | what camera did for each picture, by moment that both have             |
+##   | motion        | what phone itself felt, in form that motion of band has                |
+##   | toSession     | file of session that holds each of them                                |
+##   |---------------|------------------------------------------------------------------------|
 ##
 ##   Motion is one source and loudness other, since they speak at moments of their own.
 ##     Both have clock of same board, so both get same marks.
@@ -36,7 +37,10 @@ import ../simulation/vector
 export recordings, sessions, sounds
 
 
-type
+type  #  Define what recording tells beside its own things.
+  Stand* {.pure.} = enum  ## Define what path of camera says: where it is, and its three ways.
+    At, Right, Up, Ahead
+
   Wearing* = object  ## Define one band, from when it woke until it slept or recording ended.
     band*: int  ## Hold its place among bands of recording.
     lost*: int  ## Count packets that never came.
@@ -53,6 +57,8 @@ const
   SPREAD_TURN = 0.05  ## Take turn as off by so many radians per second: 3 degrees, at rest.
   SPREAD_PULL = 0.4  ## Take pull as off by so much: 40 thousandths of weight, at rest.
   SPREAD_LEVEL = 1.0  ## Take level as off by one step.
+  MICROS_APART = 1_000'u64
+    ## Take shot and picture within so many microseconds as one: pictures come 8,000 apart or more.
 
 
 
@@ -110,6 +116,19 @@ func start*(recording: Recording): uint64 =
 
 func toInstant*(at, start: uint64): Instant = Instant((int64(at) - int64(start)) * NANOS_MICRO)
   ## Get moment of session off moment of recorder, and off one from which session counts.
+
+
+func shotByPicture*(recording: Recording): seq[Option[int]] =
+  ## Find shot of each picture; none where camera told nothing of it.
+  ##   Both come in order, and shot that film dropped is passed over.
+  ##   Film rounds its moments anew, so those of first real phone lay 1 to 2 µs off their shots.
+  var next = 0
+  for picture in recording.pictures:
+    while next < recording.shots.len and recording.shots[next].at + MICROS_APART < picture.at:
+      inc next
+    let is_near =
+      next < recording.shots.len and recording.shots[next].at <= picture.at + MICROS_APART
+    result.add if is_near: some(next) else: none(int)
 
 
 func wearings*(recording: Recording): seq[Wearing] =
@@ -202,8 +221,9 @@ func motion*(recording: Recording): Stream[Instrument, 3] =
 
 #[ Session ]#
 
-func toSession*(recording: Recording): string =
-  ## Write session that holds motion and loudness of each wearing, and motion of phone.
+func toSession*(recording: Recording; path = none(Stream[Stand, 3])): string =
+  ## Write session that holds motion and loudness of each wearing, motion of phone, and path of its
+  ##     camera where somebody found that (`surveys`).
   ##   All stand on clock of recorder.
   var journal: Journal
   for wearing in recording.wearings:
@@ -221,4 +241,8 @@ func toSession*(recording: Recording): string =
     let source = journal.declare(Origin(name: "motion of phone"), felt)
     doAssert journal.tell(source, Mark()), "Clock of recorder must be one that sessions hold."
     doAssert journal.tell(source, felt), "Motion must be told in order."
+    if path.isSome:
+      let found = journal.declare(
+        Origin(name: "path of camera", maker: "rooms 1", made_from: @[source]), path.get)
+      doAssert journal.tell(found, path.get), "Path must be told in order."
   journal.take

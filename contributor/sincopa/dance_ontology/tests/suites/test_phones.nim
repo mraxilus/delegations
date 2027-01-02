@@ -54,7 +54,8 @@ proc filmed(rng: var Rand; swing: Swing; held: uint32): Recording =
     let at = NOW + uint64(2_000 + i * MICROS_PICTURE)
     result.shots.add Shot(at: at, exposure: 8_000_000, skew: 9_000_000)
     if i mod 7 == 3: continue  # Film dropped this one.
-    result.pictures.add Picture(film: int(i mod 11 > 0), at: at)
+    # Film tells moment 2 µs off shot, as first real phone did.
+    result.pictures.add Picture(film: int(i mod 11 > 0), at: at + 2)
 
 
 suite "Internal: Phones":

@@ -43,6 +43,7 @@ suite "Internal: Words of the recorder":
     check language.wornShown(0, 0, 0) == "0 packets, 0 breaks, longest silence 0.0 s"
     check language.wornShown(1, 1, 1000) == "1 packet, 1 break, longest silence 1.0 s"
     check language.wornShown(2, 2, 1500) == "2 packets, 2 breaks, longest silence 1.5 s"
+    check language.versionShown(14, 10) == "App 14, with band program 10"
     check language.nightShown(59) == "0:00:59" and language.nightShown(14_400) == "4:00:00"
     for (minutes, expected) in [(1, "1 minute"), (2, "2 minutes"), (60, "1 hour"),
         (90, "90 minutes"), (120, "2 hours")]:

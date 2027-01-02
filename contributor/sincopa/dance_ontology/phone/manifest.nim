@@ -25,7 +25,7 @@ type  #  Define what app may do, and for which Android it asks.
     is_needed: bool
 
 const
-  VERSION_APP = 12  ## Raise with each app that person is given, else phone takes it for old one.
+  VERSION_APP* = 14  ## Raise with each app that person is given, else phone takes it for old one.
   ANDROID_LEAST* = 29  ## Run on Android 10 and later: earlier ones keep files elsewhere.
   ANDROID_MADE = 34  ## Say for which Android app was made, whose rules it then follows.
   PACKAGE = "dance.recorder"

@@ -40,6 +40,8 @@ class Film(
   private var session: CameraCaptureSession? = null
   private var shown: Surface? = null
   private var zoom = 1f
+  /** Hold focal length of each lens that this film told of. */
+  private val lenses = mutableSetOf<Float>()
   private var isClosed = false
 
   private var encoder: MediaCodec? = null
@@ -172,13 +174,32 @@ class Film(
       val stamp = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return
       val isAwake = facts?.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
         CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+      if (isGoing) tell(result)
       if (isGoing) Core.shoot(if (isAwake) stamp else awake(stamp),
         result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 0,
         result.get(CaptureResult.SENSOR_ROLLING_SHUTTER_SKEW) ?: 0,
         result.get(CaptureResult.LENS_FOCAL_LENGTH) ?: 0f,
-        result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f, zoom,
+        result.get(CaptureResult.LENS_FOCUS_DISTANCE) ?: 0f, zoomed(result),
         result.get(CaptureResult.LENS_INTRINSIC_CALIBRATION) ?: FloatArray(0))
     }
+  }
+
+  /** Give zoom of this picture, since lens follows wish some pictures later. */
+  private fun zoomed(result: TotalCaptureResult): Float = (if (Build.VERSION.SDK_INT < 30) null
+    else result.get(CaptureResult.CONTROL_ZOOM_RATIO)) ?: zoom
+
+  /** Tell how lens bends and where it sits, once in each film for each lens that takes pictures. */
+  private fun tell(result: TotalCaptureResult) {
+    val lens = result.get(CaptureResult.LENS_FOCAL_LENGTH) ?: return
+    if (Build.VERSION.SDK_INT < 28 || !lenses.add(lens)) return
+    val from = facts?.get(CameraCharacteristics.LENS_POSE_REFERENCE)
+    val place = result.get(CaptureResult.LENS_POSE_TRANSLATION)
+    listOf(
+      "bends of lens $lens" to result.get(CaptureResult.LENS_DISTORTION)?.joinToString(),
+      "place of lens $lens" to place?.let { "$from, ${it.joinToString()}" },
+      "turn of lens $lens" to result.get(CaptureResult.LENS_POSE_ROTATION)?.joinToString(),
+      "mending of lens $lens" to result.get(CaptureResult.DISTORTION_CORRECTION_MODE)
+    ).forEach { (name, value) -> House.tell(Event.FACT, text = "$name\n$value") }
   }
 
   /** Film from now on, held as phone is held; camera that still opens begins once it is there. */
@@ -201,6 +222,7 @@ class Film(
       }
       isGoing = true
       House.tell(Event.FILMING, 1)
+      lenses.clear()
       tell(sensor)
       begin()
     } catch (error: Exception) { fail(error) }

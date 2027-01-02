@@ -55,10 +55,10 @@
 ##     [FontFace, StepOutline] -> glyphs
 ##     Letter -> Line
 ##     [FontFace, Style, Line] -> lines
-##     [Extent, Frame] -> Window -> windows
+##     [Extent, Frame, PointerShape] -> Window -> windows
 ##     Window -> Answer -> dialogs
 ##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
-##     [Box, Scroll, Turns] -> Controls -> controls
+##     [Box, Scroll, Turns, PointerShape] -> Controls -> controls
 ##     [Window, Controls] -> acts
 ##     Typed -> Steps -> typing
 ##     [Typed, Stop] -> ActField

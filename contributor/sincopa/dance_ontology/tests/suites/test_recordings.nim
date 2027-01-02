@@ -7,6 +7,7 @@ import std/[random, sequtils, unittest]
 import protobuf_serialization except Recording
 import protobuf_serialization/std/enums
 
+import ../tapes
 import ../../capture/[pieces, recordings]
 from ../../capture/recordings_schema as schema import nil
 
@@ -60,18 +61,6 @@ func drawn(rng: var Rand): Recording =
     elif T is Film: rng.drawn list, 4
     elif T is Arrival: rng.drawn list, ARRIVALS
     else: rng.drawn list, OTHERS
-
-
-func written(recording: Recording): tuple[file: string, ends: seq[int]] =
-  ## Write recording as recorder does, and say where each piece ends.
-  ##   Bands and films go first, since things that came speak of them.
-  result.file = LINE_FORMAT
-  for is_told_of in [true, false]:
-    for list in recording.fields:
-      if (list is seq[Band] or list is seq[Film]) == is_told_of:
-        for thing in list:
-          result.file.add thing.toPiece
-          result.ends.add result.file.len
 
 
 func count(recording: Recording): int =

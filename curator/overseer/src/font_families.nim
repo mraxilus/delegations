@@ -1,5 +1,6 @@
 ## Enforce font faces presentation target ships (Article X.8), over sources declaring them.
 ##   X.8 names three families by role and forbids naming one viewer may lack.
+##     Script no Noto font draws takes family of its own, which `FAMILIES_SCRIPT` lists.
 ##   Nothing held it before this: every target had drifted.
 ##     One drifted to Google Fonts, and three to system stacks.
 ##     Drift was found by reading rather than by check.
@@ -13,7 +14,10 @@
 ##         So they cost nothing and stay free.
 ##       X.8's "names one viewer may lack" is violation only where primary is one viewer may lack.
 ##       Rule is crisp where allow-list of every acceptable fallback would be list nobody maintains.
+##       Cost: family of script passes wherever it leads, since source never tells what its text is.
+##         X.8 lets it lead text of that script alone, and reading holds that.
 ##     Heading. Selector whose *subject* is `h1`..`h6` must set serif family, one `var()` deep.
+##       Heading in script no Noto font draws sets family of that script.
 ##       Stacks live in custom properties here, so resolver substitutes property's own value once.
 ##       Subject rather than whole selector, since `.plate h3 .tag` styles label inside heading
 ##           rather than heading.
@@ -54,16 +58,29 @@ import std/[sequtils, strutils]
 import ./findings
 
 
+type FamilyScript* = object  ## Define family that draws script no Noto font draws.
+  name*: string  ## Name family, which each face of it opens with, as `Zbalermorna Crisa`.
+  codepoints*: Slice[int]  ## Bound codepoints script stands at, which no Noto font of store maps.
+
+
 const  #  Name families that X.8 admits, and marks that show family in page.
   SERIF* = "Noto Serif"  ## Name family X.8 gives headings and titles.
   SANS* = "Noto Sans"  ## Name family X.8 gives body and interface text.
   MONO* = "Commit Mono"  ## Name family X.8 gives code, data and figures.
   FAMILIES = [SERIF, SANS, MONO]
-    ## List every family X.8 admits, in role order.
+    ## List every family X.8 gives role, in role order.
     ##   Match is by prefix.
     ##     So target's own `@font-face` alias -- `Noto Sans UI`, `Noto Sans Math` -- is same family
     ##         named for its subset.
     ##     Such alias is not second family smuggled in.
+  FAMILIES_SCRIPT* = [
+    # Script for Lojban, whose letters stand in private area of Unicode (#2342D1).
+    FamilyScript(name: "Zbalermorna", codepoints: 0xED80..0xEDBF),
+  ]
+    ## List family of each script no Noto font draws (Article X.8), matched by prefix as well.
+    ##   So page can offer several fonts of one script under one row.
+    ##   Suite holds each row to store: no Noto font there maps any of its codepoints.
+    ##     Cost: Noto font that store lacks is unseen, so curator who adds row looks for one.
   HOSTS* = [
     "fonts.googleapis.com",
     "fonts.gstatic.com",
@@ -106,11 +123,15 @@ const  #  Name families that X.8 admits, and marks that show family in page.
     ##     That is precisely what X.8 forbids.
 
 
+func isFamilyScript(name: string): bool = FAMILIES_SCRIPT.anyIt(name.startsWith(it.name))
+  ## Decide whether family name is one of script no Noto font draws, by prefix.
+
+
 func isFamily*(name: string): bool =
   ## Decide whether family name is one X.8 admits, by prefix so subset aliases pass.
   for family in FAMILIES:
     if name.startsWith(family): return true
-  false
+  name.isFamilyScript
 
 
 func familiesShorthand*(value: string): string =
@@ -316,6 +337,7 @@ func checkFontFamilies*(path, content: string): seq[Finding] =
       selector = before[0 ..< before.find(SHORTHAND)]
     if not selector.isHeading: continue
     let first = value.resolved(properties).familyFirst
+    if first.isFamilyScript: continue  # Noto Serif cannot draw heading in that script.
     if first.len > 0 and first.toLowerAscii notin DEFERS and not first.startsWith(SERIF):
       result.add finding(
         path,

@@ -30,6 +30,8 @@ type  #  Define references to what SDL3 alone looks into, so build tells one fro
   WindowOfSdl {.incompleteStruct, header: HEADER, importc: "SDL_Window".} = object
   HandleWindow* = ptr WindowOfSdl
   HandleContext* {.header: HEADER, importc: "SDL_GLContext".} = distinct pointer
+  CursorOfSdl {.incompleteStruct, header: HEADER, importc: "SDL_Cursor".} = object
+  HandleCursor* = ptr CursorOfSdl
 
 type  #  Define events, keys and buttons, each by its number and its name in header.
   EventKind* {.pure.} = enum
@@ -200,6 +202,14 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     Left = (1, "SDL_BUTTON_LEFT")
     Middle = (2, "SDL_BUTTON_MIDDLE")
     Right = (3, "SDL_BUTTON_RIGHT")
+
+  SystemCursor* {.pure.} = enum  ## Define pictures of pointer that system has.
+    Default = (0, "SDL_SYSTEM_CURSOR_DEFAULT")
+    Text = (1, "SDL_SYSTEM_CURSOR_TEXT")
+    EwResize = (7, "SDL_SYSTEM_CURSOR_EW_RESIZE")
+    NsResize = (8, "SDL_SYSTEM_CURSOR_NS_RESIZE")
+    Move = (9, "SDL_SYSTEM_CURSOR_MOVE")
+    Pointer = (11, "SDL_SYSTEM_CURSOR_POINTER")
 
   TouchDevice* {.pure.} = enum  ## Define what kind of surface finger lies on.
     Invalid = (-1, "SDL_TOUCH_DEVICE_INVALID")  ## Mark device that SDL does not know.
@@ -386,6 +396,21 @@ proc showWindow*(window: HandleWindow): bool {.discardable, importc: "SDL_ShowWi
 proc setWindowTitle*(window: HandleWindow, title: cstring): bool
   {.discardable, importc: "SDL_SetWindowTitle".}
   ## Change title of window.
+
+proc createSystemCursor*(cursor: cint): HandleCursor {.importc: "SDL_CreateSystemCursor".}
+  ## Make pointer of this picture of system; nil where system has none.
+
+proc getDefaultCursor*(): HandleCursor {.importc: "SDL_GetDefaultCursor".}
+  ## Read arrow of system, which SDL3 owns.
+
+proc getMouseFocus*(): HandleWindow {.importc: "SDL_GetMouseFocus".}
+  ## Read which window of program pointer stands over; nil where it stands over none.
+
+proc setCursor*(cursor: HandleCursor): bool {.discardable, importc: "SDL_SetCursor".}
+  ## Show this pointer over each window of program; one that shows already costs nothing.
+
+proc destroyCursor*(cursor: HandleCursor) {.importc: "SDL_DestroyCursor".}
+  ## Let pointer go; arrow shows where it did.
 
 proc windowId*(window: HandleWindow): uint32 {.importc: "SDL_GetWindowID".}
   ## Read number by which events name window.
@@ -613,7 +638,7 @@ func checks[E: enum](members: typedesc[E]): string =
 #  Gather one assertion for each number above, so build stops where header parts from it.
 const CHECKS = block:
   var text = "#include " & HEADER & "\n" & EventKind.checks & Scancode.checks &
-      MouseButton.checks & TouchDevice.checks
+      MouseButton.checks & SystemCursor.checks & TouchDevice.checks
   for (number, name) in LUT_NAME_BY_FLAG: text.add check(number, name)
   text
 

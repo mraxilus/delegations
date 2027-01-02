@@ -287,6 +287,9 @@ proc saveScene(path: string, scene: Scene) =
   - A box can be far larger than the window, as the ground of a long list in a `cut`. So can a
     shadow that dims all around a part, by a spread of 9,999 px. A line can end far outside, as in a
     graph that a person magnifies.
+  - A graph that slides by whole pixels of the screen keeps its ink, and only what comes into sight
+    is inked. One that slides by part of a pixel is inked anew in each frame. So round its way, as
+    `round(way * window.scale) / window.scale` does.
   - A circle stays within 32,000 pixels of the screen, and a shadow ends within as many from its
     box. The pane stops the program past that, and where a blur is below zero or past 160 pixels.
   - A place or a size that is no number draws nothing, and a style with such a number counts it as
@@ -410,6 +413,7 @@ while is_open:
           let box: FrameLaid = (36.0, 80 + 24 * float(i) - top_rows, 200.0, 24.0)
           if controls.press("row", box, KindControl.Name, index = row.id).is_pressed: select(row)
   controls.finish
+  window.showPointer(controls.shape)  # Beam over a field, and the hand where you ask for it.
   window.draw(pane)
   window.present
 ```
@@ -490,6 +494,37 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   the keyboard on the pressed button, and then `Space` presses it again.
 - **Ask `isPointerTaken` before your scene shows what is under the pointer.**
 - **This says which control was pressed, and never what that does.**
+
+### The shape of the pointer
+
+A browser turns the pointer as it passes over a field or a link. `controls.shape` says the same for
+a window, and `window.showPointer` shows it. Call both in each frame, after `finish`.
+
+```nim
+let save = controls.press("save", (36.0, 36.0, 120.0, 32.0), shape = PointerShape.Hand)
+```
+
+| Shape | `cursor` of a page | Shows by itself |
+| --- | --- | --- |
+| `Arrow` | `default` | over each control that the other rows do not name |
+| `Hand` | `pointer` | over a `Link` that is not grey |
+| `Beam` | `text` | over a field of text or of a number that is not grey |
+| `Across` | `ew-resize` | while a drag moves a number, wherever the pointer goes |
+| `Down` | `ns-resize` | nowhere: it is for an edge that a drag moves up or down |
+| `Free` | `move` | nowhere: it is for a thing that a drag moves any way |
+
+- **Give a `press` any other shape by `shape`**, as a style sheet gives `cursor`. It counts for a
+  grey control too, as on a page. So give that one the arrow, if you want it there:
+  `shape = if is_enabled: PointerShape.Hand else: PointerShape.Arrow`.
+- **`controls.shape` holds between two frames too.** A window that draws nothing for a motion of the
+  pointer calls `showPointer` right after `take`.
+- **A slider or a number keeps its own shape while it is dragged.** Else the topmost control under
+  the pointer says it, whatever a button holds.
+- **Show your own shape over your scene, and while a person turns it.** `isPointerTaken` tells both,
+  as on a page whose scene catches the pointer (`setPointerCapture`):
+  `window.showPointer(if controls.isPointerTaken: controls.shape else: PointerShape.Arrow)`. With
+  `controls.shape` alone, a drag of the scene shows the hand or the beam of each control that it
+  passes. A page that does not catch the pointer does so too.
 
 ### Fields of text
 

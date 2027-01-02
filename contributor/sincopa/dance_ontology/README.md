@@ -73,6 +73,7 @@ nim r tools/build.nim programs                     # that program for the cable,
 nim r tools/build.nim kotlin                       # compile the Kotlin of the app
 nim r tools/build.nim app                          # the whole app of a phone, signed
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
+nim r tools/rooms.nim <file.bands> <file.session>  # path of the phone out of its recording
 ```
 
 The first three run from the repository root, and the rest from this directory. This needs
@@ -97,6 +98,11 @@ whole night. `kotlin` and `drive` need Java 17 or later, and they fetch 155 MB o
 clang, the linker `lld` and `zip`. It takes four things from the folder that `DANCE_ANDROID` names,
 as `tools/android.nim` lists them. The key that signs the app is one of them, and it never comes
 into the repository.
+
+`tools/rooms.nim` reads the films with `ffmpeg`. The films have to stand beside the recording, as
+the app left them. It ends with 1 where the path fails a measure, and leaves the path out of the
+session. Move the phone for some two seconds as each film begins, and lay it down only then. Else
+nothing tells how large the room is.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -176,8 +182,9 @@ capture/                           each source of a dance as a stream or as span
                                    the file that keeps a session, piece after piece,
                                    what a camera and a motion sensor must read off a pose,
                                    how a sensor stands in the room, which way a phone looked at
-                                   each picture of its film, where a body lies on
-                                   its sights, the one pose that all sources together say,
+                                   each picture of its film, where it was in the room all
+                                   through a recording, where a body lies on its sights,
+                                   the one pose that all sources together say,
                                    which hands stay joined, the packets that a band sends,
                                    and the recording that keeps all that came, just as it came
 boards/                            the program of the band that a dancer wears on a limb
@@ -198,14 +205,16 @@ tools/drive/                       harness `drive` renders every page with, in T
 tools/states.nim                   writes couple/states.md
 tools/rises.nim                    writes couple/rises.json and couple/rises.md
 tools/passages.nim                 writes couple/passages.json
-tests/                             the laws of the couple as points (test_couple), of the map of
-                                   its states (test_states), of its changes of height
-                                   (test_rises), of the passages between them (test_passages),
-                                   of its fields (test_field) and of its pulls by hand
-                                   (test_pull);
+tools/rooms.nim                    finds where the phone was, and judges its own answer
+tests/                             the laws of the couple as points (test_couple), of the repair of
+                                   a dance (test_repair), of the map of its states (test_states), of
+                                   its changes of height (test_rises), of the passages between them
+                                   (test_passages), of its fields (test_field) and of its pulls by
+                                   hand (test_pull);
                                    the simulation's (test_rigid, test_read), the engine's
                                    (test_engine) and the planner's (test_plan); test_said and
-                                   test_browser, in JavaScript; test_refused, which asks the
+                                   test_browser, in JavaScript; the path of a phone's
+                                   (test_rooms, test_lies, test_films); test_refused, which asks the
                                    couple as points for what the rulings refuse; test_suites,
                                    which runs every other suite as one binary from suites/:
                                    the laws over every pair of frames, the tape's (test_limb)

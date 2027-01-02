@@ -36,15 +36,15 @@ type Look* = object  ## Define which way camera looks, in room whose heading nob
 func moments*(recording: Recording; film: int): seq[Instant] =
   ## List moment of each picture of film: middle of what its middle row saw.
   ##   Picture that camera told nothing of has its first moment in place of that.
-  ##   Shots and pictures come in order, and shot that film dropped is passed over.
-  let start = recording.start
-  var next = 0
-  for picture in recording.pictures:
+  let
+    start = recording.start
+    shots = recording.shotByPicture
+  for i, picture in recording.pictures:
     if picture.film != film: continue
-    while next < recording.shots.len and recording.shots[next].at < picture.at: inc next
     var span = 0'u64
-    if next < recording.shots.len and recording.shots[next].at == picture.at:
-      span = (recording.shots[next].exposure + recording.shots[next].skew) div 2
+    if shots[i].isSome:
+      let shot = recording.shots[shots[i].get]
+      span = (shot.exposure + shot.skew) div 2
     result.add picture.at.toInstant(start) + Span(int64(span))
 
 
