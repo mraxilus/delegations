@@ -3378,6 +3378,7 @@ suiteInProc "Internal: Evaluations":
         "  for i in 0..<2_000_000: weights.add i\n  weights.len\n"
     change_base = Change(title: "Base", edits: @[
       Edit(kind: KindEdit.Add, path: "pga.nim", replacement: umbrella_base),
+      Edit(kind: KindEdit.Add, path: "pga/deps/emitters.nim", replacement: "discard\n"),
       Edit(
         path: "pga/cayleys.nim",
         quote: "import ./algebra",
@@ -3501,6 +3502,7 @@ suiteInProc "Internal: Evaluations":
       # apart from changed copy, under checkout's name
     check readFile(based / "pga" / "cayleys.nim") == text_pin & tables_base  # base, not own
     check readFile(based / "pga.nim") == umbrella_base  # base adds umbrella, own leaves it
+    check readFile(based / "pga" / "deps" / "emitters.nim") == "discard\n"  # new directory too
     check not fileExists(toolchain.library / "pga.nim")  # pin stays as it was
     check prepareBase(toolchain, alone, toolchain.work / alone.name) == toolchain.library and
         not dirExists(toolchain.work / alone.name)  # empty base is pin, so nothing copied
