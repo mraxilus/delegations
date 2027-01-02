@@ -750,6 +750,13 @@ func isReadClosed(reading: ReadingText): bool =
   missing.len == 0 or readGrammar(terminals & missing).is_read
 
 
+func isSound(reading: ReadingText): bool =
+  ## Test whether text reads with no fault before `su`, which erases only words (19.13).
+  ##   Cost: text that holds `su` is never sound here, and `isWhole` then judges it.
+  reading.is_read and
+      reading.occurrences.allIt(it.reading.toTerminal != some(Selmaho.Su.toTerminal))
+
+
 func repairs(
   text: string, texts: var TextsKept, sentences: openArray[SentenceInner],
   places: openArray[seq[Slice[int]]], k: int, should_close = false
@@ -799,9 +806,9 @@ func repairs(
     if not reading.is_read or not reading.isApart(part.len): return false
     if text[start..finish].isTurned(sentence, start.shifted): return false
     if should_close and not reading.isReadClosed: return false
-    if (start_window, finish_window) == (start, finish): return true
+    if (start_window, finish_window) == (start, finish) and reading.isSound: return true
     let window = before_window & mended(start_window, finish_window) & after_window
-    if texts.readText(window).is_read: return true  # Most windows read, and no fault is left then.
+    if texts.readText(window).isSound: return true  # Most windows are, and `isWhole` is slower.
     window.isWhole(before_window.len + start - start_window ..
         window.high - after_window.len - (finish_window - finish))
 
