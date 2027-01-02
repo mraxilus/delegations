@@ -76,6 +76,7 @@ const  #  Fix what each mode reads, and what it expects.
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
   PIXELS_HIDDEN = 10.0  ## Fix how much of chosen syllable bar hides, of 42 that line takes.
+  PIXELS_LINE = 42  ## Fix step from one line of syllables to next.
   PIXELS_NEAR = 84
     ## Hold how near its end page follows new syllables, as `app/page/speech.nim` has it.
   PIXELS_RING = 4.0  ## Hold room that `pages/speech.html` gives ring of button that key is at.
@@ -83,6 +84,7 @@ const  #  Fix what each mode reads, and what it expects.
     ## Hold how far below bar shared sidebar shows syllable that bar would hide as it opens.
     ##   It is `GAP_BAR` of `ricysoho/sidebar`, which exports it to nobody.
     ##   Bar takes second line on phone then.
+  LINES_WALKED = 8  ## Fix lines that suite opens and closes times at.
   ASKS_SILENT = 3  ## Count pieces of microphone that suite reads while card plays.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
@@ -313,6 +315,21 @@ proc checkSide() {.async.} =
   expectThat leaf.topOf - bar.bottomOf >= -1, "bar hides nothing of syllable that person chose"
   discard byId("card-close").click()
   await waitFor(proc (): bool = isSettled(false))
+
+  # Open and close times at each of several lines.
+  #   First syllable of wide line can follow others in short one, which page must not take for it.
+  for turn in 1..LINES_WALKED:
+    WINDOW.scrollBy(0, PIXELS_LINE)
+    let
+      place = firstBelow(".leaf", bar)
+      top = place.topOf
+    discard byId("times-open").click()
+    await waitFor(proc (): bool = isSettled(true))
+    let top_open = if top < bar.bottomOf: bar.bottomOf + PIXELS_UNDER else: top
+    place.expectStill(top_open, "line " & $turn & " as times open")
+    discard byId("times-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    place.expectStill(top_open, "line " & $turn & " as times close")
 
   # Stand at end of page, which then follows new syllables; open sources would lengthen that end.
   DOCUMENT.querySelector(cstring("details")).open = false
