@@ -56,6 +56,20 @@ if Setting.Shade notin settings.chosen: settings.values[Setting.Shade] = "glass"
 
 `withSettings` then writes what the person chose, and leaves that value out.
 
+**Where a later version of your program brings a new key, give that key its version.** Count the
+versions from 1, and only where a key comes. Each text that a browser or a file already holds then
+takes the key once:
+
+```nim
+const KEYS_FIRST = [
+  initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
+  initKey("Alt+L", Setting.Light, [initAmount(5, is_step = true)], since = 1)
+]
+text = text.withKeys("lamp", KEYS_FIRST)  # for each text that comes in, before you read it
+```
+
+The text then names its version, as `(version 1)`, and a key that the person takes out stays out.
+
 **Where one node of your file holds several values, read it yourself**, as
 `(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,
 with the reason to show:

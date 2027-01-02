@@ -247,6 +247,20 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     now, so a note that holds this one word needs `write finish`.
   - Verified by `test_lines.nim` and `test_settings.nim`, over each signal, and by the drive for
     undo, the next step, take and leave.
+- **A stored text takes a key that a later version of its program brings.** The program gives each
+  such key the version that brought it, as `since = 2`, and calls `withKeys` on each text that comes
+  in. The text names the version that it had, as `(version 2)`. So a key that a person took out
+  stays out. Asked by `contributor/bangu/rictaigau`, whose page keeps such texts. Verified by
+  `test_settings.nim`, over each set of three keys at each version.
+  - A chord that the text binds already stays with the person. The key that wants it is left out for
+    good, and the menu still reaches its action.
+  - A text that names no version is older than each key with `since`. A text whose version nobody
+    can read stays as it is, so that no key comes back by a slip.
+  - Rejected: a file that holds only what differs from the keys of the program. [Visual Studio
+    Code][keybindings] does so, read on 2027-01-02. A new key then needs no version. But a person
+    takes a key out there by a line with `-` before its command. Here, its line goes.
+  - Cost: one line of the file is for the program and not for the person. The program counts its
+    versions by hand, and a key that takes no `since` reaches new persons alone.
 - **The name of an action is one plain word, and the build refuses another one.** The writer puts it
   bare, so `(reset view)` would call an action `reset`. `key` is refused too, since it opens the
   node of a key. The other words of a row can be any words, as "set back". Rejected: a name in
@@ -479,6 +493,7 @@ page in full. So each fault is a real report, and how often it comes is not know
 
 [code-a]: https://github.com/microsoft/vscode/issues/37138
 [code-b]: https://github.com/microsoft/vscode/issues/211151
+[keybindings]: https://code.visualstudio.com/docs/configure/keybindings
 [sub-a]: https://forum.sublimetext.com/t/49642
 [sub-b]: https://forum.sublimetext.com/t/14070
 [emacs-a]: https://debbugs.gnu.org/db/22/22791.html
@@ -768,8 +783,3 @@ row:
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
-- **How does a stored text take a key that a later version of its program brings?** A text lacks a
-  key where it is older, and also where the person took that key out. Nothing in the text tells the
-  two apart. So a routine that adds the key would bring back what somebody removed, at each start.
-  The file would need the number of the version that wrote it. `contributor/bangu/rictaigau` asked,
-  and no program has such a key yet.
