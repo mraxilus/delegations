@@ -57,9 +57,8 @@
 #   released compiler, commit for compiler built from source, `atlas.lock` for that project's
 #   checkouts, every `package-lock.json` for npm's own store and Playwright's browsers.
 #   Changing lock changes key, so stale entry is unreachable rather than wrong. Store and SDL3
-#   prefix are keyed loosely, with `restore-keys`, since each entry there is named by digest
-#   or commit and checked on restore, so stale entry heals rather than ships; their steps say
-#   why.
+#   prefix are keyed loosely, with `restore-keys`: store names each file by digest, and prefix
+#   says which version it holds. So stale entry heals rather than ships; their steps say why.
 #   Rejected: caching apt archives, `nimcache` and `buf`, each small beside job it serves
 #   (curator/overseer/PROVENANCE.md, Runner caches). System packages come through
 #   `.github/actions/install-packages`, which bounds how long mirror can stall.
@@ -399,19 +398,21 @@ jobs:
             hashFiles('curator/overseer/src/assets.nim') }}
           restore-keys: assets-${{ runner.os }}-${{ matrix.dir }}-
 
-      # SDL3 is cloned, configured and built from source, and no package carries it, so cold
+      # SDL3 is fetched, configured and built from source, and no package carries it, so cold
       #   build is largest step nothing else caches (curator/overseer/PROVENANCE.md, Runner
-      #   caches). Install prefix alone is cached, never cmake build tree beside it:
-      #   `versionSdl3` reads prefix's own `.pc`, so prefix is what makes `sdl3` return early,
+      #   caches). Install prefix alone is cached, never cmake build tree beside it: project
+      #   reads from prefix what it was made from, so prefix is what makes its step return early,
       #   and stale build tree keeps what configure decided about machine that has changed.
-      #   Key holds hash of build script, which holds `COMMIT_SDL3` and `SYSTEM`; `restore-keys`
-      #   lets older prefix hit, since that script moves with most work on project. Older prefix
-      #   is safe: `versionSdl3` reads restored `.pc` and rebuilds where version misses pin.
+      #   Key holds hash of each file that can name version: build script; lock, which pins
+      #   glazier, whose module names it; and that module, in glazier itself. File that project
+      #   lacks adds nothing. `restore-keys` lets older prefix hit, since those move with most
+      #   work on project. Older version is safe: project builds anew where prefix misses pin.
+      #   Key that misses new version costs build in each job, since hit saves no new entry.
       #   Key and restore key both carry project directory, so project that builds no SDL3
       #   never restores another project's prefix. Path is made first, as for other caches, so
       #   such project saves empty entry rather than warning.
-      #   Cost: most runs stop exercising SDL3 build; pin is commit, so cache hides rebuild
-      #   rather than upstream that moved.
+      #   Cost: most runs stop exercising SDL3 build; pin is fixed version, so cache hides
+      #   rebuild rather than upstream that moved. Each change of lock saves entry, of 2 MB.
       - env:
           PROJECT: ${{ matrix.dir }}
         run: mkdir -p "$PROJECT/build/sdl3"
@@ -420,7 +421,9 @@ jobs:
           path: ${{ matrix.dir }}/build/sdl3
           key: >-
             sdl3-${{ runner.os }}-${{ matrix.dir }}-${{
-            hashFiles(format('{0}/tools/build.nim', matrix.dir)) }}
+            hashFiles(format('{0}/tools/build.nim', matrix.dir),
+            format('{0}/atlas.lock', matrix.dir),
+            format('{0}/src/glazier/builds.nim', matrix.dir)) }}
           restore-keys: sdl3-${{ runner.os }}-${{ matrix.dir }}-
 
       - env:
