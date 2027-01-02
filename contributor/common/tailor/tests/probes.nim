@@ -33,6 +33,12 @@ const
     ## Hold file where 3,000 parts count for nothing, as file of other program that person opens.
   CURATION_FIRST = readCuration[Setting](TEXT_PLACES)
     ## Hold what project decides; constant, since list built at start moves counts of other probes.
+  PRESSES = [
+    Press(key: "k", code: "KeyK", modifiers: {Modifier.Control}), Press(key: "/", code: "Slash"),
+    Press(key: "к", code: "KeyR", modifiers: {Modifier.Alt}), Press(key: "F12", code: "F12"),
+    Press(key: "ArrowUp", code: "ArrowUp"), Press(key: "`", code: "Backquote"),
+  ]
+    ## Hold keys that go by sign, by own name and by place, with last sign of list among them.
   TOPICS_NAMED = (
     CURATION_FIRST.tree & CURATION_FIRST.tree.candidates(CURATION_FIRST.tagsListed)
   ).filterIt(it.len > 1)
@@ -151,11 +157,20 @@ proc nameTopics() {.apart.} =
   for topic in TOPICS_NAMED: FOUND += topic.toLujvo.len
 
 
+proc nameKeys() {.apart.} =
+  ## Name keys that person presses, as page does before it looks for each one in file.
+  ##   Menu shows each name to person and to screen reader.
+  for press in PRESSES:
+    let chord = press.toChord
+    FOUND += chord.len + chord.toShown.len + chord.toShortcut.len + ord(chord.isTyping) +
+        ord(chord.problem.isNone)
+
+
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
     readBroken, readStrays, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor,
-    sayTable, searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics
+    sayTable, searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics, nameKeys
   ]:
     let before = FOUND
     probe()
