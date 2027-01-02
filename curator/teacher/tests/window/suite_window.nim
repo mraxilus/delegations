@@ -34,6 +34,7 @@ privateAccess(program.View)  # Suite opens window again, once loop of program en
 const  #  Fix window under test, and waits for other program.
   MS_WAITED = 60_000  ## Bound wait for program, which answers within second.
   MS_PLAYED = 300  ## Give time that loop of program runs, which holds some 18 frames.
+  MS_FRAME = 16  ## Give least time of one frame, as screen of 60 Hz has; screen of runner is such.
   SIZES = [(SIDE, SIDE), (640, 400), (300, 500)]
     ## Hold sizes of window in pixels of layout: picture itself, one that lies, and one that stands.
 
@@ -50,6 +51,17 @@ proc open(): Bench =
   result.window = move opened.get
   result.window.show
   result.texture = initTexture()
+
+
+proc testWait(bench: var Bench) =
+  ## Hold that window waits as program opened it; suite then moves time by hand, with no wait.
+  test "window that plays draws one frame in each sixtieth of second, where driver waits for none":
+    let time = getMonoTime()
+    closeAfter(MS_PLAYED)
+    program.run(bench.window)
+    check TALLY_WINDOW.len(Unit.Run) in 2..(getMonoTime() - time).inMilliseconds div MS_FRAME + 1
+    SEEN.is_open = true
+    check not bench.window.waitScreen(false)  # Driver in software has no screen to wait for.
 
 
 proc testPicture(bench: var Bench) =
@@ -159,16 +171,6 @@ proc testPace(bench: var Bench) =
       check SEEN.isDue
 
 
-  test "window that plays draws one frame in each sixtieth of second, where driver waits for none":
-    check not bench.window.waitScreen(true)  # Driver in software has no screen to wait for.
-    let time = getMonoTime()
-    closeAfter(MS_PLAYED)
-    program.run(bench.window)
-    check TALLY_WINDOW.len(Unit.Run) in
-      2..(getMonoTime() - time).inMilliseconds div program.MS_FRAME + 1
-    SEEN.is_open = true
-
-
 proc wait(command: string): string =
   ## Run command on screen until it ends, and give what it prints.
   let (output, code) = execCmdEx("timeout " & $(MS_WAITED div 1000) & " " & command)
@@ -240,6 +242,7 @@ proc main() =
   ## Run suite inside routine, so that its window closes at its end.
   suite "Window":
     var bench = open()
+    testWait(bench)
     testPicture(bench)
     testTitle(bench)
     testPace(bench)

@@ -52,23 +52,17 @@ const  #  Fix window, its pace and its usage.
   MS_IDLE = 1000
     ## Bound wait for next event of window that has nothing to draw.
     ##   Event ends wait at once, so this bounds only how long new scale of screen goes unseen.
-  MS_FRAME = 16
-    ## Give time from one frame to next where driver waits for no screen, as screen of 60 Hz has.
   FRAMES_TIMED = 5
     ## Count frames before first figure, whose median then stands over two slow ones.
 
 type View = object  ## Define what window knows beside what person picked.
   language: Language
   is_open, is_paused: bool
-  is_unseen: bool  ## Tell whether nobody can see window (`isUnseen`).
+  is_unseen: bool  ## Tell whether nobody can see window, as far as system says so.
   is_asked: bool  ## Tell whether window has to draw again, though it is paused.
   turns: seq[float]  ## Hold each turn of colours that no frame has answered yet.
   seconds_title: float  ## Hold time since system got title that has figure.
   title: string  ## Hold title that system shows, so that same one is never sent again.
-
-let  #  Take flags of window that `sdl3.nim` of glazier leaves out; header gives their numbers.
-  WINDOW_MINIMIZED {.header: "<SDL3/SDL.h>", importc: "SDL_WINDOW_MINIMIZED".}: uint64
-  WINDOW_OCCLUDED {.header: "<SDL3/SDL.h>", importc: "SDL_WINDOW_OCCLUDED".}: uint64
 
 var  #  Hold works and what person chose; studio is too large for stack.
   STUDIO_WINDOW: Studio
@@ -88,18 +82,13 @@ func isDue(view: View): bool = view.is_asked or not (view.is_paused or view.is_u
 
 #[ Title ]#
 
-proc nameWindow(window: HandleWindow, title: cstring): bool
-  {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_SetWindowTitle", sideEffect.}
-  ## Give window its title; `sdl3.nim` of glazier leaves this call out.
-
-
 proc showTitle(window: Window, milliseconds = none(float)) =
   ## Say in title what window shows; same title again costs no call.
   var title = SEEN.language.windowShown(PICKED.work, PICKED.faults.len, milliseconds)
   title = problemSettings(SEEN.language).get(title)
   if title == SEEN.title: return
   SEEN.title = title
-  window.handle.nameWindow(cstring(title))
+  window.rename title
 
 
 proc measureAgain() =
@@ -216,16 +205,10 @@ proc drawFrame(window: Window, texture: var Texture, seconds: float) =
   window.draw(texture, window.sizeLaid.square)
 
 
-proc isUnseen(window: Window): bool =
-  ## Tell whether window is hidden, minimised or covered whole, as far as system says so.
-  let hidden = WINDOW_HIDDEN or WINDOW_MINIMIZED or WINDOW_OCCLUDED
-  (window.handle.getWindowFlags and hidden) != 0
-
-
 proc hear(window: var Window) =
   ## Take each event that waits; window with nothing to draw waits for one.
   var event: Event
-  SEEN.is_unseen = window.isUnseen
+  SEEN.is_unseen = not window.isSeen
   if window.followScale: SEEN.is_asked = true
   if not SEEN.isDue and window.awaitEvent(event, MS_IDLE): window.take(event)
   while window.takeEvent(event): window.take(event)
@@ -247,9 +230,7 @@ proc step(window: var Window, texture: var Texture, seconds: float) =
 
 proc run(window: var Window) =
   ## Draw frame after frame until person closes window.
-  ##   Screen sets pace, as `present` waits for it. Driver in software may have no screen to wait
-  ##       for, so program then waits by clock.
-  let is_waited = window.waitScreen(true)
+  ##   Screen sets pace, as `present` waits for it, or counts time where driver waits for none.
   var
     texture = initTexture()
     time = getMonoTime()
@@ -258,7 +239,6 @@ proc run(window: var Window) =
     let time_prev = time
     time = getMonoTime()
     window.step(texture, float(inNanoseconds(time - time_prev)) / 1e9)
-    if not is_waited: sleep(max(0, MS_FRAME - int(inMilliseconds(getMonoTime() - time))))
 
 
 proc tryPictures(window: var Window): int =
