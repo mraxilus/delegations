@@ -276,9 +276,15 @@ proc textRandom(): Written =
     result.pronouns[k].reference.antecedent_near = result.answer(k, is_main = false)
 
 
-func read(text: string): seq[Reference] =
-  ## Find each `vo'a` and `ke'a` of written text, and what it repeats.
-  text.readTextMarked.toNif.references({KindPronoun.Reflexive, KindPronoun.Relativized})
+func read(reading: ReadingMarked, is_parted = false): seq[Reference] =
+  ## Find each `vo'a` and `ke'a` of text that parser read, and what it repeats.
+  ##   `is_parted` writes each part of text as tree of its own, as live text has them.
+  let nif = if is_parted: reading.toNifParts else: reading.toNif
+  nif.references({KindPronoun.Reflexive, KindPronoun.Relativized})
+
+
+func read(text: string): seq[Reference] = text.readTextMarked.read
+  ## Find them in written text.
 
 
 func words(text: string): seq[string] =
@@ -311,6 +317,9 @@ suite "Internal: Places of Bridi":
       checkpoint written.text
       check written.text.readText.is_read
       check found == written.pronouns.mapIt(it.reference)
+      let parts = written.text.readTextParts.reading
+      check parts.tree.children.len > 1
+      check parts.read(is_parted = true) == found
       for reference in found:
         if reference.kind == KindPronoun.Relativized:
           if reference.antecedent.isSome: inc count_related else: inc count_loose
