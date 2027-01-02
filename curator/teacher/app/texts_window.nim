@@ -40,7 +40,7 @@ type
       x, y: float  ## Hold where caller drew it last.
 
 const  #  Bound what stands at once, and name font faces.
-  TEXTS_MAX = 96  ## Bound texts of one frame; panel with each fault planted lays 62.
+  TEXTS_MAX = 96  ## Bound texts of one frame; panel with each fault planted lays 74.
   LINES_MAX = 192  ## Bound their lines, two for each text.
   FOLDER_FACES {.define: "works.faces".} = ""  ## Name folder of font faces, as absolute path.
   LUT_FILE_BY_FACE: array[Face, string] = [
@@ -95,6 +95,8 @@ proc prepareTexts*() =
 
 proc beginTexts*(scale: float) =
   ## Begin frame for screen of such scale.
+  ##   Text that last frame did not lay may have lost its lines to others since, so it is set anew.
+  for at in COUNT_TEXTS..<TEXTS_MAX: TEXTS[at].first = -1
   (COUNT_TEXTS, COUNT_LINES, SCALE) = (0, 0, scale)
 
 
