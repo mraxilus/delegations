@@ -120,7 +120,6 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
     ##   .i le romoi jufra po'o cu se to'e curmi
   DEEP = ["mi djica lo nu to do"].cycle(26).join(" .i ").toTerminals
     ## pa selci'a poi vasru 26 nenri selci'a zi'e poi ro sruri be ke'a cu claxu lo valsi
-    ##   .i li 26 cu jimte to `NESTS_MOST` toi
   PARTED = [".i ni'o tu'e mi klama lu je"].cycle(8).join(" ").toTerminals
     ## pa selci'a poi ro pagbu be ke'a cu vasru pa zo tu'e poi ca'o kalri
     ##   .i ro srera cu rinka lo nu sisku za'u re'u ne'i lo pagbu poi lidne

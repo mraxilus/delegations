@@ -59,7 +59,7 @@ when compileOption("profiler"):
 import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/ricysoho/[grammar, live {.all.}, nif, prose, selmaho, stream]
-from ../../src/ricysoho/grammar {.all.} import Chart, NESTS_MOST, PartsKept, assembleText
+from ../../src/ricysoho/grammar {.all.} import Chart, LEVELS_MOST, PartsKept, assembleText
 import ../sample_tatoeba/sentences
 import ./[corpora, reader_nif, texts_built]
 
@@ -155,8 +155,9 @@ const  # lo stodi pe le cipra pe lo mivyselci'a
   STARTS_DEEP = ["", "u .i ", "mi klama .i do cadzu .i mi citka .i "]
     ## lo selci'a poi lidne `TEXT_DEEP`
     ##   .i le te kancu be le valsi pe ri na jdice lo stuzi be le srera
-  TEXT_DEEP = "lu ".repeat(NESTS_MOST + 1) & "mi klama"
-    ## pa selci'a poi lo te kancu be lo kravla pe ke'a cu dukse
+  TEXT_DEEP = "lu ".repeat(LEVELS_MOST div 10) & "mi klama"
+    ## pa selci'a poi lo te kancu be lo jgena pe ke'a cu dukse
+    ##   .i ro kravla cu dunda za'u 10 jgena
   TEXTS_JUDGED = [
     ".i lo'u le'u .i lo'u sa le'u si le'u sa .i", "zo zoi si lu su e .i sa lu sa klama",
     "sa zo zoi si su zo si si si", "mi b lo'u si le'u si le'u si .i sa si",
@@ -1053,8 +1054,8 @@ suite "Internal: Live text":
         text = start & TEXT_DEEP
         nif = text.nifEnded
       checkpoint text
-      check " text (nitcu) " in nif  # `NESTS_MOST` pe `grammar.nim`
-      check text.readEnded.toNif == nif  # `openersFree` pe `grammar.nim`
+      check " text (nitcu) " in nif  # `LEVELS_MOST` pe `grammar.nim`
+      check text.readEnded.toNif == nif  # `levelsExcess` pe `grammar.nim`
 
 
   test "Edit that reaches past its sentence reads as far as its text asks, and leaves same reader":

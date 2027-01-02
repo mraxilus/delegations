@@ -1713,37 +1713,19 @@ ni'o so'a selci'a cu ponse pa stuzi be le srera ne'i ro samtci
   .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
   .i le stuzi cu du le krasi be le jvasni poi dukse gi'e na du le krasi be le jufra
       Verified by `suites/test_prose.nim`.
-  .i ku'i va'o lo nu le selcu'a pu selfa'i kei le stuzi cu du le krasi be le selcu'a
-  .i ki'u bo le selcu'a na cusku lo du'u ma kau ne'i ri cu dukse
-  .i mupli fa lo'u coi klama le'u noi vasru 28 me zo nu gi'e se srera le pamoi be ri
+  .i mupli fa lo'u coi klama le'u noi vasru 28 me zo nu gi'e se srera zo klama
+      Verified by `suites/test_grammar.nim`.
   .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
 
-ni'o **`NESTS_MOST` pe `grammar.nim` cu jimte lo te kancu be lo kravla poi ca'o kalri ne'i pa
-    pagbu** Verified by `suites/test_grammar.nim`.
-  .i lo kravla cu du zo lu .a zo to .a zo tu'e
-  .i lo kravla poi lo famvla cu fanmo ke'a cu se kancu ji'a
-  .i le genturfa'i cu to'e curmi le pagbu poi vasru le 27moi kravla gi'e cusku `Depth`
-  .i ki'u bo `settle` cu pilno vo'a ro kravla
-  .i ji'a ro kravla cu ka'e fanmo bu'u ro bavla'i valsi to `#1825` toi
-  .i no da pu merli lo zmadu jimte
-  .i `readGrammar` cu tcidu ro pagbu ta'i lo nu sepli
-  .i se ki'u bo za'u 26 zo tu'e poi ca'o kalri cu se curmi ne'i le mulselci'a
-      Verified by `suites/test_grammar.nim`.
-
-ni'o jdima fa lo nu su'o selci'a poi le gerna cu curmi ke'a cu se to'e curmi
+ni'o no da jimte lo te kancu be lo kravla poi ca'o kalri Verified by `suites/test_grammar.nim`.
+  .i ki'u bo `readGrammar` cu tcidu ro nenri selci'a ta'i lo nu sepli
+  .i `LEVELS_MOST` cu jimte le ni le mulno tricu cu condi
+  .i `ITEMS_WHOLE_MOST` cu jimte le ni lo nu sisku lo fanmo cu clani to `solve` toi
+  .i 200 kalri me zo to cu se curmi
+  .i ji'a 120 kalri me zo tu'e .e 54 kalri me zo lu cu se curmi
+  .i lo te kancu poi dukse cu klama lo klesi be lo nenri selci'a
+  .i le pagbu poi dukse cu se to'e curmi gi'e cusku `Depth`
   .i no selci'a pe le selci'agri .e no selci'a pe le mupli cu vasru za'u re kravla poi ca'o kalri
-  .i lo kravla poi na nenri lo drata kravla cu se kancu ji'a va'o lo nu lo valsi poi na famvla le
-      kravla cu fanmo ri
-  .i mupli fa lo'u klama be lu do broda be'o je le'u poi rapli 27 roi
-      Verified by `suites/test_grammar.nim`.
-  .i va'o lo nu zo li'u se ciska kei no te kancu cu zenba
-
-ni'o jdima ji'a fa lo nu su'o nu to'e curmi cu cusku lo drata stuzi
-  .i lo srera poi lidne le 27moi kravla ne'i le mintu pagbu na se cusku
-  .i mupli fa lo'u mi klama ku'o ku'o le'u poi 27 zo lu cu bavla'i ke'a
-  .i le mivyselci'a cu jarco pa srejge ca lo nu za'u 26 zo tu'e cu ca'o kalri gi'e vimcu ri ca lo
-      nu le selci'a cu fanmo
-  .i ki'u bo le romoi pagbu pe le mivyselci'a cu vasru ro zo tu'e poi ca'o kalri
 
 ni'o lo pagbu poi dukse cu dunda le valsi be vo'a po'o Verified by `suites/test_grammar.nim`.
   .i se ki'u bo le genturfa'i cu tcidu le pagbu pa roi
@@ -2014,7 +1996,7 @@ ni'o **le gerna cu dunda le stuzi be ro fanmo** to `solve` toi
   .i `STATEMENT` .e `FRAGMENT` cu basti ro pagbu poi lidne le romoi jufra
   .i `INNER` cu basti zo tu'e poi sruri pa pagbu poi se tcidu ta'i lo nu sepli
   .i no da ciska le vo genvla
-  .i se ki'u bo pa nu tcidu be so'u genvla cu cipra ro stuzi poi lo fanmo cu ka'e zvati ke'a
+  .i se ki'u bo pa nu tcidu cu cipra ro stuzi poi lo fanmo cu ka'e zvati ke'a
   .i `settle` cu cadzu le genvla gi'e xruti ca po'o lo nu pa pagbu cu to'e curmi
   .i ro nu xruti cu muvgau pa fanmo lo stuzi poi lidne
   .i se ki'u bo le nu cadzu cu ba fanmo
@@ -2024,10 +2006,7 @@ ni'o **le gerna cu dunda le stuzi be ro fanmo** to `solve` toi
   .i ki'u bo le fanmo cu ka'e fanta lo nu lo bavla'i pagbu cu se curmi
   .i ca lo nu pa pagbu be le mulselci'a cu se to'e curmi kei le jibni pagbu poi vasru lo kravla poi
       claxu lo famvla cu se tcidu za'u re'u fi'o kansa le pagbu
-  .i se to'e cuxna fa lo nu pa mulcmi cu vasru ro genvla pe le selci'a
-  .i ki'u bo ca la'e di'u pa lerfu cu rinka lo nu le gerna cu tcidu ro bavla'i valsi
-  .i lo xancipra cu nitcu su'o `17 ms` lo nu tcidu 552 genvla de'i `2026-12-28`
-  .i ji'a se to'e cuxna fa lo nu troci lo fanmo bartu le gerna
+  .i se to'e cuxna fa lo nu troci lo fanmo bartu le gerna
   .i ki'u bo ca la'e di'u lo te kancu be lo nu troci cu zenba ta'i lo tenfa
   .i pa selci'a poi vasru 40 valsi cu nitcu 159957 nu troci
 
@@ -2046,50 +2025,71 @@ ni'o **lo srera cu galfi lo fanmo be no nenri selci'a** Verified by `suites/test
   .i le flalu na srana lo srera poi bavla'i lo pagbu poi vasru no jufra
   .i ki'u bo lo pagbu poi go'i na curmi ro jufra
 
-ni'o **va'o lo nu le selci'a cu tordu kei pa mulcmi cu facki ro fanmo** to `solveEntire` toi
+ni'o **pa mulcmi cu facki ro fanmo .e le stuzi be le srera** to `solve` toi
     Verified by `suites/test_grammar.nim`.
-  .i ki'u bo `solve` cu troci so'u fanmo po'o
-  .i se ki'u bo ri na facki ro fanmo poi cikre
+  .i ri cu tcidu ro genvla be le bartu be'o .e ro genvla be ro kalri nenri selci'a
+  .i ri cu tcidu ji'a lo genvla poi bavla'i le srera
+  .i ki'u bo lo bavla'i ka'e galfi lo fanmo
+  .i se to'e cuxna fa lo nu troci pa fanmo ba pa drata
+  .i ki'u bo ca la'e di'u so'o fanmo poi cikre na se facki
   .i mupli fa lo'u doi cu'e to klama ni'o le'u
   .i ji'a lo temci be lo nu troci cu zenba fi'o sutra lo te kancu be lo nenri selci'a
   .i mupli fa lo'u .i ni'o tu'e mi klama lu je le'u noi rapli li 12
   .i de'i `2027-01-01` lo nu `readGrammarMarked` cu tcidu ri cu nitcu `6084 ms` ta'i lo nu troci
       gi'e nitcu `7 ms` ta'i pa mulcmi
-  .i le mulcmi cu tcidu ji'a lo genvla poi bavla'i le srera
-  .i ki'u bo lo bavla'i ka'e galfi lo fanmo
   .i lo selci'a poi lo famvla poi se ciska cu fanmo ke'a cu se tcidu ta'i lo nu sepli
   .i va'o lo nu la'e di'u cu fliba kei le mulcmi cu tcidu ro valsi pe le pagbu
   .i ki'u bo lo famvla ka'e fanmo lo sruri
-  .i lo nu troci cu stali fi lo clani po'o to `solve` .e `startAgain` toi
 
-ni'o jdima fa lo nu lo nu galfi le midju be pa kalri nu sitna cu masno zmadu
-  .i la'e di'u cu fasnu va'o po'o lo nu le sruri jufra cu claxu lo valsi
-  .i mupli fa lo nu sitna be 100 valsi be'o poi lo'u mi djica lo nu lu le'u cu lidne ke'a
-  .i de'i `2027-01-01` pa lerfu cu nitcu `7.7 ms` .e nai `3.1 ms` ne'i le midju be ri
-  .i le traji be lo'i temci be pa lerfu cu binxo `5.5 ms` fi `17 ms` ne'i le fanmo be ri
-  .i ki'u bo le mulcmi cu tcidu ro bavla'i valsi ca lo nu pa valsi cu cenba
-  .i se ki'u bo `TERMINALS_ENTIRE_MOST` .e `ITEMS_ENTIRE_MOST` cu jimte
-  .i lo selci'a poi dukse pa jimte cu se troci to `solve` toi
-  .i lo tordu selci'a cu ka'e dukse fi le remoi jimte
-  .i mupli fa lo'u doi cu'e to klama ni'o le'u noi zo klama cu rapli li 50 ne'i ke'a
-  .i se ki'u bo la'e di'u cu se to'e curmi
-  .i ji'a le mulcmi cu stali ba ro lerfu to `forgetSets` toi
-  .i ki'u bo ca la'e di'u lo nu ciska lo fanmo cu tisna so'u selcmi po'o
-  .i da'i secau la'e di'u pa lerfu cu nitcu `5.9 ms` .e nai `2.1 ms` ne'i le fanmo be lo mulno jufra
-
-ni'o le jalge be lo nu pa mulcmi cu tcidu lo genvla cu ponse pa sinxa be vo'a to `MARK_ENTIRE` toi
+ni'o **le nu sisku cu ponse ci tadji** to `Search` toi
     Verified by `suites/test_grammar.nim`.
-  .i ki'u bo `solve` cu tcidu ji'a lo genvla poi dukse pa jimte
-  .i da'i pa sinxa be le re fancu cu rinka lo nu `isBounded` cu curmi lo genvla poi pu dukse
-  .i ca la'e di'u pa selci'a poi se tcidu za'u re'u cu se spuda lo drata srera
-  .i jdima fa lo nu so'u genvla cu se tcidu re roi
+  .i le pamoi cu tcidu ro pagbu gi'e sisti ba lo nu le mulcmi cu vasru `ITEMS_ENDING_MOST` cmima
+  .i ki'u bo da'i pa lerfu poi se ciska ne'i pa clani selci'a cu rinka lo nu ri tcidu ro bavla'i
+  .i le remoi cu tcidu le jibni pagbu va'o lo nu le pamoi cu sisti pu le srera kei .a lo nu le srera
+      cu darno le krasi
+  .i ca la'e di'u pa jufra poi no da ciska ke'a cu basti ro purci pagbu be ro kalri nenri selci'a to
+      `passed` toi
+  .i jdima fa lo nu lo fanmo poi zvati pa purci pagbu cu na se facki
+  .i se ki'u bo le cimoi cu tcidu ro pagbu va'o lo nu le remoi cu sisti pu le srera kei .a lo nu pa
+      famvla ka'e fanmo za'u pa selci'a kei .a lo nu su'o selci'a cu curmi lo nu le srera valsi cu
+      bavla'i le purci to `isFitting` toi
+  .i lo drata srera cu na rinka lo nu tcidu ro darno pagbu
+  .i ki'u bo lo darno pagbu cu galfi no me ri
+  .i da'i secau le cimoi le gerna cu to'e curmi 97 lo clani selci'a poi te kancu li 2192 gi'e curmi
+  .i ro se merli selci'a cu se zbasu ta'i lo nu jmina 300 valsi pa tordu selci'a
+  .i le cimoi cu cikre ro me ri poi vasru no clani tanru to de'i `2027-01-02` toi
+  .i 2656 clani selci'a poi vasru no famvla gi'e se to'e curmi cu cipra le stuzi be le srera
+  .i ro le selci'a cu cusku le stuzi poi pa mulcmi cu dunda ke'a
+  .i ta'i le purci 178 le selci'a cu cusku lo drata stuzi to de'i `2027-01-02` toi
+
+ni'o **`ITEMS_WHOLE_MOST` cu jimte le cimoi tadji** Verified by `suites/test_grammar.nim`.
+  .i lo nu tcidu 1000 kalri me zo to cu nitcu `1.0 s` ne'i `JavaScript` gi'e cusku `Depth`
+  .i da'i va'o lo nu le jimte cu du li 2000000 kei ri nitcu `2.3 s`
+  .i jdima fa lo nu lo selci'a poi vasru ci kalri .e za'u 620 valsi ku'o ka'e se to'e curmi
+  .i ji'a pa tanru poi vasru za'u 220 valsi gi'e nenri lo kalri cu ka'e se to'e curmi
+  .i ca lo nu le cimoi cu sisti ba lo nu le remoi cu tcidu ro jibni kei le srera cu cusku lo javni
+  .i ki'u bo `Depth` cu vimcu ro tricu be lo clani selci'a poi vasru pa srera po'o
+  .i ro namcu cu se merli de'i `2027-01-02`
+
+ni'o **ci mulcmi .e le jalge be pa nu sisku cu stali** to `endings` .e `settled` toi
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo pa lerfu poi se ciska cu galfi so'u genvla po'o
+  .i se ki'u bo le mulcmi cu tisna po'o le selcmi poi bavla'i le cnino genvla
+  .i pa nu ciska cu ka'e sisku ne'i ci pagbu be le selci'a
+  .i da'i va'o lo nu re mulcmi po'o cu stali kei lo nu tcidu pa pagbu cu vimcu ro selcmi be pa drata
+  .i ca la'e di'u le masno lerfu cu nitcu `46 ms` .e nai `13 ms` ne'i `JavaScript`
+      to de'i `2027-01-01` toi
+  .i ji'a le jalge be pa nu sisku cu stali va'o lo nu no genvla poi le mulcmi pu catlu ke'a cu cenba
+  .i se ki'u bo pa lerfu poi se ciska ne'i pa jufra cu rinka no nu sisku ne'i lo drata jufra
+  .i ca lo nu le mulcmi cu catlu le romoi genvla kei le jalge na stali
+  .i ki'u bo le bavla'i valsi cu ka'e galfi ri
+  .i jdima fa lo nu le ci mulcmi cu stali ba ro lerfu to `forgetSets` toi
 
 ni'o **le genturfa'i cu curmi so'a selci'a poi `CLL 21.1` curmi ke'a**
     Verified by `suites/test_grammar.nim`.
-  .i ku'i lo selci'a poi dukse pa jimte cu se to'e curmi
   .i zo li'u ka'e fanmo le bartu me zo lu va'o ji'a lo nu le jibni ca'o kalri
   .i mupli fa lo'u lu to klama lu cu klama ni'o tu'e nu lu klama li'u le'u
-  .i ki'u bo pa mulcmi cu tcidu ro valsi pe le pagbu secau lo nu sepli to `solveEntire` toi
+  .i ki'u bo pa mulcmi cu tcidu ro valsi pe le pagbu secau lo nu sepli to `solve` toi
   .i lo liste be ro cmalu selci'a be'o .e lo cunso selci'a poi le gerna cu zbasu cu cipra le drata
   .i se to'e cuxna fa lo nu lo cunso selci'a cu selzba fi po'o lo jufra pe pa liste
   .i ki'u bo ca la'e di'u so'o basyjva cu cirko
@@ -2133,27 +2133,20 @@ ni'o **`INNER` cu ralte ro valsi bu'u le nenri be zo tu'e** to `toSurrounded` to
       ke'a to `refusalAfter` toi
   .i ba bo le srera cu stali fi pa jufra
 
-ni'o **`NESTS_MOST` cu jimte lo te kancu be lo nenri selci'a poi ca'o kalri**
+ni'o **le mulcmi cu cuxna le fanmo ta'i lo nu cfari le mulno selci'a** to `chooseEnding` toi
     Verified by `suites/test_grammar.nim`.
-  .i lo pagbu poi zmadu cu se to'e curmi gi'e cusku `Depth`
-  .i le genvla pe le pagbu po'o cu se kancu Verified by `suites/test_live.nim`.
-  .i ki'u bo lo mivyselci'a cu selraptcidu secau lo selci'a poi lidne le se galfi
-  .i se to'e cuxna fa lo nu kancu ro genvla pe le mulselci'a
-  .i ki'u bo ca la'e di'u le stuzi be le srera cu cenba ca lo nu pa lerfu cu se ciska
-  .i pa selci'a poi fanmo pu le bavla'i jufra na se kancu
-  .i ji'a lo selci'a poi fanmo ne'i pa jufra na se kancu va'o lo nu le pagbu cu tordu
-  .i ca lo nu le te kancu cu dukse kei pa mulcmi cu facki ro fanmo to `solveEntire` toi
-  .i ki'u bo `settle` cu facki lo fanmo ca po'o lo nu le jufra cu mulno
-  .i mupli fa lo'u lu do klama joi le'u noi rapli li 27 gi'e se curmi
-  .i `solve` cu ka'e troci ro selci'a poi ca'o kalri
-  .i se ki'u bo le temci cu zenba fi'o sutra lo te kancu be ri
-  .i mupli fa lo'u mi djica lo nu to do .i le'u noi rapli gi'e se to'e curmi
-  .i de'i `2027-01-01` da'i secau `NESTS_MOST` lo nu tcidu ri cu nitcu `99 ms` va'o lo nu rapli
-      li 40
-  .i da'i nitcu `785 ms` va'o lo nu rapli li 80
-  .i ki'u bo ro sruri cu nitcu lo valsi
-  .i se ki'u bo ro nenri cu se troci to `textsLacking` toi
-  .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
+  .i ca lo nu so'i nenri selci'a cu kalri kei le nu cuxna cu ka'e dukse `DEPTH_MOST`
+  .i ca la'e di'u le selku'e poi dukse cu se cuxna ta'i lo nu sepli
+  .i ba bo le sruri be ri cu se cuxna za'u re'u gi'e pilno le selcu'a
+  .i se to'e cuxna fa lo nu pa jimte cu fanta lo nu so'i nenri selci'a cu kalri
+  .i ki'u bo ca la'e di'u pa curmi selci'a cu se to'e curmi
+  .i lo temci be lo nu cuxna cu zenba fi'o sutra lo te kancu be lo kalri nenri selci'a
+  .i mupli fa lo selci'a poi simsa lo'u mi djica lo nu to do le'u gi'e claxu ro famvla
+  .i 40 jufra poi simsa cu nitcu `47 ms` ta'i `C`
+  .i 100 jufra cu nitcu `0.6 s`
+  .i 150 jufra cu nitcu `3.4 s`
+  .i ro namcu cu se merli de'i `2027-01-02`
+  .i no selci'a poi da ciska cu se djuno lo ka simsa
 
 ## ni'o ni'o ni'o lo srera pe lo kalri nenri selci'a
 
@@ -2178,62 +2171,50 @@ ni'o **le srera cu zvati le pamoi valsi poi no cumtricu cu tcidu ke'a** to `solv
 
 ni'o le srera ka'e lidne le pamoi valsi poi no cumtricu cu tcidu ke'a
     Verified by `suites/test_grammar.nim`.
-  .i la'e di'u cu fasnu va'o po'o lo nu lo famvla cu se ciska .a lo nu le selci'a cu dukse pa jimte
-      be `solveEntire` be'o .a lo nu le srera cu nenri zo tu'e poi ponse lo famvla gi'e ka'e fanmo
-      pu le srera
+  .i la'e di'u cu fasnu va'o po'o lo nu lo famvla cu se ciska
   .i mupli fa lo'u lu re cu nanmu li'u prami do soi vo'a le'u noi le srera cu zvati zo cu ne'i ke'a
   .i zo li'u cu fanmo le romoi kravla poi mapti
   .i se ki'u bo le srera pe lo mulno nu sitna cu nenri ri
   .i `reach` cu dunda le stuzi be le pamoi valsi poi no cumtricu cu tcidu ke'a va'o ro selci'a
-  .i le romoi mupli cu xankle
-  .i 77 le `180,289` cunso selci'a poi se zbasu fi `PARTS_INNER` cu go'i de'i `2027-01-01` to
-      `#2305` toi
+  .i ku'i le famvla cu fanmo lo sruri va'o lo nu ca la'e di'u le gerna cu curmi ro valsi poi lidne
+      le bavla'i jufra
+  .i mupli fa lo'u lu la lu do klama li'u .i cu le'u noi le srera cu zvati zo cu .e nai zo .i
+  .i ki'u bo le pamoi jufra cu se curmi
+  .i la ricku'i cu facki le mupli to `#2305` toi
 
-ni'o **lo srera poi no fanmo ka'e cikre ke'a cu sisti lo nu sisku** to `refusalFinal` toi
+ni'o **le nu sisku le pamoi srera cu sisti ca lo nu no fanmo cu cikre ri** to `isFirst` toi
     Verified by `suites/test_grammar.nim`.
   .i la ricku'i cu troci so'i selci'a gi'e nitcu le stuzi be le srera po'o to `#2217` toi
-  .i ci da cu jdice lo du'u no fanmo ka'e cikre
-  .i le pamoi cu du le re liste pe `isFitting`
-  .i re genvla poi no selci'a cu curmi lo nu lamji cu jdice
+  .i le mulcmi poi sisku le fanmo cu dunda le stuzi be le srera ji'a
+  .i se ki'u bo ri cu tcidu no valsi poi bavla'i le srera
+  .i va'o lo nu pa sruri cu ponse pa purci srera kei le nu sisku na sisti
+  .i ki'u bo ca la'e di'u le srera be le sruri cu se cusku
+  .i va'o lo nu le srera cu bavla'i le pagbu kei .e lo nu pa sruri na mulno kei le nu sisku ji'a na
+      sisti
+  .i ki'u bo ca la'e di'u le re srera cu zvati pa stuzi
+  .i lo papri na pilno le nu sisti
+  .i ki'u bo le papri cu cusku ro srera
+
+ni'o **re liste cu jdice lo so'e srera pu lo nu sisku** to `isFitting` toi
+    Verified by `suites/test_grammar.nim`.
+  .i re genvla poi no selci'a cu curmi lo nu lamji cu srera ta'i ro fanmo
   .i ji'a lo genvla poi no selci'a ka'e fanmo bu'u ke'a cu go'i
   .i le re liste cu selzba fi le gerna to `constructNexts` .e `constructLasts` toi
-  .i le remoi cu du `solve` noi sisku lo drata fanmo
-  .i le cimoi cu du pa mulcmi noi tcidu ro genvla to `isPassed` toi
-
-ni'o **le porsi be le ci jdice cu se krasi lo temci be le jdice** to `settle` toi
-    Verified by `suites/test_grammar.nim`.
-  .i le re liste cu pamoi
-  .i ki'u bo le re liste cu tcidu no da
-  .i va'o lo nu ro selci'a poi ca'o kalri cu vasru pa pagbu kei `isPassed` cu lidne `solve`
-  .i ki'u bo ca la'e di'u le re fancu cu tcidu le mintu genvla
-  .i va'o lo drata `solve` cu lidne
-  .i ki'u bo `solve` cu cikre ro srera be so'i selci'a
-  .i mupli fa pa selci'a poi ro jufra be ke'a cu vasru pa nenri nu sitna
-  .i da'i lo nu `isPassed` cu lidne cu masno gau lo nu tcidu ro le selci'a
-  .i ca la'e di'u `isPassed` na se pilno bu'u le fanmo be le selci'a
-  .i ki'u bo ca la'e di'u lo nu tcidu ro genvla cu masno zmadu le nu sisku
+  .i ca la'e di'u no mulcmi cu nitcu
   .i 280 selci'a cu selzba fi lo jufra pe la .tatoebas. gi'e krasi zo lu gi'e se to'e curmi de'i
       `2027-01-01`
   .i le re liste cu jdice fi 216 le selci'a
-  .i va'o lo nu `solve` cu facki no da kei `isPassed` cu tcidu ro genvla
-  .i jdima fa lo nu lo nu tcidu pa clani selci'a cu ka'e masno zmadu fi li ji'i `1.3`
+  .i le cipra po'u `judgeQuotation` cu pilno 612094 minde be le skami de'i `2027-01-02`
+  .i da'i secau le re liste le cipra cu pilno 1274988 minde
+  .i jdima fa lo nu le re liste cu jmina ji'i `25 KB` fi le papri
 
-ni'o lo sruri be le srera poi no fanmo ka'e cikre ke'a cu se tcidu secau lo nu zbasu lo tricu
+ni'o **ro tcidu cu cusku pa stuzi be le srera** to `markPart` toi
     Verified by `suites/test_grammar.nim`.
-  .i va'o lo nu le gerna cu sisti ne'i pa sruri kei lo nu sisku na sisti
-  .i ki'u bo ca la'e di'u le srera be le sruri cu lidne
-  .i va'o lo nu le srera cu bavla'i le pagbu kei .e lo nu pa sruri na mulno kei lo nu sisku ji'a
-      na sisti
-  .i ki'u bo ca la'e di'u le re srera cu zvati pa stuzi
-  .i se ki'u bo le srera be le sruri cu se cusku
-  .i da'i ro sruri cu bilga lo nu mulno
-  .i se ki'u bo lo nu tcidu pa selci'a poi vasru 1700 valsi cu nitcu `10 s`
-  .i 178424 cunso selci'a cu se to'e curmi ca lo nu karbi le re tadji
-  .i le nu sisti cu galfi le javni poi se cusku ku'o ne'i 33 le selci'a
-  .i le stuzi be le srera na cenba
-  .i se to'e cuxna fa lo nu le papri ji'a cu pilno `refusalFinal`
-  .i ki'u bo le temci be pa lerfu cu na cenba ja'i pa nu merli de'i `2027-01-01`
-  .i jdima fa lo nu le papri cu vasru 25000 me `byte` ji'a
+  .i `readGrammar` na zbasu lo tricu be lo srera
+  .i ki'u bo ca la'e di'u lo clani tricu na ka'e mipri le srera
+  .i lo tcidu poi zbasu lo tricu cu cpedu le mintu jalge va'o lo nu le tricu cu dukse `LEVELS_MOST`
+  .i da'i secau la'e di'u 56 kalri me zo lu .e lo srera cu cusku li 1 jo'u nai li 58
+  .i jdima fa lo nu le selci'a cu se tcidu re roi
 
 ## ni'o ni'o ni'o lo prosa
 
@@ -6885,5 +6866,5 @@ ni'o ro namcu cu selmre de'i `2026-11-19` sepi'o `Nim 2.4.0` .e `gcc 13.3.0` .e 
   .i pa jufra poi fanmo 100 me zo pu cu nitcu `0.35 s`
   .i pa jufra poi fanmo 200 me zo pu cu nitcu `2.6 s`
   .i `choose` cu gasnu `88%` le minde
-  .i `DEPTH_MOST` .e `NESTS_MOST` cu jimte no le re klani
+  .i `DEPTH_MOST` .e `ITEMS_WHOLE_MOST` cu jimte no le re klani
   .i no selci'a pe lo prenu cu simsa le vi jufra
