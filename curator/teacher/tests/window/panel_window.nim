@@ -11,7 +11,7 @@ import std/[
   hashes, importutils, math, options, sequtils, strformat, strutils, unicode, unittest,
 ]
 
-import glazier/[controls, extents, glyphs, panes]
+import glazier/[controls, extents, glyphs, lines, panes]
 import glazier/sdl3 except Event
 import glazier/words as longer
 
@@ -303,21 +303,30 @@ proc testLooks() =
 
 proc testWords(bench: var Bench) =
   ## Hold words of panel.
-  test "text that stands still is set again once its width is other":
+  test "text that is kept from frame to frame is drawn as one that is set anew":
     bench.openAnew
     program.switchMotion(is_paused = true)  # So no figure comes between two frames.
     for (width, height) in SIZES:
-      var shown: array[2, seq[tuple[words: string, frame: FrameLaid]]]
       bench.resize(width, height)
-      for is_anew in [false, true]:
-        if is_anew:
-          for i in TEXTS.low..TEXTS.high: TEXTS[i] = TextLaid()  # So frame sets each one anew.
-        SEEN.is_asked = true
-        bench.step
-        shown[ord(is_anew)] = toSeq(textsShown())
-      checkpoint $(width, height)
-      check shown[0] == shown[1]
+      for faults in [  # Rows come and go, and lines of one then take place of those of other.
+        {Fault.ReadBack}, {}, {Fault.Hoarded, Fault.Clocked}, {Fault.Hoarded}, {Fault.ReadBack},
+      ]:
+        program.restore(Picks(faults: faults))
+        var drawn: array[2, seq[string]]
+        for is_anew in [false, true]:
+          if is_anew:
+            for i in TEXTS.low..TEXTS.high: TEXTS[i] = TextLaid()  # So frame sets each one anew.
+          SEEN.is_asked = true
+          bench.step
+          for i in 0..<COUNT_TEXTS:
+            if TEXTS[i].words.len == 0: continue  # Nobody draws that one.
+            drawn[ord(is_anew)].add TEXTS[i].words & $(TEXTS[i].x, TEXTS[i].y)
+            for line in TEXTS[i].first..<TEXTS[i].first+TEXTS[i].count:
+              drawn[ord(is_anew)].add $LINES[line].letters
+        checkpoint $(width, height, faults)
+        check drawn[0] == drawn[1]
     program.switchMotion(is_paused = false)
+    program.restore(Picks())
 
 
   test "each text stands in panel and over no other one, in each language and with longer words":
