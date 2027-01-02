@@ -84,6 +84,34 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .no-gloss.no-english .ann { top: 1.3em; bottom: 0; }
 .no-bars .cell i { display: none; }
 
+/* lo lerfu pe la zbalermorna cu basti lo latmo lerfu ne'i le se ciska po'o to `#2342` toi
+   .i le selci'a cu stali lo latmo lerfu
+   .i se ki'u bo lo nu fukpi .e lo nu sisku cu na cenba
+   .i pa cmene .e pa fu'ivla cu ponse lo mulno karsna to `tools/letters.nim` toi
+   .i pa selci'a poi na lojbo cu stali lo latmo lerfu ji'a ne'i le pixra
+   .i pa denpa sinxa poi lidne pa karsna cu se mipri ki'u lo nu le lertai cu pixra ri ne'i le valsi
+   .i ri na ganra .ije ku'i ro kunti stuzi poi lidne ri cu ganra
+   .i ro lertai cu klama `tools/page.nim` to `letters` toi
+   .i ku'i ro cmene be ri cu se ciska ti ji'a
+   .i ki'u bo `koch` cu cipra lo cmene poi se ciska po'o
+   .i lo lerfu cu barda `29 px` .i je lo latmo lerfu cu barda `23 px`
+   .i ki'u bo lo karsna cu cmalu to `#2342D4` toi */
+.editor .no-latin { font-size: calc(29em / 23); }
+.editor .font-balvi :is(.w, .tx):not(.latin), .editor .font-balvi.early {
+  font-family: "Zbalermorna Balvi", var(--sans); }
+.editor .font-crisa :is(.w, .tx):not(.latin), .editor .font-crisa.early {
+  font-family: "Zbalermorna Crisa", var(--sans); }
+.editor .font-manri :is(.w, .tx):not(.latin), .editor .font-manri.early {
+  font-family: "Zbalermorna Manri", var(--sans); }
+.editor .font-dunda :is(.w, .tx):not(.latin), .editor .font-dunda.early {
+  font-family: "Zbalermorna Dunda", var(--sans); }
+.editor .font-drakono :is(.w, .tx):not(.latin), .editor .font-drakono.early {
+  font-family: "Zbalermorna Drakono", var(--sans); }
+.editor .no-latin .latin { font-size: calc(23em / 29); }
+.editor .no-latin .full { font-feature-settings: "ss01", "calt" 0; }
+.editor .no-latin .tx.dotted { color: transparent; letter-spacing: calc(-1 * var(--letters-dot));
+  word-spacing: var(--letters-dot); }
+
 /* le selma'o .e le glico valsi be pa valsi cu lerpoi po'o gi'e ponse no dacti to `#1489` toi */
 .flow .ann::before, .flow .ann::after { display: block; box-sizing: border-box; height: 17px;
   padding-top: 1px; font: 10.5px/13px var(--mono); color: var(--muted); white-space: pre;

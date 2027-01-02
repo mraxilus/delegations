@@ -1,0 +1,270 @@
+## cipra lo lerfu pe la zbalermorna ne'i `Chromium` to `tools/letters.nim` .e `#2342` toi
+##   .i `tests/suites/test_letters.nim` cu cipra ro javni sepi'o pa cmalu lertai
+##   .i ti cu cipra le jetnu lertai .e le papri
+##   .i re pixra cu mintu va'o lo nu ro lerfu pe le kevna cu basti ro latmo lerfu
+
+{.experimental: "strictFuncs".}
+
+import std/[asyncjs, jsffi, sequtils, strutils]
+
+import ../../src/browser/[editor, fonts, kept, opening, text_layers]
+from ../../src/browser/settings import CHOICES_FIRST, TEXT_FIRST, picked, written
+import ../../tools/letters
+import ./[page, report]
+
+
+const  # lo stodi pe le cipra
+  EXAMPLES = [("tavla", "t a v l a"), ("do drani roda", "d o _ d r a n i _ r o d a"),
+      ("coi tai", "c oi _ t ai"), (".i", ". i"), ("i", ". i"), (".ui", "w i"), ("ia", "q a"),
+      ("a'e", ". a ' e"), ("le'avla", "l e ' a v l a"), ("KLAma", "k l a ! m a")]
+    ## pa latmo selci'a .e ro lerfu be ri ne'i le kevna
+    ##   .i `!` cu sinxa le mokca poi sinxa lo nu basna
+  TEXT_LETTERS = ".i la .katrinas. cu citka lo spageti .ui\n.i la .djein. cusku zoi gy. hello " &
+      "world .gy. .i mi tavla la .alis. .i do weekend"
+    ## pa selci'a poi vasru pa cmene .e pa fu'ivla .e pa selci'a poi na lojbo
+  NAMES = [("katrinas", "k A t r I n A s"), ("spageti", "s p A g E t I"), ("djein", "d j EI n"),
+      ("alis", "A l I s")]
+    ## ro valsi pe `TEXT_LETTERS` poi ponse lo mulno karsna .e ro lerfu be ri ne'i le kevna
+  WORDS_LATIN = ["hello world", "weekend"]  ## ro selci'a pe `TEXT_LETTERS` poi stali lo latmo
+  WORDS_DOTTED = 5  ## le klani be lo denpa sinxa pe `TEXT_LETTERS` poi pa valsi cu pixra ke'a
+  CONSONANTS_PAIR = "ptkflscmxbdgvrzjn"  ## ro zunsna poi le cipra cu merli le jbini be ke'a
+  SIZE_SCRIPT = 29.0  ## le ni lo lerfu pe la zbalermorna cu barda ta'i `px` to `#2342D4` toi
+  (SPREAD_MOST, WHITE_LEAST) = (0.06, 0.18)
+    ## le traji nu frica be lo blabi pe le jbini be lo lerfu pe la'o gy. Manri .gy. be'o .e le traji
+    ##     cmalu jbini be re tarmi ta'i le pagbu be le ni pa lerfu cu clani
+    ##   .i le pamoi cu du `0.116` ne'i le krasi lertai
+  WAIT_MOST = 6000  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
+
+
+proc keyed(node: JsObject, code: cstring) {.importjs: "#.dispatchEvent(new KeyboardEvent(" &
+  "'keydown', { code: #, altKey: true, bubbles: true, cancelable: true }))".}
+  ## danre pa batke .e la'o gy. Alt .gy.
+proc fromUnits(units: seq[int]): cstring {.importjs: "String.fromCharCode.apply(null, #)".}
+  ## le selci'a poi vasru ro lerfu po'u `units`
+proc faceLoaded(family: cstring): Future[JsObject] {.importjs:
+  "document.fonts.load('60px ' + #, 'a')".}
+  ## denpa lo nu le samtci cu tcidu pa lertai
+proc inked(text, family: cstring): cstring {.importjs: "(function(t, f) { " &
+  "var c = document.createElement('canvas'); c.width = 900; c.height = 140; " &
+  "var g = c.getContext('2d'); g.font = '60px ' + f; g.fillText(t, 20, 90); " &
+  "return c.toDataURL(); })(#, #)".}
+  ## le pixra be `text`
+proc pairsSpaced(letters, family: cstring): seq[float] {.importjs: "(function(s, f) { " &
+  "var c = document.createElement('canvas'), g, size = 200; c.width = 400; c.height = 400; " &
+  "g = c.getContext('2d', { willReadFrequently: true }); g.font = size + 'px ' + f; " &
+  "var wide = function(t) { return g.measureText(t).width; }; " &
+  "var side = {}; Array.from(s).forEach(function(a) { g.clearRect(0, 0, 400, 400); " &
+  "g.fillText(a, 100, 250); var d = g.getImageData(0, 0, 400, 400).data, rows = []; " &
+  "for (var y = 0; y < 400; y++) { var l = Infinity, r = -Infinity; " &
+  "for (var x = 0; x < 400; x++) { if (d[4 * (400 * y + x) + 3] > 127) { " &
+  "l = Math.min(l, x); r = Math.max(r, x + 1); } } " &
+  "rows.push([l - 100, 100 + wide(a) - r]); } side[a] = rows; }); " &
+  "var tall = 250 - side.v.findIndex(function(r) { return r[0] < Infinity; }); " &
+  "var cap = .42 * tall, means = [], least = Infinity; " &
+  "Array.from(s).forEach(function(a) { Array.from(s).forEach(function(b) { " &
+  "var more = wide(a + b) - wide(a) - wide(b), sum = 0; for (var y = 0; y < 400; y++) { " &
+  "var gap = side[a][y][1] + side[b][y][0]; least = Math.min(least, gap + more); " &
+  "if (y < 250 && y >= 250 - tall) sum += Math.min(Math.min(side[a][y][1], cap) + " &
+  "Math.min(side[b][y][0], cap), 1.5 * cap); } means.push(sum / tall + more); }); }); " &
+  "var mean = means.reduce(function(a, b) { return a + b; }) / means.length; " &
+  "return [Math.sqrt(means.reduce(function(a, b) { return a + (b - mean) * (b - mean); }, 0) / " &
+  "means.length) / tall, least / tall]; })(#, #)".}
+  ## le nu frica be lo blabi pe le jbini be ro re lerfu .e le traji cmalu jbini be lo tarmi
+  ##   .i ti merli lo pixra
+  ##   .i ku'i `white` pe `tools/letters.nim` cu merli lo tarmi
+proc measured(text, family: cstring): float {.importjs: "(function(t, f) { " &
+  "var g = document.createElement('canvas').getContext('2d'); g.font = '1000px ' + f; " &
+  "return g.measureText(t).width; })(#, #)".}
+  ## le ni ganra be `text` ta'i lo me `1000` pagbu be le ni pa lerfu cu barda
+proc sized(node: JsObject): float {.importjs: "parseFloat(getComputedStyle(#).fontSize)".}
+  ## le ni barda be lo lerfu pe pa dacti
+proc chosen(setting, value: cstring) {.importjs:
+  "document.querySelector('[data-setting=' + # + '][data-value=' + # + ']').click()".}
+  ## danre pa batke be pa se cuxna
+proc colour(node: JsObject): cstring {.importjs: "getComputedStyle(#).color".}
+  ## le skari be lo lerfu pe pa dacti
+proc width(node: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
+  ## le ni ganra be pa dacti
+proc top(node: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
+  ## le gapru be pa dacti
+proc widthPlain(node: JsObject, text: cstring): float {.importjs: "(function(n, t) { " &
+  "var s = document.createElement('span'), c = getComputedStyle(n); " &
+  "s.style.cssText = 'position:absolute;white-space:pre;font-feature-settings:\"calt\" 0'; " &
+  "s.style.fontFamily = c.fontFamily; s.style.fontSize = c.fontSize; s.textContent = t; " &
+  "document.body.append(s); var w = s.getBoundingClientRect().width; s.remove(); return w; " &
+  "})(#, #)".}
+  ## le ni ganra be `text` ta'i le lertai be `node` secau ro javni be pa valsi
+
+
+func family(font: Font): cstring = cstring("'Zbalermorna " & ($font).capitalizeAscii & "'")
+  ## le cmene be pa lertai ne'i `CSS`
+
+
+func toUnits(shown: string): seq[int] =
+  ## ro lerfu pe le kevna poi pa mupli cu cmene ke'a
+  for name in strutils.splitWhitespace(shown):
+    if name == "_": result.add ' '.ord
+    elif name == "!": result.add CODE_STRESS
+    elif name[0] notin {'a', 'e', 'i', 'o', 'u', 'y', 'A', 'E', 'I', 'O', 'U', 'Y'}:
+      result.add CODE_FIRST + LETTERS.find(name[0])
+    else:
+      for vowel in Vowel:
+        if name == $vowel: result.add CODE_VOWEL + vowel.ord
+        elif name == ($vowel).toUpperAscii: result.add CODE_FULL + vowel.ord
+
+
+proc wordNamed(text: string): JsObject =
+  ## le dacti be le pamoi valsi poi lerfu `text` .a `null`
+  for node in queryAll("#editor .w"):
+    if $node.textContent.to(cstring) == text: return node
+
+
+proc settled() {.async.} =
+  ## denpa lo nu le papri cu pixra lo se tcidu pe le ca selci'a
+  for k in 0..<WAIT_MOST:
+    if not isWaiting() and not isUnread(): return
+    await nextFrame()
+
+
+proc runSuite() {.async.} =
+  ## cipra le lertai .e le se cuxna
+  report "[Suite] Internal: Letters of editor page"
+  var failures = countFailures()
+
+  template ended(name: string) =
+    report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
+    failures = countFailures()
+
+  # le samtci cu ka'e cusku le selci'a be vo'a pu ro nu denpa po'o
+  let script = scriptText()
+  forgotten()
+  var inks_word: seq[cstring]
+  for font in Font:
+    discard await faceLoaded(font.family)
+    var inks: seq[cstring]
+    for (text, shown) in EXAMPLES:
+      let ink = cstring(text).inked(font.family)
+      inks.add ink
+      expectThat ink == shown.toUnits.fromUnits.inked(font.family),
+          "Latin text draws as letters of its figure: `" & text & "` in " & $font
+      expectThat ink != cstring(text).inked("'Noto Sans'") and
+          ink != cstring("").inked(font.family), "ink of text is not Latin: `" & text & "`"
+    expectThat inks.deduplicate.len == EXAMPLES.len - 1, "only `.i` and `i` draw alike in " & $font
+    inks_word.add inks[0]
+  expectThat inks_word.deduplicate.len == inks_word.len, "each font draws shapes of its own"
+  ended "Each font of page draws Latin text as letters of zbalermorna"
+
+  # re sirji mlana cu binxo lo ka darno zmadu to `spaced` toi
+  #   .i ku'i re kalri mlana cu binxo lo ka jibni zmadu
+  #   .i pa karsna poi cpana na galfi le jbini be lo zunsna
+  let
+    manri = Font.Manri.family
+    spread = cstring(CONSONANTS_PAIR).pairsSpaced(manri)
+  func change(pair: string): float =
+    ## le cenba be le jbini be re lerfu
+    cstring(pair).measured(Font.Manri.family) - cstring(pair[0..0]).measured(Font.Manri.family) -
+        cstring(pair[1..1]).measured(Font.Manri.family)
+  expectThat spread[0] <= SPREAD_MOST and spread[1] >= WHITE_LEAST, "white between letters of " &
+      "Manri is even, and no two touch; got `" & $spread & "`"
+  expectThat "gg".change > 50 and "pb".change < 0, "two stems part and two slants close up; got `" &
+      $"gg".change & "` and `" & $"pb".change & "`"
+  expectThat abs(cstring("gaga").measured(manri) - cstring("gg").measured(manri)) < 0.5,
+      "vowel over letter leaves gap of its letters"
+  ended "Letters of Manri stand with even white between them"
+
+  wiredPage()
+  started(script)
+  let editor = node("#editor")
+  editor.focused
+  selected(0, current().text.len)
+  editor.inputted("insertText", TEXT_LETTERS)
+  editor.unfocused
+  await settled()
+  await nextFrame()
+  let
+    tops = queryAll("#editor .w").mapIt(it.top)
+    text_latin = editor.textContent.to(cstring)
+    (font_latin, size_latin) = (wordNamed("tavla").family, wordNamed("tavla").sized)
+  editor.keyed("KeyZ")
+  await settled()
+  await nextFrame()
+  expectThat editor.textContent.to(cstring) == text_latin and current().text == TEXT_LETTERS,
+      "text stays Latin letters, which copy and search read"
+  expectThat ($storedAt(KEY_SETTINGS)).contains(LINE_LETTERS), "browser keeps line that start reads"
+  for name in ["tavla", "citka", "la", "i"]:
+    expectThat ("Zbalermorna " & ($FONT_FIRST).capitalizeAscii) in $wordNamed(name).family,
+        "word takes letters of first font: " & name
+    expectThat abs(wordNamed(name).sized - SIZE_SCRIPT) < 0.01,
+        "letters of word are larger: " & name
+  for (name, shown) in NAMES:
+    let
+      word = wordNamed(name)
+      (width, wanted) = (word.width, word.widthPlain(shown.toUnits.fromUnits))
+    expectThat abs(width - wanted) < 0.1, "name and loanword take full vowels: `" & name &
+        "` is `" & $width & "` wide for `" & $wanted & "`"
+  for name in WORDS_LATIN:
+    expectThat wordNamed(name).family == font_latin and
+        abs(wordNamed(name).sized - size_latin) < 0.01, "text that is not Lojban stays Latin, " &
+        "and keeps its size: " & name
+  ended "Setting draws words in zbalermorna, and keeps text and foreign words Latin"
+
+  # le valsi cu pixra pa denpa sinxa
+  #   .i se ki'u bo le ciska denpa sinxa cu ganra no da gi'e na se viska
+  let
+    space = node("#editor .tx:not(.dotted)")
+    dotted = queryAll("#editor .tx.dotted")
+  expectThat dotted.len == WORDS_DOTTED, "dot before vowel goes into word; got " & $dotted.len
+  for host in dotted:
+    let
+      text = $host.textContent.to(cstring)
+      wanted = space.widthPlain(cstring(text.replace(".", "")))
+    expectThat abs(host.width - wanted) < 0.1, "dot that word draws takes no place of its own; `" &
+        text & "` is `" & $host.width & "` wide for `" & $wanted & "`"
+    expectThat host.colour == "rgba(0, 0, 0, 0)", "dot that word draws hides; got `" &
+        $host.colour & "`"
+  for host in queryAll("#editor .tx:not(.dotted)"):
+    expectThat host.colour != "rgba(0, 0, 0, 0)", "dot beside name stays in sight"
+  ended "Dot before vowel stands in its word once"
+
+  # ro lertai cu basti le drata secau lo nu galfi le selci'a
+  #   .i ca lo nu le papri cu jarco lo latmo lerfu kei pa nu cuxna pa lertai cu galfi no dacti
+  for font in Font:
+    chosen("font", cstring($font))
+    await settled()
+    await nextFrame()
+    expectThat ($wordNamed("tavla").family).contains(($font).capitalizeAscii) and
+        editor.textContent.to(cstring) == text_latin, "button puts text into its font: " & $font
+    expectThat ($storedAt(KEY_SETTINGS)).contains(font.lined), "browser keeps font: " & $font
+  ended "Each button of font draws text in its font, and leaves text as it was"
+  editor.keyed("KeyZ")
+  await settled()
+  await nextFrame()
+  expectThat wordNamed("tavla").family == font_latin and
+      queryAll("#editor .w").mapIt(it.top) == tops,
+      "second press brings Latin letters back, each word at its height"
+  chosen("font", cstring($FONT_FIRST))
+  await nextFrame()
+  expectThat wordNamed("tavla").family == font_latin and
+      queryAll("#editor .w").mapIt(it.top) == tops, "font changes no Latin letter"
+  ended "Latin letters come back at their height, and no choice of font changes them"
+
+  # le selci'a poi le papri cu jarco ke'a pu lo nu le samtci cu cfari cu ponse le mintu lerfu
+  for font in Font:
+    storedTo(KEY_SETTINGS, cstring(TEXT_FIRST.written(CHOICES_FIRST, CHOICES_FIRST.picked(
+        Action.Letters, "zbalermorna").picked(Action.Font, $font))))
+    editor.innerHTML = cstring(plain("mi tavla"))
+    openedAgain()
+    expectThat ($node("#editor .early").family).contains(($font).capitalizeAscii),
+        "text before script takes font that person chose: " & $font
+  forgotten()
+  editor.innerHTML = cstring(plain("mi tavla"))
+  openedAgain()
+  expectThat "Zbalermorna" notin $node("#editor .early").family, "first text is Latin"
+  ended "Page opens in letters that person chose"
+  reportEnd(if countFailures() > 0: 1 else: 0)
+
+
+# le cipra cu fasnu ne'i le papri
+if DOCUMENT.jsTypeOf != "undefined":
+  initReporter()
+  discard runSuite()

@@ -98,6 +98,9 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ##   .i le pamoi cu du `texts[0]` ne'i `suite_layers.nim`
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
+  MODE_LETTERS = "letters"
+    ## lo tadji be lo papri poi jarco lo lerfu pe la zbalermorna ca le krasi to `#2342` toi
+    ##   .i ro linji cu cnita le mintu valsi ne'i re lerfu
   MODE_BOOK = "book"
     ## lo tadji be lo papri poi cipra le selfi'i pe `Alice` po'o to `suite_editor.nim` toi
     ##   .i ri curmi lo nu ro papri pe le cipra pe lo nu ciska cu mulno pu `TIMEOUT_PAGE`
@@ -116,8 +119,8 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
     ("suite_editor", MODE_BOOK), ("suite_editor", MODE_TEXT & " " & MODE_REFUSED),
     ("suite_editor", MODE_TEXT), ("suite_editor", MODE_SCREEN & " " & MODE_REFUSED),
     ("suite_editor", MODE_SCREEN), ("suite_shell", ""), ("suite_layers", MODE_REFUSED),
-    ("suite_layers", ""), ("suite_writing", ""), ("suite_keys", ""), ("suite_settings", ""),
-    (SUITE_POINTS, ""),
+    ("suite_layers", ""), ("suite_layers", MODE_LETTERS), ("suite_writing", ""),
+    ("suite_keys", ""), ("suite_settings", ""), ("suite_letters", ""), (SUITE_POINTS, ""),
   ]
     ## ro nu cipra .e le tadji be ri
     ##   .i le masno cu lidne ki'u lo nu ri jdice le temci pe ro nu cipra to `#2243` toi

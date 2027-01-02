@@ -20,11 +20,12 @@ import std/[algorithm, asyncjs, jsffi, options, random, sequtils, strutils, tabl
 import ricysoho/[layers, nif_read, prose, samples]
 import ricysoho/samples/citri_lo_glibau
 
-import ../../src/browser/[lessons, text_layers]
+import ../../src/browser/[kept, lessons, text_layers]
 from ../../src/browser/draw {.all.} import nil  # to `parts` .e `whole` toi
-from ../../src/browser/editor import CAPTIONS, Caption, KINDS, Language, problemTitle,
+from ../../src/browser/editor import Action, CAPTIONS, Caption, KINDS, Language, problemTitle,
     toParagraphs, wordClass
 from ../../src/browser/sentences import toSentences
+from ../../src/browser/settings import CHOICES_FIRST, TEXT_FIRST, picked, written
 from ../../src/browser/text_layers {.all.} import IS_READING, JOB_CURRENT, Job, PARAGRAPHS_HELD,
     SENTENCES_HELD, SENTENCES_MOST, SENTENCES_SPARE, counted, initJob, paragraphParted,
     sentenceRead, sentencesPruned, startsParagraph, stepped
@@ -64,6 +65,8 @@ const  # lo stodi pe le cipra pe lo linji
     ##   .i le se cipra cu ponse 14764 stuzi
   MODE_REFUSED = "refused"
     ## lo tadji be lo papri poi lo javni pe lo selvau be ke'a cu to'e curmi ro gunka
+  MODE_LETTERS = "letters"
+    ## lo tadji be lo papri poi jarco lo lerfu pe la zbalermorna ca le krasi to `#2342` toi
   TYPED = "mi klama le zarci .i do"  ## le selci'a poi le cipra cu ciska ke'a ta'i pa lerfu
   PASTED = " cadzu"  ## le selci'a poi le cipra cu punji ke'a
   TEXT_KEYED = "mi klama le zarci"  ## le selci'a poi le cipra cu ciska ne'i le pamoi valsi
@@ -382,15 +385,21 @@ proc isSound(model: Model): bool =
 
 proc runSuite() {.async.} =
   ## cipra le papri ne'i `Chromium`
-  let is_refused = DOCUMENT.body.dataset.mode.to(cstring) == MODE_REFUSED
+  let
+    is_refused = DOCUMENT.body.dataset.mode.to(cstring) == MODE_REFUSED
+    is_lettered = DOCUMENT.body.dataset.mode.to(cstring) == MODE_LETTERS
   report "[Suite] Internal: Text layers of editor page" &
-      (if is_refused: ", worker refused" else: "")
+      (if is_refused: ", worker refused" elif is_lettered: ", zbalermorna" else: "")
   var failures = countFailures()
 
   template ended(name: string) =
     report "  [" & (if countFailures() > failures: "FAILED" else: "OK") & "] " & name
     failures = countFailures()
 
+  # le papri cu tcidu le vreji be ro se cuxna ca lo nu cfari
+  if is_lettered:
+    storedTo(KEY_SETTINGS, cstring(TEXT_FIRST.written(CHOICES_FIRST, CHOICES_FIRST.picked(
+        Action.Letters, "zbalermorna"))))
   wiredPage()
   started(scriptText())
   # le gunka cu tcidu le pamoi selci'a be le papri
@@ -399,6 +408,9 @@ proc runSuite() {.async.} =
     if not isWaiting() and not isUnread(): break
     await nextFrame()
   expectThat not isAsking(), "page reads its first text in bounded count of frames"
+  if is_lettered:
+    expectThat "Zbalermorna" in $DOCUMENT.querySelector("#editor .w").family,
+        "page starts in zbalermorna"
   # ro linji cu jarco le klesi be vo'a to `writeCasesLayers` toi
   discard DOCUMENT.querySelector("[data-value=\"role\"]").click()
   let
