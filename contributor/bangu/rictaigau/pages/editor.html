@@ -119,6 +119,30 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
   font-family: "Zbalermorna Drakono", var(--sans); }
 .editor .no-latin .latin { font-size: calc(23em / 29); }
 .editor .no-latin .full { font-feature-settings: "ss01", "calt" 0; }
+/* lo latmo lerfu cu gapru ro lerfu pe la zbalermorna va'o lo nu le prenu cu cuxna ri to `#2398` toi
+   .i ro lertai cu vasru ri to `tools/spellings.nim` toi
+   .i se ki'u bo no valsi cu nitcu lo cnino dacti
+   .i ro linji cu cpacu lo canlu poi gapru le lerfu
+   .i `--letters-room` cu du ri to `roomAbove` pe `tools/letters.nim` toi
+   .i pa selci'a poi na se fendi cu muvdu le dizlo le xadba be le canlu
+   .i ki'u bo pa linji cu fendi le canlu be vo'a le gapru .e le dizlo */
+.editor .no-latin:not(.no-spelling) :is(.w, .tx):not(.latin), .editor .early.spelled {
+  font-feature-settings: "ss02"; }
+.editor .no-latin:not(.no-spelling) .full:is(.w, .tx):not(.latin) {
+  font-feature-settings: "ss01", "calt" 0, "ss02"; }
+.editor .no-latin:not(.no-spelling) .col { padding-top: var(--letters-room); }
+.editor .no-latin:not(.no-spelling) .ann { margin-top: var(--letters-room); }
+.editor .no-latin:not(.no-spelling) .raw, .editor .early.spelled { position: relative;
+  top: calc(var(--letters-room) / 2); line-height: calc(1.3em + var(--letters-room)); }
+/* le tanxe be pa srera .e be pa se cuxna cu vasru lo cmalu ji'a
+   .i le fadni skari be lo se cuxna cu blabi ro lerfu
+   .i se ki'u bo le xadba be pa cmalu da'i na se viska
+   .i ti basti ri pa kandi */
+.editor .no-latin:not(.no-spelling) :is(.w.stop, .w.hl, .w.pt) {
+  padding-top: var(--letters-room); }
+.editor .no-latin:not(.no-spelling)::selection,
+.editor .no-latin:not(.no-spelling) :is(.w, .tx, .raw)::selection { color: currentcolor;
+  background: color-mix(in srgb, var(--accent) 25%, transparent); }
 .editor .no-latin .tx.dotted { color: transparent; letter-spacing: calc(-1 * var(--letters-dot));
   word-spacing: var(--letters-dot); }
 

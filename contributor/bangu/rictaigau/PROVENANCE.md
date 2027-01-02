@@ -1460,6 +1460,63 @@ ni'o **pa kunti stuzi pe la zbalermorna cu ganra `0.5 em` ne'i ro lertai to `#23
   .i le se jdima cu du lo nu pa linji cu vasru lo mleca be lo valsi
   .i lo latmo lerfu na cenba
 
+ni'o **le prenu cu ka'e cuxna lo nu lo cmalu latmo lerfu cu gapru ro lerfu pe la zbalermorna
+    to `#2398` toi** Verified by `browser/suite_letters.nim`.
+  .i le batke cu du `Alt+A`
+  .i le pamoi vreji cu mipri lo cmalu
+  .i ti galfi no da va'o lo nu le papri cu jarco lo latmo lerfu
+  .i pa cmalu cu gapru pa lertarmi
+  .i se ki'u bo ro lerfu be pa slaka cu jibni
+  .i ro glico valsi .e ro selma'o cu cnita le valsi
+  .i `Architect` cu cuxna le re stuzi ba lo nu catlu pa pixra
+  .i ki'u bo lo cmalu poi cnita le lerfu cu pencu le rebla be ri
+  .i no valsi cu muvdu le zunle .a le pritu Verified by `browser/suite_letters.nim`.
+  .i le linji be le korbi cu stali le stuzi be vo'a ne'i le se viska
+      Verified by `browser/suite_letters.nim`.
+  .i ro linji cu cpacu pa canlu le gapru be vo'a to `roomAbove` toi
+      Verified by `suites/test_letters.nim`.
+  .i ri cu du `5.4 px` ne'i la'o gy. Balvi .gy. .e la'o gy. Crisa .gy. .e la'o gy. Drakono .gy.
+  .i ri cu du `7.1 px` ne'i la'o gy. Manri .gy. .e `8.4 px` ne'i la'o gy. Dunda .gy.
+  .i le tanxe be pa srera cu vasru lo cmalu Verified by `browser/suite_letters.nim`.
+  .i ro cmalu cu stali lo ka se viska ca lo nu se cuxna Verified by `browser/suite_letters.nim`.
+  .i ki'u bo le fadni skari be lo se cuxna da'i cu mipri le xadba be ri
+  .i pa `.` .a pa `,` cu ponse no cmalu Verified by `suites/test_letters.nim`.
+  .i le se jdima cu du lo nu pa barda zunsna cu jarco pa cmalu latmo lerfu
+  .i ji'a pa lerfu po'u `Ai` cu jarco `AI`
+
+ni'o **ro lertai be lo lerfu pe la zbalermorna cu vasru lo cmalu latmo lerfu to
+    `tools/spellings.nim` toi** Verified by `suites/test_spellings.nim`.
+  .i ki'u bo ro valsi da'i cu nitcu so'o cnino dacti
+  .i la'e di'u da'i cu rinka lo nu ro batke cu masno
+  .i le tarmi cu klama la'o gy. Noto Sans .gy. to `SIL Open Font License 1.1` toi
+  .i ro xinmo be ri cu mintu le xinmo be le krasi Verified by `browser/suite_letters.nim`.
+  .i pa cmalu poi ganra zmadu le lertarmi be vo'a cu se pixra ta'i pa cinla lerfu to `SQUEEZES` toi
+      Verified by `suites/test_spellings.nim`.
+  .i ki'u bo le cmalu be re slaka da'i cu simxu lo ka pencu
+  .i mu'a `mo'u` da'i cu simsa `mou` ne'i la'o gy. Crisa .gy.
+  .i mi merli ro valsi pe la'o gy. Alice .gy. de'i `2027-01-02`
+  .i no valsi cu vasru re cmalu poi simxu lo ka pencu ne'i vo lertai
+  .i mu valsi cu go'i ne'i la'o gy. Drakono .gy. ki'u lo nu le lertai cu punji pa lerfu fi pa drata
+  .i le se jdima cu du lo nu le cmalu be `maumau` cu simxu lo ka pencu ne'i re lertai
+  .i ri cu galfi no lerfu poi ri gapru ke'a Verified by `browser/suite_letters.nim`.
+  .i pa lertai cu zenba le ni clani be vo'a `26–29 kB`
+  .i la'e di'u cu zenba le ni le papri cu clani `2.0 %`
+  .i lo lertai poi vasru pa pagbu pe la'o gy. Noto Sans .gy. cu bilga lo nu ponse le mintu crujva
+  .i ku'i le crujva pe la'o gy. Dunda .gy. na curmi la'e di'u
+  .i la'e di'u cu pagbu le nabmi poi `#2342D3` cu jdice ke'a
+
+ni'o pa javni po'o pe `GSUB` cu cuxna le cmalu ja'i le klesi be lo lertarmi to `chainClassed` toi
+  .i se to'e cuxna fa lo nu 23 javni cu cuxna ri ki'u lo nu `Alt+Z` cu temci `15.2 ms`
+  .i `Alt+Z` cu temci `6.1 .. 7.4 ms` ba la'e di'u gi'e temci `6.1 .. 8.0 ms` secau lo cmalu
+  .i le gunka be le nu danre `Alt+A` cu temci `4.5 .. 6.7 ms`
+  .i le pamoi pixra cu temci `4.0 .. 5.1 ms`
+  .i ro namcu cu midju lo temci be `6 .. 8` nu danre ne'i la'o gy. Alice .gy. de'i `2027-01-02`
+  .i la'e di'u cu zmadu le jimte po'u `4 ms` to `#1489` toi
+  .i ki'u bo le samtci cu ganra ro valsi poi se viska za'u re'u
+  .i ro javni be lo jbini cu toljundi lo cmalu to `filtered` toi
+      Verified by `suites/test_spellings.nim`.
+  .i ki'u bo da'i pa cmalu cu sepli re lerfu gi'e vimcu le jbini be ri
+
 ni'o **`tools/letters.nim` cu zbasu le lertai be lo lerfu pe la zbalermorna**
     Verified by `suites/test_letters.nim`.
   .i ki'u bo ro krasi lertai cu ponse lo lerfu pe `U+ED80 .. U+EDBF` gi'e ponse no latmo lerfu

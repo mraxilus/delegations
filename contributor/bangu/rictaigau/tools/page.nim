@@ -95,6 +95,8 @@ const  # lo stodi pe le zbasu be le papri
     ## le krasi be ro lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
   TOKEN_DOT = "@DOT:"
     ## le krasi be lo sinxa poi le ni ganra be pa `.` cu basti ke'a to `widthDot` toi
+  TOKEN_ROOM = "@ROOM:"
+    ## le krasi be lo sinxa poi le canlu be lo latmo lerfu cu basti ke'a to `roomAbove` toi
   TOKEN_FACES = "@FACES@"
     ## le sinxa poi ro javni be pa lertai cu basti ke'a to `#1489` toi
     ##   .i le sinxa cu bavla'i le se ciska
@@ -207,7 +209,7 @@ func letters(): string =
     result.add "@font-face { font-family: \"Zbalermorna " & ($font).capitalizeAscii &
         "\"; font-weight: 400;\n  src: url(" & TOKEN_EMBED & file &
         "@) format(\"opentype\"); }\n.editor ." & font.classed & " { --letters-dot: " &
-        TOKEN_DOT & file & "@em; }\n"
+        TOKEN_DOT & file & "@em; --letters-room: " & TOKEN_ROOM & file & "@em; }\n"
 
 
 proc shellStyled(): string =
@@ -311,7 +313,8 @@ proc builtEditor*(script, opening: string, faces: Table[string, string]): string
           "element it stands in.")
   result = shellStyled().replace(TOKEN_OPENED, plain(TEXT_TALE))
   for file in FILES_LETTERS:
-    result = result.replace(TOKEN_DOT & file & "@", $faces[file].widthDot)
+    result = result.multiReplace((TOKEN_DOT & file & "@", $faces[file].widthDot),
+        (TOKEN_ROOM & file & "@", faces[file].roomAbove.formatFloat(ffDecimal, 3)))
   for name, face in faces:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(face))

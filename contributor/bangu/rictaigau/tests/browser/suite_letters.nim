@@ -6,19 +6,21 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi, sequtils, strutils]
+import std/[algorithm, asyncjs, jsffi, sequtils, strutils]
 
 import ../../src/browser/[editor, fonts, kept, opening, text_layers]
 from ../../src/browser/settings import CHOICES_FIRST, TEXT_FIRST, picked, written
-import ../../tools/letters
+import ../../tools/[letters, spellings]
 import ./[page, report]
 
 
 const  # lo stodi pe le cipra
-  EXAMPLES = [("tavla", "t a v l a"), ("do drani roda", "d o _ d r a n i _ r o d a"),
-      ("coi tai", "c oi _ t ai"), (".i", ". i"), ("i", ". i"), (".ui", "w i"), ("ia", "q a"),
-      ("a'e", ". a ' e"), ("le'avla", "l e ' a v l a"), ("KLAma", "k l a ! m a")]
-    ## pa latmo selci'a .e ro lerfu be ri ne'i le kevna
+  EXAMPLES = [("tavla", "t a v l a", "ta v la"),
+      ("do drani roda", "d o _ d r a n i _ r o d a", "do d ra ni ro da"),
+      ("coi tai", "c oi _ t ai", "coi tai"), (".i", ". i", "i"), ("i", ". i", "i"),
+      (".ui", "w i", "ui"), ("ia", "q a", "ia"), ("a'e", ". a ' e", "a 'e"),
+      ("le'avla", "l e ' a v l a", "le 'a v la"), ("KLAma", "k l a ! m a", "k lA ma")]
+    ## pa latmo selci'a .e ro lerfu be ri ne'i le kevna .e ro cmalu latmo lerfu be ri
     ##   .i `!` cu sinxa le mokca poi sinxa lo nu basna
   TEXT_LETTERS = ".i la .katrinas. cu citka lo spageti .ui\n.i la .djein. cusku zoi gy. hello " &
       "world .gy. .i mi tavla la .alis. .i do weekend"
@@ -57,6 +59,10 @@ const  # lo stodi pe le cipra
   WIDTHS_STEPPED = [cstring("343px"), "600px"]
     ## le ni ganra be le se ciska ne'i pa fonxa .e pa skami
     ##   .i le papri cu fendi le pamoi jufra ne'i ro ri
+  INK_SPREAD = 0.1
+    ## le traji nu frica be le klani be lo xinmo pe lo cmalu latmo lerfu bei le klani pe `Noto Sans`
+  ROOM_SPREAD = 0.6  ## le traji nu frica be pa stuzi ta'i `px` ki'u lo nu le samtci cu rinka
+  LINE_LEAST = 10.0  ## le traji cmalu ni pa linji cu dizlo le drata linji ta'i `px`
   WAIT_MOST = 6000  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
 
 
@@ -76,6 +82,31 @@ proc inked(text, family: cstring): cstring {.importjs: "(function(t, f) { " &
   "var g = c.getContext('2d'); g.font = '60px ' + f; g.fillText(t, 20, 90); " &
   "return c.toDataURL(); })(#, #)".}
   ## le pixra be `text`
+proc inkedOver(text, family: cstring, labels: seq[cstring], share, over: float,
+    squeezes: seq[float]): seq[float] {.importjs: "(function(t, f, labels, k, over, steps) { " &
+  "var ink = function(t, f, size, feature) { " &
+  "var c = document.createElement('canvas'); c.width = 900; c.height = 200; " &
+  "c.style.fontFeatureSettings = feature; document.body.append(c); " &
+  "var g = c.getContext('2d'); g.font = size + 'px ' + f; g.fillText(t, 20, 120); " &
+  "var d = g.getImageData(0, 0, 900, 200).data, rows = []; c.remove(); " &
+  "for (var y = 0; y < 200; y++) { var n = 0; " &
+  "for (var x = 0; x < 900; x++) n += d[4 * (900 * y + x) + 3]; rows.push(n); } return rows; }; " &
+  "var sum = function(rows) { return rows.reduce(function(a, b) { return a + b; }, 0); }; " &
+  "var pen = document.createElement('canvas').getContext('2d'); pen.fontKerning = 'none'; " &
+  "var wide = function(t, f, size) { pen.font = size + 'px ' + f; " &
+  "return pen.measureText(t).width; }; " &
+  "var plain = ink(t, f, 60, 'normal'), above = ink(t, f, 60, '\"ss02\"'); " &
+  "var top = plain.findIndex(function(n) { return n > 0; }); " &
+  "var wanted = labels.map(function(l) { var more = wide(l, f, 60) + 60 * over, " &
+  "latin = wide(l, 'Noto Sans', 60 * k), step = steps.find(function(s) { " &
+  "return s * latin <= more; }) || steps[steps.length - 1]; " &
+  "return step * sum(ink(l, 'Noto Sans', 60 * k, 'normal')); }); " &
+  "return [+(sum(plain.slice(top)) === sum(above.slice(top))), sum(above.slice(0, top)), " &
+  "sum(wanted)]; })(#, #, #, #, #, #)".}
+  ## le du'u `ss02` cu galfi no lerfu .e le klani be lo xinmo pe lo cmalu latmo lerfu .e le klani pe
+  ##     `labels` ne'i `Noto Sans`
+  ##   .i pa dacti be le pixra cu cpacu le tcila le tarmi be vo'a
+  ##   .i pa cmalu poi ganra zmadu le lertarmi be vo'a cu cinla to `SQUEEZES` toi
 proc pairsSpaced(letters, family: cstring): seq[float] {.importjs: "(function(s, f) { " &
   "var c = document.createElement('canvas'), g, size = 200; c.width = 400; c.height = 400; " &
   "g = c.getContext('2d', { willReadFrequently: true }); g.font = size + 'px ' + f; " &
@@ -108,6 +139,16 @@ proc sized(node: JsObject): float {.importjs: "parseFloat(getComputedStyle(#).fo
 proc chosen(setting, value: cstring) {.importjs:
   "document.querySelector('[data-setting=' + # + '][data-value=' + # + ']').click()".}
   ## danre pa batke be pa se cuxna
+proc roomLetters(node: JsObject): float {.importjs: "(function(n) { var c = getComputedStyle(n); " &
+  "return parseFloat(c.getPropertyValue('--letters-room')) * parseFloat(c.fontSize); })(#)".}
+  ## le canlu poi pa linji cu cpacu ke'a mu'i lo cmalu latmo lerfu ta'i `px`
+proc featured(node: JsObject): cstring {.importjs: "getComputedStyle(#).fontFeatureSettings".}
+  ## ro tcila be le lertai poi pa dacti cu pilno ke'a
+proc paddedAbove(node: JsObject): float {.importjs:
+  "parseFloat(getComputedStyle(#).paddingTop)".}
+  ## le canlu poi le tanxe be pa dacti cu vasru ke'a le gapru be lo lerfu
+proc colourChosen(node: JsObject): cstring {.importjs: "getComputedStyle(#, '::selection').color".}
+  ## le skari be lo lerfu poi se cuxna
 proc colour(node: JsObject): cstring {.importjs: "getComputedStyle(#).color".}
   ## le skari be lo lerfu pe pa dacti
 proc hued(selector: cstring, is_seen = false): seq[int] {.importjs: "(function(q, y) { " &
@@ -153,6 +194,7 @@ proc linesStarted(flow: JsObject): seq[float] {.importjs: "(function(f) { var al
   "var r = w.getBoundingClientRect(); if (r.top > top + 10) { all.push(r.left - left); " &
   "top = r.top; } }); }); return all; })(#)".}
   ## le krasi be ro linji be lo selci'a ta'i `px`
+proc left(node: JsObject): float {.importjs: "#.getBoundingClientRect().left".}
 proc top(node: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
   ## le gapru be pa dacti
 proc widthPlain(node: JsObject, text: cstring): float {.importjs: "(function(n, t) { " &
@@ -210,7 +252,7 @@ proc runSuite() {.async.} =
   for font in Font:
     discard await faceLoaded(font.family)
     var inks: seq[cstring]
-    for (text, shown) in EXAMPLES:
+    for (text, shown, _) in EXAMPLES:
       let ink = cstring(text).inked(font.family)
       inks.add ink
       expectThat ink == shown.toUnits.fromUnits.inked(font.family),
@@ -221,6 +263,19 @@ proc runSuite() {.async.} =
     inks_word.add inks[0]
   expectThat inks_word.deduplicate.len == inks_word.len, "each font draws shapes of its own"
   ended "Each font of page draws Latin text as letters of zbalermorna"
+
+  # lo cmalu latmo lerfu cu gapru ro lerfu gi'e galfi no lerfu
+  #   .i le klani be lo xinmo be ri cu mintu le klani pe le latmo lertai
+  for font in Font:
+    for (text, _, labels) in EXAMPLES:
+      let over = cstring(text).inkedOver(font.family, labels.split(' ').mapIt(cstring(it)),
+          SHARE_SPELLED, SHARE_OVER, SQUEEZES.toSeq)
+      expectThat over[0] == 1, "small letters change no letter under them: `" & text & "` in " &
+          $font
+      expectThat abs(over[1] / over[2] - 1) < INK_SPREAD, "small letters over `" & text &
+          "` have ink of `" & labels & "` in " & $font & "; got `" & $over[1] & "` for `" &
+          $over[2] & "`"
+  ended "Each font draws small Latin letters over its letters, and changes none of them"
 
   # re sirji mlana cu binxo lo ka darno zmadu to `spaced` toi
   #   .i ku'i re kalri mlana cu binxo lo ka jibni zmadu
@@ -304,6 +359,53 @@ proc runSuite() {.async.} =
         editor.textContent.to(cstring) == text_latin, "button puts text into its font: " & $font
     expectThat ($storedAt(KEY_SETTINGS)).contains(font.lined), "browser keeps font: " & $font
   ended "Each button of font draws text in its font, and leaves text as it was"
+
+  # ro linji cu cpacu le canlu be lo cmalu latmo lerfu le gapru be vo'a to `#2398` toi
+  #   .i no valsi cu muvdu le zunle .a le pritu
+  #   .i ro dacti pe pa linji cu muvdu le dizlo le mintu ni darno
+  editor.keyed("KeyG")
+  await settled()
+  await nextFrame()
+  for font in Font:
+    chosen("font", cstring($font))
+    await settled()
+    await nextFrame()
+    func places(): seq[tuple[top, left, width: float]] =
+      ## le stuzi ne'i le papri .e le ni ganra be ro valsi .e ro linji .e ro glico valsi
+      ##   .i le papri cu muvdu ki'u lo nu le linji be le korbi cu stali le stuzi be vo'a
+      {.cast(noSideEffect).}: queryAll("#editor .w, #editor .cell i, #editor .ann").mapIt(
+          (it.top + topShown(), it.left, it.width))
+    let
+      before = places()
+      room = wordNamed("tavla").roomLetters
+      top_held = wordNamed("weekend").top  # ri cu romoi linji gi'e vasru le korbi
+    # lo latmo valsi cu dizlo zmadu ne'i le mintu linji ki'u lo nu ri cmalu
+    var lines: seq[float]
+    for top in queryAll("#editor .w").mapIt(it.top + topShown()).sorted:
+      if lines.len == 0 or top - lines[^1] > LINE_LEAST: lines.add top
+    editor.keyed("KeyA")
+    await settled()
+    await nextFrame()
+    let after = places()
+    expectThat room > 2 and lines.len > 2, "font needs room over its letters: " & $font
+    expectThat "ss02" in $wordNamed("tavla").featured and "ss02" notin
+        $wordNamed("weekend").featured, "words take small letters, and foreign text none"
+    expectThat after.mapIt((it.left, it.width)) == before.mapIt((it.left, it.width)),
+        "no word gets wider, and none moves sideways: " & $font
+    for k, (top, _, _) in before:
+      let wanted = room * float(lines.countIt(it <= top + 1))
+      expectThat abs(after[k].top - top - wanted) < ROOM_SPREAD, "line takes room over its " &
+          "letters, and all that hangs on it follows; got `" & $(after[k].top - top) &
+          "` for `" & $wanted & "` in " & $font
+    expectThat editor.textContent.to(cstring) == text_latin, "text stays as it was: " & $font
+    expectThat abs(wordNamed("weekend").top - top_held) < 1, "line of caret keeps its height in " &
+        "view; got `" & $wordNamed("weekend").top & "` for `" & $top_held & "` in " & $font
+    editor.keyed("KeyA")
+    await settled()
+    await nextFrame()
+    expectThat places() == before, "second press gives each line its height back: " & $font
+  editor.keyed("KeyG")
+  ended "Small Latin letters give each line room, and move no word sideways"
   editor.keyed("KeyZ")
   await settled()
   await nextFrame()
@@ -327,6 +429,26 @@ proc runSuite() {.async.} =
   discard wordNamed("nelci").click()
   await settled()
   await nextFrame()
+
+  # le tanxe be pa srera cu vasru lo cmalu latmo lerfu
+  #   .i ro cmalu lerfu cu stali lo ka se viska ca lo nu se cuxna
+  let (stop, word) = (node("#editor .w.stop"), wordNamed("nelci"))
+  for chord in ["KeyZ", "KeyA"]: editor.keyed(cstring(chord))
+  await settled()
+  await nextFrame()
+  expectThat stop.roomLetters > 2 and abs(stop.paddedAbove - stop.roomLetters) < 0.01,
+      "box of mistake holds small letters over its word; got `" & $stop.paddedAbove & "` for `" &
+      $stop.roomLetters & "`"
+  # le samtci cu cusku le skari be pa drata valsi ki'u lo nu le javni cu cpedu le skari be ro valsi
+  expectThat queryAll("#editor .w, #editor .tx").anyIt(it.colour == word.colourChosen),
+      "selection keeps colour of text, so small letters stay in sight; got `" &
+      $word.colourChosen & "`"
+  for chord in ["KeyA", "KeyZ"]: editor.keyed(cstring(chord))
+  await settled()
+  await nextFrame()
+  expectThat stop.paddedAbove == 0, "box of mistake is as it was"
+  ended "Box of mistake holds small letters, and selection hides none of them"
+
   let
     (hues, hues_side) = (cstring("#editor").hued, cstring("#side").hued)
     places = queryAll("#editor .w, #editor .cell i").mapIt((it.top, it.width))
@@ -499,6 +621,12 @@ proc runSuite() {.async.} =
     openedAgain()
     expectThat ("Zbalermorna" in $node("#editor .early").family) == is_chosen,
         "line that person wrote by hand chooses letters, and comment does not: `" & written & "`"
+  for is_spelled in [true, false]:
+    storedTo(KEY_SETTINGS, cstring(LINE_LETTERS & "\n" & (if is_spelled: LINE_SPELLING else: "")))
+    editor.innerHTML = cstring(plain("mi tavla"))
+    openedAgain()
+    expectThat ("ss02" in $node("#editor .early").featured) == is_spelled,
+        "text before script has small Latin letters only where person chose them"
   forgotten()
   editor.innerHTML = cstring(plain("mi tavla"))
   openedAgain()

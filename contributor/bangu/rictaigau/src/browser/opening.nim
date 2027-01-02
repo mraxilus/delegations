@@ -31,6 +31,8 @@ const
     ##   .i se ki'u bo le namcu cu zmadu le klani be lo se viska
     ##   .i ki'u bo pa clani selci'a cu masno le pamoi pixra
     ##   .i ku'i pa lerfu poi na cmima `ASCII` cu ponse su'o re bivjetka
+  LINE_SPELLING* = "(spelling on)"
+    ## le linji poi le vreji cu vasru ke'a va'o lo nu lo latmo lerfu cu gapru to `#2398` toi
   LINE_LETTERS* = "(letters zbalermorna)"
     ## le linji poi le vreji be ro se cuxna cu vasru ke'a va'o lo nu le prenu cu cuxna lo lerfu pe
     ##     la zbalermorna to `#2342` toi
@@ -99,7 +101,8 @@ when defined(js):
       var chosen = FONT_FIRST
       for font in Font:
         if settings.hasLine(cstring(font.lined)): chosen = font
-      DOCUMENT.querySelector("#editor .early").classList.add("no-latin", cstring(chosen.classed))
+      DOCUMENT.querySelector("#editor .early").classList.add("no-latin", cstring(chosen.classed),
+          cstring(if settings.hasLine(LINE_SPELLING): "spelled" else: "no-spelling"))
 
 
   when isMainModule: main()

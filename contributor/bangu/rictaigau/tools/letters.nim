@@ -23,6 +23,7 @@
 ##   | `Stress` | pa barda karsna cu ponse pa mokca poi cnita ke'a              | `Figure 1g5`  |
 ##   | `Dot`    | pa karsna poi no zunsna cu lidne ke'a cu cpana pa `.`         | `Figure 1e2`  |
 ##   | `Short`  | pa `.` .e pa `'` cu binxo re pagbu be pa lerfu                | `Figure 1e5`  |
+##   | `Spell`  | lo cmalu latmo lerfu cu gapru ro lertarmi                     | no da         |
 ##   |----------|---------------------------------------------------------------|---------------|
 ##
 ## ni'o pa karsna cu ponse re lertarmi ne'i le kevna to `Vowel` toi
@@ -35,6 +36,18 @@
 ##   .i ro valsi cu pilno `calt`
 ##   .i pa cmene cu pilno `ss01` gi'e na pilno `calt` to `pages/editor.html` toi
 ##   .i `ccmp` cu mapti ro selci'a
+##
+## ni'o `ss02` cu jarco lo cmalu latmo lerfu bu'u le gapru to `#2398` .e `Spelled` toi
+##   .i pa cnino lertarmi cu lidne ro lertarmi poi se jarco
+##   .i le ni ganra be ri cu du li 0
+##   .i se ki'u bo ro valsi cu ganra lo mintu va'o lo nu ro cmalu cu mipri
+##   .i `tools/spellings.nim` cu pixra ri
+##   .i pa lertarmi cu cusku pa zunsna .e le karsna poi cpana ri
+##   .i pa `.` .a pa `,` cu ponse no cmalu lerfu
+##   .i pa barda zunsna cu jarco pa cmalu latmo lerfu
+##   .i ki'u bo le barda .e le cmalu cu ponse pa lertarmi
+##   .i pa javni po'o cu cuxna ro cnino ja'i le klesi be lo lertarmi to `chainClassed` toi
+##   .i ki'u bo so'i javni cu rinka lo nu lo nu cuxna le lerfu cu masno
 ##
 ## ni'o re da cu frica le papri pe la .kmir.
 ##   .i pa barda karsna cu ponse pa mokca ji'a va'o lo nu le papri cu ponse no mokca
@@ -65,7 +78,7 @@
 
 import std/[algorithm, bitops, math, options, sequtils, strutils, tables]
 
-import ./outlines
+import ./[outlines, spellings]
 
 
 type
@@ -74,8 +87,14 @@ type
     Ai = "ai", Ei = "ei", Oi = "oi", Au = "au"
 
   Step {.pure.} = enum  ## ro javni ta'i le porsi be lo nu le samtci cu pilno ke'a
-    Glide, Semi, Silent, Full, Dot, Short, Stress
+    Glide, Semi, Silent, Full, Dot, Short, Stress, Spell
     ToSemi, ToDotted, ToShortDot, ToShortMark  ## ro javni poi pa drata javni po'o cu pilno ke'a
+
+  Spelled* = object  ## pa cnino lertarmi poi vasru lo latmo lerfu be pa lertarmi poi se jarco
+    head*: int  ## le lertarmi poi le cnino cu lidne ke'a
+    place*: int  ## le stuzi be le javni ne'i ro javni poi `Step.Spell` cu cuxna ke'a
+    text*: string  ## lo latmo lerfu
+    glyph*: int  ## le cnino lertarmi
 
   Profile = seq[tuple[left, right: float]]
     ## le blabi pe le zunle .e le pritu be pa lerfu ta'i ro ni gapru pe `HEIGHTS`
@@ -96,7 +115,8 @@ const  # lo stodi be le kevna
   CONSONANTS = {'p', 't', 'k', 'f', 'l', 's', 'c', 'm', 'x', 'b', 'd', 'g', 'v', 'r', 'z', 'j', 'n'}
     ## ro zunsna
   LUT_STEPS_BY_FEATURE = {"calt": @[Step.Dot, Step.Short, Step.Stress],
-      "ccmp": @[Step.Glide, Step.Semi, Step.Silent], "ss01": @[Step.Full]}
+      "ccmp": @[Step.Glide, Step.Semi, Step.Silent], "ss01": @[Step.Full],
+      "ss02": @[Step.Spell]}
     ## le javni be ro tcila ta'i le porsi be lo lerfu pe le tcila
   (KIND_SINGLE, KIND_MULTIPLE, KIND_LIGATURE, KIND_CHAIN) = (1, 2, 4, 6)
     ## ro klesi be lo javni pe `GSUB` to `OpenType 1.9.1, GSUB` toi
@@ -128,14 +148,16 @@ const  # lo stodi be le kevna
   (KIND_PAIR, FLAG_MARKS, FORM_ADVANCE) = (2, 8, 4)
     ## le klesi be pa cartu be lo re lerfu .e le sinxa be lo nu toljundi lo cpana karsna .e le
     ##     tarmi be pa namcu poi galfi le ni ganra to `OpenType 1.9.1, GPOS` toi
+  HEIGHT_LINE* = 1.3  ## le ni pa linji be le se ciska cu clani to `em` .e `ricysoho/style` toi
+  PLACES_SPELLED = 2 * (ord(Vowel.high) + 1) + 2
+    ## le klani be lo tcini be pa lertarmi poi pa latmo lerfu cu gapru ke'a
+    ##   .i ri cu du 10 karsna poi basna .e 10 drata karsna .e re tcini be pa mulno karsna
   MAGIC_SUM = 0xB1B0AFBA'u32  ## le namcu poi le sumji be le lertai cu vimcu ke'a to `head` toi
 
 
 
 #[ ni'o ni'o ni'o lo bivjetka ]#
 
-func uint16At(bytes: string, at: int): int = (bytes[at].ord shl 8) or bytes[at+1].ord
-  ## tcidu pa namcu poi ponse re bivjetka
 func uint32At(bytes: string, at: int): int = (bytes.uint16At(at) shl 16) or bytes.uint16At(at + 2)
   ## tcidu pa namcu poi ponse vo bivjetka
 func toBytes32(number: int): string = toBytes16(number shr 16) & toBytes16(number)
@@ -194,15 +216,6 @@ func glyphsRead*(table: string, span = CODE_FIRST..CODE_FIRST+63): Table[int, in
         if glyph != 0: result[code] = (glyph + delta) and 0xFFFF
 
 
-func coverageRead(table: string, at: int): seq[int] =
-  ## ro lertarmi poi pa javni cu jitro ke'a
-  for k in 0 ..< table.uint16At(at + 2):
-    if table.uint16At(at) == 1: result.add table.uint16At(at + 4 + 2 * k)
-    else:
-      for glyph in table.uint16At(at + 4 + 6 * k) .. table.uint16At(at + 6 + 6 * k):
-        result.add glyph
-
-
 func swapped*(table: string, glyph: int): Option[int] =
   ## le lertarmi poi le krasi lertai cu basti `glyph` ke'a
   ##   .i ri du le pagbu be le lerfu pe `Figure 1e5`
@@ -251,15 +264,43 @@ func ligature(joins: seq[(int, int, int)]): string =
   laid(@[number(1), coverage(firsts)] & sets.listed)
 
 
-func chain(before, input, after: seq[seq[int]], step: Option[Step]): string =
+func chain(before, input, after: seq[seq[int]], step: Option[int]): string =
   ## pa javni poi pilno `step` va'o lo nu le re mlana be le pamoi lertarmi pe `input` cu mapti
   ##   .i va'o lo nu `step` cu kunti kei no da cu cenba
   ##   .i la'e di'u cu sisti ro bavla'i javni pe le mintu lertarmi
   var records: seq[Field]
-  if step.isSome: records = @[number(1), number(0), number(step.get.ord)]
+  if step.isSome: records = @[number(1), number(0), number(step.get)]
   else: records = @[number(0)]
   laid(@[number(3)] & before.map(coverage).listed & input.map(coverage).listed &
       after.map(coverage).listed & records)
+
+
+func classes(groups: openArray[seq[int]]): Field =
+  ## le klesi be ro lertarmi to `OpenType 1.9.1, Class definition table` toi
+  ##   .i ro lertarmi pe `groups[k]` cu cmima le klesi poi le namcu be ri cu du `k + 1`
+  ##   .i le liste cu cusku pa klesi be ro lertarmi
+  ##   .i se ki'u bo no da cu se sisku
+  let (first, last) = (groups.mapIt(it.min).min, groups.mapIt(it.max).max)
+  var list = newSeq[Field](last - first + 1)
+  for k, group in groups:
+    for glyph in group: list[glyph-first] = number(k + 1)
+  part(laid(@[number(1), number(first)] & list.listed))
+
+
+func chainClassed(
+  input, after: openArray[seq[int]], cases: openArray[seq[tuple[after: seq[int], step: int]]]
+): string =
+  ## pa javni poi cuxna pa drata javni ja'i le klesi be le lertarmi .e le klesi be ro bavla'i
+  ##   .i `cases[k]` cu vasru ro tcini be pa lertarmi pe `input[k]` ta'i le porsi be lo nu cipra
+  ##   .i ti sutra zmadu `chain`
+  ##   .i ki'u bo `chain` cu cpedu pa liste be ro tcini
+  var sets = @[number(0)]
+  for rows in cases:
+    sets.add part(laid(rows.mapIt(part(laid(@[number(0), number(1)] &
+        it.after.mapIt(number(it + 1)).listed & @[number(1), number(0), number(it.step)])))
+        .listed))
+  laid(@[number(2), coverage(input.toSeq.concat), number(0), classes(input), classes(after)] &
+      sets.listed)
 
 
 func lookup(kind: int, tables: seq[string]): Field =
@@ -267,7 +308,34 @@ func lookup(kind: int, tables: seq[string]): Field =
   part(laid(@[number(kind), number(0)] & tables.map(part).listed))
 
 
-func rules*(glyphs: Table[int, int], short: Option[(int, int)]): string =
+func spellings*(glyphs: Table[int, int], short: Option[(int, int)], first: int): seq[Spelled] =
+  ## lo latmo lerfu be ro lertarmi poi se jarco
+  ##   .i pa zunsna .e pa karsna cu zvati pa lertarmi
+  ##   .i ro mulno karsna cu ponse pa lertarmi
+  ##   .i pa `.` na ponse lo latmo lerfu ki'u lo nu ri mintu ne'i re lerfu
+  func glyph(letter: char): int = glyphs[CODE_FIRST + LETTERS.find(letter)]
+  var heads = CONSONANTS.toSeq.mapIt((glyph(it), $it)) & @[(glyph('\''), "'"), (glyph('.'), ""),
+      (glyph('q'), "i"), (glyph('w'), "u")]
+  if short.isSome: heads.add [(short.get[0], ""), (short.get[1], "'")]
+  let count = 2 * Vowel.toSeq.len
+  for k in 0..<count:
+    let
+      vowel = Vowel(k mod (count div 2))
+      text = if k < count div 2: ($vowel).toUpperAscii else: $vowel
+    for (head, letter) in heads:
+      result.add Spelled(head: head, place: k, text: letter & text)
+  for k in [count, count + 1]:
+    for vowel in Vowel:
+      result.add Spelled(head: glyphs[CODE_FULL + vowel.ord], place: k,
+          text: if k == count: ($vowel).toUpperAscii else: $vowel)
+  for (head, letter) in heads:
+    if letter.len > 0: result.add Spelled(head: head, place: count + 1, text: letter)
+  for k in 0..<result.len: result[k].glyph = first + k
+
+
+func rules*(
+  glyphs: Table[int, int], short: Option[(int, int)], spelled: seq[Spelled] = @[]
+): string =
   ## le cartu po'u `GSUB` poi vasru ro javni to `Step` toi
   ##   .i `short` cu du re pagbu be le lerfu pe `Figure 1e5`
   let
@@ -294,14 +362,14 @@ func rules*(glyphs: Table[int, int], short: Option[(int, int)]): string =
   var tables: array[Step, (int, seq[string])]
   tables[Step.Glide] = (KIND_LIGATURE, @[ligature(glides)])
   let closed = Vowel.I.states & Vowel.U.states
-  tables[Step.Semi] = (KIND_CHAIN, @[chain(@[semi], @[closed], @[], none(Step)),
-      chain(@[], @[closed], @[both], some(Step.ToSemi))])
+  tables[Step.Semi] = (KIND_CHAIN, @[chain(@[semi], @[closed], @[], none(int)),
+      chain(@[], @[closed], @[both], some(Step.ToSemi.ord))])
   tables[Step.Silent] = (KIND_LIGATURE, @[ligature(
       (carriers.filterIt(it != dot) & both).mapIt((comma, it, it)) & semi.mapIt((dot, it, it)))])
   tables[Step.Full] = (KIND_MULTIPLE, @[multiple(Vowel.mapIt((small[it.ord], @[full[it.ord]])) &
       full.mapIt((it, @[it, stress])))])
-  tables[Step.Dot] = (KIND_CHAIN, @[chain(@[carriers], @[both], @[], none(Step)),
-      chain(@[], @[both], @[], some(Step.ToDotted))])
+  tables[Step.Dot] = (KIND_CHAIN, @[chain(@[carriers], @[both], @[], none(int)),
+      chain(@[], @[both], @[], some(Step.ToDotted.ord))])
   tables[Step.Stress] = (KIND_MULTIPLE, @[multiple(Vowel.mapIt((full[it.ord],
       @[small[it.ord], stress])))])
   tables[Step.ToSemi] = (KIND_SINGLE, @[single(Vowel.I.states.mapIt((it, semi[0])) &
@@ -310,10 +378,25 @@ func rules*(glyphs: Table[int, int], short: Option[(int, int)]): string =
   # le lertai poi claxu le lerfu pe `Figure 1e5` cu ponse pa javni poi basti no da
   let (dot_short, mark_short) = short.get((dot, mark))
   tables[Step.Short] = (KIND_CHAIN, @[
-      chain(@[], @[@[dot]], @[both, @[mark]], some(Step.ToShortDot)),
-      chain(@[both, @[dot_short]], @[@[mark]], @[], some(Step.ToShortMark))])
+      chain(@[], @[@[dot]], @[both, @[mark]], some(Step.ToShortDot.ord)),
+      chain(@[both, @[dot_short]], @[@[mark]], @[], some(Step.ToShortMark.ord))])
   tables[Step.ToShortDot] = (KIND_SINGLE, @[single(@[(dot, dot_short)])])
   tables[Step.ToShortMark] = (KIND_SINGLE, @[single(@[(mark, mark_short)])])
+
+  # pa cnino lertarmi cu lidne ro lertarmi poi se jarco
+  var extra: seq[(int, seq[string])]
+  let first = Step.high.ord + 1
+  for k in 0..<PLACES_SPELLED:
+    let here = spelled.filterIt(it.place == k)
+    if here.len > 0: extra.add (KIND_MULTIPLE, @[multiple(here.mapIt((it.head, @[it.glyph,
+        it.head])))])
+  let heads = spelled.mapIt(it.head).deduplicate.filterIt(it notin full)
+  tables[Step.Spell] = (KIND_CHAIN, if spelled.len == 0: @[] else: @[chainClassed(
+      [heads, full], small.mapIt(@[it]) & @[@[stress]],
+      [small.mapIt((@[small.find(it), small.len], first + small.find(it))) &
+      small.mapIt((@[small.find(it)], first + small.len + small.find(it))) &
+      @[(newSeq[int](), first + 2 * small.len + 1)],
+      @[(@[small.len], first + 2 * small.len), (newSeq[int](), first + 2 * small.len + 1)]])])
 
   # ro tcila cu mapti ro bangu
   let language = part(laid(@[number(0), number(0xFFFF)] &
@@ -324,7 +407,7 @@ func rules*(glyphs: Table[int, int], short: Option[(int, int)]): string =
     features.add name.tag & part(laid(@[number(0)] & steps.mapIt(number(it.ord)).listed))
   laid([number(1), number(0), part(laid(@[number(2)] & scripts)),
       part(laid(@[number(LUT_STEPS_BY_FEATURE.len)] & features)),
-      part(laid(tables.mapIt(lookup(it[0], it[1])).listed))])
+      part(laid((tables.toSeq & extra).mapIt(lookup(it[0], it[1])).listed))])
 
 
 
@@ -525,7 +608,7 @@ func leveled(tables: var OrderedTable[string, string], base: OrderedTable[string
   for (name, places) in PLACES_LEVEL:
     for at in places:
       # pa namcu cu ka'e mleca li 0
-      let level = int(round(int(cast[int16](base[name].uint16At(at))) * size / size_base))
+      let level = int(round(base[name].int16At(at) * size / size_base))
       for k, letter in level.toBytes16: tables[name][at+k] = letter
   # le samtci cu cuxna pa namcu ja'i pa bivjetka be `fsSelection` to `USE_TYPO_METRICS` toi
   tables["OS/2"][63] = char((tables["OS/2"][63].ord and 0x7F) or (base["OS/2"][63].ord and 0x80))
@@ -564,12 +647,19 @@ func lettered*(font, base: string): string =
       else: none((int, int))
     space = tables["cmap"].glyphsRead(0x20..0x20)[0x20]
   made["cmap"] = mapped(codes(glyphs, space))
-  made["GSUB"] = rules(glyphs, short)
   if "CFF " in tables and "GPOS" in tables and not tables["GPOS"].isKerned:
     let (profiles, tall) = tables.profiles
     made["GPOS"] = tables["GPOS"].kerned(pairsSpaced(profiles, tall))
   made.parted(space)
-  made.leveled(base.tablesRead)
+  let tables_base = base.tablesRead
+  made.leveled(tables_base)
+  var spelled: seq[Spelled]
+  if "CFF " in made and "GDEF" in made:
+    spelled = spellings(glyphs, short, made["maxp"].uint16At(4))
+    var shapes: Table[char, int]
+    for code, glyph in tables_base["cmap"].glyphsRead(0x20..0x7E): shapes[char(code)] = glyph
+    made.grown(tables_base, shapes, spelled.mapIt((it.head, it.text)))
+  made["GSUB"] = rules(glyphs, short, spelled)
   assembled(font[0..<4], made)
 
 
@@ -581,3 +671,17 @@ func widthDot*(font: string): float =
     glyph = tables["cmap"].glyphsRead[CODE_FIRST + LETTERS.find('.')]
     k = min(glyph, tables["hhea"].uint16At(34) - 1)
   tables["hmtx"].uint16At(4 * k) / tables["head"].uint16At(18)
+
+
+func roomAbove*(font: string): float =
+  ## le canlu poi pa linji cu nitcu ke'a fi lo latmo lerfu bu'u le gapru to `em` .e `#2398` toi
+  ##   .i lo latmo lerfu cu traji lo ka gapru ne'i le lertai
+  ##   .i se ki'u bo le tanxe be ro tarmi cu cusku le gapru be ri
+  ##   .i pa linji cu fendi le canlu be vo'a le gapru .e le dizlo be le lerfu
+  let
+    tables = font.tablesRead
+    size = tables["head"].uint16At(18)
+  func share(name: string, at: int): float = tables[name].int16At(at) / size
+    ## pa namcu ta'i le pagbu be pa `em`
+  let (high, low) = (share("hhea", 4), share("hhea", 6))
+  max(0.0, share("head", 42) - (high - (high - low - HEIGHT_LINE) / 2))
