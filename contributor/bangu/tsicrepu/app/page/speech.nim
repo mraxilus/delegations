@@ -250,7 +250,6 @@ proc closeCard() =
 proc toggleCard(button: JsObject, is_by_key: bool) =
   ## Open card of syllable that person chose, or close it where it is open already.
   ##   Card stands last in page, so key goes there at once; pointer leaves key at syllable.
-  ##   Bar takes second line on phone as sidebar opens, and could then hide syllable.
   let former = buttonChosen()
   if button.matches(cstring("[aria-pressed=true]")).to(bool):
     closeCard()
@@ -263,7 +262,6 @@ proc toggleCard(button: JsObject, is_by_key: bool) =
   byId("card-parts").innerHTML = cstring(leaf.toParts(LANGUAGE_PAGE))
   show("card")
   layOut(button)
-  button.showBelow(byId("bar"))
   takeKey(if is_by_key: byId("card-play") else: button)
 
 

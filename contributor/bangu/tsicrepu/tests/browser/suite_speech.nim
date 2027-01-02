@@ -79,6 +79,10 @@ const  #  Fix what each mode reads, and what it expects.
   PIXELS_NEAR = 84
     ## Hold how near its end page follows new syllables, as `app/page/speech.nim` has it.
   PIXELS_RING = 4.0  ## Hold room that `pages/speech.html` gives ring of button that key is at.
+  PIXELS_UNDER = 28.0
+    ## Hold how far below bar shared sidebar shows syllable that bar would hide as it opens.
+    ##   It is `GAP_BAR` of `ricysoho/sidebar`, which exports it to nobody.
+    ##   Bar takes second line on phone then.
   ASKS_SILENT = 3  ## Count pieces of microphone that suite reads while card plays.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
@@ -230,6 +234,22 @@ proc expectStill(place: JsObject, top: float, act: string) =
       "` pixels"
 
 
+proc checkShort() {.async.} =
+  ## Hold that text shorter than window stays where it is as sidebar opens.
+  ##   Fault that it pins: last syllable went down by 54 pixels on phone, where bar takes second
+  ##       line then, since such page could not scroll.
+  DOCUMENT.querySelector(cstring("details")).open = false  # Open sources would let page scroll.
+  let
+    leaf = DOCUMENT.querySelector(cstring(".leaf:last-of-type"))
+    top = leaf.topOf
+  expectThat countBelow() == 0, "short text ends inside window"
+  discard leaf.click()
+  await waitFor(proc (): bool = isSettled(true))
+  leaf.expectStill(top, "sidebar beside short text")
+  discard byId("card-close").click()
+  await waitFor(proc (): bool = isSettled(false))
+
+
 proc checkSide() {.async.} =
   ## Hold that sidebar hides no syllable, and that text stays where person reads it.
   ##   Faults that it pins: card stood over 45 syllables (#1920). Times opened above text on phone,
@@ -251,13 +271,14 @@ proc checkSide() {.async.} =
       top = place.topOf
     discard opener.click()
     await waitFor(proc (): bool = isSettled(true))
-    place.expectStill(top, "sidebar that opens")
+    let top_open = if top < bar.bottomOf: bar.bottomOf + PIXELS_UNDER else: top
+    place.expectStill(top_open, "sidebar that opens")
     expectThat isApart("side", "heard"), "text ends beside sidebar"
     expectThat DOCUMENT.querySelector(cstring(".row")).getBoundingClientRect().height.to(float) <=
         height_row + 2 * PIXELS_RING, "buttons take no more lines beside sidebar"
     discard closer.click()
     await waitFor(proc (): bool = isSettled(false))
-    place.expectStill(top, "sidebar that closes")
+    place.expectStill(top_open, "sidebar that closes")
     expectThat not "side".isShown, "sidebar goes once it holds nothing"
 
   # Open times beside card, then close card alone.
@@ -710,6 +731,7 @@ proc runStretched() {.async.} =
   discard byId("card-close").click()
   discard byId("times-close").click()
   await waitFor(proc (): bool = isSettled(false))
+  await checkShort()
   repeatHeard(COPIES_HEARD)
   checkWidth()
   await checkSide()

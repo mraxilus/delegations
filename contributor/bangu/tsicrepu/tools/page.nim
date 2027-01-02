@@ -403,15 +403,10 @@ proc recount(): int =
   let chromium = findChromium()
   if chromium.len == 0: return 1
   writePageCounted()
-  result = execCmd("nim r --hints:off " & [
+  execCmd("nim r --hints:off " & [
     COMMAND_RECOUNT, "--chromium:" & chromium.absolutePath, "--page:" & PATH_PAGE_COUNTED,
     PATH_PROBES, PATH_COSTS,
   ].quoteShellCommand)
-  if result != 0: return
-
-  # Break line that names browser, since `tallier` writes it wider than 100 characters (#2221).
-  const flag = "--font-render-hinting"
-  writeFile(PATH_COSTS, readFile(PATH_COSTS).replace(flag, "\" &\n    \"" & flag))
 
 
 proc runDrive(): int =
