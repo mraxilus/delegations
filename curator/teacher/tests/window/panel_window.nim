@@ -24,7 +24,7 @@ privateAccess(program.View)  # Suite reads language, and whether window is pause
 privateAccess(Controls)  # Suite reads where controls stand, and which of them keys go to.
 privateAccess(Panel)  # Suite scrolls panel back to its top, and reads how far it went.
 privateAccess(typeof(Controls().shown[0]))
-privateAccess(TextSet)  # Suite reads where each text stands.
+privateAccess(TextLaid)  # Suite reads where each text stands.
 
 
 const
@@ -159,6 +159,9 @@ proc testButtons(bench: var Bench) =
 
 
   test "list gives time of each stage that ran, and none before window drew frames enough":
+    program.restore(Picks(faults: {Fault.Copied}))  # New pick begins new figures.
+    program.restore(Picks())
+    bench.step
     check SEEN.figures.isNone
     bench.step(frames = 60)
     check SEEN.figures.isSome
@@ -308,7 +311,7 @@ proc testWords(bench: var Bench) =
       bench.resize(width, height)
       for is_anew in [false, true]:
         if is_anew:
-          for i in TEXTS.low..TEXTS.high: TEXTS[i] = TextSet()  # So frame sets each one anew.
+          for i in TEXTS.low..TEXTS.high: TEXTS[i] = TextLaid()  # So frame sets each one anew.
         SEEN.is_asked = true
         bench.step
         shown[ord(is_anew)] = toSeq(textsShown())

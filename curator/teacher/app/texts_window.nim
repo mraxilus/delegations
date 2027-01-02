@@ -29,9 +29,9 @@ type
   Face {.pure.} = enum  ## Define font faces of window.
     Serif, Sans, SansBold, Mono
 
-  Text* = distinct int  ## Name text that caller laid in this frame.
+  Text* = distinct int  ## Define name of text that caller laid in this frame.
 
-  TextSet = object  ## Define text that stands in its lines.
+  TextLaid = object  ## Define text that stands in its lines.
     words: string
     look: Look
     width, scale: float
@@ -67,7 +67,7 @@ const  #  Bound what stands at once, and name font faces.
   ]
 
 
-func constructFiles(): array[Face, string] =
+func constructFiles(): array[Face, string] {.compileTime.} =
   ## Read each font face as compiler runs; build without folder gets none.
   if FOLDER_FACES.len == 0: return
   for face in Face: result[face] = staticRead(FOLDER_FACES & "/" & LUT_FILE_BY_FACE[face])
@@ -77,7 +77,7 @@ const LUT_BYTES_BY_FACE = constructFiles()  ## Hold file of each font face.
 
 var  #  Hold font faces and lines; each is large and grows once, so they are global.
   FACES: array[Face, FontFace]
-  TEXTS: array[TEXTS_MAX, TextSet]
+  TEXTS: array[TEXTS_MAX, TextLaid]
   LINES: array[LINES_MAX, Line]
   LINE_BROKEN: Line  ## Hold part of text while it is broken into lines.
   COUNT_TEXTS, COUNT_LINES: int  ## Count what caller laid in this frame.
@@ -103,7 +103,7 @@ template faces(look: Look): untyped =
   FACES.toOpenArray(LUT_FACE_BY_LOOK[look], LUT_FACE_BY_LOOK[look])
 
 
-proc set(laid: var TextSet) =
+proc set(laid: var TextLaid) =
   ## Set text in its lines, of which each fits its width.
   laid.first = COUNT_LINES
   laid.count = 0

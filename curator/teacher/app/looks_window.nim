@@ -49,14 +49,14 @@ func colour(rules, property: string): Colour =
   Colour(red: light(0), green: light(2), blue: light(4), alpha: 1)
 
 
-func constructHues(): array[WorkDrawn, Hues] =
+func constructHues(): array[WorkDrawn, Hues] {.compileTime.} =
   ## Read colours of each work; first one has those of root, and each other one names its own.
   for work in WorkDrawn.low..WorkDrawn.high:
     let rules = rules(if work == WorkDrawn.low: ":root" else: ":root[data-work=\"" & $work & "\"]")
     for hue in Hue: result[work][hue] = rules.colour(LUT_PROPERTY_BY_HUE[hue])
 
 
-func constructDots(): array[StageShown, Colour] =
+func constructDots(): array[StageShown, Colour] {.compileTime.} =
   ## Read colour of each stage, by which row of list and bar of page name it.
   let rules = rules(".cost")
   for stage in StageShown.low..StageShown.high: result[stage] = rules.colour("--" & $stage)

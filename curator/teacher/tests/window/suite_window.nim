@@ -74,7 +74,7 @@ proc testPicture(bench: var Bench) =
     check SCALE == bench.window.scale
     bench.resize(1, 1)
     check bench.window.sizeLaid == program.SIZE_LEAST
-    bench.resize(SIZE_PICTURE.width, SIZE_PICTURE.height)  # Tests below see figure at its full size.
+    bench.resize(SIZE_PICTURE.width, SIZE_PICTURE.height)  # Tests below see it at full size.
 
 
   test "frame that came late moves picture by tenth of second at most":

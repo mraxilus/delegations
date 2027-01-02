@@ -65,10 +65,11 @@ proc apart*(window: Window, sheet: Sheet): Apart =
   let
     (width, scale) = (window.sizeDrawn.width, window.scale)
     placed = window.sizeLaid.place
-    (room, side) = (placed.room, int(placed.picture.width * scale))
+    side = int(placed.picture.width * scale)
+    (right, foot) = (placed.room.width * scale, placed.room.height * scale)
     (left, top) = (int(placed.picture.x * scale), int(placed.picture.y * scale))
   for i, pixel in window.pixelsDrawn:
-    if float(i mod width) >= room.width * scale or float(i div width) >= room.height * scale: continue
+    if float(i mod width) >= right or float(i div width) >= foot: continue
     let (x, y) = (i mod width - left, i div width - top)
     if x in 0..<side and y in 0..<side:
       let lights = sheet.pixels.smoothed(x, y, side)
