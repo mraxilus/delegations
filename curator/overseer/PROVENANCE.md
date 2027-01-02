@@ -1886,13 +1886,22 @@ a copy from two different font faces.
 - **The store declares no Noto subset, and `suites/test_assets.nim` holds it so.** Every Noto
   row is a TrueType file of the Noto release. `koch fetch-assets` refuses a file that no row
   declares, so no page can ship a Noto subset.
-- **The four fonts of zbalermorna come from one commit of `jackhumbert/zbalermorna`**, since that
+- **The fonts of zbalermorna come from one commit of `jackhumbert/zbalermorna`**, since that
   repository tags none of them. `contributor/bangu/rictaigau` asks for them (#2346), and its record
   takes the licence of each with the page. Read on 2027-01-02, in the files and at that commit:
   - The file of Balvi says that it changes Exo, and the file of Crisa that it changes Lato. Each one
     names the SIL Open Font License 1.1.
   - The files of Manri and Drakono name no licence, and say `Copyright (c) 2019, Jack`. The file
     `LICENSE` of their repository puts its software into the public domain.
+  - The file of Dunda says that it changes a font of Johan Winge. Its field of licence holds the
+    words of Lato, which are no leave from Winge.
+    [The page of the fonts](https://jackhumbert.github.io/zbalermorna/fonts/) names that font as
+    Tengwar Annatar.
+  - The readme of Tengwar Annatar gives free use in work that is not commercial. It lets others pass
+    on the unmodified files alone, all of them and for no fee. It says nothing of a changed copy.
+    The card of #2342D3 links that readme, on a site of fonts.
+  - The Architect ruled Dunda in with that known (#2342D3), and its row can leave again. No copy of
+    it stands in this repository.
 - **Commit Mono keeps its Latin subset.** Article X.8 binds Noto alone, and Commit Mono is no
   Noto. Its two `woff2` rows are the only subsets of `@fontsource` in the store.
 - Cost: a whole font face is 610 to 780 KB of TrueType, where its Latin subset is about 13 KB. A
@@ -1907,7 +1916,7 @@ a copy from two different font faces.
   and the fetch refuses the bytes and **leaves the store empty** rather than keeps them.
 - Cost: the store grows and nothing prunes it. A font face is less than 1 MB, and an archive or a
   model is 2 MB to 132 MB. A fetched compiler is about 140 MB, and a built one about 2.4 GB. So
-  one pin of a browser or a model outweighs all the font faces, which hold 5.7 MB.
+  one pin of a browser or a model outweighs all the font faces, which hold 5.9 MB.
 - **The Nim tarball is deliberately not here.** It is fetched and checksummed too, but its
   digest comes from the sidecar of upstream at fetch time, rather than from this table. It is
   stored *unpacked by pin*, because the rest of koch resolves toolchains by pin. The trust
