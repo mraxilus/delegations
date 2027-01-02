@@ -250,10 +250,10 @@ func visit(
     clauses.setLen 0
     walk.is_soi = false
   elif node.isOpening(Selmaho.To, walk.terminals):
-    let is_closed = node.children.anyIt(
-      it.is_terminal and walk.terminals[it.at].isSelmaho(Selmaho.Toi)
-    )
-    walk.unclosed = if is_closed: none(int) else: node.first
+    walk.unclosed = node.first
+    node.walkChildren(k, child):
+      if child.is_terminal and walk.terminals[child.at].isSelmaho(Selmaho.Toi):
+        walk.unclosed = none(int)
   node.walkChildren(k, child):
     # Hide it past first sentence of parenthesis too, where writer closes none.
     #   First one can open with `.i` too, right after `to`.
@@ -273,7 +273,7 @@ func visit(
     # Give each clause of `poi` sumti that it describes, and pass clause of `pe` by.
     let sumti = walk.described(node, k, opener)
     walk.asides.add walk.firsts[child.first.get]
-    for clause in child.children:
+    child.walkChildren(i, clause):
       let inside = if clause.isOpening(Selmaho.Noi, walk.terminals): clauses & sumti else: clauses
       walk.visit(clause, around, inside, opener, is_joined = false)
     walk.asides.setLen walk.asides.high
@@ -354,9 +354,11 @@ func seenThrough(
 
 
 func referencesBridi*(
-  trees: seq[Node], terminals: seq[TerminalNif], kinds: set[KindPronoun]
+  trees: var seq[Node], terminals: seq[TerminalNif], kinds: set[KindPronoun]
 ): seq[Reference] =
   ## Find each `vo'a` and `ke'a` of trees that caller asks for, beside sumti that it repeats.
+  ##   Take trees, so read them before this call: parser reads places from tree that it holds,
+  ##       and copy of whole text for it costs more than walk over it.
   ##   Raise `ValueError` where grammar has no class of name of some leaf.
   if kinds * {KindPronoun.Reflexive, KindPronoun.Relativized} == {}: return
   var walk = Walk(terminals: terminals)
@@ -366,20 +368,25 @@ func referencesBridi*(
     for word in terminal.words:
       walk.words.add Word(bytes: word.start ..< word.finish, is_closing: is_closing)
   walk.firsts.add walk.words.len
-  for tree in trees: walk.visit(tree, @[], @[], none(int), is_joined = false)
+  for k in 0..trees.high: walk.visit(trees[k], @[], @[], none(int), is_joined = false)
   walk.settle
   result = walk.pronouns.mapIt(it.reference)
   if KindPronoun.Reflexive notin kinds: return result.filterIt(it.kind in kinds)
 
   # Sort places by bridi, so that each pronoun reads those of its own bridi alone.
+  #   One node of no rule holds each tree, since text in parts has several.
+  #   Constructor takes what `move` gives, and assignment of object always copies in JavaScript.
   var
     places = newSeq[seq[Place]](walk.bridi.len)
-    reading = terminals.reading
-  for tree in trees:
-    reading.tree = tree
-    for place in reading.toPlaces:
-      let around = walk.words[place.head].around
-      if place.basis in BASES_BRIDI and around.isSome: places[around.get.bridi].add place
+    words = terminals.reading
+  let reading = ReadingMarked(
+    occurrences: move words.occurrences,
+    tree: Node(is_terminal: false, children: move trees),
+    units: move words.units
+  )
+  for place in reading.toPlaces:
+    let around = walk.words[place.head].around
+    if place.basis in BASES_BRIDI and around.isSome: places[around.get.bridi].add place
 
   # Fill place of each `vo'a` by both rules, from main bridi inward and from nearest one outward.
   #   Pass over bridi whose place holds `vo'a` in sumti itself.

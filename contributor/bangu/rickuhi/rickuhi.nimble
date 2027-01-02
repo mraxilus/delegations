@@ -5,11 +5,11 @@
 #   Parser is package, at commit of `main` that `atlas.lock` holds.
 #   `atlas.config` names repository and folder it lives in, since requirement reads no folder.
 
-version = "0.2.3"
+version = "0.2.4"
 author = "Emmanuel M. Smith"
 description = "Judge meaning of lojban text that its grammar cannot see."
 license = "Prosperity-3.0.0"
 srcDir = "src"
 
 requires "nim == 2.4.4"
-requires "ricysoho#ff17b99967952e08fd57c6c6b984c56596f919bc"
+requires "ricysoho#d7a4152cfa12a24e8363d8c96a48d68312568bff"

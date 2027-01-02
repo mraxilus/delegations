@@ -58,8 +58,12 @@
 ##   No reading takes first word that breaks text, given words before it.
 ##     So change past that word repairs nothing, but where `bu` or `zei` joins word right after it.
 ##     Search tries one word past it, and each word where no stage reads some word.
-##     Parser stops there too, but earlier where words inside quotation break, though it can end.
-##       So search ends such quotation by itself, as `reach` has it (#2217).
+##     `reach` of parser names it, and `at` can name earlier one where words inside quotation break.
+##   Word that is none of lojban, as `klma`, stays so but inside `zoi` or after `fa'o`.
+##     So search tries each change of that word, and elsewhere only words that open such quotation.
+##       Each try reads that word again, so time of other tries would be most of search.
+##     Sentence can hold `zoi`, `la'o` or `fa'o` already, and change beside it can wake it.
+##       So search tries each change there.
 ##   Words that `si`, `sa` and `su` erase, and those after `fa'o`, are no fault (19.13, 19.15).
 ##     So no repair adds one of those four, which would hide fault and not repair it.
 ##     Cost: no repair touches erased word, but where it touches other word.
@@ -152,6 +156,12 @@ func constructWordsByClass(): seq[tuple[terminal: Terminal, words: seq[string]]]
       if entry.selmaho == selmaho and entry.word != named: result[^1].words.add entry.word
 
 
+func constructWordsHiding(): seq[string] {.compileTime.} =
+  ## List words that take misspelled word out of text, where nothing quotes them.
+  for entry in LIST_CMAVO:
+    if entry.selmaho in {Selmaho.Faho, Selmaho.Zoi}: result.add entry.word
+
+
 const  #  Name words that repair tries, and marks that are no fault.
   WORDS_BY_CLASS = constructWordsByClass()
     ## Give each class its words; search puts first one in text that ends no quotation there.
@@ -162,9 +172,6 @@ const  #  Name words that repair tries, and marks that are no fault.
     ## List words that open sentence.
   TERMINALS_OPENING = OPENERS.mapIt(it.toTerminal)  ## List words that open quotation.
   TERMINALS_CLOSING = CLOSERS.mapIt(it.toTerminal)  ## List word that closes each one of those.
-  QUOTATIONS_ENDED = 3
-    ## Bound quotations that `reach` ends by itself, one after other.
-    ##   Each one more can take three times as long, and no text tried needed fourth one.
   WORD_BRIVLA = WORDS_BY_CLASS[0].words[0]  ## Give word that can stand for sentence.
   TERMINAL_ERASED = TAG_UNREAD & " " & $Selmaho.Su  ## Name leaf that ends text before it.
   TERMINALS_SILENT = [
@@ -172,6 +179,12 @@ const  #  Name words that repair tries, and marks that are no fault.
     TAG_UNREAD & " Stream " & $Selmaho.Faho,
   ]
     ## List leaves whose words CLL takes out of text, so none is fault.
+  TERMINALS_MISSPELLED = {Refusal.Letter .. Refusal.Slinkuhi}.mapIt(
+    &"{TAG_UNREAD} {Refusal.Stream} {it}"
+  )
+    ## List leaves of words that are none of lojban, for their letters alone.
+  WORDS_HIDING = constructWordsHiding()
+    ## Name words that can wake, and hide misspelled word then.
 
 
 
@@ -408,34 +421,11 @@ func closersMissing(terminals: openArray[Terminal]): seq[Terminal] =
   terminals.openersLeft.reversed.mapIt(terminals[it].closer)
 
 
-func reach(terminals: seq[Terminal], count_ended = 0): int =
-  ## Count words before first one that no reading takes, or each of them where all read.
-  ##   Parser stops where words inside quotation break, though quotation can end before those.
-  ##     It can end wherever its words so far read, and words around it then go on.
-  ##   Cost: quotations past `QUOTATIONS_ENDED` keep word where parser stops.
-  let reading = terminals.readGrammar
-  if reading.is_read: return terminals.len
-  result = reading.at
-  let openers = terminals[0..<result].openersLeft
-  if openers.len == 0 or count_ended == QUOTATIONS_ENDED: return
-
-  # Go on inside first quotation that stands open there, then end it after each part that reads.
-  let
-    start = openers[0] + 1
-    word = terminals[start-1].closer
-  result = max(result, start + terminals[start..^1].reach(count_ended + 1))
-  for at in start..result:
-    if result == terminals.len: return
-    if not (terminals[start-1..<at] & word).isRead: continue
-    let
-      closing = if terminals[at] == word: @[] else: @[word]
-      rest = terminals[0..<start] & closing & terminals[at..^1]
-    result = max(result, rest.reach(count_ended + 1) + terminals.len - rest.len)
-
-
 func stop(terminals: seq[Terminal]): Option[int] =
   ## Count words before first one that no reading takes; none where each of them reads.
-  if terminals.isRead: none(int) else: some(terminals.reach)
+  ##   `reach` has no limit of depth, so parser itself says where it stops at that limit.
+  let reading = terminals.readGrammar
+  if not reading.is_read: result = some(if reading.is_deep: reading.at else: terminals.reach)
 
 
 func frames(terminals: openArray[Terminal], bound: int): seq[Frame] =
@@ -668,7 +658,8 @@ func isWhole*(text: string, kept: Slice[int]): bool =
       if not inner.is_faulty and inner.shown.isNone: continue
       if text.places(inner.leaves).span.isTouching(kept): return false
     # Fault that no sentence shows alone lies between two of them, but where only end shows it.
-    if sentences.allIt(not it.is_faulty) and terminals.reach < terminals.len: return false
+    if sentences.allIt(not it.is_faulty) and terminals.stop.get(terminals.len) < terminals.len:
+      return false
   true
 
 
@@ -694,6 +685,14 @@ func spelled*(words: string): seq[string] =
 
 func isQuoting(piece: string): bool = piece.readWord.toTerminal == some(Selmaho.Zoi.toTerminal)
   ## Test whether piece is `zoi` or `la'o`.
+
+
+func isHiding(piece: string): bool =
+  ## Test whether piece spells word that can take misspelled one out of text.
+  ##   Read letters and not words, since piece can join it to others, as `zozoi` does.
+  ##     Cost: search takes longer beside word such as `klazoi`.
+  let letters = piece.replace(",")
+  WORDS_HIDING.anyIt(it in letters)
 
 
 func terminal(piece: string): Option[Terminal] =
@@ -751,9 +750,16 @@ func isReadClosed(reading: ReadingText): bool =
   missing.len == 0 or readGrammar(terminals & missing).is_read
 
 
+func isSound(reading: ReadingText): bool =
+  ## Test whether text reads with no fault before `su`, which erases only words (19.13).
+  ##   Cost: text that holds `su` is never sound here, and `isWhole` then judges it.
+  reading.is_read and
+      reading.occurrences.allIt(it.reading.toTerminal != some(Selmaho.Su.toTerminal))
+
+
 func repairs(
-  text: string, sentences: openArray[SentenceInner], places: openArray[seq[Slice[int]]], k: int,
-  should_close = false
+  text: string, texts: var TextsKept, sentences: openArray[SentenceInner],
+  places: openArray[seq[Slice[int]]], k: int, should_close = false
 ): seq[Repair] =
   ## Find each repair of sentence `k`, by reading text for each change of word at `places[k]`.
   ##   Routine stays whole past 60 lines, since each stage reads bounds and tests of first one.
@@ -761,6 +767,7 @@ func repairs(
   ##     Both times, words that open and close quotation around it stand there too.
   ##     Keep each quotation open to its end where asked, since change can move end of open one.
   ##   Sentence takes erased words on each side with it, since they can be one misspelled word.
+  ##   `texts` keeps words and sentences that parser read, since two changes differ in one word.
   let
     count = sentences[k].countTried(places[k])
     past = places[k][^1].b + 1
@@ -772,13 +779,20 @@ func repairs(
     pieces = text.pieces(start..finish)
     words_held = pieces.mapIt(text[it].toLowerAscii)
     openings = (1..pieces.high).toSeq.filterIt(words_held[it-1].isQuoting)
+    misspelled =
+      if words_held.anyIt(it.isHiding): @[]
+      else: sentences[k].leaves.filterIt(it.terminal in TERMINALS_MISSPELLED).mapIt(
+        it.words[0].start ..< it.words[^1].finish
+      )
     before = sentences[k].before_near & " "
     before_window = (if k > 0: sentences[k-1].before else: "") & " "
     after = " " & sentences[k].after_near
     # End next sentence, so fault of it stays out of words that close quotation after it.
     after_window = if k < places.high: " .i " & sentences[k+1].after else: " "
 
-  func isMended(repair: Repair, word: string, finish: int, edges: Edges): bool =
+  func isMended(
+    repair: Repair, texts: var TextsKept, word: string, finish: int, edges: Edges
+  ): bool =
     ## Test whether bytes up to `finish` read with repair, alone and beside sentences around.
     func shifted(first: int): Slice[int] = repair.span.a - first .. repair.span.b - first
       ## Bound place of repair in part of text.
@@ -788,12 +802,13 @@ func repairs(
     let
       sentence = mended(start, finish)
       part = before & sentence
-      reading = (part & (if finish == finish_window: after_window else: after)).readText
+      reading = texts.readText(part & (if finish == finish_window: after_window else: after))
     if not reading.is_read or not reading.isApart(part.len): return false
     if text[start..finish].isTurned(sentence, start.shifted): return false
     if should_close and not reading.isReadClosed: return false
-    if (start_window, finish_window) == (start, finish): return true
+    if (start_window, finish_window) == (start, finish) and reading.isSound: return true
     let window = before_window & mended(start_window, finish_window) & after_window
+    if texts.readText(window).isSound: return true  # Most windows are, and `isWhole` is slower.
     window.isWhole(before_window.len + start - start_window ..
         window.high - after_window.len - (finish_window - finish))
 
@@ -805,14 +820,16 @@ func repairs(
       is_opening = openings.anyIt(pieces[it].a == place.a or
           text.isSamePlace(pieces[it].a ..< pieces[it].a, place))
       ends = if is_opening: words_held else: openings.mapIt(words_held[it])
-    if place.len > 0 and Repair(span: place).isMended("", finish, edges):
+      is_stuck = misspelled.anyIt(place.len == 0 or not it.isTouching(place))
+    if place.len > 0 and not is_stuck and Repair(span: place).isMended(texts, "", finish, edges):
       result.add Repair(span: place)
     for (terminal, words) in WORDS_BY_CLASS:
+      if is_stuck and terminal != Selmaho.Zoi.toTerminal: continue
       let
         free = words.filterIt(it.strip(chars = ENDS_PIECE) notin ends)
         (word, named) = if free.len > 0: (free[0], "") else: (words[0], words[0])
         repair = Repair(span: place, terminal: some(terminal), word: named)
-      if repair.isMended(word, finish, edges): result.add repair
+      if repair.isMended(texts, word, finish, edges): result.add repair
 
   # Take word out, put other one in its place, and add one before it.
   for at in 0 ..< min(count, places[k].len):
@@ -837,7 +854,8 @@ func repairs(
     let places_same = result.filterIt(it.terminal == change.terminal and
         text.isSamePlace(it.span, change.span))
     if places_same.anyIt(it.word in ["", change.word]): continue
-    if change.isMended(change.word, finish, text.marksAround(change.span)): result.add change
+    if change.isMended(texts, change.word, finish, text.marksAround(change.span)):
+      result.add change
 
   result = result.sortedByIt(it.span.a)
 
@@ -856,6 +874,7 @@ func faults*(text, nif: string): seq[Fault] =
   let
     sentences = leaves.toSentences.mapIt(text.toSentencesInner(it)).concat
     places = sentences.mapIt(text.places(it.leaves))
+  var texts: TextsKept
   for k, sentence in sentences:
     if not sentence.is_faulty: continue
     let span = places[k].span
@@ -864,8 +883,11 @@ func faults*(text, nif: string): seq[Fault] =
     for at in 0..k:
       if at < k and (sentence.is_own or sentences[at].shown.get(-1) notin span): continue
       if sentences[at].leaves.isDeep: continue
-      let found = text.repairs(sentences, places, at, should_close = sentences[at].is_inner)
+      let found = text.repairs(
+        texts, sentences, places, at, should_close = sentences[at].is_inner
+      )
       repairs.add found
-      if found.len == 0 and sentences[at].is_inner: repairs.add text.repairs(sentences, places, at)
+      if found.len == 0 and sentences[at].is_inner:
+        repairs.add text.repairs(texts, sentences, places, at)
     # Both sentences can change `.i` between them.
     result.add Fault(span: span, repairs: repairs.deduplicate)

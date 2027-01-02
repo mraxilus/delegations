@@ -50,6 +50,10 @@ const  #  Bound texts and samples.
   ]
     ## List each pair of quote marks or brackets, beside words that it stands for.
   MARKS_TURNING = ["\"", "`", "“"]  ## List marks that open quotation after space or opening mark.
+  TEXTS_WAKING = 40  ## Count texts where change can wake word that hides misspelled one.
+  COUNT_WAKING_LEAST = 12  ## Require as many of those with fault and repair; run gave 18.
+  WORDS_AROUND = ["mi", "cusku", "gy", "zo", "le'u", "cu"]
+    ## List words that stand beside quoted word in those.
   COUNT_FAULTS_LEAST = 85  ## Require as many faults of corpora with repair; run gave 95.
   COUNT_REPAIRS_LEAST = 4000  ## Require as many repairs of those; run gave 5,901.
 
@@ -362,9 +366,16 @@ suite "Internal: Repairs of Examples":
         "mi cusku zoi by hello", "mi cusku zoi zoi hello", "mi viska la'o gy", "la'o gy A gy le",
         "le mlatu uc viska le mi cu", "le mlatu uc viska la'o cu A cu", "zo zoi le cu do",
         "mi cusku zoi alis hello do", "mi cusku zoi 5 hello do", "mi cusku zoi si do",
-        "mi cusku zoi fa'o do", "mi cusku zoi gy hello si do"]:
+        "mi cusku zoi fa'o do", "mi cusku zoi gy hello si do", "mi cusku gy klma gy",
+        "mi cusku zo zoi gy klma gy", "mi cusku zo la'o klma do klma", "zo fa'o klma",
+        "mi cusku zo fa'o klma", "mi cusku lo'u do fa'o klma"]:
       checkpoint text
       check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Word joined to one before it can wake, and hide misspelled word":
+    check "mi cusku zoi gy klma gy" in "mi cusku zozoi gy klma gy".textsRepaired
+    check "fa'o klma" in "zofa'o klma".textsRepaired
 
 
   test "Class right after `zoi` that ends sentence is one whose every word reads there":
@@ -466,6 +477,10 @@ suite "Internal: Repairs of Examples":
   test "Word that no stage reads is fault before `su` too, which erases only words":
     check "mi broda su mi klama" in "mi klma su mi klama".textsRepaired
     check "mi klma su mi nelci le do".textsRepaired.len == 0
+    for rest in ["su gy", "su gy i"]:
+      let texts = ("klma " & rest).textsRepaired
+      check "broda " & rest in texts
+      check "bu " & rest notin texts
 
 
   test "Repair takes sign as one word, and changes digits of number":
@@ -1119,6 +1134,25 @@ suite "Internal: Laws of Repairs":
           inc count
           checkpoint text
           check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
+
+
+  test "Repairs are each change of one word that reads, where change can wake quoted word":
+    var
+      random = initRand(SEED)
+      count = 0
+    for _ in 1..TEXTS_WAKING:
+      var words = @[
+        random.sample(WORDS_AROUND), random.sample(["zo", "lo'u", "lo'u mi"]),
+        random.sample(["fa'o", "la'o", "zoi"]), random.sample(WORDS_AROUND),
+      ]
+      words.insert("klma", random.rand(words.len))
+      let text = words.join(" ")
+      if text.faultsText.len == 0: continue
+      let texts = text.textsRepairedSlow.sorted
+      checkpoint text
+      check text.textsRepaired.deduplicate.sorted == texts
+      if texts.len > 0: inc count
+    check count >= COUNT_WAKING_LEAST
 
 
   test "Parts of live text hold faults of whole text, over pairs of damaged sentences":

@@ -655,19 +655,19 @@ iterator rows(lattice: Lattice, source: int, sinks: openArray[int]): seq[Step] =
       ends.push(End(done: done, origin: way.origin, link: links.high), weight)
 
 
-func isRead(sentence: string, is_open: bool): bool =
+func isRead(texts: var TextsKept, sentence: string, is_open: bool): bool =
   ## Test whether parser reads sentence, or could read open one once it goes on.
   ##   Grammar stops at end of text that lacks words, and `sa`, `ba'e` or quotation lacks word too.
   ##     Cost: `bu` that joins no word passes in open sentence, until sentence ends.
-  let reading = sentence.readText
+  let reading = texts.readText(sentence)
   if reading.is_read: return true
   is_open and (reading.refusal in {RefusalText.Construct, RefusalText.Quotation} or
       (reading.refusal == RefusalText.Grammar and reading.start == sentence.len))
 
 
 func rowRead(
-    habits: Habits, lattice: Lattice, opener: string, source: int, sinks: openArray[int],
-    has_next, is_open: bool
+    habits: Habits, texts: var TextsKept, lattice: Lattice, opener: string, source: int,
+    sinks: openArray[int], has_next, is_open: bool
 ): Option[seq[Step]] =
   ## Find likeliest row of one sentence that parser reads; none where no likely one does.
   ##   `opener` stands before row, and last word of row opens next sentence where there is one.
@@ -678,7 +678,7 @@ func rowRead(
       if words.len == 0: continue  # Row that takes next opener as noise joins two sentences.
       words.setLen words.high
     let sentence = (opener & words).join(" ")
-    if seen.containsOrIncl(sentence) or not sentence.isRead(is_open): continue
+    if seen.containsOrIncl(sentence) or not texts.isRead(sentence, is_open): continue
     if not words.anyIt(it.isErasing): return some(row)
 
 
@@ -688,6 +688,7 @@ func keptGrammar(
   ## Put likeliest row that parser reads in place of each sentence that it refuses.
   ##   Words that open sentences stay, so sentence stays where search put it.
   ##   Go from last sentence to first one, so steps before sentence keep their numbers.
+  ##   Keep words and sentences that parser read, since two rows differ in few words.
   result = likeliest
   var
     text = ""
@@ -698,9 +699,10 @@ func keptGrammar(
     text.add habits.name(lattice, lattice.places[step.place].word)
     while owners.len < text.len: owners.add at
   let sentences = text.sentences
+  var texts: TextsKept
   for at in countdown(sentences.high, 0):
     let is_open = is_live and at == sentences.high
-    if not sentences[at].is_faulty or text[sentences[at].span].isRead(is_open): continue
+    if not sentences[at].is_faulty or texts.isRead(text[sentences[at].span], is_open): continue
 
     # Bound sentence by word that opens it, and by one that opens next sentence.
     let
@@ -716,7 +718,7 @@ func keptGrammar(
           lattice.places[it].at == lattice.places[^1].at
         )
       row = habits.rowRead(
-        lattice, (if word.isOpening: word else: ""), source, sinks, has_next, is_open
+        texts, lattice, (if word.isOpening: word else: ""), source, sinks, has_next, is_open
       )
     if row.isSome: result = result[0..<first] & row.get & result[last+1..^1]
 

@@ -252,9 +252,10 @@ mi nelci le do mlatu
   shows where the grammar stops, so in the sentence that opens the quotation or in the one that
   closes it. Some repairs of the second kind stand before the quotation, so outside `fault.span`.
 - The time of a search follows the sentence with the error, and hardly the quotation around it. In a
-  quotation of 900 sentences, one error takes 0.3 to 0.4 s.
+  quotation of 900 sentences, one error takes 0.2 s.
 - Where a `li'u` closes nothing, the search takes the sentences before it too, since a `lu` can be
-  lost in each one. That takes 7 s for 20 short sentences inside another quotation, and 18 s for 40.
+  lost in each one. That takes 3 s for 20 short sentences inside another quotation, and 11 to 15 s
+  for 40.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
   here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
@@ -406,7 +407,7 @@ dinju 99
   belong to its word.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out
   as other words.
-- A sentence of 20 words takes about 0.1 s. The slowest of the 112 passages of a test takes 1.6 s.
+- A sentence of 20 words takes about 0.1 s. The slowest of the 112 passages of a test takes 0.3 s.
   No model reads the speech, and nothing leaves the machine.
 - `toText` writes the words as text.
 
@@ -449,14 +450,14 @@ a program of its own.
 | Call                                           | Time in Chromium  |
 |------------------------------------------------|-------------------|
 | `references`, all five kinds, over 574 words   | 0.1 s             |
-| `faults`, for a sentence of 4 words            | 0.3 s             |
-| `guesses`, for speech of 13 words              | 0.5 to 0.8 s      |
+| `faults`, for a sentence of 4 words            | 0.1 s             |
+| `guesses`, for speech of 13 words              | 0.4 to 0.9 s      |
 
-- Each time is of Chromium 159 on a cloud container, on 2027-01-01.
-- Native code takes a tenth to a fortieth of that. The parser reads the 574 words first, in 0.1 s.
+- Each time is of Chromium 159 on a cloud container, on 2027-01-02.
+- Native code takes about a thirtieth of that. The parser reads the 574 words first, in 0.1 s.
 - A search holds the page until it ends, and a long text takes seconds. So let it run outside the
   thread that draws the page.
-- The script with the parser is 2.6 MB, and 0.31 MB once packed.
+- The script with the parser is 2.7 MB, and 0.32 MB once packed.
 
 ## Authority
 
