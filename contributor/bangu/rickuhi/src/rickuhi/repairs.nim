@@ -58,8 +58,7 @@
 ##   No reading takes first word that breaks text, given words before it.
 ##     So change past that word repairs nothing, but where `bu` or `zei` joins word right after it.
 ##     Search tries one word past it, and each word where no stage reads some word.
-##     Parser stops there too, but earlier where words inside quotation break, though it can end.
-##       So search ends such quotation by itself, as `reach` has it (#2217).
+##     `reach` of parser names it, and `at` names earlier one where words inside quotation break.
 ##   Words that `si`, `sa` and `su` erase, and those after `fa'o`, are no fault (19.13, 19.15).
 ##     So no repair adds one of those four, which would hide fault and not repair it.
 ##     Cost: no repair touches erased word, but where it touches other word.
@@ -162,9 +161,6 @@ const  #  Name words that repair tries, and marks that are no fault.
     ## List words that open sentence.
   TERMINALS_OPENING = OPENERS.mapIt(it.toTerminal)  ## List words that open quotation.
   TERMINALS_CLOSING = CLOSERS.mapIt(it.toTerminal)  ## List word that closes each one of those.
-  QUOTATIONS_ENDED = 3
-    ## Bound quotations that `reach` ends by itself, one after other.
-    ##   Each one more can take three times as long, and no text tried needed fourth one.
   WORD_BRIVLA = WORDS_BY_CLASS[0].words[0]  ## Give word that can stand for sentence.
   TERMINAL_ERASED = TAG_UNREAD & " " & $Selmaho.Su  ## Name leaf that ends text before it.
   TERMINALS_SILENT = [
@@ -408,34 +404,11 @@ func closersMissing(terminals: openArray[Terminal]): seq[Terminal] =
   terminals.openersLeft.reversed.mapIt(terminals[it].closer)
 
 
-func reach(terminals: seq[Terminal], count_ended = 0): int =
-  ## Count words before first one that no reading takes, or each of them where all read.
-  ##   Parser stops where words inside quotation break, though quotation can end before those.
-  ##     It can end wherever its words so far read, and words around it then go on.
-  ##   Cost: quotations past `QUOTATIONS_ENDED` keep word where parser stops.
-  let reading = terminals.readGrammar
-  if reading.is_read: return terminals.len
-  result = reading.at
-  let openers = terminals[0..<result].openersLeft
-  if openers.len == 0 or count_ended == QUOTATIONS_ENDED: return
-
-  # Go on inside first quotation that stands open there, then end it after each part that reads.
-  let
-    start = openers[0] + 1
-    word = terminals[start-1].closer
-  result = max(result, start + terminals[start..^1].reach(count_ended + 1))
-  for at in start..result:
-    if result == terminals.len: return
-    if not (terminals[start-1..<at] & word).isRead: continue
-    let
-      closing = if terminals[at] == word: @[] else: @[word]
-      rest = terminals[0..<start] & closing & terminals[at..^1]
-    result = max(result, rest.reach(count_ended + 1) + terminals.len - rest.len)
-
-
 func stop(terminals: seq[Terminal]): Option[int] =
   ## Count words before first one that no reading takes; none where each of them reads.
-  if terminals.isRead: none(int) else: some(terminals.reach)
+  ##   `reach` has no limit of depth, so parser itself says where it stops at that limit.
+  let reading = terminals.readGrammar
+  if not reading.is_read: result = some(if reading.is_deep: reading.at else: terminals.reach)
 
 
 func frames(terminals: openArray[Terminal], bound: int): seq[Frame] =
@@ -668,7 +641,8 @@ func isWhole*(text: string, kept: Slice[int]): bool =
       if not inner.is_faulty and inner.shown.isNone: continue
       if text.places(inner.leaves).span.isTouching(kept): return false
     # Fault that no sentence shows alone lies between two of them, but where only end shows it.
-    if sentences.allIt(not it.is_faulty) and terminals.reach < terminals.len: return false
+    if sentences.allIt(not it.is_faulty) and terminals.stop.get(terminals.len) < terminals.len:
+      return false
   true
 
 
