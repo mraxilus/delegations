@@ -1795,10 +1795,8 @@ buys.
   person alone, and koch gives the title. So neither one moves a count. Cost: no probe opens Alice.
 - **Each act starts once the browser drew the last one,** and a click moves the focus first, as a
   pointer does. Without both, some styles of one act counted in the next one.
-- Cost: six acts count no styles and no layouts, and the load counts no nodes either. The answer of
-  the model comes in a promise, so its act is one of them. The five others hide the part that holds
-  the focus: `closeMenu`, `openThing`, `closeCard`, `openSample` and `keepAll`. Chromium takes one
-  empty pass of styles more there in some runs, which `tallier` can leave out later (#2221).
+- Cost: the act `askGismu` counts no styles and no layouts, since the answer of the model comes in a
+  promise. The load counts no nodes either.
 - Cost: work that an act puts into a promise or a later timer counts in no act, but in that of the
   model. No other act works so while the panel of times is closed.
 - Cost: the counts are of Chromium of the store, so a new one asks for a `recount`. Where
@@ -2208,7 +2206,7 @@ refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive bo
 such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. The tests of
 the owner and the group need root, and skip elsewhere. The suite of `glazier` holds the answers of
 `fsync` and `fclose`, which such a bound never refuses. **Unverified:** a disk over a network, a
-loss of power, and Windows, for which `nim check` alone ran here.
+loss of power, and Windows, for which `nim check` of `tagger` alone ran here.
 
 **Runs that change one index take turns, so each keeps what the others changed.** Without a turn,
 two runs read one index, and the last rename drops the change of the other. The wait for the disk
