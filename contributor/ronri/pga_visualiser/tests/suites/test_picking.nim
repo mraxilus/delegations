@@ -653,7 +653,7 @@ suite "Picking":
 
 
   test "a position reads in front from its depth alone exactly where its projection does":
-    # Plane's marker tests every point of its circle by depth, and projects only those it keeps.
+    # Plane's outline tests every point of its circle by depth, and projects only those it keeps.
     #   One spelling of depth serves both, so both read same bits.
     #   Camera looks along no axis, so each term of depth's sum is nonzero, and their order shows.
     #   Held at every distance above, over sample places and over places straddling near floor.

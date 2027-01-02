@@ -20,7 +20,7 @@ declare function openObjectsSection(): void;
 /** Select one object alone, and tell page, as every pick path does.
  *
  *  Not `nimSelectOnly`: that moves Nim's own selection and leaves page's render snapshot
- *  behind it, so overlay draws no marker and its comet never advances.
+ *  behind it, so overlay draws no outline and its comet never advances.
  */
 declare function selectOnly(handle: number, position_local: null): void;
 
@@ -56,8 +56,8 @@ declare function toastWithLink(
 /** Show or hide help, as its own button does. */
 declare function showHelp(is_shown: boolean): void;
 
-/** Marker kind page draws horizon line's bands as; mirrors `marker.MarkerKind`. */
-declare const MARKER_BANDS: number;
+/** Outline kind page draws horizon line's bands as; mirrors `outline.OutlineKind`. */
+declare const OUTLINE_BANDS: number;
 
 /* Exceedance window, which `src/browser/diagnostics.ts` owns. */
 
@@ -74,6 +74,14 @@ declare function askSlowPass(
 
 /** Whether slow pass is asked for and has not run yet. */
 declare let is_slow_pass_scheduled: boolean;
+
+/** Most milliseconds that job of slow pass waits for idle time. */
+declare const MILLISECONDS_SLOW_PASS_LATEST: number;
+
+/** What each job of slow pass cost when it last ran, in milliseconds. */
+declare const ms_job_slow_pass: Record<
+  'curve' | 'sparkline' | 'slowest' | 'settled' | 'pool', number
+>;
 
 /** Write slowest frame's two lines now, rather than waiting for slow pass. */
 declare function writeSlowest(): void;

@@ -100,7 +100,7 @@ var  #  Count points read back out of algebra, and motors lifted into it, behind
 template countPointsRead*(body: untyped): int =
   ## Run `body`, and report how many points `pointFrom` read back out of algebra in it.
   ##   Pins cost where clock cannot: count reads same on every machine, and load never
-  ##   moves it. See marker suite's count case.
+  ##   moves it. See outline suite's count case.
   ##   Never nest two: inner would zero outer's count.
   COUNT_POINTS_READ = 0
   IS_COUNTING_POINTS_READ = true
@@ -258,7 +258,7 @@ func positionInto*(m: Multivector, place: var Position, scale = 0.0): bool =
   ##       It does not read rounding's place.
   ##   Divides by signed weight rather than weight norm, so antipodal points stay distinct.
   ##   Bulk is read off coefficients, not library's norm.
-  ##     `placeObject` reads every point, and `pointFrom` every marker point of every frame.
+  ##     `placeObject` reads every point, and `pointFrom` every outline point of every frame.
   ##   Writes `place` field by field rather than building `Option`.
   ##     Every frame places every point.
   ##     Each `Option` built is copy on JS backend (read in emitted JS).

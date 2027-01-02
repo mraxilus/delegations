@@ -142,23 +142,37 @@ suite "Alike":
   test "the script names its states, and the words that one front end alone has":
     const script = "alone\tvsync\nstate\topen\nclick\tundo\t0\nstate\tdiagnostics\tmoving\n"
     check script.states ==
-      @[(name: "open", is_moving: false, foot: Inf), ("diagnostics", true, Inf)]
+      @[(name: "open", is_moving: false), ("diagnostics", true)]
     check script.wordsAlone == @["vsync"]
-    check "state\tlist\tabove 224\n".states == @[(name: "list", is_moving: false, foot: 224.0)]
 
 
-  test "a state that stops at a height is held above it, and never to nothing":
+  test "an open list is held by the words of its entries, and its field by the one it shows":
+    func entryAt(y: float; rank: int; words: string): string =
+      ## Write lines of log for entry of window, and for its text.
+      &"entry\t10.0\t{y:.1f}\t200.0\t20.0\t{rank}\t{words}\n" & textAt(14.0, y + 2.0, words)
+    func fieldAt(shown: int; words: string): string =
+      ## Write lines of log for field, whose list of two entries stands under it.
+      &"field\t10.0\t90.0\t200.0\t20.0\t{shown}\n" & textAt(14.0, 92.0, words)
+    const list = "list\t10.0\t110.0\t200.0\t40.0\t1\t2\n"
     let
-      page = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "two")
-      under = textAt(14.0, 100.0, "one") & textAt(14.0, 300.0, "other")
-      above = textAt(14.0, 100.0, "other") & textAt(14.0, 300.0, "two")
-    proc found(window: string, foot: float): int =
-      ## Count what comparison finds between page and window down to `foot`.
-      compareState(page, window, is_moving = false, alone = @[], foot).len
-    check found(under, 224.0) == 0
-    check found(under, Inf) > 0
-    check found(above, 224.0) > 0
-    check found(page, 50.0) > 0
+      under = textAt(14.0, 300.0, "under")
+      offered = "entry\t0\t0\t0\t0\t0\tone\nentry\t0\t0\t0\t0\t1\ttwo\n"
+      page = textAt(14.0, 92.0, "one") & under & offered
+      entries = entryAt(110.0, 0, "one") & entryAt(130.0, 1, "two")
+      moved = list & fieldAt(1, "two") & entries  # Key moved to second entry, and field shows it.
+    check found(page, moved & under).len == 0
+    check found(page, moved & textAt(14.0, 300.0, "other")).len > 0
+    check found(page, moved) == @["page alone draws text `under` at 14.0, 300.0, 30.0 by 15.0"]
+    # Wrong word in entry or in field, entry too few, and list that one side alone opened.
+    check found(page, list & fieldAt(1, "two") & entryAt(110.0, 0, "two") & under) ==
+      @["entry 0 of list: window's words `two` for `one`"]
+    check found(page, list & fieldAt(1, "one") & entries & under) ==
+      @["field of list: window shows @[\"one\"] for `two`"]
+    check found(page & "entry\t0\t0\t0\t0\t2\tthree\n", moved & under) ==
+      @["list: window's holds 2 entries for 3"]
+    check found(page, textAt(14.0, 92.0, "one") & under) == @["list stands open on page alone"]
+    check found(textAt(14.0, 92.0, "one") & under, moved & under)[0] ==
+      "list stands open on window alone"
 
 
   test "the shape of the pointer is held, though it has no place":
@@ -167,6 +181,12 @@ suite "Alike":
     check found(pointerAs("text"), pointerAs("text")).len == 0
     check found(pointerAs("text"), pointerAs("default")) ==
       @["pointer: window's shape default for text"]
+
+
+  test "what takes the keys is held, though it has no place":
+    const (control, view) = ("keys\t0\t0\t0\t0\tcontrol\n", "keys\t0\t0\t0\t0\tview\n")
+    check found(control, control).len == 0
+    check found(view, control) == @["keys: window's taken by control for view"]
 
 
   test "a line of log that lacks a cell stops the comparison":

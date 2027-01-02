@@ -139,7 +139,7 @@ const  #  Fix reference stance, and bounds of distance, lens, clip and framing.
     ##   `reachCentred` writes that shape down.
     ##   Box rather than whole frame: object clinging to edge is on screen without being what
     ##       view is about.
-    ##   Marker ringing it is half off-frame.
+    ##   Outline ringing it is half off-frame.
     ##   Not exact middle: selection is *framed* inside box, spread across it.
     ##   Here rather than beside pixel test in `picking`, and `picking` imports this.
     ##     Camera needs it too, to solve how far back eye must stand (`distanceFitting`).
@@ -232,7 +232,7 @@ static:
 
 type  #  Define matrix, camera with its frame, and aim, stance and ease that move it.
   Matrix4* = object  ## Define 4x4 transform in column-major order, as OpenGL expects.
-    ##   Double precision: picking and markers read it on CPU, about view origin.
+    ##   Double precision: picking and outlines read it on CPU, about view origin.
     ##   GPU takes `float32` copy through `flattened`.
     ##     Its translation is eye's remainder about view origin, so small.
     ##       See `initMatrixViewProjection`.
@@ -1358,7 +1358,7 @@ func initMatrixViewProjection*(
   ## Compose whole transform from view origin's space to clip space.
   ##   `eye` and `frame` are read off camera's stance once for frame by caller; see
   ##   `drawExtentFor`.
-  ##   One transform for GPU, picking and markers alike.
+  ##   One transform for GPU, picking and outlines alike.
   ##     Records, and every position each reader projects, stand about view origin.
   ##     Translation is eye's remainder about it, under half world step: about zero at world scale.
   ##       It is what keeps metre-wide orbit far out from snapping to that step.

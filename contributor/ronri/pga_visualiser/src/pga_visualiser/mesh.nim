@@ -4,14 +4,14 @@
 ##   Line becomes segment along its attitude.
 ##     It runs `DrawExtent.radiusHorizon` backward from support, same radius forward from eye.
 ##     So forward end lands exactly on `eye + radius_horizon*axis`.
-##     Horizon marker for its attitude would be drawn there.
+##     Horizon point of its attitude would be drawn there.
 ##   Plane becomes flat translucent disc at fixed radius (`EXTENT_PLANE`), spanned by own frame.
 ##     Rim marks its edge.
 ##     Fixed rather than camera-relative.
 ##       So plane holds one size in world units as camera dollies or orbits.
 ## Object in horizon (infinitely far, no support point) is drawn fixed to `DrawExtent.eye`.
 ##   It stands at `DrawExtent.radiusHorizon`, near far clip plane.
-##   Point becomes marker standing in fixed direction.
+##   Point becomes dot standing in fixed direction.
 ##   Line becomes great circle of directions its pencil spans.
 ##   Plane becomes dome over entire sky.
 ##     It is unique universal whole-sky object every plane at horizon is.
@@ -296,7 +296,7 @@ type  #  Define palette, outcome, uploaded records and their meshes, and scale o
     Guide,  ## Mark construction helper, e.g. plane normal.
     Outline,  ## Mark selection outline drawn around highlighted object.
       ##   Never cycled to, only drawn where caller names object as highlighted.
-      ##     See `main.drawSelectionMarker`.
+      ##     See `main.drawSelectionOutline`.
     Invalid,  ## Mark ink reserved for object that is wrong rather than merely coloured.
       ##   Magenta no object may be assigned, so seeing it always means something is invalid.
       ##     Worn by rubber-band of drag over pair that makes nothing (`interaction.inkOfDrag`),
@@ -539,7 +539,7 @@ func radiansPerPixel*(scale: DrawScale): float =
 
 func worldPerPixelAtDepth*(depth: float, scale: DrawScale): float =
   ## Measure how much world distance one screen pixel spans at `depth` along sight axis.
-  ##   For caller already holding depth: marker states rails' gap where line enters view.
+  ##   For caller already holding depth: outline states rails' gap where line enters view.
   ##   Clamped at near plane: depth goes negative behind eye.
   ##     Negative half-width folds ribbon over on itself.
   2.0 * max(depth, scale.depthNear) * scale.tangentHalfView / float(max(scale.heightPixels, 1))
@@ -548,7 +548,7 @@ func worldPerPixelAtDepth*(depth: float, scale: DrawScale): float =
 func worldPerPixelAt*(place: Position, scale: DrawScale): float =
   ## Measure how much world distance one screen pixel spans at `place`'s depth.
   ##   Turns width or clearance stated in pixels into world offset, wherever anchored.
-  ##     Every ribbon's half-width and every marker's clearance come through here.
+  ##     Every ribbon's half-width and every outline's clearance come through here.
   ##   Depth along sight axis, not distance from eye: perspective divides by former.
   ##     Two differ by cosine of off-axis angle, over percent even near middle of frame.
   ##   Clamped at near plane, as `worldPerPixelAtDepth` is.
@@ -589,7 +589,7 @@ func radiusHeld*(radius: float): float =
 func radiusDrawnAt*(radius: float, place: Position, scale: DrawScale): float =
   ## Measure radius point is drawn at, in world units.
   ##   Its own, or least on-screen size where that is larger.
-  ##   Rule point's vertex shader applies, stated once here for marker and pick to follow.
+  ##   Rule point's vertex shader applies, stated once here for outline and pick to follow.
   ##     Shader is `shaders.SOURCE_VERTEX_POINT`.
   ##     Change to either is not finished until other is checked.
   ##   Perspective alone: radius stays fixed and disc shrinks as depth grows.
@@ -610,7 +610,7 @@ func radiusPixelsAtDepth*(radius: float, depth: float, scale: DrawScale): float 
 
 func radiusPixelsAt*(radius: float, place: Position, scale: DrawScale): float =
   ## Measure radius point is drawn at, in pixels; `radiusDrawnAt` divided back out.
-  ##   For marker's ring and pick's disc, both measured on screen.
+  ##   For outline's ring and pick's disc, both measured on screen.
   radiusPixelsAtDepth(radius, dot(place - scale.eye, scale.forward), scale)
 
 
@@ -896,7 +896,7 @@ func markOverlay*(meshes: var Meshes) =
   meshes.veils.index_overlay = initMarkOverlay(meshes.veils.count)
 
 
-func addMarker*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alpha: float32) =
+func addPoint*(meshes: var Meshes, at: Position, radius: float, tint: Rgba, alpha: float32) =
   ## Append point marking single position at `radius`, in `tint`'s hue at `alpha`.
   ##   Shaded as sphere lit from world's up by shaders; see `FRACTION_AMBIENT_SHADE`.
   ##   Alpha apart from tint so caller fading point need not build faded `Rgba` first.

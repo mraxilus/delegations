@@ -21,20 +21,37 @@ const SIZE_WINDOW = { width: 1440, height: 900 };
 const PLACE_AWAY = { x: 1200, y: 120 };
 /** Height it waits at in narrower window, in middle of its width. */
 const TOP_AWAY = 90;
-/** Simulated span that each act is given: past every slide, and what window's act is given. */
+/** Simulated span that page is given to load in, and act of script: past every slide. */
 const MILLISECONDS_ACT = 500;
 /** Simulated span of one frame of window's script, which `rest` counts in. */
 const MILLISECONDS_FRAME_WINDOW = 1000 / 120;
+/** Frames that window gives each act, and one more that act begins in. */
+const FRAMES_ACT = MILLISECONDS_ACT / MILLISECONDS_FRAME_WINDOW + 1;
+/** Frames that window gives each press of Tab. */
+const FRAMES_TAB = 4;
 /** Frames of window's act that pass before its press lands: pointer comes first, then button. */
 const FRAMES_BEFORE_PRESS = 2;
 /** Same for act that is one event: window draws frame of its own before it counts any. */
 const FRAMES_BEFORE_EVENT = -1;
+/** Simulated milliseconds before state is read in which page's scene is drawn: two of its frames,
+ *  so one at least is whole.
+ */
+const MILLISECONDS_SEEN = 2 * MILLISECONDS_FRAME;
+/** Real milliseconds that pass at least between press or tap and what follows it.
+ *
+ *  Browser keeps some times of its own by real clock, which no script moves: it starts drag of
+ *    marked text 150 ms after press and no sooner. Window has no such clock.
+ *  Two taps that stand nearer than act of script count as pair there, so those wait for whole act.
+ */
+const MILLISECONDS_PRESS_LEAST = 160;
 /** Real frames that hastened transitions are given to end in, before walk fails. */
 const FRAMES_SETTLE_MOST = 100;
 /** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
 const ATTRIBUTE_FRAME = 'frameAligned';
-/** Simulated span that each press of Tab is given, as window's is. */
-const MILLISECONDS_TAB = 4 * MILLISECONDS_FRAME_WINDOW;
+/** Attribute of page that keeps moment its notice last began to show or to go. */
+const ATTRIBUTE_NOTICE = 'noticeTurned';
+/** Keys that turn or slow view while they are held, unless control takes them. */
+const KEYS_TURNING = /^(Arrow|Control|Shift\+(Arrow|Home))/;
 /** Pixels that browser gives page for one turn of real wheel on Linux (`glide.PIXELS_TURN`). */
 const PIXELS_TURN = 120;
 
@@ -50,6 +67,26 @@ const REACH_BY_FACE = [[1.069, 0.293], [1.069, 0.293], [1.069, 0.293], [0.9, 0.2
 
 /** Name of place on page where `logPage` leaves controls that it met, for `sayControls`. */
 const HELD_CONTROLS = 'controlsLogged';
+
+/** Bring keyboard back into page where Tab left it at either end, and go on from other end.
+ *
+ *  Browser of person stops at controls of its own on that way, and this one has none, so keyboard
+ *    would never come back. Window has none either, and goes round at once.
+ */
+async function comeAround(page: Page, key: string): Promise<void> {
+  if (await page.evaluate(() => document.hasFocus())) return;
+  await page.evaluate((is_back) => {
+    // Browser goes on from where element stood that held keyboard and is gone.
+    const end = document.createElement('span');
+    end.tabIndex = -1;
+    if (is_back) document.body.append(end);
+    else document.body.prepend(end);
+    window.focus();
+    end.focus();
+    end.remove();
+  }, key.startsWith('Shift'));
+  await page.keyboard.press(key);
+}
 
 /** Log each text, box, tick, mark and control that page draws now, one line each. */
 function logPage(reach_by_face: readonly (readonly number[])[]): string {
@@ -155,8 +192,10 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
         return;
       }
       // Triangle that is turned wears its box turned, and stands about its middle.
+      const mark = new DOMRect(box.left + width / 2 - 4, box.top + height / 2 - 4, 8, 8);
+      if (isCut(element, mark)) return;
       put(
-        'mark', [box.left + width / 2 - 4, box.top + height / 2 - 4, 8, 8],
+        'mark', [mark.left, mark.top, mark.width, mark.height],
         width > height ? '1.00' : '0.00',
         written(getComputedStyle(element).color, opacityOf(element)),
       );
@@ -261,15 +300,22 @@ function logPage(reach_by_face: readonly (readonly number[])[]): string {
     const size = parseFloat(style.fontSize) * scale;
     const height = (Math.round(up * size) + Math.round(down * size)) / scale;
     pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const box = new DOMRect(
+      own.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      own.top + (own.height - height) / 2, pen.measureText(text).width, height,
+    );
+    if (isCut(field, box)) return;
     putText(
-      field,
-      [
-        own.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
-        own.top + (own.height - height) / 2, pen.measureText(text).width, height,
-      ],
+      field, [box.left, box.top, box.width, box.height],
       text.trim(), is_hint ? getComputedStyle(field, '::placeholder').color : undefined,
     );
   };
+
+  // Name entries of list that stands open, which browser draws itself and tells no place of.
+  const opened = document.querySelector<HTMLSelectElement>('select:open');
+  for (const [rank, entry] of [...(opened?.options ?? [])].entries()) {
+    lines.push(['entry', 0, 0, 0, 0, rank, entry.text].join('\t'));
+  }
 
   const tags_mute = ['SCRIPT', 'STYLE', 'OPTION', 'TITLE'];
   const walker = document.createTreeWalker(
@@ -370,6 +416,24 @@ function logPointer([x, y]: readonly [number, number]): string {
   return ['pointer', 0, 0, 0, 0, shape].join('\t') + '\n';
 }
 
+/** Write what takes keys: control, or view where none holds keyboard. */
+function logKeys(): string {
+  const held = document.activeElement;
+  const is_view = held === null || held === document.body || held instanceof HTMLCanvasElement;
+  return ['keys', 0, 0, 0, 0, is_view ? 'view' : 'control'].join('\t') + '\n';
+}
+
+declare global {
+  function textOfMarks(): string; // Of `marking.ts`.
+}
+
+/** Write what mouse marked outside fields, as copy has it; nothing where nothing is marked. */
+function logMarked(): string {
+  const text = textOfMarks();
+  if (text === '') return '';
+  return ['marked', 0, 0, 0, 0, text.replace(/\n/g, '⏎').replace(/\t/g, '⇥')].join('\t') + '\n';
+}
+
 /** Find middle of control that act names, among what page draws, from top left on. */
 async function placeOf(
   page: Page, act: string, text: string, index: number,
@@ -448,7 +512,60 @@ async function alignFrame(page: Page, milliseconds_paced: number): Promise<void>
   if (wait > 0) await advance(page, wait);
 }
 
-/** Walk script that stands in `directory`, and write log and picture of each state under it. */
+/** Keep moment that notice of page begins to show or to go, for `isNoticeFading`. */
+async function watchNotice(page: Page): Promise<void> {
+  await page.evaluate((attribute) => {
+    const notice = document.getElementById('toast');
+    if (notice === null) throw new Error('Page holds no notice.');
+    new MutationObserver(() => {
+      document.documentElement.dataset[attribute] = String(performance.now());
+    }).observe(notice, { attributes: true, attributeFilter: ['class'] });
+  }, ATTRIBUTE_NOTICE);
+}
+
+/** Tell whether notice fades in or out on clock of script, where its transition is hastened. */
+async function isNoticeFading(page: Page): Promise<boolean> {
+  return page.evaluate((attribute) => {
+    const turned = document.documentElement.dataset[attribute];
+    return turned !== undefined &&
+      performance.now() - Number(turned) < (nimMessageSeconds()[1] ?? 0) * 1000;
+  }, ATTRIBUTE_NOTICE);
+}
+
+/** Say whether anybody looks at scene that page draws from now on.
+ *
+ *  Where nobody does, page does all of its work but last step: calls that fill pixels do nothing.
+ *    Window leaves pixels out too (`renderer.beginFrame`), since walk reads few frames.
+ *  Rejected: driver that throws shapes away, as window's does. Browser counts scene as drawn anew
+ *    then, and puts whole page together again in software, for 3 ms of each frame.
+ */
+async function lookAtScene(page: Page, is_seen: boolean): Promise<void> {
+  await page.evaluate((given) => {
+    const gl = (document.getElementById('gl') as HTMLCanvasElement).getContext('webgl2');
+    if (gl === null) throw new Error('Walk needs page that draws through WebGL2.');
+    for (const call of ['clear', 'drawArraysInstanced'] as const) {
+      if (given) Reflect.deleteProperty(gl, call);
+      else gl[call] = (): void => { /* Nobody looks at this frame. */ };
+    }
+  }, is_seen);
+}
+
+/** Tell whether state is read right after this line of script, or so few frames later that none of
+ *  acts between draws scene whole.
+ */
+function isReadNext(lines: readonly string[], at: number): boolean {
+  const next = lines.slice(at + 1).find((line) => {
+    const [act, text] = line.split('\t');
+    return act !== 'rest' || Number(text) * MILLISECONDS_FRAME_WINDOW >= MILLISECONDS_SEEN;
+  });
+  return next?.startsWith('state\t') ?? false;
+}
+
+/** Walk script that stands in `directory`, and write log and picture of each state under it.
+ *
+ *  Page's clock keeps step with window's, so what ends by itself ends in same state on both:
+ *    notice goes, and light round picked object stands at one place.
+ */
 export async function driveAlike(
   browser: Browser, url: string, directory: string,
 ): Promise<void> {
@@ -484,9 +601,41 @@ export async function driveAlike(
     !/none|SwiftShader/.test(driver), driver,
   );
 
-  const missed: string[] = [];
+  await watchNotice(page);
   // Hold span of act that shows slide under way; none where each act runs past every slide.
   let milliseconds_paced: number | undefined;
+  let milliseconds_owed = 0; // What whole milliseconds of page's clock left over.
+  let pressed = -Infinity; // Real moment of last press or tap.
+  let is_read = true; // Whether state is read after line of script under way.
+  const pass = async (frames: number): Promise<void> => {
+    if (milliseconds_paced !== undefined) {
+      // Round up, as `alignFrame` reckons with.
+      await advance(page, frames * MILLISECONDS_FRAME_WINDOW);
+      return;
+    }
+    milliseconds_owed += frames * MILLISECONDS_FRAME_WINDOW;
+    const whole = Math.floor(milliseconds_owed);
+    milliseconds_owed -= whole;
+    const seen = is_read ? Math.min(whole, MILLISECONDS_SEEN) : 0;
+    if (whole > seen) {
+      await lookAtScene(page, false);
+      await advance(page, whole - seen);
+      await lookAtScene(page, true);
+    }
+    await advance(page, seen);
+  };
+
+  const missed: string[] = [];
+  let is_chance = false; // Whether chance wrote script, whose acts can find nothing.
+  const miss = async (act: string, text: string, index: string): Promise<void> => {
+    if (!is_chance) {
+      missed.push([act, text, index].join(' '));
+      return;
+    }
+    stops.push(`missed\t0\t0\t0\t0\t${act} ${text} ${index}\n`);
+    // Take as long as act that finds something, as window does, so both clocks stay together.
+    await pass(FRAMES_ACT);
+  };
   let count_states = 0;
   const stops: string[] = [];
   const fields_corrected = new Set<string>();
@@ -495,14 +644,30 @@ export async function driveAlike(
     pointer = [x, y];
     await page.mouse.move(x, y);
   };
-  for (const line of readFileSync(join(directory, 'script.txt'), 'utf8').split('\n')) {
+  const lines = readFileSync(join(directory, 'script.txt'), 'utf8').split('\n');
+  for (const [at, line] of lines.entries()) {
     const [act = '', text = '', index = '0'] = line.split('\t');
+    if (!['rest', 'lift'].includes(act)) {
+      const least = act === 'tap' ? MILLISECONDS_ACT : MILLISECONDS_PRESS_LEAST;
+      const left = pressed + least - performance.now();
+      if (left > 0) await new Promise((done) => { setTimeout(done, left); });
+    }
+    if (act === 'press' || act === 'tap') pressed = performance.now();
+    is_read = act === 'state' || isReadNext(lines, at);
+    let frames_before = 0; // Frames of act that pass before last event of it.
     if (act === 'state') {
-      if (milliseconds_paced === undefined) await settleTransitions(page);
+      if (milliseconds_paced === undefined) {
+        while (await isNoticeFading(page)) await pass(1);
+        await settleTransitions(page);
+      }
       const log = await sayControls(metrics, await page.evaluate(logPage, REACH_BY_FACE)) +
-        await page.evaluate(logPointer, pointer);
+        await page.evaluate(logPointer, pointer) + await page.evaluate(logKeys) +
+        await page.evaluate(logMarked);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
-      await page.screenshot({ path: join(directory_page, `${text}.png`), caret: 'initial' });
+      // Ask browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
+      const { data } = await metrics.send(
+        'Page.captureScreenshot', { format: 'png', optimizeForSpeed: true });
+      writeFileSync(join(directory_page, `${text}.png`), Buffer.from(data, 'base64'));
       count_states += 1;
       // Browser marks and completes words on machines of people, and never in this one.
       for (const field of await page.evaluate(() =>
@@ -510,6 +675,11 @@ export async function driveAlike(
           ['search', 'text'].includes(one.type) &&
           (one.spellcheck || one.autocomplete !== 'off' || one.autocapitalize !== 'none'),
         ).map((one) => one.ariaLabel ?? one.id))) fields_corrected.add(field);
+      if (milliseconds_paced === undefined) await pass(1);
+      continue;
+    }
+    if (act === 'chance') {
+      is_chance = true;
       continue;
     }
     if (act === 'pace') {
@@ -531,13 +701,14 @@ export async function driveAlike(
     } else if (['click', 'over', 'tick'].includes(act)) {
       const place = await placeOf(page, act, text, Number(index));
       if (place === undefined) {
-        missed.push(line);
+        await miss(act, text, index);
         continue;
       }
       await reach(place.x, place.y);
       if (act !== 'over') {
         // Rest over control as window's pointer does, since hover begins what press then ends.
-        await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
+        frames_before = FRAMES_BEFORE_PRESS;
+        await pass(frames_before);
         await page.mouse.down();
         await page.mouse.up();
         await reach(away.x, away.y);
@@ -545,11 +716,12 @@ export async function driveAlike(
     } else if (act === 'tap') {
       const place = await placeOf(page, act, text, Number(index));
       if (place === undefined) {
-        missed.push(line);
+        await miss(act, text, index);
         continue;
       }
       await touchAt(devtools, 'touchStart', [place]);
-      await advance(page, FRAMES_BEFORE_PRESS * MILLISECONDS_FRAME_WINDOW);
+      frames_before = FRAMES_BEFORE_PRESS;
+      await pass(frames_before);
       await touchAt(devtools, 'touchEnd', []);
     } else if (act === 'touch' || act === 'slide') {
       const places = text.split(' ').map(Number);
@@ -561,7 +733,24 @@ export async function driveAlike(
     } else if (act === 'type') {
       await page.keyboard.type(text);
     } else if (act === 'key') {
+      // Keep key that turns view from it, where chance presses one: window holds it for one frame.
+      //   Control turns nothing while text is marked.
+      if (is_chance && KEYS_TURNING.test(text) && await page.evaluate(
+        (is_control) => ['BODY', 'CANVAS'].includes(document.activeElement?.tagName ?? 'BODY')
+          && !(is_control && nimIsMarked()), text.startsWith('Control'))) {
+        await miss(act, text, index);
+        continue;
+      }
       await page.keyboard.press(text);
+      if (text.endsWith('Tab')) await comeAround(page, text);
+    } else if (act === 'shut') {
+      // Browser draws open list itself, where neither log nor picture of page holds it.
+      if (await page.evaluate(() => document.querySelector('select:open') !== null)) {
+        await page.keyboard.press('Escape');
+      } else {
+        await miss(act, text, index);
+        continue;
+      }
     } else if (act === 'move') {
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
@@ -572,7 +761,8 @@ export async function driveAlike(
       await sizeView(width, height);
       away = width > PLACE_AWAY.x ? PLACE_AWAY : { x: width / 2, y: TOP_AWAY };
       // Let page take its new size first: browser tells of pointer that left smaller window.
-      await advance(page, MILLISECONDS_ACT / 2);
+      frames_before = (FRAMES_ACT - 1) / 2;
+      await pass(frames_before);
       await reach(away.x, away.y);
     } else if (act === 'copy') {
       await page.context().grantPermissions(['clipboard-write']);
@@ -587,21 +777,20 @@ export async function driveAlike(
       if (modifier === 'shift') await page.keyboard.up('Shift');
     } else if (act === 'travel') {
       for (let stop = 0; stop < Math.abs(Number(text)); stop += 1) {
-        // Press once more past end of page, where browser stops at controls of its own.
-        let ring: string[] | undefined;
-        for (let press = 0; press < 2 && ring === undefined; press += 1) {
-          await page.keyboard.press(Number(text) < 0 ? 'Shift+Tab' : 'Tab');
-          await advance(page, MILLISECONDS_TAB);
-          ring = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
-            .map((logged) => logged.split('\t')).find((cells) => cells[0] === 'ring');
-        }
+        const key = Number(text) < 0 ? 'Shift+Tab' : 'Tab';
+        await page.keyboard.press(key);
+        await comeAround(page, key);
+        await pass(FRAMES_TAB);
+        const ring = (await page.evaluate(logPage, REACH_BY_FACE)).split('\n')
+          .map((logged) => logged.split('\t')).find((cells) => cells[0] === 'ring');
         const box = ring?.slice(1, 5) ?? [0, 0, 0, 0];
         stops.push(['stop', ...box, stops.length].join('\t') + '\n');
       }
+      await pass(1);
       continue;
     } else if (act === 'rest') {
-      await (milliseconds_paced === undefined ? advance : advanceHeld)(
-        page, Number(text) * MILLISECONDS_FRAME_WINDOW);
+      if (milliseconds_paced === undefined) await pass(Number(text) + 1);
+      else await advanceHeld(page, Number(text) * MILLISECONDS_FRAME_WINDOW);
       continue;
     } else {
       continue;
@@ -611,8 +800,8 @@ export async function driveAlike(
       await advanceHeld(page, milliseconds_paced - frames * MILLISECONDS_FRAME_WINDOW);
       continue;
     }
-    await advance(page, MILLISECONDS_ACT);
-    await waitUntil(page, () => !nimCameraCarrying(), null);
+    await pass(FRAMES_ACT - frames_before);
+    while (await page.evaluate(() => nimCameraCarrying())) await pass(1);
   }
   report(
     'the script of states that the window walks too finds each control that it names',

@@ -29,18 +29,18 @@ suite "Selection":
         seconds += seconds_total / float(frames)
         let step = clock.secondsStep(seconds)
         clock.tick(seconds)
-        clock.advance(0, Marker(lap: lap), step)
+        clock.advance(0, Outline(lap: lap), step)
       clock.travelAt(0)
 
-    # One second at shared speed is `SPEED_MARKER_PULSE` pixels, whatever it laps on.
+    # One second at shared speed is `SPEED_OUTLINE_PULSE` pixels, whatever it laps on.
     for frames in [12, 60, 144, 600]:
-      check travelAfter(1.0, frames, 900.0) =~ SPEED_MARKER_PULSE
+      check travelAfter(1.0, frames, 900.0) =~ SPEED_OUTLINE_PULSE
 
-    # **And same pixels on short outline as on long one**.
+    # **And same pixels on short path as on long one**.
     #   This is what units buy and what phase could not.
     #   Phase advanced by `speed/around`.
-    #     So one second bought three times share of 300-px outline that it bought of 900-px one.
-    #     And head's screen pace was whatever camera had most recently made outline.
+    #     So one second bought three times share of 300-px path that it bought of 900-px one.
+    #     And head's screen pace was whatever camera had most recently made path.
     #   Comet is supposed to travel at speed, not at lap time.
     check travelAfter(1.0, 60, 300.0) =~ travelAfter(1.0, 60, 900.0)
 
@@ -64,7 +64,7 @@ suite "Selection":
     #   One reading, then every handle advanced by it.
     let step = clock.secondsStep(1.0)
     clock.tick(1.0)
-    clock.advance(3, Marker(lap: 600.0), step)
+    clock.advance(3, Outline(lap: 600.0), step)
     check clock.travelAt(3) > 0.0
     check clock.travelAt(4) == 0.0  # Untouched, so still at head of its own lap.
     clock.forget(3)
@@ -83,7 +83,7 @@ suite "Selection":
         seconds = float(frame) / 60.0
         step = carried.secondsStep(seconds)
       carried.tick(seconds)
-      carried.advance(0, Marker(lap: 120.0), step)
+      carried.advance(0, Outline(lap: 120.0), step)
       check carried.travelAt(0) < 120.0
 
 

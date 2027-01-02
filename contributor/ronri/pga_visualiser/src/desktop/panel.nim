@@ -40,14 +40,14 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, sequtils, strformat]
+import std/[hashes, math, options, sequtils, strformat]
 
 import pga
 import tallier
-import ./[controls, dialog, gui, sampler, speech, typing]
+import ./[anchoring, controls, dialog, gui, sampler, speech, texts]
 import ../pga_visualiser/[
-  boundary, camera, exceedance, format, framing, help, history, interaction, look, mesh, message,
-  orrery, picking, ramp, scene, selection, share, tessellate, timings, wording,
+  boundary, camera, exceedance, format, framing, help, history, interaction, look, marking, mesh,
+  message, orrery, picking, ramp, scene, selection, share, tessellate, timings, typing, wording,
 ]
 export controls.LANGUAGE_WINDOW, controls.words
 
@@ -136,8 +136,8 @@ const  #  Fix bounds of text and rows, and inks of plots.
   WIDTH_TEXT_TALLY = 24  ## Bound count beside name, as `(5038 of 5038)`.
   STEPS_LEGEND = 48  ## Draw ramp of legend in this many boxes, as page has stops.
   WIDTH_TEXT_CURVE = 192  ## Bound each line of text beside curve, as split that names six stages.
-  ALPHA_AXIS_RULE = 0.18  ## Draw rules, marks and figures of curve this faint, as page does.
-  ALPHA_AXIS_MARK = 0.30
+  ALPHA_AXIS_RULE = 0.18  ## Draw rules, reference lines and figures of curve as faint as page.
+  ALPHA_AXIS_LINE = 0.30
   ALPHA_AXIS_TEXT = 0.75
   ALPHA_AXIS_HALO = 0.85
   STAGES_TALLIED = {
@@ -264,7 +264,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_logarithmic*: bool  ## Tell whether curve reads against decades, which its switch asks.
     count_points*: int  ## Count points that last frame drew, for scripted run.
     count_times*: int  ## Count frames that plot under it drew last, for scripted run.
-    marks*: set[0..MARKS.high]  ## Name marks that last frame drew, for scripted run.
+    lines*: set[0..LINES_REFERENCE.high]  ## Name reference lines drawn last, for scripted run.
     speeds*: set[Speed]  ## Name bands that last frame drew curve in, for scripted run.
     said_axis: Option[tuple[milliseconds: int, is_logarithmic: bool]]
       ## Record what `text_axis` was composed for, so still axis composes nothing.
@@ -283,6 +283,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     drawer*: Slide  ## Tell whether drawer is open, and how far on its way.
       ##   Shut at first, as page's is: 3D view leads.
     sections*: array[Section, Slide]  ## Tell which sections are open, and how far triangles turned.
+    anchoring: Anchoring  ## Hold what reader sees in its place while rows above it change.
     heights_section: array[Section, float]
       ## Hold height of each section, last frame, which heading may not pass on its way up.
     help*: Slide  ## Tell whether help panel is showing.
@@ -305,7 +306,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Its `Preview.operands` has camera frame result beside its objects.
       ##     See `framing.watched`.
     selection*: Selection  ## List objects picked right now, in pick order.
-      ##   Each marked by `main.drawSelectionMarker`.
+      ##   Each marked by `main.drawSelectionOutline`.
       ##   Picked through row's checkbox (toggles) or name (picks alone), replaced by every
       ##     construction path.
       ##   Cleared by successful undo or redo, since restored snapshot's handle numbers may not
@@ -317,6 +318,7 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     frames_row_wanted*: int
       ## Count frames left that bring row of `add` or menu's `edit` into view.
       ##   Consumed by `layoutPanel`, which opens drawer and section and scrolls row into view.
+    is_search_held: bool  ## Tell whether that search holds keyboard, this frame.
     is_search_focus_wanted*: bool  ## Tell whether `/` asked for objects search since last layout.
       ##   Set by key handler, consumed by `layoutPanel` and `layoutObjects`, which open section
       ##     and hand field keyboard.
@@ -335,16 +337,18 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ## Record width that those heights were read for, and scale of screen.
     handle_focused*: Option[int]  ## Name object whose row last held keyboard.
       ##   Kept once keyboard leaves list, since Dear ImGui hands it back to same control.
+    is_row_focused: bool  ## Tell whether any row held it last frame, and took keys.
     count_rows_laid*: int  ## Count rows laid out last frame, for scripted run to bound.
-    count_markers_hover*: int
-      ## Count markers that hover and focus wore, last frame, for scripted run.
+    count_outlines_hover*: int
+      ## Count outlines that hover and focus wore, last frame, for scripted run.
+    box_help*: array[4, cfloat]  ## Locate help panel, last frame that showed it, likewise.
+    box_rows_help: array[4, cfloat]  ## Locate part of it that scrolls.
     box_drawer*: array[4, cfloat]  ## Locate drawer, last frame, as left, top, width and height.
       ##   Scripted run clicks each box, since headless run has no eye to find it.
     box_scroller*, box_bar*: array[4, cfloat]
       ## Locate what scrolls in drawer, and thumb that says where it stands, last frame.
     box_bar_help: array[4, cfloat]  ## Locate thumb of help's rows, likewise.
     box_brand*: array[4, cfloat]  ## Locate chip that opens drawer, last frame.
-    box_path*: array[4, cfloat]  ## Locate link to page of repository, last frame.
     boxes_heading*: array[Section, array[4, cfloat]]  ## Locate heading of each section, likewise.
     is_objects_open*: bool  ## Tell whether list of objects was laid out, last frame.
     box_add*: array[4, cfloat]  ## Locate chip row's `add`, last frame.
@@ -420,8 +424,6 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
       ##   Set by key handler and consumed right after layout.
       ##     `handleEvent` has no `History`, and routing button and key through one call
       ##       stops them drifting.
-    is_repository_asked*: bool
-      ## Tell whether page of repository is asked for, until frame loop opens it.
     is_vsync_enabled*: bool  ## Tell whether swap waits for display refresh before returning.
     is_overlay_shown*: bool  ## Tell whether marks and names are drawn over scene, as experiment.
     count_vertices*: int  ## Count vertices that GPU shaded, last frame.
@@ -638,6 +640,7 @@ proc layoutCoefficientGrid(
           if column == 1: floor(across * unitsLayout() + 0.01) else: round(across * unitsLayout())
         ) / unitsLayout()
       if column == 0 and placed > 0: line_top += height_cell + GAP_CELL
+      standLine(line_top, HEIGHT_CELL_NAME)
       Control.CellName.writeAt(x_cell, line_top, cstring(LUT_NAME_BY_BASIS[b]))
       let edited = Control.Cell.editNumber(
         cstring(LUT_ID_BY_CELL[grid][b]), x_cell, line_top + heightCellName(),
@@ -653,6 +656,27 @@ proc layoutCoefficientGrid(
 
 
 #[ Objects Panel ]#
+
+func stampShown(scene: var Scene, selection: Selection, handle: int): int =
+  ## Say what row of object shows, in one number: page builds row anew where any of it changes.
+  ##   Read for each row near reader in each frame, and allocates nothing.
+  var stamp = hash(ord(scene.inkAt(handle)))
+  stamp = stamp !& hash(scene.isVisible(handle)) !& hash(handle in selection)
+  for letter in scene.labelAt(handle):
+    if letter == '\0': break
+    stamp = stamp !& hash(letter)
+  for b in Basis: stamp = stamp !& hash(scene.geometryAt(handle)[b])
+  !$stamp
+
+
+proc hold(
+  panel: var Panel; column: Column; piece: Piece; rank: int; y: float; stamp = 0; rule = 0.0
+): float =
+  ## Tell `anchoring` of block that would stand at `y`, and say how far up it goes instead.
+  ##   Block opens with `rule` that parts it from one above.
+  let top = y - column.top + column.scroll + panel.anchoring.shift
+  panel.anchoring.hold(Block(piece: piece, rank: rank, stamp: stamp, top: top, rule: rule))
+
 
 proc reveal(column: Column, y: float) =
   ## Scroll drawer so that what stands at `y` comes under pinned heading and search.
@@ -755,9 +779,10 @@ proc writeLines(line: var LineObject; x, top, width: float): float =
   result = top
   for first, count in Control.ObjectLine.lines(line.toCstring, width):
     let has_basis = line.isBasisHeld(first, count)
+    standLine(result, heightLine(has_basis))
     Control.ObjectLine.writeAt(
       x, result + (if has_basis: look.ascentBasis - look.ascent else: 0.0),
-      cast[cstring](addr line[first]), count = count,
+      cast[cstring](addr line[first]), count = count, first = first,
     )
     result += heightLine(has_basis)
 
@@ -926,9 +951,9 @@ proc layoutRow(
     y_name = y_top + look_name.insetLine(height_top)
     width_name = placed.x_first - GAP_ROW - (x + LEFT_NAME)
   if not is_pending:
-    if press(
-      "##name", x + LEFT_NAME, y_name, width_name, height_name, is_stop = false
-    ).is_pressed:
+    let named = press("##name", x + LEFT_NAME, y_name, width_name, height_name, is_stop = false)
+    if named.is_begun: freePress()
+    if named.is_pressed and not isMarked():  # Drag over name marks it, and picks nothing.
       if is_picked and panel.selection.len == 1: panel.selection.clear()
       else: panel.selection.selectOnly(handle.get)
       panel.showSelectionMenu()
@@ -940,6 +965,8 @@ proc layoutRow(
   # Write name and what it stands for, off session where it is open, so edit previews itself.
   #   Discard above can have closed session, and then row stands for nothing until next frame.
   let is_staged = is_open and panel.session.isSome
+  if is_open and not is_staged:
+    for _ in [Piece.Head, Piece.Open]: panel.anchoring.forget()
   if is_pending and not is_staged:
     gui.dimEnd()
     return (y_top + height_top + PAD_ROW, false)
@@ -953,8 +980,17 @@ proc layoutRow(
   )
   gui.dimEnd()
   if is_staged:
+    var y_form = result.bottom + GAP_ROW
+    let rank = handle.get(OBJECTS_MAX)
+    panel.anchoring.note(Piece.Head, rank, y_form - top - (if is_first: 0.0 else: border()))
+    y_form -= panel.hold(column, Piece.Form, rank, y_form)
     result.bottom = panel.layoutSessionForm(
-      is_pending, x + LEFT_ROW_LINE, result.bottom + GAP_ROW, x_end - (x + LEFT_ROW_LINE)
+      is_pending, x + LEFT_ROW_LINE, y_form, x_end - (x + LEFT_ROW_LINE)
+    )
+    panel.anchoring.note(
+      Piece.Form, rank, result.bottom - y_form,
+      is_typed = not panel.is_search_held and
+        gui.isFieldTyped() and gui.isFocusWithin(cfloat(y_form), cfloat(result.bottom)),
     )
   result.bottom += PAD_ROW
   if is_pending:
@@ -988,14 +1024,14 @@ proc layoutRows(
   column: Column;
   top, now: float;
   is_headed: bool;
-): tuple[bottom, shift: float, removed: Option[int]] =
+): tuple[bottom: float, removed: Option[int]] =
   ## Lay out each listed row that reader sees or keyboard can reach, and leave room for others.
-  ##   Reports where list ends, how far scroll has to move, and row whose removal was asked for.
+  ##   Reports where list ends, and row whose removal was asked for.
   ##   Newest first, as browser lists them.
   ##   Height of row is read off its text once row comes within one view of reader, and stands
   ##       until its geometry changes. Row that nobody came near stands for one line.
-  ##     Row above view that proves taller moves nothing that reader sees: scroll moves instead,
-  ##         as browsers anchor it.
+  ##     Row above view that proves taller moves nothing that reader sees: scroll moves instead
+  ##         (`anchoring.nim`).
   ##   Row open for edit has height of its own, since form grows as it is used.
   ##     Its closed height stands meanwhile, so list is as long as before once form shuts.
   ##   Keyboard reaches rows that nobody sees, and Tab moves it between laid out controls.
@@ -1015,9 +1051,12 @@ proc layoutRows(
     for stamp in panel.stamps_row.mitems:
       if stamp.isSome: stamp = some(STAMP_STALE)
   panel.count_rows_laid = 0
+  var is_focused = false
   # Walk by heights of last frame too, since page picks by those which rows it reads.
   let thickness = border()  # Same for each row, and list can hold thousands.
-  var (y, y_last) = (top, top)
+  var
+    (y, y_last) = (top, top)
+    y_list = top  # List starts here, once anchor moved it.
   for position in countdown(panel.count_shown - 1, 0):
     let
       handle = panel.handles_shown[position]
@@ -1034,32 +1073,53 @@ proc layoutRows(
     y_last += height_last
     if not is_open and not is_measured and (is_near or panel.is_list_whole):
       panel.measureRow(scene, handle, column.width)
-      if y + height_last <= column.top:
-        result.shift += rule + float(panel.heights_row[handle]) - height_last
-        y -= rule + float(panel.heights_row[handle]) - height_last
     let
       height = rule + float(if is_open: panel.height_row_open else: panel.heights_row[handle])
       is_shown = y + height >= column.top and y <= column.foot
       is_end = position in [0, panel.count_shown - 1]
       is_beside_focus =
         position_focused.isSome and abs(position - position_focused.get) <= 1
+    if is_near or is_open:
+      # Keep row that reader sees in its place, whatever came or went above it.
+      let y_before = y
+      if is_open:
+        y -= panel.hold(column, Piece.Open, handle, y, rule = rule)
+        y -= panel.hold(column, Piece.Head, handle, y + rule)
+      else:
+        let stamp = scene.stampShown(panel.selection, handle)
+        y -= panel.hold(column, Piece.Row, handle, y, stamp, rule)
+        panel.anchoring.note(Piece.Row, handle, height)
+      y_list += y - y_before
     if is_open and panel.frames_row_wanted > 0: column.reveal(y)
     if not (is_open or is_shown or is_end or is_beside_focus or panel.is_list_whole):
       y += height
       continue
-    let laid = layoutRow(
-      panel, scene, camera, history, some(handle), column, y, height, now, is_first
+    enterRow(
+      handle, panel.count_shown - 1 - position + ord(is_headed),
+      is_far = not (is_near or (is_beside_focus and panel.is_row_focused)),
     )
+    let
+      shift_row = panel.anchoring.shift
+      laid = layoutRow(
+        panel, scene, camera, history, some(handle), column, y, height, now, is_first
+      )
+      moved_form = panel.anchoring.shift - shift_row
+    leaveRow()
+    y_list -= moved_form
     if laid.is_removal_wanted: result.removed = some(handle)
     if is_open:
-      panel.tops_row_open = [y - top, laid.bottom - top]
-      panel.height_row_open = float32(laid.bottom - y - rule)
+      panel.tops_row_open = [y - y_list, laid.bottom - y_list]
+      panel.height_row_open = float32(laid.bottom + moved_form - y - rule)
+      panel.anchoring.note(Piece.Open, handle, laid.bottom + moved_form - y)
     inc panel.count_rows_laid
     # Keep last row that matches, since earlier one can hold place that keyboard had last frame.
-    if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)): panel.handle_focused = some(handle)
+    #   Button that mouse pressed takes no keys, so page lets its row go; Tab still sets out there.
+    if gui.isFocusWithin(cfloat(y), cfloat(laid.bottom)):
+      (panel.handle_focused, is_focused) = (some(handle), gui.idFocused() != 0)
     y = if is_open: laid.bottom else: y + height
   result.bottom = y
-  panel.bottom_rows = y - top
+  panel.bottom_rows = y - y_list
+  panel.is_row_focused = is_focused
 
 
 proc refreshShown(panel: var Panel, scene: Scene) =
@@ -1124,9 +1184,6 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     width_rest =
       if is_searching: width_shown + width_select + 2.0 * GAP_COLUMN else: 0.0
     width_field = column.width - width_rest
-  if panel.is_search_focus_wanted:
-    gui.focusNext()
-    panel.is_search_focus_wanted = false
   # Offer way to empty field inside it, and lay it out first, so press on it reaches no text.
   let
     look_clear = LUT_LOOK_BY_CONTROL[Control.FieldClear]
@@ -1139,6 +1196,10 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     Spoken.Button.say(
       x_clear, top, width_clear, height_field, words(SayListClear), words(SayListClear)
     )
+  # Ask for keyboard right before field, since it goes to whatever is laid out next.
+  if panel.is_search_focus_wanted:
+    gui.focusNext()
+    panel.is_search_focus_wanted = false
   if clear.is_pressed:
     panel.search[0] = '\0'
     panel.is_search_focus_wanted = true  # Reader types next search at once.
@@ -1147,6 +1208,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
     words(NameListSearch), PAD_SEARCH_END - LUT_LOOK_BY_CONTROL[Control.Field].pad_x,
     words(TipListSearch),
   )
+  panel.is_search_held = gui.isFocusWithin(cfloat(top), cfloat(top + height_field))
   result = is_edited or clear.is_pressed
   if panel.search[0] != '\0':
     Control.FieldClear.writeAt(
@@ -1177,10 +1239,7 @@ proc layoutSearch(panel: var Panel; scene: Scene; column: Column; top: float): b
       panel.selection.addAll picked.toOpenArray(0, panel.count_shown - 1)
       panel.showSelectionMenu()  # Picking from list is picking.
   gui.pinEnd()
-  gui.cover(
-    "##under_search", cfloat(column.x - PAD_SECTION), cfloat(top),
-    cfloat(column.width + 2.0 * PAD_SECTION), heightSearch(),
-  )
+  gui.pinFoot(cfloat(top + heightSearch()))
 
 
 proc removeRow*(
@@ -1213,36 +1272,52 @@ proc layoutObjects(
   ##   At most one removal per frame, since click lands on one button.
   ##   `now` is forwarded to whichever row commits fresh object, so it animates in.
   let is_composing = panel.session.isSome and panel.session.get.handle.isNone
-  proc note(key: Wording, top: float): float =
+  proc note(head: Head; key: Wording; top: float): float =
     ## Write why list is empty; report where note ends.
     let y = top + GAP_ROW
+    enterRow(head.toHandle, 0)
+    defer: leaveRow()
     y + LUT_LOOK_BY_CONTROL[Control.Note].heightLine *
         float(Control.Note.writeLines(column.x, y, column.width, words(key)))
   if scene.len == 0 and not is_composing:
     panel.is_search_focus_wanted = false  # Nothing to search.
-    return note(NoteListEmpty, top)
+    return note(Head.Empty, NoteListEmpty, top)
 
   # Pin search under heading, until list itself leaves.
   let
     height_list = panel.heights_section[Section.Objects] - heightHeading() - 2.0 * PAD_SECTION
     y_search = max(top, min(column.top + heightHeading(), top + height_list - heightSearch()))
   let is_search_changed = panel.layoutSearch(scene, column, y_search)
+  if is_search_changed: panel.anchoring.release()
 
   # Head list with composing row: newest thing here, with no `born` to sort by.
   var
     y = top + heightSearch()
     is_headed = false
-  let y_list = y
+  y -= panel.hold(column, Piece.List, 0, y)
+  let
+    y_list = y
+    shift_list = panel.anchoring.shift
   if is_composing:
     if panel.frames_row_wanted > 0: column.reveal(y)
+    for piece in [Piece.Open, Piece.Head]: y -= panel.hold(column, piece, OBJECTS_MAX, y)
+    let
+      (y_row, shift_row) = (y, panel.anchoring.shift)
+      is_far = y + float(panel.height_row_open) <= 2.0 * column.top - column.foot
+        # Page writes no row that stands more than one screen above view.
+    enterRow(Head.New.toHandle, 0, is_far)
     y = layoutRow(
       panel, scene, camera, history, none(int), column, y, 0.0, now, is_first = true
     ).bottom
+    leaveRow()
+    let height_row = y + panel.anchoring.shift - shift_row - y_row
+    panel.height_row_open = float32(height_row)
+    panel.anchoring.note(Piece.Open, OBJECTS_MAX, height_row)
     is_headed = true
   # Note heads list where nothing matched, above any picks kept, so kept rows never read as
   #   matches.
   elif panel.count_matched == 0:
-    y = note(NoteListUnmatched, y)
+    y = note(Head.Unmatched, NoteListUnmatched, y)
     is_headed = true
 
   let
@@ -1252,12 +1327,11 @@ proc layoutObjects(
     # Bring first row under search, where reader was scrolled past it, as page does.
     #   Narrowed list is shorter than one it replaced, and offset into longer one names nothing.
     if y_list < y_rows: column.reveal(y_list)
-  elif rows.shift != 0.0 and panel.frames_row_wanted == 0:
-    gui.scrollShift(cfloat(rows.shift))
   panel.box_rows = toBox(column.x, y_rows, column.width, column.foot - y_rows)
   panel.top_rows = y_rows - y_list
+  panel.anchoring.note(Piece.List, 0, rows.bottom + panel.anchoring.shift - shift_list - y_list)
   if rows.removed.isSome: panel.removeRow(scene, camera, history, rows.removed.get, now)
-  rows.bottom + rows.shift
+  rows.bottom
 
 
 
@@ -1325,6 +1399,44 @@ func adoptSelectionAsOperands(panel: var Panel, handles: openArray[int], count: 
   if panel.selection.len >= 2:
     let position_second = positionCombo(handles, count, panel.selection.at(1))
     if position_second.isSome: panel.index_operand_second = position_second.get
+
+
+func settleOperands(panel: var Panel, handles: openArray[int], count: int) =
+  ## Settle which objects operand pickers of `apply` name, as scene and picks now stand.
+  ##   Fall back to first object where undo or removal left place past end of list, as page does.
+  if int(panel.index_operand_first) >= count: panel.index_operand_first = 0
+  if int(panel.index_operand_second) >= count: panel.index_operand_second = 0
+  panel.adoptSelectionAsOperands(handles, count)
+
+
+func operands(panel: Panel; handles: openArray[int]; count: int): tuple[first, second: int] =
+  ## Read both operands that `apply` would take, as handles.
+  ##   Unary operation ignores second; naming first keeps stale picker reading out.
+  result.first = handles[clamp(int(panel.index_operand_first), 0, count-1)]
+  result.second =
+    if panel.arity == Arity.Two: handles[clamp(int(panel.index_operand_second), 0, count-1)]
+    else: result.first
+
+
+func previewAnew(panel: var Panel, scene: Scene) =
+  ## Preview again what `apply` would build, where section under it changed scene or picks.
+  ##   Section previewed scene that stood before, as object that is gone since: view would set
+  ##     out to it for one frame, and stop there.
+  panel.preview = none(Preview)
+  var
+    handles: array[OBJECTS_MAX, int]
+    count = 0
+  for handle, _ in scene.pairs:
+    handles[count] = handle
+    inc count
+  if count == 0: return
+  panel.settleOperands(handles, count)
+  let
+    (_, operations, count_offered) = offerOperationsOfArity(panel.arity)
+    (first, second) = panel.operands(handles, count)
+  panel.preview = scene.previewApplying(
+    operations[clamp(int(panel.index_operation), 0, count_offered-1)], first, second
+  )
 
 
 func openSelectionMenuPicker*(panel: var Panel) =
@@ -1402,10 +1514,7 @@ proc layoutApply(
     names[count] = scene.labelAt(handle).toCstring
     handles[count] = handle
     inc count
-  # Fall back to first object where undo or removal left place past end of list, as page does.
-  for index in [addr panel.index_operand_first, addr panel.index_operand_second]:
-    if int(index[]) >= count: index[] = 0
-  panel.adoptSelectionAsOperands(handles, count)
+  panel.settleOperands(handles, count)
 
   # Offer arity as two switches in one pill: both choices show, and one press turns to other.
   let
@@ -1416,7 +1525,9 @@ proc layoutApply(
   Control.Track.drawBox(x, y, width, heightTrack())
   for (arity, key) in [(Arity.One, NameApplyUnary), (Arity.Two, NameApplyBinary)]:
     let x_switch = x + inset + float(ord(arity) - ord(Arity.low)) * (width_switch + GAP_CHIP)
-    if switch(key, x_switch, y + inset, panel.arity == arity, width_switch):
+    # Switch that is on already keeps operation that person chose.
+    if switch(key, x_switch, y + inset, panel.arity == arity, width_switch) and
+        panel.arity != arity:
       panel.openArity(arity)
   tip(x, y, width, heightTrack(), words(TipApplyArity))
   Spoken.Group.say(x, y, width, heightTrack(), words(NameApplyArity), words(TipApplyArity))
@@ -1451,11 +1562,7 @@ proc layoutApply(
     )
   y = top_operands + LUT_LOOK_BY_CONTROL[Control.FieldName].height + GAP_NAME + height_field
 
-  let
-    first = handles[clamp(int(panel.index_operand_first), 0, count-1)]
-    second =
-      if is_binary: handles[clamp(int(panel.index_operand_second), 0, count-1)]
-      else: first  # Unary ignores second; naming first keeps stale picker reading out.
+  let (first, second) = panel.operands(handles, count)
   # Preview what `apply` would build, from very three readings button passes on.
   #   Preview then cannot name different construction from commit
   #   (`applyPickedOperation`).
@@ -1646,9 +1753,11 @@ proc layoutPhrases(
         text = cast[cstring](addr phrase.text[start])
       if start == 0: x_phrase += phrase.lead
       if is_drawn:
+        standLine(top + float(result.count) * look.heightLine, look.heightLine)
+        if p < at_end: joinLine()
         phrase.control.writeAt(
           x_phrase, baseline - LUT_LOOK_BY_CONTROL[phrase.control].ascent, text, ink,
-          phrase.alpha, count,
+          phrase.alpha, count, start,
         )
       x_phrase += phrase.control.widthLine(text, count)
     inc result.count
@@ -1709,7 +1818,7 @@ proc layoutFigure(
     let line = cast[cstring](addr figure[first])
     Control.Figure.writeAt(
       flow.x + flow.width - Control.Figure.widthLine(line, count), bottom, line, ink_figure,
-      count = count,
+      count = count, first = first,
     )
     bottom += heightFigure()
   bottom = max([
@@ -1736,9 +1845,9 @@ proc layoutNote(flow: var Flow, note: Wording) =
 
 
 proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
-  ## Draw rules and marks of curve under it, in box of plot.
+  ## Draw rules and reference lines of curve under it, in box of plot.
   ##   Rule wears its label under its line at left margin, but foot of plot, where curve starts.
-  ##   Mark is dashed line named twice: rate at its top, and duration at its foot.
+  ##   Reference line is dashed, and named twice: rate at its top, and duration at its foot.
   let
     (left, top) = (float(box[0]), float(box[1]))
     (width, height) = (float(box[2]), float(box[3]))
@@ -1762,23 +1871,23 @@ proc drawAxis(curve: var CurveShown, box: array[4, cfloat]) =
       width_rules = max(width_rules, Control.Plot.widthLine(cstring(rule.label)))
       Control.Plot.writeAt(left + 2.0, top + y, cstring(rule.label), ALPHA_AXIS_TEXT)
 
-  # Measure both labels of each mark, then place each mark whose labels find room.
+  # Measure both labels of each reference line, then place each whose labels find room.
   var
-    labels: array[MARKS.len, array[2, array[8, char]]]
-    widths: array[MARKS.len, float]
-  for index, mark in MARKS:
-    for (at, value, digits) in [(0, mark.rate, 0), (1, mark.milliseconds, 1)]:
+    labels: array[LINES_REFERENCE.len, array[2, array[8, char]]]
+    widths: array[LINES_REFERENCE.len, float]
+  for index, line in LINES_REFERENCE:
+    for (at, value, digits) in [(0, line.rate, 0), (1, line.milliseconds, 1)]:
       let label = buildChars(labels[index][at]):
         appendFixed(labels[index][at], cursor, value, digits)
       widths[index] = max(widths[index], Control.Plot.widthLine(label))
-  curve.marks = {}
+  curve.lines = {}
   for index, placed in place(widths, width, curve.axis.milliseconds, width_rules):
     if not placed.is_shown: continue
-    curve.marks.incl index
+    curve.lines.incl index
     let x = left + placed.x
     for dash in 0 .. int(height / 5.0):
       let y = top + 5.0 * float(dash)
-      line(x, y, x, min(y + 2.0, top + height), ALPHA_AXIS_MARK)
+      line(x, y, x, min(y + 2.0, top + height), ALPHA_AXIS_LINE)
     for at in 0..1:
       let
         label = cstring(addr labels[index][at][0])
@@ -1832,7 +1941,7 @@ template textOrAbsent(line: untyped): cstring =
 
 proc layoutCurve(panel: var Panel; flow: var Flow; now: float) =
   ## Lay out curve that says how often frame runs long, then its axis, switch and tail.
-  ##   Same marks, bands, axis and glide as page's, from `exceedance`.
+  ##   Same reference lines, bands, axis and glide as page's, from `exceedance`.
   ##   Axis is eased in each frame, and shares under it are taken five times in second.
   let
     top_plot = flow.start(0.0)
@@ -2127,10 +2236,10 @@ proc layoutRamp(panel: var Panel; flow: var Flow) =
     width_step = WIDTH_RAMP / float(STEPS_LEGEND)
   panel.box_ramp = toBox(flow.x, top, flow.width, height)
   tip(flow.x, top, flow.width, height, words(TipDiagnosticsStages))
-  Control.LegendFigure.writeAt(x_end, y_figure, "1")
   Control.LegendFigure.writeAt(
     x_ramp - GAP_CHIP - Control.LegendFigure.widthLine("0"), y_figure, "0"
   )
+  Control.LegendFigure.writeAt(x_end, y_figure, "1")
   gui.lookPause(true)  # Page draws ramp as one gradient, which no log of it holds.
   for step in 0..<STEPS_LEGEND:
     # Round both ends as style sheet does, by drawing first and last step as short pills.
@@ -2196,7 +2305,9 @@ proc layoutFold(
     flow.x, top - 3.0, flow.width, heightFigure() + 6.0, words(name), figure,
     turned = some((State.Expanded, slide.is_open)),
   )
-  if state.is_pressed: slide.turn(not slide.is_open, now)
+  if state.is_pressed:
+    slide.turn(not slide.is_open, now)
+    leavePart(PartTold.Diagnostics)
   Control.FigureMark.drawMark(
     flow.x + indent, baseline, flow.x + indent, top_mark, slide.share(now),
     if state.is_over or state.is_focused: LUT_RGBA_BY_TONE[Tone.Accent] else: ink,
@@ -2221,7 +2332,9 @@ proc layoutSides(panel: var Panel; flow: var Flow; now: float) =
     flow.x, top, flow.width, bottom - top, words(NameDiagnosticsCut),
     turned = some((State.Expanded, panel.fold_sides.is_open)),
   )
-  if state.is_pressed: panel.fold_sides.turn(not panel.fold_sides.is_open, now)
+  if state.is_pressed:
+    panel.fold_sides.turn(not panel.fold_sides.is_open, now)
+    leavePart(PartTold.Diagnostics)
   drawRule(flow.x, top, flow.width)
   Control.FigureMark.drawMark(
     flow.x, y_text + look.ascent, flow.x, y_text, panel.fold_sides.share(now),
@@ -2292,7 +2405,8 @@ proc layoutStages(panel: var Panel; flow: var Flow; now: float) =
       indent_name - indent + Control.FigureName.widthLine(words(name)),
       LUT_LOOK_BY_CONTROL[Control.FigureName].height,
     )
-    flow.row(name, panel.stages[stage], indent_name, stage.modules, tally)
+    hideTexts(stage.isHolding):
+      flow.row(name, panel.stages[stage], indent_name, stage.modules, tally)
     if stage == Stage.Matrix:
       flow.row(NamePhaseUnaccounted, panel.unaccounted, indent, "", "")
 
@@ -2602,7 +2716,8 @@ proc layoutSelectionMenu*(
 
   let place = panel.placeMenu(anchor, width, height)
   gui.sheetBegin(
-    Sheet.MenuSelection, cfloat(place.x), cfloat(place.y), cfloat(width), cfloat(height)
+    Sheet.MenuSelection, cfloat(place.x), cfloat(place.y), cfloat(width), cfloat(height),
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.MenuPick].radius),
   )
   defer: gui.sheetEnd()
   panel.is_menu_selection_hovered = gui.isWindowHovered()
@@ -2723,7 +2838,9 @@ proc layoutHelpTabs(
       x_tab + border() + look.pad_x, y_tab + border() + look.pad_y, name,
       LUT_RGBA_BY_TONE[if is_lit: Tone.Body else: look.ink],
     )
-    if state.is_pressed: panel.path_help = path
+    if state.is_pressed:
+      panel.path_help = path
+      leavePart(PartTold.Help)
   y_tab + height - y
 
 
@@ -2761,7 +2878,6 @@ proc layoutHelpRows(
       lines_outcome = Control.HelpOutcome.countLines(outcome, width_outcome)
     if is_drawn:
       Control.HelpAction.writeLines(x, top + 2.0, width_action, action, tail = width_mark)
-      Control.HelpOutcome.writeLines(x_outcome, top + 2.0, width_outcome, outcome)
       var end_action = x
       for first, count in Control.HelpAction.lines(action, width_action, width_mark):
         end_action = x + Control.HelpAction.widthLine(cast[cstring](addr action[first]), count)
@@ -2775,9 +2891,13 @@ proc layoutHelpRows(
               look_action.leading + look_action.ascent
           (x_pill, y_pill) = (end_action + GAP_MENU, baseline - look.ascent - border())
         Control.HelpTouch.drawBox(x_pill, y_pill, widthTouch(), look.height + 2.0 * border())
+        standLine(
+          top + 2.0 + float(lines_action - 1) * look_action.heightLine, look_action.heightLine
+        )
         Control.HelpTouch.writeAt(
           x_pill + border() + look.pad_x, y_pill + border(), words(NameHelpTouch)
         )
+      Control.HelpOutcome.writeLines(x_outcome, top + 2.0, width_outcome, outcome)
     top += 4.0 + max(
       float(lines_action) * look_action.heightLine, float(lines_outcome) * look_outcome.heightLine
     )
@@ -2794,7 +2914,10 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
   let
     (width_view, height_view) = (float(gui.viewportWidth()), float(gui.viewportHeight()))
     (x_open, y_open) = (width_view - MARGIN - SIDE_HELP, height_view - MARGIN - SIDE_HELP)
-  gui.sheetBegin(Sheet.HelpOpen, cfloat(x_open), cfloat(y_open), SIDE_HELP, SIDE_HELP)
+  gui.sheetBegin(
+    Sheet.HelpOpen, cfloat(x_open), cfloat(y_open), SIDE_HELP, SIDE_HELP,
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.HelpOpen].radius),
+  )
   block:
     let
       look = LUT_LOOK_BY_CONTROL[Control.HelpOpen]
@@ -2846,6 +2969,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
   gui.sheetBegin(
     Sheet.HelpPanel, cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(share),
     is_passing = not panel.help.is_open,
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.HelpPanel].radius),
   )
   Control.HelpPanel.drawBox(x, y, width, height)
   Spoken.Dialog.say(x, y, width, height, words(SayHelp))
@@ -2869,7 +2993,7 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       x_close + look.pad_x, y_close + look.insetLine(height_close), label,
       LUT_RGBA_BY_TONE[if state.is_over: Tone.Body else: look.ink],
     )
-    tip(x_close, y_close, width_close, height_close, words(SayHelpClose))
+    tip(x_close, y_close, width_close, height_close, words(SayHelpClose), look.radius)
     if state.is_pressed: panel.help.turn(is_open = false, now)
 
   let y_tabs = y + border() + look.pad_y
@@ -2877,6 +3001,8 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
   Spoken.TabList.say(x_inside, y_tabs, width_inside, height_tabs, words(SayHelpTabs))
   drawRule(x_inside, y_tabs + height_tabs - border(), width_inside)
   let y_note = y_tabs + height_tabs + PAD_SECTION
+  enterPart(PartTold.Help)
+  panel.box_help = toBox(x, y, width, height)
   Control.HelpNote.writeLines(x_inside, y_note, width_inside, note)
 
   let
@@ -2886,13 +3012,21 @@ proc layoutHelp*(panel: var Panel; now: float; path_forced = none(HelpPath)) =
       cstring(LUT_TITLE_BY_PATH[panel.path_help]), cfloat(x_inside), cfloat(y_rows),
       cfloat(width_inside + look.pad_x), cfloat(height_shown),  # Bar stands in margin of panel.
     ))
+  panel.box_rows_help = toBox(x_inside, y_rows, width_inside, height_shown)
   panel.layoutHelpRows(panel.path_help, x_inside, y_rows - scroll, width_inside, is_drawn = true)
-  gui.scrollEnd(cfloat(height_rows), LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar_help)
+  gui.scrollEnd(
+    cfloat(height_rows), cfloat(scrollMost(height_rows, height_shown)),
+    LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar_help,
+  )
   gui.sheetEnd()
 
 
 
 #[ Message ]#
+
+func isMessageTurning*(panel: Panel, now: float): bool = panel.toast.isTurning(now)
+  ## Report whether notice fades in or out, for scripted run that waits for it.
+
 
 proc layoutMessage*(panel: var Panel, now: float) =
   ## Float outcome of last action over scene, and take it away again by itself.
@@ -2933,7 +3067,7 @@ proc layoutMessage*(panel: var Panel, now: float) =
   )
 
   # Write lines, each centred.
-  var y = TOP_MENU + border() + look.pad_y
+  var y = TOP_MENU + border() + look.pad_y + look.leading
   for first, count_line in Control.Message.lines(text, width_text):
     let line = cast[cstring](addr text[first])
     Control.Message.writeAt(
@@ -3081,7 +3215,10 @@ proc layoutMenu(
   shareWidths(widths_demo, width_inside)
 
   panel.box_menu_top = toBox(x, TOP_MENU, width, height)
-  gui.sheetBegin(Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height))
+  gui.sheetBegin(
+    Sheet.MenuTop, cfloat(x), TOP_MENU, cfloat(width), cfloat(height),
+    radius = cfloat(LUT_LOOK_BY_CONTROL[Control.MenuTop].radius),
+  )
   defer: gui.sheetEnd()
   Control.MenuTop.drawMenu(x, TOP_MENU, width, height)
   var y = TOP_MENU + border() + look.pad_y
@@ -3145,10 +3282,12 @@ proc layoutMenu(
 
   let is_over_chip = gui.isPressedOutside(
     cfloat(float(gui.viewportWidth()) - MARGIN - SIDE_CHIP_MENU), MARGIN, SIDE_CHIP_MENU,
-    SIDE_CHIP_MENU,
+    SIDE_CHIP_MENU, cfloat(LUT_LOOK_BY_CONTROL[Control.Brand].radius),
   )
-  if is_over_chip and
-      gui.isPressedOutside(cfloat(x), TOP_MENU, cfloat(width), cfloat(height)):
+  if is_over_chip and gui.isPressedOutside(
+    cfloat(x), TOP_MENU, cfloat(width), cfloat(height),
+    cfloat(LUT_LOOK_BY_CONTROL[Control.MenuTop].radius),
+  ):
     panel.is_menu_top_open = false
 
 
@@ -3176,40 +3315,6 @@ proc writeMark(key: Wording; x, y: float; is_on: bool) =
   )
 
 
-proc layoutPath(panel: var Panel) =
-  ## Lay out path above name of application, whose first name opens page of repository.
-  ##   It fills margin over row of chips, so no chip moves for it.
-  ##   Call it after chip of name, since ring of its link stands over that chip.
-  let
-    look = LUT_LOOK_BY_CONTROL[Control.Path]
-    height = look.heightLine
-    y = MARGIN - height
-    width_blank = Control.Path.widthLine(" ")
-    width_link = Control.Path.widthLine(NAME_REPOSITORY)
-    x_mark = MARGIN + width_link + width_blank
-    x_domain = x_mark + Control.Path.widthLine(MARK_PATH) + width_blank
-    width = x_domain + Control.Path.widthLine(NAME_DOMAIN) - MARGIN
-  panel.box_path = toBox(MARGIN, y, width_link, height)
-  gui.sheetBegin(Sheet.Path, MARGIN, cfloat(y), cfloat(width), cfloat(height))
-  Spoken.Navigation.say(MARGIN, y, width, height, words(SayPath))
-  let
-    state = press("##path", MARGIN, y, width_link, height, offset = 0.0)
-    is_lit = state.is_over or state.is_focused
-  if state.is_pressed and not state.is_spaced: panel.is_repository_asked = true
-  proc write(x: float; text: cstring; tone: Tone) =
-    ## Write one part over shadow, since it stands over scene as words of scale bar do.
-    Control.Path.writeShadowed(
-      x, y + look.leading, text, Ink.Backdrop.colour, LUT_RGBA_BY_TONE[tone]
-    )
-  Spoken.Link.say(MARGIN, y, width_link, height, NAME_REPOSITORY)
-  write(MARGIN, NAME_REPOSITORY, if is_lit: Tone.Body else: look.ink)
-  # Say domain alone, since page hides mark before it from screen reader too.
-  sayLines(x_domain, y, width - x_domain + MARGIN, height, NAME_DOMAIN):
-    write(x_mark, MARK_PATH, look.ink)
-    write(x_domain, NAME_DOMAIN, look.ink)
-  gui.sheetEnd()
-
-
 proc layoutBrand(panel: var Panel, now: float) =
   ## Lay out chip that wears name of application, and opens drawer.
   ##   Narrow window has room for its mark alone, on same square chip as mark of menu.
@@ -3220,7 +3325,9 @@ proc layoutBrand(panel: var Panel, now: float) =
     width = if is_named: Control.Brand.widthAct(label) else: SIDE_CHIP_MENU
     height = if is_named: look.heightBox else: SIDE_CHIP_MENU
   panel.box_brand = toBox(MARGIN, MARGIN, width, height)
-  gui.sheetBegin(Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height))
+  gui.sheetBegin(
+    Sheet.Brand, MARGIN, MARGIN, cfloat(width), cfloat(height), radius = cfloat(look.radius)
+  )
   if press("##drawer", MARGIN, MARGIN, width, height, look.radius).is_pressed:
     panel.drawer.turn(not panel.drawer.is_open, now)
   Spoken.Button.say(
@@ -3244,7 +3351,6 @@ proc layoutChips*(
   ##   Undo and redo step scene-content edits only; see `history.nim`.
   ##     Each greys out where its side of timeline is empty.
   panel.layoutBrand(now)
-  panel.layoutPath()
   let
     x_end = float(gui.viewportWidth()) - MARGIN
     widths_act = [
@@ -3332,7 +3438,11 @@ proc layoutHeading(
   panel.boxes_heading[section] = toBox(x, y, width, heightHeading())
   gui.pinBegin()
   drawFill(x, y, width, heightHeading(), GROUND_HEADING)
-  if press(cstring(name), x, y, width, heightHeading(), look.radius).is_pressed:
+  Control.Heading.drawBox(x, y, width, heightHeading())
+  # Ring covers edge of pill, since page cannot draw outside it over bar that scrolls drawer.
+  if press(
+    cstring(name), x, y, width, heightHeading(), look.radius, is_cut = false, offset = -2.0
+  ).is_pressed:
     panel.sections[section].turn(not panel.sections[section].is_open, now)
   var line: array[32, char]
   let held =
@@ -3344,7 +3454,6 @@ proc layoutHeading(
     x, y, width, heightHeading(), name, held,
     turned = some((State.Expanded, panel.sections[section].is_open)),
   )
-  Control.Heading.drawBox(x, y, width, heightHeading())
   # Triangle stands in middle of its column, and hangs over foot of line that its font face sets.
   Control.HeadingMark.drawMark(
     column.x + 0.5 * (WIDTH_MARK - Control.HeadingMark.widthLine("▶")),
@@ -3379,6 +3488,65 @@ proc place(panel: Panel; width_view, height_view, share: float): DrawerPlace =
     x: 0.0, y: height_view - height * share, width: width_view, height: height,
     top: height_view - height * share + border() + MARGIN, is_footed: true,
   )
+
+
+func headList(panel: Panel, scene: Scene): Option[Head] =
+  ## Name row that list opens with where that names none of its objects.
+  if panel.session.isSome and panel.session.get.handle.isNone: some(Head.New)
+  elif scene.len == 0: some(Head.Empty)
+  elif panel.count_matched == 0: some(Head.Unmatched)
+  else: none(Head)
+
+
+proc openMarks*(panel: Panel, scene: Scene) =
+  ## Begin frame of marks outside fields, before any panel writes its texts.
+  openTexts(
+    panel.handles_shown.toOpenArray(0, panel.count_shown - 1), panel.headList(scene)
+  )
+
+
+proc textMarked*(panel: Panel, scene: Scene): string =
+  ## Join what is marked, and with it rows of list that stand out of view now.
+  ##   Row that is open for edit, or that heads list, is laid out always, so others are closed.
+  let
+    ends = endsMarked()
+    row_last = panel.count_shown - 1 + ord(panel.headList(scene).isSome)
+  var
+    texts = textsTold()
+    are_told: array[OBJECTS_MAX, bool]
+  for text in texts:
+    if text.place.handle >= 0: are_told[text.place.handle] = true
+  if panel.is_objects_open:
+    for position in 0..<panel.count_shown:
+      let handle = panel.handles_shown[position]
+      # Object that this frame deleted stays in list until next one.
+      if are_told[handle] or not scene.isAlive(handle): continue
+      var
+        line: LineObject
+        place = Place(part: ord(PartTold.Objects), handle: handle, row: row_last - position)
+        place_past = place
+      place_past.index = 2
+      if not (ends[0] < place_past and place < ends[1]): continue
+      for text in [scene[handle].label.toText, $describe(scene.geometryAt(handle), line)]:
+        if text.isBlank: continue
+        let (first, last) = ends.within(place, text.len)
+        if first < last: texts.add Copied(place: place, text: text)
+        inc place.index
+  ends.copied(texts)
+
+
+proc settleMarks*(
+  panel: Panel, scene: Scene, now: float
+): tuple[copied, chosen: string] =
+  ## End it, once each panel wrote its texts; give what clipboard and middle button take.
+  ##   See `texts.settleTexts`.
+  func toView(box: array[4, cfloat]): View =
+    (float(box[0]), float(box[1]), float(box[2]), float(box[3]))
+  let (is_copied, is_chosen) = settleTexts(
+    panel.box_help.toView, panel.box_rows_help.toView, panel.box_scroller.toView, now
+  )
+  if is_copied: result.copied = panel.textMarked(scene)
+  if is_chosen: result.chosen = panel.textMarked(scene)
 
 
 proc layoutPanel*(
@@ -3434,25 +3602,57 @@ proc layoutPanel*(
     column = Column(
       x: place.x + MARGIN, width: width_column, top: place.top, foot: foot, scroll: scroll
     )
-  var top = place.top - scroll
+  panel.is_search_held = false
+  panel.anchoring.begin(
+    scroll, foot - place.top, is_free = panel.frames_row_wanted > 0,
+    is_anew = gui.isRefocused(), is_typing = gui.isTypedWithin(),
+  )
+  const lut_part_by_section = [
+    Section.Apply: PartTold.Apply, Section.Diagnostics: PartTold.Diagnostics,
+    Section.Objects: PartTold.Objects, Section.View: PartTold.View,
+  ]
+  var
+    top = place.top - scroll
+    previewed = none(tuple[scene, picks: int])  # Revisions that preview of `apply` was read from.
   for section in Section:
+    let is_open = panel.sections[section].is_open
+    top -= panel.hold(column, Piece.Section, ord(section), top)
+    if is_open: top -= panel.hold(column, Piece.Body, ord(section), top + heightHeading())
+    let shift_section = panel.anchoring.shift
     var bottom = top + heightHeading()
     if panel.layoutHeading(section, scene, column, top, now):
       let top_body = bottom + PAD_SECTION
+      enterPart(lut_part_by_section[section])
+      gui.pinFoot(panel.boxes_heading[section][1] + panel.boxes_heading[section][3])
       bottom = case section
         of Section.Apply:
+          previewed = some((scene.revision, panel.selection.revision))
           layoutApply(panel, scene, camera, history, column, top_body, now)
         of Section.Diagnostics: layoutDiagnostics(panel, scene, column, top_body, now)
         of Section.Objects:
           layoutObjects(panel, scene, camera, history, column, top_body, now)
         of Section.View: layoutView(panel, camera, column, top_body, speed)
+      gui.pinFoot(-Inf)
+      panel.anchoring.note(
+        Piece.Body, ord(section),
+        bottom + panel.anchoring.shift - shift_section - top - heightHeading(),
+        is_typed = section != Section.Objects and not panel.is_search_held and
+          gui.isFieldTyped() and gui.isFocusWithin(cfloat(top_body), cfloat(bottom)),
+      )
+    elif is_open: panel.anchoring.forget()
     bottom += PAD_SECTION
-    panel.heights_section[section] = bottom - top
+    panel.heights_section[section] = bottom - top + panel.anchoring.shift - shift_section
+    panel.anchoring.note(Piece.Section, ord(section), panel.heights_section[section])
     top = bottom
+  if previewed.isSome and previewed.get != (scene.revision, panel.selection.revision):
+    panel.previewAnew(scene)
   if panel.frames_row_wanted > 0: dec panel.frames_row_wanted
   panel.box_scroller = toBox(place.x, place.top, width, foot - place.top)
+  let height_whole = top + panel.anchoring.shift + scroll - place.top + MARGIN
+  panel.anchoring.finish(height_whole)
+  if panel.anchoring.shift != 0.0: gui.scrollShift(cfloat(panel.anchoring.shift))
   gui.scrollEnd(
-    cfloat(top + scroll - place.top + MARGIN), LUT_RGBA_BY_TONE[Tone.Border].channels,
-    panel.box_bar,
+    cfloat(height_whole), cfloat(scrollMost(height_whole, foot - place.top)),
+    LUT_RGBA_BY_TONE[Tone.Border].channels, panel.box_bar,
   )
   gui.sheetEnd()

@@ -17,7 +17,7 @@
 
 import std/options
 
-import ./[marker, scene]
+import ./[outline, scene]
 
 
 
@@ -35,14 +35,14 @@ type  #  Define picked handles, and clock of each selected object's pulse.
     ##     clock.
     ##   Two faults decided this; second is why units are pixels, not fraction.
     ##     Phase read off time meant `frac(now·speed ÷ around)`.
-    ##       Outline's length changes whenever camera moves.
+    ##       Path's length changes whenever camera moves.
     ##       After few laps one-percent change in length throws answer most of lap.
     ##       So comet teleports.
     ##     Carrying phase across frames fixed that.
-    ##       But phase is *fraction of outline measured this frame*.
+    ##       But phase is *fraction of path measured this frame*.
     ##       Phase is turned back into position by current length from current first point.
     ##       For line both are viewport-clip artefacts, so head still slid under camera.
-    ##     Carried now is distance travelled from outline's anchor, in pixels.
+    ##     Carried now is distance travelled from path's anchor, in pixels.
     ##       Advanced by `speed·seconds` with no camera quantity in advance, so fixed screen pace
     ##         is true by construction.
     ##   Travel is reduced into current lap every frame, load-bearing.
@@ -52,17 +52,17 @@ type  #  Define picked handles, and clock of each selected object's pulse.
     ##       Only discontinuity left is lap arriving up to one frame's shrink early.
     ##     Where clip edge recedes faster than comet, that early lap recurs each frame.
     ##       Head then rides wrap seam with edge.
-    ##   Reduced about outline's anchor, signed, not from lap's start; see `travelAdvanced`.
+    ##   Reduced about path's anchor, signed, not from lap's start; see `travelAdvanced`.
     ##   Plain fixed array, like `Scene` and `Meshes`, not arena allocation.
     ##     One float per handle with compile-time bound and program-long lifetime needs no arena.
     ##       See `arena.nim` header.
     ##     Not double buffered either: update reads and writes one handle and consults no
     ##       neighbour.
     ##     `arena.nim` is desktop-only in any case.
-    ##   Here rather than `marker.nim` because indexed by *handle*, over exactly selected set.
+    ##   Here rather than `outline.nim` because indexed by *handle*, over exactly selected set.
     ##     Selected set is view of scene this module already is.
-    travels: array[OBJECTS_MAX, float]  ## Track each handle's travel along its marker's outline.
-      ##   In screen pixels from outline's anchor, signed: from minus lap behind it to lap ahead.
+    travels: array[OBJECTS_MAX, float]  ## Track each handle's travel along its outline's path.
+      ##   In screen pixels from path's anchor, signed: from minus lap behind it to lap ahead.
     seconds_last: Option[float]  ## Record clock reading `tick` last saw, for step between frames.
 
 
@@ -263,21 +263,21 @@ func secondsStep*(clock: PulseClock, now: float): float =
   min(SECONDS_STEP_PULSE_MAX, max(0.0, now - clock.seconds_last.get))
 
 
-func advance*(clock: var PulseClock; handle: int; marker: Marker; seconds: float) =
-  ## Carry one handle's pulse forward by pixels `seconds` is worth, reduced into marker's lap.
-  ##   Lap is what `marker` just shaped measured (`Marker.lap`).
+func advance*(clock: var PulseClock; handle: int; outline: Outline; seconds: float) =
+  ## Carry one handle's pulse forward by pixels `seconds` is worth, reduced into outline's lap.
+  ##   Lap is what `outline` just shaped measured (`Outline.lap`).
   ##   It enters only reduction, never step.
-  ##     Step is `SPEED_MARKER_PULSE*seconds` whatever camera does.
-  ##   Takes marker rather than its lap, so lap and its part behind come from one shaping.
+  ##     Step is `SPEED_OUTLINE_PULSE*seconds` whatever camera does.
+  ##   Takes outline rather than its lap, so lap and its part behind come from one shaping.
   ##   Reducing here keeps carried travel below one lap; see type's doc for why that is
   ##   load-bearing.
   if handle < 0 or handle >= OBJECTS_MAX: return
   clock.travels[handle] =
-    travelAdvanced(clock.travels[handle], marker.lap, marker.lap_behind, seconds)
+    travelAdvanced(clock.travels[handle], outline.lap, outline.lap_behind, seconds)
 
 
 func travelAt*(clock: PulseClock, handle: int): float =
-  ## Read one handle's pulse travel, in screen pixels from outline's anchor.
+  ## Read one handle's pulse travel, in screen pixels from path's anchor.
   if handle < 0 or handle >= OBJECTS_MAX: 0.0 else: clock.travels[handle]
 
 

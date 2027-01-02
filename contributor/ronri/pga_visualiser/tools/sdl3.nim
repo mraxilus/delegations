@@ -1,10 +1,10 @@
-## Read what SDL3 configured itself with, for driver's `sdl3` step.
+## Read what SDL3 configured itself with, for build script's `sdl3` step.
 ##   `cmake` exits 0 where headers of part are missing, and leaves that part out in silence.
 ##     Without OpenGL no window opens. Without extensions of X11 window opens, yet pastes no text
 ##       that another program copied, and hears no finger.
 ##   So build config that `cmake` wrote is read before anything is built or installed.
-##   Pure over text of that file, so suite feeds it on both backends; `cmake` stays in driver.
-##   Module of its own for reason `declarations.nim` gives: driver compiles no project code.
+##   Pure over text of that file, so suite feeds it on both backends; `cmake` stays in build script.
+##   Module of its own for reason `declarations.nim` gives: build script compiles no project code.
 ##   Rejected: reading `CMakeCache.txt`, whose names are probes rather than what library compiles.
 ##   Cost: SDL3 that renames define fails here, on bump of its pin, though it holds that part.
 
@@ -44,7 +44,7 @@ func findingParts*(config: string): string =
 
 
 func isKept*(version, version_pinned: string; is_built_here: bool; config: string): bool =
-  ## Check that SDL3 found serves desktop as it stands, so driver builds none.
+  ## Check that SDL3 found serves desktop as it stands, so build script builds none.
   ##   One built here carries build config beside it, and is read as fresh one is.
   ##     Prefix from before that copy carries none, so it is built again, once.
   ##   One of machine states no config, so its version is all there is to read.
