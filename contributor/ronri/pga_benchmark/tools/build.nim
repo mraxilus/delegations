@@ -30,6 +30,10 @@
 ##   |           | record what each measured as `evaluations/<name>.json`; typed        |
 ##   |           | algebras and those that last record holds, or all four after         |
 ##   |           | `--thorough`                                                         |
+##   | apply     | write library with changes of one proposal and of its bases in it as |
+##   |           | `build/libraries/<name>/`, and one with its bases alone in its       |
+##   |           | `base/`, so program can build over each by hand; `<name>-nimony`     |
+##   |           | takes edits to port                                                  |
 ##   | restamp   | move every timed record to pin where its builds emit C it was        |
 ##   |           | timed on, keep its times, and take every other figure of each        |
 ##   |           | evaluation again; finding where C differs (`head.nim`)               |
@@ -122,10 +126,11 @@ const  # Name program of verbs, configuration, browser, system dependencies and 
     ##   `libbrotli1` serves `koch drive`, whose verdict reads each font face page ships. Its job
     ##     installs only what project declares (CONTRIBUTOR.md, Pages and assets).
   USAGE = "Usage: nim r tools/build.nim " &
-      "<inspect|bench|baseline|guard|evaluate|restamp|pages|worded|acts|recount|types|published|" &
-      "drive|head|gaps|show|sweep|unitized|batches|system|clean> " &
+      "<inspect|bench|baseline|guard|evaluate|apply|restamp|pages|worded|acts|recount|types|" &
+      "published|drive|head|gaps|show|sweep|unitized|batches|system|clean> " &
       "[name|symbol] [url|algebra|--thorough]\n"
-    ## Spell text printed on usage error; trailing words serve `evaluate`, `published` and `show`.
+    ## Spell text printed on usage error; trailing words serve `apply`, `evaluate`, `published`
+    ##   and `show`.
   FLAG_THOROUGH = "--thorough"  ## Flag after `evaluate <name>` that measures 2D algebras too.
 
 
@@ -192,6 +197,7 @@ proc main(): int =
       case verb
       of "show": 2..3
       of "evaluate": 2..3
+      of "apply": 2..2
       of "published": 3..3
       else: 1..1
   if paramCount() notin arguments or
@@ -206,6 +212,7 @@ proc main(): int =
     of "baseline": return delegated()
     of "guard": return delegated()
     of "evaluate": return delegated()
+    of "apply": return delegated()
     of "restamp": return delegated()
     of "pages": return delegated()
     of "worded": return delegated(FLAGS_WORDED)

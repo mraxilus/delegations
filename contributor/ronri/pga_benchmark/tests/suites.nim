@@ -2623,6 +2623,38 @@ suiteInProc "Internal: Changes":
     check applyChange(files, nowhere, record).len == 1  # stale quote
 
 
+  test "quote that is no whole lines is finding, so it leaves no rest of line behind":
+    const held = "export a\nexport b except c\n\nlet d = 1\n"
+    # Each quote stands once: cut before, cut after, then blank line that file lacks at each end.
+    for (quote, line) in [
+      ("b except c", 2),
+      ("export b", 2),
+      ("xport a", 1),
+      ("export a\n", 1),
+      ("\nexport b except c", 1),
+      ("let d = 1\n", 4),
+    ]:
+      var files = {"pga.nim": held}.toTable
+      let
+        change = Change(edits: @[Edit(path: "pga.nim", quote: quote, replacement: "e", line: 5)])
+        why = applyChange(files, change, record)
+      checkpoint quote
+      check why.len == 1 and why[0].render == record &
+          ":5: Quote must hold whole lines of `pga.nim`; got part of them at line `" & $line & "`."
+      check files["pga.nim"] == held  # left as it stood
+    # Each quote holds whole lines: first, one with its blank line, last, and last of open file.
+    for (text, quote, after) in [
+      (held, "export a", "e\nexport b except c\n\nlet d = 1\n"),
+      (held, "export b except c\n", "export a\ne\nlet d = 1\n"),
+      (held, "\nlet d = 1", "export a\nexport b except c\ne\n"),
+      ("export a\nexport b", "export b", "export a\ne"),
+    ]:
+      var files = {"pga.nim": text}.toTable
+      let change = Change(edits: @[Edit(path: "pga.nim", quote: quote, replacement: "e")])
+      checkpoint quote
+      check applyChange(files, change, record).len == 0 and files["pga.nim"] == after
+
+
   test "whole-file replacement holds to digest of file at pin":
     var files = {"pga/a.nim": library}.toTable
     let
@@ -3346,19 +3378,24 @@ suiteInProc "Internal: Evaluations":
         "  for i in 0..<2_000_000: weights.add i\n  weights.len\n"
     change_base = Change(title: "Base", edits: @[
       Edit(kind: KindEdit.Add, path: "pga.nim", replacement: umbrella_base),
+      Edit(kind: KindEdit.Add, path: "pga/deps/emitters.nim", replacement: "discard\n"),
       Edit(
         path: "pga/cayleys.nim",
-        quote: "import ./algebra\n",
-        replacement: "import ./algebra\n" & tables_base,
+        quote: "import ./algebra",
+        replacement: "import ./algebra\n" & tables_base.strip(leading = false),
       ),
     ])
     change_own = Change(title: "Own", edits: @[
       Edit(
         path: "pga/cayleys.nim",
-        quote: "TABLE_MOVED* = [E0: @[BasisSigned(basis: E1)]",
-        replacement: "TABLE_MOVED* = [E0: @[BasisSigned(basis: E1, is_negated: true)]",
+        quote: "  TABLE_MOVED* = [E0: @[BasisSigned(basis: E1)], E1: @[]]",
+        replacement: "  TABLE_MOVED* = [E0: @[BasisSigned(basis: E1, is_negated: true)], E1: @[]]",
       ),
-      Edit(path: "pga.nim", quote: "0..<2_000_000", replacement: "0..<1"),
+      Edit(
+        path: "pga.nim",
+        quote: "  for i in 0..<2_000_000: weights.add i",
+        replacement: "  for i in 0..<1: weights.add i",
+      ),
     ])
 
   let claims_stacked = %*[
@@ -3465,6 +3502,7 @@ suiteInProc "Internal: Evaluations":
       # apart from changed copy, under checkout's name
     check readFile(based / "pga" / "cayleys.nim") == text_pin & tables_base  # base, not own
     check readFile(based / "pga.nim") == umbrella_base  # base adds umbrella, own leaves it
+    check readFile(based / "pga" / "deps" / "emitters.nim") == "discard\n"  # new directory too
     check not fileExists(toolchain.library / "pga.nim")  # pin stays as it was
     check prepareBase(toolchain, alone, toolchain.work / alone.name) == toolchain.library and
         not dirExists(toolchain.work / alone.name)  # empty base is pin, so nothing copied
@@ -3989,7 +4027,7 @@ suiteInProc "Internal: Edits":
 
   test "edit renders open as diff under list of files, naming routine it sits in at pin":
     let
-      html = htmlEdits(edit("    result += x\n", "    result -= x\n"), files)
+      html = htmlEdits(edit("    result += x", "    result -= x"), files)
       counts = "<span class=\"removed\">-1</span> <span class=\"added\">+1</span>"
     check html.startsWith("<ul class=\"files\"><li><code>pga/a.nim</code> " & counts)  # files
     check "<details class=\"edit\" open><summary>" in html  # open
@@ -4032,15 +4070,15 @@ suiteInProc "Internal: Edits":
   test "edit inside routine whose header closes at its own indent names that routine":
     let
       source = "macro define(\n  symbols: string;\n): untyped =\n  ## Doc.\n  var x = 1\n"
-      html = htmlEdits(edit("  var x = 1\n", "  var x = 2\n"), {"pga/a.nim": source}.toTable)
+      html = htmlEdits(edit("  var x = 1", "  var x = 2"), {"pga/a.nim": source}.toTable)
     check "inside</span><code>macro define(symbols: string): untyped</code>" in html  # as pga
 
 
   test "edit that defines routines lists their signatures, nested ones left out":
     let
       replacement = "func added(x: int): int =\n  func helper(): int = 1\n  x + helper()\n\n" &
-          "test \"adds\":\n  check added(1) == 2\n"
-      html = htmlEdits(edit("import std/math\n", replacement), files)
+          "test \"adds\":\n  check added(1) == 2"
+      html = htmlEdits(edit("import std/math", replacement), files)
     check "defines</span><code>func added(x: int): int</code><code>test &quot;adds&quot;</code>" in
         html  # outer routine and test, body dropped
     check "helper" notin html.split("</summary>")[0]  # nested routine stays in body
@@ -4053,7 +4091,7 @@ suiteInProc "Internal: Edits":
     check "<code>func `==`(a, b: Order): bool</code><code>proc b*(x: int)</code>" in html  # bare
     let kept = htmlEdits(edit("", source_pin & replacement, "abc"), files)
     check "func outer" notin kept.split("</summary>")[0]  # signature file held is left out
-    check "class=\"signatures\"" notin htmlEdits(edit("import std/math\n", "import std/os\n"),
+    check "class=\"signatures\"" notin htmlEdits(edit("import std/math", "import std/os"),
       files)  # top-level statement sits in no routine
 
 
@@ -4062,9 +4100,9 @@ suiteInProc "Internal: Edits":
     let
       source = "func f*(): int =\n  ## Doc f.\n  1\n\nfunc h(): int = 3\n"
       change = Change(edits: @[
-        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "  1\n", replacement: "  2\n"),
-        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "func h(): int = 3\n",
-          replacement: "func g(): int =\n  ## Doc g.\n  4\n"),
+        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "  1", replacement: "  2"),
+        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "func h(): int = 3",
+          replacement: "func g(): int =\n  ## Doc g.\n  4"),
       ])
       html = htmlCode(change, {"pga/b.nim": source}.toTable)
     check html.startsWith("<details class=\"file\"><summary><code>pga/b.nim</code>")  # closed
@@ -4088,8 +4126,8 @@ suiteInProc "Internal: Edits":
 
   test "change outside every definition shows as other lines":
     let html = htmlCode(
-      Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/c.nim", quote: "# TODO: one.\n",
-        replacement: "# TODO: two.\n")]),
+      Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/c.nim", quote: "# TODO: one.",
+        replacement: "# TODO: two.")]),
       {"pga/c.nim": "# TODO: one.\nfunc z(): int = 0\n"}.toTable,
     )
     check "other lines</span>" in html and "TODO: two." in html  # comment reaches page
@@ -4113,6 +4151,10 @@ suiteInProc "Internal: Edits":
       html = htmlCode(change, {"pga/q.nim": "func kept(): int = 2\n"}.toTable)
     check "finds its quote 0 times" in html  # note says why edit stands apart
     check "<span class=\"nm\">gone</span>(): int = 1" in html  # edit reaches page as written
+    let inside = Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/q.nim", quote: "kept",
+      replacement: "held")])
+    check words(Message.EditPartial) in
+        htmlCode(inside, {"pga/q.nim": "func kept(): int = 2\n"}.toTable)
 
 
   test "each kind of edit that misfits shows, under status that agrees with its note":

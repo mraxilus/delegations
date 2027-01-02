@@ -855,7 +855,7 @@ func htmlCode*(change: Change, files: Table[string, string]): string =
     for (edit, count) in unfit.getOrDefault(path):
       sections.add "<div class=\"definition other\"><p class=\"where\">" &
           "<span class=\"badge\">" & words(Message.EditWritten) & "</span> " &
-          textQuoted(count) & "</p>" &
+          (if count == 1: words(Message.EditPartial) else: textQuoted(count)) & "</p>" &
           htmlDiff(diffLines(toLines(edit.quote), toLines(edit.replacement), 0, 0), "nim") &
           "</div>"
 

@@ -1,8 +1,8 @@
 # Cayley derivation, on the Nimony port
 
 This is P01 written on P21. Every table holds the terms of `change.md`, by the same three rules. It
-quotes the port with the proposals of layer 0 in it. `change.md` stays beside it while the
-proposals above P01 still build on the form for Nim 2.
+quotes the port with the proposals of layer 0 in it. `change.md` stays beside it while the proposals
+above P01 still build on the form for Nim 2.
 
 - **Files.** The constructors stand in `pga/constructions.nim` on the port, so the derivation stands
   there, and its header gives it. `pga/cayleys.nim` names the steps in the order of the derivation.
@@ -17,9 +17,9 @@ proposals above P01 still build on the form for Nim 2.
 
 ### Evidence
 
-One program prints each term of every table, with this change and without it. At rga2d, rga3d, rga4d
-and cga3d the two agree line for line. At cga4d and cga5d the same lines stand in another order in
-some cells of ⩔ₖ, as `change.md` says.
+The program of `comparison.md` prints each term of every table, with this change and without it. At
+each rigid algebra and at cga3d the two agree line for line. At cga4d, cga5d and cga6d the same
+lines stand in another order in some cells of ⩔ₖ, as `change.md` says.
 
 The suite `Internal: Cayley routes` passes at all nine algebras, with its 49 routes. Three of them
 skip in the rigid algebras, and two in the conformal ones. Four faults planted in the constructors

@@ -129,7 +129,9 @@ that `Motor` names one type at every algebra, and kept the grade pair.
 - **Quotes.** The one quote of this change is the call `defineMultivectors()` of
   `pga/multivectors.nim`, with the banner `#[ Multivector Accessors ]#` after it. No other
   proposal or change quotes those lines. So this proposal lands after P04 in any order with the
-  rest, but P21, which replaces the file whole. P10 applies on top of it in either order.
+  rest. P10 applies on top of it in either order.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
+  There each flat set is derived beside the sets of the grades, and no set is spelled by hand.
 
 ## Evidence
 

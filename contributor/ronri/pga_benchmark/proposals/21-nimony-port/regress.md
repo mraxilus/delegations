@@ -6,9 +6,36 @@ and the port under Nimony compare byte for byte. The same source builds under bo
 from one type that an importer defines.
 
 It stands here as Markdown, and not as a module of the repository. Nimony refuses
-`{.experimental: "strictFuncs".}`, which `STYLE.md` §2 asks of every module. To run it, save the
-fence below as `regress.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra, and compare the two outputs.
+`{.experimental: "strictFuncs".}`, which `STYLE.md` §2 asks of every module.
+
+## How to run it
+
+Each `comparison.md` of a proposal on the port holds such a program too, and runs the same way. The
+compilers are Nim 2.4.4 and Nimony 6.0.0, commit `a02d1c5c4`.
+
+1. **Write the two libraries.** In the directory of this project,
+   `nim r tools/build.nim apply <name>` writes the library for Nim 2 with one proposal in it.
+   `apply <name>-nimony` writes the port with that proposal. `<name>` is the directory of the
+   proposal without its number, as `part-scale`. Each library goes to `build/libraries/<name>/`, and
+   holds the proposals that it builds on. For P21 itself, `apply nimony-port` writes the port, and
+   writes the library for Nim 2 to its `base/`.
+
+2. **Build the program over each.** Save the fence of the program as a file, here `regress.nim`.
+   Nim 2 knows no `{.untyped.}` and no `{.feature.}`, so leave each of them out of the copy that it
+   builds. Give both builds one algebra, from two dimensions to six, or from three where it is
+   conformal. `-d:pga.float_width=32` gives both 32-bit floats.
+
+   ```sh
+   nim c -r --path:<library> -d:pga.dimensions=4 -d:pga.is_conformal=false regress.nim > nim.txt
+   nimony --path:<port> -d:pga.dimensions=4 -d:pga.is_conformal=false c -r regress.nim > port.txt
+   ```
+
+3. **Compare the outputs line by line,** as `diff nim.txt port.txt` does. Two lines are equal where
+   the library gives the same bits. One difference is right. A value of the type of no bases takes
+   no bytes on the port, and the bytes of one coefficient under Nim 2. So a line that prints the
+   size of such a value differs in that number alone.
+
+## Program
 
 ```nim
 ## Print each Cayley table and each operator of `pga` on fixed INPUTS, coefficients as raw
@@ -34,6 +61,10 @@ proc show(name: string, m: Multivector) =
 proc show(name: string, s: MultivectorScalars) =
   ## Print dual number coefficients.
   echo name, " ", bits(s[Basis.scalar]), " ", bits(s[Basis.scalarAnti])
+
+proc show(name: string, s: Option[MultivectorScalars]) =
+  ## Print dual number that change can make absent, as P10 does.
+  if s.isNone: echo name, " none" else: show(name, s.get)
 
 proc show(name: string, cayley: Cayley1D) =
   ## Print each signed term of 1D table, in `Basis` order.

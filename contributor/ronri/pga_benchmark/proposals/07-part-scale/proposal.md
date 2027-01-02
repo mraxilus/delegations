@@ -171,6 +171,9 @@ of pin but for an integer part number, and it keeps the import of `./cayleys`.
 - **P04, `basis-set-forms`.** This proposal builds on P04, and so on P14 below it. P04 guards `=~`
   of two multivectors against the type of no bases, and this proposal replaces that `=~`. So its
   second edit quotes `=~` as P04 leaves it, and each typed form here takes that type.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P04.
+  There a loop over the fields of a constant names each part, and a loop that the plugin unrolls
+  reads its coefficients.
 - **P06, `float-width`.** It is implemented at pin `3d9696e`. The 32-bit claims build at the width
   that it makes configurable, and no `builds_on` names it.
 - **Imports.** The new import of `./cayleys` forms no cycle, since `pga/cayleys.nim` imports

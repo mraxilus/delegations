@@ -88,8 +88,8 @@ None.
   `scale` and the bound of `grade` as P07 writes them, and `convertByBasis` as P04 leaves it.
 - **P10, `homogeneous-scalar`.** Its suites narrow a multivector to `MultivectorScalars` in `sqrt`
   and `sqrtAnti`. Once both land, those narrowings read the bound of this proposal.
-- **P21, `nimony-port`.** The port copies `toMultivectorOf` of pin, with its check. Once this
-  proposal lands, the copy keeps the rule of pin until the port takes this change.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P07.
+  There one loop over the parts checks the coefficients that a narrowing drops.
 
 ## Evidence
 

@@ -133,6 +133,7 @@ nim r tools/build.nim guard         # compare the last inspection against the ba
 nim r tools/build.nim gaps          # regenerate the gaps from baseline/: their list and docket
 nim r tools/build.nim evaluate all  # try each change and proposal that Nim 2 builds, at pin
 nim r tools/build.nim evaluate all --thorough  # the same, at rga3d and cga4d as well
+nim r tools/build.nim apply <name>  # write the library of a proposal, and that of its bases
 nim r tools/build.nim restamp       # move timed records to the pin where their C is the same
 nim r tools/build.nim pages         # build every page into build/<name>.html
 nim r tools/build.nim worded        # the same in a false language; name words that no table holds

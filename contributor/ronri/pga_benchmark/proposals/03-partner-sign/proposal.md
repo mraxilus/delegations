@@ -134,6 +134,8 @@ step alone.
   suite.
 - **P12, `cayley-cells`.** It holds each cell of a table in place, and lands first (#1385D1 a).
   So `constructSignPartner` builds each cell of its map with `toBasesSigned` of P12.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P08.
+  There both steps are operators that the umbrella hides, and one constructor folds the sign.
 - **Change `partner-guard`.** It quotes the same two lines of `⊛`, for a message on mixed grade.
   It is void once this proposal lands. If it lands first, this proposal quotes its lines, and so
   puts its own check in place of that assert.

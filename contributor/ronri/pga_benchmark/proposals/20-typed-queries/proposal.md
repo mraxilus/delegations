@@ -66,8 +66,8 @@ None.
   hand on 2026-12-24 applied all four to the library.
 - **`conformal-norms`.** That change fills `normCenter`, and quotes its stop. The second of the two
   to land takes the first by hand, and the norm then takes any type.
-- **P21, `nimony-port`.** The port copies the three routines of pin. It keeps them until it takes
-  this change.
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, above P07.
+  There one `$` serves each type, and `gradeAnti` is generic from P07 on.
 
 ## Evidence
 
