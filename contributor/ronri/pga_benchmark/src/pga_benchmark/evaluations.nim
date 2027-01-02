@@ -188,7 +188,7 @@ proc digestCache*(cache, pin: string): string =
   digestSources(sources, pin)
 
 
-proc prepareCopy(
+proc prepareCopy*(
   toolchain: Toolchain, candidate: Candidate, changes: openArray[Change], directory: string
 ): (string, seq[Finding]) =
   ## Copy library under `directory`, apply `changes` in order, write copy; copy and findings.
@@ -202,6 +202,7 @@ proc prepareCopy(
   for change in changes:
     findings.add applyChange(files, change, candidate.path)
   for path, text in files.pairs:
+    createDir (copy / path).parentDir  # Change can add file to directory that library lacks.
     writeFile(copy / path, text)
   (copy, findings)
 
