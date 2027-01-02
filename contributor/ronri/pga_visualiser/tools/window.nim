@@ -233,7 +233,8 @@ proc main(): int =
     if words == @["desktop"]: desktop()
     elif words == @["windows"]: windows()
     elif words.len == 3 and words[0] == "command" and words[1] in ["linux", "windows"]:
-      tellCommand(parseEnum[Host](words[1]), words[2])
+      # Capital first, since `parseEnum` tells case of first letter apart.
+      tellCommand(parseEnum[Host](words[1].capitalizeAscii), words[2])
     else:
       stderr.write USAGE
       return 2
