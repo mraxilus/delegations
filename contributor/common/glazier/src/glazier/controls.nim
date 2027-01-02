@@ -952,9 +952,10 @@ func takeLeave*(controls: var Controls, now: float) =
 
 func countPress(controls: var Controls; x, y, now: float) =
   ## Count press on field in row with those that came right before it, near to it.
-  let is_next = controls.last.count > 0 and now - controls.last.at <= SECONDS_PAIR and
+  ##   Fourth one begins anew, as in Chromium 159 on Linux on 2027-01-02.
+  let is_next = controls.last.count in 1..2 and now - controls.last.at <= SECONDS_PAIR and
       abs(x - controls.last.x) <= PIXELS_PAIR and abs(y - controls.last.y) <= PIXELS_PAIR
-  controls.last = (x, y, now, if is_next: min(controls.last.count + 1, 3) else: 1)
+  controls.last = (x, y, now, if is_next: controls.last.count + 1 else: 1)
 
 
 func openNumber(controls: var Controls, at: int) =
