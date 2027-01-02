@@ -3476,11 +3476,12 @@ its test held that a path has one link.
 - Cost: a source that names one of the two for another reason runs for each such change. Four
   commits touched the `README.md` of a contributor domain from 2026-12-24 to 2026-12-31.
 - Cost: a change to `homes.nim` selects none of them, though the path takes its form there. Each
-  change of the home pages would else drive all eight, and `suites/test_homes.nim` holds the form.
+  change of the home pages would else drive each one, and `suites/test_homes.nim` holds the form.
 - Cost: the root `README.md` gives the link of the page of the repository, and selects none for it.
   It selects a project whose source reads that file as it compiles, as `dance_ontology` does.
-- Verified by `suites/test_plan.nim`, over the tree of this repository too. Each of six faults
-  planted in `plan.nim` failed it, by hand on 2027-01-01.
+- Verified by `suites/test_plan.nim`, over the tree of this repository too. There it judges each
+  project of `bangu` by its own files, since a page can drop its path. Each of six faults planted in
+  `plan.nim` failed it, by hand on 2027-01-01.
 
 **A project that requires another project as a package is no importer of it.** It imports by the
 name of the package, and it compiles the commit that its `atlas.lock` pins. So a change to the
@@ -5813,9 +5814,9 @@ reads `COORDINATOR.md` whole.
 
 `stop` refuses a turn of the coordinator only for an act that the turn lacks, as for each role
 (`GUIDE.md`, The sign-off). That act is a close, a read of the queue, a whole read, a picture, or a
-block of a subagent. It can also be a run over its merges, or a request to forward. `stop` never
-reads the coordinator sign-off with the shape of a delegate. It logs each of these, and the next
-turn opens with them:
+block of a subagent. It can also be a run over its merges, a request to forward, or a group to
+attach. `stop` never reads the coordinator sign-off with the shape of a delegate. It logs each of
+these, and the next turn opens with them:
 
 - A part out of order, and a part that is empty or says `None.`. It is also anything that is no
   entry of the log, no part and no table. Row 37 gave this layout, and dropped the line of counts,
@@ -5860,7 +5861,8 @@ turn opens with them:
   screen, so a refusal shows the Architect two sign-offs.
 - Cost: the hook reads form, and never whether a row says anything true. Reading holds each
   explanation that the coordinator relays (row 11), since no mark sets one apart in a message. It
-  also holds the order of the domains (row 35), and that the home of a card has its label.
+  also holds the order of the domains (row 35), and that the home of a card has its label. By that
+  order, an urgent item of a second domain can wait behind a less urgent one of the first.
 - Cost: a card that the coordinator writes itself, or one read before the last message of the
   Architect, is logged as not relayed. So is a card out of a result that the harness saved to a
   file, where a read gives that file in parts. The file of a post removed before the stop reads as
@@ -5941,6 +5943,49 @@ lead to a thread.
 - Koch reads the tree at each stop of the coordinator. That took 40 ms in a debug build at
   `8c433d3`, on the container of 2026-12-22 with 4 processors.
 - Verified by `suites/test_hooks.nim`.
+
+**`checkGroupsSuggested` reads the section in which the coordinator suggests a group to add or to
+retire (row 77 of #1525).** The Architect had asked each time which group would help. The section
+stands once in a message, below the list of delegates or in the sign-off. `COORDINATOR.md`, Suggest
+a group, gives its form and says when a suggestion is due.
+
+- The evidence is links, since a reader can open one and no hook can judge words. A new group needs
+  two delegates and two cases, and a group that retires needs its shared issue. Each one also needs
+  words outside its links.
+- `stop` logs each finding as `koch.suggested-group`, and refuses no turn for it. Row 77 asks for a
+  refusal, but #1525D17 a has the form of a message go to the log alone.
+- Choice: a suggestion takes no number, since each number names a step that waits on the Architect.
+  The answer names the group, as `add Voice`.
+- Cost: a message that lacks a suggestion that was due passes, since no hook reads that. So reading
+  holds the rule that the coordinator suggests with no request.
+- Cost: a suggestion that the Architect refused before passes too, since a refusal has no form.
+- Cost: a link to any item of GitHub counts as a case, whatever that item says.
+- Cost: a suggestion is one paragraph, as its form shows it, so a list or a paragraph inside it
+  reports. The section ends at the first paragraph below it, so an item below that passes unread.
+- Verified by `suites/test_hooks.nim`, over each place, each count and each link taken out. Over the
+  sign-off of 2027-01-02 at 13:04 UTC, it names the one suggestion, which links neither case.
+
+**`stop` refuses a list of delegates that names a group outside [the issue of all groups][groups]
+(row 78 of #1525).** The Architect asked for one place that shows each group. That issue holds the
+shared issue of each group as a sub-issue, and `groups.nim` reads them from GitHub.
+
+- Choice: `stop` refuses, where it logs each fault of form. An act is missing here. The
+  coordinator attaches the shared issue, or withdraws a group that the Architect did not add.
+- Choice: only a list that names a group reads that issue. The read of requests runs in each turn
+  (section Requests between delegates), and goes before it. Each has 10 s of its own, so a lost
+  network holds such a turn 20 s at most.
+- A read that fails refuses nothing, since GitHub failed there, and not the coordinator.
+- Cost: such a list waits 0.5 to 0.7 s, over 6 reads of a container on 2027-01-02.
+- Cost: a group that ended stays a sub-issue, so its line in a later list passes. So does the table
+  of that issue, with its purposes and its projects.
+- Cost: a group whose line links no issue passes `stop`, and `checkListDelegates` logs it. A link
+  that spells the address of the issue otherwise reports, as one with `/` at its end.
+- Cost: the number of that issue stands in `groups.nim` and in `COORDINATOR.md`. A test compares
+  both.
+- Verified by `suites/test_groups.nim`, over each set of two groups against each other set, and a
+  stub of `gh`. `suites/test_hooks.nim` drives it through built koch.
+
+[groups]: https://github.com/mraxilus/delegations/issues/2407
 
 ## Groups of the coordinator
 
