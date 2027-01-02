@@ -40,7 +40,7 @@ Two reads before any other work, one list to carry, and work to hand off.
   - **Your own queue** needs no judgement, because it was decided already. Pick from it, or
     say on the issue why what you learnt since then changed the answer.
 
-  Take the requests first, because somebody is waiting. Close what would improve nothing.
+  Take the requests first, because somebody is waiting.
 - **Answered issues still open.** Where the pull request that answers one has merged, **close
   the issue by hand**. Add a comment that names that pull request and what shipped. Do not
   rely on `Closes #N`, which fires only for a merge into the default branch. Where a ruling
@@ -130,7 +130,8 @@ nothing checks that a row is true.
     undecided**, recorded for whoever picks it up.
   - An issue labelled with **your own** role is **work you mean to do and are not doing
     now**. Say what it is, its gain and cost, why not now, and what done looks like. Close it
-    when it ships, once it would improve nothing, or where the Architect declines it.
+    when it ships, once its gain is minimal, or where the Architect declines it. A fault is
+    no small gain.
   - An issue labelled with **another** role is **something only that role can change**: a
     rule, a check, its files, or a capability the repository lacks.
 

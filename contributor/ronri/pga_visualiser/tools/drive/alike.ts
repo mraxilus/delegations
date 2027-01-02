@@ -44,6 +44,12 @@ const MILLISECONDS_SEEN = 2 * MILLISECONDS_FRAME;
  *  Two taps that stand nearer than act of script count as pair there, so those wait for whole act.
  */
 const MILLISECONDS_PRESS_LEAST = 160;
+/** Real milliseconds that browser gets for one picture, which takes it few of them.
+ *
+ *  Chromium 161 stopped to give pictures of page twice in some hundred walks, at other state each
+ *    time. Page still ran and drew there, so walk would have waited for good.
+ */
+const MILLISECONDS_PICTURE_MOST = 30_000;
 /** Real frames that hastened transitions are given to end in, before walk fails. */
 const FRAMES_SETTLE_MOST = 100;
 /** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
@@ -561,6 +567,28 @@ function isReadNext(lines: readonly string[], at: number): boolean {
   return next?.startsWith('state\t') ?? false;
 }
 
+/** Mark walk whose browser gives no picture of its page any more; only new browser helps then. */
+export class PictureMissing extends Error {}
+
+/** Take picture of page as browser shows it, and give up on browser that gives none.
+ *
+ *  Asks browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
+ */
+async function takePicture(devtools: CDPSession, state: string): Promise<Buffer> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, refuse) => {
+    timer = setTimeout(() => {
+      refuse(new PictureMissing(
+        `browser gave no picture of state \`${state}\` in ${MILLISECONDS_PICTURE_MOST} ms`));
+    }, MILLISECONDS_PICTURE_MOST);
+  });
+  const { data } = await Promise.race([
+    devtools.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true }), late,
+  ]);
+  clearTimeout(timer);
+  return Buffer.from(data, 'base64');
+}
+
 /** Walk script that stands in `directory`, and write log and picture of each state under it.
  *
  *  Page's clock keeps step with window's, so what ends by itself ends in same state on both:
@@ -664,10 +692,7 @@ export async function driveAlike(
         await page.evaluate(logPointer, pointer) + await page.evaluate(logKeys) +
         await page.evaluate(logMarked);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
-      // Ask browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
-      const { data } = await metrics.send(
-        'Page.captureScreenshot', { format: 'png', optimizeForSpeed: true });
-      writeFileSync(join(directory_page, `${text}.png`), Buffer.from(data, 'base64'));
+      writeFileSync(join(directory_page, `${text}.png`), await takePicture(metrics, text));
       count_states += 1;
       // Browser marks and completes words on machines of people, and never in this one.
       for (const field of await page.evaluate(() =>

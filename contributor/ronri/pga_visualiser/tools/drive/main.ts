@@ -106,7 +106,7 @@ import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
 import { driveWords } from './words';
-import { driveAlike } from './alike';
+import { driveAlike, PictureMissing } from './alike';
 import { comparePictures } from './pictures';
 
 declare global {
@@ -634,11 +634,19 @@ async function main(): Promise<void> {
   // Person who works on look of either front end asks for walk alone.
   //   Window has to walk its script before pictures of both can be compared.
   if (is_alike || subcommand === 'pictures') {
-    const browser = await chromium.launch({
+    const launch = (): Promise<Browser> => chromium.launch({
       ...options, args: [...options.args, ARGUMENT_UNPACED],
     });
-    if (is_alike) await driveAlike(browser, `file://${PATH_PAGE}`, directory);
-    else await comparePictures(browser, directory, scale);
+    const walk = async (): Promise<void> =>
+      driveAlike(await launch(), `file://${PATH_PAGE}`, directory);
+    if (is_alike) {
+      // Walk whole script again in new browser, once, where first one stopped to give pictures.
+      await walk().catch(async (refusal: unknown) => {
+        if (!(refusal instanceof PictureMissing)) throw refusal;
+        console.log(`Walk begins again in new browser: ${refusal.message}.`);
+        await walk();
+      });
+    } else await comparePictures(await launch(), directory, scale);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 

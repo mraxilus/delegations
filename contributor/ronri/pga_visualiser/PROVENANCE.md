@@ -8,7 +8,7 @@ _Who made this, from what, and how far it has been checked._
 | Author  | Claude Opus 5 and Claude Sonnet 5 |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f739a32b545dfbee |
+| Rules   | 40ec078b78074b5d |
 | Pruned  | ea2bb06f8e03686c4ab9c08a93d938ac0a66ade1 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -548,6 +548,15 @@ switch of OpenGL on the page would leave the browser to put the whole page toget
 
 The other scripted runs of the window draw so too. `capturePixels` refuses a frame that was not
 drawn, so no check can read one by mistake.
+
+**A walk begins again in a new browser where the old one stops giving pictures.** Chromium 161 did
+that twice in some hundred walks on the page, at `finger-scrolled` and at `phone-shut`. The check
+then waited for good. Looked at on 2027-01-02, the page of such a walk still ran its frames and drew
+through WebGL. A second request, a new size and a hidden canvas brought no picture, and another page
+of that browser gave one at once.
+
+So each picture gets 30 s (`MILLISECONDS_PICTURE_MOST`), and the script is walked whole once more. A
+second stop fails the walk, with the name of the state. What stops Chromium is unknown.
 
 Measured on 2027-01-01 on 4 cores and software GL, for one walk of 40 states, each side alone. The
 figures of now hold two other changes of the same day too. Those are the frames of the browser

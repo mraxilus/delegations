@@ -995,7 +995,7 @@ proc keyPressed(event: JsObject) =
     event.prevented
     if not event.repeat.to(bool): singlePressed()
     return
-  if not event.target.closest("button, a").isNil and key in [" ", "Enter"]: return
+  if not event.target.closest("button").isNil and key in [" ", "Enter"]: return
   if key == "/":
     event.prevented
     byId("line").focus()

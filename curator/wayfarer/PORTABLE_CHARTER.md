@@ -35,9 +35,10 @@ either file.
    - exposition: I (exposition), VI (documentation), XI (record), XIII (shown words).
 4. Where this file is silent, choose what a careful reader of the finished file would prefer.
    Record the choice and its cost.
-5. Good enough is no reason to stop. Where you know a better way, take it, or queue it with its
-   gain and its cost. Queue it where your work does not change that part (item 2). The queue
-   decides when, and never whether. So a small gain puts a way late, and never drops it.
+5. Good enough is no reason to stop, and a minimal gain is no reason to go on. Before you take a
+   better way, name its gain and who gets it. Where the gain is significant, or a person can
+   identify the difference, take the way, or queue it with its gain and its cost. Queue it where
+   your work does not change that part (item 2). Leave out each other way.
 
 Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4),
 notation (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of
@@ -189,8 +190,9 @@ A language with no style file waits for the Architect.
 7. Retreat from an abstraction where it damages understanding, or where it costs more than it
    gives. Record the cost that forced the retreat.
 8. Never depend on what the project exists to understand: derive it. Prefer the standard library
-   for each other need. An external concern, such as windowing or a codec, may be a dependency.
-   The module that imports it says why.
+   for each other need. Where it gives no answer, import the shared project of the same repository
+   that does. Ask that project for what it lacks, before you write your own. An external concern,
+   such as windowing or a codec, may be a dependency. The module that imports it says why.
 9. Duplicate only what a real constraint forces, such as a target that cannot share the
    dependencies of the original. Each copy names its original. Where both stand in one project,
    each names the other, and a fix to one is finished only when you check both. Where one
@@ -593,8 +595,13 @@ Run the formatter before each commit, and the gate runs its mode that only check
   Never commit the folder that it fetches into.
 - Justify each dependency in the header of the module that imports it. Record its origin, its
   commit and its licence in `PROVENANCE.md`. Never commit vendored source.
+- Read who publishes each download from outside, where its source is and how old it is, in a command
+  of its own. Take it, install it and run it in later commands, once you have read the answer. That
+  holds in a trial too. A download is a package, a program, a script, an archive, the weights of a
+  network, or a clone. A page that you only read is none, and a lock names what was read before.
 - Keep each outside dependency maintained, and off its first days, since an attacker can hijack a
-  release or an account. That holds for a package, an action of a workflow, and the toolchain.
+  release or an account. That holds for each download that runs, an action of a workflow, and the
+  toolchain.
   - An older version is fine while it is maintained and has the latest security fixes. To lag the
     newest release is no fault alone. A version that gets no more security fixes is one.
   - Keep the toolchain up with each patch release of its series, for its fixes. A newer series
@@ -789,8 +796,8 @@ _Avoid_: <rejected synonyms, comma separated>
 The queue is the open issues of the repository, where it has a tracker. Without a tracker, the
 queue is `QUEUE.md` at the root, which is not part of the record. Each item says what it is,
 what it gains and costs, why it waits, and what done means. A design question left undecided goes
-to `## Open questions` instead. Remove an item when it ships, once it would improve nothing, or
-where the Architect declines it.
+to `## Open questions` instead. Remove an item when it ships, once its gain is minimal, or where
+the Architect declines it. A fault is no small gain.
 
 ## Commits and branches
 
@@ -999,9 +1006,9 @@ code keeps the telegraphic register instead (VI.5).
 
 Choose alone where one option is clearly better. It is clearly better where you would recommend
 it, and its choice binds no other role and no rule of the charter. Record the choice and its
-reason where the decision would have gone. That the present form is good enough is no such reason
-(Precedence). Name the choice in the sign-off as a fact. Ask the Architect only where the options
-are close, or where the choice binds another role or the charter.
+reason where the decision would have gone. That the present form is good enough is no such reason,
+and that the gain is minimal is one (Precedence). Name the choice in the sign-off as a fact. Ask the
+Architect only where the options are close, or where the choice binds another role or the charter.
 
 Ask each question for the Architect as a decision, also where its answer is only yes or no. A
 merge takes no such form. Nor does a step that only the hand of the Architect can do, or a question
