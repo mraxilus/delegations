@@ -2623,19 +2623,36 @@ suiteInProc "Internal: Changes":
     check applyChange(files, nowhere, record).len == 1  # stale quote
 
 
-  test "quote that is part of line is finding, so it leaves no rest of line behind":
-    const held = "export a\nexport b except c\n"
-    for (quote, line) in [("export b", "export b except c"), ("b except c", "export b except c")]:
+  test "quote that is no whole lines is finding, so it leaves no rest of line behind":
+    const held = "export a\nexport b except c\n\nlet d = 1\n"
+    # Each quote stands once: cut before, cut after, then blank line that file lacks at each end.
+    for (quote, line) in [
+      ("b except c", 2),
+      ("export b", 2),
+      ("xport a", 1),
+      ("export a\n", 1),
+      ("\nexport b except c", 1),
+      ("let d = 1\n", 4),
+    ]:
       var files = {"pga.nim": held}.toTable
       let
-        change = Change(edits: @[Edit(path: "pga.nim", quote: quote, replacement: "d", line: 5)])
+        change = Change(edits: @[Edit(path: "pga.nim", quote: quote, replacement: "e", line: 5)])
         why = applyChange(files, change, record)
-      check why.len == 1 and why[0].render ==
-          record & ":5: Quote must hold whole lines of `pga.nim`; got part of `" & line & "`."
+      checkpoint quote
+      check why.len == 1 and why[0].render == record &
+          ":5: Quote must hold whole lines of `pga.nim`; got part of them at line `" & $line & "`."
       check files["pga.nim"] == held  # left as it stood
-    var files = {"pga.nim": held}.toTable
-    let whole = Change(edits: @[Edit(path: "pga.nim", quote: "export a", replacement: "d")])
-    check applyChange(files, whole, record).len == 0 and files["pga.nim"].startsWith("d\n")
+    # Each quote holds whole lines: first, one with its blank line, last, and last of open file.
+    for (text, quote, after) in [
+      (held, "export a", "e\nexport b except c\n\nlet d = 1\n"),
+      (held, "export b except c\n", "export a\ne\nlet d = 1\n"),
+      (held, "\nlet d = 1", "export a\nexport b except c\ne\n"),
+      ("export a\nexport b", "export b", "export a\ne"),
+    ]:
+      var files = {"pga.nim": text}.toTable
+      let change = Change(edits: @[Edit(path: "pga.nim", quote: quote, replacement: "e")])
+      checkpoint quote
+      check applyChange(files, change, record).len == 0 and files["pga.nim"] == after
 
 
   test "whole-file replacement holds to digest of file at pin":
