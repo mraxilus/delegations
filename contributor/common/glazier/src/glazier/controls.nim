@@ -69,6 +69,7 @@ const  #  Fix how part shows control that Tab went to, how long tap shows, and h
     ##   Internal of glazier, as both after it: `lists.nim` declares them.
   NAME_ENTRIES = "entries of open list"  ## Name part that scrolls them.
   NAME_ENTRY = "entry of open list"  ## Name each of them, with its place as index.
+  NAME_CUT = "cut"  ## Name what cuts alone, with its place in frame as index.
 
 type  #  Define what person acts with, without library of system.
   ButtonMouse* {.pure.} = enum Left, Middle, Right, Other  ## Define buttons of mouse.
@@ -115,7 +116,8 @@ type  #  Define control, and what program learns of it.
 type  #  Define what frame declared.
   Id = tuple[name: Hash, index: int]  ## Define what names control, from frame to frame.
 
-  Layer {.pure.} = enum Sheet, Part, Group, Control, Slider, Field, List  ## Define what box is.
+  Layer {.pure.} = enum Sheet, Part, Cut, Group, Control, Slider, Field, List
+    ## Define what box is.
 
   Track = object  ## Define what slider can say.
     value, least, most, step, thumb: float
@@ -426,7 +428,7 @@ func isStop(controls: Controls, at: int): bool =
   case box.layer
   of Layer.Control: return box.is_enabled and box.kind != KindControl.Name
   of Layer.Slider, Layer.Field, Layer.List: return box.is_enabled
-  of Layer.Sheet, Layer.Group: return false
+  of Layer.Sheet, Layer.Cut, Layer.Group: return false
   of Layer.Part:
     if box.most <= 0: return false
     for i in at + 1 ..< controls.shown.len:
@@ -1561,11 +1563,12 @@ func lay(controls: var Controls, box: Box) =
   let room = if controls.around >= 0: controls.laid[controls.around].room else: ROOM
   controls.laid.add box
   controls.laid[^1].around = controls.around
-  controls.laid[^1].shown = box.frame.cut(room)
+  let shown = box.frame.cut(room)
   if box.rank == 0 and controls.around >= 0:
     controls.laid[^1].rank = controls.laid[controls.around].rank
-  # Sheet lets its controls stand past it, and part cuts them.
-  controls.laid[^1].room = if box.layer == Layer.Part: controls.laid[^1].shown else: room
+  # Sheet lets its controls stand past it, and part cuts them. What cuts alone shows nothing itself.
+  if box.layer != Layer.Cut: controls.laid[^1].shown = shown
+  controls.laid[^1].room = if box.layer in {Layer.Part, Layer.Cut}: shown else: room
 
 
 func answer(controls: Controls, id: Id): Press =
@@ -1834,8 +1837,14 @@ func beginSheet*(
   controls.around = controls.laid.high
 
 
+func beginCut*(controls: var Controls, frame: FrameLaid) =
+  ## Cut what is declared from here on to this box; `cut` calls it.
+  controls.lay Box(id: NAME_CUT.toId(controls.laid.len), layer: Layer.Cut, frame: frame)
+  controls.around = controls.laid.high
+
+
 func endSheet*(controls: var Controls) =
-  ## Close sheet, part or group that was opened last; `sheet`, `part` and `group` call it.
+  ## Close sheet, part, cut or group that was opened last; each template of those calls it.
   controls.around = controls.laid[controls.around].around
 
 
@@ -1867,6 +1876,16 @@ template sheet*(controls: var Controls, name: string, frame: FrameLaid, rank: in
 template sheet*(controls: var Controls, name: string, frame: FrameLaid, body: untyped) =
   ## Declare sheet so, with sharp corners and rank of what holds it.
   controls.sheet(name, frame, 0.0, 0, body)
+
+
+template cut*(controls: var Controls, frame: FrameLaid, body: untyped) =
+  ## Let pointer meet controls of body inside this box alone, as `overflow: clip` of page does.
+  ##   It takes no pointer itself, and scrolls nothing: Tab comes to control that it cuts, as ever.
+  ##   It is for rows that pass under heading, and for control that slides out of edge.
+  ##   `cut` of pane does so for what program draws.
+  controls.beginCut(frame)
+  try: body
+  finally: controls.endSheet
 
 
 template group*(controls: var Controls, name: string, body: untyped) =
@@ -1927,7 +1946,10 @@ func finish*(controls: var Controls) =
   if controls.start.id.isSome and controls.shown.find(controls.start.id) < 0:
     let order = controls.laid.ranked
     var at = order.find(controls.laid.find(controls.start.id))
-    while at >= 0 and controls.shown.find(some(controls.laid[order[at]].id)) < 0: dec at
+    while at >= 0 and (
+      controls.laid[order[at]].layer == Layer.Cut or  # Its name tells only its place in frame.
+      controls.shown.find(some(controls.laid[order[at]].id)) < 0
+    ): dec at
     controls.start = Start(
       id: if at < 0: none(Id) else: some(controls.laid[order[at]].id), is_after: true
     )

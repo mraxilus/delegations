@@ -5,7 +5,7 @@
 
 import std/[algorithm, random, strutils, unittest]
 
-import ../../src/glazier/controls {.all.}
+import ../../src/glazier/[controls {.all.}, scrolls]
 
 import ./recordings
 
@@ -201,3 +201,104 @@ suite "Internal: What Stands over What":
       check controls.takeKeyDown(KeyControl.Tab)
       checkpoint name
       check controls.answer(name.toId(0)).is_focused
+
+
+  test "a cut lets the pointer and a finger meet its controls inside its box alone":
+    var
+      controls: Controls
+      top = 0.0
+
+    proc draw() =
+      ## Lay out heading and rows that pass under it, in part that scrolls, as its program does.
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      controls.part("part", (0.0, 0.0, 200.0, 100.0), 400, top):
+        discard controls.press("heading", (0.0, 0.0, 200.0, 20.0))
+        controls.cut((0.0, 20.0, 200.0, 60.0)):
+          for i in 0..3:
+            discard controls.press("row", (0.0, 20 + 30 * float(i) - top, 200.0, 30.0), index = i)
+      discard controls.press("under", (0.0, 100.0, 200.0, 20.0))
+      controls.finish
+
+    # Move pointer over each, where rows stand 10 pixels up.
+    draw()
+    top = 10  # First row stands from 10 to 40 now, and third one from 70 to 100.
+    for _ in 1..2: draw()
+    for (y, met, place) in [
+      (15.0, "heading", 0), (19.0, "heading", 0), (20.0, "row", 0), (39.0, "row", 0),
+      (40.0, "row", 1), (79.0, "row", 2), (81.0, "", 0), (99.0, "", 0), (105.0, "under", 0),
+    ]:
+      checkpoint "at " & $y
+      check controls.takeMotion(50, y, SECONDS_FRAME)
+      for (name, count) in [("heading", 1), ("row", 4), ("under", 1)]:
+        for i in 0..<count:
+          check controls.answer(name.toId(i)).is_over == ((name, i) == (met, place))
+
+    # Finger beside what is cut meets what shows there.
+    for (y, met) in [(12.0, "heading"), (26.0, "row"), (110.0, "under")]:
+      checkpoint "finger at " & $y
+      check controls.takeFingerDown(1, 50, y, SECONDS_FRAME)
+      check controls.takeFingerUp(1, 50, y, SECONDS_FRAME)
+      draw()
+      check controls.answer(met.toId(0)).is_pressed
+
+    # Tab comes to each in order, and wheel over bare room of cut moves part.
+    controls.focus("heading")
+    for _ in 1..2: draw()
+    for i in 0..3:
+      check controls.takeKeyDown(KeyControl.Tab)
+      check controls.answer("row".toId(i)).is_focused
+    draw()
+    top = 10
+    draw()
+    check controls.takeTurn(50, 90, -1, SECONDS_FRAME, {})
+    for i in 1..60:
+      controls.begin(HEIGHT, float(i))
+      controls.part("part", (0.0, 0.0, 200.0, 100.0), 400, top):
+        controls.cut((0.0, 20.0, 200.0, 60.0)): discard
+      controls.finish
+    check top == 10 + PIXELS_TURN
+
+
+  test "a cut inside a cut leaves what both share, and Tab never sets out from one":
+    var controls: Controls
+
+    proc draw(is_all: bool) =
+      ## Lay out two controls inside two cuts, or only those around them.
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      discard controls.press("first", (0.0, 300.0, 50.0, 20.0))
+      controls.cut((0.0, 0.0, 60.0, 60.0)):
+        controls.cut((30.0, 30.0, 60.0, 60.0)):
+          if is_all: discard controls.press("one", (0.0, 0.0, 200.0, 200.0))
+        if is_all: discard controls.press("two", (0.0, 0.0, 200.0, 10.0))
+      discard controls.press("last", (0.0, 330.0, 50.0, 20.0))
+      controls.finish
+
+    draw(is_all = true)
+    for (x, y, is_one, is_two) in [
+      (45.0, 45.0, true, false), (29.0, 45.0, false, false), (45.0, 29.0, false, false),
+      (60.0, 45.0, false, false), (45.0, 60.0, false, false), (45.0, 5.0, false, true),
+      (60.0, 5.0, false, false),
+    ]:
+      check controls.takeMotion(x, y, SECONDS_FRAME) == (is_one or is_two)  # Cut takes nothing.
+      checkpoint "at " & $x & ", " & $y
+      check controls.answer("one".toId(0)).is_over == is_one
+      check controls.answer("two".toId(0)).is_over == is_two
+    # Control in cut leaves, and other cuts take its place among them.
+    for (is_back, name) in [(false, "last"), (true, "first")]:
+      draw(is_all = true)
+      controls.focus("two")
+      draw(is_all = true)
+      draw(is_all = false)
+      check controls.takeKeyDown(KeyControl.Tab, if is_back: {Modifier.Shift} else: {})
+      check controls.answer(name.toId(0)).is_focused
+    # Cut of next frame has place that cut of this one had, and stands behind other control.
+    for names in [@["before", "", "two", "after", "end"], @["after", "", "end"]]:
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      for i, name in names:
+        if name == "":
+          controls.cut((0.0, 0.0, 60.0, 60.0)): discard
+        else: discard controls.press(name, (0.0, 20 * float(i), 50.0, 20.0))
+      controls.focus("two")
+      controls.finish
+    check controls.takeKeyDown(KeyControl.Tab)
+    check controls.answer("after".toId(0)).is_focused
