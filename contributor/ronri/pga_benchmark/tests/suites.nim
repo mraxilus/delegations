@@ -3370,10 +3370,14 @@ suiteInProc "Internal: Evaluations":
     change_own = Change(title: "Own", edits: @[
       Edit(
         path: "pga/cayleys.nim",
-        quote: "TABLE_MOVED* = [E0: @[BasisSigned(basis: E1)]",
-        replacement: "TABLE_MOVED* = [E0: @[BasisSigned(basis: E1, is_negated: true)]",
+        quote: "  TABLE_MOVED* = [E0: @[BasisSigned(basis: E1)], E1: @[]]",
+        replacement: "  TABLE_MOVED* = [E0: @[BasisSigned(basis: E1, is_negated: true)], E1: @[]]",
       ),
-      Edit(path: "pga.nim", quote: "0..<2_000_000", replacement: "0..<1"),
+      Edit(
+        path: "pga.nim",
+        quote: "  for i in 0..<2_000_000: weights.add i",
+        replacement: "  for i in 0..<1: weights.add i",
+      ),
     ])
 
   let claims_stacked = %*[
