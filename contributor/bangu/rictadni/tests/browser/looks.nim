@@ -163,7 +163,10 @@ proc spills(page: JsObject): seq[string] =
 
 proc look*(place: string) =
   ## Look at page as it stands, and report each stray, cut and spilt text, with place of test.
+  ##   Sidebar that slides in comes to rest first, since its words start outside window.
   let page = DOCUMENT.querySelector(cstring(".page"))
+  for sliding in page.querySelector(cstring(".side")).getAnimations().toArray.to(seq[JsObject]):
+    discard sliding.finish()
   for text in page.cuts:
     expectThat false, "box holds its words, " & place & "; got `" & text & "` outside"
   for text in page.spills:

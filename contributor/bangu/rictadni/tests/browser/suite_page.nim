@@ -44,8 +44,8 @@ import ricysoho/samples
 import ricysoho/samples/citri_lo_glibau
 
 import ../../src/rictadni/[commands, index, nif, suggestions, tags]
-import ../../app/[shown, words]
-import ./[looks, report]
+import ../../app/[hearing, shown, words]
+import ./[looks, report, voice]
 
 
 type Held {.pure.} = enum  ## Define key held while suite presses other one.
@@ -83,6 +83,28 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
     ##   so suite reads no code it tests (II.9).
   KEY_NAME = "rictadni name"
     ## Hold key page keeps name of thing under while form posts; sibling of `KEY_NAME` there.
+  KEY_SETTINGS = "rictadni settings"
+    ## Hold key page keeps text of settings under; sibling of `KEY_SETTINGS` of
+    ##   `app/settings_page.nim`.
+  SETTINGS_KEPT = "# mine #\n(rictadni 1 (times on) (key \"F9\" (menu)))\n"
+    ## Hold text of settings that storage holds before page loads, in mode `answered`.
+  SETTINGS_TYPED = "(rictadni 1\n  (times on)\n  (effort huge)\n  (key \"F2\" (tag \"purdi\"))\n" &
+      "  (key \"Foo\" (menu))\n  (key \"Alt+T\" (times flip))\n  (key \"U\" (undo))\n)\n"
+    ## Hold text of settings that suite types: lines 3 and 5 hold what page cannot take.
+  SETTINGS_KEYS = "(rictadni 1\n  (key \"Slash\" (menu))\n  (key \"Escape\" (menu))\n" &
+      "  (key \"Enter\" (untag \"purdi\"))\n  (key \"Tab\" (menu))\n" &
+      "  (key \"Alt+Enter\" (tag \"purdi\"))\n  (key \"Alt+T\" (times flip))\n" &
+      "  (key \"F2\" (sample \"kits\"))\n  (key \"F4\" (find \"tag purdi\"))\n)\n"
+    ## Hold text whose keys work page already, or name words that read as line of other act.
+  SETTINGS_IDLE = "(rictadni 1\n  (key \"F2\" (effort huge))\n  (key \"F5\" (finish))\n" &
+      "  (key \"Tab\" (menu))\n  (key \"Shift+Slash\" (menu))\n  (effort huge)\n" &
+      "  (key \"/\" (ask))\n  (key \"J\" (next))\n  (key \"Slash\" (menu))\n)\n"
+    ## Hold text whose lines 2 to 8 each do nothing on page.
+  SETTINGS_WALK = "(rictadni 1\n  (key \"F6\" (next))\n  (key \"F7\" (take))\n" &
+      "  (key \"Alt+J\" (leave))\n  (key \"F9\" (previous))\n  (key \"Slash\" (menu))\n)\n"
+    ## Hold text that gives keys to walk, and one to act beside it.
+  SETTINGS_OTHER = "(rictadni 1 (times off) (key \"F3\" (menu)))\n"
+    ## Hold text of settings that other page keeps, and that file holds.
   TEXT_UNREAD = "rictadni index 9\nnotes/text.md\tcukta\n"
     ## Hold text of storage page cannot read as index, i.e. of later version, in mode `served`.
   TEXT_BEFORE = "rictadni index 1\nnotes/text.md\tcukta\n"
@@ -91,6 +113,7 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   TAG_STORED = "cukta"  ## Hold tag of that thing, which worked example also suggests.
   NAME_TAGGED = "notes/timetable.md"
     ## Hold thing suite tags through page; it sorts after `NAME_STORED`, so order of `find` shows.
+  NAME_BESIDE = "notes/beside.md"  ## Hold thing suite tags and drops while it reads sidebar.
   NAME_THIRD = "notes/zoo.md"  ## Hold third thing, so each arrow of search leads to its own row.
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
@@ -105,14 +128,17 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   LENGTH_NAME_LONG = 2_000  ## Count characters of name that is long URL; field of name takes any.
   STEP_LAYOUT = 1.0 / 64.0
     ## Hold px of step that Chromium lays out boxes in, so no width has smaller part of pixel.
-  WIDTH_SHEET = 760  ## Bound px of window where card is sheet at bottom, as style of page has it.
+  WIDTH_SIDE_RAW = 400
+    ## Hold px that sidebar takes at least for text of command line, where window has as many.
+  PART_COVERED = 0.4  ## Hold part of window that keyboard of phone covers, in this suite.
+  FRAMES_FILE = 200  ## Bound frames that suite waits for file, which browser reads in one or two.
   LINES_LONG = 40  ## Count lines of text that field scrolls, since it shows ten.
   CELL_EMPTY = "·"  ## Hold text of cell that trial has not filled.
   ROUNDS_TRIAL = 3
     ## Count runs behind each cell of trial; sibling of `ROUNDS_SIZES` of `app/trial.nim`.
   PARTS_ACT = ["Code", "Storage", "Elements", "Browser"]  ## Hold parts of act, as bar orders them.
   MS_AHEAD = 1_000.0  ## Hold time between event of act and its handler, by clock of suite.
-  CONTROLS_FRONT = ["menu-open", "name", "entry", "text", "suggest", "keep"]
+  CONTROLS_FRONT = ["voice", "menu-open", "name", "entry", "text", "suggest", "keep"]
     ## Hold id of each control that front of page shows, beside its tags and gismu suggested.
   FIELDS_FRONT = ["name", "entry", "text"]
     ## Hold id of each field of front, from top; line of its problem closes id with `-problem`.
@@ -184,6 +210,24 @@ proc stepClock(ahead: float) {.importjs:
 proc freeClock() {.importjs: "(delete performance.now)@".}
   ## Give page clock of browser again.
 
+proc isDrawn(element: JsObject): bool {.importjs: "#.checkVisibility({visibilityProperty: true})".}
+  ## Test browser draws element, and hides it in no way.
+
+proc linesDrawn(element: JsObject): int {.importjs:
+    "((e) => { const range = document.createRange(); range.selectNodeContents(e); " &
+        "return new Set(Array.from(range.getClientRects()).map((it) => it.top)).size; })(#)".}
+  ## Count lines that browser draws text of element on.
+
+proc coverWindow(part: float) {.importjs:
+    "((part) => { if (part) Object.defineProperty(visualViewport, 'height', " &
+        "{value: innerHeight * (1 - part), configurable: true}); " &
+        "else delete visualViewport.height; " &
+        "visualViewport.dispatchEvent(new Event('resize')); })(#)".}
+  ## Say that keyboard covers part of window, as browser of phone says it; 0 takes it away.
+
+proc scrollNearest(element: JsObject) {.importjs: "#.scrollIntoView({block: 'nearest'})".}
+  ## Scroll page until element is in view, where it is not.
+
 proc isHeld(element: JsObject): bool {.importjs:
     "((e) => { e.scrollIntoView({block: 'nearest'}); const box = e.getBoundingClientRect(); " &
         "return [0.05, 0.5, 0.95].every((share) => e.contains(document.elementFromPoint(" &
@@ -209,6 +253,23 @@ proc readStorage(key: cstring): JsObject {.importjs: "window.localStorage.getIte
 
 proc writeStorage(key, value: cstring) {.importjs: "window.localStorage.setItem(#, #)".}
   ## Keep value under key.
+
+proc initStored(key: cstring): JsObject {.importjs: "new StorageEvent('storage', {key: #})".}
+  ## Make event of storage that browser gives once other page kept value under key.
+
+proc chooseFile(input: JsObject, text: cstring) {.importjs:
+    "((input, text) => { const files = new DataTransfer(); " &
+        "files.items.add(new File([text], 'settings.nif.txt')); input.files = files.files; " &
+        "input.dispatchEvent(new Event('change')); })(#, #)".}
+  ## Choose file that holds text, as person does in list that browser gives.
+
+proc catchDownload(take: proc(name, text: cstring)) {.importjs:
+    "((take) => { const click = HTMLAnchorElement.prototype.click; " &
+        "HTMLAnchorElement.prototype.click = function () { " &
+        "HTMLAnchorElement.prototype.click = click; " &
+        "fetch(this.href).then((it) => it.text()).then((text) => take(this.download, text)); }; " &
+        "})(#)".}
+  ## Give name and text of next file that page has browser save, in place of save itself.
 
 proc addFrame(): JsObject {.importjs:
     "document.body.appendChild(document.createElement('iframe')).contentWindow".}
@@ -278,6 +339,9 @@ proc isShown(id: string): bool = not byId(id).hidden.to(bool)
 proc rows(): seq[string] =
   ## Read name of each thing menu lists, in order.
   all("#found .row[data-name]").mapIt($it.getAttribute(cstring("data-name")).to(cstring))
+
+proc countRows(): int = all("#found .row").len
+  ## Count rows of acts, samples and things that menu lists.
 
 proc acts(): seq[string] =
   ## Read each act menu lists, in order.
@@ -443,6 +507,24 @@ proc tagTyped(words: string) =
   byId("entry").press("Enter")
 
 
+proc sayLine(line: string) =
+  ## Put line in menu as typing does, and press Enter there.
+  DOCUMENT.body.press("/")
+  typeInto("query", line)
+  byId("query").press("Enter")
+
+
+proc lines(): seq[string] =
+  ## Read line of each row that menu gives for what person typed.
+  all("#found .row[data-line]").mapIt(it.attribute("data-line"))
+
+
+proc settingsKept(): string =
+  ## Read text of settings that storage holds; empty where none.
+  let kept = readStorage(cstring(KEY_SETTINGS))
+  if kept.isNull: "" else: $kept.to(cstring)
+
+
 proc choose(act: string) =
   ## Open menu, and click act there.
   DOCUMENT.body.press("/")
@@ -502,6 +584,8 @@ proc stub() =
   ##   It refuses with `CODE_STUB` where that holds code, else answers `ANSWER_STUB`.
   let claude = newJsObject()
   claude.use = proc(name: cstring): JsObject =
+    if name == "dictation": return resolved(makeDictation())
+    if name != "sample": return resolved(JsObject(nil))
     let sample = proc(prompt: cstring, options: JsObject): JsObject =
       inc COUNT_ASKED
       PROMPT_ASKED = $prompt
@@ -617,12 +701,15 @@ proc checkRuntime() {.async.} =
       "bar is filled as far as confidence goes; got `" & $filled.width.to(float) & "` px of `" &
           $whole.width.to(float) & "`, `" & $filled.height.to(float) & "` px high"
   expectThat not isShown("example"), "note of example hides"
-  choose("Report")
+  choose("report")
   expectThat cardRaw() == toShownAnswer(LANGUAGE_PAGE, TEXT_ASKED, ANSWER_STUB, MODEL_STUB).report,
     "report is that of reader"
   expectThat texts("#card .title") == @[Message.ReportTitle.words(LANGUAGE_PAGE)], "card names it"
   expectThat all("#card .title")[0].isFocused, "card person asked for takes focus"
   look("with report on card")
+  let (box, width) = (byId("side").getBoundingClientRect(), DOCUMENT.body.clientWidth.to(int))
+  expectThat box.width.to(float) >= float(min(width, WIDTH_SIDE_RAW)) - 1 and
+      box.left.to(float) >= 0, "report has width to stand in; got `" & $box.width.to(float) & "`"
   ended "Answer of `sample` shows each gismu reader keeps, with gloss and confidence"
 
   # Read request page made.
@@ -644,29 +731,36 @@ proc checkRuntime() {.async.} =
   expectThat texts("#tags .chip") == @["purdi"], "second click drops tag again"
   ended "Each tile keeps its gismu as tag, or drops it, and keep all keeps each"
 
-  # Read what storage and card say of confidence each tag came with.
+  # Read what storage and card say of suggestion each tag came from.
   discard tile("barda").click()
   const text_kept = "(.nif27)\n(.lang \"rictadni-1\")\n" &
-      "(dacti \"notes/text.md\" (tcita \"purdi\" 85) (tcita \"barda\"))\n"
+      "(dacti \"notes/text.md\" (tcita \"purdi\" \"garden\" 85) " &
+      "(tcita \"barda\" \"big `one`\"))\n"
     #  Hold index as its file spells it, written apart from code of page.
-  expectThat storageText() == text_kept, "storage keeps confidence of each tag; got `" &
+  expectThat storageText() == text_kept, "storage keeps gloss and confidence; got `" &
       storageText() & "`"
   discard all("#tags .chip")[1].click()
-  expectThat all("#card .sure")[0].hidden.to(bool), "card says nothing where model gave none"
+  expectThat texts("#card .suggested") == @[LANGUAGE_PAGE.cardSuggested("big `one`", none(int))],
+      "card names gloss alone where model gave no confidence; got `" &
+      $texts("#card .suggested") & "`"
   discard all("#tags .chip")[0].click()
-  expectThat not all("#card .sure")[0].hidden.to(bool) and
-      texts("#card .sure") == @[LANGUAGE_PAGE.cardSure(85)], "card names confidence; got `" &
-      $texts("#card .sure") & "`"
+  expectThat not all("#card .suggested")[0].hidden.to(bool) and
+      texts("#card .suggested") == @[LANGUAGE_PAGE.cardSuggested("garden", some(85))],
+      "card names gloss and confidence; got `" & $texts("#card .suggested") & "`"
   let act = all("#card .actions button")[0]
   discard act.click()
-  expectThat all("#card .sure")[0].hidden.to(bool), "line goes once button drops tag"
+  expectThat all("#card .suggested")[0].hidden.to(bool), "line goes once button drops tag"
   discard act.click()
-  expectThat not all("#card .sure")[0].hidden.to(bool), "line comes back as button keeps it again"
+  expectThat not all("#card .suggested")[0].hidden.to(bool), "line comes back as it is kept again"
+  DOCUMENT.body.press("/")
+  typeInto("query", "one")
+  expectThat rows() == @["notes/text.md"], "menu finds thing by word of gloss of `barda`"
+  byId("query").press("Escape")
   discard all("#tags .remove")[1].click()
   tagTyped("purdi")
-  expectThat all("#card .sure")[0].hidden.to(bool), "tag person typed has no confidence"
+  expectThat all("#card .suggested")[0].hidden.to(bool), "tag person typed came from no suggestion"
   expectThat "(tcita \"purdi\"))" in storageText(), "nor in storage; got `" & storageText() & "`"
-  ended "Tag kept from suggestion holds its confidence, and tag typed holds none"
+  ended "Tag kept from suggestion holds its gloss and confidence, and tag typed holds neither"
 
   # Press Control with Enter in field of tags, then in menu: each does one act, and never two.
   let (tags, count) = (texts("#tags .chip"), COUNT_ASKED)
@@ -703,7 +797,7 @@ proc checkRuntime() {.async.} =
   FRAMES_WAITED = 10
   ANSWER_GIVEN = "{\"tags\": [" & GISMU_TALL.mapIt("{\"gismu\": \"" & it & "\", \"gloss\": \"" &
       gloss & "\"}").join(", ") & "]}"
-  choose("Profile")
+  choose("times")
   byId("text").press("Enter", Held.Control)
   while works().len < 3: await textChanged(byId("profile-acts"), cstring("\0"))
   expectThat works() == @["Ask", "Claude", "Answer"], "panel shows each act of ask; got `" &
@@ -712,12 +806,12 @@ proc checkRuntime() {.async.} =
   expectThat abs(["Ask", "Answer"].mapIt(it.parts.foldl(a + b[1], 0.0)).max - 100) < 1,
     "longest work of page fills its row, however long wait is"
   expectThat tiles().len == GISMU_TALL.len, "law covers page longer than window"
-  if isShown("card"): closeCardSuite()  # sheet and panel together fill small window
+  if isShown("card"): closeCardSuite()  # sidebar covers panel in small window
   for control in all("#tiles button, #suggest, #keep"):
     expectThat control.isHeld, "panel leaves `" & control.text & "` free"
   discard WINDOW.scrollTo(0, 0)
   look("with times of ask")
-  choose("Profile")
+  choose("times")
   FRAMES_WAITED = 0
   ANSWER_GIVEN = ANSWER_STUB
   ended "Panel of times shows wait for model apart from work of page"
@@ -788,14 +882,29 @@ proc checkAnswered() =
   expectThat byId("status").text == LANGUAGE_PAGE.statusKept(2), "status counts tiles"
   expectThat not isFailing(), "status of answer shows no failure"
   expectThat not isShown("card"), "report stays closed, since status says enough"
-  choose("Report")
+  expectThat isShown("profile"), "setting of last visit shows panel of times"
+  expectThat byId("menu-open").querySelector(cstring("kbd")).text == "F9" and
+      byId("menu-open").attribute("aria-keyshortcuts") == "F9", "button names key of last visit"
+  DOCUMENT.body.press("/")
+  expectThat not isShown("palette-back"), "key that text gives to nothing does nothing"
+  DOCUMENT.body.press("F9", code = "F9")
+  expectThat isShown("palette-back"), "key of last visit opens menu"
+  discard all("#found .row[data-act=\"times\"]")[0].click()
+  expectThat not isShown("profile"), "act of menu hides panel"
+  expectThat settingsKept() == SETTINGS_KEPT.replace("(times on)", "(times off)"),
+    "act rewrites one value, and leaves each other byte; got `" & settingsKept() & "`"
+  ended "Settings and keys of last visit hold from load on, and act changes one value of their text"
+  DOCUMENT.body.press("F9", code = "F9")
+  discard all("#found .row[data-act=\"report\"]")[0].click()
   expectThat cardRaw() == REPORT_ANSWERED, "report of child shown whole"
   expectThat not isShown("example"), "note of example hides"
   for line in texts("p"):
     expectThat "Claude" notin line, "no line names Claude, as server can ask other; got `" &
         line & "`"
-  discard byId("keep").click()
-  expectThat texts("#tags .chip") == @["purdi", "barda"], "keep all keeps each"
+  DOCUMENT.body.press("F9", code = "F9")
+  typeInto("query", Message.SuggestedKeep.words(LANGUAGE_PAGE))
+  byId("query").press("Enter")
+  expectThat texts("#tags .chip") == @["purdi", "barda"], "keep all keeps each, from menu too"
   expectThat cardRaw() == REPORT_ANSWERED, "report stays open, since tags change none of it"
   ended "Run of server that kept gismu shows each with gloss and confidence, and each is kept"
 
@@ -814,7 +923,8 @@ proc checkServed() =
   ## Check run of server that exits 2: its exit, report, and no gismu.
   expectThat tiles().len == 0, "no tile, since child printed none"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Report", "Profile"], "menu offers no command, since thing holds no tag"
+  expectThat acts() == @["report", "lines", "times", "settings"],
+    "menu offers no command, since thing holds no tag"
   byId("query").press("Escape")
   expectThat byId("status").text == LANGUAGE_PAGE.statusRefused(CODE_SERVED),
     "status names exit"
@@ -882,16 +992,30 @@ proc checkFront() =
   expectThat $DOCUMENT.title.to(cstring) == whole, "tab shows whole path; got `" & whole & "`"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
-    if not element.checkVisibility().to(bool): continue
+    if not element.isDrawn: continue
     if element.closest(cstring("#tags, #tiles, .bar nav")).isNull:
       controls.add $element.id.to(cstring)
   expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
-  expectThat isShown("card-blank"), "line in place of card says what click does"
+  expectThat byId("start").isDrawn, "line under text says what click does"
   discard all("#tags .chip")[0].click()
-  expectThat not isShown("card-blank"), "line goes once card opens"
+  expectThat not byId("start").isDrawn, "line goes once card opens"
   DOCUMENT.body.press("Escape")
-  expectThat isShown("card-blank"), "line comes back once card closes"
+  expectThat not byId("start").isDrawn, "line stays away once card closes, since person saw one"
   ended "Front holds thing, its tags, its text and gismu suggested, and every other act is in menu"
+
+
+proc buttonSettings(message: Message): JsObject =
+  ## Find button of card of settings by its words; null where card offers none such.
+  for button in all("#card .actions button"):
+    if button.text == message.words(LANGUAGE_PAGE): return button
+
+
+proc checkSettingsFirst() =
+  ## Open settings before any change of them: no button brings back text that nobody replaced.
+  choose("settings")
+  expectThat buttonSettings(Message.SettingsBefore).hidden.to(bool), "nothing stands to bring back"
+  closeCardSuite()
+  ended "Settings of new person have no text of before"
 
 
 proc checkTags(name: string) =
@@ -1028,7 +1152,6 @@ proc checkTagging() =
     of "entry": byId("entry").press("Enter")
     of "name": discard tile(TAG_STORED).click()
     else: DOCUMENT.body.press("Enter", Held.Control)
-    if isShown("card"): closeCardSuite()  # sheet of small window stands over front
     checkProblems(problems)
     let
       line = byId(id & "-problem")
@@ -1063,21 +1186,12 @@ proc checkCard() =
   expectThat texts("#card .part")[0] == LANGUAGE_PAGE.cardTag(explanation.tanru).bare,
     "first line under it is tanru"
   expectThat texts("#card .places th") == explanation.glosses.mapIt(it.word), "each word of tag"
+  expectThat all("#card .places th").allIt(it.linesDrawn == 1), "each word stands on one line"
   expectThat texts("#card .places td") == explanation.glosses.mapIt(it.definition),
     "definition of each word"
   expectThat all("#card .key, #card .places td").allIt(it.attribute("lang") == "en"),
     "English names itself"
-
-  # Read place of card; body leaves out gutter that style keeps free for bar of scroll, as sheet
-  #   does.
-  let
-    (card, text) = (byId("card").getBoundingClientRect(), all(".text")[0].getBoundingClientRect())
-    (width, height) = (DOCUMENT.body.clientWidth.to(float), WINDOW.innerHeight.to(float))
-  expectThat (if WINDOW.innerWidth.to(int) <= WIDTH_SHEET:
-        abs(card.bottom.to(float) - height) < 1 and abs(card.width.to(float) - width) < 1
-      else: card.left.to(float) >= text.right.to(float)),
-    "card is sheet at bottom of small window, and stands beside text in other one"
-  ended "Tag chosen opens card of what `read` explains of it, beside text or as sheet"
+  ended "Tag chosen opens card of what `read` explains of it"
 
   # Read lujvo in form person writes, which card names beside its rafsi.
   tagTyped(WORD_WRITTEN)
@@ -1146,9 +1260,9 @@ proc checkCard() =
   # Name thing by long URL while card is open, and tag it: neither card nor page scrolls sideways.
   typeInto("name", "https://example.org/" & "a".repeat(LENGTH_NAME_LONG))
   tagTyped(TAG_STORED)
-  for element in [byId("card"), DOCUMENT.documentElement]:
+  for element in [byId("side"), all(".side-body")[0], DOCUMENT.documentElement]:
     let (width, width_drawn) = (element.clientWidth.to(int), element.scrollWidth.to(int))
-    expectThat width_drawn <= width, "`" & $element.tagName.to(cstring) & "` is `" & $width &
+    expectThat width_drawn <= width, "`" & $element.className.to(cstring) & "` is `" & $width &
         "` px wide; it draws `" & $width_drawn & "`"
   expectThat texts("#card .actions button")[0].contains("a".repeat(LENGTH_NAME_LONG)),
     "button of card names thing whole"
@@ -1173,6 +1287,465 @@ proc checkCard() =
   discard byId("card").querySelector(cstring(".close")).click()
   expectThat not isShown("card"), "button closes card"
   ended "Card finds things tagged so, and closes by its button"
+
+
+proc checkSide() {.async.} =
+  ## Press gismu suggested, and read place of sidebar, of text and of that gismu.
+  ##   Page is as short as worked example leaves it, so it has no room of its own to scroll.
+  ##   No press has focus before it, since Safari gives none to button that person presses.
+  ##   Shared sidebar holds rest in its own suite, as each size of window and each keyboard.
+  typeInto("name", NAME_BESIDE)
+  discard WINDOW.scrollTo(0, 0)
+  tile(TAG_STORED).scrollNearest
+  await painted()
+  let
+    (side, text, pressed) = (byId("side"), all(".text")[0], tile(TAG_STORED))
+    (width, height) = (DOCUMENT.body.clientWidth.to(float), WINDOW.innerHeight.to(float))
+  proc box(element: JsObject): tuple[left, top, right, bottom: float] =
+    ## Read sides of element, once it stands still.
+    for moving in element.getAnimations().toArray.to(seq[JsObject]): discard moving.finish()
+    let box = element.getBoundingClientRect()
+    (box.left.to(float), box.top.to(float), box.right.to(float), box.bottom.to(float))
+  proc depth(): float = pressed.box.top - text.box.top
+    ## Read how far gismu stands under top of text.
+  proc press(element: JsObject) =
+    ## Press element that has no focus, as person does.
+    discard DOCUMENT.activeElement.blur()
+    discard element.click()
+  proc checkPlace(element: JsObject; place: float; what: string) =
+    ## Check element stands as far under top of window as it did.
+    let top = element.box.top
+    expectThat abs(top - place) < 1, what & "; got `" & $top & "` for `" & $place & "`"
+  let (whole, place, depth_whole) = (text.box, pressed.box.top, depth())
+  expectThat not side.isDrawn, "sidebar hides while no card is open"
+  expectThat abs(whole.left + whole.right - width) < 1, "text takes whole width of window; got `" &
+      $whole & "` in `" & $width & "`"
+
+  # Open card: sidebar stands at once, then text wraps beside it under finger of person.
+  press(pressed)
+  expectThat side.isDrawn and text.box.right == whole.right, "sidebar shows before text wraps"
+  expectThat pressed.isFocused, "press gives gismu focus, in each browser"
+  await painted()
+  let opened = side.box
+  expectThat opened.top == 0 and abs(opened.bottom - height) < 1 and abs(opened.right - width) < 1,
+    "sidebar stands at edge, as tall as window; got `" & $opened & "`"
+  expectThat text.box.right <= opened.left, "text wraps beside sidebar; got `" & $text.box & "`"
+  expectThat depth() > depth_whole, "law covers text that grows over gismu"
+  pressed.checkPlace(place, "gismu stays under finger")
+  look("with sidebar beside text")
+  for is_kept in [false, true]:
+    press(pressed)
+    await painted()
+    expectThat (TAG_STORED in pressed()) == is_kept, "next press finds gismu there too"
+    pressed.checkPlace(place, "gismu stays there, kept or dropped")
+
+  # Let text run on behind sidebar by key, then wrap again, as menu offers each.
+  for (is_behind, offered) in [(true, Message.MenuWrap), (false, Message.MenuBehind)]:
+    DOCUMENT.body.press("w", Held.Alt, "KeyW")
+    await painted()
+    expectThat (text.box.right == whole.right) == is_behind, "key changes what text does; got `" &
+        $text.box & "`"
+    pressed.checkPlace(place, "gismu stays where it is, behind or beside")
+    expectThat (if is_behind: "(lines behind)" else: "(lines wrap)") in settingsKept(),
+      "storage keeps setting; got `" & settingsKept() & "`"
+    DOCUMENT.body.press("/")
+    expectThat offered.words(LANGUAGE_PAGE) in texts("#found .row span:first-child"),
+      "menu offers other one"
+    byId("query").press("Escape")
+
+  # Go back to each control by keyboard: bar, with two rows beside sidebar on phone, hides none.
+  let scrolled = WINDOW.scrollY.to(float)
+  for control in all("#name, #entry, #suggest, #tags button, #tiles button"):
+    discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+    expectThat control.isHeld, "bar leaves `" & control.text & "` free beside sidebar"
+  discard WINDOW.scrollTo(0, scrolled)
+
+  # Cover foot of window as keyboard does: card keeps clear of it.
+  coverWindow(PART_COVERED)
+  let foot = ($WINDOW.getComputedStyle(side).paddingBottom.to(cstring)).lengthRead
+  expectThat abs(foot - height * PART_COVERED) < 1, "card ends over keyboard; got `" & $foot & "`"
+  coverWindow(0)
+  expectThat $WINDOW.getComputedStyle(side).paddingBottom.to(cstring) == "0px",
+    "card takes that room again"
+
+  # Close card: page stands as before.
+  DOCUMENT.body.press("Escape")
+  await painted()
+  expectThat not side.isDrawn and text.box.right == whole.right, "text takes whole width again"
+  pressed.checkPlace(place, "page stands as it did before card")
+  ended "Sidebar comes out at edge while card is open, and text wraps beside it or runs on behind"
+
+  # Open card from menu, where nothing of text was pressed: first thing under bar stays.
+  #   Gismu is that thing here, since page scrolls it to just under depth that style keeps for bar.
+  let reading = 8 + ($WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
+      .to(cstring)).lengthRead
+  DOCUMENT.body.style.minHeight = cstring("300vh")
+  discard WINDOW.scrollBy(0, pressed.box.top - reading)
+  await painted()
+  putClipboard((proc(text: cstring): JsObject = rejected(newJsObject())).toJs)
+  let changed = textChanged(byId("card"), cstring("\0"))
+  choose("copy")
+  await changed
+  await painted()
+  expectThat side.isDrawn and abs(text.box.right - whole.right) > 1, "card of command opens"
+  pressed.checkPlace(reading, "what person reads stays as card opens from menu")
+  closeCardSuite()
+  await painted()
+  pressed.checkPlace(reading, "what person reads stays as that card closes")
+
+  # Open card from tag and read on, then drop that tag on card: opener is out of view, then gone.
+  for is_dropped in [false, true]:
+    discard WINDOW.scrollTo(0, 0)
+    press(all("#tags .chip")[0])
+    await painted()
+    if is_dropped: press(all("#card .actions button")[0])
+    discard WINDOW.scrollBy(0, pressed.box.top - reading)
+    await painted()
+    expectThat is_dropped or all("#tags .chip")[0].box.bottom < 0, "law covers opener out of view"
+    DOCUMENT.body.press("Escape")
+    await painted()
+    pressed.checkPlace(reading, "what person reads stays, wherever opener of card is")
+  ended "Text stays in place as card opens from menu, and as card closes far from its opener"
+
+  # Press gismu right under bar: bar that grows beside sidebar pushes it down, and never hides it.
+  let bar = all(".bar")[0]
+  for _ in 1..2:
+    discard WINDOW.scrollBy(0, pressed.box.top - bar.box.bottom - 2)
+    await painted()
+    let place_high = pressed.box.top
+    press(pressed)
+    await painted()
+    pressed.checkPlace(max(place_high, bar.box.bottom), "gismu stands under bar")
+    closeCardSuite()
+    await painted()
+  DOCUMENT.body.style.minHeight = cstring("")
+  ended "Gismu pressed right under bar stays in view as bar grows"
+
+  # Press last gismu at foot of page, as first press of visit: line that goes leaves its room.
+  let last = all("#tiles .tile")[^1]
+  discard all(".page")[0].classList.remove(cstring("met"))
+  discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+  await painted()
+  let place_last = last.box.top
+  for _ in 1..2:
+    press(last)
+    await painted()
+    last.checkPlace(place_last, "gismu at foot of page stays as card opens")
+  closeCardSuite()
+  await painted()
+  last.checkPlace(place_last, "gismu at foot of page stays as first card closes")
+  checkTags(NAME_BESIDE)
+  typeInto("name", NAME_TAGGED)
+  discard WINDOW.scrollTo(0, 0)
+  ended "First card that closes at foot of page moves no gismu"
+
+
+proc say(text: string) = hear(cstring(text), is_whole = true)
+  ## Say line to page, as person who speaks does.
+
+
+proc saidState(): string = byId("heard-state").text
+  ## Read what page says over itself of hearing person.
+
+
+proc isHearing(): bool =
+  ## Test button says that page listens.
+  result = byId("voice").attribute("aria-label") == Message.VoiceStop.words(LANGUAGE_PAGE)
+  expectThat byId("voice").classList.contains(cstring"on").to(bool) == result,
+    "button shows what it says"
+
+
+proc checkVoice() =
+  ## Say lines, buttons and places in lists, and do by voice what other tests do by hand.
+  ##   Stand-in hears for browser (`voice.nim`), so it holds page and no recognition of speech.
+  typeInto("name", NAME_BESIDE)
+
+  # Show guess of speech, which does nothing yet, then do line once it is whole.
+  expectThat isShown("voice") and not isHearing() and saidState().len == 0, "page hears nobody yet"
+  discard byId("voice").click()
+  expectThat isHearing() and startsHeard() == 1 and $languageHeard() == "en-US",
+    "page listens from press"
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "page says what to say"
+  let tags = texts("#tags .chip")
+  hear("tag per", is_whole = false)
+  expectThat byId("heard-words").text == "tag per" and texts("#tags .chip") == tags,
+    "guess shows, and does nothing"
+  look("with voice heard")
+  say("Tag purdi.")
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  let tagged = INDEX_EXPECTED
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  say("undo")
+  checkTags(NAME_BESIDE)
+  say("Redo.")
+  INDEX_EXPECTED = tagged
+  checkTags(NAME_BESIDE)
+  say("untag purdi")
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  closeCardSuite()
+  ended "Line that person says does what same line of menu does"
+
+  # Read English, take meaning by its place, then press button of card by part of its words.
+  say("read " & QUERY_ENGLISH)
+  let meanings = texts("#card .meanings [lang=\"jbo\"]")
+  expectThat meanings.len > 1, "law covers word with meanings to choose from"
+  say("take two")
+  expectThat texts("#card .title") == @[meanings[1]], "place in list names meaning"
+  say("okay")
+  checkTags(NAME_BESIDE)
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
+  for _ in 1..2:
+    say("keep it")
+    checkTags(NAME_BESIDE)
+  say(LANGUAGE_PAGE.cardDrop(NAME_BESIDE).bare.toWords[0..1].join(" "))
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, meanings[1]], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say("drop it")
+  checkTags(NAME_BESIDE)
+  say("take one")
+  checkTags(NAME_BESIDE)
+  say("close")
+  expectThat not isShown("card"), "voice closes card"
+  say("okay")
+  expectThat not isShown("card") and not isShown("palette-back"),
+    "word that person says by chance does nothing where page asks for nothing"
+  checkTags(NAME_BESIDE)
+  let
+    glosses = texts("#tiles .tile .gloss")
+    alike = glosses.filterIt(it.toWords[0] == glosses[2].toWords[0])
+    (gismu, gloss) = (texts("#tiles .tile b")[^1], glosses[^1])
+  expectThat alike.len == 2, "law covers two glosses that open alike; got `" & $glosses & "`"
+  say(alike[0].toWords[0])
+  expectThat saidState() == LANGUAGE_PAGE.voiceWhich(alike).bare and not isShown("card"),
+    "page asks which one; got `" & saidState() & "`"
+  look("with question of voice")
+  say(gloss)
+  expectThat texts("#card .title") == @[gismu] and gismu in texts("#tags .chip"),
+    "gloss names gismu suggested; got `" & $texts("#card .title") & "`"
+  say("undo")
+  checkTags(NAME_BESIDE)
+  say("never mind")
+
+  # Answer question by place, since word that parts two buttons can be lojban; then name link.
+  say("tag purdi bakni")
+  say("close")
+  say(LANGUAGE_PAGE.tagRemove("purdi").bare.toWords[0])
+  expectThat "purdi" in saidState() and "bakni" in saidState(), "page asks which tag goes"
+  say("take two")
+  INDEX_EXPECTED = run(["tag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say("take the first")
+  expectThat tiles()[0][0] in texts("#tags .chip"), "question of before has no answer any more"
+  say("undo")
+  say("untag purdi")
+  INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_BESIDE)
+  say("close")
+  let link = all(".bar a")[^1]
+  say(link.text)
+  expectThat link.isFocused, "page leads person to link, and leaves for none"
+  ended "Voice names each button that person sees, by its words or by its place"
+
+  # Walk menu, take row, and leave line that is none of act as query.
+  say("next")
+  expectThat isShown("palette-back"), "menu opens to choose from"
+  let chosen = byId("query").attribute("aria-activedescendant")
+  say("next")
+  say("previous")
+  expectThat byId("query").attribute("aria-activedescendant") == chosen, "row after row, and back"
+  say("take " & $(acts().find("settings") + 1))
+  expectThat texts("#card .title") == @[Message.MenuSettings.words(LANGUAGE_PAGE)],
+    "place names row of menu; got `" & $texts("#card .title") & "`"
+  say("close")
+  say("garden gnome")
+  expectThat isShown("palette-back") and $byId("query").value.to(cstring) == "garden gnome",
+    "line that names nothing stays query"
+  say("close")
+  expectThat not isShown("palette-back"), "voice closes menu"
+  for (line, id) in [("open the menu", "palette-back"), ("show settings, please", "card")]:
+    say(line)
+    expectThat isShown(id) and nameInFront() == NAME_BESIDE, "`" & line & "` opens what it names"
+    if id == "palette-back":
+      let fold = DOCUMENT.querySelector("#palette details")
+      say("show " & fold.querySelector("summary").text)
+      expectThat fold.open.to(bool), "voice opens fold of menu"
+      fold.open = false
+    say("close")
+  ended "Voice walks menu, and what names nothing there is query"
+
+  # Write text by voice, in which no word acts till person ends it; empty text, and bring it back.
+  let written = $byId("text").value.to(cstring)
+  say("clear")
+  expectThat byId("text").value.to(cstring).len == 0, "voice empties text"
+  say("Write Alice was beginning")
+  expectThat saidState() == Message.VoiceWriting.words(LANGUAGE_PAGE), "page says how to end it"
+  for line in ["to get very tired.", "Close", "tag cukta"]: say(line)
+  say("done")
+  let dictated = "Alice was beginning to get very tired. Close tag cukta"
+  expectThat $byId("text").value.to(cstring) == dictated, "text holds each line; got `" &
+      $byId("text").value.to(cstring) & "`"
+  checkTags(NAME_BESIDE)
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "page listens again"
+  for line in ["clear", "write over", "done", "clear"]: say(line)
+  for expected in ["over", dictated]:
+    say(Message.MenuRestore.words(LANGUAGE_PAGE))
+    expectThat $byId("text").value.to(cstring) == expected, "voice brings each text back; got `" &
+        $byId("text").value.to(cstring) & "`"
+  for line in ["clear", "write good line", "wrong line", "scratch that", "done"]: say(line)
+  expectThat $byId("text").value.to(cstring) == "good line", "voice takes line back; got `" &
+      $byId("text").value.to(cstring) & "`"
+  byId("text").value = cstring(written)
+  ended "Voice writes text, empties it and brings it back"
+
+  # Open settings, and list of files, which browser serves only after press of key.
+  say("settings")
+  expectThat texts("#card .title") == @[Message.MenuSettings.words(LANGUAGE_PAGE)], "act by name"
+  pressRecently(false)
+  say(Message.SettingsOpen.words(LANGUAGE_PAGE))
+  expectThat DOCUMENT.activeElement.text == Message.SettingsOpen.words(LANGUAGE_PAGE),
+    "page leads person to button that lists files"
+  checkNotice(some(Message.NoticePress))
+  pressRecently(true)
+  say(Message.CardClose.words(LANGUAGE_PAGE))
+  expectThat not isShown("card"), "label of button that shows no words names it"
+  ended "Voice opens settings, and asks for one press where browser lists files"
+
+  # End session by voice, by silence and by refusal; press that comes early waits for end.
+  say("stop")
+  expectThat not isHearing() and stopsHeard() == 1 and saidState().len == 0, "voice ends session"
+  slowHearing(true)
+  for _ in 1..3: discard byId("voice").click()
+  expectThat isHearing() and startsHeard() == 2, "press before end of session waits for it"
+  endHearing()
+  expectThat isHearing() and startsHeard() == 3, "next session starts once last one ended"
+  slowHearing(false)
+
+  # Keep silent: page goes on to hear, and still writes; after long silence it stops, and says so.
+  let written_before = $byId("text").value.to(cstring)
+  say("write one")
+  let state = byId("heard-state").firstChild
+  failHearing("no-speech")
+  endHearing()
+  expectThat isHearing() and startsHeard() == 4, "page hears on after silence"
+  say("two")
+  expectThat ($byId("text").value.to(cstring)).endsWith(" one two"), "page writes on after silence"
+  expectThat state.isConnected.to(bool), "state that stays is said once"
+
+  # End session while page writes: words that come late still go into text, and do nothing else.
+  lateHearing("close the door")
+  discard byId("voice").click()
+  expectThat ($byId("text").value.to(cstring)).endsWith(" one two close the door"),
+    "late words go into text; got `" & $byId("text").value.to(cstring) & "`"
+  expectThat not isHearing() and saidState().len == 0 and not isShown("palette-back"),
+    "page that hears nobody says nothing; got `" & saidState() & "`"
+  byId("text").value = cstring(written_before)
+  discard byId("voice").click()
+  expectThat saidState() == Message.VoiceListening.words(LANGUAGE_PAGE), "next one writes nothing"
+  lateHearing("next")
+  say("stop")
+  expectThat isShown("palette-back") and saidState().len == 0, "late line acts, and nobody hears"
+  byId("query").press("Escape")
+
+  # Stop by bar of heard words, which stands over menu, and as page goes out of sight.
+  discard byId("voice").click()
+  say("menu")
+  expectThat byId("heard-stop").isHeld, "person by hand reaches it over menu"
+  discard byId("heard-stop").click()
+  expectThat not isHearing() and isShown("palette-back"), "button of bar stops hearing alone"
+  byId("query").press("Escape")
+  discard byId("voice").click()
+  hidePage(true)
+  hidePage(false)
+  expectThat not isHearing(), "page out of sight hears nobody"
+
+  # Keep silent for long, then have browser refuse.
+  discard byId("voice").click()
+  for _ in 1..100: endHearing()
+  expectThat not isHearing() and saidState().len > 0, "long silence ends session, and page says so"
+  let ended_state = saidState()
+  discard byId("heard-stop").click()
+  expectThat saidState().len == 0, "person by hand takes that away"
+  discard byId("voice").click()
+  failHearing("not-allowed")
+  endHearing()
+  expectThat not isHearing() and saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE) and
+      saidState() != ended_state, "page says nothing hears"
+  look("with voice refused")
+  DOCUMENT.body.press("Escape")
+  expectThat saidState().len == 0, "Escape takes that away"
+  refuseHearing(true)
+  DOCUMENT.body.press("l", Held.Alt, "KeyL")
+  expectThat not isHearing() and saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE),
+    "key starts session, and page says where it is refused"
+  refuseHearing(false)
+  DOCUMENT.body.press("Escape")
+  typeInto("name", NAME_TAGGED)
+  ended "Session ends by press, word, silence or refusal, and page says so"
+
+
+proc checkVoiceOpening() =
+  ## Find things by voice, and open one by its place in menu.
+  discard byId("voice").click()
+  say("find " & TAG_STORED)
+  let found = rows()
+  expectThat found.len > 0 and found == run(["find", TAG_STORED], INDEX_EXPECTED).printed
+      .mapIt(it.name), "voice finds as line does"
+  say("take one")
+  expectThat nameInFront() == found[0] and not isShown("palette-back"), "voice opens thing found"
+  say("open " & NAME_TAGGED)
+  expectThat nameInFront() == NAME_TAGGED, "voice names thing; got `" & nameInFront() & "`"
+
+  # Open thing by name as speech writes it, and sample by its place.
+  say("open " & NAME_STORED.toWords.join(" ").capitalizeAscii)
+  expectThat nameInFront() == NAME_STORED, "voice finds name of thing by its words; got `" &
+      nameInFront() & "`"
+  say("sample")
+  let samples = texts("#found .row")
+  expectThat samples.len == all("#samples .chip").len, "each sample stands in list; got `" &
+      $samples & "`"
+  say("take two")
+  expectThat nameInFront() in samples[1], "place names sample; got `" & nameInFront() & "`"
+
+  # Open sample and other thing over text of person: text comes back from each.
+  for line in ["sample kits", "open " & NAME_STORED]:
+    byId("text").value = cstring"text of person"
+    say(line)
+    expectThat $byId("text").value.to(cstring) != "text of person", "`" & line & "` has other text"
+    say("restore")
+    expectThat $byId("text").value.to(cstring) == "text of person", "text comes back after `" &
+        line & "`; got `" & $byId("text").value.to(cstring) & "`"
+  typeInto("name", NAME_TAGGED)
+  say("stop")
+  ended "Voice finds things, and opens one by its place or by its name"
+
+
+proc checkVoiceHost() {.async.} =
+  ## Listen to person through host of page, which has form of its own.
+  expectThat isShown("voice"), "page offers voice of host"
+  discard byId("voice").click()
+  expectThat isHearing() and startsHeard() == 1 and $languageHeard() == "en-US", "host listens"
+  hear("menu", is_whole = false)
+  expectThat not isShown("palette-back") and byId("heard-words").text == "menu", "guess shows"
+  say("menu")
+  expectThat isShown("palette-back"), "line of host acts"
+  say("close")
+  discard byId("voice").click()
+  expectThat not isHearing() and stopsHeard() == 1, "press ends session"
+
+  # End session from host, which starts next one by press alone, and refuse one.
+  discard byId("voice").click()
+  endHearing()
+  expectThat not isHearing() and startsHeard() == 2 and saidState().len > 0,
+    "page says that host stopped"
+  refuseHearing(true)
+  discard byId("voice").click()
+  for _ in 1..3: await nextFrame()
+  expectThat not isHearing() and saidState() == Message.VoiceFailed.words(LANGUAGE_PAGE),
+    "page says that host refused"
+  DOCUMENT.body.press("Escape")
+  ended "Page hears through its host"
 
 
 proc checkFocus() =
@@ -1246,7 +1819,7 @@ proc checkOpening() =
   discard all("#found .row[data-name]")[1].click()  # thing in front already
   expectThat $byId("text").value.to(cstring) == TEXT_ASKED, "thing opened again keeps its text"
   expectThat tiles().len > 0, "thing opened again keeps its suggestions"
-  choose("Report")
+  choose("report")
   expectThat cardRaw().len > 0, "law covers card of report that is open"
   DOCUMENT.body.press("/")
   discard all("#found .row[data-name]")[0].click()
@@ -1258,7 +1831,7 @@ proc checkOpening() =
   expectThat byId("status").text == Message.StatusServer.words(LANGUAGE_PAGE),
     "status says again what button does"
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Copy", "Undo", "Profile"],
+  expectThat acts() == @["copy", "lines", "times", "settings", "undo"],
     "menu offers no report, since that was of last thing; got `" & $acts() & "`"
   discard all("#found .row[data-name]")[1].click()
   checkTags(NAME_TAGGED)
@@ -1295,9 +1868,9 @@ proc checkMenu() =
   expectThat ghost("query") == 1.0, "words over field of menu show while it is empty"
   expectThat rows() == INDEX_EXPECTED.resources.mapIt(it.name),
     "empty query lists every thing, as `show` does"
-  expectThat acts() == @["Copy", "Undo", "Profile"],
+  expectThat acts() == @["copy", "lines", "times", "settings", "undo"],
     "menu offers each act that has something to act on; got `" & $acts() & "`"
-  expectThat all("#found .row")[0].attribute("data-act") == "Copy",
+  expectThat all("#found .row")[0].attribute("data-act") == "copy",
     "acts stand over things, however many things there are"
   expectThat rowChosen() == @[rows()[0]], "first thing is chosen all the same"
   expectThat all("#found [role=\"option\"]").len == acts().len + rows().len,
@@ -1342,6 +1915,8 @@ proc checkMenu() =
 
   # Find path of page over its name, on one line, both in height that bar has with no path.
   #   Notice can make bar higher by itself, so it is empty while suite reads that height.
+  #   Beside sidebar, bar of small window has two rows, so card is closed.
+  if isShown("card"): closeCardSuite()
   let
     (bar, notice) = (all(".bar")[0], byId("notice"))
     (path, name) = (all(".bar nav")[0], all(".bar h1")[0])
@@ -1575,7 +2150,7 @@ proc checkUndo() =
   checkTags(NAME_TAGGED)
   DOCUMENT.body.press("/")
   expectThat byId("query").press("z", Held.Control), "field of menu keeps it"
-  expectThat acts() == @["Copy", "Undo", "Redo", "Profile"],
+  expectThat acts() == @["copy", "lines", "times", "settings", "undo", "redo"],
     "menu offers both steps; got `" & $acts() & "`"
   byId("query").press("Escape")
   checkTags(NAME_TAGGED)
@@ -1594,17 +2169,17 @@ proc checkUndo() =
   ended "Key of undo that stays down takes one step, and no key near it takes any"
 
   # Take change back from menu, then from empty field, where person tags next.
-  choose("Redo")
+  choose("redo")
   INDEX_EXPECTED = once
   checkTags(NAME_TAGGED)
-  choose("Undo")
+  choose("undo")
   INDEX_EXPECTED = before
   checkTags(NAME_TAGGED)
   tagTyped("cukta")
   INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cukta"], before).index.get
   checkTags(NAME_TAGGED)
   DOCUMENT.body.press("/")
-  expectThat "Redo" notin acts(), "new change drops those taken back"
+  expectThat "redo" notin acts(), "new change drops those taken back"
   byId("query").press("Escape")
   byId("entry").press("z", Held.Control)
   INDEX_EXPECTED = before
@@ -1615,7 +2190,8 @@ proc checkUndo() =
   let name = "notes/undo.md"
   typeInto("name", name)
   DOCUMENT.body.press("/")
-  expectThat acts() == @["Profile"], "thing that nobody tagged has no change to take back"
+  expectThat acts() == @["lines", "times", "settings"],
+    "thing that nobody tagged has no change to take back"
   byId("query").press("Escape")
   for element in [DOCUMENT.body, byId("entry")]:
     expectThat not element.press("z", Held.Control), "key with no change to take back does nothing"
@@ -1753,7 +2329,9 @@ proc checkCostsTagging() =
 
 proc checkCostsFinding() =
   ## Count what each act that finds or opens thing asks of index that storage keeps: nothing.
-  const quiet: Costs = (0, 0, 0)
+  const
+    quiet: Costs = (0, 0, 0)
+    written: Costs = (1, 0, 1)  # act that changes setting, in text of its own
   costs("menu opened", quiet): DOCUMENT.body.press("/")
   costs("query typed", quiet): typeInto("query", TAG_STORED)
   costs("thing opened", quiet): byId("query").press("Enter")
@@ -1763,8 +2341,8 @@ proc checkCostsFinding() =
   costs("things sought from card", quiet): discard all("#card .actions button")[1].click()
   byId("query").press("Escape")
   closeCardSuite()
-  costs("times shown", quiet): choose("Profile")
-  costs("times hidden", quiet): choose("Profile")
+  costs("times shown", written): choose("times")
+  costs("times hidden", written): choose("times")
   ended "Act that finds or opens thing asks nothing of index of storage"
 
 
@@ -1781,7 +2359,7 @@ proc checkCommand() {.async.} =
       if is_refusing: rejected(newJsObject()) else: resolved(newJsObject())).toJs)
     byId("menu-open").clickFocused
     typeInto("query", Message.MenuCopy.words(LANGUAGE_PAGE))
-    expectThat acts() == @["Copy"] and rows().len == 0, "query finds act by its name"
+    expectThat acts() == @["copy"] and rows().len == 0, "query finds act by its name"
     expectThat all("#palette .empty").len == 0, "menu that lists act says never that it is empty"
     let changed = textChanged(byId(if is_refusing: "card" else: "notice"), cstring("\0"))
     byId("query").press("Enter")
@@ -1806,12 +2384,24 @@ proc checkCommand() {.async.} =
   # Change thing in front while card shows its command, by its tags and by its name.
   for is_name in [false, true]:
     let changed = textChanged(byId("card"), cstring("\0"))
-    choose("Copy")
+    choose("copy")
     await changed
     expectThat cardRaw() == toCommand(NAME_STORED, texts("#tags .chip")), "card shows command"
     if is_name: typeInto("name", NAME_TAGGED) else: discard all("#tags .remove")[0].click()
     expectThat not isShown("card"), "card goes once command is other one"
   ended "Card of command goes once name or tags change, so it never shows command of before"
+
+  # Let other page tag thing in front from suggestion, so command leaves gloss of that tag out.
+  let suggested = "(.nif27)\n(.lang \"rictadni-1\")\n(stidi \"brife\" \"wind\")\n"
+  writeStorage(cstring(KEY_INDEX), cstring(run(["tag", NAME_TAGGED, "-"],
+      storageText().readIndex.index, some(suggested)).index.get.toNif))
+  tagTyped("carvi")
+  putClipboard((proc(text: cstring): JsObject = resolved(newJsObject())).toJs)
+  let copied = textChanged(byId("notice"), cstring("\0"))
+  choose("copy")
+  await copied
+  checkNotice(some(Message.NoticeCopiedBare))
+  ended "Page says so where command leaves out English that came with tag"
 
 
 proc checkProfile() {.async.} =
@@ -1820,7 +2410,7 @@ proc checkProfile() {.async.} =
   # Show panel from menu, then hide and show it by its key, whose letter Alt can change.
   expectThat not isShown("profile"), "panel is hidden until person asks for it"
   typeInto("name", NAME_TAGGED)
-  choose("Profile")
+  choose("times")
   expectThat isShown("profile"), "act of menu shows panel"
   DOCUMENT.body.press("π", Held.Alt, "KeyP")
   expectThat not isShown("profile"), "key hides panel"
@@ -1844,11 +2434,12 @@ proc checkProfile() {.async.} =
   expectThat isShown("card") and not isShown("profile"), "Escape in panel hides panel"
   expectThat byId("menu-open").isFocused, "button that shows panel again takes its focus"
   DOCUMENT.body.press("/")
-  expectThat Message.MenuProfile.words(LANGUAGE_PAGE) in texts("#found .row"), "menu offers panel"
+  expectThat Message.MenuProfile.words(LANGUAGE_PAGE) in texts("#found .row span:first-child"),
+    "menu offers panel"
   byId("query").press("Escape")
-  choose("Profile")
+  choose("times")
   DOCUMENT.body.press("/")
-  expectThat Message.MenuProfileHide.words(LANGUAGE_PAGE) in texts("#found .row"),
+  expectThat Message.MenuProfileHide.words(LANGUAGE_PAGE) in texts("#found .row span:first-child"),
     "menu offers to hide panel, while it shows"
   byId("query").press("Escape")
 
@@ -1932,7 +2523,7 @@ proc checkProfile() {.async.} =
   while CELL_EMPTY in cells():
     let count = cells().count(CELL_EMPTY)
     await textChanged(byId("profile-sizes"), byId("profile-sizes").textContent.to(cstring))
-    expectThat WINDOW.localStorage.length.to(int) == 1, "trial takes no room in storage"
+    expectThat WINDOW.localStorage.length.to(int) == 2, "trial takes no room in storage"
     let menus = texts("#profile-sizes [data-work=\"Menu\"] td[data-at]")
     if menus.countIt(it != CELL_EMPTY) > listed.len: listed.add all(".trial .row").len
     expectThat cells().count(CELL_EMPTY) < count, "each step fills cell"
@@ -1957,11 +2548,787 @@ proc checkProfile() {.async.} =
   await first
   while cells().count(CELL_EMPTY) == cells().len:
     await textChanged(byId("profile-sizes"), byId("profile-sizes").textContent.to(cstring))
-  choose("Profile")
+  choose("times")
   while all(".trial").len > 0: await nextFrame()
   expectThat CELL_EMPTY in cells(), "trial stops once panel is hidden"
   checkTags(NAME_TAGGED)
   ended "Trial stops once person hides panel"
+
+
+proc checkLines() =
+  ## Check what row each act gives as line of menu, and what it does.
+  INDEX_EXPECTED = storageText().readIndex.index  # last test tagged things without `run`
+  typeInto("name", NAME_TAGGED)
+
+  # Read row while person types, then run it.
+  DOCUMENT.body.press("/")
+  typeInto("query", "unt")
+  expectThat lines() == @["untag "], "name in part gives its act; got `" & $lines() & "`"
+  byId("query").press("Enter")
+  expectThat isShown("palette-back") and $byId("query").value.to(cstring) == "untag ",
+    "act that lacks words waits for them in field"
+  typeInto("query", "effort")
+  expectThat lines().len == 5 and texts("#terms li").len > 0,
+    "word alone gives values of setting, and stays query too"
+  look("with values of setting in menu")
+  typeInto("query", "tag bakni xirma")
+  expectThat lines() == @["tag bakni xirma"] and all("#found .row").len == 1,
+    "line of act stands alone"
+  expectThat texts("#terms li").len == 0, "line of act is no query"
+  look("with line of act in menu")
+  byId("query").press("Enter")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "bakni", "xirma"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("palette-back") and texts("#card .title") == @["xirma"],
+    "line tags thing as field of tags does"
+  checkNotice(some(Message.NoticeKept))
+  ended "Line of menu says what it will do, then does it"
+
+  # Run each other act that takes words.
+  sayLine("untag bakni xirma")
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "bakni", "xirma"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  checkNotice(some(Message.NoticeRemoved))
+  let removed = INDEX_EXPECTED
+  for (line, index) in [
+    ("undo", run(["tag", NAME_TAGGED, "bakni", "xirma"], removed).index.get), ("redo", removed),
+  ]:
+    sayLine(line)
+    INDEX_EXPECTED = index
+    checkTags(NAME_TAGGED)
+  sayLine("untag bakni")
+  checkTags(NAME_TAGGED)
+  checkNotice(some(Message.NoticeAbsent))
+  sayLine("untag " & WORDS_REFUSED[1])
+  checkProblems([("entry", run(["untag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report
+      .unmarked)])
+  typeInto("entry", "")
+  sayLine("read " & TAG_STORED)
+  expectThat texts("#card .title") == @[TAG_STORED], "line reads word"
+  sayLine("open " & NAME_STORED)
+  checkTags(NAME_STORED)
+  for words in [QUERY_RANKED, "tag " & TAG_STORED, "effort"]:  # last two read as line alone
+    DOCUMENT.body.press("/")
+    typeInto("query", "find " & words)
+    expectThat lines().len == 0 and acts().len == 0, "line finds, and offers no act; got `" &
+        $lines() & "`"
+    expectThat rows() == run(@["find"] & words.splitWhitespace, INDEX_EXPECTED).printed
+        .mapIt(it.name), "line finds `" & words & "` as `find` does"
+    byId("query").press("Escape")
+  sayLine("sample kits")
+  expectThat nameInFront() == "la .kits.", "line opens sample whose name holds its words"
+  typeInto("name", NAME_TAGGED)
+  typeInto("name", "")
+  sayLine("untag " & TAG_STORED)
+  checkProblems([("name", Message.ProblemName.words(LANGUAGE_PAGE))])
+  typeInto("name", NAME_TAGGED)
+  ended "Each act that takes words runs from line of menu"
+
+  # Name act that takes nothing, as file does, and tap row that waits for words.
+  for (typed, act) in [("ask", "ask"), ("suggest", "ask"), ("sizes", "sizes"), ("lin", "lines")]:
+    DOCUMENT.body.press("/")
+    typeInto("query", typed)
+    expectThat act in acts(), "`" & typed & "` gives row of `" & act & "`; got `" & $acts() & "`"
+    byId("query").press("Escape")
+  DOCUMENT.body.press("/")
+  typeInto("query", "tag ")
+  discard byId("query").blur()
+  discard all("#found .row[data-line]")[0].click()
+  expectThat byId("query").isFocused, "tap on row that waits for words keeps keyboard of phone"
+  byId("query").press("Escape")
+  ended "Act answers to its name of file, and row that waits for words keeps field"
+
+  # Change settings by line: page shows its own, and keeps each other one for `suggester`.
+  sayLine("times on")
+  expectThat isShown("profile"), "line shows panel"
+  sayLine("times flip")
+  expectThat not isShown("profile"), "line flips setting"
+  sayLine("effort low")
+  checkNotice(some(Message.NoticeSetting))
+  expectThat "(effort low)" in settingsKept() and "(times off)" in settingsKept(),
+    "storage keeps each setting; got `" & settingsKept() & "`"
+  ended "Line of menu changes each setting, and storage keeps it"
+
+  # Type value that setting has: row says what setting does, and not what its act would do now.
+  for (line, help) in [
+    ("times off", Message.HelpTimes), ("lines wrap", Message.HelpLines),
+  ]:
+    DOCUMENT.body.press("/")
+    typeInto("query", line)
+    expectThat texts("#found .row[data-line] .kind") == @[help.words(LANGUAGE_PAGE)],
+      "row of `" & line & "` says what line does; got `" &
+          $texts("#found .row[data-line] .kind") & "`"
+    byId("query").press("Escape")
+  ended "Row of line that gives setting its value says what setting does"
+
+  # Press key of setting over open menu: its row says what it does now, and choice of row stays.
+  for (action, key, shown, hidden) in [
+    ("times", "P", Message.MenuProfileHide, Message.MenuProfile),
+    ("lines", "W", Message.MenuWrap, Message.MenuBehind),
+  ]:
+    DOCUMENT.body.press("/")
+    byId("query").press("ArrowDown")
+    let
+      row = byId("found").querySelector(cstring(".row[data-act=\"" & action & "\"]"))
+      chosen = byId("query").attribute("aria-activedescendant")
+    for message in [shown, hidden]:
+      byId("query").press(key.toLowerAscii, Held.Alt, "Key" & key)
+      expectThat row.querySelector(cstring("span")).text == message.words(LANGUAGE_PAGE),
+        "row of `" & action & "` follows key; got `" &
+            row.querySelector(cstring("span")).text & "`"
+      expectThat byId("query").attribute("aria-activedescendant") == chosen,
+        "choice of row stays"
+    byId("query").press("Escape")
+  ended "Row of setting in open menu follows key that changes it"
+
+
+proc checkSettings() {.async.} =
+  ## Change text of settings on its card, by hand, by file and from other page, and use its keys.
+  choose("settings")
+  let field = all("#card .settings")[0]
+  proc text(): string = $field.value.to(cstring)
+    ## Read text that card shows.
+  proc typeText(text: string) =
+    ## Put text into field, as typing does.
+    field.value = cstring(text)
+    discard field.dispatchEvent(initInput())
+  proc button(message: Message): JsObject =
+    ## Find button of card by its words.
+    for button in all("#card .actions button"):
+      if button.text == message.words(LANGUAGE_PAGE): return button
+  expectThat text() == settingsKept(), "card shows text that storage keeps"
+  expectThat all("#card .title")[0].isFocused, "card person asked for takes focus"
+  look("with settings on card")
+
+  # Type text: each line that page can take counts at once, and each other one is named.
+  typeText(SETTINGS_TYPED)
+  expectThat settingsKept() == SETTINGS_TYPED, "storage keeps text as it is typed"
+  expectThat isShown("profile"), "setting counts at once"
+  expectThat all("#card .problems li").mapIt(it.text.strip(chars = {'['}).split(':')[0]) ==
+      @["Line 3", "Line 5"], "card names each line it passes over; got `" &
+      $texts("#card .problems li") & "`"
+  look("with problems of settings on card")
+  field.press("/")
+  DOCUMENT.body.press("/")
+  expectThat not isShown("palette-back"), "key that text no longer gives does nothing"
+  DOCUMENT.body.press("F2", code = "F2")
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+
+  # Undo by key that text gives it, which types itself in field, and by no other key.
+  for element in [DOCUMENT.body, byId("entry")]:
+    expectThat element.press("z", Held.Control), "key that text no longer gives is left to browser"
+  expectThat byId("entry").press("u"), "letter types itself in field"
+  checkTags(NAME_TAGGED)
+  expectThat not DOCUMENT.body.press("u"), "letter that text gives takes step"
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  DOCUMENT.body.press("t", Held.Alt, "KeyT")
+  expectThat not isShown("profile"), "key flips setting"
+  expectThat settingsKept() == SETTINGS_TYPED.replace("(times on)", "(times off)"),
+    "key rewrites one value of text"
+  expectThat byId("menu-open").querySelector(cstring("kbd")).isNull,
+    "button of act with no key names none"
+  ended "Text of settings counts as person types it, its keys act, and card names each wrong line"
+
+  # Start over, then bring text back.
+  discard byId("menu-open").click()
+  discard all("#found .row[data-act=\"settings\"]")[0].click()
+  let (field_new, before) = (all("#card .settings")[0], settingsKept())
+  discard button(Message.SettingsReset).click()
+  expectThat "(key \"Slash\" (menu))" in $field_new.value.to(cstring), "first text comes back"
+  discard button(Message.SettingsBefore).click()
+  expectThat $field_new.value.to(cstring) == before and settingsKept() == before,
+    "text of person comes back whole"
+  look("with text of before on card")
+  ended "Person starts over, and brings text back"
+
+  # Save text as file, and open other one; file with no settings changes nothing.
+  var given = ("", "")
+  let said = textChanged(byId("card"), byId("card").textContent.to(cstring))
+  catchDownload(proc(name, text: cstring) = given = ($name, $text))
+  discard button(Message.SettingsSave).click()
+  await said
+  while given[0].len == 0: await nextFrame()
+  expectThat given == ("settings.nif.txt", before), "file holds text; got `" & $given & "`"
+  let
+    input = all("#card input[type=\"file\"]")[0]
+    refused = textChanged(byId("card"), byId("card").textContent.to(cstring))
+  input.chooseFile("no settings")
+  await refused
+  expectThat settingsKept() == before, "file with no settings changes nothing"
+  expectThat Message.SettingsForeign.words(LANGUAGE_PAGE) in texts("#card .part"), "card says why"
+  let opened = textChanged(byId("card"), byId("card").textContent.to(cstring))
+  input.chooseFile(cstring(SETTINGS_OTHER))
+  await opened
+  expectThat settingsKept() == SETTINGS_OTHER and $field_new.value.to(cstring) == SETTINGS_OTHER,
+    "file takes place of text"
+  ended "Text of settings goes out as file, and comes in again"
+
+  # Take text that other page of browser keeps.
+  let
+    other = addFrame()
+    heard = textChanged(byId("menu-open"), byId("menu-open").textContent.to(cstring))
+  discard other.localStorage.setItem(cstring(KEY_SETTINGS), cstring(SETTINGS_TYPED.replace(
+      "(key \"Foo\"", "(key \"F4\"")))
+  await heard
+  expectThat isShown("profile"), "setting of other page holds here"
+  DOCUMENT.body.press("F4", code = "F4")
+  expectThat isShown("palette-back"), "key of other page acts here"
+  byId("query").press("Escape")
+  discard button(Message.SettingsReset).click()
+  expectThat not isShown("profile"), "first text hides panel"
+  closeCardSuite()
+  ended "Settings that other page of browser keeps hold here at once"
+
+  # Flip setting by key where other page flipped it with no event heard here: its text stays whole.
+  #   Key does what person sees here, and not opposite of what other page chose.
+  for is_shown in [true, false]:
+    let text = SETTINGS_KEPT.replace("(key", "(key \"Alt+P\" (times flip)) (key")
+        .replace("(times on)", if is_shown: "(times on)" else: "(times off)")
+    writeStorage(cstring(KEY_SETTINGS), cstring(text))
+    DOCUMENT.body.press("p", Held.Alt, "KeyP")
+    expectThat isShown("profile") == is_shown, "key flips what person sees"
+    expectThat settingsKept() == text, "text of other page stays; got `" & settingsKept() & "`"
+  ended "Change of setting leaves text that other page of browser kept unheard"
+
+  # Clear storage in other page: first text holds here again, as no tag does.
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  tagTyped("purdi")
+  let
+    index = storageText()
+    dropped = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
+  discard other.localStorage.clear()
+  await dropped
+  expectThat byId("menu-open").querySelector(cstring("kbd")).text == "/",
+    "first text gives menu its key again"
+  let filled = textChanged(byId("tags"), byId("tags").textContent.to(cstring))
+  discard other.localStorage.setItem(cstring(KEY_INDEX), cstring(index))
+  await filled
+  checkTags(NAME_TAGGED)
+  discard all("#tags .remove")[^1].click()
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "purdi"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  ended "First settings hold again once other page of browser clears storage"
+
+
+proc typeSettings(text: string) =
+  ## Put text into card of settings, as typing does, and close card.
+  discard byId("menu-open").click()
+  discard byId("found").querySelector(cstring(".row[data-act=\"settings\"]")).click()
+  let field = all("#card .settings")[0]
+  field.value = cstring(text)
+  discard field.dispatchEvent(initInput())
+  closeCardSuite()
+
+
+proc checkKeys() =
+  ## Press keys that text of settings gives, where page or browser already has use for them.
+  let kept = settingsKept()
+  typeSettings(SETTINGS_KEYS)
+  checkTags(NAME_TAGGED)
+
+  # Press key whose words read as line of other act: they find, and no Enter after it acts.
+  DOCUMENT.body.press("F4", code = "F4")
+  expectThat $byId("query").value.to(cstring) == "find tag purdi", "field shows what key finds"
+  for _ in 1..2: byId("query").press("Enter")
+  if isShown("palette-back"): byId("query").press("Escape")
+  checkTags(NAME_TAGGED)
+  ended "Key that finds runs no act that its words name"
+
+  # Press key with Alt over chosen row: neither row nor act of key runs.
+  DOCUMENT.body.press("/")
+  typeInto("query", "tag purdi")
+  byId("query").press("Enter", Held.Alt, "Enter")
+  expectThat isShown("palette-back"), "menu stays open"
+  checkTags(NAME_TAGGED)
+  ended "Key with Alt over open menu runs no row and no act"
+
+  # Press Escape, which text gives to menu: it still closes menu and card, and then opens menu.
+  byId("query").press("Escape")
+  expectThat not isShown("palette-back"), "Escape closes menu"
+  sayLine("read " & TAG_STORED)
+  DOCUMENT.body.press("Escape")
+  expectThat not isShown("card") and not isShown("palette-back"), "Escape closes card"
+  DOCUMENT.body.press("Escape")
+  expectThat isShown("palette-back"), "Escape does its act where nothing stands on top"
+  byId("query").press("Escape")
+  ended "Escape closes what stands on top before its act counts"
+
+  # Press Enter and Tab: each works control that has focus, and Enter does its act elsewhere.
+  expectThat byId("menu-open").press("Enter"), "button keeps Enter"
+  for element in [DOCUMENT.body, byId("menu-open")]:
+    expectThat element.press("Tab"), "Tab moves focus, whatever text says"
+  expectThat not isShown("palette-back"), "Tab does no act"
+  expectThat not DOCUMENT.body.press("Enter"), "Enter does its act where no control has focus"
+  checkNotice(some(Message.NoticeAbsent))
+  ended "Enter and Tab keep working each control"
+
+  # Keep key down, then press key that names sample by part of its name, as line does.
+  DOCUMENT.body.press("t", Held.Alt, "KeyT", is_repeat = true)
+  expectThat not isShown("profile"), "key that stays down flips nothing again"
+  DOCUMENT.body.press("F2", code = "F2")
+  expectThat nameInFront() == "la .kits.", "key opens sample as line does"
+  typeInto("name", NAME_TAGGED)
+  typeSettings(kept)
+  ended "Key acts once, and names sample as line does"
+
+
+proc stop(): JsObject = DOCUMENT.activeElement
+  ## Give control that walk stands on.
+
+
+proc next(count = 1) =
+  ## Press key of next step so many times, wherever focus is.
+  for _ in 1..count: stop().press("F6", code = "F6")
+
+
+proc take() = stop().press("F7", code = "F7")
+  ## Press key that takes what walk stands on.
+
+
+proc leave() = stop().press("j", Held.Alt, "KeyJ")
+  ## Press key that leaves what stands on top.
+
+
+proc usable(): seq[JsObject] =
+  ## List each control that person can use now, in order of page.
+  all("a[href], button, input, textarea, summary").filterIt(
+    it.isDrawn and not it.disabled.to(bool) and it.closest(cstring"[inert]").isNull)
+
+
+proc precedes(a, b: JsObject): bool {.importjs: "(!!(#.compareDocumentPosition(#) & 4))".}
+  ## Test first element stands before second one on page, and not around it.
+
+
+proc expectNext(place: JsObject, name: string) =
+  ## Step once, and check walk goes on from place, as Tab does, though control there can be gone.
+  let following = usable().filterIt(place.precedes(it))
+  next()
+  expectThat following.len > 0 and stop() == following[0], "walk goes on after " & name &
+      "; got `" & stop().text & "`"
+
+
+proc reach(element: JsObject, name: string): int =
+  ## Step until walk stands on element, and count presses; each one steps once round page at most.
+  let most = all("a[href], button, input, textarea, summary").len + countRows()
+  while stop() != element:
+    if result > most:
+      expectThat false, "walk reaches " & name
+      return
+    next()
+    inc result
+
+
+proc spell(letters: string): int =
+  ## Take each letter from board, by its group first, and count presses.
+  for letter in letters:
+    for is_group in [true, false]:
+      let found = all("#board-keys button").filterIt(it.translate.to(bool) == false and
+          letter in it.text and (it.text.len > 1) == is_group)
+      expectThat found.len == 1, "board offers `" & letter & "` once; got `" & $found.len & "`"
+      if found.len != 1: return
+      result += reach(found[0], "letter `" & letter & "`") + 1
+      take()
+
+
+proc checkWalk() {.async.} =
+  ## Reach each control, spell words and take rows by three keys alone, as person with few does.
+  let kept = settingsKept()
+  typeSettings(SETTINGS_WALK)
+  typeInto("name", NAME_TAGGED)
+
+  # Walk once round page: each control that person can use comes once, in order, and back again.
+  let controls = usable()
+  discard stop().blur()
+  var seen: seq[JsObject]
+  for _ in 1..controls.len:
+    next()
+    seen.add stop()
+  expectThat seen == controls, "walk stops once on each control, as Tab does; got `" &
+      $seen.len & "` for `" & $controls.len & "`"
+  next()
+  expectThat stop() == controls[0], "walk comes round"
+  for _ in 1..2: stop().press("F9", code = "F9")
+  expectThat stop() == controls[^2], "walk goes back"
+  discard stop().blur()
+  take()
+  expectThat not isShown("board"), "key that takes does nothing where walk stands nowhere"
+  ended "Walk by three keys stops once on each control of page"
+
+  # Tag thing by letters alone: gismu that they open stand first, and one of them ends line.
+  discard reach(byId("entry"), "field of tags")
+  take()
+  expectThat isShown("board") and not byId("entry").isHeld, "board takes page's place"
+  expectThat byId("board-name").text == Message.TagsEntry.words(LANGUAGE_PAGE) and
+      byId("board").attribute("aria-describedby") == "board-name board-text",
+    "board names field that it writes into; got `" & byId("board-name").text & "`"
+  let capitals = all("#board-keys button").filterIt(it.text == "A B C D E F G")
+  expectThat capitals.len == 1 and capitals[0].attribute("aria-label") ==
+      LANGUAGE_PAGE.boardCapitals('A', 'G'), "screen reader tells capitals from small letters"
+  look("with board of letters")
+  let count = spell("cuk")
+  expectThat $byId("entry").value.to(cstring) == "cuk" and byId("board-text").text == "cuk" and
+      byId("board-said").text == "cuk", "field and board show letters taken"
+  expectThat count < 40, "three letters take few presses; got `" & $count & "`"
+  look("with names that letters open")
+  let names = all("#board-keys button").filterIt(it.text == "cukta")
+  expectThat names.len == 1, "board offers gismu; got `" & $texts("#board-keys button") & "`"
+  discard reach(names[0], "gismu")
+  take()
+  INDEX_EXPECTED = run(["tag", NAME_TAGGED, "cukta"], INDEX_EXPECTED).index.get
+  checkTags(NAME_TAGGED)
+  expectThat not isShown("board") and stop() == byId("entry"), "field has focus again"
+  INDEX_EXPECTED = run(["untag", NAME_TAGGED, "cukta"], INDEX_EXPECTED).index.get
+  sayLine("untag cukta")
+  checkTags(NAME_TAGGED)
+  ended "Letters alone tag thing in front"
+
+  # Write text with space and new line, take letter back, and leave letters, then board.
+  let written = $byId("text").value.to(cstring)
+  typeInto("text", "û𝐦")  # last letter takes two units of browser, and four bytes
+  discard reach(byId("text"), "text")
+  take()
+  proc reachKey(message: Message) =
+    ## Step to button of board that words name.
+    discard reach(all("#board-keys button").filterIt(
+        it.text == message.words(LANGUAGE_PAGE))[0], $message)
+  reachKey(Message.BoardBack)
+  take()
+  expectThat $byId("text").value.to(cstring) == "û", "board takes whole letter back; got `" &
+      $byId("text").value.to(cstring) & "`"
+  expectThat stop().text == Message.BoardBack.words(LANGUAGE_PAGE),
+    "next letter goes back by one press more"
+  stop().press("F7", code = "F7", is_repeat = true)
+  expectThat $byId("text").value.to(cstring) == "û", "key that stays down takes once"
+  for message in [Message.BoardSpace, Message.BoardLine]:
+    reachKey(message)
+    take()
+  discard spell("Hi!'")
+  reachKey(Message.BoardBack)
+  take()
+  expectThat $byId("text").value.to(cstring) == "û \nHi!", "text holds each letter; got `" &
+      $byId("text").value.to(cstring) & "`"
+  let groups = texts("#board-keys button")
+  discard reach(all("#board-keys button")[1], "second group")
+  take()
+  expectThat texts("#board-keys button") == groups[1].split(' '), "letters of group stand there"
+  leave()
+  expectThat texts("#board-keys button") == groups and stop().text == groups[1],
+    "first press leaves letters, and walk stands on their group"
+  DOCUMENT.body.press("/")
+  expectThat not isShown("palette-back"), "no other key acts under board"
+  leave()
+  expectThat not isShown("board") and stop() == byId("text"), "second press leaves board"
+  typeInto("text", written)
+  ended "Letters write text, and each step back leaves one thing"
+
+  # Open menu, step through its rows and onto its field, and run line that letters spell.
+  discard reach(byId("menu-open"), "button of menu")
+  take()
+  proc chosen(): string = byId("query").attribute("aria-activedescendant")
+    ## Read id of row that menu has chosen.
+  let
+    rows = countRows()
+    is_on_field = stop() == byId("query") and
+        all("#found .row[aria-selected=\"true\"]").len == 0
+  expectThat isShown("palette-back") and rows > 1 and is_on_field,
+    "walk stands on field of menu that it opens, and not past each act"
+  next()
+  expectThat chosen() == "found-0", "walk goes by rows"
+  next()
+  expectThat chosen() == "found-1", "row after row"
+  for _ in 1..2: stop().press("F9", code = "F9")
+  expectThat stop() == byId("query") and all("#found .row[aria-selected=\"true\"]").len == 0,
+    "walk stands on field of menu"
+  stop().press("ArrowDown")
+  expectThat chosen() == "found-0", "arrow chooses first row from there"
+  stop().press("F9", code = "F9")
+  stop().press("ArrowUp")
+  expectThat chosen() == "found-" & $(rows - 1), "other arrow chooses last one"
+  next(2)
+  discard reach(byId("query"), "field of menu")
+  next(rows + 1)
+  expectThat stop() != byId("query"), "walk goes on after last row"
+  stop().press("F9", code = "F9")
+  expectThat chosen() == "found-" & $(rows - 1), "walk comes back to last row"
+  next(1)
+  discard reach(byId("query"), "field of menu")
+  take()
+  discard spell("settin")
+  look("with board of letters over menu")
+  discard reach(all("#board-keys button").filterIt(
+      it.text == Message.BoardDone.words(LANGUAGE_PAGE))[0], "end of line")
+  take()
+  expectThat isShown("card") and not isShown("board") and not isShown("palette-back"),
+    "line that letters spell runs"
+  expectNext(all("#card .title")[0], "title of card that menu opened")
+  expectThat stop() == all("#card .close")[0], "card comes next, and not top of page"
+  take()
+  expectThat not isShown("card"), "walk reaches buttons of card"
+  ended "Three keys walk menu, and letters write its line"
+
+  # Name thing by letters, where index offers its names, and fill field to its bound.
+  discard reach(byId("name"), "name of thing")
+  typeInto("name", "notes/t")
+  take()
+  let offered = texts("#board-keys button").filterIt(it.startsWith("notes/"))
+  expectThat NAME_STORED in offered and NAME_TAGGED in offered, "board offers names of index"
+  discard reach(all("#board-keys button").filterIt(it.text == NAME_TAGGED)[0], "name of index")
+  take()
+  expectThat nameInFront() == NAME_TAGGED, "name comes in front"
+  let full = repeat('a', 495) & " cukt"
+  typeInto("entry", full)
+  discard reach(byId("entry"), "field of tags")
+  take()
+  for word in ["a b c d e f g", "cukta"]:
+    discard reach(all("#board-keys button").filterIt(it.text == word)[0], "`" & word & "`")
+    take()
+    if stop().text == "a": take()
+    expectThat $byId("entry").value.to(cstring) == full and isShown("board"),
+      "field takes no `" & word & "` past its bound, and its line goes nowhere"
+  expectThat not isShown("entry-problem"), "word that is not whole is no tag of anybody"
+  DOCUMENT.body.press("Escape")
+  expectThat not isShown("board"), "Escape leaves board too"
+  typeInto("entry", "")
+  ended "Board offers names of index, and keeps bound of field"
+
+  # Remove last tag, and take meaning on card: each control goes away under walk.
+  tagTyped("purdi")
+  closeCardSuite()
+  let count_tags = texts("#tags .chip").len
+  discard reach(all("#tags .remove")[^1], "last tag")
+  take()
+  expectThat texts("#tags .chip").len == count_tags - 1, "walk removes tag"
+  next()
+  expectThat stop() == byId("entry"), "walk goes on after tag that is gone"
+  tagTyped(QUERY_ENGLISH)
+  discard reach(all("#card .meanings button")[0], "first meaning")
+  take()
+  expectThat all("#card .title")[0].isFocused, "card reads meaning"
+  expectNext(all("#card .title")[0], "title of card")
+  typeInto("entry", "")
+
+  # Let text run on behind card: control under it stays where it is once walk leaves card.
+  sayLine("lines behind")
+  tagTyped("purdi")
+  # Sidebar slides in, and text wraps or runs on only after that begins, so let both stand.
+  for _ in 1..3: await nextFrame()
+  for moving in byId("side").getAnimations().toArray.to(seq[JsObject]): discard moving.finish()
+  let under = usable().filterIt(not byId("side").contains(it).to(bool) and not it.isHeld)
+  expectThat under.len > 0, "card stands over text"
+  let covered = if under.len > 0: under[0] else: byId("text")
+  discard reach(covered, "control under card")
+  leave()
+  expectThat not isShown("card") and stop() == covered and covered.isHeld,
+    "walk keeps its place as card closes over it"
+  sayLine("lines wrap")
+  sayLine("untag purdi")
+  INDEX_EXPECTED = indexStored()
+  ended "Walk keeps its place where control goes away or stands under card"
+
+  # Say line while board stands open: voice closes it, and nobody presses what stands under it.
+  discard byId("voice").click()
+  discard reach(byId("entry"), "field of tags")
+  take()
+  expectThat byId("heard").inert.to(bool), "board covers heard words too"
+  say("garden gnome")
+  expectThat not isShown("board") and isShown("palette-back"), "voice needs no board"
+  say("close")
+  say("stop")
+  ended "Voice takes over from board"
+
+  # Start over, and open text of other page: neither one gives keys of walk, so last ones stay.
+  choose("settings")
+  let (field, walked) = (all("#card .settings")[0], settingsKept())
+  discard reach(buttonSettings(Message.SettingsReset), "button that starts over")
+  take()
+  let first = settingsKept()
+  expectThat "(next)" notin first, "first text gives walk no key"
+  expectThat all("#card .problems li").len == 1, "card says that keys of before stay"
+  look("with keys of walk that text gives no more")
+  discard reach(buttonSettings(Message.SettingsBefore), "button that brings back")
+  take()
+  expectThat settingsKept() == walked and all("#card .problems li").len == 0,
+    "walk brings its own keys back"
+
+  # Keep text from other page while board stands over settings: next letter goes after that one.
+  discard reach(field, "text of settings")
+  take()
+  take()
+  let other = SETTINGS_WALK & "# other #"
+  writeStorage(cstring(KEY_SETTINGS), cstring(other))
+  discard WINDOW.dispatchEvent(initStored(cstring(KEY_SETTINGS)))
+  take()
+  expectThat settingsKept() == other & "a", "letter goes after text of other page; got `" &
+      settingsKept() & "`"
+  leave()
+  typeSettings(kept)
+  ended "No text takes keys of walk away while page stands open"
+
+
+proc checkWalkAsked() {.async.} =
+  ## Ask for gismu by three keys: button that goes off and one that hides leave walk its place.
+  let kept = settingsKept()
+  typeSettings(SETTINGS_WALK)
+  typeInto("name", "notes/walk.md")
+  (ANSWER_GIVEN, FRAMES_WAITED) = (ANSWER_STUB, 2)
+  typeInto("text", TEXT_ASKED)
+  discard reach(byId("suggest"), "button that asks")
+  let asked = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
+  take()
+  expectThat byId("suggest").disabled.to(bool), "button goes off while page asks"
+  expectNext(byId("suggest"), "button that is off")
+  await asked
+  discard reach(byId("keep"), "button that keeps all")
+  take()
+  expectThat not isShown("keep"), "button hides once each is kept"
+  next()
+  expectThat stop() == all("#tiles .tile")[0], "first gismu comes next"
+
+  # Give answer with no gismu while letters stand over settings: report waits in menu.
+  ANSWER_GIVEN = "{\"tags\": []}"
+  let answered = textChanged(byId("status"), cstring(Message.StatusAsking.words(LANGUAGE_PAGE)))
+  discard byId("form").requestSubmit()
+  choose("settings")
+  let field = all("#card .settings")[0]
+  discard reach(field, "text of settings")
+  take()
+  await answered
+  expectThat field.isConnected.to(bool) and isShown("board"), "no report takes card away"
+  leave()
+  expectThat field.isFocused, "walk stands on text again"
+  closeCardSuite()
+  choose("report")
+  expectThat cardRaw().len > 0, "menu holds report"
+  closeCardSuite()
+  ANSWER_GIVEN = ANSWER_STUB
+  typeSettings(kept)
+  ended "Answer and button that go away leave walk its place"
+
+
+proc checkTexts() {.async.} =
+  ## Replace text of settings twice, have storage refuse it, and have other page change it unheard.
+  let
+    kept = settingsKept()
+    mine = SETTINGS_KEPT.replace("(key", "(key \"Slash\" (menu)) (key")
+  typeSettings(mine)
+  choose("settings")
+  let
+    field = all("#card .settings")[0]
+    (list, said) = (all("#card .problems")[0], all("#card .part")[^1])
+  proc text(): string = $field.value.to(cstring)
+    ## Read text that card shows.
+  proc typeText(text: string) =
+    ## Put text into field, as typing does.
+    field.value = cstring(text)
+    discard field.dispatchEvent(initInput())
+  for status in [list, said]:
+    expectThat $WINDOW.getComputedStyle(status).display.to(cstring) != "none",
+      "region of status stands before its first words, so screen reader hears them"
+
+  # Start over, then open file: button brings each text back in turn, comments of person too.
+  discard buttonSettings(Message.SettingsReset).click()
+  let first = text()
+  expectThat said.text.len > 0, "card says that other text counts now"
+  all("#card input[type=\"file\"]")[0].chooseFile(cstring(SETTINGS_OTHER))
+  for _ in 1..FRAMES_FILE:
+    if text() == first: await nextFrame()
+  var seen: seq[string]  # Each text of tests before this one comes after these.
+  while text() notin seen:
+    seen.add text()
+    expectThat settingsKept() == text(), "text that comes back counts"
+    discard buttonSettings(Message.SettingsBefore).click()
+  expectThat seen[0 ..< min(seen.len, 3)] == [SETTINGS_OTHER, first, mine],
+    "button brings back last text first; got `" & $seen & "`"
+  expectThat text() == SETTINGS_OTHER, "button comes round to text that it left"
+  ended "Each text that other one took place of comes back"
+
+  # Type after other page wrote text with no event heard here: that text comes back too.
+  let other = "# other #\n" & SETTINGS_OTHER
+  writeStorage(cstring(KEY_SETTINGS), cstring(other))
+  typeText(mine & " ")
+  expectThat settingsKept() == mine & " ", "text of person counts"
+  discard buttonSettings(Message.SettingsBefore).click()
+  expectThat text() == other, "text of other page comes back; got `" & text() & "`"
+  ended "Text that other page of browser wrote unheard comes back"
+
+  # Name each line that does nothing, in order of text, and say it once while person types on.
+  typeText(SETTINGS_IDLE)
+  expectThat all("#card .problems li").mapIt(it.text.strip(chars = {'['}).split(':')[0]) ==
+      (2..8).mapIt("Line " & $it), "card names each idle line; got `" &
+      $texts("#card .problems li") & "`"
+  look("with each idle line named on card")
+  let item = all("#card .problems li")[0]
+  typeText(SETTINGS_IDLE & " ")
+  expectThat item.isConnected.to(bool), "list of same problems stays, so nobody hears it again"
+  let notice = byId("notice").text
+  DOCUMENT.body.press("F2", code = "F2")
+  expectThat byId("notice").text == notice, "key with refused value says nothing of keeping"
+  ended "Card names each line and key that does nothing"
+
+  # Refuse each write: page says that it keeps no setting, and holds each change till write holds.
+  typeText(mine)
+  let (prototype, write) = (WINDOW.Storage.prototype, WINDOW.Storage.prototype.setItem)
+  prototype.setItem = refusal()
+  typeText(mine.replace("mine", "yours"))
+  expectThat texts("#card .problems li").len == 1, "card says that browser keeps nothing"
+  look("with settings that browser refuses to keep")
+  for line in ["effort low", "times off"]:
+    sayLine(line)
+    expectThat byId("notice").text notin ["", Message.NoticeSetting.words(LANGUAGE_PAGE)],
+      "page says that it did not keep `" & line & "`; got `" & byId("notice").text & "`"
+  for part in ["# yours #", "(effort low)", "(times off)"]:
+    expectThat part in text(), "text holds `" & part & "`; got `" & text() & "`"
+  prototype.setItem = write
+  sayLine("effort high")
+  checkNotice(some(Message.NoticeSetting))
+  expectThat texts("#card .problems li").len == 0 and "# yours #" in settingsKept(),
+    "text is kept once browser keeps it again"
+  closeCardSuite()
+  ended "Page says where browser refuses to keep settings, and loses none of them meanwhile"
+
+  # Give file through host, which asks person: card says what came of each answer.
+  var code = ""
+  let (host, claude) = (newJsObject(), newJsObject())
+  host.save = proc(options: JsObject): JsObject =
+    if code.len == 0: return resolved(newJsObject())
+    let error = newJsObject()
+    error.code = cstring(code)
+    rejected(error)
+  for is_granted in [true, false]:
+    claude.use = proc(name: cstring): JsObject =
+      if is_granted: resolved(host) else: rejected(host)
+    WINDOW.claude = claude
+    choose("settings")
+    for _ in 1..3: await nextFrame()
+    expectThat buttonSettings(Message.SettingsSave).isNull != is_granted,
+      "card offers file only where host takes it"
+    if not is_granted: break
+    for (answer, message) in [
+      ("", Message.SettingsGiven.words(LANGUAGE_PAGE)), ("declined", ""),
+      ("unavailable", Message.SettingsFailed.words(LANGUAGE_PAGE)),
+    ]:
+      code = answer
+      discard buttonSettings(Message.SettingsSave).click()
+      expectThat all("#card .part")[^1].text == Message.SettingsAsked.words(LANGUAGE_PAGE),
+        "card says that host asks"
+      for _ in 1..3: await nextFrame()
+      expectThat all("#card .part")[^1].text == message, "card says what came of file; got `" &
+          all("#card .part")[^1].text & "`"
+    closeCardSuite()
+  closeCardSuite()
+  WINDOW.claude = jsUndefined
+
+  # Change value twice by line: text of settings before each change comes back.
+  for model in ["one", "two"]: sayLine("model " & model)
+  choose("settings")
+  discard buttonSettings(Message.SettingsBefore).click()
+  expectThat "(model \"one\")" in settingsKept(), "value that line wrote over comes back; got `" &
+      settingsKept() & "`"
+  closeCardSuite()
+  typeSettings(kept)
+  ended "Text of settings goes out through host, and card says what came of it"
 
 
 proc checkPost() =
@@ -2002,6 +3369,8 @@ proc runSuite(mode: string) {.async.} =
   of MODE_RUNTIME:
     await checkRefusals()
     await checkRuntime()
+    await checkVoiceHost()
+    await checkWalkAsked()
   of MODE_ANSWERED: checkAnswered()
   of MODE_NONE: checkKeptNone(Message.StatusRunNone)
   of MODE_UNREAD: checkKeptNone(Message.StatusRunUnread)
@@ -2011,13 +3380,17 @@ proc runSuite(mode: string) {.async.} =
     checkExample()
     await checkFaces()
     checkFront()
+    checkSettingsFirst()
     checkTagging()
     checkCard()
+    await checkSide()
+    checkVoice()
     checkFocus()
     checkUndoKept()
     checkCostsTagging()
     checkOpening()
     checkMenu()
+    checkVoiceOpening()
     checkSamples()
     checkCostsFinding()
     checkRemoval()
@@ -2026,6 +3399,11 @@ proc runSuite(mode: string) {.async.} =
     await checkOtherPage()
     await checkCommand()
     await checkProfile()
+    checkLines()
+    await checkSettings()
+    checkKeys()
+    await checkTexts()
+    await checkWalk()
     checkPost()
   reportEnd(if countFailures() > 0: 1 else: 0)
 
@@ -2033,11 +3411,15 @@ let MODE = $DOCUMENT.body.dataset.mode.to(cstring)  ## Hold mode of run, from `d
 initReporter()
 DOCUMENT.querySelector(cstring(".page")).lang = cstring("")  # shell names it, and script must too
 if MODE == MODE_RUNTIME: stub()
+if MODE in [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED, MODE_NONE, MODE_UNREAD]: standNothing()
+else: standBrowser()
 if MODE == MODE_SERVED:
   addServed("", REPORT_SERVED, CODE_SERVED)
   writeStorage(cstring(KEY_INDEX), cstring(TEXT_UNREAD))
   writeSession(cstring(KEY_NAME), cstring(NAME_TAGGED))
-if MODE == MODE_ANSWERED: addServed(OUTPUT_ANSWERED, REPORT_ANSWERED, 0)
+if MODE == MODE_ANSWERED:
+  addServed(OUTPUT_ANSWERED, REPORT_ANSWERED, 0)
+  writeStorage(cstring(KEY_SETTINGS), cstring(SETTINGS_KEPT))
 if MODE == MODE_NONE: addServed("", REPORT_ANSWERED, 1)
 if MODE == MODE_UNREAD: addServed(OUTPUT_UNREAD, REPORT_ANSWERED, 0)
 if MODE notin [MODE_RUNTIME, MODE_SERVED, MODE_ANSWERED, MODE_NONE, MODE_UNREAD]:

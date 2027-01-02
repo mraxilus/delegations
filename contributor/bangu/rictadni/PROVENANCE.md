@@ -56,15 +56,16 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
-**The profiler `tallier` comes from the same clone, at the same commit.** Atlas takes one package
-from one repository, so two requirements on this repository find no release that suits both. So
-`nim.cfg` names the folder `contributor/common/tallier` of the clone, and `rictadni.nimble` names
-the parser alone. That Atlas finds no such release is verified by hand with `atlas install`,
-2026-12-25. Cost: the pin of one moves the other.
+**The profiler `tallier` and the module of settings `tailor` come from the same clone, at the same
+commit.** Atlas takes one package from one repository, so two requirements on this repository find
+no release that suits both. So `nim.cfg` names the folders `contributor/common/tallier` and
+`contributor/common/tailor` of the clone, and `rictadni.nimble` names the parser alone. That Atlas
+finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one
+moves the others.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `70ed18e937ce62cb7be997d6c6aec1ec6c94ac40` of
-  `main`, dated 2026-12-31. The licence is the Prosperity Public License 3.0.0, as
+  `contributor/bangu/ricysoho`. The commit is `f6560169cd2a285cd2d35590d42c9709dbb74f94` of
+  `main`, dated 2027-01-01. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
   Lojban sentence. The subcommands `lists` and `head` print one where a list is missing, and
@@ -81,8 +82,8 @@ the parser alone. That Atlas finds no such release is verified by hand with `atl
 - `tools/page.nim` holds its own list of works for the menu, and the routine that reads them. An
   import may take what parses, and no code that builds a page, as D1 on #1058 ruled (#2033). Cost:
   each copy names its original, and takes its fixes by hand.
-- The tag page also imports `ricysoho/style` and `ricysoho/samples`, which the parser keeps off its
-  umbrella for the pages of other projects.
+- The tag page also imports `style`, `sidebar` and `samples` of `ricysoho`, which the parser keeps
+  off its umbrella for the pages of other projects.
 - Rejected: an import by relative path into the folder of the parser. A move of either folder
   breaks each such import, and the curator writes no code inside this project.
 - Rejected: copies of the modules, which Article II.9 refuses where no constraint forces them.
@@ -303,12 +304,13 @@ next write.
 Adding no tag changes nothing, so no resource is ever left without a tag. Verified by
 `suites/test_index.nim`.
 
-**Each tag keeps the confidence of the suggestion that it came from.** A tag that a person typed has
-none. So a later tool can show first the tags that nobody was sure of.
+**Each tag keeps the gloss and the confidence of the suggestion that it came from.** The search
+reads the gloss, and the card of the page shows both. A tag that a person typed has neither. So a
+later tool can show first the tags that nobody was sure of.
 
 A tag that a resource holds stays as it is when it is added again. So a suggestion never makes a
-typed tag look doubtful. Cost: a newer confidence of a held tag is dropped, and `untag` then `tag`
-takes it. Verified by `suites/test_index.nim`.
+typed tag look doubtful. Cost: a newer gloss and confidence of a held tag are dropped, and `untag`
+then `tag` takes them. Verified by `suites/test_index.nim`.
 
 **The reader also takes each index file of the form before NIF.** There, each line holds a name, a
 tab, then the tags. The first change writes the file as NIF, and nothing writes the old form. Cost:
@@ -335,11 +337,37 @@ and `vreji` tag together.
 Cost: order and relation are lost, so the tanru `patfu mamta` and the lujvo `mampa'u` find each
 other. Verified by `suites/test_search.nim`.
 
+**An English term also meets a resource where the gloss of one of its tags holds each word of the
+term.** A suggestion tags a text on a wind as `brife`, glossed wind, and the gismu list calls
+`brife` a breeze. So `wind` finds that text by the gloss alone. Of the simulated searches of groups,
+88% find the thing so, and 58% find it by gismu alone (Confidences and searches).
+
+The gloss counts as the gismu do. It adds no rank, and a resource that both find counts once. Each
+word of the term must stand whole in one gloss, in any case. A lojban term reads no gloss, since it
+names its gismu itself. Verified by `suites/test_search.nim`, against an oracle that splits each
+gloss by `toTokens`, where the search reads the gloss in place.
+
+- **Rejected: the gloss as one more meaning of its gismu, for each resource.** The sense of one text
+  would then name that gismu in each other text.
+- **Rejected: the gloss only for a word that the lists lead nowhere.** Of the same searches, 80%
+  would find the thing, and `wind` would not, since the lists lead it to `brife kluza`.
+- **Cost:** each search lists 0.78 wrong things, and not 0.60, over an index of 22 things. Of 3,800
+  searches that find the thing by gismu alone, 80 put it later with the gloss, and 60 of them no
+  longer first.
+- **Cost:** a resource that a person tags by hand has no gloss, so its gismu alone find it. A tag of
+  an index that kept no glosses gets one only after `untag`, since a held tag stays as it is.
+- **Cost:** the index file grows by a third, and each copy of a tag copies one text more. An act
+  that changes or reads the index takes 24 to 40% more words of memory. `tests/costs_page.nim`
+  counts that over 200 things, whose tags each hold a gloss and a confidence, 2027-01-01. Profile of
+  the tag page gives the time that a person waits.
+- **Cost:** no test reads how well the gloss of a real suggestion fits what a person types.
+
 **A query shows each resource that one of its terms finds, and the resources that meet the most
 terms come first.** The Architect ruled so (D5 c on #779). The resources that meet every term come
 first, then the resources that meet one term fewer, and so on down to one term. So a term that
-finds nothing does not empty the result. Over the tags of Alice's Adventures in Wonderland,
-`rabbit hole` and `cheshire cat` find the book, though `hole` and `cheshire` find nothing.
+finds nothing does not empty the result. Over the tags of Alice's Adventures in Wonderland, as a
+person types them, `rabbit hole` and `cheshire cat` find the book, though `hole` and `cheshire` find
+nothing.
 
 The resources that meet every term are what the conjunction of the terms finds, in the same order.
 Verified by `suites/test_search.nim`, against an oracle of the conjunction that shares no code
@@ -359,7 +387,10 @@ each gismu sought in the tags. An English word of 107 meanings then takes 7.13 m
 against 5.18 million with the list, over 200 things. One lujvo takes 3.45 million, against 3.51
 million. `koch count-costs` counted both forms at `570dbdaf`, 2026-12-31.
 
-The report names each term that finds nothing in the index, because the output does not show it.
+The report names each term that finds nothing in the index, because the output does not show it. It
+also counts the things that a term finds by a gloss alone. Otherwise a thing with `brife` would
+stand under a line that leads `wind` to other gismu. Verified by `suites/test_commands.nim`.
+
 In a query of several terms, the report of a term with a cmavo says where its rank applies. The
 output line of a resource does not say how many terms it meets, so its form stays the same for
 other tools. Verified by `suites/test_commands.nim`.
@@ -476,14 +507,13 @@ It holds no cmavo, because no tag may be one. `claude` and `openrouter` mark the
 cache, and `chat` caches nothing. Rejected: the definitions too, at five times the size. Verified
 by `suites/test_suggestions.nim`.
 
-Cost: the text goes with each request, and the cache helps only within its lifetime. It is 24,028
-bytes by one command on 2026-12-24:
+Cost: the text goes with each request, and the cache helps only within its lifetime. It is 24,398
+bytes by one command on 2027-01-01:
 `nim r --hints:off --path:src --eval:'import rictadni/suggestions; echo PROMPT_SYSTEM.len'`.
 The list with cmavo gave 24,918 bytes at `bf9c82d8` on 2026-10-31, by the same command with the
-module `lojban_tagger/suggestions`. On `claude`, with Opus 5.5 at effort `medium`, one live
-reply on 2026-11-26 shows 12,977 tokens written to the cache. They count the whole prefix up
-to the mark on the system text, so they include what the API adds for the schema. That text asked
-for no confidence, and held 23,699 bytes.
+module `lojban_tagger/suggestions`. On `claude`, each of 36 live replies on 2027-01-01 writes or
+reads 13,353 tokens of cache. They count all up to the mark on the system text, so they include what
+the API adds for the schema.
 
 **The passage is data inside one element.** Its `&`, `<`, `>` and `"` are escaped, so it can
 never close the element. The URL in the element keeps its scheme, host, port and path, so no user
@@ -513,7 +543,7 @@ under 0.1 ms in release (Figures).
 - `chat` speaks Chat Completions with standard fields alone, for any compatible server. Its
   body is a project choice, because no OpenAI reference of Chat Completions was read.
 
-**`claude` and `openrouter` ask Sonnet 5.5 at effort `xhigh` where the environment names none.**
+**`claude` and `openrouter` ask Sonnet 5.5 at effort `xhigh` where no setting names one.**
 The Architect ruled it on #1047, from the grid of Live replies. It keeps as many gismu of Opus 5.5
 at `medium` as Opus keeps again, at about two thirds of the cost of Opus at `medium`.
 `LUT_MODEL_BY_SERVICE` and `EFFORT_DEFAULT` of `suggestions.nim` hold it. Rejected: Opus 5.5 at
@@ -522,12 +552,14 @@ at `medium` as Opus keeps again, at about two thirds of the cost of Opus at `med
 Verified by hand with `binaries/suggester` on 2026-11-26. With no model and no effort set, the
 replay of an exchange of Sonnet at `xhigh` from the grid matched.
 
-Cost: Sonnet at `xhigh` spends thinking tokens, and Opus at `medium` spent none. So an answer of
-Sonnet at `xhigh` probably takes longer, and the time is unmeasured. Sonnet at `max` reached the
-limit of 16,000 output tokens on the article of the grid. Sonnet at `xhigh` stayed under it in 30
-answers, with at most 1,582 output tokens.
+Cost: Sonnet at `xhigh` spends thinking tokens, and Opus at `medium` spent none. Its answer takes
+5.3 to 15.4 s, with a median of 7.2 s. That is the time between two exchange files of one run, over
+33 answers under the present prompt in a cloud sandbox, 2027-01-01. The time of Opus at `medium` is
+unmeasured. Sonnet at `max` reached the limit of 16,000 output tokens on the article of the grid.
+Sonnet at `xhigh` stayed under it in 36 answers of the present prompt, with at most 2,240 output
+tokens.
 
-Cost: the default effort also applies to a model that the environment names without an effort.
+Cost: the default effort also applies to a model that a setting names without an effort.
 So `RICTADNI_MODEL` alone now runs at `xhigh`, and spends more than at `medium`. On `openrouter`,
 the body asks each provider to take the effort, and no live run tried `xhigh` there.
 
@@ -536,9 +568,9 @@ Cost: the fallback of Sonnet 5.5 goes to Sonnet 5, and it retries a refusal of `
 a refusal. Verified by reading the reference of the Claude API in the skill `claude-api`, section
 Migrating to Claude Sonnet 5.5, Safeguards and fallback, on 2026-11-26.
 
-The settings come from the environment on each run, as the index path does for `tagger`.
-Verified by `suites/test_suggestions.nim` against documented shapes. One live reply of `claude`
-agrees (Live replies).
+The settings come from the environment and from a file on each run (Command line). Verified by
+`suites/test_suggestions.nim` against documented shapes. One live reply of `claude` agrees (Live
+replies).
 
 **JSON appears only on the wire of each service, which forces it.** An exchange file holds those
 bytes unchanged. The rule of data keeps JSON on the wire of an outside service that speaks it alone
@@ -594,16 +626,24 @@ cut split, and never counts it as ill-formed. Verified by `suites/test_suggestio
 
 ## Confidence and form
 
-**Each suggestion has a confidence, the chance that a person who looks for the text searches by that
-gismu.** The Architect asked for a confidence on #1673. The prompt names that event, so a count of
-real searches could prove a confidence wrong. Rejected: the chance that the gismu fits the text,
-since a gismu can fit a text that nobody searches for by it.
+**Each suggestion has a confidence: how many of 100 searches for the text name that gismu.** The
+Architect asked for a confidence on #1673. The prompt names that event, so a count of real searches
+could prove a confidence wrong. Rejected: the chance that the gismu fits the text, since a gismu can
+fit a text that nobody searches for by it.
 
-The schema gives 19 whole percents, from 5 to 95 in steps of 5. Structured outputs of Claude refuse
+**The prompt says that one search holds one to three words.** It tells the model that the
+confidences of one answer stay below 300 together. Rejected: the chance of each tag alone, with no
+such bound, which the model states about twice too high (Confidences and searches). Cost: one word
+can name several gismu, as `queen` names `nobli`, `traji` and `turni`. So the true sum can pass 300.
+The limit of three words is a choice of the project too, and no count of real searches stands behind
+it.
+
+The schema gives 23 whole percents: 1, 2, 3, 5, 7, and each step of 5 from 10 to 95. Most gismu of a
+text stand in few searches, so the steps are finer there. Structured outputs of Claude refuse
 `minimum` and `maximum`, and take an `enum` of numbers. They also keep the order of required
 properties, so the model writes the gismu and the gloss before it judges them. Verified by reading
 `https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules` on
-2026-12-24. No live request sent this schema yet.
+2026-12-24, and by 36 live answers of Sonnet 5.5 on 2027-01-01, which each read whole.
 
 **The reader takes a whole percent from 1 to 99, and keeps the gismu without one otherwise.** A
 server of `chat` can ignore the schema, and the page sends none, so either can give any value. A
@@ -611,9 +651,9 @@ fraction such as `0.8` counts as none, because it can mean 80% or less than 1%. 
 that the gismu has no confidence. The tool never sorts by the confidence, so the order of the answer
 stands. Verified by `suites/test_suggestions.nim`.
 
-Cost: a confidence is what the model states, and no run compared it with searches. Open questions
-names that gap. Cost: an exchange replays only under the prompt and the schema that it was recorded
-with, so one that asks for no confidence never answers.
+Cost: a confidence is what the model states, and a model played the people who tested it
+(Confidences and searches). Cost: an exchange replays only under the prompt and the schema that it
+was recorded with, so each change of the prompt retires it.
 
 **Suggestions and resources have one form for programs, a text of the NIF data format.**
 `nif.nim` writes and reads it. `suggester --nif` prints suggestions, and `tagger tag <name> -` and
@@ -624,8 +664,14 @@ the served page read them. The index file holds resources, and `tagger --nif` pr
 | `(stidi "cukta" "book" 80)` | a suggestion: the gismu, its gloss, and its confidence in percent |
 | `(stidi "cukta" "book")` | a suggestion with no confidence |
 | `(dacti "notes/plan.md" (tcita "notci"))` | a resource: its name, then each tag |
-| `(tcita "cukta" 80)` | a tag as a tanru, and the confidence that it came with |
-| `(tcita "datni+vreji")` | a tag with no confidence, as a person types one |
+| `(tcita "cukta" "book" 80)` | a tag as a tanru, and the gloss and confidence that it came with |
+| `(tcita "cukta" "book")` | a tag that came with no confidence |
+| `(tcita "cukta" 80)` | a tag of a file that was written before the index kept glosses |
+| `(tcita "datni+vreji")` | a tag alone, as a person types one |
+
+The writer leaves an empty gloss out, and the reader refuses one, so each tag has one spelling.
+Cost: a `tagger` before 0.15.0 refuses a file that holds a gloss, and leaves it as it is. The header
+names the same version still, since each older file reads as it did.
 
 The rule of data allows Protocol Buffers or NIF between two programs (CONTRIBUTOR.md, Data). The
 Lojban projects share their trees in NIF, and `ricyso'o` exports its reader. There, a node that CLL
@@ -642,8 +688,8 @@ with each byte in a gloss or a name, and refuses each broken node at each place.
 and compiled to JavaScript. `toLiteral` of `ricyso'o` writes each literal.
 
 **The plain output of `tagger` stays a line of name, tab and tags.** A shell splits it, and it holds
-no confidence. The flag `--nif` before the subcommand gives the whole resource. Verified by
-`suites/test_commands.nim`, over each subcommand.
+no gloss and no confidence. The flag `--nif` before the subcommand gives the whole resource.
+Verified by `suites/test_commands.nim`, over each subcommand.
 
 A subcommand that exits 0 prints a whole text of NIF, and any other exit prints none. So a program
 behind a pipe reads an empty text there. `find` prints by rank, so its text is no index file, whose
@@ -652,7 +698,8 @@ names are in order. Verified by `suites/test_commands.nim`.
 ## Live replies
 
 **Each figure of this section comes from the prompt that asked for no confidence.** So each one is
-unmeasured for the present prompt and schema (Article VII.6).
+unmeasured for the present prompt and schema (Article VII.6). The next section gives what the
+present ones do.
 
 **One live reply of `claude` reads as its documented shape.** One request under `--record:`
 reached the Messages API through the proxy of a cloud sandbox, and the service answered 200 with
@@ -763,6 +810,102 @@ on 2026-11-26.
 
 Opus at `low` and Haiku have one sample of each text, so their spread is unmeasured.
 
+## Confidences and searches
+
+**On average, a confidence lies within 4 points of the share of simulated searches that name its
+gismu.** One answer of Sonnet 5.5 at `xhigh` states 17% on average, and 13% of the searches name
+the gismu. Over three answers to one text, with each gismu at its mean, these are 14% and 15%. One
+answer of Opus 5.5 at `high`, in the form of the tag page, states 13%, and 15% name it.
+
+| Stated by Sonnet, mean of three answers | Gismu | Stated mean | Searches that name it |
+|---|---:|---:|---:|
+| 51 to 70% | 5 | 60% | 45% |
+| 26 to 50% | 42 | 37% | 41% |
+| 8 to 25% | 106 | 14% | 15% |
+| 1 to 7% | 134 | 5% | 6% |
+
+On 2027-01-01, a live run sent twelve texts through `binaries/suggester`, three times each. Ten are
+short English texts, one is the tale of the shared samples, and one is the start of *The Time
+Machine*. Opus answered each text once.
+
+**A model plays the people who search.** Opus 5.5 at `low` read each text, and gave the search of
+one to three words that a person types weeks later. It played 20 people alone, and 100 in groups of
+20. Each measured share is the mean over the two kinds, except where a sentence names the groups.
+
+- **A search names a gismu** where one of its words stands in a gloss that an answer gave it, or
+  leads to that gismu alone. So `wind` names `brife`, glossed wind. A word that leads to a lujvo
+  names none of its gismu here. To count those too raises the 15% to 16%.
+- **A search finds a thing by gismu** where it meets the thing that holds each gismu of one answer,
+  with no gloss. So `volcano` finds a thing with `spoja` and `cmana`. And `wind` finds no thing by
+  `brife`, whose keyword is breeze.
+- **Searches for another text name 0.3%,** so the words of a text make the match, and not common
+  words.
+
+Cost: no real person searched. One maker trained both models, the one that writes the gloss and the
+one that plays the people. So they can share words that people would not use.
+
+**The order of the confidences says more than their size.** In 2,827 pairs of gismu of one text,
+more searches name one than the other, and it has the higher confidence in 72% of them. One
+confidence lies 13.7 points from its share on average. The same number for each gismu, at best, lies
+14.2 points away.
+
+**The prompt asks for a count of searches, since that fits them better than the chance of each tag
+alone.** The same twelve texts went out under both prompts, and a rule of four points stood on #1042
+before. Its first two points count a gismu only where a word leads to it alone, with no gloss.
+
+| Point | Chance of each tag alone | Count of searches | Bound |
+|---|---:|---:|---|
+| Mean distance, by the words that lead to the gismu | 26.5 points | 12.7 points | at most half |
+| Pairs in the right order, by the same words | 69% | 67% | 5 points less |
+| First five gismu of the old answers given again | 96% | 96% | 90% |
+| Searches that find the thing | 55% | 58% | 3 points less |
+| Mean distance, by the searches that name the gismu | 22.1 points | 13.7 points | none |
+| Stated mean, and mean that searches name | 29%, 16% | 14%, 15% | none |
+
+Cost: with the gloss counted, the distance falls to 62% of what it was, and not to half.
+
+- **The sum of one answer passes 300 often.** The prompt asks for well below 300. Of 36 answers of
+  Sonnet, 14 pass it, with a mean of 291 and at most 446. Of 12 of Opus, two do.
+- **A gismu of a high confidence comes back.** Under the chance of each tag alone, over ten other
+  texts, each gismu at 55% or more came back in both other answers. Of those at 25% or less, 61%
+  did.
+- **The form of the tag page reads whole.** Its reader took each of 42 answers of Opus 5.5 at
+  `high`, with no system text and no schema, and dropped 1 of 792 elements. Each had a confidence.
+- **Cost of both runs:** 109 answers of Sonnet, 42 of Opus and 550 requests that play people, for
+  about $6.30 at list price. #1042 holds the texts, the two questions and the rules.
+
+**By gismu alone, half to two thirds of the searches find the thing, and most others lead only to
+gismu that the answer lacks.** The groups gave 2,200 searches, and each asks a thing with the gismu
+of one answer.
+
+| What the search does | Ten texts, chance of each tag | Twelve texts, count of searches |
+|---|---:|---:|
+| Finds the thing | 67% | 50% |
+| Leads only to other gismu, as `app crash rotation` | 13% | 33% |
+| Holds no word that leads to a gismu, as `kettle` | 14% | 9% |
+| Fails by the form of a word alone, as `volcanoes` | 7% | 8% |
+
+Counted after the fact, and the last row by a short list of endings. So each share is a lead and no
+test.
+
+**With the gloss of each tag, 88% of the searches of groups find the thing.** One build of `tagger`
+with the gloss and one without it each wrote three indexes of the 22 texts, one for each round of
+answers. Each was then asked each kept search of the groups, 6,600 in all, on 2027-01-01.
+
+| Way | Finds the thing | Puts it first | Wrong things listed |
+|---|---:|---:|---:|
+| Gismu alone | 57.6% | 47.2% | 0.60 |
+| The gloss too | 87.6% | 79.5% | 0.78 |
+| The gloss only where the lists lead a word nowhere | 79.7% | 70.5% | 0.68 |
+| The gloss, and word forms by a short list of endings | 90.7% | 81.6% | 1.00 |
+
+No search lost its thing. Of the 20 people alone for each text, 96% find it, where 74% do by gismu
+alone. A script outside the tree counted the last two rows, and gives the first two as the tool
+does.
+
+Cost: the lead came from these same searches, so they cannot test it. The same maker trained the
+model that writes the gloss and the model that plays the people.
+
 ## Tag page
 
 **One page serves two front ends, and tries each function of `tagger` and `suggester`.**
@@ -778,9 +921,10 @@ a short text on an idea, a longer one, a story and an article. The fifth is Alic
 translation by xorxes.
 
 A sample comes in front as a thing of its name, with its text in the field. So the next ask is for
-that text, and a tag kept goes to that thing. A query finds a sample by a part of its name. Cost: a
-text that the person typed goes, with its gismu, as with any other thing opened. A sample that holds
-a tag also stands in the list of things, and a thing opened from there brings no text.
+that text, and a tag kept goes to that thing. A query finds a sample by a part of its name, and the
+query `sample` lists each one. The text that the person typed goes behind the act `restore`, as with
+any other thing opened. Cost: its gismu go. A sample that holds a tag also stands in the list of
+things, and a thing opened from there brings no text.
 
 Git holds no copy of the translation of Alice, as D3 a on #819 ruled. So the subcommand
 `translations` fetches it into `build/translations/`, and checks its digest against the pin of
@@ -829,7 +973,7 @@ the same way.
 **What stands beside the thing in front follows that thing.** The button of an open card names the
 thing that it tags. A thing opened from the menu brings no text and no suggestion of the last one.
 With them, `Keep all` would tag one thing by the text of another. Cost: a text pasted for the last
-thing goes, since the page keeps the text of no thing.
+thing leaves the field, since the page keeps the text of no thing. The act `restore` brings it back.
 
 An answer that comes after another thing came in front goes unread, and a refusal does too. So does
 one for a text that a sample replaced. The person can ask for the new text at once. Cost: the person
@@ -883,10 +1027,10 @@ command line, which XIII.2 keeps out. The page shows each one as the command lin
 marks it as English. Cost: in a second language, these reasons stay in English.
 
 **The tagging part can move into the editor.** `app/tagging.nim` draws into the elements that its
-host gives as `Hosts`, and wires their events itself. The host gives three calls: one keeps the
-index, one opens its search, and one closes it. So the editor can take the part over with elements
-of its own, as #1629 asks. Unverified: no other page imports the part yet. Cost: the part keeps one
-global, since each handler of the browser reaches it.
+host gives as `Hosts`, and wires their events itself. The host also gives the calls that keep and
+read the index, give the card its place, and open and close its search. So the editor can take the
+part over with elements of its own, as #1629 asks. Unverified: no other page imports the part yet.
+Cost: the part keeps one global, since each handler of the browser reaches it.
 
 **The index stays in the storage of the browser, as the text of an index file.** The page writes
 `toNif` after each change, under the key `rictadni index`, and reads it with `readIndex` at load.
@@ -913,13 +1057,14 @@ refuses such a file too, and leaves it as it is. The page reads the text before 
 in Chromium by `browser/suite_page.nim`, with an index of version 9.
 
 **Each gismu suggested is a toggle, and none is a tag until a person keeps it.** The toggle shows
-the gloss and the confidence of the gismu. A line in the place of the card says what the bar means,
-while no card is open. A click keeps the gismu as a tag of the thing in front, or drops it again,
-and opens its card. `Keep all` keeps each one.
+the gloss and the confidence of the gismu. A line under them says what the bar means, until the
+first card opens. A click keeps the gismu as a tag of the thing in front, or drops it again, and
+opens its card. `Keep all` keeps each one.
 
-Each of these runs `tag <name> -`, so the tag keeps the confidence of its suggestion. The card of
-such a tag then says `suggested at 85%`. The button of the card keeps the confidence too, and a word
-that a person types has none. Verified in Chromium by `browser/suite_page.nim`.
+Each of these runs `tag <name> -`, so the tag keeps the gloss and the confidence of its suggestion.
+The card of such a tag then says `suggested as “wind”, at 20%`. So a person sees why their word
+found the thing. The button of the card keeps both too, and a word that a person types has
+neither. Verified in Chromium by `browser/suite_page.nim`.
 
 **The menu lists acts first, then samples, then things.** It shows each act that has something to
 act on, each sample whose name holds the query, and each thing that the query finds. So a person
@@ -930,7 +1075,8 @@ the menu then never says that it found nothing.
 One act copies the command of `tagger` that tags the thing in front by its tags. `toCommand` quotes
 the name and each tag that a POSIX shell would read otherwise, as it reads the apostrophe of
 `selci'a`. Where the browser refuses the clipboard, a card shows the command selected. Cost: the
-command holds words alone, so it carries no confidence.
+command holds words alone, so it carries no gloss and no confidence. The notice says so where a tag
+has a gloss.
 
 The other act shows the report of the last suggestion on a card. The card opens by itself where the
 answer kept no gismu, since the report says why. Cost: where the answer kept some, a person opens
@@ -954,12 +1100,201 @@ example that the build put in the page, and each name of model and effort agains
 Verified by `suites/test_page.nim`, which fills the shell of the page and finds the text and answer
 of `alice` in it.
 
+## Lines, settings and keys of the tag page
+
+**Menu, line and key each name an act of one table (#1935).** `app/settings.nim` holds a row for
+each setting and each act, and `tailor` derives the reader of lines and of the file from it. So each
+way of input reaches each act by one name, and `perform` of `app/page.nim` does it. `suggester`
+reads the same table, so one file serves both programs.
+
+- **The field of the menu takes a line,** as `tag cukta` or `effort high`. A row says what the line
+  does before `Enter` runs it. Rejected: a second field for lines, since a person would have to know
+  which of the two to use.
+- **A line opens with the name of an act or a setting.** Every other word stays a query, `on` and
+  `high` among them. One name alone, as `port`, gives its rows and stays a query too.
+- Cost: a query of two words that opens with a name of an act, as `read book`, needs `find` before
+  it. The line `find read book` gives the things that these words find, and offers no act.
+- **The name of a setting alone gives the value that stands first.** So `Enter` at once changes
+  nothing, where another order could raise what a run costs.
+- **The words of a line keep each mark that stands against them,** as the brackets of `(draft)
+  notes`. Cost: one pair of quotes around all the words goes, straight or curved. A second pair, or
+  a word beside the pair, keeps both marks.
+- **The row of a typed line says what its setting does.** The row of the list says what its click
+  changes now, as *Wrap text beside card*. The key of a setting works over the open menu, and that
+  row follows it.
+- **Rejected: the near misses of `tailor` for a typed line.** It offers an act for a word that is
+  one letter off, and a query of the menu would often be one.
+
+Verified by `suites/test_lines.nim`, over each act and each value, and in Chromium by
+`browser/suite_page.nim`, which types each act that takes words.
+
+**The settings and the keys of the page stand in one text, which is their source.** The page opens
+from it, and each change by menu, line, key or panel rewrites one value in it. So the comments of a
+person stay. A card shows the text, and each letter that a person types there counts at once. The
+storage keeps it under the key `rictadni settings`, and the tabs of one browser share it.
+
+- **A line that nobody can read loses itself alone,** and the card names it. A person corrects it
+  there, where a run of `suggester` stops instead, since it can cost money.
+- **A person gives any key to any act there, or takes it away.** That meets criterion 2.1.4 of WCAG
+  2.2 for a key of one letter. The page names the keys of that text on its buttons and in its list.
+- **A key goes by what it types,** and by its place where that is no letter, digit or sign of the
+  list. So `/` opens the menu on each keyboard, and `Ctrl+K` works on a Russian one. Cost: `tailor`
+  and `curator/teacher` go by the place alone, so one name can be two keys on a French keyboard.
+- **No text locks a person by keyboard out of the page.** `Escape` closes what stands on top before
+  its act counts. `Enter` and `Space` work the control that has the focus, and `Tab` moves the
+  focus, whatever the text says.
+- **The card names each line and key that does nothing,** in the order of the text. Such a key has a
+  name that the page does not know, calls nothing here, or gives a value that its setting refuses.
+  A key of the walk that a field keeps for itself does nothing either (Few keys on the tag page).
+  Cost: a key that names a sample or a word is read only once a person presses it.
+- **The text goes out as a file, and comes in again.** A file, the first text, or the text of
+  another tab can take the place of what a person wrote. Each text so replaced comes back by one
+  button, which goes round all of them. Cost: the page forgets them at its end.
+- **Each change looks at the storage first, as a change of tags does.** A tab that the browser
+  brings back by its button Back heard nothing of the other tabs. A change of one value then goes
+  into their text. Where a person types, their text goes behind that button.
+- **A browser that refuses to keep the text leaves it in force for the visit.** The card says so,
+  and so does the page at each change.
+- Cost: the page does nothing with the four settings of `suggester`. It keeps them, and says so.
+- Cost: undo takes back tags alone. A setting comes back by its opposite, or by the button of the
+  card that goes round the texts of before.
+
+Verified by `suites/test_settings.nim` and `suites/test_chords.nim`, and in Chromium by
+`browser/suite_page.nim`. There a person types the text, saves it, opens a file and presses the keys
+that it gives. It also replaces the text twice, has the storage refuse it, and answers for the host
+that saves the file. A second page in a frame changes the text too.
+
+## Voice of the tag page
+
+**A person reaches each act and each button by voice alone (#1935D4).** A button in the bar, or
+`Alt+L`, starts to hear, and the same press stops. So a voice needs one press of a hand. Another
+button stands beside the heard words, over the menu too, where a finger reaches no bar.
+
+- **A line that a person says does what the same line of the menu does.** So voice has no list of
+  acts of its own. A line that names nothing stands in the menu as a query, and `take two` opens the
+  second thing that it finds.
+- **The words of a button press it,** and so does the gloss of a gismu suggested. That meets what
+  criterion 2.5.3 of WCAG 2.2 asks a label for. The part of the page that stands on top goes first.
+  Where the words open the names of several buttons, the page asks which one. `take two` answers it,
+  since the word that parts two names can be Lojban.
+- **A name can follow a word that opens, as in `open the menu`.** A thing of that name goes first.
+  `please` and an article count in no name. Speech writes `notes text` for `notes/text.md` in its
+  own way, so `open` takes the thing whose words are those. Cost: a voice makes no new thing that
+  has the name of a button.
+- **Few words name no act, and work the page:** `next`, `previous`, `take`, `keep it`, `drop it`,
+  `close` and `stop`. `app/hearing.nim` holds them, and reads each way that speech writes a number,
+  as `take to`. A word that a person says by chance, as `okay`, acts only where the menu is open.
+  Cost: a gloss that they say by chance tags the thing, and `undo` takes that back.
+- **A place counts in the question, else in the menu, the open card or the gismu suggested.** An
+  open card stands for itself alone, so a place past its meanings tags nothing behind it. The page
+  says where nothing stands at a place. Cost: a person says `close` between two gismu suggested.
+- **`write` puts words into the text, and each later line too, until `done`.** Few other words act
+  meanwhile: `finish` ends it too, `scratch that` takes the last line back, and `stop` ends the
+  hearing. So a text can hold `close`. Each of them counts only alone, so `two three done` is text.
+- **Silence ends nothing that the person began.** Chromium ends a session by itself after some
+  seconds of it, so the page starts the next one. It stops after 20 silent ones in a row, and says
+  so. That is some 3 minutes, by a length of 8 s for each (recalled). A page out of sight hears
+  nobody.
+- **The host of a page starts a session by a press alone.** So the page stops as the host does, and
+  says so.
+- **`clear` empties the text, and `restore` brings it back.** So a word that speech heard wrong
+  loses nothing. A sample that takes the place of a text leaves it behind the same act. `restore`
+  goes round all such texts, as the button of the settings does (`app/asides.nim`).
+- **The page shows what it heard, over the menu and the card.** A guess shows while it comes, and
+  acts only once it is whole. The hint on what to say goes once the page heard something, since it
+  covers buttons of a phone.
+
+**The voice comes from the host of the page, or else from the browser** (`app/voice_page.nim`, a
+copy from `curator/teacher`). Where neither hears, the page shows no button, and no act `listen`.
+
+- **Cost:** a browser can send the sound to a server of its maker, and the page cannot tell. The
+  menu says so, under *Keys and sources*.
+- **Cost:** neither one hears Lojban, so a gismu goes by its English, as `tag book`, then `take
+  one`. `contributor/bangu/tsicrepu` hears Lojban syllables, and its voice can come later.
+- **Cost:** a voice opens no file, which is the exception of #1935D4. A browser lists files only
+  after a press, so the page moves the focus to that button and asks for `Enter`. A link waits for
+  `Enter` too, since a voice that left the page could not come back.
+
+Verified by `suites/test_hearing.nim` and `suites/test_asides.nim`, and in Chromium by
+`browser/suite_page.nim`. There a stand-in hears for the browser in one mode, for the host in
+another, and for neither in the rest. It gives its last words after the press that stops, and ends
+by itself, as a real one can.
+
+Verified by hand, 2027-01-01, with six breaks at once, and each failed a check of its own. The
+first two are a button that never shows that the page hears, and a place that reaches no gismu. The
+next two are a link and a fold that no voice names. The last two are an end and a refusal of the
+host that the page drops. Unverified: a real microphone, the real host, and what real speech makes
+of these words.
+
+## Few keys on the tag page
+
+**Three keys alone reach each control, each row and each letter (#1935D4).** A person gives them in
+the settings, as `(key "F2" (next))`, to the words `next`, `take` and `leave` of `tailor`. A fourth
+key can say `previous`. The first file holds none of them, since such a person has to choose which.
+Cost: somebody has to write them there first, with a whole keyboard.
+
+- **`next` gives the focus to the next control, in the order of Tab, and `take` presses it.** So
+  each control that the page gets later is in the walk at once, and the walk has no list. Rejected:
+  a walk over the acts of the table alone, since the buttons of a card stand in no table.
+- **The walk keeps its place where an act takes the control away.** That is the `×` of a tag, a
+  button that goes off, or a menu that opens a card. The browser then gives the focus to a title, a
+  list or the page itself. The next step goes to the first control after that place, as Tab does.
+- **No text takes the keys of the walk away while the page stands open.** The first text holds none,
+  and nor can a file or a text of another tab. So the last keys stay for each word that the new text
+  gives none, and the card says so. Else *Start over* would leave such a person no way back. Cost:
+  the keys are gone as the page opens again, and a text that gives the same key to another act wins.
+- **The rows of the open menu come after its field,** and a menu that the walk opens chooses no row.
+  So `take` at once opens letters that narrow the list, and `next` goes to the first act. With a row
+  chosen, as for an arrow key, a person would pass each thing of the index before the field. The
+  step goes to a row by number, and asks the browser of the controls alone.
+- **`take` in a field opens letters, which are buttons too.** So the same step and the same `take`
+  work them, and so does a tool of the system that steps over controls (`app/board_page.nim`). The
+  letters stand in twelve groups, and a person takes the group first.
+- **A name that completes the text comes before the letters,** once five or fewer are left. The
+  field of tags offers gismu, and the field of the thing offers names of the index. At most five
+  gismu share four letters, from `broda` to `brodu`. So four letters always lead to names, and three
+  do for most of them.
+- **`leave` goes back from the letters to their group, then closes what stands on top,** as
+  `Escape` does. *Take back* keeps its place, so a wrong letter costs few presses.
+- **A key that a field keeps for itself can take no step,** and the card of the settings says so.
+  Else the walk would end in the first field.
+- **A report that opens by itself waits in the menu while a person writes on the card,** whoever
+  writes. Else the field would go under their hands.
+- **Cost:** letters go to the end of a text, and come back from there. A person changes the middle
+  of a text by a keyboard or a voice.
+- **Cost:** with the setting `lines behind`, a control can stand under the card as the walk reaches
+  it, as with Tab. `leave` closes the card, and the walk stays on that control.
+- **Cost:** the board holds the letters of ASCII alone, as that of `tailor` does. It also holds `"`,
+  which each key in the settings needs.
+
+To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
+step takes 0.8 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
+4.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters, of two runs.
+
+In a text of 168,012 letters, one letter more or less takes 36 ms at most, and 23 ms in the middle
+of 10. The browser alone takes 16 ms of that, in the middle, for the same change of the text. All
+were taken in headless Chromium on a Linux machine of four cores, 2027-01-01.
+
+**A screen reader hears which field the board writes into, and its text, as the board opens.** After
+each letter it hears the last word. The groups of capitals, digits and marks have names in words. A
+capital sounds as a small letter does, and a mark can stay silent. Unverified: a real screen reader,
+and what it says of one mark alone.
+
+**Eyes, swipes and one button have no code here.** Each control is a native one, so a tool of the
+system that steps or rests on controls can press it, and the letters too. Nobody tried one.
+
+Verified by `suites/test_boards.nim`, and in Chromium by `browser/suite_page.nim`. There three keys
+go once round the page and compare each stop with each control that a person can use. They tag a
+thing, write two lines, open the menu, run a line of it, and name a thing of the index. After each
+act that takes its own control away, one step is compared with the next control of the page.
+Verified by hand, 2027-01-01: each of 19 breaks of the walk and of the board fails a check.
+
 ## Undo on the tag page
 
 **A person takes each change of tags back, and does it again, for the thing in front.** `Ctrl+Z`
 does the first, and `Ctrl+Shift+Z` or `Ctrl+Y` the second, as in `curator/teacher` and `rictaigau`.
 The menu offers each step where there is one, so a finger and a screen reader reach both. `Keep all`
-is one change. A tag that comes back has its old place and its old confidence.
+is one change. A tag that comes back has its old place, its old gloss and its old confidence.
 
 - **Each thing has changes of its own,** as each file of an editor has. So a person sees what a step
   changes, and the text that they wrote for that thing stays. Rejected: one order over all things. A
@@ -987,11 +1322,12 @@ is one change. A tag that comes back has its old place and its old confidence.
   query finds, so a query such as `last` then changes no tag.
 - Cost: the changes go once the page closes or loads again. The page of `suggester --serve` loads
   again at each ask. At most 200 changes wait, a number chosen by hand.
-- Cost: a key goes by what it types, so `Ctrl+Z` does nothing on a keyboard of Cyrillic letters.
+- **The text of the settings gives the keys,** as `(key "Ctrl+Z" (undo))`. `tailor` reads `undo` and
+  `redo` in a line and in a file by itself, so the table of acts names neither one.
 
 At 10,000 things, an undo takes 27 ms and a tag 47 ms, as the middle one of 60. The slowest undo
 took 44 ms, and the slowest tag 84 ms, the worse of two runs. A tag took the same time before undo
-came. Measured by hand in Chromium 153, on a Linux machine of four cores, 2027-01-01, from the key
+came. Measured by hand in Chromium 158, on a Linux machine of four cores, 2027-01-01, from the key
 to the new layout.
 
 Verified by `suites/test_changes.nim`, over 200 random walks of 40 acts, against each state kept
@@ -1001,6 +1337,75 @@ that changes the same thing. Verified by hand, 2027-01-01: six breaks each fail 
 - a step that writes over another tab, and a change with a confidence that no step takes back;
 - a step taken from a field that holds text, and a key there that the browser never gets;
 - a focus that is lost, and a focus that always goes to the first tag.
+
+## Sidebar of the tag page
+
+**A card stands in a sidebar that comes out at the right edge, and hides once the card closes
+(#1920).** The Architect asked for one such sidebar on each Lojban page. `ricysoho/style` holds its
+look and `ricysoho/sidebar` its routines, so this page repeats neither. While no card is open, the
+text takes the whole width of the window.
+
+- **The sidebar shows with the act, and the text wraps beside it one frame later.** The wrap of a
+  long text is the slow part, so the person reads the card first.
+- **The gismu that a person pressed keeps its height in the window.** A text that wraps grows over
+  it, and so do its tags once they fill a row more. So the page scrolls by as much. A short page has
+  no room for that, so the text has the height of one window under it while a card is open.
+- Without that room, the gismu moved down by two lines at 1280 pixels, and *Suggest gismu* came
+  under the finger. A second click then asks the model, which costs money.
+- **Where what opened the card is not in view, the first thing under the bar stays.** That is a card
+  from the menu, and a card that closes once the person read on. `placeRead` of `app/page.nim` finds
+  it.
+- **Nothing that the page holds goes behind the bar.** The bar of a phone takes a second row beside
+  the sidebar, so a gismu pressed right under it goes down by as much.
+- **A press gives a button the focus in each browser.** Safari gives it none, which is recalled and
+  not tested there. The card then knows what opened it, and gives the focus back to it.
+- **Where the thing has no name, the line that asks for it comes into view instead.** The press then
+  keeps no tag.
+- **A small window keeps 170 pixels for the bar where the page scrolls to something.** Beside the
+  sidebar, the bar has two rows there, and three with the longest notice. Those take 162 pixels at
+  320 pixels.
+- **The setting `lines` says what the text does: `wrap` beside the card, or run on `behind` it.**
+  `Alt+W` changes it, as in the editor, and so do the menu, a typed line and the file. What the
+  person reads stays where it stands then too. Cost: behind the card, the end of a line is out of
+  view until the card closes.
+- **A command, a report and the settings take up to 400 pixels of a small window.** A phone gives
+  the sidebar 196 pixels, which hold some 20 letters of such a text on a line. The page behind stays
+  as it is beside a narrower one, so nothing moves.
+- **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
+  leaves its room, so the page gets no shorter under the finger. It stands under the gismu, where
+  that of the editor sticks to the foot of the window. There it would cover two gismu on a phone.
+- `fitSide` of `ricysoho/sidebar` keeps the card over the keyboard of a phone. Cost: inside
+  `claude.ai` no page hears of a keyboard, so that routine guesses where it stands.
+
+What the sidebar costs a person:
+
+- A gismu whose row breaks moves sideways, by up to 751 pixels at 1280. A second press at the old
+  place then finds the sidebar or a gap. That held for 4 of 11 gismu there, and for 6 at 390.
+- The top of the page can go behind the bar as the page scrolls, and the name of the thing with it.
+  The button of the card still names that thing.
+- At its top, the page cannot scroll up. So a gismu moves up there, where a tag dropped empties a
+  row.
+- In a window of at most 400 pixels, a command or a report covers the whole page. A person closes it
+  to reach anything else.
+- With a text of 64 KiB at 390 pixels, the card shows in 18 ms in one run, and in 26 ms in the
+  other. Before the sidebar, it took 19 ms in both. The frame after it took 28 ms and 12 ms, against
+  15 ms. The slowest of all was 32 ms.
+- In a window of 1280 pixels, and with a short text, no frame is longer. Each figure is the middle
+  of 60, from the click. Measured by hand in Chromium 158 on a Linux machine of four cores,
+  2027-01-01.
+
+Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pixels. It presses
+gismu that have no focus, at the top and at the foot of the page. It opens a card from the menu, and
+closes one whose opener is gone. It reads the places of the sidebar, of the text and of the gismu in
+both values of the setting. It also goes back to each control beside the sidebar, and plays a
+keyboard that covers part of the window. Verified by hand, 2027-01-01: nine breaks each fail there:
+
+- no room to scroll, and no hold of the gismu while its tags change or while the text wraps;
+- a routine for the keyboard that nobody calls;
+- a report as narrow as a card, a gismu that breaks in two, and a first line that stays;
+- a setting that changes nothing until the next card, and one whose two values do the opposite.
+
+Unverified: a real phone with a real keyboard.
 
 ## Fields of the tag page
 
@@ -1050,9 +1455,10 @@ wins where both set one property. Verified by `suites/test_page.nim`, which also
 the page that repeats a shared one. Cost: a change of the shared style reaches this page only when
 the lock moves.
 
-The shared style holds no card. So the rules of the card copy `pages/editor.html` of `rictaigau`,
-and the comment of the shell names that original (II.9). A rule that differs from the original says
-so in the comment over it.
+The second part of that style holds the sidebar and its card (Sidebar of the tag page). This page
+changes little of the card: the colour of a Lojban title, and the wrap and the width of a command or
+a report. The first column of its table holds gismu, so they have the look of each other gismu, and
+none breaks in two. Verified in Chromium by `browser/suite_page.nim`.
 
 Cost: the shared style ships six font faces. Noto Serif 400 sets one line of the card alone here,
 and takes 985,241 bytes of the page. With it, the first paint in Chromium 158 took 120 ms and
@@ -1121,10 +1527,9 @@ words, for a person who cannot tell its colours.
 Cost: where two acts overlap, the whole time of each one is true, and its parts are not. The act
 that waits shows the work of the other one as time of the browser.
 
-**The panel stands at the left, and never over the card.** The editor has its panel at the right,
-where the card of this page stands. The page scrolls further while the panel is open, so a person
-reaches each control. On a small window, the panel stands at the top. Cost: there, an open card and
-the panel fill the window, so a person closes one to reach the text.
+**The panel stands where the editor has it, and moves beside the sidebar while a card is open.** The
+page scrolls further while the panel is open, so a person reaches each control. Cost: in a window of
+at most 760 pixels, the sidebar covers the panel, so a person closes the card to read the times.
 
 **`Try sizes` shows how each work grows.** It runs the routines of the acts three times at each
 size. A cell shows the slowest run, and the middle one under it (VII.13). The index holds 10, 100,
@@ -1141,26 +1546,31 @@ A row of its own for the middle time makes the table longer, and it parts the tw
 The rows of acts show the last act of each kind alone, since its parts say what took the time. Cost:
 a slow act goes from the panel once another one of its kind follows.
 
-These are the figures of the panel at `961a7a52`, in ms, over 15 loads. A cell gives the slowest of
+These are the figures of the panel at `896f47bc`, in ms, over 15 loads. A cell gives the slowest of
 all 45 runs, then the median of the middle ones. Measured by hand in Chromium 158 on a Linux machine
-of four cores, 2026-12-31:
+of four cores, 2027-01-01:
 
 | Work | 10 things | 100 | 1,000 | 10,000 |
 | --- | ---: | ---: | ---: | ---: |
-| read the index at load | 4.8, 1.1 | 8.4, 4.7 | 44, 37 | 505, 365 |
-| tag a thing | 4.5, 2.1 | 3.8, 2.9 | 18, 15 | 188, 145 |
-| open the menu, which lists each thing | 2.3, 1.1 | 5.9, 4.7 | 56, 37 | 518, 380 |
-| find by one gismu | 4.1, 1.2 | 1.8, 1.1 | 3.6, 1.5 | 31, 12 |
+| read the index at load | 3.4, 0.7 | 5.8, 3.5 | 32, 28 | 313, 271 |
+| tag a thing | 4.0, 1.6 | 2.5, 2.2 | 16, 13 | 152, 117 |
+| open the menu, which lists each thing | 1.2, 0.7 | 3.4, 3.1 | 28, 25 | 315, 278 |
+| find by one gismu | 2.4, 0.7 | 1.2, 0.9 | 3.2, 0.9 | 17, 8.3 |
 
 | Work | 1 KiB | 4 KiB | 16 KiB | 64 KiB |
 | --- | ---: | ---: | ---: | ---: |
-| write the prompt | 1.6, 1.0 | 6.8, 0.7 | 2.8, 1.0 | 9.6, 3.6 |
-| read the answer and draw it | 3.9, 2.8 | 4.0, 2.5 | 4.1, 2.6 | 5.3, 3.9 |
+| write the prompt | 1.3, 0.3 | 0.8, 0.3 | 2.5, 0.7 | 5.8, 2.6 |
+| read the answer and draw it | 2.8, 1.9 | 2.5, 1.7 | 2.5, 1.8 | 3.1, 2.6 |
 
 So the index sets the cost of the page, and the text sets almost none. Up to 1,000 things, each run
-took 56 ms or less. At 10,000 things, the menu and the load each took up to 0.5 s. The page lists
+took 32 ms or less. At 10,000 things, the menu and the load each took up to 0.3 s. The page lists
 each thing all the same, because a person who tests the tagger holds far fewer. Expected, and no
 count of real use shows it.
+
+**The gloss of each tag adds about a quarter to a tag, and a sixth to the load.** The page at
+`7f102d43`, whose trial holds no gloss, took turns with this one over the same 15 loads. At 1,000
+things, the middle tag took 9.9 ms there and 12.6 ms here, and the load 24.6 ms and 28.0 ms. At
+10,000 things, a tag took 90 ms and 117 ms, and a search 6.9 ms and 8.3 ms.
 
 **A subcommand gives back an index only where it changed one.** So an outcome holds the index as an
 option, and no caller can write an index that no subcommand changed. JavaScript copies the whole
@@ -1198,10 +1608,10 @@ gives the larger one, for no known cause. That page of 2026-12-25 took 1.4 to 1.
 days later. So compare only pages that took turns.
 
 **The trial writes nothing to the storage of the browser.** An index of 10,000 things takes
-1,075,030 characters there, about a fifth of the room that Chromium gives. A trial that held it
-could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves the
-write itself out. That takes 2.2 ms at 10,000 things, as the median of 15 writes, by hand on the
-same machine, 2026-12-25.
+1,465,033 characters there, more than a quarter of the room that Chromium gives. A trial that held
+it could leave a tag of the person unsaved. So the trial works on text in memory. Cost: it leaves
+the write itself out. With no gloss, 1,075,030 characters took 2.2 ms, as the median of 15 writes,
+by hand on another machine, 2026-12-25.
 
 **The storage is read as an index only where its text is new to the page.** The page must not write
 over text that it cannot read, so each write looks at the text there first. A text that the page
@@ -1233,7 +1643,7 @@ in ms, from its event to the new layout:
 
 Each cell holds the slowest of 120 keys, then the middle one, and the worst of its runs. The middle
 column has four such runs, and each other one two. In each run, two builds of the page took turns.
-Measured by hand in Chromium 153 on the same machine, 2026-12-31. Cost: a key runs 11,851 words of
+Measured by hand in Chromium 158 on the same machine, 2026-12-31. Cost: a key runs 11,851 words of
 script, against 8,856 with a count by selector.
 
 **The guard fails where a key walks the rows again in the script, or an act writes a hidden card.**
@@ -1328,8 +1738,7 @@ The suite fails for each of these breaks of the page, made one at a time by hand
 2026-12-28:
 
 - a literal in the shell, in an attribute or in a row of the menu, and a control added to the front;
-- a card that stays stale, that opens or takes the focus at the wrong time, or that is no sheet on a
-  small window;
+- a card that stays stale, or that opens or takes the focus at the wrong time;
 - a key that does nothing, that does two acts, or that asks twice while a person holds it;
 - a menu with its acts below its things, with two acts swapped, or that lists an act with nothing to
   act on;
@@ -1356,7 +1765,7 @@ Cost: no check repeats those breaks, so a later act of the page can lack a test.
 took 112 s, once, with its compiles, on a Linux machine of four cores, 2026-12-31. Its guard takes
 10 to 12 s of them, by three runs there.
 
-**The drive holds 23 acts of the page, and its load, to what they cost before.**
+**The drive holds 30 acts of the page, and its load, to what they cost before.**
 `tests/probes_page.nim` works the built page as a person does, over an index of 200 things. The
 guard for pages of `tallier` counts each act there. `tests/browser/guard_page.nim` then compares the
 counts with `tests/costs_page.nim`. A count that moved fails the drive, also where it fell. The
@@ -1423,7 +1832,8 @@ drops each element of the stub answer that is no gismu of the list. No run of th
 checked this.
 
 Cost: the pattern of five letters is asked in words, not held by a schema, and the system text
-goes uncached with each call. So more elements can drop. Open questions names the gap.
+goes uncached with each call. So more elements can drop. Of 792 elements through the Messages API,
+one did (Confidences and searches).
 
 **On your machine, `suggester --serve` runs `suggester` itself for each text posted.** The child
 reads the text on standard input, under the mode of the server. So the page asks what the command
@@ -1464,6 +1874,8 @@ path, since names stand in no table of words.
   gismu kept, and the card of the last one. The page names who answers it as the live one does.
 - The picture stands beside the live page as `shot.png`, and git ignores it here. Take it again
   where the page changes its look. No check runs `shot` or judges its picture, so look at it.
+- The command waits by the clock of the page, so it draws what a person sees. Playwright gives the
+  same picture, with no colour more than 2 of 255 apart. Compared once by hand, 2027-01-01.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
@@ -1877,6 +2289,44 @@ A blank passage exits 2 before any setting is read, and so does a URL whose host
 refuses. The argument `-` reads the text from standard input, up to 4 MiB, so the text stays out
 of the list of processes. Verified by `suites/test_suggester.nim`.
 
+**A person can keep service, model, effort and port in a file, as a text in NIF.** The Architect
+asked for that on each project with settings (#1935). `tailor` reads the file by one table of
+`app/settings.nim`, as it does for `curator/teacher`. So a person learns one form, with comments.
+
+- **A variable goes before the file,** since a person sets it for one run. The model of the file
+  belongs to the service of the file. So it stays out where a variable names another service, which
+  would not know it. Cost: a model of a variable goes to the service of the file.
+- **The file names no key, no endpoint, no workspace and no path.** A person can give the file away,
+  and take one of somebody else. An endpoint in it could send the key to the host of its writer.
+- **The file still chooses between the hosts of the services,** as any setting `service` does. The
+  tool refuses a credential that opens as one of the other service, so a key of Anthropic never goes
+  to OpenRouter. Cost: a key with neither opening goes to the service that the file names.
+- **One line that nobody can read stops the run** with exit 2, and each such line is named. The page
+  of `curator/teacher` passes over such a line, since a person corrects it there. A run here can
+  cost money with the wrong model.
+- **A line that counts for nothing stops the run too.** One is a setting given twice, a line that a
+  comment took in, or words with no brackets. `tailor` names each since its version 0.6.0.
+- The variable `RICTADNI_SETTINGS` names another file. A file named there that is absent stops the
+  run too, and the usual one can be absent. All else that stands at the path stops the run, as a
+  folder, a device or a file past 65,536 bytes.
+- **A folder of configuration that is empty or relative counts as none,** and `~/.config` stands in
+  for it. So a file in the folder where a run starts never counts, since somebody else can have
+  written it.
+- **An exchange replays under any file that gives the same settings,** since its stamp holds the
+  request alone.
+- Cost: `tagger` reads no file of settings, since the path of its index is its one setting.
+- Cost: the words of `tailor` for a wrong line name no setting, as "This goes from 1 to 65535". So
+  the report quotes each known setting of that line beside them. It quotes nothing else, since a
+  person can put a key in the file by mistake. It names 20 problems at most.
+- **The commands that `examples` prints name each setting that the file can hold,** so they replay
+  beside any file that reads whole.
+- Rejected: a flag that writes a first file. The example of `README.md` does the same, and each line
+  of it is optional.
+
+Verified by `suites/test_settings.nim`, over each value of service and effort, and by
+`suites/test_suggester.nim`, through the built program and through the child of `--serve`. Verified
+by hand, 2026-12-31: three breaks of the order and of the refusal each fail there.
+
 **The key comes from the environment alone.** `RICTADNI_API_KEY` is read first, then its name
 before the rename, `LOJBAN_TAGGER_API_KEY`. Where both are unset, `claude` reads
 `ANTHROPIC_API_KEY` and `openrouter` reads `OPENROUTER_API_KEY`, as the Architect ruled.
@@ -1951,10 +2401,10 @@ What the probes hold, and what they leave out:
   with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
   longest word of Figures, which would take about 20 million instructions. No subcommand keeps
   anything from its last call, so a first call costs what a later one does.
-- **The index holds 200 things.** The seven probes that read it run 3.4 to 5.2 million
-  instructions, 2026-12-31. Of the 3.4 million of `show` for one thing, nearly all is that read. The
-  six others run 0.02 to 2.8 million. Cost: a small rise in one subcommand is a small part of its
-  count.
+- **The index holds 200 things,** and each gismu of it has a gloss and a confidence. The seven
+  probes that read it run 4.7 to 7.0 million instructions, 2027-01-01. Of the 4.7 million of `show`
+  for one thing, nearly all is that read. The six others run 0.02 to 2.8 million. Cost: a small rise
+  in one subcommand is a small part of its count.
 - **`tests/probes_page.nim` counts each of the five subcommands once more, as JavaScript in the tag
   page** (Drive of the tag page). Both programs take their index from `tests/things.nim`.
 - Cost: files, the network and the start of a program have no probe. Nor have `--serve`, the
@@ -2166,13 +2616,24 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 ## Open questions
 
 - **Stemming.** `files` finds nothing that `file` finds. A stemmer would widen the English, at the
-  cost of a rule that no standard of the project gives.
-- **Gaps of the English search.** Verified by hand with `binaries/tagger find` on 2026-10-31,
-  over the thing with the tags that Suggestion names. `hole` leads only to lujvo meanings, such as
-  `batke+kevna`, and never to `kevna` alone, so it does not find that thing. `grin`, `fantasy`,
-  `novel`, `hatter` and `Cheshire` lead to nothing, because English reads only keywords, hints and
-  lujvo glosses. A query that holds such a term still shows what its other terms find (Index and
-  search).
+  cost of a rule that no standard of the project gives. Of the simulated searches of groups, 91%
+  would find the thing, and not 88%. Each would list 1.0 wrong things, and not 0.8 (Confidences and
+  searches).
+- **How much the gloss helps on other texts.** The searches that show its gain are those that gave
+  the lead. A trial on texts and searches that no run used has to show it. #1042 holds its plan and
+  its rule. It costs about $1.40 at list price, and waits for credit on the key.
+- **The bound that the prompt gives on the sum of the confidences.** It argues that a search holds
+  three words at most, so the numbers of all tags stay well below 300. But one word can name several
+  gismu, and 14 of 36 answers pass 300. The prompt could ask for a sum that is usually below 300.
+  It also says "the word of the gismu", where it means the English keyword. Each change of the
+  prompt needs a trial of its own, and its gain is unmeasured.
+- **Gaps of the English search where no gloss helps.** Verified by hand with `binaries/tagger find`
+  on 2026-10-31, over the thing with the tags that Suggestion names, as a person types them. `hole`
+  leads only to lujvo meanings, such as `batke+kevna`, and never to `kevna` alone, so it does not
+  find that thing. `grin`, `fantasy`, `novel`, `hatter` and `Cheshire` lead to nothing in the lists.
+  A tag that came from a suggestion closes such a gap where its gloss holds the word, as `rabbit
+  hole` does for `hole`. A query that holds such a term still shows what its other terms find (Index
+  and search).
 - **The cap of six words on text given.** The tool counts the words after `readTag`, so the cap
   saves only the list and the report of the gismu. For 18 words, these took 2.81 µs at most over
   four runs on Nim 2.2.12 (Figures). It refuses a lujvo of seven words or more, whose gismu the
@@ -2187,12 +2648,10 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **The hits of the cache.** In the grid of Live replies, 115 of 120 requests read the system
   text from the cache. Those requests came within minutes of each other. No run measured the hits
   of requests that come hours apart.
-- **How right a confidence is.** The model states each one. To measure it, compare each confidence
-  with how often people search for the text by that gismu, over many texts. A cheaper check sends
-  the same texts again, and asks whether a gismu of 80% comes back more often than one of 30%. No
-  live run read any confidence yet.
-- **Answers of the tag page.** No grid measured Opus at `high` through `sample`, with no system
-  role and no schema.
+- **How right a confidence is for real people.** It fits simulated searches on average (Confidences
+  and searches). To measure it, count what people type to find a text that they kept.
+- **Answers of the tag page through its host.** The form of the page reads whole through the
+  Messages API. No run sent it through `sample` of the host, whose own settings are unknown.
 - **Line ends of text from the page.** A text area gives no final line break. So a text posted
   through `--serve` misses an exchange that the command line recorded from a file that ends in
   one. A review of #1062 saw this with the garden text of the grid. A form also sends each line

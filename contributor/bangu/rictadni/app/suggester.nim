@@ -54,7 +54,11 @@
 ##     Cost: page is fetched only from argument, so its URL stands on command line.
 ##     Token of its query stands there too; URL given to `-` is tagged as text.
 ##   Service, endpoint, model, effort, workspace and credential come from environment on each run.
-##   Index path does so for `tagger` too.
+##   Service, model, effort and port of `--serve` come from file of settings else (`settings.nim`).
+##     `RICTADNI_SETTINGS` names that file, else it is `rictadni/settings.nif` in folder of
+##         configuration of user, as `~/.config`.
+##     Exit 2 where one line of it cannot be read, so no run asks other model than person wrote.
+##   Index path comes from environment for `tagger` too.
 ##   Credential exists only at run time, and rest must agree with it (Article II.2).
 ##   Credential is read from `RICTADNI_API_KEY`, then from usual name of service.
 ##   Report names variable, never value.
@@ -154,12 +158,13 @@ when compileOption("profiler"):
 
 import std/[asyncdispatch, asynchttpserver, net, options, os, osproc, sequtils, streams, strutils,
     times, uri]
-from std/posix import mkdir
+from std/posix import ENOENT, ENOTDIR, mkdir
 
 import ricysoho
 
 import ../src/rictadni/[nif, suggestions]
 import ./[exchanges, saves]
+import ./settings except Settings  # `tailor` names table so; here it is what service asks with.
 
 
 type  #  Define mode, command line, variable, and outcome of settings, fetch and exchange.
@@ -178,8 +183,8 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
     is_url: bool  ## Tell whether argument is one http or https URL, so page is fetched.
     is_input: bool  ## Tell whether argument is `-` alone, so text is read from standard input.
     as_nif: bool  ## Tell whether run prints suggestions as NIF, rather than each gismu alone.
-    port_served: Option[int]
-      ## Hold port `--serve` serves tag page on; `none` where run reads text.
+    is_serving: bool  ## Tell whether run serves tag page, rather than reads text.
+    port: Option[int]  ## Hold port `--serve` names; `none` where it names none.
 
   Commanded = object  ## Define outcome of reading arguments: command, or usage error.
     case is_read: bool  ## Tell whether arguments read as command usage takes.
@@ -190,12 +195,13 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
         ## Hold fault printed before usage, ending in offending value; empty where usage alone
         ##   tells it.
 
-  Configured = object  ## Define outcome of reading settings from environment.
-    case is_valid: bool  ## Tell whether every variable read is valid.
+  Configured = object  ## Define outcome of reading settings from environment and from file.
+    case is_valid: bool  ## Tell whether each variable and each line read is valid.
     of true:
       settings: Settings  ## Hold settings read, defaults applied.
     of false:
-      problem: string  ## Tell which variable is wrong, ending in its value for its name.
+      problem: string
+        ## Tell which variable is wrong, ending in its value for its name, or which lines of file.
 
   Exchanged = object  ## Define outcome of one exchange in any mode.
     case is_replied: bool  ## Tell whether reply came, sent or replayed.
@@ -219,9 +225,9 @@ type  #  Define mode, command line, variable, and outcome of settings, fetch and
       failure: Failure  ## Hold `Network`, `Replay` or `Page`.
       detail: string  ## Hold offending value, made printable.
 
-  Variable = object  ## Define one variable read from environment.
+  Variable = object  ## Define one value read from environment, or from file of settings.
     name: string  ## Hold name value was read under, which problem names.
-    value: string  ## Hold value read; empty where neither name holds one.
+    value: string  ## Hold value read; empty where neither name nor file holds one.
 
 const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   USAGE = "Usage: suggester [--record:<directory>|--replay:<directory>] [--nif] [--] " &
@@ -235,9 +241,8 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
   FLAG_RECORD = "--record:"  ## Hold prefix of flag naming directory record mode writes.
   FLAG_REPLAY = "--replay:"  ## Hold prefix of flag naming directory replay mode reads.
   FLAG_NIF = "--nif"  ## Hold flag that prints suggestions as NIF.
-  FLAG_SERVE = "--serve"  ## Hold flag serving tag page; `:<port>` after it names port.
-  PORT_SERVED_DEFAULT = 8461
-    ## Hold port `--serve` takes where flag names none; any free port serves.
+  FLAG_SERVE = "--serve"
+    ## Hold flag serving tag page; `:<port>` after it names port, before that of file of settings.
   KEY_PAGE = "RICTADNI_PAGE"  ## Hold environment name of built page `--serve` serves.
   PATH_PAGE_DEFAULT = "build" / "page" / "tagger.html"
     ## Hold page `--serve` serves where `KEY_PAGE` is empty.
@@ -247,6 +252,11 @@ const  #  Fix usage, flags, marks of page, environment names and bounds of run.
       "<textarea id=\"text\" name=\"text\" spellcheck=\"false\" placeholder=\" \"></textarea>"
     ## Hold empty field of text of page, which served page fills with text posted.
   MARK_MAIN = "</main>"  ## Mark end of main of page, before which served page puts report.
+  KEY_SETTINGS = "RICTADNI_SETTINGS"  ## Hold environment name of path of file of settings.
+  FILE_SETTINGS = "settings.nif"
+    ## Hold name of file of settings, in folder of project under configuration of user.
+  BYTES_SETTINGS_MAX = 65_536
+    ## Bound file of settings; project cap, some hundred times example of `README.md`.
   KEY_SERVICE = "RICTADNI_SERVICE"  ## Hold environment name of service.
   KEY_ENDPOINT = "RICTADNI_ENDPOINT"  ## Hold environment name overriding endpoint.
   KEY_MODEL = "RICTADNI_MODEL"  ## Hold environment name overriding model.
@@ -322,14 +332,14 @@ func readCommand(arguments: openArray[string]): Commanded =
     if flag == FLAG_NIF and not command.as_nif:
       command.as_nif = true
       continue
-    if command.port_served.isNone and (flag == FLAG_SERVE or flag.startsWith(FLAG_SERVE & ":")):
-      let port =
-        if flag == FLAG_SERVE: PORT_SERVED_DEFAULT
-        else: (try: flag[FLAG_SERVE.len+1 .. ^1].parseInt except ValueError: -1)
-      if port < 1 or port > 65_535:
+    if not command.is_serving and (flag == FLAG_SERVE or flag.startsWith(FLAG_SERVE & ":")):
+      command.is_serving = true
+      if flag == FLAG_SERVE: continue
+      let port = (try: flag[FLAG_SERVE.len+1 .. ^1].parseInt except ValueError: -1)
+      if port notin 1..PORT_MAX:
         return Commanded(is_read: false, problem: "Port of `--serve` should be in 1..65535; got `" &
             flag.toPrintable(RUNES_SHOWN) & "`.")
-      command.port_served = some(port)
+      command.port = some(port)
       continue
     for (prefix, mode) in [(FLAG_RECORD, Mode.Record), (FLAG_REPLAY, Mode.Replay)]:
       if command.mode == Mode.Live and flag.startsWith(prefix) and flag.len > prefix.len:
@@ -337,7 +347,7 @@ func readCommand(arguments: openArray[string]): Commanded =
         is_taken = true
     if not is_taken: return Commanded(is_read: false)
   let rest = @arguments[at .. ^1]
-  if command.port_served.isSome:
+  if command.is_serving:
     if command.as_nif: return Commanded(is_read: false)
     if rest.len == 0 and not is_ended: return Commanded(is_read: true, command: command)
     return Commanded(is_read: false, problem: "`--serve` should take no text, since page posts " &
@@ -381,8 +391,38 @@ proc readVariable(name: string): Variable =
   else: Variable(name: name, value: getEnv(name))
 
 
+proc folderUser(): string =
+  ## Give folder that holds files of settings of user, by XDG Base Directory Specification 0.81.
+  ##   Folder that is empty or relative counts as none there, and `~/.config` stands in for it.
+  ##   So file of folder where run starts, which other person may have written, never counts.
+  let named = getEnv("XDG_CONFIG_HOME")
+  if named.isAbsolute: named else: getHomeDir() / ".config"
+
+
+proc readFileKept(): tuple[path: string, kept: Kept] =
+  ## Read file of settings: one that `KEY_SETTINGS` names, else that of user, which can be absent.
+  ##   All else that stands at path is problem, since person who put it there expects its settings.
+  ##     Pipe or device would keep run waiting, or give no end, so only file within cap is opened.
+  let named = getEnv(KEY_SETTINGS)
+  result.path = if named.len > 0: named else: folderUser() / "rictadni" / FILE_SETTINGS
+  var is_read = false
+  try:
+    let about = result.path.getFileInfo
+    if about.kind == pcFile and not about.isSpecial and about.size <= BYTES_SETTINGS_MAX:
+      result.kept = result.path.readFile.readKept(result.path)
+      is_read = true
+  except OSError as error:
+    let is_absent = error.errorCode in [int32(ENOENT), int32(ENOTDIR)]
+    if named.len == 0 and is_absent and not result.path.symlinkExists: return
+  except IOError: discard
+  if not is_read:
+    result.kept.problems = @["File of settings should be one file of at most " &
+        $BYTES_SETTINGS_MAX & " bytes that you can read; got `" &
+        result.path.toPrintable(RUNES_SHOWN) & "`."]
+
+
 func readSettings(service, endpoint, model, effort, workspace: Variable): Configured =
-  ## Read settings from environment variables.
+  ## Read settings from values of environment and of file.
   ##   Empty value takes default of service, and each problem names variable read.
   ##   Endpoint refused names its fault: shape of URL where `isShapedURL` refuses it.
   ##     Fault is `RULE_PORT` where port alone fails `isURL` (`isPortFaulty`).
@@ -444,6 +484,32 @@ func readSettings(service, endpoint, model, effort, workspace: Variable): Config
       effort: effort_used,
       workspace: workspace.value,
     ),
+  )
+
+
+
+proc configure(path: string, kept: Kept): Configured =
+  ## Read settings of run: from environment, then from file for each that no variable names.
+  ##   Variable goes first, since it holds for run that person starts.
+  ##   Endpoint and workspace come from environment alone, as credential does (`settings.nim`).
+  ##   Model of file is that of service of file, so it stays out where variable names other one.
+  if kept.problems.len > 0: return Configured(is_valid: false, problem: kept.problems.join("\n"))
+
+  proc choose(key: string, setting: Action): Variable =
+    ## Read variable of that name, else value of file.
+    result = readVariable(key)
+    if result.value.len == 0 and kept.values[setting].isSome:
+      result = Variable(name: path & ": " & $setting, value: kept.values[setting].get)
+
+  let
+    service = KEY_SERVICE.choose(Action.Service)
+    is_of_file = service.value in ["", kept.values[Action.Service].get($Service.Claude)]
+  readSettings(
+    service,
+    readVariable(KEY_ENDPOINT),
+    if is_of_file: KEY_MODEL.choose(Action.Model) else: readVariable(KEY_MODEL),
+    KEY_EFFORT.choose(Action.Effort),
+    readVariable(KEY_WORKSPACE),
   )
 
 
@@ -767,7 +833,8 @@ proc serve(command: Command): int =
   ##   So nothing listens that cannot run text posted.
   let
     path = (let named = getEnv(KEY_PAGE); if named.len > 0: named else: PATH_PAGE_DEFAULT)
-    port = command.port_served.get
+    (path_kept, file_kept) = readFileKept()
+    configured = path_kept.configure(file_kept)
   if not path.fileExists:
     stderr.writeLine "Page should be built at `" & path & "`, by `nim r tools/build.nim page` " &
         "in project folder, or named in `" & KEY_PAGE & "`; got none."
@@ -776,13 +843,6 @@ proc serve(command: Command): int =
   if MARK_TEXT notin page or MARK_MAIN notin page:
     stderr.writeLine "Page should hold empty field of text and end of main; got `" & path & "`."
     return 2
-  let configured = readSettings(
-    readVariable(KEY_SERVICE),
-    readVariable(KEY_ENDPOINT),
-    readVariable(KEY_MODEL),
-    readVariable(KEY_EFFORT),
-    readVariable(KEY_WORKSPACE),
-  )
   let
     found =
       if configured.is_valid and command.mode != Mode.Replay:
@@ -792,7 +852,9 @@ proc serve(command: Command): int =
   if problem.len > 0:
     stderr.writeLine problem
     return 2
-  let server = newAsyncHttpServer(maxBody = BYTES_FORM_MAX)
+  let
+    port = command.port.get(file_kept.values[Action.Port].get($PORT_SERVED_DEFAULT).parseInt)
+    server = newAsyncHttpServer(maxBody = BYTES_FORM_MAX)
   try: server.listen(Port(port), "127.0.0.1")
   except OSError as error:
     stderr.writeLine "Port `" & $port & "` of loopback should be free; got `" &
@@ -825,7 +887,7 @@ proc main(): int =
     stderr.write USAGE
     return 2
   var command = parsed.command
-  if command.port_served.isSome: return command.serve
+  if command.is_serving: return command.serve
 
   # Read text of standard input, capped as page, before any setting; it goes as text given.
   if command.is_input:
@@ -854,13 +916,9 @@ proc main(): int =
     if given.isSome:
       stderr.write toReportGiven(command.argument, given.get.tag)
       return if isPrinted([given.get].suggestions.toOutput(command.as_nif)): 0 else: 1
-  let configured = readSettings(
-    readVariable(KEY_SERVICE),
-    readVariable(KEY_ENDPOINT),
-    readVariable(KEY_MODEL),
-    readVariable(KEY_EFFORT),
-    readVariable(KEY_WORKSPACE),
-  )
+  let
+    (path_kept, file_kept) = readFileKept()
+    configured = path_kept.configure(file_kept)
   if not configured.is_valid:
     stderr.writeLine configured.problem
     return 2

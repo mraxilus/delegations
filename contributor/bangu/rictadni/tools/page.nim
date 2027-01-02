@@ -137,6 +137,8 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold binary of Chromium of store, once unpacked.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shared style: `@EMBED:<file>@`.
   TOKEN_STYLE = "@STYLE@"  ## Hold token of shared style in shell.
+  STYLE_PAGE = STYLE_SHARED & STYLE_SIDE
+    ## Hold style that page shares with other lojban pages: that of each one, then its sidebar.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
@@ -279,7 +281,7 @@ func filledTokens(shell, script, works: string; place: Place): string =
     if each.name == NAME_EXAMPLE: example = each
   result = shell
   for (token, text) in {
-    TOKEN_STYLE: STYLE_SHARED,
+    TOKEN_STYLE: STYLE_PAGE,
     TOKEN_SCRIPT: script,
     TOKEN_EXAMPLE_TEXT: example.argument.escapeMarkup,
     TOKEN_EXAMPLE_ANSWER: example.answer.escapeMarkup,

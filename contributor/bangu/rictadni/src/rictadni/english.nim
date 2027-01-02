@@ -7,6 +7,7 @@
 ##   | Meaning                  | words of tanru English leads to, and origin             |
 ##   | MEANINGS                 | every meaning lists give                                |
 ##   | toTokens(english)        | lowercase content words of English                      |
+##   | isHolding(english, t)    | whether English holds each token of `t`                 |
 ##   | meanings(english)        | every meaning whose English holds each word given       |
 ##   |--------------------------|---------------------------------------------------------|
 ##
@@ -74,10 +75,39 @@ func english*(w: Word): lent EntryGismuEnglish {.inline.} = LIST_GISMU[w.index]
   ## Read English of word: keyword, hint and definition gismu list gives it.
 
 
+func listGismu*(): seq[string] =
+  ## List each gismu of gismu list, in its order, and no cmavo.
+  for entry in LIST_GISMU:
+    if entry.word.isGismu: result.add entry.word
+
+
 func toTokens*(english: string): seq[string] =
   ## Split English into lowercase tokens of letters; one-letter tokens and function words dropped.
   for token in english.toLowerAscii.split(AllChars - {'a'..'z'}):
     if token.len >= 2 and WORDS_FUNCTION.binarySearch(token) < 0: result.add token
+
+
+func isHolding(english, token: string): bool =
+  ## Test English holds token as whole word, in any case.
+  var at = 0
+  while at < english.len:
+    var count = 0  # Letters of token met from `at` on, which begins word or stands between two.
+    while count < token.len and at + count < english.len and
+        english[at+count].toLowerAscii == token[count]: inc count
+    let is_ended = at + count == english.len or english[at+count] notin strutils.Letters
+    if count == token.len and is_ended: return true
+    while at < english.len and english[at] in strutils.Letters: inc at
+    while at < english.len and english[at] notin strutils.Letters: inc at
+  false
+
+
+func isHolding*(english: string, tokens: openArray[string]): bool =
+  ## Test English holds each token, as `toTokens` splits it: whole word, in any case.
+  ##   It reads English in place, since search asks this of each gloss of index at each query, and
+  ##       `toTokens` would make list of words for each.
+  for token in tokens:
+    if not english.isHolding(token): return false
+  true
 
 
 func textEnglish*(meaning: Meaning): string =
