@@ -5398,10 +5398,6 @@ ni'o **`STYLE_SIDE` cu ralte le mlana poi jarco le se cuxna to `#1920` toi**
     Verified by `browser/suite_side.nim`.
   .i `Architect` cu cpedu pa mlana poi ro lojbo papri cu pilno ke'a
   .i le mlana cu jarco vo'a va'o lo nu da se cuxna kei po'o
-  .i la rictaigau cu krasi le tarmi to `#1928` .e `#2099` toi
-  .i ro linji cu se katna le korbi be le mlana
-  .i va'o lo drata ro linji cu stali gi'e se mipri le mlana
-  .i le prenu cu cuxna fi le re mei
   .i `STYLE_SIDE` cu sepli `STYLE_SHARED` ki'u lo nu le papri pe lo tricu cu ponse no se cuxna
   .i `sidebar.nim` cu ralte le samtci pe le mlana
   .i ki'u bo pa papri poi pilno pa drata samtci cu nitcu le javni po'o
@@ -5410,108 +5406,123 @@ ni'o **`STYLE_SIDE` cu ralte le mlana poi jarco le se cuxna to `#1920` toi**
   .i pa papri cu bilga lo nu vimcu ro vo'a javni poi punji le karda pa stuzi mu'u `position: fixed`
   .i `fitSide` cu galfi no stuzi be pa karda poi zvati le bartu be le mlana
 
-ni'o **le gapru linji cu ponse so'o porsi va'o lo nu le mlana cu kalri**
+ni'o **le mlana cu zvati le dizlo be le canko gi'e ponse le mulno ni ganra** to `#1920D5` toi
     Verified by `browser/suite_side.nim`.
+  .i `Architect` cu cuxna la'e di'u
+  .i ki'u bo ta'i la'e di'u no linji cu se katna
+  .i ji'a no valsi cu muvdu
+  .i jdima fa lo nu le mlana cu gapru so'o dizlo linji
+  .i jdima ji'a fa lo nu le karda cu darno pa valsi poi zvati le gapru be le canko
+  .i se to'e cuxna fa pa mlana poi clani le canko gi'e zvati le pritu
+  .i ki'u bo ta'i la'e di'u ro linji cu cpacu lo tordu ni ganra ca lo nu le mlana cu kalri
+  .i se to'e cuxna ji'a fa pa tanxe poi jibni le valsi
+  .i ki'u bo ne'i pa ganra canko ri ji'a cu vimcu lo ni ganra be ro linji
+  .i le selci'a cu ponse su'o le xadba be le canlu poi zvati le cnita be le gapru linji
+  .i se ki'u bo pa clani karda cu se muvdu ne'i le mlana
+
+ni'o **pa valsi poi se danre cu stali le stuzi be ri ja muvdu le gapru be le mlana**
+    to `fitPage` toi Verified by `browser/suite_side.nim`.
+  .i ri cu muvdu va'o lo nu le mlana cu mipri ri kei po'o
+  .i pa nu danre ne'i le mlana cu muvdu no da
+  .i le papri cu stali ca lo nu le mlana cu ganlo
+  .i pa cnino karda ka'e clani zmadu le purci
+  .i pa jbobatke ka'e kalri ba lo nu le mlana cu kalri
+  .i le canko ka'e cmalu binxo mu'u ca lo nu pa fonxa cu se carna
+  .i se ki'u bo `watchSide` cu merli le mlana ca ro lo nu ri .a le canko cu cenba
+  .i le samtci cu cusku la'e di'u pu lo nu pixra
+  .i se ki'u bo no pixra cu jarco le valsi poi se mipri
+  .i ca lo nu le prenu cu ciska ne'i pa dacti pe le papri kei le dacti cu basti le valsi
+  .i ki'u bo ca lo nu le jbobatke cu kalri kei le prenu cu catlu le dacti
+  .i va'o lo nu le prenu pu muvdu le papri gi'e na viska le valsi kei no da cu muvdu
+  .i le dacti poi se ciska po'o cu se muvdu ji'a va'o lo nu ri pu se mipri
+  .i la'e di'u cu fasnu ca lo nu le jbobatke .a le canko cu cenba kei po'o
+  .i va'o lo nu pa papri cu kalri le mlana gi'e cmene no dacti kei le purci se danre na se muvdu
+  .i va'o lo nu le prenu za'u re'u danre le mintu valsi kei no da cu muvdu
+  .i ki'u bo `toggleSide` cu tcidu no stuzi va'o lo nu no da cenba
+
+ni'o **le fanmo be le papri cu cpacu pa kunti stuzi ze'a lo nu le mlana cu kalri**
+    Verified by `browser/suite_side.nim`.
+  .i da'i secau ri le mlana cu mipri le romoi linji
+  .i `--side-room` cu cusku le ni le mlana cu gapru
+  .i ja'i le namcu pa dacti poi le samtci cu muvdu le papri ke'a cu zvati le gapru be le mlana
+  .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le cnino namcu
+  .i se ki'u bo le papri .e le vreji be lo temci .e ro dacti poi ponse `.floating` po'o cu cpacu ri
+  .i la rictadni cu ponse re dacti poi zvati le dizlo be le canko
+  .i ba lo nu le mlana cu ganlo kei le kunti stuzi cu stali va'o lo nu le prenu cu zvati ri
+  .i ki'u bo da'i le selci'a cu muvdu le dizlo
+  .i ri cu cmalu binxo ca lo nu le selci'a cu banro .a lo nu le prenu cu muvdu fi le gapru
+  .i ki'u bo ca la'e di'u pa pagbu be ri cu se nitcu no da
+  .i se ki'u bo lo cnino valsi cu culno le kunti stuzi gi'e muvdu no da
+  .i ri cu cliva ji'a ca lo nu le ni ganra be le canko cu cenba
+  .i pa papri ka'e cpedu le mintu kunti stuzi ta'i `scrollPage`
+  .i ki'u bo la rictadni cu galfi le selci'a pu lo nu le mlana cu kalri
+
+ni'o **le karda cu ponse su'e ci kamju ja'i le ni ganra be le mlana**
+    Verified by `browser/suite_side.nim`.
+  .i so'o kamju cu tordu gau le mlana
+  .i ki'u bo pa karda be pa selbri ne'i pa canko poi ganra `1440 px` cu clani `145 px`
+  .i da'i ne'i pa kamju po'o le karda cu clani `289 px`
+      to `headless Chromium` de'i `2027-01-02` toi
+  .i pa clani se sitna cu sisti ba re linji
+  .i ki'u bo le selci'a cu jarco le mulno se sitna
+  .i no da pu cipra ro kamju ne'i `Safari`
+  .i ri ka'e na jgari `break-before: column`
+  .i da'i ca la'e di'u ro dacti cu stali le porsi be vo'a gi'e culno ro kamju
+
+ni'o **re karda cu lamji simxu ne'i pa ganra mlana** Verified by `browser/suite_side.nim`.
+  .i la tsicrepu cu cpedu la'e di'u
+  .i ki'u bo ri cu jarco pa valsi pagbu .e lo temci ca le mintu
+  .i da'i va'o lo nu le remoi karda cu cnita le pamoi kei le prenu cu viska no cnino ca lo nu kalri
+  .i ca la'e di'u ro ri cu ponse pa kamju po'o
+  .i ki'u bo da'i pa liste cu se fendi re kamju
+  .i ne'i pa cmalu mlana le remoi cu cnita le pamoi
+
+ni'o **le mlana poi vasru pa tricu cu zvati le pritu be le canko** to `.structured` toi
+    Verified by `browser/suite_side.nim`.
+  .i ki'u bo pa tricu cu clani gi'e na ganra
+  .i la rictaigau po'o cu ponse pa tricu ne'i le mlana gi'e punji ro klesi ta'i vo'a
+  .i se ki'u bo `toggleSide` cu kalri no mlana poi vasru pa tricu
+  .i ca la'e di'u ro linji cu se katna le korbi be le mlana
+  .i ji'a le gapru linji cu ponse so'o porsi
   .i ki'u bo da'i le mlana cu gapru so'o batke be ri ne'i pa fonxa
-  .i mupli fa le judri linji poi pa papri cu jgari ke'a pa linji
-  .i jdima fa lo nu le selci'a cu muvdu le dizlo
-  .i se ki'u bo `toggleSide` cu jgari le se cuxna ca lo nu kalri ji'a
-
-ni'o **le mlana cu clani le mulno se viska gi'e no roi se muvdu**
-    Verified by `browser/suite_side.nim`.
-  .i `--view-top` .e `--view-foot` cu galfi le stuzi be le se vasru po'o
-  .i se to'e cuxna fa lo nu le mlana cu clani le pagbu poi le jbobatke na gapru ke'a po'o
-  .i ki'u bo pa papri ka'e srera smadi le pagbu
-  .i ca la'e di'u pa mlana poi simsa pa tanxe cu fanmo ne'i le midju be le se viska
-  .i se to'e cuxna ji'a fa lo nu le mlana cu zvati le dizlo be le papri
-  .i ki'u bo le jbobatke pe pa fonxa cu gapru le dizlo
-
-ni'o **ro linji cu se katna ba lo nu le mlana cu se pixra** to `toggleSide` toi
-    Verified by `browser/suite_side.nim`.
-  .i ki'u bo le nu katna cu masno ne'i pa clani selci'a
-  .i le se cuxna cu stali le se viska ca le nu kalri .e le nu katna
-  .i ki'u bo ro linji poi gapru ri cu muvdu ri
-  .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
-  .i ku'i so'o samtci na go'i
-  .i se ki'u bo `held` cu jgari
-  .i le cipra cu cipra lo samtci poi jgari .e lo samtci poi na jgari
-  .i va'o lo nu le se cuxna na se viska kei `held` cu jgari no da
-  .i le romoi nu cpedu po'o cu katna ja xruti ro linji
-  .i ki'u bo pa prenu ka'e cuxna re valsi ze'a pa pixra
-  .i va'o lo nu pa papri cu cpedu lo ca tarmi kei no stuzi cu se tcidu
-  .i `is_wide` cu cusku lo du'u le mlana cu vasru pa tricu gi'e se ki'u bo ganra zmadu
-  .i jdima fa lo nu le mlana cu gapru le selci'a ze'a pa pixra
-
-ni'o **le se danre cu stali le stuzi be ri va'o ro klani be lo nu kalri ja ganlo** to `held` toi
-    Verified by `browser/suite_side.nim`.
-  .i `Chromium` cu muvdu le papri lo mulno namcu po'o
-  .i se ki'u bo ro nu muvdu cu srera fi su'e pa xadba be pa `px`
-  .i ji'a `Chromium` ka'e muvdu le papri ta'i vo'a
-  .i se ki'u bo `held` cu merli pa stuzi be le papri gi'e na pilno pa ni muvdu
-  .i le papri cu morji le srera
-  .i se ki'u bo le bavla'i nu muvdu cu cikre le srera
-  .i da'i ro srera cu sumji ca lo nu le prenu cu danre so'i roi
-
-ni'o **pa papri poi na ka'e muvdu cu cpacu pa kunti stuzi** to `moved` toi
-    Verified by `browser/suite_side.nim`.
-  .i pa tordu papri na ka'e muvdu
-  .i le fanmo be pa clani papri cu go'i ca lo nu le papri cu cmalu binxo
-  .i da'i secau le kunti stuzi pa drata batke cu zvati le degji
-  .i le kunti stuzi cu fanmo bu'u le dizlo be le canko
-  .i ro nu cpedu cu vimcu le kunti stuzi pe le purci nu cpedu
-  .i le nu le ni ganra be le canko cu cenba cu go'i
-  .i ki'u bo da'i pa kunti stuzi poi stali cu clani zmadu le canko
-  .i se ki'u bo le prenu cu viska no selci'a
-  .i se to'e cuxna fa lo nu le selci'a cu ponse pa kunti stuzi poi clani le se viska
-  .i ki'u bo le prenu ka'e muvdu le papri fi lo nu no selci'a cu se viska
-  .i jdima fa lo nu le se danre cu muvdu va'o lo nu le prenu pu klama le krasi be le papri
-  .i ki'u bo no papri ka'e muvdu le gapru be le krasi be vo'a
-  .i `toggleSide` cu punji `met` ji'a
-  .i ki'u bo le klesi cu mipri `.start` gi'e cmalu gau le papri
-  .i se ki'u bo `held` cu jgari le se danre ca la'e di'u ji'a
+  .i le karda cu pilno le mintu javni ne'i le re tarmi be le mlana
 
 ni'o **pa dacti poi le samtci cu muvdu le papri ke'a cu cnita le gapru linji** to `watchBar` toi
     Verified by `browser/suite_side.nim`.
-  .i le linji cu ponse so'o porsi va'o lo nu le mlana cu kalri
+  .i le linji ka'e ponse so'o porsi
   .i se ki'u bo le samtci cu merli le ni le linji cu clani gi'e ciska `--bar-room`
   .i se to'e cuxna fa lo nu pa stodi namcu cu banzu
   .i ki'u bo lo notci pe le papri cu jmina lo porsi
   .i le kunti stuzi pe le nu muvdu na zmadu `45vh`
   .i ki'u bo pa linji poi zmadu le xadba be pa cmalu canko da'i cu catke le dacti le bartu
-  .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le cnino namcu
 
-ni'o **le gapru linji na mipri le se danre** to `held` toi
+ni'o **`fitSide` cu punji le mlana le gapru be pa jbobatke poi kalri** to `#1920D5` toi
     Verified by `browser/suite_side.nim`.
-  .i le linji cu se katna ca lo nu le mlana co'a kalri
-  .i da'i le linji cu mipri pa valsi poi zvati le gapru be le se viska
-  .i se ki'u bo le valsi cu muvdu le dizlo be le linji
-  .i le stuzi cu mintu le stuzi poi `scroll-padding` cu cuxna ke'a
-  .i ku'i `45vh` na jimte le stuzi
-  .i ki'u bo ca la'e di'u pa linji poi zmadu le xadba be pa cmalu canko cu mipri le valsi
-  .i jdima fa lo nu le valsi cu darno le degji
-  .i le valsi cu stali ca lo nu le mlana cu ganlo
-  .i se to'e cuxna fa lo nu ro papri cu zukte la'e di'u ta'i vo'a
-  .i ki'u bo ro papri poi ponse le mlana cu ponse ji'a le mintu linji
-  .i pa linji poi gapru le mulno canko cu mipri ro da
-  .i va'o lo nu pa batke pe le mlana cu se danre kei le romoi valsi poi pu se danre cu se jgari
-      Verified by `browser/suite_side.nim`.
-  .i ki'u bo le mlana cu skicu le valsi
-  .i se to'e cuxna fa lo nu jgari le batke
-  .i ki'u bo ca lo nu le papri cu muvdu kei le mlana na muvdu
-  .i va'o lo nu le valsi na zvati le se viska kei no da se jgari
-  .i se ki'u bo ca lo nu le kunti stuzi cu se vimcu kei le papri ka'e muvdu
-
-ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
-    Verified by `browser/suite_side.nim`.
-  .i re papri cu nitcu le samtci to `#1920` toi
+  .i `Architect` cu cpedu la'e di'u
   .i `visualViewport` cu cusku le pagbu be le se viska be'o poi le jbobatke na gapru ke'a
-  .i `fitSide` cu ciska le re namcu ca lo nu pa jbobatke cu kalri kei po'o
+  .i `fitSide` cu ciska `--view-top` .e `--view-foot` ca lo nu pa jbobatke cu kalri kei po'o
   .i le ni clani be le papri cu klama `clientHeight` .a `offsetHeight` pe le mlana
   .i le traji be le re namcu cu se pilno
   .i ki'u bo pa fonxa ka'e mipri pa pagbu be le samtci
   .i ca la'e di'u le mlana cu clani zmadu le papri
   .i se to'e cuxna fa lo nu ri klama `innerHeight`
   .i ki'u bo le namcu cu cenba ca lo nu barda pixra le papri ne'i `iOS`
+  .i le canlu poi zvati le cnita be le mlana cu jarco le selci'a
+  .i se to'e cuxna fa lo nu ri kunti
+  .i ki'u bo da'i pa nu srera smadi cu mipri le xadba be le canko
+  .i le samtci ka'e muvdu le se viska secau lo nu galfi le ni clani be ri
+  .i ca la'e di'u le mlana cu muvdu kansa ri
+  .i le papri cu stali
+  .i ki'u bo pa degji ka'e gasnu la'e di'u
+  .i no da pu cipra le porsi be le re nu fasnu ne'i pa fonxa
+  .i da'i `iOS` cu muvdu le se viska ba lo nu cmalu gau ri
+  .i da'i ca la'e di'u le dacti poi se ciska cu ka'e cliva le se viska
+
+ni'o **le valsi be le mlana cu sepli le korbi poi pa fonxa cu katna ke'a** to `env` toi
+    Verified by `browser/suite_side.nim`.
+  .i le gapru linji .e le liste be lo batke cu pilno le mintu javni
+  .i le cipra cu basti `env` lo namcu
+  .i ki'u bo `headless Chromium` cu katna no korbi
 
 ni'o pa jbobatke cu kalri va'o lo nu ri cu gapru su'o pa pagbu be le papri to `SHARE_KEYBOARD` toi
     Verified by `suites/test_sidebar.nim`.
@@ -5527,8 +5538,8 @@ ni'o pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
       Verified by `suites/test_sidebar.nim`.
   .i le nu smadi cu se srana pa skami poi lo degji cu jitro ke'a po'o gi'e temci le nu pa dacti poi
       se ciska ne'i ke'a cu cpacu le batke
-  .i jdima fa lo nu le mlana cu vasru lo kunti stuzi va'o lo nu le prenu cu ponse pa jbobatke poi
-      na zvati le skami
+  .i jdima fa lo nu le mlana cu zvati le midju be le canko va'o lo nu le prenu cu ponse pa jbobatke
+      poi na zvati le skami
   .i jdima ji'a fa lo nu la'e di'u cu fasnu va'o lo nu le prenu pu ganlo gau le jbobatke gi'e na
       cliva le dacti
 
@@ -5537,14 +5548,14 @@ ni'o va'o lo nu le papri cu cmalu binxo ca lo nu le prenu ka'e ciska kei `placeF
   .i ki'u bo le bartu papri pu cmalu gau le papri ki'u le jbobatke
   .i ca lo drata no jbobatke cu kalri
   .i se ki'u bo le ca ni clani cu traji gi'e basti pa purci namcu poi zmadu
-  .i jdima fa lo nu pa drata krinu be lo nu cmalu cu rinka lo nu le jbobatke cu gapru le se vasru
+  .i jdima fa lo nu pa drata krinu be lo nu cmalu cu rinka lo nu le jbobatke cu gapru le mlana
 
 ni'o **pa nu pencu cu cusku le ni le bartu papri pu muvdu le papri** to `readCorner` toi
     Verified by `browser/suite_side.nim`.
   .i `claude.ai` cu muvdu le papri fi le gapru ca lo nu le jbobatke cu kalri gi'e cusku no notci
   .i pa degji cu ponse pa stuzi ne'i le skami .e pa stuzi ne'i le papri
   .i le frica be le re stuzi cu du le stuzi be le papri
-  .i se ki'u bo le se vasru cu cfari le dizlo be le pagbu poi canci
+  .i se ki'u bo le pagbu poi canci cu tordu gau le mlana
   .i re degji .a pa cenba be le zunle cu sinxa lo nu barda pixra gi'e se ki'u bo cusku no da
 
 ni'o le mlana cu cenba ba lo nu pa nu samcu'a cu mulno Verified by `browser/suite_side.nim`.

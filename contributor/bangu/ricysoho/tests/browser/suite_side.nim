@@ -5,6 +5,8 @@
 ##   .i no jbobatke pe pa fonxa cu zvati ti
 ##   .i se ki'u bo pa cipra cu punji `--view-top` .e `--view-foot`
 ##   .i pa drata cipra cu galfi `visualViewport` gi'e pilno `fitSide` to `sidebar.nim` toi
+##   .i le skami cu cusku lo nu pa dacti cu cenba ca lo nu pixra po'o
+##   .i se ki'u bo so'o cipra cu zvati `runPainted` gi'e denpa
 
 {.experimental: "strictFuncs".}
 
@@ -18,8 +20,8 @@ type
   Rect = object  ## le korbi be pa dacti ta'i `px`
     left, top, right, bottom: float
 
-  Lines {.pure.} = enum  ## le se cuxna poi jdice lo nu lo linji cu mo kau ca lo nu da se cuxna
-    Wrap, Behind
+  Form {.pure.} = enum  ## le re tarmi be le mlana
+    Strip, Tree
 
 
 const  # lo stodi pe le cipra
@@ -29,16 +31,15 @@ const  # lo stodi pe le cipra
   SHARE_KEYBOARD_SHOWN = 0.55  ## le pagbu be le canko be'o poi pa jbobatke na gapru ke'a
   TOP_KEYBOARD = 40.0  ## le ni le se viska cu muvdu le dizlo va'o lo nu pa jbobatke cu kalri
   SLACK = 0.6  ## lo ni re korbi ka'e frica ki'u lo nu le skami cu jibgau `px`
-  GAP_LEAST = 16.0  ## le ni le linji cu darno le mlana
+  ROOM_BAR = 72.0  ## le stuzi poi le mlana cu stali pa linji be le gapru linji ke'a
+  GAP_EDGE = 28.0  ## le ni le se danre cu darno le mlana .a le gapru linji to `sidebar.nim` toi
   GAP_LIST = 8.0  ## le ni re valsi pe pa linji be pa liste cu sepli to `.top` pe `style.nim` toi
   TOUCH_LEAST = 44.0  ## le ni pa batke pe pa fonxa cu clani
   STYLE_PAGE = ".work { padding: 28px 16px 30vh; } " &
     ".word:nth-child(3n) { position: relative; z-index: 1; } " &
-    ".page.sided .side { animation-duration: 0s; } " &
-    ".bar .place { white-space: nowrap; }"
+    "* { animation-duration: 0s !important; }"
     ## lo javni pe pa papri poi bavla'i le tarmi be ro papri
     ##   .i so'i valsi cu ponse `z-index` ki'u lo nu lo cmene be lo linji cu go'i ne'i pa papri
-    ##   .i la rictadni cu jgari le judri linji pa linji
     ##   .i le mlana cu muvdu ze'a no temci
     ##   .i ki'u bo da'i pa nu merli cu tcidu pa stuzi be pa dacti poi ca'o muvdu
   COUNT_WORDS = 4000
@@ -50,8 +51,13 @@ const  # lo stodi pe le cipra
   COUNT_CHANGES = 12
     ## lo te kancu be lo nu le mlana cu kalri ja ganlo
     ##   .i pa muvdu poi zmadu pa `px` cu se viska va'o lo nu ro nu cenba cu muvdu pa xadba be `px`
-  TOP_COUNTED = 300.0  ## le stuzi be le jitfa dacti poi kancu ro nu tcidu to `placeCounted` toi
+  PLACE_COUNTED = (300.0, 320.0)
+    ## le gapru .e le dizlo be le jitfa dacti poi kancu ro nu tcidu to `placeCounted` toi
   COUNT_CHIPS = 6  ## lo rairterkancu be lo batke poi se jmina le gapru linji
+  INSETS = [("left", 59.0), ("right", 47.0), ("bottom", 21.0)]
+    ## le ni pa fonxa cu katna le korbi ta'i `px`
+    ##   .i ro namcu cu frica
+    ##   .i ki'u bo da'i pa nu basti le zunle le pritu cu se mipri
   HEIGHT_LOW = 240  ## le ni clani be pa canko poi le gapru linji cu zmadu le xadba be ke'a
   WORD_LONG = "brivlabrivlabrivlabrivlabrivlabrivlabrivla"  ## pa valsi poi zmadu le mlana
   CARD = """
@@ -65,6 +71,7 @@ const  # lo stodi pe le cipra
 <tr><th>x1</th><td class="name">goer</td><td class="filler"><button>$1</button></td></tr>
 <tr><th>cus1</th><td class="name">destination</td><td class="none">empty</td></tr></tbody></table>
 <div class="note"><p>$1</p><p>$1</p></div>
+<b class="heading parted">Parts</b>
 <ol><li><i class="sw"></i><span class="top"><span class="kind">sumti</span><q>$1</q>
 <span class="en">argument</span></span><span class="sel">KOhA</span></li>
 <li><i class="sw dotted"></i><span class="what">klama</span></li>
@@ -90,6 +97,9 @@ proc framed(width, height: int, html: cstring): JsObject {.importjs: """(functio
 })(#, #, #)""".}
   ## zbasu pa `iframe` poi vasru `html`
 
+proc pageAt(frame: JsObject): JsObject {.importjs: "#.contentDocument.querySelector('.page')".}
+  ## le dacti poi ponse ro klesi
+
 proc rectAt(frame: JsObject, selector: cstring): JsObject {.importjs:
   "#.contentDocument.querySelector(#).getBoundingClientRect()".}
   ## le korbi be le pamoi dacti poi `selector` cu cuxna ke'a
@@ -114,6 +124,12 @@ proc styleAt(frame: JsObject, selector, name: cstring): cstring {.importjs:
 proc classed(frame: JsObject, names: cstring) {.importjs:
   "(#.contentDocument.querySelector('.page').className = #)".}
   ## punji ro klesi be le papri
+
+proc classed(frame: JsObject, form: Form) =
+  ## punji ro klesi pe pa tarmi be le mlana
+  frame.classed(case form
+    of Form.Strip: cstring("page met sided")
+    of Form.Tree: "page met sided structured cut deep")
 
 proc withFields(frame: JsObject): seq[JsObject] {.importjs: """(function(frame) {
   var page = frame.contentDocument, work = page.querySelector('.work');
@@ -251,7 +267,7 @@ proc cutsAt(frame: JsObject): seq[cstring] {.importjs: """(function(frame) {
 
 
 proc wordsOver(frame: JsObject): int {.importjs: """(function(frame) {
-  var page = frame.contentDocument, side = page.getElementById('side');
+  var page = frame.contentDocument, side = page.getElementById('side-body');
   var box = side.getBoundingClientRect(), text = page.querySelector('.text'), count = 0;
   for (var y = box.top + 13; y < box.bottom - 13; y += 6)
     for (var x = box.left + 13; x < box.right; x += 6)
@@ -263,14 +279,23 @@ proc wordsOver(frame: JsObject): int {.importjs: """(function(frame) {
 
 
 proc panelOver(frame: JsObject): int {.importjs: """(function(frame) {
-  var page = frame.contentDocument, box = page.getElementById('side').getBoundingClientRect();
+  var page = frame.contentDocument;
+  var box = page.getElementById('side-body').getBoundingClientRect();
   var panel = page.querySelector('.frames'), rect = panel.getBoundingClientRect(), count = 0;
   for (var y = rect.top + 3; y < rect.bottom; y += 6)
-    for (var x = Math.max(rect.left, box.left) + 3; x < rect.right; x += 6)
+    for (var x = Math.max(rect.left, box.left) + 3; y > box.top && x < rect.right; x += 6)
       count += panel.contains(page.elementFromPoint(x, y));
   return count;
 })(#)""".}
   ## lo te kancu be lo stuzi be le mlana be'o poi le vreji be lo temci cu gapru ke'a
+
+
+proc hitAt(frame: JsObject, x, y: float, selector: cstring): bool {.importjs: """((
+    frame, x, y, selector) => {
+  var node = frame.contentDocument.elementFromPoint(x, y);
+  return !!node && !!node.closest(selector);
+})(#, #, #, #)""".}
+  ## jdice lo du'u xu kau pa nu samcu'a pa stuzi cu klama pa dacti poi `selector` cu cuxna ke'a
 
 
 proc hiddenAt(frame: JsObject, selector: cstring): seq[cstring] {.importjs: """((
@@ -348,14 +373,15 @@ proc granted(frame: JsObject, media: cstring) {.importjs: """((frame, media) => 
   ## ro javni poi cpedu `media` cu se pilno
   ##   .i mupli fa lo nu le prenu cu cpedu lo nu no da muvdu .a lo nu ri pilno le degji
 
-proc slidAt(frame: JsObject): float {.importjs: """(function(frame) {
-  var side = frame.contentDocument.getElementById('side');
-  side.style.animation = 'slid 1s linear paused';
-  var left = side.getBoundingClientRect().left;
-  side.style.animation = '';
-  return left;
-})(#)""".}
-  ## le zunle korbi be le mlana ca le krasi be lo nu ri cliva le korbi be le papri
+proc startAt(frame: JsObject, selector, name: cstring): JsObject {.importjs: """((
+    frame, selector, name) => {
+  var node = frame.contentDocument.querySelector(selector);
+  node.style.setProperty('animation', name + ' 1s linear paused', 'important');
+  var box = node.getBoundingClientRect();
+  node.style.animation = '';
+  return box;
+})(#, #, #)""".}
+  ## le korbi be pa dacti ca le krasi be lo nu ri cliva le korbi be le canko
 
 proc recorded(frame: JsObject) {.importjs: """(function(frame) {
   var page = frame.contentDocument, add = page.addEventListener;
@@ -370,22 +396,20 @@ proc recorded(frame: JsObject) {.importjs: """(function(frame) {
 proc heard(frame: JsObject): cstring {.importjs: "(#.contentDocument.heard.join(', '))".}
   ## le se morji be `recorded`
 
-proc unanchored(frame: JsObject) {.importjs:
-  "(#.contentDocument.head.insertAdjacentHTML('beforeend', " &
-  "'<style>html { overflow-anchor: none; }</style>'))".}
-  ## pa samtci ka'e jgari no stuzi ta'i vo'a
-  ##   .i `Chromium` cu jgari le stuzi be pa linji
-
 proc roomAt(frame: JsObject): cstring {.importjs:
-  "(#.contentDocument.querySelector('.page').style.minHeight)".}
-  ## le ni clani poi `toggleSide` cu ciska ke'a .a le kunti lerpoi
+  "(#.contentDocument.documentElement.style.paddingBottom)".}
+  ## le kunti stuzi poi zvati le fanmo be le papri .a le kunti lerpoi
 
 proc observed(frame: JsObject) {.importjs: """(function(frame) {
   var view = frame.contentWindow, Observer = view.ResizeObserver;
   view.observed = 0;
-  view.ResizeObserver = function(handler) { view.observed++; return new Observer(handler); };
+  view.ResizeObserver = function(handler) {
+    var observer = new Observer(handler), observe = observer.observe;
+    observer.observe = function(node) { view.observed++; return observe.call(this, node); };
+    return observer;
+  };
 })(#)""".}
-  ## kancu lo nu le samtci co'a merli pa dacti
+  ## kancu ro dacti poi le samtci co'a merli ke'a
 
 proc countObserved(frame: JsObject): int {.importjs: "(#.contentWindow.observed)".}
   ## le se kancu be `observed`
@@ -405,7 +429,10 @@ proc wordAt(frame: JsObject, k: int): JsObject {.importjs:
 proc placeCounted(frame: JsObject): JsObject {.importjs: """(frame => {
   var node = frame.contentDocument.createElement('span');
   node.reads = 0;
-  node.getBoundingClientRect = function() { this.reads++; return {top: """ & $TOP_COUNTED & """}; };
+  node.getBoundingClientRect = function() {
+    this.reads++;
+    return {top: """ & $PLACE_COUNTED[0] & """, bottom: """ & $PLACE_COUNTED[1] & """};
+  };
   return frame.contentDocument.body.appendChild(node);
 })(#)""".}
   ## pa jitfa dacti poi kancu ro nu tcidu le stuzi be ke'a
@@ -415,6 +442,9 @@ proc placeGone(frame: JsObject): JsObject {.importjs: "#.contentDocument.createE
 
 proc topAt(node: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
   ## le stuzi be pa dacti ne'i le se viska
+
+proc footAt(node: JsObject): float {.importjs: "(#.getBoundingClientRect().bottom)".}
+  ## le dizlo be pa dacti ne'i le se viska
 
 proc lastAt(frame: JsObject): JsObject {.importjs:
   "#.contentDocument.querySelector('.word:last-child')".}
@@ -433,15 +463,71 @@ proc painted(frame: JsObject): Future[void] {.importjs: """(frame => new Promise
   frame.contentWindow.requestAnimationFrame(() => frame.contentWindow.setTimeout(done, 0))))(#)""".}
   ## denpa lo nu le skami cu pixra pa papri
 
-proc revealed(frame: JsObject, k: int) {.importjs: """((frame, k) => {
-  frame.contentWindow.scrollTo(0, frame.contentDocument.documentElement.scrollHeight);
-  frame.contentDocument.querySelectorAll('.word')[k].scrollIntoView({block: 'start'});
-})(#, #)""".}
+proc revealed(frame: JsObject, k: int, block_wanted = cstring("start")) {.importjs: """((
+    frame, k, block) => {
+  var root = frame.contentDocument.documentElement;
+  frame.contentWindow.scrollTo(0, block === 'start' ? root.scrollHeight : 0);
+  frame.contentDocument.querySelectorAll('.word')[k].scrollIntoView({block: block});
+})(#, #, #)""".}
   ## muvdu le papri pa valsi ta'i lo nu le samtci cu muvdu le papri pa jitro poi se cuxna
+  ##   .i `block_wanted` cu cuxna le gapru .a le dizlo
+
+proc cardCut(frame: JsObject, is_cut: bool) {.importjs: """((frame, is_cut) => {
+  frame.contentDocument.querySelectorAll('.card > :not(.top)').forEach(
+    node => { node.hidden = is_cut; });
+})(#, #)""".}
+  ## mipri ja jarco ro pagbu be le karda be'o poi na cmene
+  ##   .i se ki'u bo le karda cu tordu ja clani
+
+proc worded(frame: JsObject, selector: cstring, count: int) {.importjs: """((
+    frame, selector, count) => {
+  frame.contentDocument.querySelectorAll(selector).forEach(
+    node => { node.textContent = 'klama '.repeat(count); });
+})(#, #, #)""".}
+  ## punji so'i valsi ro dacti poi `selector` cu cuxna ke'a
+
+proc fieldAdded(frame: JsObject, top: float): JsObject {.importjs: """((frame, top) => {
+  var page = frame.contentDocument, field = page.createElement('input');
+  field.style.cssText = 'position:absolute;left:16px;height:24px;top:' +
+    (frame.contentWindow.scrollY + top) + 'px';
+  page.querySelector('.work').append(field);
+  return field;
+})(#, #)""".}
+  ## jmina pa dacti poi le prenu ka'e ciska ne'i ke'a gi'e zvati `top` ne'i le se viska
+
+proc typedAt(field: JsObject) {.importjs: "#.focus({preventScroll: true})".}
+  ## le prenu co'a ciska ne'i `field`
+  ##   .i le samtci na muvdu le papri ta'i vo'a
+
+proc cardAdded(frame: JsObject): JsObject {.importjs: """(frame => {
+  var card = frame.contentDocument.querySelector('.card'), other = card.cloneNode(true);
+  card.after(other);
+  return other;
+})(#)""".}
+  ## jmina le remoi karda le mlana
+
+proc inputAdded(frame: JsObject): JsObject {.importjs: """(frame => {
+  var field = frame.contentDocument.createElement('input');
+  frame.contentDocument.querySelector('.titles').append(field);
+  return field;
+})(#)""".}
+  ## jmina pa dacti poi le prenu ka'e ciska ne'i ke'a le mlana
+
+proc wordsAdded(frame: JsObject, count: int) {.importjs: """((frame, count) => {
+  frame.contentDocument.querySelector('.text').insertAdjacentHTML('beforeend',
+    '<span class="word">klama</span> '.repeat(count));
+})(#, #)""".}
+  ## jmina so'i valsi le fanmo be le selci'a
 
 proc hasClass(frame: JsObject, name: cstring): bool {.importjs:
   "(#.contentDocument.querySelector('.page').classList.contains(#))".}
   ## jdice lo du'u xu kau le papri cu ponse pa klesi
+
+
+proc roomNow(frame: JsObject): float =
+  ## le ni clani be le kunti stuzi
+  let text = $frame.roomAt
+  if text == "": 0.0 else: text.strip(chars = {'p', 'x'}).parseFloat
 
 
 proc toRect(rect: JsObject): Rect =
@@ -460,12 +546,18 @@ func isApart(a, b: Rect): bool =
     b.bottom <= a.top + SLACK
 
 
-func toFree(top, low, foot: float, height: int): float =
-  ## le stuzi be pa valsi ba lo nu le gapru linji cu cenba
-  ##   .i `low` .e `foot` cu du le dizlo be le linji pu je ba le nu cenba
-  ##   .i pa linji poi gapru le mulno canko cu mipri ro valsi
-  let free = foot + 28  # `GAP_BAR`
-  if foot > low and top < foot and free < float(height): free else: top
+proc bodyAt(frame: JsObject): Rect = frame.rectAt("#side-body").toRect
+  ## le korbi be le pagbu be le mlana be'o poi le prenu cu viska ke'a
+  ##   .i `.side` cu du le mulno canko gi'e na se viska
+
+
+proc scrollAt(frame: JsObject): float = frame.contentWindow.scrollY.to(float)
+  ## le stuzi be le papri
+
+
+proc toggled(frame: JsObject, is_shown: bool, place: JsObject = nil) =
+  ## kalri ja ganlo le mlana ta'i pa papri
+  frame.pageAt.toggleSide(is_shown, place)
 
 
 func isShown(rect: Rect): bool = rect.right > rect.left and rect.bottom > rect.top
@@ -489,23 +581,26 @@ func toHtml(count = COUNT_WORDS): string =
   for k in 0..<count: result.add "<span class=\"word\">klama</span> "
   result.add "</p><p class=\"start\">Select a word<span class=\"hint\"> with Enter</span>.</p>" &
     "</div>" & CARD % WORD_LONG &
-    "<aside class=\"frames\">Speed</aside></main></body></html>"
+    "<aside class=\"frames\">Speed</aside></main><div class=\"floating\"></div>" &
+    "<div class=\"palette\" hidden></div></body></html>"
 
 
-func toClasses(lines: Lines): cstring =
-  ## ro klesi be le papri ca lo nu da se cuxna
-  case lines
-  of Lines.Wrap: "page met sided cut"
-  of Lines.Behind: "page met sided"
+func toInset(html: string): string =
+  ## punji lo canlu poi pa fonxa cu katna ke'a fi le korbi be le papri
+  ##   .i ki'u bo `env` cu du li 0 ne'i `headless Chromium`
+  result = html
+  for (side, room) in INSETS:
+    result = result.replace("env(safe-area-inset-" & side & ", 0px)", $room & "px")
 
 
 func footAt(height: int): float = (1 - SHARE_KEYBOARD_SHOWN) * float(height) - TOP_KEYBOARD
   ## le ni pa jbobatke cu gapru le dizlo be pa canko
 
 
-iterator frames(count = COUNT_WORDS): tuple[frame: JsObject, width, height: int] =
+iterator frames(count = COUNT_WORDS, is_cut = false): tuple[frame: JsObject, width, height: int] =
   ## pa mupli papri ne'i ro canko
-  let html = cstring(toHtml(count))
+  ##   .i `is_cut` cu cusku lo du'u xu kau pa fonxa cu katna le korbi
+  let html = cstring(if is_cut: toHtml(count).toInset else: toHtml(count))
   for (width, height) in SIZES:
     checkpoint $(width, height)
     let frame = framed(width, height, html)
@@ -517,76 +612,136 @@ proc sideAt(frame: JsObject): JsObject {.importjs:
   "#.contentDocument.getElementById('side')".}
   ## le mlana pe pa papri
 
-proc pageAt(frame: JsObject): JsObject {.importjs: "#.contentDocument.querySelector('.page')".}
-  ## le dacti poi ponse ro klesi
+proc work(frame: JsObject): JsObject {.importjs: "#.contentDocument.querySelector('.work')".}
+  ## le dacti poi vasru le selci'a
+
+proc closeAt(frame: JsObject): JsObject {.importjs: "#.contentDocument.querySelector('.close')".}
+  ## pa batke pe le mlana
 
 
 initReporter()
 
 
 suite "Internal: Sidebar of what is selected":
-  test "Nothing selected shows no sidebar, and leaves the whole width to the lines":
+  test "Nothing selected shows no sidebar, and the open sidebar takes no width from the lines":
     for frame, _, height in frames():
       for classes in ["page met", "page"]:
         checkpoint classes
         frame.classed(cstring(classes))
-        check not frame.rectAt("#side").toRect.isShown
-      let start = frame.rectAt(".start").toRect
+        check not frame.bodyAt.isShown
+      let
+        start = frame.rectAt(".start").toRect
+        (bar, lines) = (frame.rectAt(".bar").toRect, frame.rectsAt(".word"))
       check start.isShown and start.bottom <= float(height) + SLACK  # `sticky`
       check frame.rectAt(".text").toRect.right >= frame.rectAt(".page").toRect.right - 16 - SLACK
-      frame.classed(Lines.Wrap.toClasses)
-      check frame.rectAt("#side").toRect.isShown
-      check not frame.rectAt(".start").toRect.isShown
+      frame.classed(Form.Strip)
+      check frame.bodyAt.isShown and not frame.rectAt(".start").toRect.isShown
+      check frame.rectAt(".bar").toRect == bar
+      var count_moved = 0
+      for k, rect in frame.rectsAt(".word"): count_moved += ord(rect.toRect != lines[k].toRect)
+      check count_moved == 0
 
 
-  test "Sidebar has the whole height at the right edge, and no scroll and no keyboard moves it":
+  test "Sidebar lies across the foot, leaves the larger half to the text, and no scroll moves it":
     for frame, _, height in frames():
-      for lines in Lines:
-        checkpoint $lines
-        frame.classed(lines.toClasses)
-        frame.freed
-        let still = frame.rectAt("#side").toRect
-        check still.isShown and still.top == 0 and still.bottom == float(height)
-        check frame.styleAt("#side", "border-left-width") == cstring("1px")
-        check abs(still.right - frame.rectAt(".page").toRect.right) <= SLACK
-        frame.fitted(TOP_KEYBOARD, height.footAt)
+      frame.classed(Form.Strip)
+      frame.worded(".raw", COUNT_WORDS)  # le karda cu clani zmadu le mlana
+      let (still, page) = (frame.bodyAt, frame.rectAt(".page").toRect)
+      check still.isShown and still.bottom == float(height)
+      check abs(still.left - page.left) <= SLACK and abs(still.right - page.right) <= SLACK
+      check abs(still.bottom - still.top - (float(height) - ROOM_BAR) / 2) <= SLACK  # `50%`
+      check frame.wordsOver == 0  # `z-index`
+      check frame.styleAt("#side-body", "background-color") == cstring("rgb(255, 255, 255)")
+      for share in [0.3, 0.7, 1.0]:
+        check frame.scrolled(share) > 0
+        check frame.bodyAt == still
+      # pa tordu karda cu cpacu no kunti stuzi
+      frame.cardCut(true)
+      let
+        short = frame.bodyAt
+        card = frame.rectAt(".card").toRect
+      check short.bottom == still.bottom and short.top > still.top
+      check card.top - short.top <= 12 + SLACK and short.bottom - card.bottom <= 12 + SLACK
+
+
+  test "Click beside the sidebar reaches the text, and a click on the sidebar reaches its button":
+    for frame, _, height in frames():
+      frame.classed(Form.Strip)
+      frame.contentDocument.querySelector(cstring(".frames")).hidden = true
+      let body = frame.bodyAt
+      check frame.hitAt(40, body.top - 20, ".text")  # `pointer-events`
+      let close = frame.rectAt(".close").toRect
+      check frame.hitAt((close.left + close.right) / 2, (close.top + close.bottom) / 2, ".close")
+      # le canlu poi zvati le cnita be le mlana cu jarco le selci'a ji'a
+      frame.fitted(0, height.footAt)
+      check frame.hitAt(40, float(height) - 20, ".text")
+
+
+  test "Sidebar of a tree has the whole height at the right edge, and lines and bar give way":
+    for frame, width, height in frames():
+      let gap = if width <= 480: 8.0 else: 16.0  # pa fonxa cu ponse lo cmalu canlu
+      frame.classed(Form.Tree)
+      frame.freed
+      let still = frame.rectAt("#side").toRect
+      check still.isShown and still.top == 0 and still.bottom == float(height)
+      check frame.styleAt("#side", "border-left-width") == cstring("1px")
+      check abs(still.right - frame.rectAt(".page").toRect.right) <= SLACK
+      check frame.bodyAt.top == 0
+      frame.fitted(TOP_KEYBOARD, height.footAt)
+      check frame.rectAt("#side").toRect == still and frame.bodyAt.top == TOP_KEYBOARD
+      for share in [0.3, 0.7, 1.0]:
+        check frame.scrolled(share) > 0
         check frame.rectAt("#side").toRect == still
-        for share in [0.3, 0.7, 1.0]:
-          check frame.scrolled(share) > 0
-          check frame.rectAt("#side").toRect == still
+      # le gapru linji cu se katna pu lo nu le mlana cu gapru pa pagbu be ri
+      check frame.hiddenAt(".bar a, .bar button").len == 0  # `flex-wrap`
+      let padding = ($frame.styleAt(".bar", "padding-right")).strip(chars = {'p', 'x'}).parseFloat
+      check abs(padding - (still.right - still.left + gap)) <= SLACK
+      for rect in frame.rectsAt(".bar a, .bar button"):
+        check rect.toRect.right <= still.left - gap + SLACK
+      check abs(frame.rectAt(".text").toRect.right - (still.left - 20)) <= SLACK  # `.deep`
 
 
-  test "Sidebar slides out of the edge, and stands at once for a person who asks for less motion":
-    for frame, _, _ in frames():
-      frame.classed(Lines.Wrap.toClasses)
-      check frame.styleAt("#side", "animation-name") == cstring("slid")
-      check frame.slidAt >= frame.rectAt(".page").toRect.right - SLACK  # `@keyframes`
+  test "Sidebar moves in from its edge, and stands at once for a person who asks for less motion":
+    for frame, _, height in frames():
+      let edge = frame.rectAt(".page").toRect.right
+      for (form, selector, name) in [
+        (Form.Strip, cstring("#side-body"), cstring("risen")), (Form.Tree, "#side", "slid"),
+      ]:
+        frame.classed(form)
+        check frame.styleAt(selector, "animation-name") == name
+        let start = frame.startAt(selector, name).toRect  # `@keyframes`
+        check (if form == Form.Strip: start.top >= float(height) - SLACK
+          else: start.left >= edge - SLACK)
       frame.granted("prefers-reduced-motion: reduce")
-      check frame.styleAt("#side", "animation-name") == cstring("none")
+      for form in Form:
+        frame.classed(form)
+        for selector in [cstring("#side-body"), "#side"]:
+          check frame.styleAt(selector, "animation-name") == cstring("none")
 
 
-  test "Card ends above a keyboard that the browser tells, at each zoom, and else has all the room":
+  test "Sidebar stands above a keyboard that the browser tells, at each zoom, and else at the foot":
     for frame, _, height in frames():
       let tall = SHARE_KEYBOARD_SHOWN * float(height)
       frame.queued
       frame.thumbed(false)
-      frame.classed(Lines.Wrap.toClasses)
+      frame.classed(Form.Strip)
       fitSide(frame.sideAt)
       check frame.placeAt == (-1.0, -1.0)  # `placeFree`
+      check frame.bodyAt.bottom == float(height)
       # le samtci pe `iOS` cu barda pixra pa dacti poi se ciska gi'e ponse pa cmalu lerfu
       for scale in [1.0, 1.067, 2.0]:
         checkpoint $scale
         frame.lowered(TOP_KEYBOARD, tall / scale, scale)
         let foot = float(height) - TOP_KEYBOARD - tall / scale
         check frame.placeAt.top == TOP_KEYBOARD and abs(frame.placeAt.foot - foot) <= SLACK
-        frame.endedAt(false)
-        check frame.rectAt(".card").toRect.top >= TOP_KEYBOARD
+        let body = frame.bodyAt
+        check body.isShown and abs(body.bottom - (float(height) - foot)) <= SLACK
+        check abs(body.bottom - body.top - max(24.0, (tall / scale - ROOM_BAR) / 2)) <= SLACK
         frame.endedAt(true)
-        let last = frame.rectAt(".raw").toRect
-        check last.isShown and last.bottom <= float(height) - foot + SLACK
+        check frame.rectAt(".raw").toRect.bottom <= float(height) - foot + SLACK
         # pa nu barda pixra poi no jbobatke cu kansa ke'a na galfi le mlana
         frame.lowered(TOP_KEYBOARD, float(height) / scale, scale)
-        check frame.placeAt == (-1.0, -1.0)
+        check frame.placeAt == (-1.0, -1.0) and frame.bodyAt.bottom == float(height)
       # le samtci ka'e muvdu le se viska secau lo nu galfi le ni clani be ri
       frame.lowered(TOP_KEYBOARD, tall, 1.0)
       frame.lowered(TOP_KEYBOARD / 2, tall, 1.0, "scroll")
@@ -597,6 +752,7 @@ suite "Internal: Sidebar of what is selected":
       frame.sideAt.style.bottom = cstring("-56px")
       frame.lowered(0, tall, 1.0)
       check abs(frame.placeAt.foot - (float(height) + 56 - tall)) <= SLACK  # `offsetHeight`
+      check abs(frame.bodyAt.bottom - tall) <= SLACK
       frame.sideAt.style.bottom = cstring("")
       frame.lowered(TOP_KEYBOARD / 2, tall, 1.0)
       # pa nu fasnu poi galfi no da cu ciska no da
@@ -613,7 +769,7 @@ suite "Internal: Sidebar of what is selected":
       let fields = frame.withFields
       frame.queued
       frame.thumbed(true)
-      frame.classed(Lines.Wrap.toClasses)
+      frame.classed(Form.Strip)
       if width == SIZES[0][0]: frame.blinded  # `hasVisual`
       fitSide(frame.sideAt)
       check frame.placeAt == (-1.0, -1.0)
@@ -622,7 +778,7 @@ suite "Internal: Sidebar of what is selected":
       frame.classed("page met")
       discard fields[0].focus()
       discard frame.settled
-      frame.classed(Lines.Wrap.toClasses)
+      frame.classed(Form.Strip)
       check frame.placeAt == (0.0, height / 2)  # `heightClient`
       discard fields[0].blur()
       discard frame.settled
@@ -650,7 +806,7 @@ suite "Internal: Sidebar of what is selected":
       check abs(frame.placeAt.foot - width / 2) <= SLACK  # `grow`
 
 
-  test "Touch tells how far the app moved the page up, and the card starts that much lower":
+  test "Touch tells how far the app moved the page up, and the sidebar takes that much less room":
     for frame, _, height in frames():
       let
         field = frame.withFields[0]
@@ -658,7 +814,7 @@ suite "Internal: Sidebar of what is selected":
       frame.queued
       frame.thumbed(true)
       frame.muted  # `capture`
-      frame.classed(Lines.Wrap.toClasses)
+      frame.classed(Form.Strip)
       frame.recorded
       fitSide(frame.sideAt)
       # le samtci na denpa lo nu muvdu le papri
@@ -721,373 +877,352 @@ suite "Internal: Sidebar of what is selected":
     skip()  # `headless Chromium` cu ponse no jbobatke
 
 
-  test "Each line wraps beside the sidebar, or stays whole and runs on behind it":
-    for frame, _, _ in frames():
-      frame.classed("page met")
-      let free = frame.rectsAt(".word")
-      frame.classed(Lines.Wrap.toClasses)
-      let side = frame.rectAt("#side").toRect
-      var count_moved, count_covered = 0
-      for k, rect in frame.rectsAt(".word"):
-        count_moved += ord(rect.toRect != free[k].toRect)
-        count_covered += ord(rect.toRect.right > side.left - GAP_LEAST)
-      check count_moved > 0 and count_covered == 0
-      # le linji na muvdu fi le pamoi
-      #   .i se ki'u bo le mlana cu gapru so'o valsi
-      frame.classed(Lines.Behind.toClasses)
-      (count_moved, count_covered) = (0, 0)
-      let
-        cover = frame.rectAt("#side").toRect
-        words = frame.rectsAt(".word")
-        sunk = words[0].toRect.top - free[0].toRect.top  # le gapru linji pe pa fonxa cu katna
-      check cover == side
-      for k, rect in words:
-        let (a, b) = (rect.toRect, free[k].toRect)
-        count_moved += ord(a.left != b.left or a.right != b.right or a.top != b.top + sunk)
-        count_covered += ord(not a.isApart(cover))
-      check count_moved == 0 and count_covered > 0
-      check frame.wordsOver == 0  # `z-index`
-      check frame.styleAt("#side", "background-color") == cstring("rgb(255, 255, 255)")
+  test "Sidebar covers what it hides of the foot, and nothing as it is closed or holds a tree":
+    for frame, _, height in frames():
+      for foot in [0.0, height.footAt]:
+        frame.fitted(0, foot)
+        check frame.pageAt.cover == 0
+        frame.toggled(is_shown = true)
+        let covered = frame.pageAt.cover
+        check abs(covered - (float(height) - frame.bodyAt.top)) <= SLACK
+        # le namcu cu se morji gi'e na se merli ca lo nu pa samtci cu cpedu ri
+        frame.cardCut(true)
+        check frame.pageAt.cover == covered and frame.bodyAt.top > float(height) - covered
+        frame.cardCut(false)
+        frame.toggled(is_shown = false)
+        check frame.pageAt.cover == 0
 
 
-  test "Bar gives way beside the sidebar, and wraps before the sidebar covers a part of it":
-    for frame, width, _ in frames():
-      let gap = if width <= 480: 8.0 else: 16.0  # pa fonxa cu ponse lo cmalu canlu
-      for (classes, is_wide) in [
-        ($Lines.Wrap.toClasses, false), ("page met sided structured cut deep", true),
-      ]:
-        checkpoint classes
-        frame.classed(Lines.Behind.toClasses)
-        let slim = frame.rectAt("#side").toRect
-        frame.classed(cstring(classes))
-        let side = frame.rectAt("#side").toRect
-        check if is_wide: side.left <= slim.left else: side == slim
-        check frame.hiddenAt(".bar a, .bar button").len == 0  # `flex-wrap`
-        let padding = ($frame.styleAt(".bar", "padding-right")).strip(chars = {'p', 'x'}).parseFloat
-        check abs(padding - (side.right - side.left + gap)) <= SLACK
-        for rect in frame.rectsAt(".bar a, .bar button"):
-          check rect.toRect.right <= side.left - gap + SLACK
-        # le selci'a cu pilno le mulno canlu poi zunle le mlana
-        check abs(frame.rectAt(".text").toRect.right - (side.left - 20)) <= SLACK  # `.deep`
-
-
-  test "Sidebar shows at once, the lines wrap one frame later, and the word being read stays":
-    for is_anchored in [true, false]:
-      for frame, _, height in frames():
-        checkpoint $is_anchored
-        if not is_anchored: frame.unanchored
-        frame.queued
-        frame.classed("page met")
-        discard frame.scrolled(0.5)
-        frame.contentDocument.documentElement.style.scrollBehavior = cstring("smooth")  # `scrolled`
-        let
-          page = frame.pageAt
-          place = frame.wordSeen(height / 3)
-          (top, share) = (place.topAt, frame.contentWindow.scrollY.to(float))
-        page.toggleSide(is_shown = true, place = place)
-        check frame.hasClass("sided") and not frame.hasClass("cut")
-        check abs(place.topAt - top) <= 1  # le gapru linji ka'e cenba
-        check frame.settled == 0 and not frame.hasClass("cut")  # `framed`
-        check frame.settled == 1 and frame.hasClass("cut")  # `later`
-        check abs(place.topAt - top) <= 1  # `held`
-        check frame.contentWindow.scrollY.to(float) > share + 1  # pa linji poi gapru cu se katna
-        page.toggleSide(is_shown = false, place = place)
-        check not frame.hasClass("sided") and frame.hasClass("cut")
-        for _ in 1 .. 2: discard frame.settled
-        check not frame.hasClass("cut")
-        # ro pagbu be pa pixra dacti cu jmina sei da'i le re nu muvdu na simxu lo ka xruti
-        check place.topAt == top and frame.contentWindow.scrollY.to(float) == share  # `owed`
-
-        # pa dacti poi na se viska cu jgari no da
-        #   .i pa kunti ji'a cu go'i
-        for other in [frame.wordAt(COUNT_WORDS div 10), frame.wordAt(COUNT_WORDS - 1), nil]:
-          check other.isNil or other.topAt notin 0.0 .. float(height)
-          let at = frame.contentWindow.scrollY.to(float)
-          page.toggleSide(is_shown = true, place = other)
-          for _ in 1 .. 2: discard frame.settled
-          check frame.hasClass("cut")
-          if not is_anchored: check frame.contentWindow.scrollY.to(float) == at  # `held`
-          page.toggleSide(is_shown = false, place = other)
-          for _ in 1 .. 2: discard frame.settled
-
-        # pa nu barda pixra cu cmalu gau `innerHeight` ne'i `iOS`
-        for (from_top, is_behind) in [(60.0, false), (0.7 * float(height), false), (60.0, true)]:
-          checkpoint $(from_top, is_behind)
-          frame.lowered(0, float(height) / 2, 2.0)
-          let
-            (read, low) = (frame.wordSeen(from_top), frame.footBar)
-            at = read.topAt
-          page.toggleSide(is_shown = true, is_behind = is_behind, place = read)
-          for _ in 1 .. 2: discard frame.settled
-          check abs(read.topAt - at.toFree(low, frame.footBar, height)) <= 1  # `heightClient`
-          page.toggleSide(is_shown = false, place = read)
-          for _ in 1 .. 2: discard frame.settled
-
-
-  test "Bar that grows as the sidebar opens hides no part of the word that a person just chose":
-    var count_hidden = 0
+  test "Pressed word that the sidebar would hide goes above it, and each other word stays in place":
+    var count_hidden, count_free = 0
     for frame, width, height in frames():
-      frame.queued
-      for count in 0 .. COUNT_CHIPS:
-        frame.classed("page met")
-        frame.rowsAdded(count)
-        discard frame.scrolled(0.5)
-        let (page, low) = (frame.pageAt, frame.footBar)
-        for from_top in [low - 20, low, low + 40, float(height) / 2]:
-          checkpoint $(width, count, from_top)
-          let
-            place = frame.wordSeen(from_top)
-            top = place.topAt
-          var wanted = top
-          for is_shown in [true, false]:
-            page.toggleSide(is_shown = is_shown, place = place)
-            if is_shown:
-              wanted = top.toFree(low, frame.footBar, height)
-              count_hidden += ord(wanted != top)
-            check abs(place.topAt - wanted) <= 1  # `held`
-            for _ in 1 .. 2: discard frame.settled
-            check abs(place.topAt - wanted) <= 1  # `held`
-    check count_hidden > SIZES.len  # `Article IX.3`
-
-
-  test "Bar hides no button of its own, so such a press moves the page by the move of the button":
-    for frame, _, _ in frames():
-      frame.unanchored
-      frame.queued
-      frame.classed("page met")
-      frame.rowsAdded(COUNT_CHIPS)
-      discard frame.scrolled(0.5)
-      let button = frame.contentDocument.querySelector(cstring(".find"))
-      for is_shown in [true, false]:
-        checkpoint $is_shown
-        let (at, top) = (frame.contentWindow.scrollY.to(float), button.topAt)
-        frame.pageAt.toggleSide(is_shown = is_shown, place = button)
-        for _ in 1 .. 2: discard frame.settled
-        check abs(frame.contentWindow.scrollY.to(float) - at - button.topAt + top) <= 1  # `hasPart`
-
-
-  test "Press inside the sidebar scrolls nothing where the page no longer holds the pressed word":
-    var count_grown = 0
-    for frame, _, _ in frames():
-      frame.unanchored
-      frame.queued
-      for count in 0 .. COUNT_CHIPS:
-        checkpoint $count
-        frame.classed("page met")
-        frame.rowsAdded(count)
-        frame.pageAt.toggleSide(is_shown = true, is_behind = true, place = frame.placeGone)
-        for _ in 1 .. 2: discard frame.settled
+      frame.contentDocument.documentElement.style.scrollBehavior = cstring("smooth")  # `scrolled`
+      for share in [0.15, 0.3, 0.45, 0.6, 0.75, 0.95]:
+        checkpoint $(width, share)
+        frame.classed("page")
         discard frame.scrolled(0.5)
         let
-          (at, low) = (frame.contentWindow.scrollY.to(float), frame.footBar)
-          button = frame.contentDocument.querySelector(cstring(".close"))
-        check button.topAt < low
-        for (is_shown, is_wide) in [(true, true), (false, true)]:
-          frame.pageAt.toggleSide(
-            is_shown = is_shown, is_behind = true, is_wide = is_wide, place = button
-          )
-          for _ in 1 .. 2: discard frame.settled
-          if is_shown: count_grown += ord(frame.footBar > low)
-          check frame.contentWindow.scrollY.to(float) == at  # `toKnown`
-    check count_grown > 0  # `Article IX.3`
+          place = frame.wordSeen(share * float(height))
+          (top, foot, at) = (place.topAt, place.footAt, frame.scrollAt)
+        frame.toggled(is_shown = true, place = place)
+        check frame.hasClass("sided") and frame.hasClass("met")
+        let edge = frame.bodyAt.top
+        if foot <= edge:
+          inc count_free
+          check place.topAt == top and frame.scrollAt == at
+        else:
+          inc count_hidden
+          check abs(place.footAt - (edge - GAP_EDGE)) <= 1  # `lowest`
+        # ro valsi cu stali ca lo nu le mlana cu ganlo
+        let (still, moved) = (place.topAt, frame.scrollAt)
+        frame.toggled(is_shown = false, place = place)
+        check not frame.hasClass("sided") and frame.hasClass("met")
+        check place.topAt == still and frame.scrollAt == moved
+    check min(count_hidden, count_free) >= SIZES.len  # `Article IX.3`
 
 
-  test "Press inside the sidebar holds the word that was pressed in the text before it":
-    # le romoi valsi be pa papri cu nitcu lo kunti stuzi
-    #   .i pa batke pe le mlana cu ganlo ja ganra gasnu ri
-    for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_WORDS, true)]:
-      for frame, width, _ in frames(count):
-        frame.unanchored
-        for (is_shown, is_wide, is_behind) in [
-          (true, true, false), (false, false, false), (true, true, true), (false, true, true),
-        ]:
-          checkpoint $(width, count, is_shown, is_wide, is_behind)
-          frame.queued
-          frame.classed("page")
-          discard frame.scrolled(float(ord(is_foot)))
-          let
-            (page, place) = (frame.pageAt, frame.lastAt)
-            button = frame.contentDocument.querySelector(cstring(".close"))
-          page.toggleSide(is_shown = true, is_behind = is_behind, place = place)
-          for _ in 1 .. 2: discard frame.settled
-          let top = place.topAt
-          page.toggleSide(
-            is_shown = is_shown, is_behind = is_behind, is_wide = is_wide, place = button
-          )
-          check abs(place.topAt - top) <= 1  # `toKnown`
-          for _ in 1 .. 2: discard frame.settled
-          check abs(place.topAt - top) <= 1  # `toKnown`
+  test "Word that the open sidebar hides in part goes above it once a person presses that word":
+    for frame, _, _ in frames():
+      frame.classed("page")
+      discard frame.scrolled(0.5)
+      frame.toggled(is_shown = true, place = frame.wordSeen(ROOM_BAR))
+      let
+        edge = frame.bodyAt.top
+        place = frame.wordSeen(edge - 40)
+      frame.contentWindow.scrollBy(0, place.footAt - edge - 8)
+      let at = frame.scrollAt
+      check place.topAt < edge and place.footAt > edge  # `Article IX.3`
+      frame.toggled(is_shown = true, place = place)
+      check abs(place.footAt - (edge - GAP_EDGE)) <= 1 and frame.scrollAt > at  # `pressed`
 
 
-  test "Word being read stays on a page too short to scroll, and at the foot of a long one":
-    var count_moved, count_stretched = 0
-    for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_WORDS, true)]:
+  test "Pressed thing taller than the free part starts below the bar":
+    for frame, _, height in frames():
+      frame.classed("page")
+      discard frame.scrolled(0.5)
+      let place = frame.fieldAdded(0.4 * float(height))
+      place.style.height = cstring($height & "px")
+      frame.toggled(is_shown = true, place = place)
+      check abs(place.topAt - frame.footBar - GAP_EDGE) <= 1  # `highest`
+      # pa dacti poi le krasi be ke'a na se viska cu stali
+      frame.toggled(is_shown = false)
+      frame.contentWindow.scrollBy(0, place.topAt + 20)
+      let at = frame.scrollAt
+      frame.toggled(is_shown = true, place = place)
+      check place.topAt < 0 and place.footAt > frame.bodyAt.top  # `Article IX.3`
+      check frame.scrollAt == at  # `max`
+
+
+  test "Press inside the sidebar, and a page that names no word, move nothing":
+    for frame, _, height in frames():
+      frame.classed("page")
+      discard frame.scrolled(0.5)
+      for (is_shown, place) in [
+        (true, frame.wordAt(COUNT_WORDS - 1)), (false, frame.closeAt), (true, nil),
+        (false, nil), (true, frame.placeGone), (true, nil), (false, frame.closeAt),
+      ]:
+        let at = frame.scrollAt
+        check place.isNil or place.topAt notin 0.0 .. float(height) or not is_shown or
+          not place.isConnected.to(bool)
+        frame.toggled(is_shown = is_shown, place = place)
+        check frame.scrollAt == at and frame.hasClass("sided") == is_shown
+
+
+  test "Last word can stand above the open sidebar, and stays in place as the sidebar closes":
+    var count_moved = 0
+    for count in [COUNT_SHORT, COUNT_WORDS]:
       for frame, width, height in frames(count):
         checkpoint $(width, count)
-        frame.queued
+        frame.work.style.paddingBottom = cstring("0")  # no papri cu dunda pa kunti stuzi
         frame.classed("page")
-        if is_foot: discard frame.scrolled(1)
-        let
-          (page, place) = (frame.pageAt, frame.lastAt)
-          (top, at) = (place.topAt, frame.contentWindow.scrollY.to(float))
-          whole = frame.rectAt(".page").toRect
-        check top in 0.0 .. float(height)
-        check is_foot == (whole.bottom - whole.top > 2 * float(height))
-        for is_shown in [true, false]:
-          checkpoint $is_shown
-          page.toggleSide(is_shown = is_shown, place = place)
-          check frame.hasClass("met")
-          check abs(place.topAt - top) <= 1  # `moved`
-          for _ in 1 .. 2: discard frame.settled
-          check frame.hasClass("cut") == is_shown
-          check abs(place.topAt - top) <= 1  # `moved`
-          # le prenu na ka'e muvdu le papri fi pa kunti stuzi poi no selci'a cu zvati ke'a
-          if frame.roomAt != cstring(""):
-            check abs(frame.rectAt(".page").toRect.bottom - float(height)) <= 1  # `stretch`
-          if is_shown and frame.contentWindow.scrollY.to(float) > at + 1: inc count_moved
-        # no kunti stuzi cu stali va'o lo nu le selci'a cu xruti le tordu tarmi
-        if not is_foot:
-          check frame.rectAt(".page").toRect == whole  # `settle`
-          page.toggleSide(is_shown = true, place = place)
-          for _ in 1 .. 2: discard frame.settled
-        frame.sized(width, 2 * height)
-        let tall = frame.rectAt(".page").toRect
-        check tall.bottom - tall.top >= float(2 * height)  # `100vh`
-        if not is_foot: count_stretched += ord(frame.roomAt != cstring(""))
-        # le tricu cu cusku no da fi lo nu cuxna pa valsi
-        frame.classed("page")
-        for (is_shown, is_wide, is_met) in [
-          (true, true, false), (true, false, true), (true, true, true), (false, false, true),
-        ]:
-          checkpoint $(is_shown, is_wide)
-          page.toggleSide(is_shown = is_shown, is_wide = is_wide)
-          check frame.hasClass("met") == is_met
-    check count_moved >= SIZES.len  # `Article IX.3`
-    check count_stretched > 0  # `Article IX.3`
-
-
-  test "Empty room leaves the page once nothing holds it, and once the window gets another width":
-    for frame, width, height in frames():
-      frame.queued
-      frame.classed("page met")
-      let (page, whole) = (frame.pageAt, frame.rectAt(".page").toRect)
-      proc changed(is_shown: bool, place: JsObject) =
-        ## kalri ja ganlo le mlana gi'e denpa lo nu ro linji cu se katna
-        page.toggleSide(is_shown = is_shown, place = place)
-        for _ in 1 .. 2: discard frame.settled
-      proc roomed(): cstring =
-        ## jmina pa kunti stuzi ta'i lo nu ganlo le mlana bu'u le fanmo be le selci'a
-        ##   .i ro linji poi cnita le se danre cu tordu binxo
-        changed(true, nil)
         discard frame.scrolled(1)
-        changed(false, frame.wordSeen(GAP_LEAST))
-        result = frame.roomAt
-        check result != cstring("")  # `Article IX.3`
-      # pa selci'a poi clani cu cpacu no kunti stuzi
-      discard frame.scrolled(0.5)
-      for is_shown in [true, false]:
-        changed(is_shown, frame.wordSeen(height / 3))
-        check frame.roomAt == cstring("")  # `lacking`
-      # le se danre ka'e cliva le se viska .a le papri
-      for is_lost in [false, true]:
-        checkpoint $is_lost
-        discard roomed()
+        let
+          place = frame.lastAt
+          (whole, at) = (frame.contentDocument.documentElement.scrollHeight.to(float),
+            frame.scrollAt)
+        check place.topAt in 0.0 .. float(height)
+        # le prenu ka'e muvdu le romoi linji le gapru be le mlana ta'i vo'a
+        frame.toggled(is_shown = true)
+        let edge = frame.bodyAt.top
+        check frame.scrollAt == at
+        discard frame.scrolled(1)
+        check place.footAt <= edge  # `room`
+        frame.toggled(is_shown = false)
+        frame.classed("page")
+        frame.contentWindow.scrollTo(0, at)
+        # le cnino se danre cu muvdu ta'i la'e di'u
+        frame.toggled(is_shown = true, place = place)
+        check place.footAt <= edge
+        if frame.scrollAt > at + 1:
+          inc count_moved
+          check abs(place.footAt - (edge - GAP_EDGE)) <= 1  # `sunk`
+        # le kunti stuzi cu stali ca lo nu le prenu cu zvati ri
+        let (top, moved) = (place.topAt, frame.scrollAt)
+        frame.toggled(is_shown = false, place = frame.closeAt)
+        check place.topAt == top and frame.scrollAt == moved  # `lacking`
+        # ri cliva ca le bavla'i nu cpedu va'o lo nu no da nitcu ri
         discard frame.scrolled(0)
-        for is_shown in [true, false]:
-          changed(is_shown, if is_lost: nil else: frame.lastAt)
-          check frame.roomAt == cstring("")  # `settle`
-        let now = frame.rectAt(".page").toRect
-        check now.bottom - now.top == whole.bottom - whole.top
-      # pa cnino ni ganra cu galfi le ni clani be le selci'a
-      #   .i pa fonxa ka'e galfi le ni clani po'o ca lo nu le prenu cu muvdu le papri
-      let room = roomed()
+        for is_shown in [true, false]: frame.toggled(is_shown = is_shown)
+        check frame.roomAt == cstring("")  # `footed`
+        check frame.contentDocument.documentElement.scrollHeight.to(float) <= whole
+    check count_moved >= SIZES.len  # `Article IX.3`
+
+
+  test "Word moves no further than it needs at the end of the page too":
+    # le linji po'u `.start` cu cliva ca lo nu le mlana cu kalri gi'e cmalu gau le papri
+    for is_last in [false, true]:
+      for frame, _, _ in frames():
+        frame.work.style.paddingBottom = cstring("0")
+        frame.classed("page")
+        discard frame.scrolled(1)
+        let
+          place = (if is_last: frame.lastAt else: frame.wordSeen(ROOM_BAR))
+          (top, at) = (place.topAt, frame.scrollAt)
+        frame.toggled(is_shown = true, place = place)
+        if is_last: check abs(place.footAt - (frame.bodyAt.top - GAP_EDGE)) <= 1  # `sunk`
+        else: check place.topAt == top and frame.scrollAt == at  # `at`
+
+
+  test "Empty room leaves with another width of the window, and a lower window moves nothing":
+    for frame, width, height in frames():
+      frame.work.style.paddingBottom = cstring("0")
+      frame.classed("page")
+      discard frame.scrolled(1)
+      for is_shown in [true, false]: frame.toggled(is_shown = is_shown, place = frame.lastAt)
+      check frame.roomAt != cstring("")  # `Article IX.3`
+      let (top, at) = (frame.lastAt.topAt, frame.scrollAt)
       frame.sized(width, height - 50)
-      check frame.roomAt == room
+      check frame.lastAt.topAt == top and frame.scrollAt == at
+      check frame.roomAt != cstring("")  # `footNeeded`
       frame.sized(width + 200, height)
-      check frame.roomAt == cstring("")  # `watchWidth`
+      check frame.roomAt == cstring("")  # `watchSide`
 
 
-  test "Page without a bar opens its sidebar too, and a bar is measured by one observer":
+  test "Word that a person saw stays in sight as the window gets lower, and a hidden one stays so":
+    for frame, width, height in frames():
+      for (is_long, is_near) in [(true, true), (false, true), (true, false)]:
+        checkpoint $(width, is_long, is_near)
+        frame.sized(width, height)
+        frame.classed("page")
+        frame.cardCut(not is_long)
+        discard frame.scrolled(0.5)
+        frame.toggled(is_shown = true, place = frame.wordSeen(ROOM_BAR))
+        let place = frame.wordSeen(frame.bodyAt.top - 60)
+        frame.toggled(is_shown = true, place = place)
+        # le prenu ka'e muvdu le se danre le cnita be le mlana
+        if not is_near: frame.contentWindow.scrollBy(0, -80)
+        let (foot, at) = (place.footAt, frame.scrollAt)
+        check (foot <= frame.bodyAt.top) == is_near  # `Article IX.3`
+        frame.sized(width, int(SHARE_KEYBOARD_SHOWN * float(height)))
+        check foot > frame.bodyAt.top  # `Article IX.3`
+        if is_near: check abs(place.footAt - (frame.bodyAt.top - GAP_EDGE)) <= 1  # `heightFormer`
+        else: check frame.scrollAt == at
+
+
+  test "Word and field go above a keyboard that opens, and a view that only moves scrolls nothing":
+    for frame, width, height in frames():
+      let tall = SHARE_KEYBOARD_SHOWN * float(height)
+      frame.queued
+      frame.thumbed(false)
+      fitSide(frame.sideAt)
+      for is_field in [false, true]:
+        checkpoint $(width, is_field)
+        frame.lowered(0, float(height), 1.0)
+        frame.classed("page")
+        discard frame.scrolled(0.5)
+        frame.toggled(is_shown = true, place = frame.wordSeen(ROOM_BAR))
+        let place = (
+          if is_field: frame.fieldAdded(0.8 * float(height))  # le jbobatke cu gapru ri
+          else: frame.wordSeen(frame.bodyAt.top - 60))
+        if is_field: place.typedAt
+        else: frame.toggled(is_shown = true, place = place)
+        frame.lowered(0, tall, 1.0)
+        let edge = frame.bodyAt.top
+        check abs(place.footAt - (edge - GAP_EDGE)) <= 1  # `Cause.Resized`
+        check abs(frame.pageAt.cover - (float(height) - edge)) <= SLACK
+        # le samtci ka'e muvdu le se viska secau lo nu galfi le ni clani be ri
+        #   .i le mlana cu gapru le dacti ca le romoi nu muvdu
+        frame.contentWindow.scrollBy(0, -GAP_EDGE - 10)
+        let at = frame.scrollAt
+        for top in [float(height) - tall, TOP_KEYBOARD, 0.0]:
+          frame.lowered(top, tall, 1.0, "scroll")
+          check abs(frame.bodyAt.top - (edge + top)) <= SLACK
+          check abs(frame.pageAt.cover - (float(height) - frame.bodyAt.top)) <= SLACK  # `is_moved`
+          check frame.scrollAt == at
+        if is_field: place.remove()
+
+
+  test "Field being typed in goes above a sidebar that opens, and one taller than the room stays":
+    for frame, width, height in frames():
+      for is_tall in [false, true]:
+        checkpoint $(width, is_tall)
+        frame.sized(width, height)
+        frame.classed("page")
+        discard frame.scrolled(0.5)
+        let field = frame.fieldAdded((if is_tall: 0.4 else: 0.8) * float(height))
+        if is_tall: field.style.height = cstring($height & "px")
+        let still = frame.scrollAt
+        field.typedAt
+        # pa nu danre cu jinga le dacti poi se ciska
+        let word = frame.wordSeen(0.9 * float(height))
+        frame.toggled(is_shown = true, place = word)
+        check abs(word.footAt - (frame.bodyAt.top - GAP_EDGE)) <= 1  # `Cause.Pressed`
+        frame.toggled(is_shown = false)
+        frame.contentWindow.scrollTo(0, still)
+        let at = frame.scrollAt
+        frame.toggled(is_shown = true)
+        check field.footAt > frame.bodyAt.top or not is_tall
+        if not is_tall:
+          check abs(field.footAt - (frame.bodyAt.top - GAP_EDGE)) <= 1  # `is_field`
+          # le prenu ka'e muvdu ri le cnita be le mlana
+          frame.contentWindow.scrollTo(0, at)
+        # le bartu papri ka'e cmalu gau le canko ki'u pa jbobatke
+        frame.sized(width, int(SHARE_KEYBOARD_SHOWN * float(height)))
+        if is_tall: check frame.scrollAt == at  # `lowest`
+        else: check abs(field.footAt - (frame.bodyAt.top - GAP_EDGE)) <= 1  # `height_former`
+        field.remove()
+
+
+  test "Sidebar that opens with no word named scrolls to no word of an earlier press":
+    for frame, width, height in frames():
+      frame.classed("page")
+      discard frame.scrolled(0.5)
+      let place = frame.wordSeen(ROOM_BAR)
+      for is_shown in [true, false]: frame.toggled(is_shown = is_shown, place = place)
+      frame.contentWindow.scrollBy(0, place.footAt - 0.8 * float(height))
+      let at = frame.scrollAt
+      frame.toggled(is_shown = true)
+      check place.footAt > frame.bodyAt.top and place.footAt < float(height)  # `Article IX.3`
+      check frame.scrollAt == at  # `forgotten`
+
+
+  test "Part that floats at the foot can read what the sidebar covers, and no other part pays":
+    for frame, _, _ in frames():
+      frame.classed("page")
+      frame.toggled(is_shown = true)
+      let room = cstring($frame.pageAt.cover.toInt & "px")
+      for selector in [cstring("html"), ".frames", ".floating"]:
+        check frame.styleAt(selector, "--side-room") == room  # `covered`
+      for selector in [cstring(".page"), ".work", ".word"]:
+        check frame.styleAt(selector, "--side-room") == cstring("0px")  # `inherits`
+
+
+  test "Words of bar, menu and sidebar stay clear of the camera and round corners of a phone":
+    for frame, width, height in frames(COUNT_SHORT, is_cut = true):
+      let least = if width > 760: 32.0 else: 16.0
+      frame.classed("page met sided")
+      for selector in [cstring("#side-body"), ".bar"]:
+        for (name, room) in [
+          (cstring("padding-left"), INSETS[0][1]), ("padding-right", INSETS[1][1]),
+        ]:
+          check frame.styleAt(selector, name) == cstring($int(max(least, room)) & "px")  # `env`
+      check frame.styleAt(".palette", "right") == cstring($int(max(least, INSETS[1][1])) & "px")
+      # pa jbobatke cu gapru le katna poi zvati le dizlo
+      for (foot, room) in [(0.0, INSETS[2][1]), (height.footAt, 0.0)]:
+        frame.fitted(0, foot)
+        frame.cardCut(true)
+        let gap = frame.bodyAt.bottom - frame.rectAt(".card").toRect.bottom
+        check abs(gap - (12 + room)) <= SLACK  # `--view-foot`
+
+
+  test "Page can scroll past its end, and its next scroll takes back the room that this needed":
+    for frame, width, height in frames(COUNT_SHORT):
+      frame.work.style.paddingBottom = cstring("0")
+      frame.classed("page")
+      let
+        root = frame.contentDocument.documentElement
+        most = root.scrollHeight.to(float) - float(root.clientHeight.to(int))
+      frame.observed
+      for (at, lacking) in [(most + 120, 120.0), (most + 40, 40.0), (most, 0.0), (-10.0, 0.0)]:
+        checkpoint $(width, at)
+        frame.pageAt.scrollPage(at)
+        check abs(frame.scrollAt - max(0.0, at)) <= 1  # `placed`
+        check abs(frame.roomNow - lacking) <= 1  # `fitFoot`
+      check frame.countObserved == 4  # `watchOnce`
+      # le mlana cu pilno le mintu kunti stuzi
+      frame.pageAt.scrollPage(most + 120)
+      let top = frame.lastAt.topAt
+      for is_shown in [true, false]: frame.toggled(is_shown = is_shown)
+      check frame.lastAt.topAt == top and frame.scrollAt == most + 120  # `footNeeded`
+
+
+  test "Page without a bar opens its sidebar too, and each part is measured once":
     for frame, _, _ in frames(COUNT_SHORT):
+      frame.observed
       for has_bar in [true, false]:
         checkpoint $has_bar
-        frame.queued
-        frame.observed
+        frame.contentWindow.observed = 0
         frame.classed("page")
-        let page = frame.pageAt
-        if not has_bar:
-          frame.unbarred
-          page.sideRequests = jsUndefined
+        frame.pageAt.sideWatched = false
+        if not has_bar: frame.unbarred
         for is_shown in [true, false, true]:
-          page.toggleSide(is_shown = is_shown, is_behind = true, place = frame.lastAt)
-          for _ in 1 .. 2: discard frame.settled
-          check frame.hasClass("sided") == is_shown and frame.hasClass("met")  # `is_behind`
-        check frame.countObserved == ord(has_bar)  # `watchBar`
+          frame.toggled(is_shown = is_shown, place = frame.lastAt)
+          check frame.hasClass("sided") == is_shown and frame.hasClass("met")
+        check frame.countObserved == 3 + ord(has_bar)  # `watchBar`
 
 
-  test "Bar that stays costs no read of the layout, and a bar that grows costs one or two":
-    var count_stays, count_grown = 0
-    for frame, _, height in frames(COUNT_SHORT):
-      for count in 0 .. COUNT_CHIPS:
-        checkpoint $count
-        frame.classed("page met")
-        frame.rowsAdded(count)
-        let (counted, low) = (frame.placeCounted, frame.footBar)
-        frame.pageAt.toggleSide(is_shown = true, is_behind = true, place = counted)
-        let
-          is_grown = frame.footBar > low
-          is_hidden = TOP_COUNTED.toFree(low, frame.footBar, height) != TOP_COUNTED
-        check counted.reads.to(int) == 2 + ord(is_grown) + ord(is_hidden)  # `held`
-        if is_grown: inc count_grown else: inc count_stays
-    check count_stays > 0 and count_grown > 0  # `Article IX.3`
-
-
-  test "Last request alone wraps the lines, and a page that asks for what it has reads no layout":
+  test "Page that asks for what it has reads no layout, and a press reads its word twice":
     for frame, _, _ in frames():
-      frame.queued
       frame.classed("page met")
-      frame.unbarred  # pa linji poi cenba cu jmina pa nu tcidu
-      let (page, counted) = (frame.pageAt, frame.placeCounted)
-      proc readsAfter(count: int) =
-        ## cipra lo te kancu be lo nu tcidu le stuzi pu je ba lo nu ro denpa cu gunka
-        check counted.reads.to(int) == count
-        for _ in 1 .. 2: discard frame.settled
+      let counted = frame.placeCounted
+      proc readsAfter(is_shown: bool, place: JsObject, count: int) =
+        ## cipra lo te kancu be lo nu tcidu le stuzi be le se danre
+        frame.toggled(is_shown = is_shown, place = place)
         check counted.reads.to(int) == count
         counted.reads = 0
-      # no linji cu se katna va'o lo nu le mlana co'a kalri gi'e co'a ganlo ze'a pa pixra
-      page.toggleSide(is_shown = true, place = counted)
-      page.toggleSide(is_shown = false, place = counted)
-      readsAfter(4)  # `requests`
-      check not frame.hasClass("sided") and not frame.hasClass("cut")
-      page.toggleSide(is_shown = true, place = counted)
-      page.toggleSide(is_shown = true, is_behind = true, place = counted)
-      readsAfter(2)  # `requests`
-      check frame.hasClass("sided") and not frame.hasClass("cut")
-      page.toggleSide(is_shown = true, is_behind = true, place = counted)
-      readsAfter(0)  # `classed`
-      # pa mlana poi vasru pa tricu cu ganra zmadu
-      let slim = frame.rectAt("#side").toRect
-      page.toggleSide(is_shown = true, is_wide = true, place = counted)
-      check frame.hasClass("structured") and not frame.hasClass("deep")
-      check frame.rectAt("#side").toRect.left <= slim.left
-      for _ in 1 .. 2: discard frame.settled
-      check frame.hasClass("cut") and frame.hasClass("deep")
-      page.toggleSide(is_shown = true, is_behind = true, is_wide = true)
-      for _ in 1 .. 2: discard frame.settled
-      check frame.hasClass("structured")
-      for name in [cstring("cut"), "deep"]: check not frame.hasClass(name)
-      page.toggleSide(is_shown = true, is_wide = true)
-      for _ in 1 .. 2: discard frame.settled
-      page.toggleSide(is_shown = false, is_wide = true)
-      for _ in 1 .. 2: discard frame.settled
-      for name in [cstring("sided"), "structured", "cut", "deep"]: check not frame.hasClass(name)
+      readsAfter(is_shown = false, place = counted, count = 0)
+      readsAfter(is_shown = true, place = counted, count = 2)  # le gapru .e le dizlo
+      readsAfter(is_shown = true, place = counted, count = 0)
+      readsAfter(is_shown = true, place = nil, count = 0)
+      readsAfter(is_shown = true, place = frame.closeAt, count = 0)
+      readsAfter(is_shown = false, place = counted, count = 0)
 
 
   test "Card stays inside the sidebar at each width, and scrolls from its start to its end":
     for frame, _, height in frames():
-      for lines in Lines:
-        checkpoint $lines
-        frame.classed(lines.toClasses)
+      for form in Form:
+        checkpoint $form
+        frame.classed(form)
         for name in frame.cutsAt:
           checkpoint "le mlana cu bilga lo ka vasru `" & $name & "`"
           check false
@@ -1107,60 +1242,133 @@ suite "Internal: Sidebar of what is selected":
           check first.isShown and first.top >= top
           frame.endedAt(true)
           let last = frame.rectAt(".raw").toRect
-          check last.isShown and last.bottom <= float(height) - foot + SLACK and last.top >= top
+          check last.isShown and last.bottom <= float(height) - foot + SLACK
+
+
+  test "Card takes two columns in a wide sidebar and three in a wider one, and one in each other":
+    for frame, width, _ in frames():
+      for form in Form:
+        checkpoint $(width, form)
+        frame.classed(form)
+        let
+          card = frame.rectAt(".card").toRect
+          count = (if form == Form.Tree or width < 740: 1 elif width < 1200: 2 else: 3)
+        if count > 1: check frame.styleAt(".card", "column-count") == cstring($count)
+        else: check frame.styleAt(".card", "display") == cstring("flex")
+        # le karda na zmadu le mlana
+        for rect in frame.rectsAt(".card > *"): check rect.toRect.right <= card.right + SLACK
+        # le re moi kamju cu cfari le pamoi dacti poi na skicu le valsi
+        if count == 3:
+          let (first, top) = (frame.rectAt(".places").toRect, frame.rectAt(".titles").toRect)
+          check first.left >= top.right and abs(first.top - top.top) <= 4  # `break-before`
+        # ro cmene be pa pagbu cu zvati le kamju be ri
+        let (heading, list) = (frame.rectAt(".parted").toRect, frame.rectAt("ol li").toRect)
+        check heading.left == list.left and heading.bottom <= list.top + SLACK  # `break-after`
+
+
+  test "Two cards stand side by side in a wide sidebar, and the second below the first elsewhere":
+    for frame, width, _ in frames():
+      let other = frame.cardAdded
+      for form in Form:
+        checkpoint $(width, form)
+        frame.classed(form)
+        let (first, second) = (frame.rectAt(".card").toRect, other.getBoundingClientRect().toRect)
+        if form == Form.Strip and width >= 740:
+          check first.top == second.top and second.left - first.right == 40
+          check abs((first.right - first.left) - (second.right - second.left)) <= SLACK
+          check frame.styleAt(".card", "column-count") == cstring("auto")
+          check frame.styleAt(".card + .card", "border-top-width") == cstring("0px")
+        else:
+          check first.left == second.left and second.top - first.bottom == 24
+          check frame.styleAt(".card + .card", "border-top-width") == cstring("1px")
+      # pa karda poi se mipri cu vimcu no ni ganra
+      frame.classed(Form.Strip)
+      let card = other.previousElementSibling
+      for (hidden, shown) in [(card, other), (other, card)]:
+        (hidden.hidden, shown.hidden) = (true, false)
+        let
+          side = frame.contentDocument.getElementById(cstring("side-body"))
+          box = shown.getBoundingClientRect().toRect
+          right = side.clientWidth.to(float) - box.right  # le jitro cu cpacu pa canlu
+        check abs(box.left - side.clientLeft.to(float) - right) <= SLACK
+        let style = frame.contentWindow.getComputedStyle(shown)
+        check style.columnCount.to(cstring) ==
+          cstring(if width < 740: "auto" elif width < 1200: "2" else: "3")
+        check style.borderTopWidth.to(cstring) == cstring("0px")
+
+
+  test "Long words of a card stop after two lines, and each short one is whole":
+    for frame, _, _ in frames():
+      for form in Form:
+        checkpoint $form
+        frame.classed(form)
+        for (selector, high) in [
+          (cstring(".title"), 23.0), (".filler button", 22.0), ("li q", 18.0),
+        ]:
+          checkpoint $selector
+          for (count, lines) in [(1, 1), (80, 2)]:
+            frame.worded(selector, count)
+            let box = frame.rectAt(selector).toRect
+            check abs(box.bottom - box.top - float(lines) * high) <= 2  # `-webkit-line-clamp`
 
 
   test "Number of a place stays whole, and each row of a list starts where its words are read":
     for frame, _, _ in frames():
-      frame.classed(Lines.Wrap.toClasses)
-      for row in [cstring("tr:first-child"), "tr:last-child"]:
-        checkpoint $row
-        check frame.linesAt(row & " th").len == 1  # `nowrap`
-      # le cmene be pa stuzi cu zvati le pamoi linji be le valsi pe ri
-      let
-        name = frame.linesAt(".name")[0].toRect
-        filler = frame.linesAt(".filler button")[0].toRect
-      if filler.left >= name.right - SLACK:
-        check abs(name.bottom - filler.bottom) <= SLACK  # `display: block`
-      # ro valsi be pa linji be le liste cu jibni
-      let (word, class) = (frame.rectAt("li .top b").toRect, frame.rectAt("li .top .sel").toRect)
-      check class.left - word.right <= GAP_LIST + SLACK  # `flex-start`
+      for form in Form:
+        checkpoint $form
+        frame.classed(form)
+        for row in [cstring("tr:first-child"), "tr:last-child"]:
+          checkpoint $row
+          check frame.linesAt(row & " th").len == 1  # `nowrap`
+        # le cmene be pa stuzi cu zvati le pamoi linji be le valsi pe ri
+        let
+          name = frame.linesAt(".name")[0].toRect
+          filler = frame.linesAt(".filler button")[0].toRect
+        if filler.left >= name.right - SLACK:
+          check abs(name.bottom - filler.bottom) <= SLACK  # `vertical-align`
+        # ro valsi be pa linji be le liste cu jibni
+        let (word, class) = (frame.rectAt("li .top b").toRect, frame.rectAt("li .top .sel").toRect)
+        check class.left - word.right <= GAP_LIST + SLACK  # `flex-start`
 
 
   test "Each rule of the page that names one class wins over the shared rules of the card":
     for frame, _, _ in frames():
-      frame.classed(Lines.Wrap.toClasses)
-      for classes in [cstring("card"), "card problem"]:
-        checkpoint $classes
-        frame.contentDocument.querySelector(cstring(".card")).className = classes
-        for name in frame.lostAt:  # `:where`
-          checkpoint $name
-          check false
-      # pa srera cu ponse pa skari
-      check frame.styleAt(".title", "color") == frame.styleAt(".danger", "background-color")
-      frame.contentDocument.querySelector(cstring(".card")).className = cstring("card")
-      check frame.styleAt(".title", "color") == frame.styleAt(".text", "color")
+      for form in Form:
+        frame.classed(form)
+        for classes in [cstring("card"), "card problem"]:
+          checkpoint $(form, classes)
+          frame.contentDocument.querySelector(cstring(".card")).className = classes
+          for name in frame.lostAt:  # `:where`
+            checkpoint $name
+            check false
+        # pa srera cu ponse pa skari
+        check frame.styleAt(".title", "color") == frame.styleAt(".danger", "background-color")
+        frame.contentDocument.querySelector(cstring(".card")).className = cstring("card")
+        check frame.styleAt(".title", "color") == frame.styleAt(".text", "color")
 
 
   test "Card can be closed and scrolled, and a list of the page keeps its own form":
     for frame, width, _ in frames():
-      frame.classed(Lines.Wrap.toClasses)
-      let (side, close) = (frame.rectAt("#side").toRect, frame.rectAt(".close").toRect)
-      check close.isShown and close.right <= side.right and close.top >= side.top
-      if width <= 760: check min(close.right - close.left, close.bottom - close.top) >= TOUCH_LEAST
-      # le mulno cmalu mlana cu se muvdu ta'i pa pagbu
-      check frame.styleAt("#side-body", "overflow-y") ==
-        cstring(if width <= 760: "visible" else: "auto")
-      check frame.styleAt("#side", "overflow-y") ==
-        cstring(if width <= 760: "auto" else: "visible")
-      # le papri na muvdu va'o lo nu le karda cu klama le fanmo be vo'a
-      check frame.styleAt(if width <= 760: "#side" else: "#side-body", "overscroll-behavior-y") ==
-        cstring("contain")
-      # `.key` cu jinga `.meaning`
-      check frame.styleAt(".key", "font-size") ==
-        cstring(if side.right - side.left <= 300: "17px" else: "19px")
-      # pa liste pe pa papri cu na porsi ta'i le liste be lo linji
-      check frame.styleAt(".plain li", "display") == cstring("list-item")
+      for form in Form:
+        checkpoint $form
+        frame.classed(form)
+        let (side, close) = (frame.bodyAt, frame.rectAt(".close").toRect)
+        check close.isShown and close.right <= side.right and close.top >= side.top
+        if width <= 760:
+          check min(close.right - close.left, close.bottom - close.top) >= TOUCH_LEAST
+        # le mulno cmalu mlana be fi pa tricu cu se muvdu ta'i pa pagbu
+        let is_whole = form == Form.Tree and width <= 760
+        check frame.styleAt("#side-body", "overflow-y") == cstring(
+          if is_whole: "visible" else: "auto")
+        check frame.styleAt("#side", "overflow-y") == cstring(if is_whole: "auto" else: "visible")
+        # le papri na muvdu va'o lo nu le karda cu klama le fanmo be vo'a
+        check frame.styleAt(if is_whole: "#side" else: "#side-body", "overscroll-behavior-y") ==
+          cstring("contain")
+        # `.key` cu jinga `.meaning`
+        check frame.styleAt(".key", "font-size") ==
+          cstring(if side.right - side.left <= 300: "17px" else: "19px")
+        # pa liste pe pa papri cu na porsi ta'i le liste be lo linji
+        check frame.styleAt(".plain li", "display") == cstring("list-item")
       # pa fonxa na ponse pa batke be fi lo lerfu
       for selector in [cstring(".start .hint"), ".card kbd"]:
         frame.classed("page")
@@ -1170,33 +1378,49 @@ suite "Internal: Sidebar of what is selected":
         check frame.styleAt(selector, "display") == cstring("none")
 
 
-  test "Panel of times stands beside the sidebar where the window has the room, and else behind it":
-    for frame, width, _ in frames():
-      for classes in [$Lines.Wrap.toClasses, "page met sided structured cut deep"]:
-        checkpoint classes
-        frame.classed(cstring(classes))
-        let (side, panel) = (frame.rectAt("#side").toRect, frame.rectAt(".frames").toRect)
-        check panel.isShown and (side.isApart(panel) == (width > 760))
-        if width > 760: check abs(panel.right - (side.left - 16)) <= SLACK
-        else: check frame.panelOver == 0  # `z-index`
+  test "Panel of times stands above the sidebar where the window has the room, and else behind it":
+    for frame, width, height in frames():
+      frame.classed("page")
+      frame.toggled(is_shown = true)
+      let (body, panel) = (frame.bodyAt, frame.rectAt(".frames").toRect)
+      check panel.isShown and (body.isApart(panel) == (width > 760))
+      if width > 760: check abs(panel.bottom - (body.top - 16)) <= SLACK
+      else: check frame.panelOver == 0  # `z-index`
+      frame.toggled(is_shown = false)
+      check abs(frame.rectAt(".frames").toRect.bottom - (float(height) - 16)) <= SLACK
+      # pa clani vreji cu stali le nenri be le canko
+      if width > 760:
+        frame.worded(".frames", COUNT_WORDS)
+        frame.toggled(is_shown = true)
+        let tall = frame.rectAt(".frames").toRect
+        check abs(tall.top - 16) <= SLACK and abs(tall.bottom - (body.top - 16)) <= SLACK
+        frame.toggled(is_shown = false)
+        check abs(frame.rectAt(".frames").toRect.top - 16) <= SLACK  # `max-height`
+      # le mlana be fi pa tricu cu zvati le pritu
+      frame.classed(Form.Tree)
+      let (side, beside) = (frame.rectAt("#side").toRect, frame.rectAt(".frames").toRect)
+      check side.isApart(beside) == (width > 760)
+      if width > 760: check abs(beside.right - (side.left - 16)) <= SLACK
 
 
 proc runPainted() {.async.} =
-  ## cipra le gapru linji .e le stuzi be le se danre ba lo nu le skami cu pixra
-  ##   .i ki'u bo le skami cu cusku le ni clani be le linji ca lo nu pixra po'o
-  ##   .i ji'a `Chromium` cu muvdu le papri ta'i vo'a ca lo nu pixra po'o
+  ## cipra ro da poi le skami cu cusku ke'a ca lo nu pixra po'o
+  ##   .i mupli fa le ni clani be le gapru linji .e le ni clani be le mlana
   ##   .i ba bo benji lo famna'u pe le nu cipra
   var
     bars: seq[tuple[name: string, height, top, most: float, inner: cstring]]
+    feet: seq[tuple[name: string, foot, edge, gap: float]]
+    grown, rooms: seq[tuple[name: string, got, wanted: float]]
     drifts: seq[tuple[name: string, drift: float]]
   for frame, width, height in frames(COUNT_WORDS):
-    frame.classed("page")
-    for (is_shown, count, is_low) in [
-      (false, 0, false), (true, 0, false), (true, 2, false), (true, 5, false), (true, 5, true),
-      (false, 0, false),
+    for (form, is_shown, count, is_low) in [
+      (Form.Strip, false, 0, false), (Form.Strip, true, 0, false), (Form.Tree, true, 0, false),
+      (Form.Tree, true, 2, false), (Form.Tree, true, 5, false), (Form.Tree, true, 5, true),
+      (Form.Strip, true, 5, false),
     ]:
-      if is_shown: frame.pageAt.toggleSide(is_shown = true)
-      else: frame.classed("page")
+      frame.classed("page")
+      if form == Form.Tree: frame.classed(form)
+      else: frame.toggled(is_shown = is_shown)
       frame.rowsAdded(count)
       frame.sized(width, if is_low: HEIGHT_LOW else: height)
       for _ in 1 .. 2: await frame.painted
@@ -1205,51 +1429,153 @@ proc runPainted() {.async.} =
         bar = frame.rectAt(".bar").toRect
         top = frame.wordAt(COUNT_WORDS div 2).topAt
         most = 0.45 * float(if is_low: HEIGHT_LOW else: height)
-      bars.add (
-        $(width, is_shown, count, is_low), bar.bottom, top, most,
-        frame.styleAt(".page", "--bar-room")
-      )
-  for (count, is_foot) in [(COUNT_SHORT, false), (COUNT_SHORT, true), (COUNT_WORDS, true)]:
-    for frame, width, height in frames(count):
-      frame.classed("page met")
-      if is_foot: discard frame.scrolled(1)
-      for _ in 1 .. 2: await frame.painted
+        name = $(width, form, is_shown, count, is_low)
+      bars.add (name, bar.bottom, top, most, frame.styleAt(".page", "--bar-room"))
+      # le samtci cu muvdu pa valsi le gapru be le mlana ji'a
+      frame.revealed(COUNT_WORDS div 2, "end")
       let
-        place = (if is_foot: frame.lastAt else: frame.wordAt(0))
-        first = place.topAt
-      var wanted = first
-      for k in 1 .. COUNT_CHANGES:
-        # le prenu ka'e muvdu le papri ca lo nu le mlana cu kalri ja ganlo
-        if k mod 3 == 0 and count == COUNT_WORDS:
-          frame.contentWindow.scrollBy(0, 7)
-          frame.contentWindow.scrollBy(0, -19)
-          wanted = place.topAt
-        let (is_shown, low) = (k mod 2 == 1, frame.footBar)
-        frame.pageAt.toggleSide(is_shown = is_shown, place = place)
+        foot = frame.wordAt(COUNT_WORDS div 2).footAt
+        edge = (if is_shown and form == Form.Strip: frame.bodyAt.top else: float(height))
+      if not is_low: feet.add (
+        name, foot, edge,
+        if is_shown and form == Form.Strip: GAP_EDGE else: 96.0
+      )
+  for frame, width, height in frames(COUNT_WORDS):
+    # pa cnino karda ka'e clani zmadu le purci
+    #   .i pa jbobatke ka'e kalri ba lo nu le mlana cu kalri
+    for (is_near, foot) in [(true, 0.0), (false, 0.0), (true, 0.3 * float(height))]:
+      frame.cardCut(true)
+      frame.freed
+      frame.classed("page")
+      for _ in 1 .. 2: await frame.painted
+      discard frame.scrolled(0.5)
+      let place = frame.wordSeen(float(height) - 130)
+      frame.toggled(is_shown = true, place = place)
+      for _ in 1 .. 2: await frame.painted
+      # le prenu ka'e muvdu le se danre le cnita be le mlana
+      if not is_near: frame.contentWindow.scrollBy(0, -80)
+      let still = place.footAt
+      frame.cardCut(false)
+      frame.fitted(0, foot)
+      for _ in 1 .. 2: await frame.painted
+      grown.add ($(width, is_near, foot), place.footAt,
+        if is_near: frame.bodyAt.top - GAP_EDGE else: still)
+      frame.toggled(is_shown = false)
+    # pa dacti poi se ciska cu se viska ca lo nu pa jbobatke cu kalri
+    frame.cardCut(false)
+    frame.freed
+    frame.toggled(is_shown = true)
+    for _ in 1 .. 2: await frame.painted
+    let field = frame.fieldAdded(0.3 * float(height))
+    field.typedAt
+    frame.contentWindow.scrollBy(0, field.footAt - frame.bodyAt.top + 4)
+    frame.fitted(0, 0.4 * float(height))
+    for _ in 1 .. 2: await frame.painted
+    grown.add ($(width, "field"), field.footAt, frame.bodyAt.top - GAP_EDGE)
+    # pa dacti poi le prenu cu muvdu ke'a le cnita be le mlana cu stali
+    frame.freed
+    for _ in 1 .. 2: await frame.painted
+    frame.contentWindow.scrollBy(0, field.topAt - float(height) + 40)
+    let still = field.topAt
+    frame.cardCut(true)  # pa tordu karda ji'a cu gapru ri
+    for _ in 1 .. 2: await frame.painted
+    grown.add ($(width, "field hidden"), field.topAt, still)
+    field.remove()
+    # pa dacti poi se ciska ne'i le mlana na basti le se danre
+    frame.toggled(is_shown = false)
+    frame.cardCut(true)
+    frame.toggled(is_shown = true, place = frame.wordSeen(ROOM_BAR))
+    let
+      word = frame.wordSeen(frame.bodyAt.top - 60)
+      inner = frame.inputAdded
+    frame.toggled(is_shown = true, place = word)
+    inner.typedAt
+    for _ in 1 .. 2: await frame.painted
+    frame.cardCut(false)
+    for _ in 1 .. 2: await frame.painted
+    grown.add ($(width, "field of card"), word.footAt, frame.bodyAt.top - GAP_EDGE)
+    # pa mlana poi co'a vasru pa tricu cu gapru no dizlo
+    rooms.add ($(width, "strip"), frame.pageAt.cover, float(height) - frame.bodyAt.top)
+    frame.classed(Form.Tree)
+    for _ in 1 .. 2: await frame.painted
+    rooms.add ($(width, "tree"), frame.pageAt.cover, 0.0)
+  for frame, width, height in frames(COUNT_WORDS):
+    # le kunti stuzi cu cmalu binxo ca lo nu le selci'a cu banro .a lo nu le prenu cu muvdu
+    frame.work.style.paddingBottom = cstring("0.4px")  # pa pagbu be `px` cu rinka no nu muvdu
+    frame.contentDocument.querySelector(cstring(".start")).remove()
+    proc highNow(): float = frame.contentDocument.documentElement.scrollHeight.to(float)
+      ## le ni clani be le papri
+    for is_grown in [true, false]:
+      discard frame.scrolled(1)
+      for is_shown in [true, false]: frame.toggled(is_shown = is_shown, place = frame.lastAt)
+      for _ in 1 .. 2: await frame.painted
+      let (room, whole, at) = (frame.roomNow, highNow(), frame.scrollAt)
+      rooms.add ($(width, is_grown, "kept"), float(ord(room > 100)), 1.0)
+      if is_grown:
+        frame.wordsAdded(width div 20)
+        let line = highNow() - whole  # le pagbu poi se jmina
+        frame.contentWindow.scrollTo(0, highNow())
         for _ in 1 .. 2: await frame.painted
-        # no papri ka'e muvdu le gapru be le krasi be vo'a
-        if is_shown: wanted = wanted.toFree(low, frame.footBar, height)
-        elif frame.contentWindow.scrollY.to(float) == 0: wanted = first
-        drifts.add ($(width, count, is_foot, k), abs(place.topAt - wanted))
+        rooms.add ($(width, "grown"), frame.roomNow, room - line)
+        rooms.add ($(width, "grown still"), frame.scrollAt, at)
+        frame.wordsAdded(COUNT_WORDS)
+      else:
+        frame.contentWindow.scrollBy(0, -60)
+        for _ in 1 .. 2: await frame.painted
+        rooms.add ($(width, "scrolled"), frame.roomNow, room - 60)
+        frame.contentWindow.scrollBy(0, -float(height))
+      for _ in 1 .. 2: await frame.painted
+      rooms.add ($(width, is_grown, "gone"), frame.roomNow, 0.0)
+  for count in [COUNT_SHORT, COUNT_WORDS]:
+    for frame, width, height in frames(count):
+      discard frame.scrolled(1)
+      let place = frame.lastAt
+      var wanted = -1.0
+      for k in 1 .. COUNT_CHANGES:
+        frame.toggled(is_shown = k mod 2 == 1, place = place)
+        for _ in 1 .. 2: await frame.painted
+        if k == 1: wanted = place.topAt
+        drifts.add ($(width, count, k), abs(place.topAt - wanted))
 
-  suite "Internal: Bar above what the browser scrolls to":
+  suite "Internal: Bar and sidebar around what the browser scrolls to":
     test "Word that the browser scrolls to stands below the bar, however many rows the bar has":
       var count_tall, count_low = 0
       for (name, height, top, most, inner) in bars:
         checkpoint $(name, height, top, most)
-        let room = height + 28  # `GAP_BAR`
+        let room = height + GAP_EDGE
         check abs(top - min(room, most)) <= 1  # `45vh`
         check inner == cstring("72px")  # `inherits`
         count_tall += ord(height > 100 and room < most)
         count_low += ord(room > most)
       check count_tall > 0 and count_low > 0  # `Article IX.3`
 
-  suite "Internal: Word that a person presses again and again":
+
+    test "Word that the browser scrolls to stands above the open sidebar":
+      for (name, foot, edge, gap) in feet:
+        checkpoint $(name, foot, edge, gap)
+        check abs(foot - (edge - gap)) <= 1  # `--side-room`
+      check feet.len == 6 * SIZES.len  # `Article IX.3`
+
+  suite "Internal: Sidebar that changes while it is open":
+    test "Pressed word and field being typed in stay above a card that grows and above a keyboard":
+      for (name, got, wanted) in grown:
+        checkpoint $(name, got, wanted)
+        check abs(got - wanted) <= 1  # `watchSide`
+      check grown.len == 6 * SIZES.len  # `Article IX.3`
+
+
+    test "Empty room shrinks as text grows into it or a person scrolls up, and a tree covers none":
+      for (name, got, wanted) in rooms:
+        checkpoint $(name, got, wanted)
+        check abs(got - wanted) <= 1  # `fitFoot`
+      check rooms.len == 9 * SIZES.len  # `Article IX.3`
+
+
     test "Word stays at its place, however often the sidebar opens and closes":
       for (name, drift) in drifts:
         checkpoint $(name, drift)
-        check drift <= 1  # `anchored`
-      check drifts.len == 3 * SIZES.len * COUNT_CHANGES  # `Article IX.3`
+        check drift == 0
+      check drifts.len == 2 * SIZES.len * COUNT_CHANGES  # `Article IX.3`
 
   # lo famna'u pe le nu cipra ba lo nu ro cipra cu selsku
   reportEnd(if countFailures() > 0: 1 else: 0)
