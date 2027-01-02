@@ -776,8 +776,7 @@ proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands between marks, as table gives it.
   ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
-  let widths = all(".languages span, .keys dt").mapIt(
-    it.getBoundingClientRect().width.to(float))
+  let widths = all("#works span, .keys dt").mapIt(it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) > 0.01),
     "browser keeps true width of each glyph; got `" & $widths & "`"
   for details in all("details"): details.open = true
