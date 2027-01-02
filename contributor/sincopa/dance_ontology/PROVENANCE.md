@@ -6224,10 +6224,10 @@ reads 62%.
 Ontology › Explorer` is one. The list of pages and the tab of a browser then say where the page
 belongs. `GUIDE.md`, How to build home pages, gives the form.
 
-**The same path stands above the heading, and its steps are links.** The first one leads to the page
-of the repository, and the last one to the home page of this project. The domain has no page, so it
-is a word alone. The heading itself is short, and holds the name of the page. The home page has the
-first link alone, since its own path ends there.
+**The same path stands above the heading, and its steps are links.** They lead to the page of the
+repository, to the page of the domain, and to the home page of this project. The heading itself is
+short, and holds the name of the page. The home page has the first two links alone, since its own
+path ends there.
 
 **`tools/title.nim` gives both to three pages:** the Explorer, the Reference and the Simulation.
 Inside the project the third one is the rig viewer, because simulation already names the body
