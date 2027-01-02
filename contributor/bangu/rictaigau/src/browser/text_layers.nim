@@ -200,9 +200,8 @@ const  # lo stodi pe le papri
     ##   .i le papri pu'o snada ri
     ##   .i `1 ms` cu se ralte ki'u ro drata gunka pe le nu danre
   MS_LOOKED_FRAME = 3.0
-    ## le mintu temci ca pa pixra
-    ##   .i le traji temci be pa pixra cu du `8.33 ms`
-    ##   .i le skami cu pixra ze'a `3–5 ms` ba le gunka be le papri
+    ## le mintu temci ca ro nu gunka poi bavla'i pa pixra to `loadLater` toi
+    ##   .i ro drata gunka pe le papri cu temci ji'i `1–2 ms`
     ##   .i le se jdima cu du lo nu su'e ci drata pixra cu jarco re tarmi
   SCREENS_KEPT* = 2 * SCREENS_LOADED
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
@@ -785,6 +784,7 @@ type  # lo klesi pe le se tcidu pe le papri
     resting: seq[JsObject]
       ## ro dacti be lo pagbu poi surla gi'e mipri le se vasru be vo'a to `restsFreed` toi
     raf_load: int  ## le nu pixra poi `unitsLoaded` cu denpa ke'a .a li 0
+    timer_load: int  ## le nu gunka poi `unitsLoaded` cu denpa ke'a .a li 0
     place_drawn: Option[(float, float, float)]
       ## `placeSeen` ca le romoi nu no pagbu poi jibni le se viska cu denpa lo nu pixra
       ##   .i pa nu pa girzu cu binxo lo ka jibni cu vimcu ri
@@ -5670,14 +5670,17 @@ proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
   ##   .i se ki'u bo pa barda pagbu cu denpa le bavla'i pixra
   ##   .i le skami cu ganra pa pagbu pu lo nu le papri cu smadi
   ##   .i ki'u bo ri da'i cu ganra ro pagbu ba le nu smadi gi'e cirko le temci
+  ##   .i ku'i le skami na ganra va'o lo nu le temci ba'o mulno
   let start = now()
   var count = 0  # le klani be lo valsi be ro pagbu poi ba'o cenba
   for k, (view, u) in slots:
     let weight = view.units[u].weight
     if k > 0:
       let (prior, last) = slots[k - 1]
+      template isOver: bool = (now() - start) * float(count + weight) > limit * float(count)
+      if isOver: break
       discard prior.elements[last].rect
-      if (now() - start) * float(count + weight) > limit * float(count): break
+      if isOver: break
     count += weight
     view.elements[u].woken
     if not view.is_loaded[u]:
@@ -5753,6 +5756,7 @@ proc unitsLoaded(flow: Flow)
 proc quoteSeenTurned(flow: Flow): bool
 proc quotesLater(flow: Flow)
 proc loadAsked(flow: Flow)
+proc loadLater(flow: Flow)
 
 
 proc loadStepped(flow: Flow, line: Option[Line]) =
@@ -5767,7 +5771,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
   ##   .i pa darno pagbu poi jgari pa pu pixra cu se vimcu ji'a to `staled` toi
   ##   .i le temci cu zenba ta'i le klani be lo pagbu pe lo girzu poi jibni po'o
   ##   .i le liste be lo pagbu poi darno cu cnino
-  (flow.raf_load, IS_UNIT_SWAPPED) = (0, false)
+  (flow.raf_load, flow.timer_load, IS_UNIT_SWAPPED) = (0, 0, false)
 
   # pa girzu poi binxo lo ka darno cu vimcu ro pagbu be vo'a poi se pixra gi'e fendi le nu ganra
   #   .i le papri cu tcidu le ni clani be ro pagbu be ri pu lo nu ri fendi
@@ -5876,7 +5880,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
     if held.isSome: lineHeld(held.get)
     elif line.isSome: line.get.lineReturned
     flow.viewFilled(held)
-    flow.loadAsked
+    flow.loadLater
     return
 
   # ro pagbu poi surla gi'e se viska cu sisti lo nu surla ca le ca pixra
@@ -5903,7 +5907,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
     let (view, u) = waking[0]
     if not view.is_built[u] and view.units[u].weight > WORDS_READIED:
       flow.readied(waking[0])
-      flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+      flow.loadLater
       return
 
   # pa pagbu poi denpa le cnino se jarco cu jarco le pu se jarco to `relooked` toi
@@ -5915,7 +5919,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
   waking.keepItIf(not it.view.isUnlooked(it.u))
   if waking.len > 0:
     if named.len > 0: flow.shownUnits(named)
-    flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+    flow.loadLater
     return
 
   # ro pagbu poi se viska cu cpacu le cnino se jarco pu lo nu pa cnino pagbu cu se pixra
@@ -5932,7 +5936,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
     if held.isSome: lineHeld(held.get)
     elif line.isSome: line.get.lineReturned
     flow.viewFilled(held)
-    flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+    flow.loadLater
     return
   flow.ahead = none(tuple[view: View, u: int, element: JsObject, revision: int])
   if found.isNone:
@@ -5942,7 +5946,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
       let units = view.unnamedTaken
       if units.len == 0: continue
       flow.shownUnits(units.mapIt((view: view, u: it)))
-      flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+      flow.loadLater
       return
     flow.is_looked = flow.is_turning
     flow.restsFreed
@@ -5980,7 +5984,7 @@ proc loadStepped(flow: Flow, line: Option[Line]) =
     IS_UNIT_SWAPPED = true
     flow.shownUnits(@[found.get])
   else: aheadBuilt(found.get)
-  flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+  flow.loadLater
 
 
 proc unitsLoaded(flow: Flow) =
@@ -5994,10 +5998,36 @@ proc unitsLoaded(flow: Flow) =
   if line.isSome: line.get.lineReturned
 
 
+proc loadDropped(flow: Flow) =
+  ## rivbi le nu `unitsLoaded` cu gunka
+  unframed(flow.raf_load)
+  unlater(flow.timer_load)
+  (flow.raf_load, flow.timer_load) = (0, 0)
+
+
 proc loadAsked(flow: Flow) =
   ## cpedu lo nu `unitsLoaded` cu pixra lo pagbu ca le bavla'i pixra
   ##   .i pa nu cpedu po'o cu denpa ca pa pixra
-  if flow.raf_load == 0: flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+  ##   .i pa nu muvdu le papri cu pilno ti ki'u lo nu le skami cu pixra ca le mintu pixra
+  if flow.raf_load == 0 and flow.timer_load == 0:
+    flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded)
+
+
+proc loadSoon(flow: Flow) =
+  ## cpedu lo nu `unitsLoaded` cu gunka ca le bavla'i nu gunka
+  flow.loadDropped
+  flow.timer_load = later(Work.Loading, proc() = flow.unitsLoaded, 0)
+
+
+proc loadLater(flow: Flow) =
+  ## cpedu lo nu `unitsLoaded` cu gunka ba le bavla'i pixra to `#1489` toi
+  ##   .i le nu gunka na cmima le nu pixra
+  ##   .i ki'u bo le skami cu pixra ze'a `3–4 ms`
+  ##   .i ji'a le papri cu gunka ze'a `3–5 ms`
+  ##   .i da'i va'o lo nu le papri cu gunka ca le pixra kei ri cu temci lo zmadu be `8.33 ms`
+  ##   .i ca lo nu denpa kei le samtci cu ka'e spuda pa nu danre
+  flow.loadDropped
+  flow.raf_load = framed(Work.Loading, proc() = flow.loadSoon)
 
 
 proc chunked(c: int): JsObject =
@@ -7741,7 +7771,7 @@ proc drawnWhole(views: seq[View], is_same: bool) =
   (IS_DRAW_PENDING, IS_WORD_OWED, CARET_TYPED) = (false, false, -1)
   if not old.isNil:
     unframed(old.raf_width)
-    unframed(old.raf_load)
+    old.loadDropped
     old.observer.unobserved
     old.watcher.unobserved
   DRAWING = EDITOR.flowed(views, old, is_same)
@@ -8172,9 +8202,8 @@ proc reshaped(flow: Flow, growth: float, change: proc()) =
   if line.isSome: lineHeld(line.get)
   flow.viewFilled(line)
   # ro pagbu poi surla cu denpa le remoi pixra ki'u lo nu le skami cu pixra ro se viska ca le pamoi
-  unframed(flow.raf_load)
-  flow.raf_load = framed(Work.Loading, proc() =
-    flow.raf_load = framed(Work.Loading, proc() = flow.unitsLoaded))
+  flow.loadDropped
+  flow.raf_load = framed(Work.Loading, proc() = flow.loadLater)
 
 
 proc cutNow(flow: Flow) =
@@ -8257,7 +8286,7 @@ proc lookedAnew(flow: Flow) =
   if line.isSome: lineHeld(line.get)
   flow.viewFilled(line)
   flow.chosenKept
-  flow.loadAsked
+  flow.loadLater
 
 
 proc switched(flow: Flow, layer: Layer, is_shown: bool) =
@@ -9381,7 +9410,7 @@ proc quoted(is_apart: bool) =
   if line.isSome: lineHeld(line.get)
   DRAWING.is_looked = true
   DRAWING.place_drawn = none((float, float, float))
-  DRAWING.loadAsked
+  DRAWING.loadSoon
 
 
 proc lined(is_behind: bool) =
@@ -11991,7 +12020,7 @@ proc isWaiting*(): bool =
   ##   .i se ki'u bo pa cipra poi ke'a tcidu lo stuna'u cu denpa ji'a pa nu pixra to `#1546` toi
   isAsking() or RAF_AHEAD != 0 or TIMER_AHEAD != 0 or RAF_PIECES != 0 or IS_PIECE_PENDING or
       COPY_AWAITED != Copy.None or IS_PLACE_PENDING or TIMER_QUOTES != 0 or
-      (not DRAWING.isNil and DRAWING.raf_load != 0)
+      (not DRAWING.isNil and (DRAWING.raf_load != 0 or DRAWING.timer_load != 0))
 
 
 proc facesTaken() =
