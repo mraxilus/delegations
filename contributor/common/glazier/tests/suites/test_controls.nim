@@ -476,6 +476,32 @@ suite "Internal: Controls":
     check not window.controls.isPointerTaken
 
 
+  test "presses count in row wherever they fall, as the page counts them":
+    # Hand of X11 pressed words, button and bare page of Chromium 159, on 2027-01-02.
+    var window = open()
+    let
+      (words, bare) = ((x: 250.0, y: 100.0), (x: 500.0, y: 300.0))  # Sheet, and nothing.
+      on_button = (x: 30.0, y: 30.0)
+    for place in [words, bare, on_button]:
+      window.now += 1
+      for count in [1, 2, 3, 1, 2]:
+        discard window.controls.takeButtonDown(ButtonMouse.Left, place.x, place.y, window.now)
+        check window.controls.presses == count
+        discard window.controls.takeButtonUp(ButtonMouse.Left, place.x, place.y, window.now)
+        check window.controls.presses == count
+        window.frame
+      # Row ends by time, by way, and by other button.
+      for (seconds, way, button, count) in [
+        (0.6, 0.0, ButtonMouse.Left, 1), (0.1, 3.0, ButtonMouse.Left, 1),
+        (0.1, 3.0, ButtonMouse.Left, 2), (0.1, 3.0, ButtonMouse.Right, 0),
+        (0.1, 3.0, ButtonMouse.Left, 1),
+      ]:
+        window.now += seconds
+        discard window.controls.takeButtonDown(button, place.x + way, place.y, window.now)
+        discard window.controls.takeButtonUp(button, place.x + way, place.y, window.now)
+        check (seconds, way, button, window.controls.presses) == (seconds, way, button, count)
+
+
   test "a pointer that left the window stands over nothing":
     var window = open()
     check window.controls.takeMotion(30, 30, window.now)

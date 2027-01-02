@@ -952,7 +952,7 @@ func takeLeave*(controls: var Controls, now: float) =
 
 
 func countPress(controls: var Controls; x, y, now: float) =
-  ## Count press on field in row with those that came right before it, near to it.
+  ## Count press in row with those that came right before it, near to it.
   ##   Fourth one begins anew, as in Chromium 159 on Linux on 2027-01-02.
   let is_next = controls.last.count in 1..2 and now - controls.last.at <= SECONDS_PAIR and
       abs(x - controls.last.x) <= PIXELS_PAIR and abs(y - controls.last.y) <= PIXELS_PAIR
@@ -976,7 +976,6 @@ func pressField(
 ) =
   ## Put caret of field at pointer or finger, or mark word, or all, by press in row.
   ##   Finger counts by its place across alone, as on page. So it counts as if on line of text.
-  controls.countPress(x, y, now)
   let frame = controls.shown[at].frame
   controls.actOn(
     at,
@@ -1000,6 +999,8 @@ func takeButtonDown*(
   if button in controls.buttons: controls.endDrag none(int)  # Its lift never came, so ends here.
   controls.endCarry
   controls.takeMotion(x, y, now)
+  if button == ButtonMouse.Left: controls.countPress(x, y, now)
+  else: controls.last = (x, y, now, 0)
   if controls.opened.isSome:
     # Take entry as button lifts, and shut list by press beside it, which nothing else gets.
     #   Bar that stands over it is held as any control, but takes no keyboard.
@@ -1026,9 +1027,7 @@ func takeButtonDown*(
   controls.held = if is_taking: some(controls.shown[at].id) else: none(Id)
   controls.is_held_shown = button == ButtonMouse.Left
   if controls.isSlider(at) and button == ButtonMouse.Left: controls.beginDrag(at, x, y)
-  if is_carrying:
-    controls.countPress(x, y, now)
-    controls.carry = some(Carry(id: controls.shown[at].id, x_press: x, x_last: x))
+  if is_carrying: controls.carry = some(Carry(id: controls.shown[at].id, x_press: x, x_last: x))
   elif controls.isField(at):
     case button
     of ButtonMouse.Left:
@@ -1036,9 +1035,7 @@ func takeButtonDown*(
       controls.is_marking = true
     of ButtonMouse.Middle, ButtonMouse.Right:
       controls.actOn(at, ActField(act: Act.PressOther, x: x, y: y))
-      controls.last = (x, y, now, 0)
     of ButtonMouse.Other: discard
-  else: controls.last.count = 0
   if controls.isList(at) and button == ButtonMouse.Left:
     controls.actOn(at, ActField(act: Act.Open))
   controls.side == Side.Controls
@@ -1188,6 +1185,7 @@ func takeFingerUp*(
       controls.countPress(x, y, now)
       controls.openNumber at
     elif controls.isField(at):
+      controls.countPress(x, y, now)
       controls.pressField(at, x, y, now, is_finger = true)
       controls.actOn(at, ActField(act: Act.Lift))
     if controls.isList(at): controls.actOn(at, ActField(act: Act.Open))
@@ -1545,6 +1543,13 @@ func isPointerTaken*(controls: Controls): bool =
   ## Tell whether pointer is for controls now, so scene shows nothing under it.
   controls.side == Side.Controls or
       (controls.side == Side.Nobody and controls.isOurs(controls.shown.find(controls.over)))
+
+func presses*(controls: Controls): int = controls.last.count
+  ## Count last press of left button with those that came right before it, near to it.
+  ##   It is `detail` of event `mousedown` of page: one, two, three, and then one again.
+  ##   Press of other button ends row, and counts as 0 here.
+  ##   Ask it right after `take` of press, as where second one marks word of text that program draws.
+
 
 func shape*(controls: Controls): PointerShape =
   ## Say how pointer looks where it stands, as browser does; `showPointer` of window shows it.
