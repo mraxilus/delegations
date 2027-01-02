@@ -3036,11 +3036,11 @@ window stood in such a sum with no name. They were a sort in each frame, and thr
 of each object (Scene storage, Render paths).
 
 `timings.Stage` names the stages, and `timings.TALLY_FRAME` holds them in a `Tally` of
-`curator/tallier`. That project times each stage, counts what it copies, and keeps the last 480
-frames. This one draws the rows and holds their words. The enum stands in the core, and `parent`
-gives the tree, whose rows stand in the order of the enum. `Flatten` runs on the page alone, because
-the GPU of the window takes records as `mesh` lays them. `Events` and `Swap` run in the window
-alone, because a browser does both outside every script of the page.
+`contributor/common/tallier`. That project times each stage, counts what it copies, and keeps the
+last 480 frames. This one draws the rows and holds their words. The enum stands in the core, and
+`parent` gives the tree, whose rows stand in the order of the enum. `Flatten` runs on the page
+alone, because the GPU of the window takes records as `mesh` lays them. `Events` and `Swap` run in
+the window alone, because a browser does both outside every script of the page.
 
 **The rows read as the rows of the page do** (repository issue 1760):
 
@@ -7268,10 +7268,14 @@ from memory of each. It also brings a part of musl under MIT. The linker keeps n
 - Rejected: an answer to each system by hand, which is two protocols that this project exists to
   look past.
 
-**The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
-the window (Stages of a frame). `atlas.config` maps its name to its folder, and the requirement
-names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
-knoller. It is under the licence of the repository, Prosperity 3.0.0.
+**Two packages of this repository serve this project.** `contributor/common/tallier` times and
+counts the stages of the window (Stages of a frame). `contributor/common/glazier` opens the window,
+asks for files and writes them, as it does for the other projects that have a window. Both stand in
+one clone, since Atlas clones the repository whole. `atlas.config` maps the name of the first to
+its folder, and the requirement names one commit of `main`. `nim.cfg` holds both paths by hand, as
+`curator/teacher` does. Both are under the licence of the repository, Prosperity 3.0.0.
+
+- Rejected: a requirement for each of the two. Atlas would clone the repository twice, at 120 MB.
 
 `atlas install` finds no release that fits, because the PGA library carries no nimble file. So a
 new pin is a checkout by hand in `dependencies/tallier`, then `atlas pin`. Verified by `atlas rep`
