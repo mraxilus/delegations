@@ -291,6 +291,8 @@ const  #  Mirror flags and hints that window passes to SDL3.
   HINT_TOUCH_MOUSE* = "SDL_TOUCH_MOUSE_EVENTS"
     ## Name hint by which first finger comes as mouse too, i.e. where it is "1".
   HINT_PEN_MOUSE* = "SDL_PEN_MOUSE_EVENTS"  ## Name hint that does so for pen.
+  HINT_CLICK_FOCUS* = "SDL_MOUSE_FOCUS_CLICKTHROUGH"
+    ## Name hint by which click that gives window keyboard acts in it too, where it is "1".
   EVENT_USER* = 0x8000'u32  ## Mark first kind of event that program defines itself.
   MODIFIER_SHIFT* = 0x0003'u16  ## Match either shift key among `modifiers`.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Match either control key.
