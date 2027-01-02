@@ -4,9 +4,9 @@
 ##         (`settings_window.nim`).
 ##   Each act changes state alone, and next frame shows it, so many acts cost one drawing.
 ##     Window that is paused, or that nobody can see, waits for next event and draws nothing.
-##   Window shows picture alone, in largest square that fits, on ground of same picture.
+##   Picture takes largest square that leaves room for panel, on ground of same picture.
+##     Panel holds list of stages and controls of page (`panel_window.nim`).
 ##     Title says what page says beside picture: its name, its faults, and what frame costs.
-##     Reason: glazier draws no words in window so far (#2025), so list and curve of page wait.
 ##   Fault that stands in browser costs nothing here, since no browser draws window.
 ##     Window keeps it still, as part of file that serves page too.
 ##   Glazier is package (Article II.8), in clone that holds tallier too (`nim.cfg`).
@@ -23,17 +23,20 @@ when compileOption("profiler"):
 
 import std/[math, monotimes, options, os, sequtils, strformat, times]
 
-import glazier/[textures, windows]
+import glazier/[acts, textures, windows]
 import glazier/opengl as gl
 import glazier/sdl3 except Event
 import pkg/tallier
 
 import ../src/works
 import ./[
+  counts,
+  panel_window,
   picks,
   settings,
   settings_window,
   shown,
+  texts_window,
   timeline,
   trial_window,
   undo_window,
@@ -46,8 +49,10 @@ const  #  Fix window, its pace and its usage.
       " [--try]" &
       "\n"
     ## Hold text printed on usage error.
-  SIDE_OPENING = 720  ## Count pixels of layout to side as window opens, as picture of page has.
-  SIDE_LEAST = 240  ## Count them to side of smallest window, as page does for its picture.
+  SIZE_OPENING = (width: 720 + int(WIDTH_PANEL), height: 720)
+    ## Give window its size as it opens, in pixels of layout; picture has side of that on page.
+  SIZE_LEAST = (width: 320, height: 480)
+    ## Give smallest window, whose picture has 240 pixels to side, as least one of page.
   SECONDS_TITLE = 0.5  ## Give time from one title to next, so that person can read it.
   MS_IDLE = 1000
     ## Bound wait for next event of window that has nothing to draw.
@@ -63,6 +68,7 @@ type View = object  ## Define what window knows beside what person picked.
   turns: seq[float]  ## Hold each turn of colours that no frame has answered yet.
   seconds_title: float  ## Hold time since system got title that has figure.
   title: string  ## Hold title that system shows, so that same one is never sent again.
+  figures: Option[TimesFrame]  ## Hold times that panel lists, none until frames enough came.
 
 var  #  Hold works and what person chose; studio is too large for stack.
   STUDIO_WINDOW: Studio
@@ -70,6 +76,9 @@ var  #  Hold works and what person chose; studio is too large for stack.
   SEEN = View(language: LANGUAGE_FIRST, is_open: true, is_asked: true)
     ## Hold what window shows; its first frame is asked for.
   TALLY_WINDOW: Tally[Stage]  ## Hold how long each frame took, since person picked last.
+
+template timed(name: Stage, steps: untyped) = TALLY_WINDOW.stageCounted(name, steps)
+  ## Run stage of work under clock of tally.
 
 template sheet: untyped = STUDIO_WINDOW.sheet(PICKED.work)
   ## Alias sheet of picked work, never as copy.
@@ -95,16 +104,25 @@ proc measureAgain() =
   ## Forget time of each frame so far, and take that of next ones where window plays.
   ##   Times alone are taken, since counts slow what they count (`costs.nim`).
   TALLY_WINDOW.stop
-  SEEN.seconds_title = 0
+  (SEEN.seconds_title, SEEN.figures) = (0.0, none(TimesFrame))
   if not SEEN.is_paused: TALLY_WINDOW.start(is_counting = false)
 
 
+proc takeFigures(): TimesFrame =
+  ## Give times that panel lists, over frames since person picked last.
+  result.whole = TALLY_WINDOW.mean(Unit.Run, Measure.Time).get(0)
+  for stage in StageShown.low..StageShown.high:
+    result.mean[stage] = TALLY_WINDOW.mean(Unit.Run, stage, Measure.Time, as_own = true).get(0)
+    result.longest[stage] = TALLY_WINDOW.most(Unit.Run, stage, Measure.Time, as_own = true).get(0)
+
+
 proc showTimes(window: Window, seconds: float) =
-  ## Say in title what frame costs, `SECONDS_TITLE` apart; title has no figure before first one.
+  ## Say what frame costs in title and panel, `SECONDS_TITLE` apart; neither has figure before.
   SEEN.seconds_title += seconds
   if SEEN.seconds_title < SECONDS_TITLE or TALLY_WINDOW.len(Unit.Run) < FRAMES_TIMED: return
   SEEN.seconds_title = 0
   window.showTitle(TALLY_WINDOW.median(Unit.Run, Measure.Time))
+  SEEN.figures = some(takeFigures())
 
 
 
@@ -163,36 +181,42 @@ proc showSettings(kept: Kept, is_act: bool, extent: settings.Extent) =
     if $language == kept.values[Setting.Speech]: SEEN.language = language
 
 
-proc take(window: Window, event: Event) =
+proc answer(asked: Asked) =
+  ## Do what person asked for in panel, once its frame is drawn.
+  if asked.place.isSome:
+    PICKED.turnTo(asked.place.get)
+    turnColours(PICKED.turn)
+  if asked.is_turned: recordUndo(PICKED.now)
+  if asked.picks.isSome: pick(asked.picks.get)
+  if asked.is_switched: switchMotion(not SEEN.is_paused)
+  if asked.language.isSome: SEEN.language = asked.language.get  # Choice among languages.
+  if asked.way.isSome: goUndo(asked.way.get)
+
+
+proc take(window: Window, panel: var Panel, event: Event) =
   ## Do what person asks by one event.
+  ##   Key that person set goes before control in focus, as on page.
+  ##   Wheel over panel scrolls it, and turns colours elsewhere.
   let kind = event.kind.toEventKind
-  if kind != EventKind.MouseMotion: SEEN.is_asked = true  # Nothing here follows pointer.
+  if kind != EventKind.MouseMotion: SEEN.is_asked = true  # Panel says itself what pointer changes.
+  case kind
+  of EventKind.KeyDown:
+    if takeKeySettings(window, event.key, SEEN.language): return
+    if takeKeyUndo(event.key): return
+  of EventKind.KeyUp, EventKind.WindowFocusLost: endKeySettings()
+  else: discard
+  if panel.controls.take(window, event): return
   case kind
   of EventKind.Quit: SEEN.is_open = false
   of EventKind.MouseWheel: turnWheel(float(event.wheel.y))
-  of EventKind.KeyDown:
-    if takeKeySettings(window, event.key, SEEN.language): return
-    discard takeKeyUndo(event.key)
-  of EventKind.KeyUp, EventKind.WindowFocusLost: endKeySettings()
   else: discard
 
 
 
 #[ Frame ]#
 
-func square(size: windows.Extent): FrameLaid =
-  ## Give largest square of window, in its middle, in pixels of layout.
-  let side = float(min(size.width, size.height))
-  ((float(size.width) - side) / 2, (float(size.height) - side) / 2, side, side)
-
-
-proc drawFrame(window: Window, texture: var Texture, seconds: float) =
-  ## Draw next frame of picked picture, on ground of that picture; `present` then shows it.
-  ##   Time in title covers work on frame alone, and no wait for screen.
-  TALLY_WINDOW.run:
-    STUDIO_WINDOW.draw(PICKED.work, seconds, SEEN.turns, PICKED.faults, is_census_open = false)
-  SEEN.turns.setLen(0)
-  SEEN.is_asked = false
+proc drawPicture(window: Window, texture: var Texture, frame: FrameLaid) =
+  ## Put picked picture into its square, on its own ground.
   let ground = sheet.palette[0]
   gl.clearColor(
     float32(ground and 0xff) / 255,
@@ -202,25 +226,51 @@ proc drawFrame(window: Window, texture: var Texture, seconds: float) =
   )
   gl.clear(gl.COLOR_BUFFER_BIT)
   texture.fill(SIDE, SIDE, sheet.pixels)
-  window.draw(texture, window.sizeLaid.square)
+  window.draw(texture, frame)
 
 
-proc hear(window: var Window) =
+proc drawFrame(window: Window; texture: var Texture; panel: var Panel; seconds: float): Asked =
+  ## Draw next frame of picked picture with panel beside it; `present` then shows it.
+  ##   Give what person asked for in panel, which window does once tally has whole frame.
+  ##   Times cover work on frame alone, and no wait for screen. Panel has row of its own there.
+  let placed = window.sizeLaid.place
+  TALLY_WINDOW.run:
+    STUDIO_WINDOW.drawStaged(PICKED.work, seconds, SEEN.turns, PICKED.faults, false, timed)
+    SEEN.turns.setLen(0)
+    TALLY_WINDOW.stage(Stage.Canvas): window.drawPicture(texture, placed.picture)
+    TALLY_WINDOW.stage(Stage.Report):
+      result = panel.draw(window, placed.panel, Shown(
+        picks: PICKED.now, language: SEEN.language, is_paused: SEEN.is_paused,
+        figures: SEEN.figures
+      ))
+  SEEN.is_asked = panel.isMoving
+
+
+proc hear(window: var Window, panel: var Panel) =
   ## Take each event that waits; window with nothing to draw waits for one.
+  ##   Round ends at press in panel, which next frame answers before any later act.
   var event: Event
   SEEN.is_unseen = not window.isSeen
   if window.followScale: SEEN.is_asked = true
-  if not SEEN.isDue and window.awaitEvent(event, MS_IDLE): window.take(event)
-  while window.takeEvent(event): window.take(event)
+  var is_waiting = not SEEN.isDue
+  while (
+    if is_waiting: panel.controls.awaitEvent(window, event, MS_IDLE)
+    else: panel.controls.takeEvent(window, event)
+  ):
+    is_waiting = false
+    window.take(panel, event)
+  if panel.isMoving: SEEN.is_asked = true
   if answerSettings(): SEEN.is_asked = true
 
 
-proc step(window: var Window, texture: var Texture, seconds: float) =
+proc step(window: var Window; texture: var Texture; panel: var Panel; seconds: float) =
   ## Take acts of person, then draw frame that moves picture by seconds, where anything is new.
-  window.hear
+  window.hear(panel)
   if not (SEEN.is_open and SEEN.isDue): return
-  window.drawFrame(texture, if SEEN.is_paused: 0.0 else: min(seconds, SECONDS_FRAME_MOST))
+  let asked = window.drawFrame(
+    texture, panel, if SEEN.is_paused: 0.0 else: min(seconds, SECONDS_FRAME_MOST))
   window.present
+  asked.answer
   if SEEN.is_paused or TALLY_WINDOW.len(Unit.Run) < FRAMES_TIMED: window.showTitle
   else: window.showTimes(seconds)
 
@@ -233,43 +283,48 @@ proc run(window: var Window) =
   ##   Screen sets pace, as `present` waits for it, or counts time where driver waits for none.
   var
     texture = initTexture()
+    panel = initPanel()
     time = getMonoTime()
   measureAgain()
   while SEEN.is_open:
     let time_prev = time
     time = getMonoTime()
-    window.step(texture, float(inNanoseconds(time - time_prev)) / 1e9)
+    window.step(texture, panel, float(inNanoseconds(time - time_prev)) / 1e9)
 
 
 proc tryPictures(window: var Window): int =
   ## Show each picture once with nobody at window, and tell what card drew; 1 where any one parts.
   ##   Window is as large as picture in pixels of layout, so screen of scale 1 smooths nothing.
-  window.resize((SIDE, SIDE))
-  var texture = initTexture()
+  window.resize((SIDE + int(WIDTH_PANEL), SIDE))
+  var
+    texture = initTexture()
+    panel = initPanel()
   for work in WorkDrawn.low..WorkDrawn.high:
     restore(Picks(work: work))
     for frame in 1..FRAMES_TRIED:
-      window.drawFrame(texture, SECONDS_TRIED)
+      discard window.drawFrame(texture, panel, SECONDS_TRIED)
       if frame == FRAMES_TRIED and not window.isAsDrawn($work, sheet): result = 1
       window.present
 
 
-proc prepare(path_settings = ""): bool =
-  ## Prepare works and picks, as file of settings says; tell whether that file could be read.
+proc prepare(path = ""): bool =
+  ## Prepare works, texts and picks; tell whether file that person named could be read.
   STUDIO_WINDOW.prepare
+  prepareTexts()
   hearSignals(proc (signal: Signal) =  # Key of settings file.
     case signal
     of Signal.Undo: goUndo(Way.Undo)
     of Signal.Redo: goUndo(Way.Redo)
     else: discard)
-  result = prepareSettings(path_settings, settingsNow, showSettings)
+  result = path.len == 0
+  if prepareSettings(path, settingsNow, showSettings): result = true
   prepareUndo(proc (): Picks = PICKED.now, restore)
 
 
 proc open(): Option[Window] =
   ## Open window that is hidden still, under title of what it will show; none where system has none.
   SEEN.title = SEEN.language.windowShown(PICKED.work, PICKED.faults.len, none(float))
-  openWindow(SEEN.title, (SIDE_OPENING, SIDE_OPENING), (SIDE_LEAST, SIDE_LEAST))
+  openWindow(SEEN.title, SIZE_OPENING, SIZE_LEAST)
 
 
 proc main(): int =
@@ -277,11 +332,12 @@ proc main(): int =
   var arguments = commandLineParams()
   let is_trial = TRIAL in arguments
   arguments.keepItIf(it != TRIAL)
-  let path_settings = (if arguments.len > 0: arguments.pop else: "")
+  var path = ""
+  if arguments.len > 0: path = arguments.pop  # File of settings.
   if arguments.len > 0:
     stderr.write USAGE
     return 2
-  if not prepare(path_settings): return 2
+  if not prepare(path): return 2
   var opened = open()
   if opened.isNone:
     stderr.writeLine &"Window should open; got `{failure()}`."
@@ -289,7 +345,7 @@ proc main(): int =
   var window = move opened.get
   window.show
   if is_trial: return tryPictures(window)
-  window.fit((SIDE_OPENING, SIDE_OPENING))
+  window.fit(SIZE_OPENING)
   window.run
 
 

@@ -20,6 +20,11 @@ var  #  Hold steps, and routines of window; event comes alone, so they are globa
   RESTORE: proc (picks: Picks)  ## Hold routine of window that shows picks.
 
 
+proc isOpen*(way: Way): bool =
+  ## Tell whether any step stands that way, so button can say so.
+  if way == Way.Undo: TIMELINE.isUndoable else: TIMELINE.isRedoable
+
+
 proc recordUndo*(picks: Picks) =
   ## Take picks that person made as step of its own, after act that no step holds yet.
   TIMELINE.record READ()

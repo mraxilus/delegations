@@ -1,11 +1,12 @@
-## Hold that person undoes and redoes each pick of window, by keys that page takes too.
+## Hold that person undoes and redoes each pick of window, by keys and buttons that page has too.
 
 {.experimental: "strictFuncs".}
 
-import std/unittest
+import std/[sequtils, unittest]
 
 import glazier/sdl3 except Event
 
+import ../../app/timeline
 import ./acts
 
 
@@ -50,3 +51,28 @@ proc testUndo*(bench: var Bench) =
       bench.press(Scancode.KeyZ, held)
       bench.step
       check PICKED.now == picks
+
+
+  test "buttons go over steps as keys do, and each drag of slider is one":
+    bench.openAnew
+    let
+      frame = bench.frame("turn")
+      y = frame.middle.y
+    var steps = @[PICKED.now]
+    for (first, last) in [(60.0, 200.0), (250.0, 90.0)]:
+      bench.holdButton(frame.x + first, y)
+      for share in [0.3, 0.6, 1.0]:
+        bench.movePointer(frame.x + first + share * (last - first), y)
+        bench.step
+      bench.holdButton(frame.x + last, y, is_down = false)
+      bench.step(frames = 2)
+      steps.add PICKED.now
+    bench.click("picture", ord(Work.Lace))
+    steps.add PICKED.now
+    check steps.deduplicate.len == 4
+    for way in Way:
+      let order = (if way == Way.Undo: @[2, 1, 0, 0] else: @[1, 2, 3, 3])  # Button rests at end.
+      for at in order:
+        bench.click("undo", ord(way))
+        check PICKED.now == steps[at]
+    bench.openAnew
