@@ -56,10 +56,11 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
-**The profiler `tallier` and the module of settings `tailor` come from the same clone, at the same
-commit.** Atlas takes one package from one repository, so two requirements on this repository find
-no release that suits both. So `nim.cfg` names the folders `contributor/common/tallier` and
-`contributor/common/tailor` of the clone, and `rictadni.nimble` names the parser alone. That Atlas
+**The profiler `tallier`, the settings of `tailor` and the save of `glazier` come from the same clone,
+at the same commit.** Atlas takes one package from one repository, so two requirements on this repository find
+no release that suits both. So `nim.cfg` names the folders `contributor/common/glazier`,
+`contributor/common/tailor` and `contributor/common/tallier` of the clone, and `rictadni.nimble`
+names the parser alone. That Atlas
 finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one
 moves the others.
 
@@ -2182,34 +2183,33 @@ file, calls `run`, and saves the file where the index changed. Verified by
 
 **A change is saved whole, or the old index stays and the run says so.** `writeFile` and the end of
 a program drop the last answer of the system. On a full disk, they would leave an empty index, and
-`tag` would print its line and exit 0. So `saveFile` in `app/saves.nim` gives the text to a second
-file beside the index, and reads each answer. It then renames that file over the index. Where the
-system refuses one step, `tagger` names its error and exits 1.
+`tag` would print its line and exit 0. So `saveFile` in `app/saves.nim` gives the text to
+`glazier/saves`. That writes a second file beside the index, reads each answer, and puts that file
+in the place of the index. Where the system refuses one step, `tagger` names its error and exits 1.
 
 - Both programs also read whether their own output arrived, and exit 1 where it did not. So
   `tagger show > copy` never leaves a cut copy with no word of it.
-- The new file takes the rights of the old one, and its owner and group where the system allows it.
-  Where it refuses the group, the rights of the group go, since they were for other people.
+- The file keeps its rights, its owner, its group, its other names and its attributes. Where a rename
+  would lose one of them, `glazier` writes the new text over the old file instead. Cost: a run that
+  reads the index at that moment can meet a part of each text.
+- A file that the person may not write is refused, also where they may write its folder.
 - A link stays a link, and the file that it names is saved. A link into a folder that does not
   exist is refused, as where the disk that holds the index is not there.
-- A pipe, a device or a folder at the path is refused. A rename puts a file in its place, as it
-  would for `/dev/null`.
-- Cost: a save waits for the disk itself, about 0.5 ms for an index of 200 things (Figures).
-- Cost: a program that is killed in a save leaves the second file, as
-  `rictadni_<letters>.writing`.
-- Cost: a rename cuts the other names of a file that has more than one, and drops its attributes.
+- A pipe, a device or a folder at the path is refused. `glazier` would give its bytes to a device, as
+  `/dev/null`, which keeps none, and would wait at a pipe that nobody reads.
+- Cost: a save waits for the disk itself, and for the folder that holds the file (Figures).
+- Cost: a program that is killed in a save leaves the second file, as `glazier_1.part`.
 - Rejected: the flag `-d:nimPreviewCheckedFlush`. In `nim.cfg` it reaches the page too, and
   `pga_benchmark` found that it renames symbols there.
-- Rejected for now: `glazier/saves`, which also keeps each name of a file and its attributes. It
-  makes no file that is private from its start, as an exchange file is, and it follows a link there.
-  So this project would save in two ways. The request for that stands on #1986.
+- Rejected: a save of its own, which this project had. The shared one keeps more of the old file, and
+  its tests refuse each call to the system in turn.
 
 Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
 refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under
 such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. The tests of
-the owner and the group need root, and skip elsewhere. **Unverified:** the answers of `fsync` and
-`fclose`, which such a bound never refuses, and a disk over a network. A loss of power is unverified
-too, and so is Windows, for which `nim check` alone ran.
+the owner and the group need root, and skip elsewhere. The suite of `glazier` holds the answers of
+`fsync` and `fclose`, which such a bound never refuses. **Unverified:** a disk over a network, a loss
+of power, and Windows, for which `nim check` alone ran here.
 
 **Runs that change one index take turns, so each keeps what the others changed.** Without a turn,
 two runs read one index, and the last rename drops the change of the other. The wait for the disk
@@ -2594,6 +2594,9 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **The save of the index.** On 2026-12-31, `tag` took 2.6 ms at `34a8176a` and 3.2 ms at
   `8778615f`, over an index of 200 things. Over 10,000 things, it took 11.6 ms and 12.1 ms. Each is
   the middle one of 40 runs, in release on Nim 2.4.4, and the two programs ran in turn.
+  - On 2027-01-02, `tag` and `untag` took 3.2 and 3.4 ms over 200 things with the save of `glazier`.
+    The save that this project had took 2.9 ms in both. The slowest act took 6.6 ms, and 5.3 ms with
+    the old save. Each of the two runs took 300 acts of each program, in turn.
 - **Runs at once.** The table gives the tags that stayed, of those that a run said it kept, on
   2026-12-31. Each cell is 50 rounds, in release on Nim 2.4.4, with one tag for each run. A round
   starts from no index, and in the last column from an index of the old folder.
