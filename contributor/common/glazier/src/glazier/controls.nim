@@ -113,6 +113,25 @@ type  #  Define control, and what program learns of it.
     is_ended*: bool
       ## Tell whether act ended that changed it, so undo takes back whole drag at once.
 
+type  #  Define what stands in frame, for who asks of it from outside.
+  FormStanding* {.pure.} = enum Sheet, Part, Group, Control, Slider, Field, Number, List
+    ## Define what stands there, by routine that declares it.
+
+  Named* = tuple[name: string, index: int]  ## Define what names it, as program declared it.
+
+  Standing* = object  ## Define one thing of last whole frame.
+    name*: string
+    index*: int
+    form*: FormStanding
+    kind*: KindControl  ## Say which control it is, where `form` says that it is one.
+    holder*: Option[Named]  ## Name sheet, part or group that holds it; none holds outermost ones.
+    frame*: FrameLaid  ## Hold where it stands. Group has no box, so its own is empty.
+    shown*: FrameLaid  ## Hold what parts and cuts around it leave of that.
+    is_enabled*: bool
+    is_chosen*: bool
+    is_focused*: bool  ## Tell whether keys go to it.
+    is_over*: bool  ## Tell whether pointer stands over it, and nothing between both.
+
 type  #  Define what frame declared.
   Id = tuple[name: Hash, index: int]  ## Define what names control, from frame to frame.
 
@@ -124,6 +143,7 @@ type  #  Define what frame declared.
 
   Box = object  ## Define one box of frame.
     id: Id
+    name: Slice[int]  ## Say where its name stands among those of frame.
     layer: Layer
     kind: KindControl
     is_enabled: bool
@@ -180,6 +200,8 @@ type  #  Define what frame declared.
   Controls* = object
     ## Define controls of one window: where they stand, and what person does to them.
     shown, laid: seq[Box]  ## Hold boxes of last whole frame, and of one under way; both are kept.
+    words_shown, words_laid: string
+      ## Hold name of each box of both, one after other, so frame that nobody asks allocates none.
     names: HashSet[Id]  ## Hold names of frame under way, so none stands twice.
     around: int  ## Name sheet or part that is open, or -1.
     is_laying: bool
@@ -1523,6 +1545,81 @@ func place*(controls: Controls): Option[tuple[x, y: float]] = controls.place
 
 
 
+#[ What Stands in Frame ]#
+
+func isInternal(box: Box): bool =
+  ## Tell whether glazier declared box for itself: cut, or what open list takes pointer by.
+  box.layer == Layer.Cut or
+      box.id.name in [hash(NAME_VEIL), hash(NAME_ENTRIES), hash(NAME_ENTRY)]
+
+
+func named(controls: Controls, at: int): Named =
+  ## Read name of box of last frame.
+  (controls.words_shown[controls.shown[at].name], controls.shown[at].id.index)
+
+
+func placeUnder(controls: Controls): int =
+  ## Find what stands under pointer, or -1. Entry of open list counts as that list.
+  result = controls.shown.find(controls.over)
+  if controls.isInList(result): result = controls.shown.find(controls.opened)
+  if result >= 0 and controls.shown[result].isInternal: result = -1
+
+
+func toStanding(controls: Controls; at, under: int): Standing =
+  ## Say what stands there, in words of program that declared it; `under` is place under pointer.
+  let
+    box = controls.shown[at]
+    (name, index) = controls.named(at)
+  var around = box.around
+  while around >= 0 and controls.shown[around].isInternal: around = controls.shown[around].around
+  Standing(
+    name: name,
+    index: index,
+    form: case box.layer
+      of Layer.Sheet: FormStanding.Sheet
+      of Layer.Part: FormStanding.Part
+      of Layer.Cut, Layer.Group: FormStanding.Group
+      of Layer.Control: FormStanding.Control
+      of Layer.Slider: FormStanding.Slider
+      of Layer.Field: (if box.is_number: FormStanding.Number else: FormStanding.Field)
+      of Layer.List: FormStanding.List,
+    kind: box.kind,
+    holder: if around >= 0: some(controls.named(around)) else: none(Named),
+    frame: box.frame,
+    shown: box.shown,
+    is_enabled: box.is_enabled or box.layer in {Layer.Sheet, Layer.Part, Layer.Group},
+    is_chosen: box.is_chosen,
+    is_focused: controls.focus == some(box.id),
+    is_over: at == under
+  )
+
+
+func standing*(controls: Controls): seq[Standing] =
+  ## List what stands in last whole frame, in order in which Tab walks it.
+  ##   It is for who asks from outside: screen reader of system, and script that drives window.
+  ##     Each sheet, part and group stands there too, before what it holds of its own rank.
+  ##   Entries of open list are for `rows` of it, and stand here as that list alone.
+  ##   It is made anew at each call, so call it where somebody listens, and not in each frame.
+  let under = controls.placeUnder
+  for at in controls.shown.ranked:
+    if not controls.shown[at].isInternal: result.add controls.toStanding(at, under)
+
+
+func focused*(controls: Controls): Option[Standing] =
+  ## Say what has keyboard; none where keys are for scene.
+  let at = controls.shown.find(controls.focus)
+  if at >= 0: result = some(controls.toStanding(at, controls.placeUnder))
+
+
+func under*(controls: Controls): Option[Standing] =
+  ## Say what stands under pointer, topmost; none where nothing does, or none ever came.
+  ##   Press of pointer falls on it. It is sheet or part itself where no control stands there.
+  ##   Entry of open list counts as that list, and window beside it as nothing.
+  let at = controls.placeUnder
+  if at >= 0: result = some(controls.toStanding(at, at))
+
+
+
 #[ Frame ]#
 
 func begin*(controls: var Controls; height, now: float; scale = 1.0) =
@@ -1532,6 +1629,7 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   ##   `scale` counts pixels of screen for one of layout; text of fields is laid out for it.
   let is_cut = controls.is_laying
   controls.laid.setLen(0)
+  controls.words_laid.setLen(0)
   controls.names.clear
   controls.around = -1
   controls.is_laying = true
@@ -1553,8 +1651,8 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   (controls.is_left, controls.is_pulling) = (false, false)
 
 
-func lay(controls: var Controls, box: Box) =
-  ## Keep box of this frame, inside what is open.
+func lay(controls: var Controls, name: string, box: Box) =
+  ## Keep box of this frame and its name, inside what is open.
   doAssert controls.is_laying, "Control must stand between `begin` and `finish`."
   doAssert not controls.is_ended or box.layer == Layer.Control,
     "Press alone may stand over list; declare each other control before `open` of lists."
@@ -1563,6 +1661,8 @@ func lay(controls: var Controls, box: Box) =
   let room = if controls.around >= 0: controls.laid[controls.around].room else: ROOM
   controls.laid.add box
   controls.laid[^1].around = controls.around
+  controls.laid[^1].name = controls.words_laid.len ..< controls.words_laid.len + name.len
+  controls.words_laid.add name
   let shown = box.frame.cut(room)
   if box.rank == 0 and controls.around >= 0:
     controls.laid[^1].rank = controls.laid[controls.around].rank
@@ -1595,7 +1695,7 @@ func field(
   ##   Internal of glazier, as each routine here that `fields.nim` reaches: that one has its text.
   ##   Its ring shows whoever gave it keyboard, as on page, since person has to see where they type.
   let id = name.toId(index)
-  controls.lay Box(
+  controls.lay name, Box(
     id: id, layer: Layer.Field, is_enabled: is_enabled, is_number: is_number, frame: frame,
     radius: radius, shape: if is_enabled: PointerShape.Beam else: PointerShape.Arrow
   )
@@ -1616,7 +1716,13 @@ func list(
   ##   Internal of glazier, as each routine here that `lists.nim` reaches: that one has its entries.
   ##   Its ring shows whoever gave it keyboard, as on page, where press opens it.
   let id = name.toId(index)
-  controls.lay Box(id: id, layer: Layer.List, is_enabled: is_enabled, frame: frame, radius: radius)
+  controls.lay name, Box(
+    id: id,
+    layer: Layer.List,
+    is_enabled: is_enabled,
+    frame: frame,
+    radius: radius
+  )
   result = controls.answer(id)
   result.is_ringed = result.is_focused
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
@@ -1775,7 +1881,7 @@ func press*(
   ##     It counts for grey one too, as `cursor` of page does, so give that one arrow.
   ##   `radius` is that of its corners, outside which pointer meets what stands under it.
   let id = name.toId(index)
-  controls.lay Box(
+  controls.lay name, Box(
     id: id, layer: Layer.Control, kind: kind, is_enabled: is_enabled, is_chosen: is_chosen,
     frame: frame, radius: radius, shape: shape
   )
@@ -1797,7 +1903,7 @@ func slide*(
   ##   Value goes from `least` at left to `most` at right, by `step`, or by any way where that is 0.
   ##   `thumb` is width of its handle, whose middle stands half of that inside each end at most.
   let id = name.toId(index)
-  controls.lay Box(
+  controls.lay name, Box(
     id: id, layer: Layer.Slider, is_enabled: is_enabled, frame: frame,
     track: Track(value: value, least: least, most: most, step: step, thumb: thumb)
   )
@@ -1818,7 +1924,7 @@ func slide*(
 
 func beginGroup*(controls: var Controls, name: string, index = 0) =
   ## Open group of which one is chosen; `group` calls it.
-  controls.lay Box(id: name.toId(index), layer: Layer.Group)
+  controls.lay name, Box(id: name.toId(index), layer: Layer.Group)
   controls.around = controls.laid.high
 
 
@@ -1831,7 +1937,7 @@ func beginSheet*(
   ##   `rank` says when Tab comes to it: lower ranks first, and one rank in order of frame.
   ##     So sheet that lies under others can come after them, as `z-index` leaves order of page.
   ##     What stands on no sheet has rank 0, and sheet with that has rank of what holds it.
-  controls.lay Box(
+  controls.lay name, Box(
     id: name.toId(index), layer: Layer.Sheet, frame: frame, radius: radius, rank: rank
   )
   controls.around = controls.laid.high
@@ -1839,7 +1945,7 @@ func beginSheet*(
 
 func beginCut*(controls: var Controls, frame: FrameLaid) =
   ## Cut what is declared from here on to this box; `cut` calls it.
-  controls.lay Box(id: NAME_CUT.toId(controls.laid.len), layer: Layer.Cut, frame: frame)
+  controls.lay NAME_CUT, Box(id: NAME_CUT.toId(controls.laid.len), layer: Layer.Cut, frame: frame)
   controls.around = controls.laid.high
 
 
@@ -1911,7 +2017,7 @@ func beginPart*(
     if top != controls.top_last: controls.scroll.rest(top)  # Program moved it, or Tab did.
     top = controls.scroll.step(controls.now, 0.0, most)
     controls.top_last = top
-  controls.lay Box(id: id, layer: Layer.Part, frame: frame, top: top, most: most)
+  controls.lay name, Box(id: id, layer: Layer.Part, frame: frame, top: top, most: most)
   controls.around = controls.laid.high
 
 
@@ -1956,6 +2062,7 @@ func finish*(controls: var Controls) =
   controls.is_laying = false
   controls.framed = (controls.framed.last, controls.frames)
   swap(controls.shown, controls.laid)  # Boxes of frame before stand in `laid` until next one.
+  swap(controls.words_shown, controls.words_laid)
   controls.has_answered = controls.answered.isSome or controls.moved_answered.len > 0
   controls.sent.setLen(0)
 
