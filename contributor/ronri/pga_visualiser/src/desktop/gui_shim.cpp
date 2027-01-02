@@ -1711,9 +1711,14 @@ static int placeLeft(int way) {
 // Let right and middle button take keyboard from control, as in browser: Tab then sets out from
 //   control under pointer, or from where keyboard was where none lies there.
 //   Field answers both itself (`pressAside`).
+//   On Windows field that person types in keeps keyboard from middle one, which page refuses.
 static void leaveAside() {
-  if (is_list_open || (!ImGui::IsMouseClicked(1) && !ImGui::IsMouseClicked(2))) return;
+  const bool is_right = ImGui::IsMouseClicked(1);
+  if (is_list_open || (!is_right && !ImGui::IsMouseClicked(2))) return;
   ImGuiContext& g = *ImGui::GetCurrentContext();
+#ifdef _WIN32
+  if (!is_right && g.ActiveId != 0 && g.ActiveId == g.InputTextState.ID) return;
+#endif
   g.NavCursorVisible = false;
   g.NavId = 0;
   for (const Stop& stop : stops) {
