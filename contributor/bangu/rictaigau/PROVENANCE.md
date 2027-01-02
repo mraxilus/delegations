@@ -733,7 +733,8 @@ ni'o **ro linji be pa se sitna poi vasru su'o re jufra cu jibni le zunle be ri t
   .i le prenu cu viska le pamoi cenba ba `42–44 ms` bu'u ci stuzi ne'i `Alice`
   .i da'i va'o lo nu ro se viska cu cenba ca pa gunka kei ri viska ba `53–65 ms`
   .i le se jdima cu du lo nu su'o vo pixra cu jarco re tarmi
-  .i ji'a le romoi cenba cu lerci zmadu bu'u pa stuzi
+  .i ji'a bu'u pa stuzi le prenu cu viska le romoi cenba ba `75–79 ms`
+  .i ro namcu pe di'u cu se merli ne'i `headless Chromium` de'i `2027-01-02`
   .i le se jdima cu du lo nu zo lu .e zo li'u cu cpacu su'e re linji be lo selci'a
   .i ji'a ro linji poi jibni le zunle cu cpacu `7 px` pe le ni ganra be ro jufra be le se sitna
   .i ku'i no linji poi vasru le mulno se sitna cu cnita pa jufra be ri
@@ -1776,8 +1777,11 @@ ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no
   .i le remoi namcu cu temci le traji masno nu danre
   .i ro tanxe cu vasru le namcu be lo nu vimcu kei be'o .e le namcu be lo nu xruti
   .i ro namcu cu se merli ne'i `citri lo glibau` ne'i `headless Chromium` de'i `2026-12-31`
-  .i ro nu gunka poi cnino pa pagbu cu fasnu ba pa nu pixra gi'e cmima no nu pixra
+  .i ro nu gunka poi galfi pa se viska pagbu cu fasnu ba pa nu pixra gi'e cmima no nu pixra
       Verified by `browser/suite_editor.nim`.
+  .i ro drata nu gunka go'i secau lo nu muvdu le papri .e lo nu pa girzu cu binxo lo ka jibni
+  .i ca la'e di'u su'e vo nu gunka cu cmima pa nu pixra gi'e temci su'e `1.2 ms`
+  .i ji'a va'o lo nu lo lerfu cu ca'o jorne kei le pamoi nu gunka cu cmima le pixra
   .i ki'u bo le skami cu pixra ze'a `3–4 ms`
   .i ji'a le papri cu gunka ze'a `3–5 ms`
   .i da'i va'o lo nu le papri cu gunka ca le pixra kei so'i pixra cu temci lo zmadu be `8.33 ms`
@@ -1786,6 +1790,7 @@ ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no
   .i le se jdima cu du lo nu su'e ci drata pixra cu jarco re tarmi
   .i le nu gunka poi traji lo ka clani cu temci `5.3–8.5 ms` ba `Alt+Q` .a `Alt+G` .a `Alt+R`
   .i ri temci `9.3–12.6 ms` ca `826a98185`
+  .i le pamoi namcu cu se merli ca `3cd851547`
   .i ro namcu pe di'u cu midju lo namcu be 8 nu danre ne'i `headless Chromium` de'i `2027-01-02`
   .i `Alt+L` cu traji lo ka masno ki'u lo nu le papri cu cenba le bangu be vo'a to `lang` toi
   .i ki'u bo le samtci cu jdice le ka se viska be ro dacti be le papri ca la'e di'u
@@ -2567,6 +2572,7 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
   .i ku'i le ci fancu cu zbasu `cstring` gi'e fukpi no tricu sepi'o `JavaScript`
   .i ro namcu cu klani lo nu gunka pe le skami de'i `2026-12-31`
   .i re nu kancu cu dunda le mintu namcu
+  .i le namcu be `openSettings` .e `chooseSetting` cu se merli de'i `2027-01-02`
   .i ku'i pa cnino stodi selci'a cu galfi `BytesReadLibrary` pe `deleteLetterLong` gi'e galfi no nu
       gunka
   .i le namcu cu zvati le jbini be li 222401 bei li 236817 de'i `2026-12-31`
@@ -2582,8 +2588,10 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
 | `openTree` | le tricu be pa ju'agri | 1 331 126 |
 | `searchLetter` | pa lerfu ne'i le stuzi be lo nu sisku | 1 317 803 |
 | `typeLetterLong` | pa lerfu ne'i le mintu clani ju'agri | 1 145 306 |
+| `openSettings` | le vreji be ro se cuxna ca lo nu le papri cu cfari | 365 814 |
 | `copyGlosses` | lo valsi .e lo glico valsi be ri | 234 740 |
 | `scrollTree` | le bavla'i pagbu be le tricu | 127 749 |
+| `chooseSetting` | pa se cuxna cu cenba gi'e klama le vreji | 124 676 |
 
 ni'o **`suites/test_drive.nim` cu cipra lo du'u le samtci pe `Nim` cu sisti ro pruce poi `Chromium`
     cu rinka lo nu ke'a cfari**
