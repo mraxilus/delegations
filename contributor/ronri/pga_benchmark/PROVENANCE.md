@@ -1745,14 +1745,18 @@ changes merged by hand pass the suites of the library at all nine algebras, on 2
 one chain of all 13, since a change of one would then move the text of each one above it.
 
 **Each proposal on the port keeps the program that compared its two texts,** as `comparison.md`.
-P01 and P08 need none of their own, since `regress.md` of P21 and the program of P04 print what they
-change. A planted fault in each new part shows in one of these programs. Cost: somebody runs them by
-hand, until an evaluation builds with Nimony. And P07, P09, P15, P16, P19 and P20 add no test to
-the library, so its suites do not hold them.
+That of P01 prints each Cayley table, with P01 and without it. P08 needs none of its own, since the
+program of P04 prints what it changes. The command `apply` of `tools/build.nim` writes each library
+that such a program builds over, and `regress.md` of P21 gives the steps.
 
-**A quote must hold whole lines.** P10 quotes `export operators`, and P03 makes that line longer.
-An edit of a part of a line would leave the rest of it behind another export, so `drive` names such
-a quote.
+A planted fault in each new part shows in one of these programs, or fails a suite of the library.
+Cost: somebody runs the programs by hand, until an evaluation builds with Nimony. And P07, P09, P15,
+P16, P19 and P20 add no test to the library, so its suites do not hold them.
+
+**A quote must hold whole lines.** P10 quotes `export operators`, and P03 makes that line longer. An
+edit of a part of a line would leave the rest of it behind another export, so `drive` names such a
+quote. A blank line at either end of a quote must stand in the file too, or the edit would join two
+lines.
 
 A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
 and of the others.
