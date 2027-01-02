@@ -1,17 +1,21 @@
 ## Draw text, boxes, lines and pictures over scene of window, in pixels that page would show.
-##   |--------------|----------------------------------|---------------------------------------|
-##   | Name here    | Style sheet or canvas            | Source of Chromium 159                |
-##   |--------------|----------------------------------|---------------------------------------|
-##   | `StyleBox`   | `background`, `border`,          | `box_painter_base.cc`,                |
-##   |              | `border-radius`, `box-shadow`    | `box_border_painter.cc`               |
-##   | `addText`    | `color`                          | `text_painter.cc`                     |
-##   | `addHalo`    | `stroke` under text of drawing,  | Skia                                  |
-##   |              | with `stroke-linejoin: round`    |                                       |
-##   | `addLine`    | `stroke()`                       | Skia                                  |
-##   | `addInside`  | `fill()`                         | Skia                                  |
-##   | `cut`        | `overflow: hidden`               | `paint_property_tree_builder.cc`      |
-##   | `fade`       | `opacity`                        | same                                  |
-##   |--------------|----------------------------------|---------------------------------------|
+##   |-----------------|----------------------------------|--------------------------------------|
+##   | Name here       | Style sheet or canvas            | Source of Chromium 159               |
+##   |-----------------|----------------------------------|--------------------------------------|
+##   | `StyleBox`      | `background`, `border`,          | `box_painter_base.cc`,               |
+##   |                 | `border-radius`, `box-shadow`    | `box_border_painter.cc`              |
+##   | `moved`         | `transform: translate()`         | `paint_property_tree_builder.cc`     |
+##   | `addRectangle`  | `rect` of `svg`                  | Skia                                 |
+##   | `addText`       | `color`                          | `text_painter.cc`                    |
+##   | `addTextTurned` | `transform: rotate()`            | `SkScalerContext.cpp`                |
+##   | `addHalo`       | `stroke` under text of drawing,  | Skia                                 |
+##   |                 | with `stroke-linejoin: round`    |                                      |
+##   | `addShade`      | `text-shadow`                    | Skia                                 |
+##   | `addLine`       | `stroke()`                       | Skia                                 |
+##   | `addInside`     | `fill()`                         | Skia                                 |
+##   | `cut`           | `overflow: hidden`               | `paint_property_tree_builder.cc`     |
+##   | `fade`          | `opacity`                        | same                                 |
+##   |-----------------|----------------------------------|--------------------------------------|
 ##
 ##   Each place and size is in pixels of layout, and pane knows scale of window that stands.
 ##   Each patch of coverage is inked once, and stays on card; `plans.nim` says what to draw.

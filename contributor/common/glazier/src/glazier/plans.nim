@@ -15,7 +15,8 @@ type  #  Define how box looks, as class of style sheet has it.
     ##   One that is never set covers nothing, and so is never drawn.
     red*, green*, blue*, alpha*: float
 
-  Shadow* = object  ## Define `box-shadow`, in pixels of layout.
+  Shadow* = object
+    ## Define `box-shadow`, or `text-shadow`, which has no use for `spread`, in pixels of layout.
     colour*: Colour
     x*, y*, blur*, spread*: float
 
@@ -23,7 +24,8 @@ type  #  Define how box looks, as class of style sheet has it.
     radius*: float
     ground*: Colour
     border*: Colour
-    thickness*: float  ## Set thickness of border, which is cut to whole pixels, one at least.
+    thickness*: float
+      ## Set thickness of border, which box cuts to whole pixels, one at least. Rectangle keeps it.
     shadow*: Shadow
 
 

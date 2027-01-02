@@ -28,7 +28,7 @@ const  #  Fix random scenes, and how far window may stand from both references.
   SIZE_MOST = 60.0  ## Bound size of letters in them.
   LIGHT_APART_PAGE = 3  ## Bound how far light stands from that of page, of 255.
     ##   Browser rounds light otherwise than card, once for each thing that lies over other one.
-    ##   One pixel of 36,960 stands that far, 52 stand 2 away, and others 1 at most.
+    ##   One pixel of 63,360 stands that far, 248 stand 2 away, and others 1 at most.
   (SCENES_FAR, LIGHT_APART_FAR) = (14..18, 20)
     ## Name first scene whose shapes run far past window, and bound how far light stands then.
     ##   Page draws in tiles, and cuts sides of such shape at edge of each.

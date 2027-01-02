@@ -43,7 +43,9 @@ type  #  Define patches that are kept, and where each one stands.
     amount*: float32  ## Set thickness, reach of halo, or blur.
     radius*: float32
     width*, height*: int32  ## Set sides of box, or which block of line it is, across and down.
-    path*: uint64  ## Hold digest of points of line, or of all that shadow is made by.
+    path*: uint64
+      ## Hold digest of points of line, of all that shadow is made by, of turn of letter, or of
+      ##     where box stands between two pixels.
 
   Tile* = object  ## Define part of patch that shows something, and where it stands.
     page*: int
