@@ -49,7 +49,7 @@ proc problem(path, text: string, is_private = false): string =
 
 
 template inside(folder: string, body: untyped) =
-  ## Run body in folder, as user that is not root, who may not pass each folder above it.
+  ## Run body in folder, as user that is not root.
   ##   Suite of other user than root runs body as that user.
   block:
     let
@@ -75,6 +75,11 @@ suite "Internal: Saves":
   let directory = getTempDir() / ("rictadni_suite_saves_" & $getCurrentProcessId())
   removeDir(directory)
   createDir(directory)
+
+  let directory_open = "/tmp" / directory.extractFilename & "_open"
+    # `koch` gives suite folder that root alone may pass, and some tests act as other user.
+  removeDir(directory_open)
+  createDir(directory_open)
 
   template names(): seq[string] = walkDir(directory, relative = true).toSeq.mapIt(it.path)
     ## Name each file that stands in folder.
@@ -133,7 +138,7 @@ suite "Internal: Saves":
     #   of writer. Only root can give file to other group, so other user skips.
     if geteuid() != 0: skip()
     else:
-      let folder = directory / "shared"
+      let folder = directory_open / "shared"
       createDir(folder)
       check chmod(cstring(folder), Mode(0o777)) == 0  # other user writes there too
       let path = folder / "group"
@@ -290,7 +295,7 @@ suite "Internal: Saves":
 
   test "folder that nobody may read gives no turn, and save there holds":
     # Root reads each folder, so root takes part of other user here.
-    let folder = directory / "closed"
+    let folder = directory_open / "closed"
     createDir(folder)
     if geteuid() == 0: check chown(cstring(folder), ID_OTHER, GROUP_OTHER) == 0
     check chmod(cstring(folder), Mode(0o300)) == 0
@@ -306,6 +311,26 @@ suite "Internal: Saves":
     removeDir(folder)
 
 
+  test "save under folder that writer may not pass is refused, and leaves old file":
+    # Shared save resolves whole path first, so name with no folder is refused there too.
+    if geteuid() != 0: skip()  # Other user cannot stand in folder that it may not pass.
+    else:
+      let
+        above = directory_open / "above"
+        folder = above / "folder"
+      createDir(folder)
+      check chown(cstring(folder), ID_OTHER, GROUP_OTHER) == 0
+      writeFile(folder / "file", "old")
+      check chown(cstring(folder / "file"), ID_OTHER, GROUP_OTHER) == 0
+      for (mode, expected) in [(0o700, "Permission denied"), (0o711, "")]:
+        check chmod(cstring(above), Mode(mode)) == 0
+        var said: string
+        inside(folder): said = "file".problem("new")
+        check said == expected and readFile(folder / "file") == (if said == "": "new" else: "old")
+        check folder.walkDir.toSeq.len == 1  # nothing beside it
+      removeDir(above)
+
+
   test "save takes name with no folder, which stands in folder that program runs in":
     let before = getCurrentDir()
     setCurrentDir(directory)
@@ -315,3 +340,4 @@ suite "Internal: Saves":
     removeFile("bare")
 
   removeDir(directory)
+  removeDir(directory_open)
