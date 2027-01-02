@@ -1387,7 +1387,7 @@ ni'o **le prenu cu ka'e cuxna lo nu le se ciska cu jarco lo lerfu pe la zbalermo
   .i se ki'u bo lo nu fukpi .e lo nu sisku .e lo nu tcidu cu na cenba
 
 ni'o **le prenu cu cuxna pa lertai fi mu lertai to `font` .e `#2342D1` toi**
-    Verified by `suites/test_settings.nim`.
+    Verified by `browser/suite_letters.nim`.
   .i le pamoi cu du la'o gy. Balvi .gy.
   .i pa nu cuxna pa lertai cu galfi no da va'o lo nu le papri cu jarco lo latmo lerfu
   .i le pamoi vreji cu ponse no batke be ti
@@ -1422,9 +1422,17 @@ ni'o **lo lerfu pe la'o gy. Manri .gy. cu cpacu pa cnino jbini to `spaced` toi**
   .i le zbasu cu merli le blabi pe ro jbini gi'e galfi ri to `tools/outlines.nim` toi
   .i le nu frica be lo blabi cu du `0.116` le ni pa lerfu cu clani ne'i le krasi
   .i ri cu du `0.042` ba la'e di'u gi'e du `0.087` ne'i la'o gy. Balvi .gy.
+      Verified by `browser/suite_letters.nim`.
   .i ro lertai poi ponse pa cartu be lo jbini cu na cenba
   .i se to'e cuxna fa lo nu ciska ro jbini sepi'o lo xance ki'u lo nu so'i namcu cu sarcu
   .i le se jdima cu du lo nu le vi selgu'a cu tcidu le tarmi be lo lerfu
+
+ni'o **lo lerfu pe la zbalermorna cu barda `29 px` to `#2342D4` toi**
+    Verified by `browser/suite_letters.nim`.
+  .i lo latmo lerfu cu barda `23 px`
+  .i ki'u bo lo karsna cu cmalu
+  .i ro linji be lo selci'a cu clani zmadu `8 px`
+  .i pa selci'a poi stali lo latmo lerfu cu na cenba lo ka barda
 
 ni'o **pa kunti stuzi pe la zbalermorna cu ganra `0.5 em` ne'i ro lertai to `#2342D6` toi**
     Verified by `suites/test_letters.nim`.
