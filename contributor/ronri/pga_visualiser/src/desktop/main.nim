@@ -1742,7 +1742,9 @@ proc serveFiles(
   panel.file_awaited = none(FileAsked)
   case answer.get.ending
   of Ending.Dismissed: return
-  of Ending.Absent: discard  # Take path as it stands, where system shows no dialog.
+  of Ending.Absent: discard
+    # Take path as it stands, where system shows no dialog.
+    #   Dialog gives so too for path over 4,095 bytes, which no system opens.
   of Ending.Chosen:
     # Give name without extension one that this program reads back.
     let
@@ -6405,7 +6407,10 @@ proc runStoryboard(
         captureFilm(now_settled)
 
       for _ in 1..FRAMES_SETTLE: discard renderAt(now_settled)
-      echo exportFrameOrQuit(directory / (stem & ".png"))
+      let (is_saved, report) = exportFrame(directory / (stem & ".png"))
+      # Raise, and never quit: film under way takes its unfinished file with it then.
+      if not is_saved: raise newException(IOError, report)
+      echo report
       window.present
 
   scene.restoreFrom initScene()
