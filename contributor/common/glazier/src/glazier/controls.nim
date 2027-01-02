@@ -558,8 +558,14 @@ func find(moves: seq[Moved], id: Id): int =
 
 func valueNow(controls: Controls, at: int): float =
   ## Read value of slider, that of acts since last frame included.
-  let moved = controls.moved_sliders.find(controls.shown[at].id)
-  if moved >= 0: controls.moved_sliders[moved].value else: controls.shown[at].track.value
+  ##   In mid of frame, it is one that this frame answers, whether slider stands in it yet or not.
+  let
+    id = controls.shown[at].id
+    moved = controls.moved_sliders.find(id)
+    answered = if controls.is_laying: controls.moved_answered.find(id) else: -1
+  if moved >= 0: controls.moved_sliders[moved].value
+  elif answered >= 0: controls.moved_answered[answered].value
+  else: controls.shown[at].track.value
 
 
 func find(drags: seq[Drag], id: Option[Id]): int =
@@ -632,9 +638,12 @@ func stepLeast(track: Track): float =
 
 func slideTo(controls: var Controls, at: int, value: float) =
   ## Move slider to nearest value that it can say, as act that is done, unless it is there.
+  ##   Drag of it that is under way tells that end, and begins anew from there.
   let held = controls.shown[at].track.valueHeld(value)
-  if not controls.shown[at].track.isSame(held, controls.valueNow(at)):
-    controls.moveTo(at, held, is_ended = true)
+  if controls.shown[at].track.isSame(held, controls.valueNow(at)): return
+  let drag = controls.drags.find(some(controls.shown[at].id))
+  controls.moveTo(at, held, is_ended = drag < 0)
+  controls.tellEnd drag
 
 
 func slideBy(track: Track, key: KeyControl, value: float): Option[float] =
@@ -1412,10 +1421,7 @@ func takeKeyDown*(
     else: none(float)
   if slid.isSome:
     result = true
-    if not controls.shown[at].track.isSame(slid.get, controls.valueNow(at)):
-      let drag = controls.drags.find(controls.focus)
-      controls.moveTo(at, slid.get, is_ended = drag < 0)
-      controls.tellEnd drag
+    controls.slideTo(at, slid.get)
   elif controls.isField(at) and controls.takeKeyField(at, key, modifiers, is_repeated):
     result = true
   elif controls.isList(at) and controls.takeKeyList(at, key, modifiers, is_repeated):
