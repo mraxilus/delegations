@@ -21,7 +21,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strformat]
+import std/strformat
 
 import glazier/opengl as gl
 import ../pga_visualiser/[camera, look, mesh, shaders]

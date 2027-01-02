@@ -129,7 +129,7 @@ when compileOption("profiler"):
   import std/nimprof
 
 import std/[
-  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar, tables,
+  algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, tables,
   times, typetraits
 ]
 from std/unicode import runeLen, runeStrAtPos
