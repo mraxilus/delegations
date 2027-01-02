@@ -89,6 +89,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i se ki'u bo lo nu fukpi .e lo nu sisku cu na cenba
    .i pa cmene .e pa fu'ivla cu ponse lo mulno karsna to `tools/letters.nim` toi
    .i pa selci'a poi na lojbo cu stali lo latmo lerfu ji'a ne'i le pixra
+   .i ku'i ri cu ponse lo drata lerfu pu lo nu le samtci cu tcidu ri to `opening.nim` toi
    .i pa denpa sinxa poi lidne pa karsna cu se mipri ki'u lo nu le lertai cu pixra ri ne'i le valsi
    .i ri na ganra .ije ku'i ro kunti stuzi poi lidne ri cu ganra
    .i ro lertai cu klama `tools/page.nim` to `letters` toi
@@ -249,7 +250,8 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor .unit.no-latin { --step: var(--step-zbalermorna); --space: .5em; }
 .editor .unit .col { text-indent: 0; }
 .editor .unit > .col:not(.cell) { --later: inherit;
-  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) * var(--space)); }
+  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) *
+    var(--space)); }
 /* ro linji poi vasru le mulno se sitna cu jibni le zunle be ri to `railed` .e `#2311D1` toi
    .i ri carna le dizlo bu'u zo lu gi'e carna le pritu bu'u zo li'u to `railsPlaced` toi
    .i pa linji poi cfari pu zo lu cu cfari ci sferi to `.resumed` .e `.more` toi

@@ -30,7 +30,7 @@
 ##
 ## ni'o le selzbapapri cu du pa clali'i ne'i `build/` noi `git` na jundi ke'a
 ##   .i le papri cu no roi selra'e `git`
-##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e xa lertai
+##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e 11 lertai
 ##   .i so'e lo stuzi pe le papri cu pagbu le genturfa'i .a le lertai
 ##
 ## ni'o ti sepli samtci gi'e se gasnu `tools/build.nim`
@@ -98,7 +98,7 @@ const  # lo stodi pe le zbasu be le papri
   TOKEN_FACES = "@FACES@"
     ## le sinxa poi ro javni be pa lertai cu basti ke'a to `#1489` toi
     ##   .i le sinxa cu bavla'i le se ciska
-    ##   .i ki'u bo le lertai cu klani `3.8 MB`
+    ##   .i ki'u bo le lertai cu klani `4.0 MB`
     ##   .i le prenu cu tcidu le selci'a ze'a lo nu ri klama
   TOKEN_MENU* = "@MENU@"  ## le sinxa poi lo batke be ro se cuxna cu basti ke'a to `menu` toi
   TOKEN_OPENED = "@OPENED@"  ## le sinxa poi le selci'a be le pamoi mupli cu basti ke'a

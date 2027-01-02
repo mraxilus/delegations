@@ -3216,12 +3216,15 @@ proc indented(view: View, u: int, element: JsObject) =
   element.typedSet(view.model.text.slice(unit.s, unit.e).spacesTyped)
 
 
+func constructClassesFont(): array[Font, cstring] {.compileTime.} =
+  ## zbasu le klesi be ro lertai
+  for font, class in result.mpairs: class = cstring(font.classed)
+
+
 const
   CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin"]
     ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
-  CLASS_FONT = toScript([Font.Balvi: Font.Balvi.classed, Font.Crisa: Font.Crisa.classed,
-      Font.Manri: Font.Manri.classed, Font.Dunda: Font.Dunda.classed,
-      Font.Drakono: Font.Drakono.classed])
+  CLASS_FONT = constructClassesFont()
     ## le klesi pe `CSS` poi cuxna ro lertai be lo lerfu pe la zbalermorna
 
 
@@ -11962,6 +11965,10 @@ proc letterMeasured(): float {.importjs:
 proc facesAsked() {.importjs:
   "(function() { document.fonts.forEach(function(f) { f.load(); }); })()".}
   ## le samtci cu cpacu ro tadji be lo lerfu pu lo nu pa pagbu be le papri cu nitcu ri
+  ##   .i lo mu lertai be lo lerfu pe la zbalermorna cu klama ji'a va'o lo latmo lerfu
+  ##   .i ki'u bo pa nu danre `Alt+Z` cu jarco ri ca le pamoi pixra
+  ##   .i le se jdima cu du lo nu le samtci cu gunka ze'a `1.5–2.2 ms` ba lo nu le papri cu bredi
+  ##       to `headless Chromium` de'i `2027-01-02` toi
   ##   .i da'i le tadji pe le karda cu klama ca lo nu le pamoi karda cu kalri
   ##   .i ki'u bo le pevycpu cu kalri no karda to `#1920` toi
 
