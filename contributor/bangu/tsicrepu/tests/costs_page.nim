@@ -21,11 +21,11 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     ]),
     CostPage(name: "closeCard of probes_page", counts: [
       Calls: 4, CallsInside: 980, Words: 24_704, WordsFirst: 6_176, WordsMiddle: 6_176,
-      WordsMost: 6_176, Copies: 296, Nodes: 0, Styles: 12, Layouts: 12, ElementsStyled: 56,
+      WordsMost: 6_176, Copies: 296, Nodes: 0, Styles: 12, Layouts: 12, ElementsStyled: 52,
     ]),
     CostPage(name: "closeTimes of probes_page", counts: [
       Calls: 4, CallsInside: 1_068, Words: 27_144, WordsFirst: 6_786, WordsMiddle: 6_786,
-      WordsMost: 6_786, Copies: 320, Nodes: 0, Styles: 20, Layouts: 12, ElementsStyled: 60,
+      WordsMost: 6_786, Copies: 320, Nodes: 0, Styles: 20, Layouts: 12, ElementsStyled: 56,
     ]),
     CostPage(name: "copyNif of probes_page", counts: [
       Calls: 1, CallsInside: 167_454, Words: 5_733_432, WordsFirst: 5_733_432,
@@ -43,7 +43,7 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     ]),
     CostPage(name: "openCard of probes_page", counts: [
       Calls: 4, CallsInside: 1_699, Words: 66_279, WordsFirst: 16_656, WordsMiddle: 16_541,
-      WordsMost: 16_541, Copies: 444, Nodes: 52, Styles: 20, Layouts: 8, ElementsStyled: 111,
+      WordsMost: 16_541, Copies: 444, Nodes: 52, Styles: 20, Layouts: 8, ElementsStyled: 107,
     ]),
     CostPage(name: "openNext of probes_page", counts: [
       Calls: 4, CallsInside: 2_088, Words: 92_572, WordsFirst: 23_143, WordsMiddle: 23_143,
@@ -55,7 +55,7 @@ const COSTS* = BaselinePage(  ## Hold build, then each routine.
     ], uncounted: {Nodes, Styles, Layouts, ElementsStyled}),
     CostPage(name: "openTimes of probes_page", counts: [
       Calls: 4, CallsInside: 3_156, Words: 486_770, WordsFirst: 431_219, WordsMiddle: 18_517,
-      WordsMost: 18_517, Copies: 492, Nodes: 0, Styles: 20, Layouts: 8, ElementsStyled: 88,
+      WordsMost: 18_517, Copies: 492, Nodes: 0, Styles: 20, Layouts: 8, ElementsStyled: 84,
     ]),
   ],
 )
