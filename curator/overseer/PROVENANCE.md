@@ -850,7 +850,8 @@ that links a font host is a finding, because the viewer then fetches the font fa
 receiving it.
 
 The first family of every stack is Noto Serif, Noto Sans or Commit Mono, subset aliases included.
-The fallbacks after it are free, because the shipped font face is what the viewer gets. A selector
+Only a script that no Noto font draws leads with another one, as the end of this section says. The
+fallbacks after it are free, because the shipped font face is what the viewer gets. A selector
 whose subject is `h1` to `h6` sets the serif, with one level of `var()` resolved from the page's own
 custom properties. A selector that styles something inside a heading is not styling the heading. A
 source that names Commit Mono enables `calt`, where its functional ligatures live.
@@ -863,6 +864,22 @@ source that names Commit Mono enables `calt`, where its functional ligatures liv
   names the line where the chain opens. The desktop atlas is outside the ligature rule by X.8
   itself, because Dear ImGui shapes no text, and it declares no CSS.
 - Verified by `suites/test_font_families.nim`: each rule by line, the label beside a heading too.
+
+**A script that no Noto font draws takes a family of its own, and `FAMILIES_SCRIPT` lists each one
+(#2346).** A row names the family, and the codepoints of its script. A family passes where it opens
+with the name of a row, as `Zbalermorna Crisa` does. So a page can offer several fonts of one script
+under one row. Zbalermorna, a script for Lojban, is the first row.
+
+- **The suite holds each row to the fonts of the store.** No Noto font there maps a codepoint of
+  that script, and another font there maps each of them.
+- **A heading in that script takes its family too**, since Noto Serif cannot draw it.
+- Cost: the suite sees no Noto font that the store lacks, and never which font a family names. So
+  the curator who adds a row reads both.
+- Cost: the check reads which family leads a stack, and never what a page shows with it. So Latin
+  text that leads with such a family, and shows as Latin letters, passes. Reading holds it. A page
+  can keep Latin letters below the script, as the editor of `rictaigau` does.
+- Rejected: a name that opens with Noto Sans, as `Noto Sans Zbalermorna`. It passes the check by its
+  prefix, and it is false.
 
 ## Coverage
 
@@ -1869,6 +1886,13 @@ a copy from two different font faces.
 - **The store declares no Noto subset, and `suites/test_assets.nim` holds it so.** Every Noto
   row is a TrueType file of the Noto release. `koch fetch-assets` refuses a file that no row
   declares, so no page can ship a Noto subset.
+- **The four fonts of zbalermorna come from one commit of `jackhumbert/zbalermorna`**, since that
+  repository tags none of them. `contributor/bangu/rictaigau` asks for them (#2346), and its record
+  takes the licence of each with the page. Read on 2027-01-02, in the files and at that commit:
+  - The file of Balvi says that it changes Exo, and the file of Crisa that it changes Lato. Each one
+    names the SIL Open Font License 1.1.
+  - The files of Manri and Drakono name no licence, and say `Copyright (c) 2019, Jack`. The file
+    `LICENSE` of their repository puts its software into the public domain.
 - **Commit Mono keeps its Latin subset.** Article X.8 binds Noto alone, and Commit Mono is no
   Noto. Its two `woff2` rows are the only subsets of `@fontsource` in the store.
 - Cost: a whole font face is 610 to 780 KB of TrueType, where its Latin subset is about 13 KB. A
