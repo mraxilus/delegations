@@ -4671,13 +4671,14 @@ proc driveUndo(
 proc positionOverSky(
   scene: Scene; camera: Camera; view_projection: Matrix4; width, height: int
 ): Option[ScreenPosition] =
-  ## Find point on screen where topmost thing under cursor is plane at horizon.
+  ## Find point on screen, clear of sheets, where topmost thing under cursor is plane at horizon.
   ##   Scanned rather than hard-coded: which patch is bare sky depends on scene and camera.
   ##     Fixed pixel would quietly start testing something else.
   const step_scan = 40
   let scale = camera.drawExtentFor(height, REACH_SCENE)
   for y in countup(step_scan, height - step_scan, step_scan):
     for x in countup(step_scan, width - step_scan, step_scan):
+      if gui.isSheetAt(cfloat(x), cfloat(y)): continue
       let
         at = ScreenPosition(x: float(x), y: float(y))
         handle = pickNearest(scene, camera, scale, view_projection, width, height, at)
