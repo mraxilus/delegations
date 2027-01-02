@@ -47,7 +47,6 @@ when SUITES_RUN in ["every", "shapes"]:
     test_anchoring,
     test_exceedance,
     test_extent,
-    test_image,
     test_ink,
     test_look,
     test_mesh,

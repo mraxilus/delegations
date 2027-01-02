@@ -1605,10 +1605,10 @@ when not defined(js):
   #   JS build then never warns about imports nothing on its path uses.
   #   `endians` joins them because byte order is property of file.
   import std/[endians, os, syncio]
-  import ./saving
+  import glazier/saves
 
-  proc writeLittle[T](file: File, value: T) =
-    ## Write one multi-byte field in file's little-endian order.
+  proc addLittle[T](save: var Save, value: T) =
+    ## Add one multi-byte field in file's little-endian order.
     ##   Through staging array: `littleEndian32`/`64` write into destination.
     ##     Handing caller's variable would byte-swap live value on big-endian host.
     ##   Sized off `T`, so field can never be written at width its type lacks.
@@ -1616,7 +1616,7 @@ when not defined(js):
     when sizeof(T) == 4: littleEndian32(addr bytes[0], unsafeAddr value)
     elif sizeof(T) == 8: littleEndian64(addr bytes[0], unsafeAddr value)
     else: {.error: "Scene fields are written as 4- or 8-byte little-endian values only.".}
-    discard file.writeBuffer(addr bytes[0], sizeof(T))
+    save.add bytes
 
 
   proc readLittle[T](file: File, value: var T): bool =
@@ -1630,35 +1630,33 @@ when not defined(js):
     true
 
 
-  proc writeScene(file: File, scene: Scene) =
-    ## Write every live object to `file`, in format documented above.
-    discard file.writeChars(MAGIC_SCENE, 0, len(MAGIC_SCENE))
-    file.write char(VERSION_SCENE)
-    file.write char(ord(Basis.high) + 1)
-    file.writeLittle uint32(scene.len)
+  proc addScene(save: var Save, scene: Scene) =
+    ## Add every live object, in format documented above.
+    save.add MAGIC_SCENE
+    save.add [VERSION_SCENE, uint8(ord(Basis.high) + 1)]
+    save.addLittle uint32(scene.len)
 
     # Write in creation order, whole of what sequence means from version 3 on.
     var handles: array[OBJECTS_MAX, int]
     let count = scene.handlesCreated(handles)
     for position in 0..<count:
-      let one = scene[handles[position]]
-      file.write char(ord(one.ink))
-      file.write char(ord(one.isVisible))
       let
+        one = scene[handles[position]]
         text = one.label.toText
         geometry = one.geometry
-      file.write char(len(text))
-      discard file.writeChars(text, 0, len(text))
-      for b in Basis: file.writeLittle(geometry[b])
-      file.writeLittle(one.radius)
+      save.add [uint8(ord(one.ink)), uint8(ord(one.isVisible)), uint8(len(text))]
+      save.add text
+      for b in Basis: save.addLittle(geometry[b])
+      save.addLittle(one.radius)
 
 
   proc saveScene*(scene: Scene, path: string, language: Language): string =
     ## Write every live object to `path`, in format documented above; report outcome.
-    ##   Save that fails says so, and leaves file that stood there; see `saving.saveWhole`.
+    ##   Save that fails says so, and leaves file that stood there (`glazier/saves`).
     if len(path) == 0: return $wordingText(language, NoteSavePathEmpty)
-    let is_saved = path.saveWhole(file): file.writeScene(scene)
-    if is_saved: sceneSavedMessage(language, path, scene.len)
+    var save = initSave(path)
+    save.addScene(scene)
+    if save.finish.isNone: sceneSavedMessage(language, path, scene.len)
     else: fileUnwrittenMessage(language, path)
 
 

@@ -356,7 +356,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("libxfixes-dev", "X extension that tells window of text that another program copied"),
     ("libxi-dev", "X extension that brings fingers to window, and that one above needs"),
     ("libgl-dev", "OpenGL headers and loader `src/desktop/opengl.nim` binds"),
-    ("zlib1g-dev", "deflate and CRC PNG export in `src/desktop/image.nim` writes"),
+    ("zlib1g-dev", "deflate and CRC that PNG files of `glazier` are packed with"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("libgl1-mesa-dri", "software GL those headless runs render through"),
   ]
@@ -1608,7 +1608,6 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
 proc endian() =
   ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
   ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
-  ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
   ##   Fetches zlib itself, not through shared store.

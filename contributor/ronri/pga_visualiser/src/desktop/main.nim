@@ -59,12 +59,13 @@
 ##   | Directory            | Reachable from                                         |
 ##   |----------------------|--------------------------------------------------------|
 ##   | `src/pga_visualiser` | Both. Geometry, scene, and everything derived from it. |
-##   | `src/desktop`        | This file only. SDL3, OpenGL, Dear ImGui, PNG, GIF.    |
+##   | `src/desktop`        | This file only. SDL3, OpenGL, Dear ImGui.              |
 ##   | `src/browser`        | `bridge.nim` only. Bridge, markup, glue.               |
 ##   |----------------------|--------------------------------------------------------|
 ##
 ##   `pga` is Atlas dependency of whole project, pinned by `atlas.lock` and shared by both.
-##   Shared core imports nothing outside itself, `pga` and `tallier`, which times stages.
+##   Shared core imports nothing outside itself but `pga`, `tallier`, which times stages, and
+##       `glazier/saves`, which writes scene to its file.
 ##     `desktop` and `browser` each import that core and never each other.
 ##   Core module needing something only one path has states that as `when not defined(js)`.
 ##     Suite exercises it on both backends.
@@ -131,10 +132,11 @@ when compileOption("profiler"):
 
 import std/[
   algorithm, math, monotimes, options, os, parseopt, sequtils, strformat, strutils, sugar, tables,
-  typetraits
+  times, typetraits
 ]
 from std/unicode import runeLen, runeStrAtPos
 
+import glazier/[films, pictures]
 import pga
 import tallier
 import ../pga_visualiser/[
@@ -142,8 +144,8 @@ import ../pga_visualiser/[
   outline, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[
-  arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
-  screen, sdl3, speech, texts, touch,
+  arena, controls, dialog, extent, glide, gui, opengl as gl, panel, renderer, sampler, screen, sdl3,
+  speech, texts, touch,
 ]
 when defined(windows): import ./outside
 
@@ -201,17 +203,17 @@ const  #  Fix window's title and size, font faces and their variables, and expor
   ENV_FONT_MONO* = "PGA_FONT_MONO"  ## Name environment variable locating mono font face.
   PATH_EXPORT_DEFAULT* = $words(NameFileImage) & ".png"
 
-const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities and driven runs.
+const  #  Fix settling, preview ink, film timing, export bounds, arena capacities and driven runs.
   FRAMES_SETTLE = 2  ## Draw this many frames before capturing, so widget layout has settled.
   INK_PREVIEW = Ink.Guide
     ## Tint add panel's uncommitted multivector in this palette handle, muted.
     ##   Reuses `Ink.Guide`'s "construction helper" role; mirrors `browser_bridge.INK_PREVIEW`.
-  FRAMES_GIF_GROW = 6  ## Set how many sub-frames sweep each storyboard step's appear animation.
-  FRAMES_GIF_HOLD = 4  ## Set how many repeated frames hold on step's settled result.
-  CENTISECONDS_GIF_DELAY = 8  ## Set hold time per GIF frame, in hundredths of second.
-  STRIDE_GIF = 2
+  FRAMES_FILM_GROW = 6  ## Set how many sub-frames sweep each storyboard step's appear animation.
+  FRAMES_FILM_HOLD = 4  ## Set how many repeated frames hold on step's settled result.
+  DURATION_FILM_FRAME = initDuration(milliseconds = 80)  ## Set hold time of each frame of film.
+  STRIDE_FILM = 2
     ## Keep every this-many-th pixel in both directions.
-    ##   Storyboard's GIF then stays short preview.
+    ##   Storyboard's film then stays short preview.
   WIDTH_EXPORT_MAX* = 5120
     ## Bound largest window, in pixels of screen, that image is saved of; larger one is refused.
     ##   Window counts by all its pixels, so one of another shape can be wider or taller.
@@ -219,17 +221,11 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
     ##   Cost: memory for its pixels, which system hands out only once image that large is saved.
   HEIGHT_EXPORT_MAX* = 2880
   BYTES_EXPORT_MAX = WIDTH_EXPORT_MAX * HEIGHT_EXPORT_MAX * 3  ## Hold red, green and blue of each.
-  CAPACITY_SCRATCH_EXPORT* =
-      2 * BYTES_EXPORT_MAX + 8 * 1024 * 1024
-    ## Set export's scratch, carved once from program arena and overwritten by each export.
-    ##   PNG's filtered scanlines and room for them packed, or GIF's indices and LZW output.
-  CAPACITY_ARENA_PROGRAM* =
-      136 * 1024 * 1024 + BYTES_EXPORT_MAX + CAPACITY_SCRATCH_EXPORT
+  BYTES_FILM_FRAME = (PIXELS_WIDTH div STRIDE_FILM) * (PIXELS_HEIGHT div STRIDE_FILM) * 3
+    ## Hold one frame of storyboard's film.
+  CAPACITY_ARENA_PROGRAM* = BYTES_EXPORT_MAX + BYTES_FILM_FRAME
     ## Set program arena's size, one arena for program's whole life.
-    ##   Pixel readback buffer, every storyboard GIF frame and export's scratch live here.
-    ##   Sized for `STRIDE_GIF`'s downsample plus `WIDTH_EXPORT_MAX`x`HEIGHT_EXPORT_MAX` readback.
-    ##     Size adds headroom, and room for `CAPACITY_SCRATCH_EXPORT`.
-    ##   GIF storage scales with `STEPS`.
+    ##   Pixel readback buffer and one frame of film live here, and nothing else.
   CAPACITY_ARENA_FRAME* =
       OBJECTS_MAX * sizeof(Placement) + 256 * 1024
     ## Set each frame arena's size.
@@ -321,26 +317,12 @@ var
   BUFFER_ARENA_FRAME_SECOND: array[CAPACITY_ARENA_FRAME, byte]
   ARENAS_FRAME = initArenasFrame(BUFFER_ARENA_FRAME_FIRST, BUFFER_ARENA_FRAME_SECOND)
 
-# Carve pixel readback every export reuses, once, from program arena.
-var PIXELS_READBACK = push[uint8](ARENA_PROGRAM, BYTES_EXPORT_MAX)
-  ## Hold RGB pixels read back from framebuffer, for each export and each GIF frame.
-
-#  Bound size and count of GIF frames storyboard run collects.
-#    Frames stand back to back in `GIF_FRAMES`, before `writeGif` reads them all at end.
-const
-  WIDTH_GIF_MAX = PIXELS_WIDTH div STRIDE_GIF
-  HEIGHT_GIF_MAX = PIXELS_HEIGHT div STRIDE_GIF
-  COUNT_GIF_FRAMES_MAX = (len(STEPS) + 1) * (FRAMES_GIF_GROW + FRAMES_GIF_HOLD)
-var GIF_FRAMES =
-  push[uint8](ARENA_PROGRAM, COUNT_GIF_FRAMES_MAX * WIDTH_GIF_MAX * HEIGHT_GIF_MAX * 3)
-  ## Carve every GIF frame storyboard run collects, once, from program arena.
-
-#  Carve export's scratch once from program arena; each export overwrites it from start.
-#    At most one export runs in frame, and each finishes inside its own call.
+# Carve what exports reuse, once, from program arena.
 var
-  SCRATCH_EXPORT = push[byte](ARENA_PROGRAM, CAPACITY_SCRATCH_EXPORT)
-  ARENA_SCRATCH_EXPORT = initArena(SCRATCH_EXPORT.toOpenArray(0, CAPACITY_SCRATCH_EXPORT - 1))
-    ## Carve export's buffers from `SCRATCH_EXPORT`, reset as each export begins.
+  PIXELS_READBACK = push[uint8](ARENA_PROGRAM, BYTES_EXPORT_MAX)
+    ## Hold RGB pixels read back from framebuffer, for each export and each frame of film.
+  PIXELS_FILM = push[uint8](ARENA_PROGRAM, BYTES_FILM_FRAME)
+    ## Hold one frame of film, which goes to its file before next one comes.
 
 #  Accumulate PGA share, and values crossing boundary, over `share.SECONDS_SHARE` for panel, and
 #    over whole `--timings` run.
@@ -1701,8 +1683,7 @@ proc renderFrame(
 proc exportFrame(path: string): tuple[is_saved: bool, report: string] =
   ## Read framebuffer back and write it out as PNG, reporting what happened.
   ##   Must run before buffers are swapped, as back buffer is what was drawn into.
-  ##   Reads into program arena's pixel buffer, and writes through export's scratch.
-  ##     It overwrites that scratch from start.
+  ##   Reads into program arena's pixel buffer.
   if len(path) == 0: return (false, $words(NoteExportPathEmpty))
   let
     (width, height) = SIZE_DRAWN
@@ -1713,11 +1694,9 @@ proc exportFrame(path: string): tuple[is_saved: bool, report: string] =
       imageTooLargeMessage(LANGUAGE_WINDOW, width, height, WIDTH_EXPORT_MAX, HEIGHT_EXPORT_MAX),
     )
   capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, count - 1))
-  ARENA_SCRATCH_EXPORT.reset()
-  let is_saved = writePng(
-    ARENA_SCRATCH_EXPORT, path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1)
-  )
-  if is_saved: (true, imageWrittenMessage(LANGUAGE_WINDOW, path, width, height))
+  let failure =
+    writePng(path, width, height, PIXELS_READBACK.toOpenArray(0, count - 1), RowFirst.Bottom)
+  if failure.isNone: (true, imageWrittenMessage(LANGUAGE_WINDOW, path, width, height))
   else: (false, fileUnwrittenMessage(LANGUAGE_WINDOW, path))
 
 
@@ -1774,7 +1753,7 @@ func downsampleInto(
   destination: var openArray[uint8]; pixels: openArray[uint8]; width, height, stride: int
 ) =
   ## Keep every `stride`-th pixel in both directions.
-  ##   GIF frame stays small without box filter costing time on diagnostic capture.
+  ##   Frame of film stays small without box filter costing time on diagnostic capture.
   let width_small = width div stride
   for row in 0 ..< height div stride:
     for column in 0..<width_small:
@@ -6367,19 +6346,22 @@ proc runStoryboard(
   scene: var Scene,
   camera: var Camera,
 ) =
-  ## Apply each scripted step in turn, writing one settled frame after each, plus one GIF.
-  ##   GIF sweeps through every step's appear-in animation.
+  ## Apply each scripted step in turn, writing one settled frame after each, plus one film.
+  ##   Film sweeps through every step's appear-in animation.
   ##   Every step runs through same catalogue GUI's apply button does.
   ##   `clock` is synthetic, so animation sweeps at exact, reproducible pace.
   ##   Exceeds sixty-line default for same reason `runInteractive` does.
   createDir(directory)
   var
     interaction_disabled = Interaction()  # is_enabled defaults false; no picking, no overlay.
-    dims_gif = (0, 0)
-    count_frames_gif = 0
+    count_frames_film = 0
     clock = 0.0
     are_dimmed: array[OBJECTS_MAX, bool]  #  Start every handle un-dimmed.
       #    Right for seeds-only frame captured below.
+  let path_film = directory / "storyboard.png"
+  var film = initFilm(
+    path_film, PIXELS_WIDTH div STRIDE_FILM, PIXELS_HEIGHT div STRIDE_FILM, RowFirst.Bottom
+  )
 
   template renderAt(now: float): (int, int) =
     ## Render one frame of scene at `now`, after turning frame arenas over, and report its size.
@@ -6389,45 +6371,36 @@ proc runStoryboard(
     turnFrame()
     renderFrame(window, renderer, panel, scene, camera, interaction_disabled, now, are_dimmed)
 
-  template captureGif(now: float) =
-    ## Render one frame at `now`, downsample it, and append it to GIF's frames.
-    ##   Frames collect in program arena, since all must survive to single `writeGif`.
-    ##   Readback there too, overwritten by each capture.
+  template captureFilm(now: float) =
+    ## Render one frame at `now`, downsample it, and write it to film.
     block:
       let (width, height) = renderAt(now)
       doAssert width == PIXELS_WIDTH and height == PIXELS_HEIGHT,
         "Storyboard capture assumes a " & $PIXELS_WIDTH & "x" & $PIXELS_HEIGHT &
         " framebuffer; got `" & $width & "x" & $height & "`."
-      dims_gif = (width div STRIDE_GIF, height div STRIDE_GIF)
-      doAssert count_frames_gif < COUNT_GIF_FRAMES_MAX,
-        &"Storyboard must fit the {COUNT_GIF_FRAMES_MAX} GIF frames reserved; got " &
-        &"`{count_frames_gif}`."
       capturePixels(width, height, PIXELS_READBACK.toOpenArray(0, width * height * 3 - 1))
-      let frame_size = dims_gif[0] * dims_gif[1] * 3
       downsampleInto(
-        GIF_FRAMES.toOpenArray(
-          count_frames_gif * frame_size,
-          (count_frames_gif + 1) * frame_size - 1,
-        ),
+        PIXELS_FILM.toOpenArray(0, BYTES_FILM_FRAME - 1),
         PIXELS_READBACK.toOpenArray(0, width * height * 3 - 1),
         width,
         height,
-        STRIDE_GIF,
+        STRIDE_FILM,
       )
-      inc count_frames_gif
+      film.add(PIXELS_FILM.toOpenArray(0, BYTES_FILM_FRAME - 1), DURATION_FILM_FRAME)
+      inc count_frames_film
 
   template captureStep(stem: string) =
-    ## Sweep this step's objects from freshly born to settled into GIF, then write its PNG.
+    ## Sweep this step's objects from freshly born to settled into film, then write its PNG.
     ##   Holds on settled result, then settles widget layout; stills never show
     ##   mid-animation.
     ##   Template rather than nested proc: scene and panel arrive by `var`, which closure
     ##   may not capture.
     block:
       let now_settled = clock + 2.0 * ANIMATION_SECONDS
-      for sub in 0..<FRAMES_GIF_GROW:
-        captureGif(clock + ANIMATION_SECONDS * (float(sub) / float(FRAMES_GIF_GROW - 1)))
-      for _ in 1..FRAMES_GIF_HOLD:
-        captureGif(now_settled)
+      for sub in 0..<FRAMES_FILM_GROW:
+        captureFilm(clock + ANIMATION_SECONDS * (float(sub) / float(FRAMES_FILM_GROW - 1)))
+      for _ in 1..FRAMES_FILM_HOLD:
+        captureFilm(now_settled)
 
       for _ in 1..FRAMES_SETTLE: discard renderAt(now_settled)
       echo exportFrameOrQuit(directory / (stem & ".png"))
@@ -6483,21 +6456,8 @@ proc runStoryboard(
     panel.selection.selectOnly(count_seeds + index)
     captureStep(step.stem)
 
-  let
-    path_gif = directory / "storyboard.gif"
-    frame_size_gif = dims_gif[0] * dims_gif[1] * 3
-  ARENA_SCRATCH_EXPORT.reset()
-  let is_saved = writeGif(
-    ARENA_SCRATCH_EXPORT,
-    path_gif,
-    dims_gif[0],
-    dims_gif[1],
-    GIF_FRAMES.toOpenArray(0, count_frames_gif * frame_size_gif - 1),
-    count_frames_gif,
-    CENTISECONDS_GIF_DELAY,
-  )
-  if not is_saved: quit fileUnwrittenMessage(LANGUAGE_WINDOW, path_gif)
-  echo &"Wrote {count_frames_gif} frames to `{path_gif}`."
+  if film.move.finish.isSome: quit fileUnwrittenMessage(LANGUAGE_WINDOW, path_film)
+  echo &"Wrote {count_frames_film} frames to `{path_film}`."
   echo &"Wrote {len(STEPS) + 1} frames to `{directory}`."
 
 
