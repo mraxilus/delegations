@@ -68,6 +68,17 @@ func isAddress(line: string): bool =
       (parts[1].startsWith("https://") or parts[1].endsWith(".svg"))
 
 
+func reasoned(line: string): string =
+  ## le krinu be lo nu no cipra cu kancu su'o fancu kei secau le sinxa .e le cmene be lo fancu
+  ##   .i `koch check-costs` cu cpedu le sinxa ta'i lo glico
+  ##   .i se ki'u bo ti vimcu ri .e ro cmene gi'e cipra le krinu
+  ##   .i ro drata linji cu stali
+  let parts = line.split(": ", maxsplit = 2)
+  if parts.len == 3 and parts[0].strip(chars = {' ', '#'}) == "Unprobed":
+    parts[0].replace("Unprobed", ".i ") & parts[2]
+  else: line
+
+
 proc readingsProject(): tuple[readings: seq[(Text, ReadingMarked)], lines: Table[string,
     seq[string]]] =
   ## tcidu ro selci'a pe le vi selgu'a pa roi gi'e dunda ro linji pe ro datnyvei
@@ -76,7 +87,7 @@ proc readingsProject(): tuple[readings: seq[(Text, ReadingMarked)], lines: Table
     # pa kunti linji cu basti ro judri
     #   .i se ki'u bo ro stuzi be lo srera cu stali
     let content = readFile(DIRECTORY_PROJECT / path).splitLines.mapIt(
-      if path in RECORDS and it.isAddress: "" else: it).join("\n")
+      if path in RECORDS and it.isAddress: "" else: it.reasoned).join("\n")
     result.lines[path] = content.splitLines
     for text in texts(path, content): result.readings.add (text, text.readingMarked)
 
@@ -100,6 +111,9 @@ suite "Internal: Prose of project, in lojban":
         "[papri]: klama", "[mi klama]: https://claude.ai/artifact/abc",
         "ni'o [papri]: https://claude.ai/a", "", "["]:
       check not line.isAddress
+    check "##   Unprobed: grow, placeFree: mi klama".reasoned == "##   .i mi klama"
+    for line in ["##   .i mi klama", "Unprobed: mi klama", "  let parts: seq[int] = a: b: c"]:
+      check line.reasoned == line
 
   test "Each prose block of each record, and each comment of code and page, reads as lojban":
     var found: seq[Error]

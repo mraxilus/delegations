@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-26 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 40ec078b78074b5d |
+| Rules   | ef778f1bf315d854 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect` to
@@ -2542,6 +2542,9 @@ ni'o **`tests/probes.nim` cu gasnu pa roi ro da poi pa prenu cu denpa ke'a to `V
   .i ku'i pa cnino stodi selci'a cu galfi `BytesReadLibrary` pe `deleteLetterLong` gi'e galfi no nu
       gunka
   .i le namcu cu zvati le jbini be li 222401 bei li 236817 de'i `2026-12-31`
+  .i re cipra cu kancu le vreji be ro se cuxna ca lo nu le papri cu cfari .a lo nu pa ri cu cenba
+  .i `koch check-costs` cu cpedu pa cipra .a pa krinu ro fancu pe pa drata selgu'a
+  .i ro krinu cu zvati le krasi be `tests/probes.nim`
 
 | Se cipra | Le se denpa | Nu gunka |
 | --- | --- | ---: |
