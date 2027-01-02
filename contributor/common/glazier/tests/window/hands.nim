@@ -117,6 +117,9 @@ when defined(windows):
     ## Press button and let it go: left one, or middle one, which is 2.
     for flags in [2'u32, 4'u32]: actMouse(if button == 1: flags else: 16 * flags, 0, 0, 0, 0)
 
+  proc clickInto*(title: string) = click()
+    ## Press left button over window that has no keyboard, which Windows gives it by that.
+
   proc turnWheel*() = actMouse(0x800, 0, 0, 120, 0)
     ## Turn wheel by one notch, away from person.
 else:
@@ -166,6 +169,12 @@ else:
 
   proc click*(button = 1) = act(&"click {button}")
     ## Press button and let it go: left one, or middle one, which is 2.
+
+
+  proc clickInto*(title: string) =
+    ## Press left button over window that has no keyboard, which gets it right before that.
+    ##   Manager of windows does both at once for person. None runs here, so one command does.
+    act("search --onlyvisible --name " & title.quoteShell & " windowfocus click 1")
 
   proc turnWheel*() = act("click 4")
     ## Turn wheel by one notch, away from person.

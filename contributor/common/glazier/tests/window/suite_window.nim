@@ -605,6 +605,21 @@ proc hold() =
           check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
 
 
+    test "the click that brings a window forward acts in it at once":
+      # Wine hands it over in any case, so this holds X11 alone. SDL3 asks same hint on Windows.
+      const title_other = "Other program"
+      var (window, other) = (openShown(), openWindow(title_other, (160, 120)))
+      check other.isSome
+      if other.isSome:
+        other.get.show
+        other.get.focus(title_other)
+        window.pointAt(5, 5)
+        check window.await(EventKind.WindowFocusLost).isSome
+        clickInto(TITLE)
+        check window.await(EventKind.MouseButtonDown).isSome
+        check window.await(EventKind.MouseButtonUp).isSome
+
+
     test "a key says its place on the keyboard, and what it prints":
       let window = openShown()
       for (hand, code, printed) in [
