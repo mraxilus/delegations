@@ -947,6 +947,9 @@ each control.
 - **A pointer over the line of a text counts as at its start, and one under it as at its end.** So
   does one on the room that a high field has over and under its line. A finger counts by its place
   across alone. The page was asked in seven pairs of size and height, and for a finger in one.
+  - On Windows, a mouse counts by its place across alone too. Chromium on Linux showed that by the
+    switch `editingBehaviorType=1`, which gives it the habits of Windows (2027-01-02). No browser on
+    Windows was asked.
 - **A text slides under the pointer only once that marked something**, and then until its button
   lifts. So a click near the edge of a long text moves nothing, however long it lasts.
   - 260 random presses at both edges were compared with the page. One slides by a pixel less, which
