@@ -738,6 +738,8 @@ by.** A page parts both orders too: its document gives that of `Tab`, and `z-ind
   - A page also meets such a box within one pixel outside its left and upper edge. Glazier keeps to
     the edge, as for each other box.
   - Chromium lets no corner of `<input type=range>` through, so a slider takes no `radius`.
+  - Cost: a move of the pointer over 120 controls reads 81 bytes more, of 13,232. The corners of the
+    boxes under it make 73 of these, since the probe `moveOver` reads so much less without them.
 - **`cut` scrolls nothing for `Tab`**, as `overflow: clip` of a page does not. `overflow: hidden`
   does.
 - **`shift` moves a part together with its glide**, and a write to `top` ends the glide. A bar needs
