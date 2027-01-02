@@ -24,6 +24,9 @@ type Example = tuple[text: string, is_full: bool, shown, figure: string]
 
 const  # lo stodi pe le cipra
   GLYPH_SPACE = 3  ## le lertarmi be lo kunti stuzi ne'i le cmalu lertai
+  WIDTHS = [0, 0, 0, 223, 256]
+    ## le ni ganra be lo lertarmi ne'i le cmalu lertai
+    ##   .i ro lertarmi poi bavla'i le romoi cu ganra le romoi
   (GLYPH_DOT_SHORT, GLYPH_MARK_SHORT) = (200, 201)  ## re pagbu be le lerfu pe `Figure 1e5`
   LEVELS = [750, -250, 90, 750, -250, 90, 816, 184, 0x0040]
     ## le ni clani be pa linji ne'i le krasi lertai to `leveledMade` toi
@@ -112,7 +115,7 @@ func leveledMade(size: int, levels: openArray[int]): OrderedTable[string, string
   ##   .i `levels` cu du ro namcu pe `hhea` .e ro namcu pe `OS/2` ta'i le porsi
   result["head"] = repeat('\0', 18) & size.toBytes16 & repeat('\0', 34)
   result["hhea"] = repeat('\0', 4) & levels[0..2].map(toBytes16).join & repeat('\0', 24) &
-      toBytes16(4)
+      toBytes16(WIDTHS.len)
   result["OS/2"] = repeat('\0', 62) & toBytes16(levels[8]) & repeat('\0', 4) &
       levels[3..7].map(toBytes16).join & repeat('\0', 18)
 
@@ -129,7 +132,7 @@ proc fontMade(has_short: bool): string =
   var tables = leveledMade(1000, LEVELS)
   for (name, table) in {"cmap": mapped(codes), "FFTM": "abcd", "name": "OFL 1.1",
       "GSUB": laid([number(1), number(0), part(laid([number(0)])), part(laid([number(0)])),
-      lookups]), "hmtx": repeat("\0\0\0\0", 3) & toBytes16(256) & toBytes16(0)}:
+      lookups]), "hmtx": WIDTHS.mapIt(toBytes16(it) & toBytes16(0)).join}:
     tables[name] = table
   assembled("OTTO", tables)
 
@@ -300,7 +303,7 @@ suite "Internal: Letters":
       check made.len mod 4 == 0
       check made.summed == MAGIC_SUM
       check "FFTM" notin tables  # le krasi samtci po'o cu tcidu ri
-      for name in ["name", "hmtx"]: check tables[name] == tables_source[name]
+      check tables["name"] == tables_source["name"]
       check made.widthDot == 0.256
 
 
@@ -309,6 +312,23 @@ suite "Internal: Letters":
       tables = fontMade(has_short = true).lettered(FONT_BASE).tablesRead
       wanted = leveledMade(1000, LEVELS_MADE)
     for name in ["hhea", "OS/2"]: check tables[name] == wanted[name]
+
+
+  test "Space takes its share of size in place of its width, and no other width changes":
+    let widths = fontMade(has_short = true).lettered(FONT_BASE).tablesRead["hmtx"]
+    for k, width in WIDTHS:
+      check widths.uint16At(4 * k) == (if k == GLYPH_SPACE: int(SHARE_SPACE * 1000) else: width)
+      check widths.uint16At(4 * k + 2) == 0
+
+    # le kunti stuzi cu romoi le namcu
+    #   .i re lertarmi cu pilno le ni ganra be ri
+    var tables = leveledMade(1000, LEVELS)
+    for k, letter in toBytes16(GLYPH_SPACE + 1): tables["hhea"][34+k] = letter
+    tables["hmtx"] = repeat("\0\0\0\0", GLYPH_SPACE) & [223, 5, 7, 9].map(toBytes16).join
+    tables.parted(GLYPH_SPACE)
+    check tables["hhea"].uint16At(34) == GLYPH_SPACE + 2
+    check tables["hmtx"] == repeat("\0\0\0\0", GLYPH_SPACE) &
+        [500, 5, 223, 7, 9].map(toBytes16).join
 
 
   test "Each Latin letter of Lojban has a shape, and no other letter has one":

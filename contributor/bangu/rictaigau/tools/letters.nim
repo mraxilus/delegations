@@ -49,6 +49,10 @@
 ##   .i le cnino cartu cu gasnu lo nu ro blabi pe le jbini cu simsa ro drata
 ##   .i le blabi cu se merli le tarmi be lo lerfu to `tools/outlines.nim` toi
 ##
+## ni'o pa kunti stuzi cu ganra lo mintu ne'i ro lertai to `SHARE_SPACE` toi
+##   .i ki'u bo le kunti stuzi pe le krasi cu cmalu
+##   .i va'o la'e di'u le prenu cu fendi ro valsi sepi'o lo skari po'o
+##
 ## ni'o le curmi pe le lertai cu cpedu lo nu le cartu po'u `name` cu stali to `OFL 1.1` toi
 ##   .i se ki'u bo ti fukpi ri
 ##
@@ -109,6 +113,11 @@ const  # lo stodi be le kevna
     ##   .i ri du `0.40` ne'i la'o gy. Balvi .gy. .e la'o gy. Manri .gy. poi na cenba
     ##   .i ku'i ro linji pe la'o gy. Manri .gy. cu rotsu zmadu
     ##   .i mi cuxna ti ta'i lo nu catlu vo pixra de'i `2027-01-01`
+  SHARE_SPACE = 0.5
+    ## le ni ganra be pa kunti stuzi ta'i le ni pa lerfu cu barda to `#2342D6` toi
+    ##   .i ri cu du `0.22 .. 0.30` ne'i le krasi
+    ##   .i mi cuxna ti ta'i lo nu catlu pa pixra poi vasru vo ni ganra de'i `2027-01-01`
+    ##   .i da'i va'o lo nu ri du `0.6` kei lo cmalu valsi cu darno lo drata
   SHARE_EVENED = 0.7
     ## le pagbu be lo nu frica be'o poi le cartu cu vimcu ke'a
     ##   .i da'i va'o lo nu ri du `1` kei re salpo linji cu simsa lo ka pencu
@@ -524,6 +533,22 @@ func leveled(tables: var OrderedTable[string, string], base: OrderedTable[string
   tables["OS/2"][63] = char((tables["OS/2"][63].ord and 0x7F) or (base["OS/2"][63].ord and 0x80))
 
 
+func parted(tables: var OrderedTable[string, string], space: int) =
+  ## le kunti stuzi poi du le lertarmi `space` cu ganra `SHARE_SPACE`
+  let
+    count = tables["hhea"].uint16At(34)
+    width = int(round(SHARE_SPACE * float(tables["head"].uint16At(18))))
+  doAssert space < count, "Space should hold width of its own; got glyph `" & $space & "`."
+
+  # ro lertarmi poi bavla'i le romoi namcu cu pilno ri to `OpenType 1.9.1, hmtx` toi
+  #   .i se ki'u bo le bavla'i cu cpacu pa namcu pe vo'a va'o lo nu le kunti stuzi cu romoi
+  #   .i la'e di'u cu fasnu ne'i la'o gy. Manri .gy. .e la'o gy. Drakono .gy.
+  if space == count - 1 and tables["hmtx"].len > 4 * count:
+    tables["hmtx"].insert(tables["hmtx"][4*space..4*space+1], 4 * count)
+    for k, letter in toBytes16(count + 1): tables["hhea"][34+k] = letter
+  for k, letter in width.toBytes16: tables["hmtx"][4*space+k] = letter
+
+
 func lettered*(font, base: string): string =
   ## le zbasu lertai poi mintu le lertai po'u `base` le ka ro linji cu clani
   let tables = font.tablesRead
@@ -536,11 +561,13 @@ func lettered*(font, base: string): string =
     (dot_short, mark_short) = (tables["GSUB"].swapped(dot), tables["GSUB"].swapped(mark))
     short = if dot_short.isSome and mark_short.isSome: some((dot_short.get, mark_short.get))
       else: none((int, int))
-  made["cmap"] = mapped(codes(glyphs, tables["cmap"].glyphsRead(0x20..0x20)[0x20]))
+    space = tables["cmap"].glyphsRead(0x20..0x20)[0x20]
+  made["cmap"] = mapped(codes(glyphs, space))
   made["GSUB"] = rules(glyphs, short)
   if "CFF " in tables and "GPOS" in tables and not tables["GPOS"].isKerned:
     let (profiles, tall) = tables.profiles
     made["GPOS"] = tables["GPOS"].kerned(pairsSpaced(profiles, tall))
+  made.parted(space)
   made.leveled(base.tablesRead)
   assembled(font[0..<4], made)
 
