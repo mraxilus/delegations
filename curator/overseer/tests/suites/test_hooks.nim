@@ -885,6 +885,25 @@ suite "Hooks":
     check rules(repo & "issues/5 -F body=@bare.md") == @["koch.post-role"]  # edit of body
 
 
+  test "comment that asks names role it asks, and coordinator sends its own (row 76 of #1525)":
+    # Domain: comment and its edit, issue, pull request and comment on line of diff; delegate and
+    #     coordinator.
+    const words = "\n\nPlease say here whether this fits you.\n"
+    for (tool, count) in {
+      "mcp__github__add_issue_comment": 1, "mcp__github__update_issue_comment": 1,
+      "mcp__github__issue_write": 0, "mcp__github__add_comment_to_pending_review": 0,
+    }:
+      let found = checkBody(tool, BRANCH, "", ROLE & words, [], false)
+      check found.countIt(it.rule == "koch.post-asks") == count
+    const comment = "mcp__github__add_issue_comment"
+    for (asked, count) in {"curator/teacher": 0, ROLE["**Role:** ".len .. ^1]: 1}:  # own role
+      let found = checkBody(
+        comment, BRANCH, "", ROLE & "\n\n**Asks:** " & asked & words, [], false
+      )
+      check found.countIt(it.rule == "koch.post-asks") == count and found.len == count
+    check checkBody(comment, COORDINATOR, "", "**Role:** coordinator" & words, [], false).len == 0
+
+
   test "coordinator starts session of project with its issue, and sends after comment (#1525)":
     # Rows 1 and 2 of corrections of #1525, `send` of its final text, and ruling `#1525D2 a`.
     #   Domain: title of each role, none and own; brief with and without issue; message with
@@ -5823,6 +5842,80 @@ suite "Hooks":
     check passed.code == 0 and "koch.unchecked-work" notin passed.output
     discard root.git("checkout -q -b curator/y")
     check "koch.unchecked-work" in runHookFile("stop", stop).output
+
+
+  test "koch lists each request to coordinator, and ends no turn that leaves one (row 76 of #1525)":
+    # Case as found: two comments asked importers that were at work, and coordinator told none.
+    #   Built koch runs events `prompt` and `stop` over real git, with `gh` that prints one comment.
+    #   Domain: branch of coordinator and of other role; role told of none, of one and of each;
+    #       reply to refusal; message that next turn goes on with; `gh` that fails.
+    const
+      link = "https://github.com/o/r/issues/5#issuecomment-71"
+      comment = "**Role:** contributor/common/tailor\n\n" &
+        "**Asks:** curator/teacher, curator/knower, until 2027-01-02 05:45 UTC\n"
+    let
+      root = repoTemp()
+      folder = createTempDir("delegations_", "_gh")
+      transcript = folder / "transcript.jsonl"
+      listed = $(%*[{"link": link, "created": "2027-01-02T01:33:34Z", "body": comment}])
+      opening = $(%*{"type": "user", "timestamp": "2027-01-02T01:00:00Z",
+        "origin": {"kind": "task-notification"}, "message": {"content": "Read ended."}}) & "\n"
+    defer:
+      removeDir(root)
+      removeDir(folder)
+
+    proc told(role: string): string =
+      ## Write transcript line of message that forwards comment to role.
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t_" & role,
+        "name": "mcp__claude-code-remote__send_message",
+        "input": {"message": "For " & role & ": " & link}}]}}) & "\n"
+
+    proc answer(event, lines: string; is_reply = false): string =
+      ## Read what event of built koch answers over transcript of lines.
+      writeFile(transcript, opening & lines)
+      let (output, code) = execCmdEx(
+        "PATH=" & folder.quoteShell & ":\"$PATH\" KOCH_FINDINGS_DIR=" & folder.quoteShell & " " &
+          "KOCH_CLAIMS_DIR=" & folder.quoteShell & " BASE=main " & kochBuilt().quoteShell &
+          " hook " & event & " --root:" & root.quoteShell,
+        input = $(%*{"cwd": root, "transcript_path": transcript, "session_id": "asked",
+          "prompt": "<task-notification>Read ended.</task-notification>",
+          "stop_hook_active": is_reply})
+      )
+      checkpoint event & ": " & output
+      check code == 0
+      output
+
+    folder.writeInto("gh", "#!/bin/sh\ncase \"$2\" in *page=1) echo '" & listed &
+      "' ;; *) echo '[]' ;; esac\n")
+    inclFilePermissions(folder / "gh", {fpUserExec})
+    discard root.git("checkout -q -b coordinator")
+    const said = "No change."
+    for (roles, waiting) in {
+      newSeq[string](): @["curator/teacher", "curator/knower"],
+      @["curator/knower"]: @["curator/teacher"], @["curator/teacher", "curator/knower"]: @[],
+    }:
+      let lines = roles.map(told).join
+      for role in ["curator/teacher", "curator/knower"]:
+        let line = "`" & role & "`: " & link
+        check (line in answer("prompt", lines)) == (role in waiting)
+        check (line in answer("stop", lines & lineSaid(said))) == (role in waiting)
+    check "koch.forwarded-ask" in answer("stop", lineSaid(said))
+    check "koch.forwarded-ask" notin answer("stop", lineSaid(said), is_reply = true)
+    let timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+      "id": "t_sleep", "name": "Bash",
+      "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+    check "koch.forwarded-ask" notin answer("stop", timer & lineSaid(said))  # message goes on
+
+    # Say at prompt that GitHub gave no list, and refuse nothing for it.
+    folder.writeInto("gh", "#!/bin/sh\necho 'HTTP 502'\nexit 1\n")
+    check "exit 1 of `gh`: HTTP 502" in answer("prompt", "")
+    check "koch.forwarded-ask" notin answer("stop", lineSaid(said))
+
+    # Ask nothing of other role, whose hooks start no `gh`.
+    discard root.git("checkout -q -b curator/x")
+    folder.writeInto("gh", "#!/bin/sh\ntouch " & (folder / "called").quoteShell & "\n")
+    check link notin answer("prompt", "") and link notin answer("stop", lineSaid(said))
+    check not fileExists(folder / "called")
 
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":

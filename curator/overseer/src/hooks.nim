@@ -26,6 +26,7 @@
 ##       Issue title and label.
 ##       Pull request form, and form of its title, of rename too.
 ##       Closing keyword before issue on line of its own alone.
+##       Line `**Asks:**` of comment that asks other role (`checkAsks` of `asks.nim`).
 ##       For coordinator, act of tool or of `gh` that opens pull request, merges, closes or
 ##           relabels as COORDINATOR.md refuses (#1525).
 ##     `stop` refuses:
@@ -40,6 +41,8 @@
 ##       Cell of reflection that is neither whole claim of block call took nor `No prediction`.
 ##       Estimate whose text names no range of its cells.
 ##       Result of estimate whose state or arrow differs from side of its value (#1175).
+##       Turn of coordinator that leaves request with nobody told (`checkForwarded`, row 76 of
+##           #1525).
 ##       Turn of skill `refresh` that reads one of these files in no copy whole (`checkRefresh`):
 ##         File of charter, entry file, root glossary, or file of role.
 ##     `agent` refuses call of subagent that no block serves, before it runs (#1501, `checkAgent`).
@@ -69,6 +72,7 @@
 ##       It reads branch `coordinator` as coordinator, then names its file and queue (#1525).
 ##     `prompt` reads each message of Architect, and that log.
 ##       For coordinator, it gives time of message, from which mark 🆕 counts (#1525).
+##       For coordinator, it lists each request of delegate that waits (`contextAsks`).
 ##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
 ##       Wake is `send_later`, or `create_trigger` that fires once into this session.
 ##       For coordinator, it refuses session that names no project or issue, and message that
@@ -199,7 +203,7 @@ import ../../knower/src/knower/[blocks, usages]
 from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
-import ./[acts, checker, closing, commits, domains, english, findings, findings_log, markdown,
+import ./[acts, asks, checker, closing, commits, domains, english, findings, findings_log, markdown,
   merges, role, scope, transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
@@ -390,6 +394,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]
     ## List tools whose body is pull request body, which follows template.
+  TOOLS_COMMENT = ["mcp__github__add_issue_comment", "mcp__github__update_issue_comment"]
+    ## List tools whose comment coordinator reads for requests, as list of comments holds it.
+    ##   Comment on line of diff stands in other list, so request there passes unread.
   TOOLS_WRITE = [
     "mcp__github__add_issue_comment", "mcp__github__issue_write",
     "mcp__github__create_pull_request", "mcp__github__update_pull_request",
@@ -1793,6 +1800,11 @@ func checkBody*(
       )
   if tool in TOOLS_PULL or tool == "mcp__github__issue_write": result.add checkClosing(body)
   result.add findingsEnglish("post", body, terms)
+  result.add checkAsks(
+    body,
+    if is_coordinator: COORDINATOR elif parsed.isSome: parsed.get.nameRole else: "",
+    is_comment = tool in TOOLS_COMMENT,
+  )
   if tool == "mcp__github__issue_write" and is_create:
     if title.isTitledCommit:
       result.add finding(
@@ -4972,7 +4984,8 @@ func reasonStop*(
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
   owed: openArray[Finding] = [];
-  untested: openArray[Finding] = [],
+  untested: openArray[Finding] = [];
+  unforwarded: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -4994,6 +5007,8 @@ func reasonStop*(
   ##     Check fixes it, and no text of message does.
   ##   Order of merges that no run tested takes part of its own after check, and no diff.
   ##     Run gives verdict that message lacks, and reply gives it to Architect.
+  ##   Request that coordinator forwarded to nobody takes part of its own after those, and no diff.
+  ##     Message to its role fixes it, and no text of message does (row 76 of #1525).
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
@@ -5033,6 +5048,12 @@ func reasonStop*(
       "with one line that gives what run printed, and no diff. That line withdraws each merge " &
       "that conflicts, and each one that other merge holds:\n" &
       untested.mapIt(it.toLine).join("\n")
+  if unforwarded.len > 0:
+    parts.add "Forward each request below (COORDINATOR.md, After the brief): send message to " &
+      "delegate of role that it asks, which names that role first and links comment. Where no " &
+      "delegate has that role, say so in comment that links request and names role first. Answer " &
+      "one that asks you in comment that links it. In hold, send nothing until wake. Reply with " &
+      "one line naming what you sent, and no diff:\n" & unforwarded.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -6469,7 +6490,8 @@ proc verdictStop*(
   unchecked: openArray[Finding] = [];
   roles: openArray[string] = [];
   landed: openArray[int] = [];
-  usages = initTable[string, Usage](),
+  usages = initTable[string, Usage]();
+  unforwarded: openArray[Finding] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6500,10 +6522,20 @@ proc verdictStop*(
     untested = turn.checkMergesTested(is_coordinator)
     blocks = turn.subagents.checkBlocks(kinds, usages)
   if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
-      unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0:
+      unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0 and
+      unforwarded.len == 0:
     return ""
   reasonStop(
-    unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked, owed, untested
+    unclosed,
+    unread,
+    turn.text.isSignoff,
+    blocks,
+    unsent,
+    unread_whole,
+    unchecked,
+    owed,
+    untested,
+    unforwarded
   )
 
 

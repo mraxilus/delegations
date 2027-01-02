@@ -265,6 +265,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   DelegateBare = "bare delegate"
     ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
+  PostAsks = "post asks"
+    ## Ask that comment that asks other role names it in line `**Asks:**`, and in form.
+  AskForwarded = "forwarded ask"
+    ## Ask that coordinator forwards each request of one delegate to each role it asks.
   TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
   PictureViewed = "picture viewed"  ## Ask that picture sent was viewed with Read in session.
   ClaimsWaiting = "claims waiting"
