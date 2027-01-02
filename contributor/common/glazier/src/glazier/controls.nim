@@ -74,7 +74,7 @@ const  #  Fix how part shows control that Tab went to, how long tap shows, and h
     ##   Internal of glazier, as both after it: `lists.nim` declares them.
   NAME_ENTRIES = "entries of open list"  ## Name part that scrolls them.
   NAME_ENTRY = "entry of open list"  ## Name each of them, with its place as index.
-  NAME_CUT = "cut"  ## Name what cuts alone, with its place in frame as index.
+  NAME_CUT = "cut of frame"  ## Name what cuts alone, with its place in frame as index.
 
 type  #  Define what person acts with, without library of system.
   ButtonMouse* {.pure.} = enum Left, Middle, Right, Other  ## Define buttons of mouse.
@@ -261,6 +261,8 @@ type  #  Define what frame declared.
     last: tuple[x, y, at: float, count: int]  ## Hold last press on field, and its rank in row.
     carry: Option[Carry]  ## Hold press that can move number, until its button lifts.
     opened: Option[Id]  ## Name list that stands open, which has pointer and each key meanwhile.
+    opened_shown, opened_laid: Option[Id]
+      ## Name list whose entries stand in last whole frame, and in one under way.
     lit: int  ## Hold which of its entries is lit.
     is_blank_due: bool
       ## Tell whether key of Space did what it does to shut list already, so its text comes yet.
@@ -1671,7 +1673,8 @@ func named(controls: Controls, at: int): Named =
 
 func holder(controls: Controls, at: int): int =
   ## Find what program declared it in, or -1; that of entry is its list.
-  if controls.shown[at].isEntry: return controls.shown.find(controls.opened)
+  ##   Person can have shut that one since last whole frame.
+  if controls.shown[at].isEntry: return controls.shown.find(controls.opened_shown)
   result = controls.shown[at].around
   while result >= 0 and controls.shown[result].isInternal: result = controls.shown[result].around
 
@@ -1708,11 +1711,14 @@ func standing*(controls: Controls): seq[Standing] =
   ## List what stands in last whole frame, in order in which Tab walks it.
   ##   It is for who asks from outside: screen reader of system, and script that drives window.
   ##     Each sheet, part and group stands there too, before what it holds of its own rank.
-  ##   Entries of open list that show come last. `takeEntry` of lists takes one as reader asks.
+  ##   Entries of open list that show come last, whatever rank all else has.
+  ##     `takeEntry` of lists takes one as reader asks.
   ##   It is made anew at each call, so call it where somebody listens, and not in each frame.
-  let under = controls.placeUnder
-  for at in controls.shown.ranked:
-    if not controls.shown[at].isInternal: result.add controls.toStanding(at, under)
+  let (under, order) = (controls.placeUnder, controls.shown.ranked)
+  for is_entry in [false, true]:
+    for at in order:
+      if controls.shown[at].isEntry == is_entry and not controls.shown[at].isInternal:
+        result.add controls.toStanding(at, under)
 
 
 func focused*(controls: Controls): Option[Standing] =
@@ -1743,7 +1749,7 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   controls.names.clear
   controls.around = -1
   controls.is_laying = true
-  controls.is_ended = false
+  (controls.is_ended, controls.opened_laid) = (false, none(Id))
   controls.has_acts = controls.isAnswering or controls.moved_sliders.len > 0 or
       controls.acts.len > 0
   (controls.answered, controls.pressed) = (controls.pressed, none(Id))
@@ -1871,7 +1877,7 @@ func askTake(controls: var Controls, entry: int): bool {.used.} =  # Used in `li
 
 func endControls(controls: var Controls) {.used.} =  # Used in `lists.nim`.
   ## Refuse each control that comes after list in this frame, except press, which can stand over it.
-  controls.is_ended = true
+  (controls.is_ended, controls.opened_laid) = (true, controls.opened)
 
 
 func keepLit(controls: var Controls, entry: int) {.used.} =  # Used in `lists.nim`.
@@ -2175,6 +2181,7 @@ func finish*(controls: var Controls) =
   controls.framed = (controls.framed.last, controls.frames)
   swap(controls.shown, controls.laid)  # Boxes of frame before stand in `laid` until next one.
   swap(controls.words_shown, controls.words_laid)
+  controls.opened_shown = controls.opened_laid
   controls.has_answered = controls.answered.isSome or controls.moved_answered.len > 0
   controls.sent.setLen(0)
 
