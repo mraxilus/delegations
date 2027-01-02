@@ -11,11 +11,17 @@
 ##   | `entriesRead` | pa liste be lo namcu be'o poi se cmene           | `5176, 4. DICT Data`  |
 ##   | `traced`      | le tarmi be pa lertarmi                          | `5177, 4`             |
 ##   | `outlines`    | le tarmi be ro lertarmi                          | `5176, 2`             |
+##   | `shapesRead`  | le selmi'e be ro tarmi .e ro pagbu               | `5176, 2`             |
+##   | `rebuilt`     | le cartu poi ponse lo drata tarmi                | `5176, 2`             |
 ##   | `widened`     | le cartu poi pa kunti lertarmi be ke'a cu ganra  | `5177, 3.1`           |
 ##   |---------------|--------------------------------------------------|-----------------------|
 ##
 ## ni'o ro korcu linji cu binxo so'o sirji linji to `PIECES_CURVE` toi
 ##   .i ki'u bo `tools/letters.nim` cu cpedu lo zunle .e lo pritu be pa tarmi po'o
+##
+## ni'o `rebuilt` cu ciska ro liste ta'i le mintu porsi
+##   .i ki'u bo ro stuzi ne'i le cartu cu cenba va'o lo nu pa tarmi cu clani zmadu
+##   .i ro cnino lertarmi cu cpacu pa cmene poi cfari `z`
 ##
 ## ni'o lo jdima
 ##   .i pa lertai poi vasru `CID` .a pa selmi'e poi na se skicu cu rinka lo nu le zbasu cu sisti
@@ -23,7 +29,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, tables]
+import std/[options, sequtils, strutils, tables]
 
 
 type
@@ -52,14 +58,18 @@ const
   DEPTH_MOST = 10  ## le traji klani be lo nu pa pagbu cu cpedu pa pagbu to `5177, Appendix B` toi
   (KEY_GLYPHS, KEY_PRIVATE, KEY_PARTS) = (17, 18, 19)
     ## le cmene be le liste be lo tarmi .e le sivni liste .e le liste be lo pagbu
+  (KEY_BOX, KEY_NAMES, KEY_ENCODING) = (5, 15, 16)
+    ## le cmene be le tanxe be ro tarmi .e le cmene be le liste be lo cmene .e le cmene be le kevna
+  STRINGS_KNOWN = 391  ## le klani be lo cmene poi ro lertai cu ponse ke'a to `5176, Appendix A` toi
   KEY_NOMINAL = 21  ## le cmene be le ni ganra poi pa tarmi cu jmina pa namcu ke'a to `5176, 15` toi
   MARK_LONG = 12  ## le pamoi bivjetka be pa cmene poi ponse re bivjetka
 
 
 func byteAt(bytes: string, at: int): int = bytes[at].ord
   ## tcidu pa bivjetka
-func wordAt(bytes: string, at: int): int = int(cast[int16](bytes.byteAt(at) shl 8 or
-    bytes.byteAt(at + 1)))
+func uint16At*(bytes: string, at: int): int = bytes.byteAt(at) shl 8 or bytes.byteAt(at + 1)
+  ## tcidu pa namcu poi ponse re bivjetka
+func int16At*(bytes: string, at: int): int = int(cast[int16](bytes.uint16At(at)))
   ## tcidu pa namcu poi ponse re bivjetka gi'e ka'e mleca li 0
 
 
@@ -69,7 +79,7 @@ func toBytes16*(number: int): string = $char((number shr 8) and 0xFF) & $char(nu
 
 func indexRead*(table: string, at: int): (seq[string], int) =
   ## ro selci'a be pa liste be'o .e le stuzi poi bavla'i le liste
-  let count = table.byteAt(at) shl 8 or table.byteAt(at + 1)
+  let count = table.uint16At(at)
   if count == 0: return (@[], at + 2)
   let size = table.byteAt(at + 2)
   func offset(k: int): int =
@@ -86,7 +96,7 @@ func numberRead(bytes: string, at: var int): float =
   let first = bytes.byteAt(at)
   case first
   of 28:
-    result = float(bytes.wordAt(at + 1))
+    result = float(bytes.int16At(at + 1))
     at += 3
   of 32..246:
     result = float(first - 139)
@@ -197,19 +207,25 @@ func drawn(pen: var Pen, operator: int) =
   else: doAssert false, "Operator should be known; got `" & $operator & "`."
 
 
+func bias*(count: int): int =
+  ## le namcu poi se jmina le namcu pe pa selmi'e mu'i lo nu cpacu pa pagbu to `5176, 16` toi
+  ##   .i `count` cu klani ro pagbu
+  if count < 1240: 107 elif count < 33900: 1131 else: 32768
+
+
 func ran(pen: var Pen, code: string, parts, shared: seq[string], depth: int) =
   ## le pinsi cu zukte ro selmi'e pe `code`
   ##   .i pa selmi'e ka'e cpedu pa pagbu pe `parts` .a `shared`
   doAssert depth <= DEPTH_MOST, "Calls should nest at most `" & $DEPTH_MOST & "` deep."
   func biased(list: seq[string], number: float): string =
     ## le pagbu be fi le namcu poi le selmi'e cu cusku ke'a to `5176, 16. Local/Global Subrs` toi
-    list[int(number) + (if list.len < 1240: 107 elif list.len < 33900: 1131 else: 32768)]
+    list[int(number) + list.len.bias]
   var at = 0
   while at < code.len and not pen.is_done:
     let first = code.byteAt(at)
     if first == 255:
-      pen.stack.add float(code.wordAt(at + 1)) +
-          float(code.byteAt(at + 3) shl 8 or code.byteAt(at + 4)) / 65536
+      pen.stack.add float(code.int16At(at + 1)) +
+          float(code.uint16At(at + 3)) / 65536
       at += 5
       continue
     if first == 28 or first >= 32:
@@ -260,10 +276,139 @@ func laidOut(table: string): Layout =
     result.parts = table.indexRead(result.at_private + int(result.private[KEY_PARTS][0]))[0]
 
 
+func nominal(layout: Layout): int = int(layout.private.getOrDefault(KEY_NOMINAL, @[0.0])[0])
+  ## le ni ganra poi pa tarmi cu jmina pa namcu ke'a
+
+
 func outlines*(table: string): seq[seq[Edge]] =
   ## ro linji pe le korbi be ro tarmi pe pa cartu po'u `CFF` ta'i le porsi be lo lertarmi
   let layout = table.laidOut
   table.indexRead(layout.at_shapes)[0].mapIt(it.traced(layout.parts, layout.shared))
+
+
+func indexLaid*(items: seq[string]): string =
+  ## ciska pa liste be lo selci'a to `5176, 5` toi
+  if items.len == 0: return toBytes16(0)
+  let
+    whole = 1 + items.mapIt(it.len).foldl(a + b, 0)
+    size = if whole < 1 shl 8: 1 elif whole < 1 shl 16: 2 else: 3
+  func offset(value: int): string =
+    ## ciska pa stuzi ta'i le ni clani pe `size`
+    for n in countdown(size - 1, 0): result.add char((value shr (8 * n)) and 0xFF)
+  result = items.len.toBytes16 & char(size)
+  var at = 1
+  result.add at.offset
+  for item in items:
+    at += item.len
+    result.add at.offset
+  for item in items: result.add item
+
+
+func toNumber*(value: int): string =
+  ## ciska pa namcu be pa tarmi to `5177, Table 1` toi
+  if value in -107..107: $char(value + 139)
+  elif value in 108..1131: $char((value - 108) shr 8 + 247) & $char((value - 108) and 0xFF)
+  elif value in -1131 .. -108: $char((-value - 108) shr 8 + 251) & $char((-value - 108) and 0xFF)
+  else: char(28) & toBytes16(value)
+
+
+func toLong(value: int): string = char(29) & toBytes16(value shr 16) & toBytes16(value)
+  ## ciska pa namcu poi ro roi ponse mu bivjetka ne'i pa liste to `5176, Table 3` toi
+
+
+func partsRead(dict: string): seq[(int, string)] =
+  ## ro cmene pe pa liste .e le bivjetka be ro namcu be ri
+  var (at, start) = (0, 0)
+  while at < dict.len:
+    case dict.byteAt(at)
+    of 0..21:
+      let
+        is_long = dict.byteAt(at) == MARK_LONG
+        key = if is_long: 256 + dict.byteAt(at + 1) else: dict.byteAt(at)
+      result.add (key, dict[start..<at])
+      at += 1 + ord(is_long)
+      start = at
+    of 29: at += 5
+    of 30:
+      inc at
+      while (dict.byteAt(at) and 0xF) != 0xF: inc at
+      inc at
+    else: discard dict.numberRead(at)
+
+
+func namesRead(table: string, at, count: int): seq[int] =
+  ## le namcu be le cmene be ro lertarmi poi bavla'i le pamoi to `5176, 13` toi
+  var at = at + 1
+  let form = table.byteAt(at - 1)
+  while result.len < count - 1:
+    let first = table.uint16At(at)
+    at += 2
+    var left = 0
+    for n in 0..<form: left = left shl 8 or table.byteAt(at + n)
+    at += form
+    for n in 0..left: result.add first + n
+
+
+func shapesRead*(table: string): tuple[codes, shared: seq[string], nominal: int] =
+  ## ro tarmi .e ro pagbu poi ro tarmi ka'e cpedu ku'o .e le ni ganra poi pa namcu cu se jmina ke'a
+  let layout = table.laidOut
+  (table.indexRead(layout.at_shapes)[0], layout.shared, layout.nominal)
+
+
+func rebuilt*(
+  table: string, codes, shared: seq[string], count_new: int, box = none(array[4, int])
+): string =
+  ## le cartu poi `codes` .e `shared` cu basti le tarmi .e le pagbu be ro lertai pe ke'a
+  ##   .i `count_new` cu klani lo cnino lertarmi
+  let
+    (names, at_tops) = table.indexRead(table.byteAt(2))
+    (tops, at_texts) = table.indexRead(at_tops)
+    texts = table.indexRead(at_texts)[0]
+    layout = table.laidOut
+    top = tops[0].entriesRead
+    size = int(top[KEY_PRIVATE][0])
+    at_parts = int(layout.private.getOrDefault(KEY_PARTS, @[0.0])[0])
+    at_end = if at_parts == 0: layout.at_private + size
+      else: table.indexRead(layout.at_private + at_parts)[1]
+    private = table[layout.at_private..<at_end]
+  doAssert at_parts == 0 or at_parts >= size, "Parts should follow private part."
+  doAssert box.isNone or KEY_BOX in top, "Table should have box that new one replaces."
+  doAssert top.getOrDefault(KEY_ENCODING, @[0.0])[0] <= 1, "Encoding should be known one."
+
+  # ro cnino lertarmi cu cpacu pa cmene ki'u lo nu le lertai cu cpedu la'e di'u
+  let at_old = int(top.getOrDefault(KEY_NAMES, @[0.0])[0])
+  doAssert count_new == 0 or at_old > 2, "Font should name its own glyphs."
+  var ids = if at_old > 2: table.namesRead(at_old, codes.len - count_new) else: @[]
+  for k in 0..<count_new: ids.add STRINGS_KNOWN + texts.len + k
+  let texts_new = texts & toSeq(0..<count_new).mapIt("z" & $it)
+  var (charset, k) = ((if ids.len > 0: $char(2) else: ""), 0)
+  while k < ids.len:
+    var n = k
+    while n + 1 < ids.len and ids[n + 1] == ids[n] + 1: inc n
+    charset.add ids[k].toBytes16 & toBytes16(n - k)
+    k = n + 1
+
+  func topLaid(at_names, at_shapes, at_private: int): string =
+    ## ciska le ralju liste
+    ##   .i ro namcu poi cusku pa stuzi cu ponse mu bivjetka
+    ##   .i se ki'u bo le ni le liste cu clani na cenba va'o lo nu lo stuzi cu cenba
+    for (key, bytes) in tops[0].partsRead:
+      result.add(
+        if key == KEY_NAMES and at_old > 2: at_names.toLong
+        elif key == KEY_GLYPHS: at_shapes.toLong
+        elif key == KEY_PRIVATE: size.toLong & at_private.toLong
+        elif key == KEY_BOX and box.isSome: box.get.mapIt(it.toLong).join
+        else: bytes)
+      if key >= 256: result.add char(MARK_LONG) & char(key - 256) else: result.add char(key)
+  # le stuzi be ro liste cu cfari ba lo nu le ralju liste cu se merli
+  let
+    before = table[0..<table.byteAt(2)] & names.indexLaid
+    after = texts_new.indexLaid & shared.indexLaid
+    shapes = codes.indexLaid
+    at_names = before.len + @[topLaid(0, 0, 0)].indexLaid.len + after.len
+    at_shapes = at_names + charset.len
+  before & @[topLaid(at_names, at_shapes, at_shapes + shapes.len)].indexLaid & after & charset &
+      shapes & private
 
 
 func widened*(table: string, glyph, width: int): string =
@@ -272,32 +417,9 @@ func widened*(table: string, glyph, width: int): string =
   ##   .i ku'i su'o samtci cu tcidu le namcu pe le tarmi
   ##   .i da'i va'o lo nu re namcu cu frica kei le kunti stuzi cu ganra `6–9 px` po'o
   ##   .i mi pu merli la'e di'u ne'i `headless shell 153` de'i `2027-01-02`
-  ##   .i le sivni liste cu bilga lo nu bavla'i le liste be lo tarmi
-  ##   .i ki'u bo pa namcu po'o cu cusku le stuzi be ri
-  let
-    layout = table.laidOut
-    (codes, at_next) = table.indexRead(layout.at_shapes)
-    nominal = int(layout.private.getOrDefault(KEY_NOMINAL, @[0.0])[0])
-    code = char(28) & toBytes16(width - nominal) & char(14)
-    change = code.len - codes[glyph].len
-    size = table.byteAt(layout.at_shapes + 2)
-    at_code = layout.at_shapes + 3 + (codes.len + 1) * size +
-        codes[0..<glyph].mapIt(it.len).foldl(a + b, 0)
-    at_mark = table.find(char(28) & layout.at_private.toBytes16 & char(KEY_PRIVATE))
+  let layout = table.laidOut
+  var codes = table.indexRead(layout.at_shapes)[0]
   doAssert codes[glyph].traced(layout.parts, layout.shared).len == 0,
       "Glyph that takes new width should draw nothing; got `" & $glyph & "`."
-  doAssert layout.at_private == at_next and at_mark in 0..<layout.at_shapes,
-      "Private part should follow shapes, with its place in 2 bytes; got `" &
-      $layout.at_private & "`."
-
-  # ro stuzi poi bavla'i le lertarmi cu zenba lo mintu namcu
-  result = table[0..<at_code] & code & table[at_code+codes[glyph].len..^1]
-  for k in glyph+1..codes.len:
-    let at = layout.at_shapes + 3 + k * size
-    var rest = change
-    for n in countdown(size - 1, 0):
-      rest += result.byteAt(at + n)
-      result[at+n] = char(rest and 0xFF)
-      rest = rest shr 8
-    doAssert rest == 0, "Place of shape should fit in `" & $size & "` bytes."
-  for k, letter in toBytes16(layout.at_private + change): result[at_mark+1+k] = letter
+  codes[glyph] = toNumber(width - layout.nominal) & char(14)
+  table.rebuilt(codes, layout.shared, count_new = 0)

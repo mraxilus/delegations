@@ -34,15 +34,22 @@ func entry(key: int, numbers: varargs[int]): string =
   numbers.mapIt(char(28) & it.toBytes16).join & char(key)
 
 
-func tableMade*(codes: openArray[string], parts: openArray[string] = []):
-    tuple[table: string, at_shapes: int] =
+func tableMade*(
+  codes: openArray[string], parts: openArray[string] = [], is_named = false
+): tuple[table: string, at_shapes: int] =
   ## pa cartu poi vasru ro tarmi pe `codes` ku'o .e le stuzi be le liste be ri
   ##   .i `parts` cu se cpedu ta'i pa stuzi pe le sivni liste
-  func opened(at_shapes, at_private: int): string = "\x01\x00\x04\x02" & ["A"].indexed &
-      [entry(17, at_shapes) & entry(18, MADE_PRIVATE, at_private)].indexed & "\0\0\0\0"
+  ##   .i ro lertarmi cu ponse pa cmene va'o lo nu `is_named` cu jetnu
+  func opened(at_names, at_shapes, at_private: int): string =
     ## ro pagbu poi lidne lo tarmi
+    "\x01\x00\x04\x02" & ["A"].indexed & [(if is_named: entry(5, 0, 0, 0, 0) & entry(15, at_names)
+        else: "") &
+        entry(17, at_shapes) & entry(18, MADE_PRIVATE, at_private)].indexed & "\0\0\0\0"
   let
     shapes = codes.indexed
-    at_shapes = opened(0, 0).len
-  (opened(at_shapes, at_shapes + shapes.len) & shapes & entry(20, WIDTH_PLAIN) &
-      entry(21, WIDTH_NOMINAL) & entry(19, MADE_PRIVATE) & parts.indexed, at_shapes)
+    names = if is_named: "\x01\x00\x01" & char(codes.len - 2) else: ""
+    at_names = opened(0, 0, 0).len
+    at_shapes = at_names + names.len
+  (opened(at_names, at_shapes, at_shapes + shapes.len) & names & shapes &
+      entry(20, WIDTH_PLAIN) & entry(21, WIDTH_NOMINAL) & entry(19, MADE_PRIVATE) &
+      parts.indexed, at_shapes)

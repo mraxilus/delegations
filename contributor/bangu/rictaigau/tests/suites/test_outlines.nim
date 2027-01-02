@@ -6,9 +6,9 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[sequtils, strutils, tables, unittest]
+import std/[options, sequtils, strutils, tables, unittest]
 
-import ../../tools/outlines
+import ../../tools/outlines {.all.}  # `partsRead` .e `namesRead` cu na se dunda ro drata samtci
 import ./shapes
 
 
@@ -116,10 +116,45 @@ suite "Internal: Outlines":
       for width in [0, 500, 2000]:
         let
           made = table.widened(glyph, width)
-          (held, _) = made.indexRead(at_shapes)
+          (tops, _) = made.indexRead(made.indexRead(made[2].ord)[1])
+          (held, _) = made.indexRead(int(tops[0].entriesRead[17][0]))
         check made.outlines == table.outlines
-        check held[glyph].len == 4 and held[glyph][0] == char(28) and held[glyph][3] == ENDED[0]
-        check int(cast[int16](held[glyph][1].ord shl 8 or held[glyph][2].ord)) ==
-            width - WIDTH_NOMINAL
+        check (held[glyph][0..^2] & char(20)).entriesRead[20] == @[float(width - WIDTH_NOMINAL)]
+        check held[glyph][^1] == ENDED[0]
         for k, code in codes:
           if k != glyph: check held[k] == code
+
+
+  test "Number goes into shape and comes back, in as few bytes as it can":
+    for value in toSeq(-1200..1200) & @[-32768, -32767, 32766, 32767]:
+      let bytes = value.toNumber
+      checkpoint $value
+      check (bytes & char(20)).entriesRead[20] == @[float(value)]
+      check bytes.len == (if abs(value) <= 107: 1 elif abs(value) <= 1131: 2 else: 3)
+
+
+  test "List of any length goes into table and comes back":
+    for lengths in [newSeq[int](), @[0], @[3, 0, 5], @[200, 60], @[70_000, 1]]:
+      let items = lengths.mapIt(repeat('a', it))
+      checkpoint $lengths
+      check indexRead(".." & items.indexLaid & "X", 2) == (items, 2 + items.indexLaid.len)
+
+
+  test "Table written anew keeps each shape and name, and takes new shapes after them":
+    let
+      call = coded(10, -107)
+      codes = @[ENDED, coded(21, 50, 60) & call & call & ENDED, coded(21, 9, 8) & call & ENDED]
+      fresh = coded(21, 5, 6) & coded(29, -107) & ENDED
+      part = coded(5, 30, 40) & "\x0B"
+      (table, _) = codes.tableMade([part], is_named = true)
+      box = [-7, -300, 1200, 40_000]
+      made = table.rebuilt(codes & fresh, @[part], count_new = 1, some(box))
+      (tops, at_texts) = made.indexRead(made.indexRead(made[2].ord)[1])
+      (texts, _) = made.indexRead(at_texts)
+      parts = tops[0].partsRead.toTable
+    check made.outlines[0..^2] == table.outlines and made.outlines[1].len > 1
+    check made.outlines[^1] == (coded(21, 5, 6) & coded(5, 30, 40) & ENDED).traced
+    check made.shapesRead == (codes & fresh, @[part], WIDTH_NOMINAL)
+    let at_names = int((parts[15] & char(15)).entriesRead[15][0])
+    check made.namesRead(at_names, 4) == @[1, 2, 391] and texts == @["z0"]
+    check (parts[5] & char(5)).entriesRead[5] == box.mapIt(float(it))
