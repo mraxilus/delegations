@@ -406,6 +406,8 @@ func withKeys*[A](text, root: string, keys: openArray[Key[A]]): string =
   ##     Cost: person who takes line of version out gets each later key again.
   ##   Chord that text binds already stays so, and key that wants it is left out for good.
   ##   Text stays as it is where it holds no list of program, or version that nobody can read.
+  ##   Program stores what this gives, or calls it at each read of stored text, so page that reads
+  ##       that text again keeps its keys; never on text that person is typing.
   static:
     for action in A:
       doAssert $action != NODE_VERSION,
