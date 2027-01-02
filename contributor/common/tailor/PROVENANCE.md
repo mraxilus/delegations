@@ -566,18 +566,19 @@ settings needs a table, and no routine of its own.
 is the language, the answers, the voice, the grid of modalities, the files, the swipes and the rest
 of the eyes. A page adds how it draws, and what its events mean. So a third page starts from there.
 
-**Each page opens with its path, which leads to the page of the repository and to the home page of
-the project.** `tools/page.nim` asks `koch name-pages` for the path and for the whole title. So both
-come from the table of pages in `README.md`, and a page that this table does not name stops the
-build. The path is one line above the heading, so the bar stays as high as its tabs. A title turns
-its last name alone with the language, since the names before it are the same in each one. Verified
-by the drive, which reads both links, and follows the path home by enter.
+**Each page holds its path in its title alone, and shows none.** A person uses both pages as
+programs, and a path over the name of a program looks out of place. The Architect said so of another
+page, and the curator took it as the rule for each program (issue 2008). Verified by the drive,
+which finds no link and no name of the path on either page.
+
+`tools/page.nim` asks `koch name-pages` for the whole title. So it comes from the table of pages in
+`README.md`, and a page that this table does not name stops the build. A title turns its last name
+alone with the language, since the names before it are the same in each one.
 
 - **The last name of a title stands in three places**: the table of pages, the shell and the table
   of words of the page. The build ties the first two, and the drive holds all three equal.
-- **The desk takes enter for itself elsewhere**, and gives it back to a link.
-- **Cost: neither eyes nor the one button reach these links**, since they are no action of the
-  program.
+- **Cost: no page leads back to the home page of the project**, so a person goes back by the list of
+  pages.
 
 **Each page has one picture for its card, in `pages/pictures/`.** The picture of the home
 page shows three things of the desk. That of the desk shows a cup on its way to a place, and that of
