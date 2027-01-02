@@ -652,13 +652,13 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c`, version
-  0.9.7, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `contributor/common/tallier`, version 0.6.1, and
-  `contributor/common/glazier`, version 0.9.0, under the same licence. So one pin moves all three.
+  `contributor/bangu/ricysoho`. The commit is `3bf6ab6792327ac7b9a133a7ad94b51859a1c684`, version
+  0.9.11, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `contributor/common/tallier`, version 0.8.1, and
+  `contributor/common/glazier`, version 0.18.0, under the same licence. So one pin moves all three.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
-- The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-01, a trial outside
+- The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-02, a trial outside
   the repository ran that parser and this one over the texts of the recordings. Each read as many
   words, in the three ways of `drive`. The reading of the Architect ran so on version 0.6.0 alone,
   on 2026-12-27. Nobody ran the counts by loudness again.
@@ -677,13 +677,11 @@ tree stands there, since other projects own them.
 - `tallier` measures the times that the sidebar shows, and only while it shows them.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
-- The build asks `koch name-pages` for the path above the heading, so no file here copies an
-  address of it. Koch reads each one from the `README.md` of the repository, of `bangu` or of this
-  project. A copy in the shell would go stale each time that koch links one more page.
-- It finds the page by its title, so `Message.PageTitle` and the row in `README.md` say the same
-  words. `test_page.nim` holds that.
-- Each page that a build writes runs koch once more. That took 0.5 s on 2026-12-31, on the machine
-  of this delegate, with koch compiled before.
+- No path stands over its name, since a person uses it as a program, as the Architect ruled (#2008).
+  The row of the page in `README.md` has the state `tool` for that. The title of its tab still names
+  the whole path, and the home page of the project links it.
+- Koch finds that row by the title, so `Message.PageTitle` and the row say the same words.
+  `test_page.nim` holds that, and that the shell holds no path.
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
@@ -818,7 +816,7 @@ to 16 of 18 came right.
 **The drive gives each text the width that a person sees.** The Chromium of the store rounds each
 glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
 text that leaves its box for a person could pass there. In each mode, the suite reads the texts of
-the path, the heading and the buttons. It fails where each one is a whole number of pixels wide.
+the heading and the buttons. It fails where each one is a whole number of pixels wide.
 Measured by hand on 2026-12-31: `Open a recording` is 121 px wide without the flag, and 123.02 px
 with it.
 
@@ -873,9 +871,18 @@ one, so the page goes on to follow live speech. Elsewhere it is the first one be
   the lines changed. So the text would move by one line each time that the sidebar opens and closes.
 - A page at its end can stop to follow live speech once a card opens there. The chosen syllable
   stays, and the longer text below it puts the end further away.
-- **The cost: a text shorter than the window can move, since nothing can scroll there.** On a phone,
-  the last of seven syllables goes down by 54 pixels, since the bar takes a second line beside the
-  sidebar. With four such phrases it goes down by 236, as the lines above it wrap (2027-01-01).
+- **A text shorter than the window stays too**, as the shared sidebar lengthens such a page until it
+  can scroll. Without that, the last of seven syllables went down by 54 pixels on a phone, where the
+  bar takes a second line beside the sidebar.
+- **The cost: a syllable right below the bar of a phone moves once, and stays there.** The second
+  line of the bar would hide it, so the shared sidebar shows it 28 pixels below that line. In a
+  window of 390 pixels, the first line of a long text went down by 37 pixels (2027-01-02).
+- So the page reads the place of its syllable once the sidebar has moved it. It would else take the
+  first syllable of a short line for it. That one starts no line once the lines are long again, and
+  the text then moves by one line. `browser/suite_speech.nim` holds that at eight lines.
+- On a phone, one phrase that fits the window moves up by 10 pixels as the times close, the first
+  time only. The shared sidebar cannot scroll above the start of the page, and holds the new place.
+  A repair of one line there passed a trial, and `ricysoho` has it to judge (#1920).
 - The buttons stay in one line beside the sidebar, and scroll there. On a phone they would take five
   lines, and move that text by 200 pixels more.
 
@@ -972,19 +979,16 @@ and the drive compares them by `tests/browser/guard_page.nim`.
   listener as compiled.
 - **Each count is exact, so the guard takes no band.** Six runs on 2027-01-01 gave the same counts,
   three of them beside six busy programs. One run takes 6 to 15 s.
+- **The guard counts the page as it ships**, since nothing in it comes from another folder.
 - **Where a change of cost is meant, `recount` writes the counts again.** The commit that holds them
   says what the cost buys. A new Chromium in the store asks for a `recount` too. Where
   `LOJBAN_CHROMIUM` names another one, the guard says that it did not run.
 - **Each act must leave its mark on the page**, or the guard stops. Else an act that broke would
   only look cheaper, and the next `recount` would keep it so.
-- **Five faults were planted by hand on 2027-01-01, and the guard failed on each one.** The sidebar
+- **Five faults were planted by hand on 2027-01-02, and the guard failed on each one.** The sidebar
   was laid out twice. A style of each syllable hung on the open sidebar. Each piece of speech drew
   the whole text again. A card closed, and left the sidebar open. The page sought the first syllable
   in sight one by one.
-- **Most of what the times cost there is a search for the step of the clock.** The clock of a
-  guarded page stands still, so `tallier` reads it 200,000 times before it gives up. The clock of a
-  real page moves, so that search should end sooner, and nobody timed it here. Version 0.8.1 of
-  `tallier` should leave it out under the guard (#1698).
 - **It counts how often the browser lays the page out, and never how long that takes.** So a style
   that makes each layout of a long text slower passes. The time to paint counts nowhere either.
 - **What a handler leaves to a promise counts nowhere**, as what the page does once the clipboard
