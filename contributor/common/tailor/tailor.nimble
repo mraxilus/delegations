@@ -4,7 +4,7 @@
 #       by `tallier`. So feature requires all three, as `curator/knoller` requires its profiler.
 #     They stand in one clone, since requirement gives address of repository.
 
-version = "0.7.0"
+version = "0.8.0"
 author = "Emmanuel M. Smith"
 description = "Let every way of input reach every action of program, alone or with another."
 license = "Prosperity-3.0.0"
