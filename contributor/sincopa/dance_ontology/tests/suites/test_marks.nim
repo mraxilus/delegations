@@ -248,7 +248,7 @@ suite "Internal: Every page this project publishes":
     check isTitleCased(TITLE)
 
 
-  test "each page has its whole path as title, and links it above its short heading":
+  test "each page has its whole path as title, and only page to read links it above its heading":
     #  Hold path as `koch name-pages` prints it: hook on publish reads neither its words nor order.
     #    Each address is first one of its `README.md`, as koch takes it.
     #    Law of Reference holds it there, and drive holds heading that script of Explorer writes.
@@ -265,11 +265,13 @@ suite "Internal: Every page this project publishes":
         "<span aria-hidden=\"true\"> › </span>" &
         "<a href=\"" & home & "\">Dance Ontology</a></nav>"
     check toTitle("Explorer") == "Delegations › Síncopa › Dance Ontology › Explorer"
-    check HEAD_BODY.find(LINKS_PATH) in 0..<HEAD_BODY.find("<h1>" & TITLE & "</h1>")
+    # Page that person uses as program shows no path over its name, by its own links or shared ones.
+    check "<h1>" & TITLE & "</h1>" in HEAD_BODY
+    check repository notin HEAD_BODY and domain notin HEAD_BODY
     let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
     check "<title>" & toTitle("Explorer") & "</title>" in explorer
-    check explorer.find(LINKS_PATH) in 0..<explorer.find("<div id=\"app\">")
-    check explorer.count(LINKS_PATH) == 1
+    check "<div id=\"app\">" in explorer
+    check repository notin explorer and domain notin explorer
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":

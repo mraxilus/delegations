@@ -39,8 +39,6 @@ const  #  Name page, and hold markup and style rules it adds to shared ones.
   HEAD_BODY = """
 <main class="rigview">
   <header>
-    """ & LINKS_PATH & """
-
     <h1>""" & TITLE & """</h1>
     <p class="lede">The stage draws every capsule the engine tests for contact, and
       nothing more. Each capsule runs between the two points the engine reports, at

@@ -3,8 +3,8 @@
 ##       `<dir>/artifact.html`.
 ##   Bundle drops document wrapper too: it is written for embedding in page that supplies its own.
 ##     That is what publishing it expects.
-##   Published page is titled by its whole path, and same path stands above its heading.
-##     Page served locally keeps its own plain name, and stands alone.
+##   Published page is titled by its whole path, and page served locally keeps its own plain name.
+##     Nothing shows path above heading, since person uses this page as program (GUIDE.md).
 ##   Cost: runs once per build, so no hot path exists (unmeasured).
 
 {.experimental: "strictFuncs".}
@@ -18,7 +18,7 @@ import ./title
 
 
 func folded*(markup, script, name: string): string =
-  ## Fold script into markup that loads it by name, and open page with links of its path.
+  ## Fold script into markup that loads it by name, and title page by its path.
   let tag = "<script src=\"" & name & ".js\"></script>"
   # Find each mark that bounds head and body, so absent one fails by name and slices nothing.
   for mark in ["<title>", "</style>", "<body>", "</body>"]:
@@ -31,12 +31,11 @@ func folded*(markup, script, name: string): string =
     body_end = markup.find("</body>")
   var head = markup[head_first..<head_end]
   head = head.replace("<title>", "<title>" & toTitle(""))
-  head = head.replace("</style>", STYLE_PATH & "</style>")
   var body = markup[body_first..<body_end]
   doAssert body.contains(tag),
     "Markup should load its script as bundle expects; got none named `" & name & "`."
   body = body.replace(tag, "<script>\n" & script & "\n</script>")
-  head & "\n" & LINKS_PATH & body
+  head & "\n" & body
 
 
 proc bundle(directory, name: string) =

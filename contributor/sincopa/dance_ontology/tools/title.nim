@@ -4,14 +4,15 @@
 ##   | Code       | Meaning                                                             |
 ##   |------------|---------------------------------------------------------------------|
 ##   | toTitle    | whole path of page: what tab of browser and list of pages show      |
-##   | LINKS_PATH | same path without page itself, as links that stand above heading    |
-##   | STYLE_PATH | look of those links, which each page puts into its style sheet      |
+##   | LINKS_PATH | same path without page itself, as links above page to read          |
+##   | STYLE_PATH | look of those links, which each page to read puts into style sheet  |
 ##   |------------|---------------------------------------------------------------------|
 ##
 ##   Path opens with name of repository, so list that holds pages of several projects sorts them.
-##   Heading of page stays short, since its path stands above it.
+##   Heading of page stays short, since its title holds path.
+##     Page to read shows path above it too, and page that person uses as program does not.
 ##   `koch name-pages` prints both for each page of table in `README.md`, by names of folders.
-##     Hook on each publish refuses another title, and page that lacks one of three addresses.
+##     Hook on each publish refuses another title, and page to read that lacks one of addresses.
 ##       It reads neither words of path nor its place, so `test_marks.nim` holds both.
 ##   Addresses are read as this compiles: of home page off that table, of page of repository off
 ##       `README.md` at root, and of page of domain off `README.md` above this project.
