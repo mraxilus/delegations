@@ -58,10 +58,12 @@
 ##   No reading takes first word that breaks text, given words before it.
 ##     So change past that word repairs nothing, but where `bu` or `zei` joins word right after it.
 ##     Search tries one word past it, and each word where no stage reads some word.
-##     `reach` of parser names it, and `at` names earlier one where words inside quotation break.
-##   Word that is none of lojban, as `klma`, stays so whatever stands beside it, but inside `zoi`.
+##     `reach` of parser names it, and `at` can name earlier one where words inside quotation break.
+##   Word that is none of lojban, as `klma`, stays so but inside `zoi` or after `fa'o`.
 ##     So search tries each change of that word, and elsewhere only words that open such quotation.
 ##       Each try reads that word again, so time of other tries would be most of search.
+##     Sentence can hold `zoi`, `la'o` or `fa'o` already, and change beside it can wake it.
+##       So search tries each change there.
 ##   Words that `si`, `sa` and `su` erase, and those after `fa'o`, are no fault (19.13, 19.15).
 ##     So no repair adds one of those four, which would hide fault and not repair it.
 ##     Cost: no repair touches erased word, but where it touches other word.
@@ -154,6 +156,12 @@ func constructWordsByClass(): seq[tuple[terminal: Terminal, words: seq[string]]]
       if entry.selmaho == selmaho and entry.word != named: result[^1].words.add entry.word
 
 
+func constructWordsHiding(): seq[string] {.compileTime.} =
+  ## List words that take misspelled word out of text, where nothing quotes them.
+  for entry in LIST_CMAVO:
+    if entry.selmaho in {Selmaho.Faho, Selmaho.Zoi}: result.add entry.word
+
+
 const  #  Name words that repair tries, and marks that are no fault.
   WORDS_BY_CLASS = constructWordsByClass()
     ## Give each class its words; search puts first one in text that ends no quotation there.
@@ -175,6 +183,8 @@ const  #  Name words that repair tries, and marks that are no fault.
     &"{TAG_UNREAD} {Refusal.Stream} {it}"
   )
     ## List leaves of words that are none of lojban, for their letters alone.
+  WORDS_HIDING = constructWordsHiding()
+    ## Name words that can wake, and hide misspelled word then.
 
 
 
@@ -677,6 +687,14 @@ func isQuoting(piece: string): bool = piece.readWord.toTerminal == some(Selmaho.
   ## Test whether piece is `zoi` or `la'o`.
 
 
+func isHiding(piece: string): bool =
+  ## Test whether piece spells word that can take misspelled one out of text.
+  ##   Read letters and not words, since piece can join it to others, as `zozoi` does.
+  ##     Cost: search takes longer beside word such as `klazoi`.
+  let letters = piece.replace(",")
+  WORDS_HIDING.anyIt(it in letters)
+
+
 func terminal(piece: string): Option[Terminal] =
   ## Give class of word, digit among them, which stands for word of `PA`.
   if piece.len == 1 and piece[0] in Digits: some(Selmaho.Pa.toTerminal)
@@ -755,7 +773,7 @@ func repairs(
     words_held = pieces.mapIt(text[it].toLowerAscii)
     openings = (1..pieces.high).toSeq.filterIt(words_held[it-1].isQuoting)
     misspelled =
-      if words_held.anyIt(it.isQuoting): @[]
+      if words_held.anyIt(it.isHiding): @[]
       else: sentences[k].leaves.filterIt(it.terminal in TERMINALS_MISSPELLED).mapIt(
         it.words[0].start ..< it.words[^1].finish
       )
