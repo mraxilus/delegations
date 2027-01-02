@@ -317,7 +317,14 @@ func open*(
         )
       for i in open.first..open.last:
         let is_enabled = not lists.greys.isGrey(i)
-        discard controls.press(NAME_ENTRY, open.rowFrame(i), KindControl.Name, i, is_enabled)
+        discard controls.press(
+          NAME_ENTRY,
+          open.rowFrame(i),
+          KindControl.Name,
+          i,
+          is_enabled,
+          is_chosen = i == lists.chosen
+        )
       result = some(open)
   controls.keepLit lists.lit
   controls.endControls

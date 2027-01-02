@@ -114,22 +114,23 @@ type  #  Define control, and what program learns of it.
       ## Tell whether act ended that changed it, so undo takes back whole drag at once.
 
 type  #  Define what stands in frame, for who asks of it from outside.
-  FormStanding* {.pure.} = enum Sheet, Part, Group, Control, Slider, Field, Number, List
-    ## Define what stands there, by routine that declares it.
+  FormStanding* {.pure.} = enum Sheet, Part, Group, Control, Slider, Field, Number, List, Entry
+    ## Define what stands there, by routine that declares it; `Entry` is one of list that is open.
 
   Named* = tuple[name: string, index: int]  ## Define what names it, as program declared it.
 
   Standing* = object  ## Define one thing of last whole frame.
-    name*: string
-    index*: int
+    name*: string  ## Hold name that program gave it. Entry has that of its list.
+    index*: int  ## Hold its number. That of entry is its place in list.
     form*: FormStanding
     kind*: KindControl  ## Say which control it is, where `form` says that it is one.
     holder*: Option[Named]  ## Name sheet, part or group that holds it; none holds outermost ones.
     frame*: FrameLaid  ## Hold where it stands. Group has no box, so its own is empty.
     shown*: FrameLaid  ## Hold what parts and cuts around it leave of that.
     is_enabled*: bool
-    is_chosen*: bool
-    is_focused*: bool  ## Tell whether keys go to it.
+    is_chosen*: bool  ## Tell whether it is chosen one of its group or list.
+    is_lit*: bool  ## Tell whether it is entry that Enter takes now.
+    is_focused*: bool  ## Tell whether keys go to it. List has them while it stands open.
     is_over*: bool  ## Tell whether pointer stands over it, and nothing between both.
 
 type  #  Define what frame declared.
@@ -1545,7 +1546,6 @@ func isPointerTaken*(controls: Controls): bool =
   controls.side == Side.Controls or
       (controls.side == Side.Nobody and controls.isOurs(controls.shown.find(controls.over)))
 
-
 func shape*(controls: Controls): PointerShape =
   ## Say how pointer looks where it stands, as browser does; `showPointer` of window shows it.
   ##   Topmost box under it says so, whatever button holds.
@@ -1635,8 +1635,23 @@ func stepBy*(controls: var Controls, name: string, steps: int, index = 0) =
 
 func isInternal(box: Box): bool =
   ## Tell whether glazier declared box for itself: cut, or what open list takes pointer by.
-  box.layer == Layer.Cut or
-      box.id.name in [hash(NAME_VEIL), hash(NAME_ENTRIES), hash(NAME_ENTRY)]
+  box.layer == Layer.Cut or box.id.name in [hash(NAME_VEIL), hash(NAME_ENTRIES)]
+
+func isEntry(box: Box): bool = box.id.name == hash(NAME_ENTRY)
+  ## Tell whether box is entry of list that stands open.
+
+
+func form(box: Box): FormStanding =
+  ## Say what box is, by routine of program that declared it.
+  if box.isEntry: return FormStanding.Entry
+  case box.layer
+  of Layer.Sheet: FormStanding.Sheet
+  of Layer.Part: FormStanding.Part
+  of Layer.Cut, Layer.Group: FormStanding.Group
+  of Layer.Control: FormStanding.Control
+  of Layer.Slider: FormStanding.Slider
+  of Layer.Field: (if box.is_number: FormStanding.Number else: FormStanding.Field)
+  of Layer.List: FormStanding.List
 
 
 func named(controls: Controls, at: int): Named =
@@ -1644,10 +1659,16 @@ func named(controls: Controls, at: int): Named =
   (controls.words_shown[controls.shown[at].name], controls.shown[at].id.index)
 
 
+func holder(controls: Controls, at: int): int =
+  ## Find what program declared it in, or -1; that of entry is its list.
+  if controls.shown[at].isEntry: return controls.shown.find(controls.opened)
+  result = controls.shown[at].around
+  while result >= 0 and controls.shown[result].isInternal: result = controls.shown[result].around
+
+
 func placeUnder(controls: Controls): int =
-  ## Find what stands under pointer, or -1. Entry of open list counts as that list.
+  ## Find what stands under pointer, or -1.
   result = controls.shown.find(controls.over)
-  if controls.isInList(result): result = controls.shown.find(controls.opened)
   if result >= 0 and controls.shown[result].isInternal: result = -1
 
 
@@ -1655,26 +1676,19 @@ func toStanding(controls: Controls; at, under: int): Standing =
   ## Say what stands there, in words of program that declared it; `under` is place under pointer.
   let
     box = controls.shown[at]
-    (name, index) = controls.named(at)
-  var around = box.around
-  while around >= 0 and controls.shown[around].isInternal: around = controls.shown[around].around
+    (is_entry, holder) = (box.isEntry, controls.holder(at))
+    name = controls.named(if is_entry and holder >= 0: holder else: at).name
   Standing(
     name: name,
-    index: index,
-    form: case box.layer
-      of Layer.Sheet: FormStanding.Sheet
-      of Layer.Part: FormStanding.Part
-      of Layer.Cut, Layer.Group: FormStanding.Group
-      of Layer.Control: FormStanding.Control
-      of Layer.Slider: FormStanding.Slider
-      of Layer.Field: (if box.is_number: FormStanding.Number else: FormStanding.Field)
-      of Layer.List: FormStanding.List,
+    index: box.id.index,
+    form: box.form,
     kind: box.kind,
-    holder: if around >= 0: some(controls.named(around)) else: none(Named),
+    holder: if holder >= 0: some(controls.named(holder)) else: none(Named),
     frame: box.frame,
     shown: box.shown,
     is_enabled: box.is_enabled or box.layer in {Layer.Sheet, Layer.Part, Layer.Group},
     is_chosen: box.is_chosen,
+    is_lit: is_entry and controls.lit == box.id.index,
     is_focused: controls.focus == some(box.id),
     is_over: at == under
   )
@@ -1684,7 +1698,7 @@ func standing*(controls: Controls): seq[Standing] =
   ## List what stands in last whole frame, in order in which Tab walks it.
   ##   It is for who asks from outside: screen reader of system, and script that drives window.
   ##     Each sheet, part and group stands there too, before what it holds of its own rank.
-  ##   Entries of open list are for `rows` of it, and stand here as that list alone.
+  ##   Entries of open list that show come last. `takeEntry` of lists takes one as reader asks.
   ##   It is made anew at each call, so call it where somebody listens, and not in each frame.
   let under = controls.placeUnder
   for at in controls.shown.ranked:
@@ -1700,7 +1714,7 @@ func focused*(controls: Controls): Option[Standing] =
 func under*(controls: Controls): Option[Standing] =
   ## Say what stands under pointer, topmost; none where nothing does, or none ever came.
   ##   Press of pointer falls on it. It is sheet or part itself where no control stands there.
-  ##   Entry of open list counts as that list, and window beside it as nothing.
+  ##   Window beside open list is nothing, though that list takes each press there.
   let at = controls.placeUnder
   if at >= 0: result = some(controls.toStanding(at, at))
 

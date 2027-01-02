@@ -26,8 +26,8 @@ func toLine(one: Standing): string =
   result.add " " & one.name & " " & $one.index
   if one.holder.isSome: result.add " in " & one.holder.get.name & " " & $one.holder.get.index
   for (is_so, word) in [
-    (not one.is_enabled, "grey"), (one.is_chosen, "chosen"), (one.is_focused, "focused"),
-    (one.is_over, "over"),
+    (not one.is_enabled, "grey"), (one.is_chosen, "chosen"), (one.is_lit, "lit"),
+    (one.is_focused, "focused"), (one.is_over, "over"),
   ]:
     if is_so: result.add ", " & word
 
@@ -203,34 +203,52 @@ suite "Internal: What Stands in Frame":
     check count >= COUNT_NAMED_LEAST
 
 
-  test "a list that stands open is the list itself, and the window beside it is nothing":
+  test "a list that stands open has a row for each entry that shows":
     var
       controls: Controls
       lists: Lists
       chosen = 1
+    const names = ["one", "two", "three", "four", "five"]
 
     proc draw(): Option[Open] {.discardable.} =
-      ## Lay list out, and its entries where it stands open.
+      ## Lay list out among others, and its entries where it stands open.
       controls.begin(HEIGHT, SECONDS_FRAME)
-      chosen = lists.choose(
-        controls, "unit", (20.0, 20.0, 100.0, 20.0), ["one", "two", "three"], chosen
-      ).index
-      discard controls.press("under", (20.0, 40.0, 100.0, 20.0))
-      result = lists.open(controls, (600.0, HEIGHT), 20)
+      controls.sheet("panel", (10.0, 10.0, 200.0, 200.0)):
+        chosen = lists.choose(
+          controls, "unit", (20.0, 20.0, 100.0, 20.0), names, chosen,
+          greys = [false, false, true], index = 4
+        ).index
+        discard controls.press("under", (20.0, 40.0, 100.0, 20.0))
+      result = lists.open(controls, (600.0, HEIGHT), 20, rows_most = 4)
       controls.finish
 
     draw()
-    controls.unfold("unit")
+    controls.unfold("unit", 4)
     for _ in 1..2: draw()
+    controls.takeMotion(50, 50, SECONDS_FRAME)
     let open = draw()
-    check open.isSome
-    check controls.standing.mapIt(it.toLine) == ["List unit 0, focused", "Control Button under 0"]
-    for (x, y, is_list) in [(50.0, 50.0, true), (50.0, 30.0, false), (300.0, 300.0, false)]:
+    check controls.standing.mapIt(it.toLine) == [
+      "Sheet panel 0",
+      "List unit 4 in panel 0, focused",
+      "Control Button under 0 in panel 0",
+      "Entry unit 0 in unit 4, lit, over",
+      "Entry unit 1 in unit 4, chosen",
+      "Entry unit 2 in unit 4, grey",
+      "Entry unit 3 in unit 4",
+    ]
+    for row in lists.rows(open.get):
+      let one = controls.standing[3+row.index]
+      check (one.index, one.frame, one.is_lit, one.is_chosen, one.is_enabled) ==
+          (row.index, row.frame, row.is_lit, row.is_chosen, not row.is_grey)
+    check controls.under.get.toLine == "Entry unit 0 in unit 4, lit, over"
+    # Field of list, and window beside it, are nothing while it stands open.
+    for (x, y) in [(50.0, 30.0), (300.0, 300.0)]:
       controls.takeMotion(x, y, SECONDS_FRAME)
-      checkpoint $x & ", " & $y
-      check controls.under.isSome == is_list
-      if is_list: check controls.under.get.toLine == "List unit 0, focused, over"
-      check controls.isPointerTaken
+      check controls.under.isNone and controls.isPointerTaken
+    # Reader takes one by its place.
+    check controls.takeEntry(3)
+    for _ in 1..2: draw()
+    check chosen == 3 and controls.standing.mapIt(it.form).count(FormStanding.Entry) == 0
 
 
 
