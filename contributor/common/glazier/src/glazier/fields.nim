@@ -362,8 +362,9 @@ when not defined(js):
     fields.say(rank, numeral.number, if is_back: numeral.before else: text)
 
 
-  proc step(fields: var Fields, rank: int, is_up: bool): bool =
-    ## Move number to next multiple of its step, as one act that is done, and tell whether it did.
+  proc step(fields: var Fields, rank: int, is_up: bool, count = 1.0): bool =
+    ## Move number by so many multiples of its step, as one act that is done, and tell whether it
+    ##     did.
     ##   Text that says none counts as 0, as on page.
 
     template kept: untyped = fields.kept[rank]
@@ -371,7 +372,7 @@ when not defined(js):
 
     let
       number = kept.shown
-      next = number.stepped(kept.numeral.step, is_up)
+      next = number.stepped(kept.numeral.step, is_up, count)
     if next == number: return
     let text = next.toFigures(kept.numeral.step)
     kept.caret.replace(fields.steps, kept.key, text.toTyped(text.len, text.len))
@@ -398,8 +399,7 @@ when not defined(js):
     of Act.Raise, Act.Lower:
       field.is_ended = fields.step(rank, act.act == Act.Raise) or field.is_ended
     of Act.StepByProgram:
-      for _ in 1..int(abs(act.by)):
-        field.is_ended = fields.step(rank, act.by > 0) or field.is_ended
+      field.is_ended = fields.step(rank, act.by > 0, abs(act.by)) or field.is_ended
     of Act.WriteByProgram:
       let
         typed = default(Typed).insert(act.letters, bytes_most)

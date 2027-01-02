@@ -842,7 +842,7 @@ suite "Internal: Fields of Numbers":
       check asked.ends == (if steps == 0: "" else: "f") and asked.focused == -1
       if steps == 0: continue
       asked.act "focus f"
-      for _ in 1..abs(steps): asked.act "key Control+z"
+      asked.act "key Control+z"  # What reader asks for at once is one act.
       check asked.numbers[0] == NUMBERS[0]
 
 

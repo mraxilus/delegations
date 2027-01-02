@@ -183,6 +183,25 @@ suite "Internal: Numbers":
     check count_parted > count_parted_least
 
 
+  test "many steps at once come where as many single ones do, and no further than last number":
+    const samples_walk = 2000
+    var random = initRand(20270102)
+    for _ in 1..samples_walk:
+      let
+        step = random.sample([0.1, 1.0, 0.25, 5.0, 1e-4, 30.0])
+        count = random.rand(1..40)
+        is_up = random.rand(1) == 0
+        number = step * random.rand(-100.0..100.0)
+      var walked = number
+      for _ in 1..count: walked = walked.stepped(step, is_up)
+      checkpoint $(number, step, count, is_up)
+      check number.stepped(step, is_up, float(count)).toFigures(step) == walked.toFigures(step)
+    for is_up in [false, true]:
+      let most = if is_up: STEPS_NUMBER_MOST else: -STEPS_NUMBER_MOST
+      check stepped(3.0, 0.5, is_up, count = 1e18) == 0.5 * most
+      check stepped(3.0, 1e307, is_up, count = 1e18) == 3.0  # No float holds that one.
+
+
   test "number stays where no figure tells it from next one, and so does what is none":
     for number in [1e14, 1e60, -1e60, Inf, -Inf]:
       for is_up in [false, true]: check number.stepped(0.1, is_up) == number
