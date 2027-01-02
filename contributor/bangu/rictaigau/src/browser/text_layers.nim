@@ -201,7 +201,8 @@ const  # lo stodi pe le papri
     ##   .i `1 ms` cu se ralte ki'u ro drata gunka pe le nu danre
   MS_LOOKED_FRAME = 3.0
     ## le mintu temci ca ro nu gunka poi bavla'i pa pixra to `loadLater` toi
-    ##   .i ro drata gunka pe le papri cu temci ji'i `1–2 ms`
+    ##   .i ro drata gunka pe le papri cu temci ji'i `1–2 ms` ne'i `headless Chromium` de'i
+    ##       `2027-01-02`
     ##   .i le se jdima cu du lo nu su'e ci drata pixra cu jarco re tarmi
   SCREENS_KEPT* = 2 * SCREENS_LOADED
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
@@ -6022,8 +6023,8 @@ proc loadSoon(flow: Flow) =
 proc loadLater(flow: Flow) =
   ## cpedu lo nu `unitsLoaded` cu gunka ba le bavla'i pixra to `#1489` toi
   ##   .i le nu gunka na cmima le nu pixra
-  ##   .i ki'u bo le skami cu pixra ze'a `3–4 ms`
-  ##   .i ji'a le papri cu gunka ze'a `3–5 ms`
+  ##   .i ki'u bo le skami cu pixra ze'a `3–4 ms` gi'e da'i jmina le temci be le papri
+  ##   .i le papri cu gunka ze'a `3–5 ms` ne'i `headless Chromium` de'i `2027-01-02`
   ##   .i da'i va'o lo nu le papri cu gunka ca le pixra kei ri cu temci lo zmadu be `8.33 ms`
   ##   .i ca lo nu denpa kei le samtci cu ka'e spuda pa nu danre
   flow.loadDropped
@@ -8265,7 +8266,7 @@ proc lookedAnew(flow: Flow) =
   ## punji le cnino se jarco ro pagbu to `#1489` .e `#1948` toi
   ##   .i ti zbasu no valsi gi'e basti no valsi
   ##   .i le pagbu poi vasru le linji poi se jgari cu cenba ca le gunka be le nu danre
-  ##   .i ro drata cu cenba ca le bavla'i pixra to `unitsLoaded` toi
+  ##   .i ro drata cu cenba ba le bavla'i pixra to `loadLater` toi
   ##   .i pa valsi poi ca'o se ciska cu mulno ca la'e di'u
   ##   .i ki'u bo le linji be ri cu cmene ta'i le pu se tcidu
   inc flow.revision
@@ -9342,8 +9343,11 @@ func far(view: View, seen: Slice[int]): int =
 proc quoteTurnedNow(flow: Flow, view: View) =
   ## `view` cu cpacu le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a
   ##   .i pa pagbu poi na cenba le stuzi be vo'a cu jarco le pu pixra ze'a lo nu ri denpa
+  ##   .i `spliced` cu cpedu lo bavla'i pixra
+  ##   .i ti basti la'e di'u lo nu gunka poi bavla'i le pixra to `#1489` toi
   flow.spliced(@[Splice(a: view.at, b: view.at + 1, views: @[view.quoteTurned])],
       TEXT_CURRENT.lengthUnits, is_now = false)
+  flow.loadLater
 
 
 proc quotesTurned() =
@@ -9393,7 +9397,7 @@ proc quoteSeenTurned(flow: Flow): bool =
 proc quoted(is_apart: bool) =
   ## jarco ja mipri lo linji ne'a le zunle be ro clani se sitna to `#2311D1` toi
   ##   .i va'o lo nu mipri kei ro linji be pa se sitna cu cnita ro valsi be ri
-  ##   .i ti cu cenba no se sitna gi'e cpedu lo bavla'i pixra
+  ##   .i ti cu cenba no se sitna gi'e cpedu lo bavla'i nu gunka
   ##   .i pa ju'agri poi se viska cu cenba ca ro pixra to `loadStepped` .e `#1489` toi
   ##   .i ki'u bo pa ju'agri cu cpedu `7 ms`
   ##   .i ku'i pa nu danre cu ponse `4 ms` po'o
