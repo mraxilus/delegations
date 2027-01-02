@@ -10,6 +10,8 @@ when compileOption("profiler"):
 
 import std/[jsffi, unicode]
 
+import ../src/tailor/chords
+
 
 type Hearing* = object  ## Define what speech calls: with reason of its end, and with words.
   ended*: proc (reason: cstring)
@@ -123,6 +125,18 @@ proc unlater*(timer: int) {.importjs: "clearTimeout(#)".}
 proc anglesClock*(): cstring {.importjs: """((d) =>
   [(d.getHours() % 12) * 30 + d.getMinutes() / 2, d.getMinutes() * 6].join(' '))(new Date())""".}
   ## Read angles of both hands of clock, in degrees.
+
+
+proc toPress*(event: JsObject): Press =
+  ## Read key that event of keyboard holds; Command counts as Control, as person of Mac expects.
+  let modifiers = [
+    Modifier.Control: event.ctrlKey.to(bool) or event.metaKey.to(bool),
+    Modifier.Alt: event.altKey.to(bool),
+    Modifier.Shift: event.shiftKey.to(bool),
+  ]
+  result = Press(key: $event.key.to(cstring), code: $event.code.to(cstring))
+  for modifier, is_held in modifiers:
+    if is_held: result.modifiers.incl modifier
 
 
 

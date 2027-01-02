@@ -285,6 +285,23 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
   await page.keyboard.up('F3');
   report('key that takes does so once while it stays down', !await page.isVisible('#control-theme'),
     'it opened first setting');
+
+  // Key goes by sign that it types, where German keyboard has it on 7 and with Shift.
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Alt+J" (bars', '"Ctrl+Slash" (bars'));
+  const turnedSign = await seat.value('bars');
+  await german.send('Input.dispatchKeyEvent',
+    { type: 'rawKeyDown', modifiers: 2 | 8, key: '/', code: 'Digit7', windowsVirtualKeyCode: 55 });
+  report('key is named by its sign, and its row names it to person and to screen reader',
+    await seat.value('bars') !== turnedSign &&
+    await page.getAttribute(row('bars'), 'aria-keyshortcuts') === 'Control+/' &&
+    (await page.getAttribute(row('bars'), 'title'))?.endsWith(' · Ctrl+/') === true,
+    `${await seat.value('bars')} ${await page.getAttribute(row('bars'), 'title')}`);
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Slash" (bars', '"ctrl+/" (bars'));
+  report('text names key that no keyboard has, and one that is near',
+    (await seat.texts('#file-problems li')).join().includes('Write `Ctrl+Slash`.'),
+    (await seat.texts('#file-problems li')).join('; '));
 }
 
 /** Quick steps of one field, which are one action to undo, and nothing of action before them. */

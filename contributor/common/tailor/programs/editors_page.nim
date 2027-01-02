@@ -313,9 +313,10 @@ proc drawKeys() =
   ##   Row shows none of them, since they made menu busy; text lists them all.
   for setting in Setting:
     let chords = FILE_KEYS.filterIt(it.action == some(setting)).mapIt(it.chord).deduplicate
-    setting.nodeTold.attribute("aria-keyshortcuts", cstring(chords.join(" ")))
+    setting.nodeTold.attribute("aria-keyshortcuts",
+      cstring(chords.mapIt(it.toShortcut).join(" ")))
     setting.nodeTold.attribute("title",
-      cstring((@[$shown(setting.described.helps)] & chords).join(" · ")))
+      cstring((@[$shown(setting.described.helps)] & chords.mapIt(it.toShown)).join(" · ")))
 
 
 proc drawGrid() =
@@ -357,9 +358,13 @@ proc draw(answer = none(Words)) =
 #[ Texts ]#
 
 proc readFile(text: string, start = TALK.state.settings): Settings[Setting] =
-  ## Read text of person, and name each setting there that stands in no menu.
+  ## Read text of person, and name each setting there that stands in no menu, and each key that no
+  ##   keyboard has.
   let read = text.readSettings(ROOT, start)
   (TEXT_FILE, FILE_KEYS, FILE_PROBLEMS) = (text, read.keys, read.problems)
+  for key in read.keys:
+    let problem = key.chord.problem
+    if problem.isSome: FILE_PROBLEMS.add Problem(line: key.line, words: problem.get)
   for told in readActions[Setting](text, ROOT).actions:
     if told.action in CATALOGUE.listed: continue
     FILE_PROBLEMS.add Problem(line: told.line, words: ($told.action).settingHidden)
@@ -1057,18 +1062,6 @@ proc turnSwipes(is_on: bool) =
 
 #[ Keys ]#
 
-func toChord(code, key: string, is_control, is_alt, is_shift: bool): string =
-  ## Write key as file names it: its letter, else place of key, with those held in one order.
-  ##   Letter goes first, since German keyboard has Z in place of Y, and French one others so.
-  ##   Alt on Mac writes sign in place of letter, so place of key stands in for it there.
-  var name = code
-  for prefix in ["Key", "Digit", "Arrow"]:
-    if code.startsWith(prefix): name = code[prefix.len .. ^1]
-  if key.len == 1 and key[0] in Letters: name = key.toUpperAscii
-  (if is_control: "Ctrl+" else: "") & (if is_alt: "Alt+" else: "") &
-      (if is_shift: "Shift+" else: "") & name
-
-
 proc focusControl(setting: Setting) =
   ## Move focus of keyboard to values of setting, on one in force.
   let
@@ -1166,15 +1159,16 @@ proc isKeyTaken(event: JsObject): bool =
     key = $event.key.to(cstring)
     is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
     is_alt = event.altKey.to(bool)
-    chord = toChord($event.code.to(cstring), key, is_control, is_alt, event.shiftKey.to(bool))
+    chord = event.toPress.toChord
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
   # Give key that file names what it calls there, in each view.
-  #   One without modifier waits outside fields, and so does signal, since field has own undo.
+  #   One that field takes itself waits outside fields.
+  #     So does signal, since field has undo of its own.
   #   Key that stays down steps on, but flips or takes once, since nobody means each one after.
   for binding in FILE_KEYS:
-    let is_waiting = is_typing and (binding.signal.isSome or not (is_control or is_alt))
+    let is_waiting = is_typing and (binding.signal.isSome or chord.isTyping)
     if binding.chord != chord or is_waiting: continue
     let is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
         binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
