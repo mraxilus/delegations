@@ -785,6 +785,48 @@ suite "Internal: Fields of Numbers":
       check page.numbers[0] == 7.501 and page.ends == "f"
 
 
+  test "a reader that writes the text which a number shows changes nothing":
+    var page = initPage()
+    page.rest
+    let text = page.text(1)
+    check text.parseFloat != NUMBERS[1]  # It hides figures.
+    page.controls.write("g", text)
+    page.rest
+    check page.numbers[1] == NUMBERS[1] and (page.ends, page.changes) == ("", "")
+    # What person typed before it ends, as by each other number.
+    page.act "select f"
+    page.act "type 7"
+    check page.numbers[0] == 7 and page.changes == "f"
+    (page.ends, page.changes) = ("", "")
+    page.controls.write("f", "7")
+    page.rest
+    check page.numbers[0] == 7 and (page.ends, page.changes) == ("f", "")
+
+
+  test "a drag goes on from the number that a reader writes or steps to meanwhile":
+    for (is_written, number, number_last) in [(true, "50", "50.1"), (false, "2.2", "2.3")]:
+      var page = initPage()
+      page.rest
+      check page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+      page.give page.controls.takeMotion(80, 34, page.now)
+      page.rest
+      check page.numbers[0].toFour == "1.7"
+      if is_written: page.controls.write("f", "50") else: page.controls.stepBy("f", 5)
+      page.rest
+      check page.numbers[0].toFour == number and page.ends == "f"
+      page.give page.controls.takeMotion(90, 34, page.now)
+      page.rest
+      check page.numbers[0].toFour == number_last
+      # Back to where drag goes on from, and never to number before.
+      page.give page.controls.takeMotion(80, 34, page.now)
+      page.rest
+      check page.numbers[0].toFour == number
+      page.give page.controls.takeMotion(70, 34, page.now)
+      page.give page.controls.takeButtonUp(ButtonMouse.Left, 70, 34, page.now)
+      page.rest
+      check page.ends == "ff" and page.numbers[0] < number.parseFloat
+
+
   test "a reader steps a number as an arrow does, without the keyboard, and undo takes it back":
     for (steps, ups) in [(1, 1), (-1, -1), (3, 3), (-4, -4), (0, 0)]:
       var (asked, struck) = (initPage(), initPage())
