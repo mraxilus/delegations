@@ -1006,15 +1006,25 @@ the system, and takes it as a step that undo takes back.
 who knows one of both knows the other. `glazier/controls` says what the pointer, a finger and each
 key do to a control, as a browser does for a page.
 
+Two things differ from the page. The button *Clear* stands under the count of the faults. The faults
+have no second heading, since the list holds a fault of a browser only where a file plants it.
+
 - **The list stands at the top, and the controls scroll under it.** So the cost stays in view while
   a person picks a fault. A panel of less than 560 pixels in height has no room for that, so there
   the list scrolls too.
 - **The list has a row for each stage that the window can run,** filled or not. So no control moves
-  under the pointer. The page hides a row instead, since its list stands beside its controls.
+  under the pointer. The page hides a row instead, and on a wide screen its list stands beside its
+  controls.
+- **The wheel scrolls the controls over the list too,** as on the page. Rejected: a part of glazier
+  that scrolls, over the list. Such a part takes a stop of Tab where no control stands in it.
+- **The list keeps its figures in a window that is paused,** so a person can read them in peace. A
+  pick empties the list.
 - **The panel changes nothing itself.** It says what a person asked for, and the window does that
   once the frame is drawn. A pick begins a new tally, and no stage of the old one may outlive it.
-- **One whole drag of the slider is one step of undo.** Glazier tells the end of a drag, and the
-  system tells none for the wheel.
+- **One whole drag of the slider is one step of undo,** and so is a key that a person holds there.
+  Glazier tells an end at each repeat of that key, so the step waits until the key goes up. The
+  system tells no end for the wheel. Therefore *Undo* is open as soon as the picks differ from the
+  last step.
 - **The colours come from the style sheet of the page,** as the compiler reads it
   (`app/looks_window.nim`). Rejected: a second list of them, since one list could change alone.
 - **The sizes of the text and of the boxes stand here again,** since a window has no style sheet and
@@ -1050,15 +1060,17 @@ suite fails for 39 of them. It passes where a screen of another scale asks for n
 Xvfb has one scale. A picture that stood one pixel aside made `--try` end with 1. The trial passed
 under Wine 9.0 too, at the scales 1 and 1.5.
 
-Verified by hand, 2027-01-02: 40 more errors were planted one at a time. They stood in the panel,
-its texts, its colours and what the window does with them. The suite fails for 39 of them. It passes
+Verified by hand, 2027-01-02: 53 more errors were planted one at a time. They stood in the panel,
+its texts, its colours and what the window does with them. The suite fails for 52 of them. It passes
 where the panel asks for no second frame after its rows grew. The next act draws that frame anyway.
 
 - **The suite acts as a person does.** It clicks, drags, turns the wheel and presses keys at the
   place where the last frame showed a control.
 - **It reads each text that the panel draws,** with its box, in seven sizes of the window and in
-  both languages. It makes each text longer once and twice. No text may leave the panel or stand
-  over another one.
+  both languages. No text may leave the panel or stand over another one. That holds for longer words
+  too, which the suite makes once with each fault planted and with none, and twice with none alone.
+- **It draws each frame a second time with each text set anew,** as faults come and go. The lines of
+  a text that left go to another one, so a text that kept them would show the words of that one.
 - **The panel takes 0.4 ms of a frame of 4.2 ms,** in a window of 1092 by 720 pixels. Measured with
   Mesa in software under Xvfb on 4 cores, one run, 2027-01-02.
 
