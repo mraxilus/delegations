@@ -263,7 +263,7 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [rictadni][home] ![][home.svg] | home | tags on any text or file, in Lojban words that find it |
+| [rictadni][home] ![][home.svg] | tool | tags on any text or file, in Lojban words that find it |
 
 [home]: https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr
 [home.svg]: pages/pictures/rictadni.svg
