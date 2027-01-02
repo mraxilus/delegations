@@ -57,7 +57,7 @@ PGA Visualiser """ & version & """ for Windows (64-bit)
 3. Windows can say that it does not know the publisher, since the file is not
    signed. Choose "More info", then "Run anyway".
 
-It needs a graphics build script with OpenGL 3.3 or later.
+It needs a graphics driver with OpenGL 3.3 or later.
 It follows the display scale of Windows, as 150%.
 To remove the program, delete the folder.
 
