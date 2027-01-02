@@ -114,6 +114,9 @@ const  #  Fix seed, sample counts, floors and pool of laws of search.
   ]
     ## Hold terms that law of glosses asks: words of glosses, phrases, function word, and words that
     ##   no gloss holds whole.
+  FLOOR_FORMED = 3_500
+    ## Bound from below pairs of index and plural that base form alone finds, and pairs where plural
+    ##   keeps its form; 5,720 and 4,680 read at `SEED`.
   FLOOR_GLOSSED = 2100
     ## Bound from below pairs of index and term where gloss shows thing that no gismu of it shows;
     ##   2,772 read at `SEED`.
@@ -297,6 +300,17 @@ func bare(index: Index): Index =
   result = index
   for resource in result.resources.mitems:
     for one in resource.kept.mitems: one.gloss = ""
+
+
+func formed(index: Index, term: Term): Term =
+  ## Give term, or term of first base form that finds something where it finds nothing itself.
+  ##   Oracle of base forms, over queries of one term; form that reads as lojban is left out, since
+  ##       no English of `POOL` leads to word of that form alone.
+  result = term
+  if term.reading.is_tag or index.find([term]).len > 0: return
+  for base in term.reading.text.toLowerAscii.bases:
+    let read = readTerm(base)
+    if not read.reading.is_tag and index.find([read]).len > 0: return read
 
 
 func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
@@ -490,6 +504,46 @@ suite "Internal: Search":
     ]:
       checkpoint text
       check index.find([readTerm(text)]).names == found
+
+
+  test "word that finds nothing is read by first base form that finds something, and no other is":
+    randomize(SEED)
+    let
+      english = englishPool()
+      pool = poolSamples(english)
+    var (count_formed, count_kept) = (0, 0)
+    for sample in served(pool):
+      let index = sample.index
+      for word in english:
+        # Ask plural beside other terms, and compare each with term that oracle reads in its place.
+        let asked = @[readTerm(word & "s")] & sample.terms
+        var terms = asked
+        let found = index.findAnyForm(terms).names
+        let expected = asked.mapIt(index.formed(it))
+        check terms.mapIt((it.text, it.alternatives)) == expected.mapIt((it.text, it.alternatives))
+        check terms.mapIt(it.reading.text) == asked.mapIt(it.reading.text)  # as typed
+        check found == index.find(expected).names  # as if person typed base form
+        if terms[0].base.len > 0: inc count_formed else: inc count_kept
+    check count_formed >= FLOOR_FORMED and count_kept >= FLOOR_FORMED
+
+
+  test "base form is read as English alone, and phrase and lojban word keep their form":
+    var index: Index
+    index.addTagsKept("a/list", [TagKept(tag: readTanru("liste").get)])
+    index.addTagsKept("b/leaf", [TagKept(tag: readTanru("pezli").get, gloss: "oak leaf")])
+    index.addTagsKept("c/leave", [TagKept(tag: readTanru("cliva").get)])
+    for (text, base, found) in [
+      ("listing", "list", @["a/list"]),  # `liste` comes first, and is lojban that nobody typed
+      ("oaks", "oak", @["b/leaf"]),  # gloss alone holds base form
+      ("leaves", "leaf", @["b/leaf"]),  # `leaf` before `leave`, which finds other thing
+      ("oak leaves", "", @[]),  # phrase keeps its form, at cost
+      ("liste", "", @["a/list"]),
+      (UNKNOWN & "s", "", @[]),
+    ]:
+      checkpoint text
+      var terms = @[readTerm(text)]
+      check index.findAnyForm(terms).names == found
+      check terms[0].base == base and terms[0].reading.text == text  # word as typed stays too
 
 
   test "unknown English finds nothing yet empties no query, and empty query finds nothing":

@@ -283,6 +283,9 @@ suite "Internal: Commands":
     check partial.code == 0 and partial.output == datni.output  # ruling: `gerku` empties nothing
     check partial.report == "`datni` reads as tag `datni`.\n`gerku` reads as tag `gerku`.\n" &
         "`gerku` finds nothing in index.\n"  # ruling: report still names it
+    let files = run(["find", "files"], index)
+    check files.code == 0 and files.output == file.output  # plural finds what word finds
+    check files.report == "`files` finds nothing, so search takes `file`.\n" & file.report
     let unknown = run(["find", "qwzx"], index)
     check unknown.code == 1  # unknown term finds nothing
     check unknown.report == "`qwzx` reads as neither tag nor English of lists, and stands in no " &
@@ -292,7 +295,8 @@ suite "Internal: Commands":
     for terms in served(pool):
       let found = run(@["find"] & terms, index)
       var lines = ""
-      for resource in index.find(terms.mapIt(it.readTerm)):
+      var read = terms.mapIt(it.readTerm)
+      for resource in index.findAnyForm(read):
         lines.add run(["show", resource.name], index).output
       check found.output == lines  # each resource `find` gives, in its order, as `show` prints it
       check found.code == (if found.output.len > 0: 0 else: 1)  # exit follows output

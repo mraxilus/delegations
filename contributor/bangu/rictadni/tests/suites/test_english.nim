@@ -59,6 +59,9 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
   FLOOR_HELD = 220
     ## Bound from below pairs of random English and token that hold, and pairs that do not; 285 and
     ##   2,715 read at seed `0`.
+  ENDINGS_ADDED = ["s", "ed", "ing", "er", "est"]
+    ## Hold endings of English that law of base forms adds to each word of lists.
+  COUNT_BASES_MOST = 3  ## Count base forms of one word at most, since search walks index for each.
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
     ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
@@ -173,6 +176,36 @@ suite "Internal: English":
     for meaning in MEANINGS:  # each text of lists, exhaustive
       check meaning.textEnglish.isHolding(meaning.textEnglish.toTokens)
     check "".isHolding(newSeq[string]()) and not "".isHolding(["wind"])  # ends of domain
+
+
+  test "Base forms are what WordNet detaches, longest ending first":
+    for (token, expected) in [
+      ("files", @["file", "fil"]), ("volcanoes", @["volcanoe", "volcano"]),
+      ("leaves", @["leaf", "leave", "leav"]), ("berries", @["berry", "berrie", "berri"]),
+      ("boxes", @["box", "boxe"]), ("gases", @["gas", "gase"]), ("women", @["woman"]),
+      ("churches", @["church", "churche"]), ("wishes", @["wish", "wishe"]),
+      ("baked", @["bake", "bak"]), ("planting", @["plante", "plant"]),
+      ("wider", @["wide", "wid"]), ("coldest", @["colde", "cold"]),
+      ("goes", @["goe", "go"]), ("running", @["runne", "runn"]),  # cost: doubled letter stays
+      ("mice", @[]), ("wind", @[]), ("s", @[]), ("as", @[]),  # nothing of word would be left
+      ("fors", @[]),  # function word leads nowhere
+    ]:
+      checkpoint token
+      check token.bases == expected
+
+
+  test "Each word of lists comes back from each ending that English gives it":
+    var count = 0
+    for meaning in MEANINGS:  # every meaning, exhaustive
+      for token in meaning.textEnglish.toTokens:
+        for ending in ENDINGS_ADDED:
+          let formed = if token.endsWith('e') and ending[0] == 'e': token & ending[1 .. ^1]
+            elif token.endsWith('e') and ending == "ing": token[0..^2] & ending
+            else: token & ending
+          check token in formed.bases and formed notin formed.bases
+          check formed.bases.len <= COUNT_BASES_MOST
+          inc count
+    check count >= FLOOR_FOUND * ENDINGS_ADDED.len
 
 
   test "Function words lead nowhere and never narrow phrase":
