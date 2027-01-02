@@ -6,6 +6,7 @@ import std/[json, math, options, os, strformat, strutils, tables, unittest]
 
 import ../../design/[checks, marks, parts, plain, rig_page]
 import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
+from ../../design/page import document
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 from ../../design/rig_recording import PATH_RIG
 import ../../tools/[bundle, title]
@@ -248,7 +249,7 @@ suite "Internal: Every page this project publishes":
     check isTitleCased(TITLE)
 
 
-  test "each page has its whole path as title, and links it above its short heading":
+  test "each page has its whole path as title, and only page to read links it above its heading":
     #  Hold path as `koch name-pages` prints it: hook on publish reads neither its words nor order.
     #    Each address is first one of its `README.md`, as koch takes it.
     #    Law of Reference holds it there, and drive holds heading that script of Explorer writes.
@@ -265,11 +266,18 @@ suite "Internal: Every page this project publishes":
         "<span aria-hidden=\"true\"> › </span>" &
         "<a href=\"" & home & "\">Dance Ontology</a></nav>"
     check toTitle("Explorer") == "Delegations › Síncopa › Dance Ontology › Explorer"
-    check HEAD_BODY.find(LINKS_PATH) in 0..<HEAD_BODY.find("<h1>" & TITLE & "</h1>")
+    # Page that person uses as program shows no path over its name: its title alone holds steps.
+    #   Drive looks for path that script of page writes, or that stands outside `HEAD_BODY`.
+    let simulation = document(TITLE, HEAD_BODY)
+    check "<title>" & toTitle(TITLE) & "</title>" in simulation
+    check "<h1>" & TITLE & "</h1>" in simulation
+    check simulation.count(" › ") == toTitle(TITLE).count(" › ")
+    for address in [repository, domain, home]: check address notin simulation
     let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
     check "<title>" & toTitle("Explorer") & "</title>" in explorer
-    check explorer.find(LINKS_PATH) in 0..<explorer.find("<div id=\"app\">")
-    check explorer.count(LINKS_PATH) == 1
+    check "<div id=\"app\">" in explorer
+    check explorer.count(" › ") == toTitle("Explorer").count(" › ")
+    for address in [repository, domain, home]: check address notin explorer
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":

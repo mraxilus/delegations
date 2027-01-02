@@ -569,10 +569,10 @@ compare spans. A helper that the library does not need stays in its suite (Artic
 
 The shell is the committed file `pages/app/index.html`, copied out by `tools/pages`. The bundle
 (`tools/bundle.nim`) folds `app.js` into it as one self-contained file for publishing. It takes
-its title, and the path above its heading, from `tools/title.nim`.
+its title from `tools/title.nim`.
 
-**The published page opens with the links of its path** (Pages and build), which the shell lacks. So
-a page that somebody serves from their own machine keeps its plain name, and stands alone.
+**The published page is titled by its whole path** (Pages and build), which the shell lacks. So a
+page that somebody serves from their own machine keeps its plain name, and stands alone.
 
 ## Costs of the Explorer
 
@@ -6595,25 +6595,34 @@ reads 62%.
 Ontology › Explorer` is one. The list of pages and the tab of a browser then say where the page
 belongs. `GUIDE.md`, How to build home pages, gives the form.
 
-**The same path stands above the heading, and its steps are links.** They lead to the page of the
-repository, to the page of the domain, and to the home page of this project. The heading itself is
-short, and holds the name of the page. The home page has the first two links alone, since its own
-path ends there.
+**On a page to read, the same path stands above the heading, and its steps are links.** They lead to
+the page of the repository, to the page of the domain, and to the home page of this project. The
+heading itself is short, and holds the name of the page. The home page has the first two links
+alone, since its own path ends there.
 
-**`tools/title.nim` gives both to three pages:** the Explorer, the Reference and the Simulation.
-Inside the project the third one is the rig viewer, because simulation already names the body
-simulation. koch makes the home page, and a probe outside the tree makes the page of turns. The page
-of the recorder opens from disk, so it has a plain title and no path.
+**The Explorer and the Simulation show no path, since a person uses them as programs.** There, a
+line over the name looks out of place. `GUIDE.md`, How to build home pages, asks for that, and the
+table of pages in `README.md` gives both the state `tool`. Cost: nobody can go from such a page to
+the home page of the project.
+
+**`tools/title.nim` gives the title to three pages:** the Explorer, the Reference and the
+Simulation. It gives the links to the Reference alone. Inside the project the third one is the rig
+viewer, because simulation already names the body simulation. koch makes the home page, and a probe
+outside the tree makes the page of turns. The page of the recorder opens from disk, so it has a
+plain title and no path.
 
 - `tests/suites/test_marks.nim` holds the path whole, in the words and the order that
-  `koch name-pages` prints, with both addresses. It holds the title of each of the three pages, and
-  the short heading of two. Red on 2026-12-31, on each of six faults planted in a copy.
+  `koch name-pages` prints, with its three addresses. It holds the title of each of the three pages,
+  and the short heading of two. It holds that neither program shows a step of its path. Red on
+  2026-12-31, on each of six faults planted in a copy, and on 2027-01-02, on both programs with the
+  path put in.
 - The heading of the Explorer comes from its script. So the drive holds the heading of each page to
-  the last step of its title (`tools/drive/headings.ts`).
-- The hook on each publish refuses another title, and a page that lacks one of the two addresses. It
-  reads neither the words of the path nor its place.
-- Both addresses are read while the module compiles. Cost: a build stops where the `README.md` of
-  the root no longer names the page of the repository as `[Delegations](…)`.
+  the last step of its title (`tools/drive/headings.ts`). The same file refuses a path on either
+  program, also one that a script writes.
+- The hook on each publish refuses another title, and a page to read that lacks one of the
+  addresses. It reads neither the words of the path nor its place.
+- The three addresses are read while the module compiles, each from the `README.md` of its folder.
+  Cost: a build stops where one of them no longer names its page as the module expects.
 
 **A picture stands for each page on its card** (`pages/pictures/`). `curator/overseer` drew the five
 of them, and `GUIDE.md`, How to build home pages, gives their size, their colours and their style.

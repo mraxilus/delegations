@@ -9,7 +9,8 @@
 //   Writes `written.json` (`written.ts`); `koch drive` resolves font stack of each element against
 //     `cmap` of each font face page ships, and reports each finding (CONTRIBUTOR.md, Pages and
 //     assets). This resolves no font face and judges none.
-//   Holds that heading of each page is last step of its title (`headings.ts`).
+//   Holds that heading of each page is last step of its title, and that no page that person uses as
+//       program shows its path (`headings.ts`).
 //   Holds three laws of its own on Explorer: part on costs measures only while open (`costs.ts`),
 //     keyboard focus stands on frame after each move (`focus.ts`), and choice made in middle of
 //     move is danced, and nothing else (`choices.ts`). One more stands on simulation: host finds no
@@ -30,7 +31,7 @@ import { holdChoices } from './choices';
 import { holdCosts } from './costs';
 import { holdDrags } from './drags';
 import { holdFocus } from './focus';
-import { holdHeading } from './headings';
+import { holdHeading, holdProgram } from './headings';
 import { holdPhone } from './phone';
 import { holdRecorder } from './recorder';
 import { readWritten, type Written } from './text';
@@ -74,6 +75,7 @@ async function writtenPage(browser: Browser, path: string): Promise<Written> {
   const written = await readWritten(page);
   const name = basename(path, '.html');
   if (name !== PAGE_CONTROL) await holdHeading(page, name);
+  if (name === PAGE_EXPLORER || name === PAGE_SIMULATION) await holdProgram(page, name);
   await page.close();
 
   // Say what page holds, so run shows each page was read.

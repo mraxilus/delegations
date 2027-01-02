@@ -631,7 +631,7 @@ func pageBody(parts: Parts): string =
           " color: var(--card); border-color: var(--ink); }\n"
     css
 
-  const head = """<style>
+  const head = "<style>" & STYLE_PATH & "</style>\n" & """<style>
   :root { --approved: #3f7550; --approved-wash: #eef4f0; --rejected: #b3392a;
     --rejected-wash: #f8efed; --changes: #a06a1e; --changes-wash: #f7f1e6;
     --changes-ink: #7a5016; }
