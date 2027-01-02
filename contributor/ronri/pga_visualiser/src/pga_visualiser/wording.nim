@@ -151,7 +151,7 @@ type Wording* = enum
   NameTitle,
 
   NameHelpClose,
-  SayScene, SayPath, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs,
+  SayScene, SayChipAdd, SayChipMenu, SayChipHelp, SayHelp, SayHelpClose, SayHelpTabs,
   SayMenuSaveScene, SayMenuSaveImage, SayMenuLoadScene, SayMenuDemo,
   SayPickOperation, SayPickBack, SayPickClose, SayDiagnosticsCurve, SayDiagnosticsTimes,
   SayDiagnosticsLog, SayDiagnosticsRatio, SayDiagnosticsOverlay,
@@ -164,7 +164,7 @@ type Wording* = enum
   NoteDiagnosticsClockCoarse,
   NoteSaveByHold, NoteSaveBlocked, NameSaveDismiss, NoteSaveDeclined, NoteSaveWaiting,
   NoteImageCapturing, NoteImageFailed, NoteZipDirectory, NoteZipPacked, NoteZipScene,
-  NameFileScene, NameFileImage, NoteExportPathEmpty, NoteSavePathEmpty, NoteAddressUnopened,
+  NameFileScene, NameFileImage, NoteExportPathEmpty, NoteSavePathEmpty,
   NoteLoadPathEmpty, NoteSeedsPlaced, NoteDragSource, NoteDragGone, NoteDragUnchosen,
   NoteSceneFull, NoteSceneEmpty, NoteCancelled, NoteUndoEnd, NoteRedoEnd,
 
@@ -562,7 +562,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Names screen reader says, where control wears mark, or word too short to stand alone.
   NameHelpClose: [Language.English: "✕"],
   SayScene: [Language.English: "3D view of the scene"],
-  SayPath: [Language.English: "breadcrumb"],
   SayChipAdd: [Language.English: "add object"],
   SayChipMenu: [Language.English: "menu"],
   SayChipHelp: [Language.English: "help"],
@@ -656,7 +655,6 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   # Window saves to path that reader types, and page has no such field.
   NoteExportPathEmpty: [Language.English: "Export path is empty; nothing written."],
   NoteSavePathEmpty: [Language.English: "Save path is empty; nothing written."],
-  NoteAddressUnopened: [Language.English: "No browser opened that page."],
   NoteLoadPathEmpty: [Language.English: "Load path is empty; nothing read."],
   # Opens captured storyboard, before its first step.
   NoteSeedsPlaced: [Language.English: "Seeds placed."],
@@ -916,15 +914,6 @@ const NAME_AUTHORITY* = "Projective Geometric Algebra Illuminated"
   ## Name book this project replicates, as its author titled it.
   ##   Not catalogue row: it names no control and carries no sentence, and no translator
   ##   renames book.
-
-const  #  Spell path that stands above name of application, as `koch name-pages` prints it.
-  #   No catalogue row either: names of folders, which no translator renames.
-  #   `pages/shell.html` holds same parts in its markup, and suite holds both equal.
-  NAME_REPOSITORY* = "Delegations"
-  NAME_DOMAIN* = "Ronri"
-  MARK_PATH* = "›"  ## Separate names of path, with blank on each side.
-  ADDRESS_REPOSITORY* = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-    ## Open page of repository, which links home page of each project.
 
 
 func captionWindow*(language: Language): string =

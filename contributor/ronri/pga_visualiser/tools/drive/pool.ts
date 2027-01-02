@@ -5,8 +5,8 @@
 //   times second regardless: milliseconds landing on one frame in twelve, against frame of
 //   about one. That is what stutter is made of.
 
-import type { Page } from '@playwright/test';
-import { MILLISECONDS_FRAME, advance, evaluateOver } from './clock';
+import type { Browser, Page } from '@playwright/test';
+import { MILLISECONDS_FRAME, advance, evaluateOver, simulateClock, waitUntil } from './clock';
 import { settleDrawer } from './gestures';
 import { report } from './report';
 
@@ -88,7 +88,7 @@ async function drivePoolGrid(page: Page): Promise<void> {
     // Read from draw itself rather than re-deriving here: choice of cell size is thing being
     //   checked, and check that repeats derivation agrees with itself whatever reached canvas.
     const { cell, columns, rows } = geometry_pool_drawn;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+    const ratio = window.devicePixelRatio || 1;
     const data = canvas.getContext('2d')
       ?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
     let lit = 0;
@@ -114,4 +114,54 @@ async function drivePoolGrid(page: Page): Promise<void> {
     }
   });
   await settleDrawer(page, false);
+}
+
+/** Scale of screen that Windows sets on many laptops, where cells and letters end inside pixels. */
+const RATIO_BETWEEN = 1.25;
+
+/** Assert plots of diagnostics are as fine as screen, and cells of pool meet without seam.
+ *
+ *  Canvas of fewer pixels is enlarged by browser, and its letters go soft. Cell that ends inside
+ *    pixel leaves colour that no object wears.
+ */
+export async function drivePlotsSharp(browser: Browser, url: string): Promise<void> {
+  const page = await browser.newPage(
+    { viewport: { width: 1440, height: 900 }, deviceScaleFactor: RATIO_BETWEEN });
+  await simulateClock(page);
+  await page.goto(url);
+  await waitUntil(page, () => typeof nimSceneCount === 'function' && nimSceneCount() > 0, null);
+  await page.evaluate(() => {
+    document.getElementById('button-drawer')?.click();
+    document.querySelector('.section[data-section="diagnostics"]')?.classList.add('open');
+  });
+  await advance(page, 1500);
+  const seen = await page.evaluate(() => {
+    const canvases = ['exceedance', 'sparkline', 'pool-grid'].map(
+      (id) => document.getElementById(id) as HTMLCanvasElement);
+    const pool = canvases[2];
+    const data = pool?.getContext('2d')
+      ?.getImageData(0, 0, pool.width, pool.height).data ?? new Uint8ClampedArray();
+    const colours = new Set<string>();
+    for (let at = 0; at < data.length; at += 4) colours.add(data.slice(at, at + 4).join(','));
+    return {
+      // Browser rounds each side where it stands, so width can be one pixel off product.
+      off: canvases.map((canvas) => {
+        const box = canvas.getBoundingClientRect();
+        return Math.max(
+          Math.abs(canvas.width - box.width * devicePixelRatio),
+          Math.abs(canvas.height - box.height * devicePixelRatio));
+      }),
+      colours: colours.size, objects: nimSceneCount(),
+    };
+  });
+  report(
+    'at a scale of 1.25, each plot has a pixel for each of the screen',
+    seen.off.every((off) => off < 1), `off by ${seen.off.map((off) => off.toFixed(2)).join(', ')}`,
+  );
+  report(
+    'and the cells of the object pool meet without a seam',
+    seen.colours <= seen.objects + 2, // Free cell, and ground past last one.
+    `${seen.colours} colours for ${seen.objects} objects`,
+  );
+  await page.close();
 }

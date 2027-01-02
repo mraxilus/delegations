@@ -1,14 +1,16 @@
-# P05: Align each multivector to one cache line
+# P05: Align each multivector to 16 bytes
 
-**What it is.** One alignment pragma makes each multivector start on a cache line, or on its own
-size where that is smaller. Its size and every signature stay as at pin.
+**What it is.** One alignment pragma makes each multivector start on a multiple of 16 bytes. Its
+size and every signature stay as at pin.
 
-**What it is for.** A multivector in a large `seq` then touches no more cache lines than it fills,
-so work that mostly moves data runs faster. The products run in about the same time.
+**What it is for.** Under `--mm:orc`, the default, a large `seq` of multivectors then starts on a
+cache line. So each multivector touches no more lines than it fills. Work that mostly moves data
+runs faster, as a sum. The products run in about the same time.
 
-**What it costs.** A function that keeps a multivector on its own stack aligns its frame at each
-call. On one of two cores, most operations at cga5d run slower under SSE2. An AVX2 build of a caller
-that holds multivectors in raw storage, or in a `seq` under `--mm:refc`, can stop where pin runs.
+**What it costs.** A caller that places multivectors in memory of its own must start them on 16
+bytes, as `alloc` does. Where it starts them 8 bytes in, the default build stops, and at pin it
+runs. At cga5d under SSE2, `/ m` and `★ m` run up to ×1.10 of pin. Under AVX2, `-m` at rga3d reads
+×1.15.
 
 ## Problem
 
@@ -26,72 +28,67 @@ into a line, so each element touches one line more than it holds:
 ## Idea
 
 - **Multivector.** At pin `Multivector` is the alias of `MultivectorOf` of all bases. A `when` in
-  `MultivectorOf` gives that set alone the field `elements` with
-  `{.align(min(64, sizeof(array[Basis, Coefficient]))).}`. That is 64 bytes at every algebra of
-  three dimensions or more at 64 bits. At rga2d a multivector aligns to its own 32 bytes, so it
-  never crosses a line. Every other basis-set type keeps the alignment of its coefficient. The
-  `when` tests the set through `<=`, because `==` there adds a warning of a circular dependency.
-- **Size.** A multivector still holds its 2^D coefficients alone, so its size stays 2^D times the
-  size of one coefficient.
-- **Each storage.** Under `--mm:orc`, the default, and `--mm:arc`, the pinned compiler honours the
-  alignment in a `seq`, a `ref`, a global and on the stack. So there each multivector starts on a
-  line in each storage, from three dimensions up at 64 bits and from four at 32 bits. `layout.nim`
-  holds the size, the alignment and the address in each of them, and the alignment of
-  `MultivectorScalars`.
+  `MultivectorOf` gives that set alone the field `elements` with `{.align(16).}`. Every other
+  basis-set type keeps the alignment of its coefficient. The `when` tests the set through `<=`,
+  because `==` there adds a warning of a circular dependency.
+- **Size.** A multivector still holds its 2^D coefficients alone. The smallest one holds 16 bytes,
+  at rga2d and 32 bits, so none pads.
+- **Each storage.** Each multivector starts on 16 bytes in a `seq`, a `ref`, a global, on the stack
+  and in a block of `alloc`. `layout.nim` holds the size, the alignment and the address in each of
+  them, and the alignment of `MultivectorScalars`.
 
 ## Alternatives
 
 | Option | Why it lost |
 |--------|-------------|
-| 16 bytes | Times as 64 bytes and suits `alloc`, but finds a line start only by the allocator |
+| 64 bytes, a whole line | Times as 16 bytes, but an AVX2 build stops in memory of `alloc` |
 | 64 bytes under `gcDestructors` | Keeps a `seq` under `--mm:refc` valid, but not raw storage |
 | 32 bytes | Starts 32 bytes into a line, and gains nothing on `-m` at some algebras |
+| Leave it to P04 | P04 comes after P21, so the library for Nim 2 never gets it |
 
 ## Costs
 
-- **Stack frames.** A function that keeps a multivector on its own stack aligns its frame to 64
-  bytes, from three dimensions up. That costs a few instructions for each call. Each routine keeps
-  its source, but its machine code can change. Of the 7 procedures of `timing.nim`, the compiler
-  realigns the stack in 2 or 3 under SSE2, and in none at pin. Under AVX2 or AVX-512 it realigns
-  all 7, and 5 or 6 at pin. No timing isolates that cost.
-- **Slower at cga5d on one core.** On the Emerald Rapids Xeon under SSE2, five of seven operations
-  at cga5d run ×1.07 to ×1.11 of pin. There each of the five runs of `/ m` and `★ m` reads ×1.04
-  to ×1.17, and 16 bytes also runs them slower than pin. On the Cascade Lake Xeon the same five
-  operations gain or hold, so that cost likely depends on the core. Under AVX2 there, `m ∙ n` at
-  cga5d reads ×1.21, and 16 bytes reads ×0.98.
+- **Raw storage.** A caller that holds multivectors in memory of its own must start each block on 16
+  bytes. Memory from `alloc`, `create` or `createU` does. Where a multivector starts 8 bytes into
+  such a block, the default SSE2 build stops on an aligned move, and at pin the same program runs.
+  The library at pin leaves memory management to the caller. `pga_visualiser`, the one importer in
+  this repository, keeps no multivector in raw memory.
+- **Other memory managers.** Under `--mm:refc`, `--mm:markAndSweep` or `-d:useMalloc`, a large `seq`
+  starts inside a line, at pin and with this change. So the change gains nothing there.
+- **Small sequences.** A `seq` of 2 to 4 KiB starts 16 bytes into a line, and 8 bytes at pin. One of
+  1 to 2 KiB starts 16, 32 or 48 bytes in. So none of them gains a line. Of the smaller ones, only
+  some start on a line. A probe on 2027-01-01 made 300 of each of 18 sizes, under Nim 2.4.4.
+- **Slower at cga5d.** On the Xeon of model 167 under SSE2, `/ m` at cga5d reads ×1.06 of pin and
+  `★ m` ×1.10. Under AVX2 there, `-m` at rga3d reads ×1.15 and `★ m` ×1.07. An alignment of 64
+  bytes reads within ×0.06 of each one, so the width does not cause it. The cause is not isolated.
+  On an Emerald Rapids Xeon under SSE2, 16 bytes also runs `/ m` and `★ m` at cga5d slower than pin.
+  There, 64 bytes runs five of the seven operations at ×1.07 to ×1.11.
 - **Objects of callers.** An object of a caller that holds a multivector beside other fields pads
-  to the new alignment, so it can grow. The type, its field and every signature stay. So a caller
-  that lets the compiler place its multivectors under `--mm:orc` or `--mm:arc` does not migrate.
-- **Raw storage.** A caller that holds multivectors in memory from `alloc`, `create` or `createU`,
-  or from an allocator of its own, must align each block to 64 bytes from three dimensions up.
-  Those calls align to 16 bytes, and an AVX2 or AVX-512 build faults there on an aligned move.
-  At pin the same program runs, and so does the default SSE2 build of this change. The library at
-  pin leaves memory management to the caller.
-- **Memory manager.** Under `--mm:refc` and `--mm:markAndSweep` the pinned compiler does not align
-  the data of a `seq`, but the C type declares 64 bytes. An AVX2 build of a caller that holds
-  multivectors in a `seq` there stops on an aligned store. At pin the same build runs, and the
-  library passes its suites under `--mm:refc`.
-- **Unmeasured cores.** Both machines are Intel Xeons. No measurement covers an AMD or ARM core.
+  to the new alignment. With an `int32` on each side of a multivector at rga4d, it takes 160 bytes
+  in place of 144. The type, its field and every signature stay. So a caller that lets the compiler
+  place its multivectors does not migrate.
+- **Unmeasured cores.** Each machine is an Intel Xeon. No measurement covers an AMD or ARM core.
 
 ## Open decisions
 
-None. The Architect ruled each one with P04, on
-[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921):
-
-- Each basis-set type aligns to at most 16 bytes, which `alloc` gives (D13 b).
-- This proposal waits for P04, which gives the whole set the same alignment, and lands alone only
-  if P04 is declined (D14 b).
-- Each basis-set type aligns by the rule of P04, `basis-set-forms` (D15 b).
+None. The Architect ruled on 2026-12-31 that this proposal goes in before P04, at 16 bytes, on
+[the port as P21 (#2205)](https://github.com/mraxilus/delegations/issues/2205) (#2205D2 a). An
+earlier ruling held it behind P04, as D14 b of
+[the list of decisions (#921)](https://github.com/mraxilus/delegations/issues/921). The limit of
+16 bytes, D13 b, stands.
 
 ## Landing
 
-- **Float width.** The alignment reads the size of `Coefficient`. So at 32 bits a multivector at
-  rga3d aligns to its own 32 bytes and pads none, and from rga4d up it aligns to 64.
+- **P12, P14, P17 and P18.** They go in with this proposal, before P21. None of them edits the same
+  line.
+- **P21, `nimony-port`.** The port leaves this alignment out. The allocator of Nimony starts each
+  block at 16 bytes already, and Nimony has no form that aligns one set of a type alone.
+- **P14, `typed-sums`.** The two gains add. A sum at cga5d needs both, as Evidence shows.
 - **P04, `basis-set-forms`.** It replaces the same type definition, and aligns every basis-set type
-  to `alignment` of its count. That is the largest power of two that divides its bytes, and at most
-  16 (D13 b). The second of the two to land quotes the first. Once P04 lands, its rule aligns the
-  whole set to 16 bytes, and this proposal adds nothing (D14 b). The law of `layout.nim` on
-  `MultivectorScalars` then goes, since P04 aligns that type by count.
+  to the largest power of two that divides its bytes, at most 16. So it gives the whole set the same
+  alignment, and quotes the line of this proposal. The law of `layout.nim` on `MultivectorScalars`
+  then goes, since P04 aligns that type by its count.
+- **Float width.** The alignment is 16 bytes at both widths.
 
 ## Evidence
 
@@ -114,54 +111,71 @@ bytes, padded to the alignment of its element. Up to 16 bytes, the allocator ret
 16 bytes, the allocator first moves the block up to the alignment, here a line start. The data
 then starts 32 or 64 bytes past it.
 
-So 16 bytes guarantees only an offset of 0, 16, 32 or 48 bytes. The probe reads large `seq`s
-alone. A small `seq` starts at another offset, and this proposal makes it start on a line too.
+So 16 bytes guarantees only an offset of 0, 16, 32 or 48 bytes, and a large `seq` starts on a line
+by the way of the allocator. On 2026-12-31, at pin `681633c` and rga4d, a probe read these offsets
+of a `seq` of 1 024:
+
+| Build | Pin | This change |
+|-------|----:|------------:|
+| `--mm:orc`, `--mm:arc` | 56 | 0 |
+| `--mm:refc`, `--mm:markAndSweep` | 16 | 16 |
+| `-d:useMalloc` | 24 | 32 |
+
+Under `--mm:refc`, `m + n` takes 4.68 ns at pin and with the change, in three runs.
+
+### Laws
+
+`layout.nim` holds at rga2d, rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits. A run by hand on
+2026-12-31 also held it there under `--mm:orc`, `--mm:arc` and `--mm:refc`, each with SSE2 and with
+AVX2. Two laws hold what an alignment of 16 bytes alone does not promise:
+
+- **Raw memory.** A block of 1 024 multivectors starts 48 bytes into a line, and must still start on
+  the alignment of the type. A copy at 64 bytes fails the law of `alignof` first, and fails this one
+  too where the first is taken out.
+- **A large `seq`** starts on a line. At pin that law fails, at 56 bytes. It holds under `--mm:orc`
+  and `--mm:arc` with the allocator of Nim, and is out of the build elsewhere.
 
 ### Timing
 
 `timing.nim` holds 1 024 multivectors in a `seq`, and pairs element i with element (7i + 3) mod
 1 024. It times each operation in a procedure of its own, as the median nanoseconds for each object
-over 41 rounds. Each machine ran five alternating runs of pin `d9be8ae`, of 16 bytes and of 64
-bytes, on one pinned core. A ratio is the median over the runs of 64 bytes to pin. Each cell gives
-the range of that ratio over rga3d, rga4d, cga4d and cga5d.
+over 41 rounds. On 2026-12-31 a Xeon of family 6 model 167, `linux amd64, 4 cores`, ran five
+alternating runs of pin `681633c` and of this change, on one pinned core. Each cell gives the range
+of the ratio to pin over rga3d, rga4d, cga4d and cga5d.
 
-- **Cascade Lake.** A Xeon, `linux amd64, 4 cores`, under SSE2, on 2026-10-03.
-- **Emerald Rapids.** A Xeon of family 6 model 207, a KVM guest with 4 cores, at a load of 0.2,
-  on 2026-10-04. It ran SSE2, AVX2 and AVX-512, and also 32 bytes under AVX2 and AVX-512. Its
-  hypervisor reports microcode 0x1.
+| Operation | SSE2 | AVX2 | AVX-512 |
+|-----------|------|------|---------|
+| `m + n` | ×0.51 to ×0.82 | ×0.35 to ×0.77 | ×0.50 to ×0.81 |
+| `-m` | ×0.87 to ×0.94 | ×0.81 to ×1.15 | ×0.89 to ×0.96 |
+| `/ m` | ×0.87 to ×1.06 | ×0.60 to ×0.77 | ×0.78 to ×1.00 |
+| `★ m` | ×0.91 to ×1.10 | ×0.67 to ×1.07 | ×0.96 to ×0.97 |
+| `m ∙ n` | ×0.96 to ×1.01 | ×0.80 to ×1.01 | ×0.88 to ×0.97 |
+| `m ∧ n` | ×0.97 to ×1.00 | ×0.98 to ×1.00 | ×1.00 |
+| `m ⟑ n` | ×1.00 to ×1.01 | ×0.96 to ×0.99 | ×0.98 to ×1.00 |
 
-| Operation | Cascade Lake, SSE2 | Emerald Rapids, SSE2 | AVX2 | AVX-512 |
-|-----------|--------------------|----------------------|------|---------|
-| `m + n` | ×0.77 to ×0.84 | ×0.73 to ×0.88 | ×0.70 to ×0.77 | ×0.76 to ×0.83 |
-| `-m` | ×0.42 to ×0.84 | ×0.59 to ×0.93 | ×0.75 to ×0.80 | ×0.70 to ×0.90 |
-| `/ m` | ×0.76 to ×1.01 | ×0.85 to ×1.10 | ×0.60 to ×0.76 | ×0.78 to ×1.00 |
-| `★ m` | ×0.81 to ×0.97 | ×0.92 to ×1.11 | ×0.67 to ×1.00 | ×0.84 to ×1.00 |
-| `m ∙ n` | ×0.92 to ×1.00 | ×0.88 to ×1.09 | ×0.73 to ×1.21 | ×0.82 to ×0.96 |
-| `m ∧ n` | ×0.95 to ×1.00 | ×0.98 to ×1.07 | ×0.92 to ×1.00 | ×0.94 to ×1.00 |
-| `m ⟑ n` | ×0.99 to ×1.00 | ×0.98 to ×1.09 | ×0.96 to ×1.02 | ×0.97 to ×0.99 |
+The gain is largest where an operation does little arithmetic for each byte that it moves.
 
-Each ratio above ×1.02 falls at cga5d. The gain is largest where an operation does little
-arithmetic for each byte it moves, and where the extra line costs most. So under SSE2, `-m` gains
-most at rga3d and least at cga5d.
+- **With P14.** Under SSE2, these are the medians of a sum and of a negation, in nanoseconds, in
+  runs of 2027-01-01:
 
-- **16 bytes.** It times within ×0.05 of 64 bytes at each cell on Cascade Lake. On Emerald Rapids
-  under SSE2 it times within ×0.10, and the widest gap, `m ∧ n` at rga3d, lies inside the range of
-  its runs. Under AVX2 and AVX-512 it times within ×0.10 at each cell but two. There `m ∙ n` at
-  cga5d under AVX2 reads ×0.98, and `★ m` at rga3d under AVX-512 reads ×1.05.
-- **32 bytes.** It gains nothing on `-m` at rga4d and cga4d under AVX2, nor on `m + n` and `-m`
-  under AVX-512.
-- **AVX against SSE2.** An AVX build is not faster than SSE2 at each operation. At pin `d9be8ae`,
-  `m ⟑ n` at cga5d takes 259 ns with SSE2 and 346 ns with AVX2.
+  | Operation | Pin | This change | P14 alone | Both |
+  |-----------|----:|------------:|----------:|-----:|
+  | `m + n`, rga4d | 5.53 | 3.27 | 5.54 | 3.27 |
+  | `m + n`, cga5d | 11.18 | 9.30 | 10.85 | 6.45 |
+  | `-m`, rga4d | 4.88 | 4.62 | 3.61 | 2.58 |
+  | `-m`, cga5d | 9.03 | 7.94 | 6.85 | 6.07 |
+
+- **64 bytes.** On this machine it reads within ×0.12 of 16 bytes at each cell but one. There
+  `m ∙ n` at cga5d under AVX2 reads ×1.18 of pin, and 16 bytes ×0.99.
+- **32 bytes.** It gained nothing on `-m` at rga4d and cga4d under AVX2, nor on `m + n` and `-m`
+  under AVX-512. The Emerald Rapids Xeon timed it on 2026-10-04.
+- **Other machines.** Two other Xeons timed 64 bytes at pin `d9be8ae`, on 2026-10-03 and
+  2026-10-04. There `m + n` read ×0.70 to ×0.88 of pin. At all cells but two, 16 bytes read within
+  ×0.10 of 64.
 - **Weight of one ratio.** The time of one operation moves with the layout of its storage, so one
-  ratio inside the range of its runs is weak evidence. On Emerald Rapids, `m ⟑ n` at cga5d ranged
-  ×0.80 to ×1.42.
+  ratio inside the range of its runs is weak evidence.
 - **The evaluation.** The bench aligns its own pools and results, so the evaluation shows only what
-  intermediates inside the library gain. `timing.nim` exits zero when it runs, so its figures
-  never guard.
-
-### At 32 bits
-
-A run by hand on 2026-10-19 applied this change to a copy of the library at `3d9696e`. There
-`layout.nim` held at rga3d, rga4d, cga4d and cga5d, at 64 and at 32 bits. It reads the width of a
-coefficient from the library. At 32 bits a multivector at rga3d aligns to 32 bytes and holds
-32.
+  intermediates inside the library gain. On 2027-01-01 it moves no function, and each claim passes.
+  Its 88 measurands at rga3d and the 171 at cga4d read ×1.00. The 111 at rga4d read ×1.00 to
+  ×1.01, and the 211 at cga5d ×0.96 to ×1.01. `timing.nim` exits zero when it runs, so its
+  figures never guard.

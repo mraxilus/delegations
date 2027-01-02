@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-26 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f739a32b545dfbee |
+| Rules   | 40ec078b78074b5d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 ni'o ni'o ni'o le vi selgu'a cu selgu'a `contributor` gi'e selkra lo selmi'e be `Architect` to
@@ -160,16 +160,12 @@ ni'o **ro ckiku poi le papri cu ralte da ta'i ke'a cu cfari `ricysoho-`**
 
 ni'o **le samtci poi kalri le papri cu jarco le mulno pluta to `#2008` toi**
     Verified by `suites/test_editor.nim`.
-  .i `koch name-pages` cu ciska le mulno pluta .e le linji poi zvati le gapru be le cmene
-      Verified by `browser/suite_shell.nim`.
+  .i `koch name-pages` cu ciska le mulno pluta
   .i ki'u bo le liste be ro papri cu jarco le mulno pluta po'o
   .i le pluta cu glico ne'i ro bangu
   .i ki'u bo ro cmene pe le pluta cu cmene pa datnyveiste .a pa papri
-  .i le linji poi vasru le pluta cu muvdu fa'a le gapru ca lo nu le papri cu muvdu
-      Verified by `browser/suite_shell.nim`.
-  .i se ki'u bo le linji poi stali cu cpacu no drata canlu
-  .i le se jdima cu du lo nu le pamoi linji be le se ciska cu muvdu le dizlo to `26.2 px` toi ca lo
-      nu le papri cu cfari
+  .i le papri na jarco le pluta ki'u lo nu le prenu cu pilno ri ta'i lo nu pilno pa samtci
+      to `#2008` toi
 
 ni'o le romoi linji be le sarji pe le papri cu klama le papri pe le sorcu to `#2008` toi
     Verified by `browser/suite_shell.nim`.

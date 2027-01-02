@@ -9,7 +9,15 @@
 ##   Work inside allocator of Nim is left out, and calls into it are held in its place.
 ##     It hangs on each block that program took before, so neighbour moves it.
 ##       Routine that adds 20 numbers to list read 3,159 instructions alone, and 1,477 beside one.
-##   Calls into shared library take no band, and bytes there take band for each call.
+##     Guard knows it by names of its routines, so gcc may put none of them inline.
+##       Body put inline has no name, and its work counted as that of program.
+##       So list read 2,182 instructions, and 2,720 beside lists of three other kinds (#2266).
+##       `allocators.nim` keeps them apart, and guard refuses program where that fails.
+##   Copy, comparison and search of memory run in program itself, by `walks_tallier.nim`.
+##     So they take no band either, and call that copies more shows in each count of its work.
+##     C library would read more or less by place of its text (#2218), and pick code by processor.
+##     Cost: these walks take more instructions than library does, so loop beside them weighs less.
+##   Other calls into shared library take no band, and bytes there take band for each call.
 ##     Library picks code by processor, whose registers can pass end of copy by their width.
 ##       Over 124 calls of 1 to 70,000 bytes, with nine sets of features hidden from C library,
 ##           bytes moved by up to 128 for each call, whatever its size (2026-12-25).
@@ -37,7 +45,7 @@
 
 import std/[algorithm, os, sequtils, strutils]
 
-import ./[inspections, routines, traces]
+import ./[allocators, inspections, routines, traces]
 
 
 const
@@ -47,12 +55,16 @@ const
     ##   Number lifts what gcc lets one file grow, and no file here comes near it.
   BAND_LIBRARY* = 160
     ## Give bytes by which each call into shared library can move unseen: 128, with margin.
+  FLAG_WALKS = " --import:" & quoteShell(currentSourcePath().parentDir / "walks_tallier.nim")
+    ## Build program so that it walks its memory by `walks_tallier.nim`, in place of C library.
+    ##   Baseline names no flag that holds path of one machine, so its tracer says this.
+  TRACER_APART = ", over plain walks of memory, with allocator apart"  ## Close name of tracer.
   WIDTH_LINE = 100  ## Bound line of baseline, as each file here is bound.
 
 
 type
   Count* {.pure.} = enum  ## Define what guard holds of each routine, with what it calls.
-    Calls, Instructions,  # in program itself, without allocator
+    Calls, Instructions,  # in program itself, with its walks of memory and without allocator
     InstructionsFirst,  # of first call, which can do work that no later one repeats
     InstructionsMiddle, InstructionsMost,  # of middle call and of dearest one, first left out
     BytesRead, BytesWritten,  # in program itself too
@@ -134,21 +146,32 @@ func toCounts(share: Share): array[Count, int] =
   ]
 
 
+proc inspectApart*(program, flags: string): Inspection =
+  ## Inspect program that walks its memory itself, and whose allocator stands apart.
+  ##   Header of C does second one (`allocators.nim`), and reaches C file of runtime alone.
+  ##     Cost: project that gives `system.always` itself is counted without that.
+  ##   Reached by `test_guards.nim`, which holds counts of guard beside whole ones.
+  inspect(program, flags = flags & FLAG_WALKS, header_system = HEADER_ALLOCATOR)
+
+
 proc takeBaseline*(program: string, flags = FLAGS_GUARD): Baseline =
   ## Count each routine that is marked `{.apart.}`, and name build that gave counts.
   ##   Others stand out, since compiler decides which of them it puts inline.
   ##   Raises where guard would hold less than its reader thinks: no mark, marked routine that never
-  ##       ran, second thread, or program that failed.
+  ##       ran, second thread, program that failed, or allocator that compiler put inline.
   let
-    inspection = inspect(program, flags = flags)
+    inspection = program.inspectApart(flags)
     build = inspection.build
   if inspection.code_exit != 0:
     raise newException(OSError, "Program must end with no error; got exit `" &
       $inspection.code_exit & "` with:\n" & inspection.output)
   if inspection.has_other_stack:
     raise newException(ValueError, "Program must run on one thread, since counts of two mix.")
+  if inspection.strays.len > 0:
+    raise newException(ValueError, "Allocator must stand apart from program; compiler put `" &
+      inspection.strays.join("`, `") & "`.")
   result = Baseline(
-    nim: build.nim, compiler: build.compiler, flags: build.flags, tracer: build.tracer)
+    nim: build.nim, compiler: build.compiler, flags: flags, tracer: build.tracer & TRACER_APART)
 
   # Take marked routines in order of their source, so number of overload stays.
   var titles: seq[string]
@@ -230,22 +253,51 @@ proc guard*(program: string, baseline: Baseline, band_library = BAND_LIBRARY): V
 
 #[ File ]#
 
-func splitAfterSpaces(text: string): seq[string] =
-  ## Split text into words, each with space that follows it.
-  for word in text.split(' '): result.add word & " "
-  result[^1].setLen(result[^1].len - 1)
+func splitSigns(text: string): seq[string] =
+  ## Split text into signs, each as literal of Nim spells it.
+  ##   Bytes that go on sign stay with it, up to four that UTF-8 gives one.
+  ##     So text that is no UTF-8 breaks too, and keeps each of its bytes.
+  for sign in text:
+    if (ord(sign) and 0xc0) == 0x80 and result.len > 0 and result[^1].len < 4: result[^1].add sign
+    elif sign in {'"', '\\'}: result.add "\\" & sign
+    elif sign < ' ': result.add "\\x" & ord(sign).toHex(2)
+    else: result.add $sign
 
 
-func quoted(text, margin: string): string =
-  ## Write text as literal of Nim, over as many lines as width of file asks for.
-  ##   Text breaks after space alone, so reader finds each flag whole.
-  var line = "\""
-  for word in text.replace("\\", "\\\\").replace("\"", "\\\"").splitAfterSpaces:
-    if margin.len + line.len + word.len > WIDTH_LINE - 4 and line.len > 1:
-      result.add line & "\" &\n" & margin
-      line = "\""
-    line.add word
-  result.add line & "\""
+func quoted(text, opening, closing, margin: string): string =
+  ## Write text as literal of Nim, between what its first line and its last one hold beside it.
+  ##   Text breaks after space, so reader finds each flag whole, over as many lines as it needs.
+  ##     Word that no line holds breaks inside, since each line of file is bound.
+  ##   Line is bound by its bytes, which are never fewer than its signs.
+  const joining = "\" &"
+  let
+    width = WIDTH_LINE - max(joining.len, 1 + closing.len)  # Of line before sign that ends text.
+    words = text.split(' ')
+  var line = opening & "\""
+  template breakLine() =
+    ## Close line, and open next one.
+    result.add line & joining & "\n"
+    line = margin & "\""
+  for index, word in words:
+    let
+      signs = (word & (if index < words.high: " " else: "")).splitSigns
+      is_empty = line.len == margin.len + 1  # First line can hold less than next one would.
+    if line.len + signs.join.len > width and not is_empty: breakLine()
+    for sign in signs:
+      if line.len + sign.len > width: breakLine()
+      line.add sign
+  result.add line & "\"" & closing
+
+
+func filled(parts: openArray[string], margin: string): string =
+  ## Write parts one after other, over as many lines as width of file asks for.
+  var line = margin
+  for part in parts:
+    if line.len + part.len > WIDTH_LINE and line.len > margin.len:
+      result.add line.strip(leading = false) & "\n"
+      line = margin
+    line.add part & " "
+  result.add line.strip(leading = false) & "\n"
 
 
 func toModuleOf*[C: enum](baseline: BaselineOf[C]; program, guards, ending: string): string =
@@ -253,6 +305,7 @@ func toModuleOf*[C: enum](baseline: BaselineOf[C]; program, guards, ending: stri
   ##   Module imports that one of guard, whose types close with that ending.
   ##   Nim reads `BASELINE` and `Baseline` as one name, so constant takes other word.
   ##   Reached by `guards_page.nim`.
+  const margin = "      "  # Of what stands inside cost.
   result = "## Hold what routines of `" & program.extractFilename & """` cost machine.
 ##   `tools/guard.nim` of tallier wrote it, so edit nothing here.
 ##     Write it again where change is meant, or where compiler or tracer moved.
@@ -269,19 +322,17 @@ const COSTS* = Baseline""" & ending & """(  ## Hold build, then each routine.
     ("nim", baseline.nim), ("compiler", baseline.compiler), ("flags", baseline.flags),
     ("tracer", baseline.tracer),
   ]:
-    result.add "  " & part & ": " & text.quoted("    ") & ",\n"
+    result.add text.quoted("  " & part & ": ", ",", "    ") & "\n"
   result.add "  costs: @[\n"
   for cost in baseline.costs:
-    result.add "    Cost" & ending & "(name: " & cost.name.quoted("") & ", counts: [\n"
-    var line = ""
-    for count in C:
-      let part = $count & ": " & insertSep($cost.counts[count], '_') & ","
-      if line.len + part.len >= WIDTH_LINE - 6:
-        result.add "      " & line.strip & "\n"
-        line = ""
-      line.add part & " "
-    result.add "      " & line.strip & "\n    ]" &
-      (if cost.uncounted == {}: "" else: ", uncounted: " & $cost.uncounted) & "),\n"
+    result.add cost.name.quoted("    Cost" & ending & "(name: ", ", counts: [", margin) & "\n"
+    var counts: seq[string]
+    for count in C: counts.add $count & ": " & insertSep($cost.counts[count], '_') & ","
+    result.add counts.filled(margin) & "    ]"
+    let uncounted = if cost.uncounted == {}: "" else: ", uncounted: " & $cost.uncounted
+    if uncounted.len <= WIDTH_LINE - "    ]),".len: result.add uncounted & "),\n"
+    else: result.add ", uncounted: {\n" &
+        cost.uncounted.toSeq.mapIt($it & ",").filled(margin) & "    }),\n"
   result.add "  ],\n)\n"
 
 

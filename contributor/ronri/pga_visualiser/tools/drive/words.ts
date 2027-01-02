@@ -7,6 +7,7 @@
 //   two marks. Guard of build reads source, and word can reach page by way it does not read.
 
 import type { Browser, Page } from '@playwright/test';
+import { advance, advanceFrames, simulateClock } from './clock';
 import { report } from './report';
 
 /** Mark that opens each word catalogue gave, as `tools/stretch.nim` writes it. */
@@ -32,6 +33,9 @@ const COUNT_READ_LEAST = 300;
 
 /** Longest that Playwright tries to reach control, in milliseconds. */
 const MILLISECONDS_REACH_MOST = 20_000;
+
+/** Let page run this long where it shows readings, so slowest of them stand too. */
+const MILLISECONDS_READINGS = 1000;
 
 /** Tabs help has, one for each `help.HelpPath`. */
 const TABS_HELP = 7;
@@ -165,8 +169,8 @@ async function readWords(page: Page): Promise<Reading> {
 
 /** Wait until page has drawn whatever last act set off, transitions included. */
 async function settle(page: Page): Promise<void> {
+  await advanceFrames(page, 3);
   await page.evaluate(async () => {
-    for (let i = 0; i < 3; i += 1) await new Promise((done) => requestAnimationFrame(done));
     await Promise.all(document.getAnimations().map((one) => one.finished.catch(() => undefined)));
   });
 }
@@ -203,12 +207,13 @@ const STATES_HELP: readonly State[] = [...Array(TABS_HELP).keys()].map((index) =
 
 /** Each state of page whose words are read, in order one is reached from other. */
 const STATES: readonly State[] = [
-  ['the page as it opens', async () => undefined],
+  ['the page as it opens', async (page) => advance(page, MILLISECONDS_READINGS)],
   ['the top menu', async (page) => press(page, '#button-menu')],
   // Scene and not image, whose encoding ends whenever it does and then says so over next state.
   ['the outcome of an act', async (page) => {
     await press(page, '#button-save-scene');
     await press(page, '#button-menu');
+    if (await page.$('#toast.show') === null) throw new Error('No message stands.');
   }],
   ['the link that waits after a save', async (page) => {
     await page.evaluate(() => toastWithLink(
@@ -244,8 +249,7 @@ const STATES: readonly State[] = [
     for (const node of await page.$$('.diagnostic-node:not(.open) > .diagnostic-parent')) {
       if (await node.isVisible()) await node.click();
     }
-    await page.evaluate(() => refreshDiagnostics());
-    await settle(page);
+    await advance(page, MILLISECONDS_READINGS);
   }],
   ['the menu over a selection, and its picker', async (page) => {
     await press(page, '#button-drawer');
@@ -263,6 +267,7 @@ async function readStretched(
   browser: Browser, url: string, size: { width: number; height: number },
 ): Promise<Reading> {
   const page = await browser.newPage({ viewport: size });
+  await simulateClock(page); // Message leaves by timer of page, and slow machine would miss it.
   await page.goto(url);
   const read: Reading = { cut: [], unlisted: [], count: 0 };
   for (const [state, reach] of STATES) {

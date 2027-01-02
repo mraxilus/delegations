@@ -208,6 +208,7 @@ nim r tools/build.nim live                        # from this folder: hear the m
 nim r tools/build.nim page                        # from this folder: build the page
 nim r tools/build.nim pack                        # from this folder: archive of test recordings
 nim r tools/build.nim drive                       # from this folder: count sounds, drive the page
+nim r tools/build.nim recount                     # from this folder: write what the page costs
 nim r tools/build.nim score <file>                # from this folder: score a reading of the passage
 nim r tools/build.nim judge <file> [<best>]       # from this folder: name what to read again
 nim r tools/build.nim stress                      # from this folder: teach what tells stress
@@ -215,10 +216,10 @@ nim r tools/build.nim teach <steps> <file>        # from this folder: teach the 
 nim r tools/build.nim teach <steps> <file> <reading>...  # from this folder: teach one voice most
 ```
 
-Each verb that hears needs a model and ONNX Runtime for Linux on x86-64. `score` needs both models,
-and `drive` also needs the archive that `pack` builds. They fetch each file from the store of the
-repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead. Where
-that folder holds no package of LibTorch, the store still serves those.
+Each subcommand that hears needs a model and ONNX Runtime for Linux on x86-64. `score` needs both
+models, and `drive` also needs the archive that `pack` builds. They fetch each file from the store
+of the repository. The variable `TSICREPU_ASSETS` can name a folder that holds the files instead.
+Where that folder holds no package of LibTorch, the store still serves those.
 
 `drive`, live speech, and a recording in another format also need `ffmpeg`. Where the machine lacks
 it, `suites/test_build.nim` skips the tests that use it. `drive` fails there, and `koch check` too.
@@ -226,7 +227,7 @@ The microphone comes through PulseAudio, or through PipeWire in its place. `teac
 a C++ compiler that knows C++20, `unzip` and `zstd`, since both run the network that learns through
 LibTorch. The store serves that library, and `teach` fetches Kokoro and the open speech itself.
 
-Each verb that hears needs `protoc`, which puts the part that tells stress behind the model.
+Each subcommand that hears needs `protoc`, which puts the part that tells stress behind the model.
 The suites need `curl`, which posts in place of a page.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
@@ -254,17 +255,17 @@ The last page is private, since it holds recordings of a person. No file here bu
 
 The page of the speech shows how speech becomes text. Press `Listen` and speak, or open a
 recording. Each syllable appears as the page hears it, and one that was not clear stands between
-marks. Press a syllable to read its time, its stress and the likely reasons. `Play it` gives its
-sound, with a quarter of a second on each side where the audio holds it. `Copy text` and `Copy NIF`
-give the syllables to the other projects.
+marks. Press a syllable to read its time, its stress and the likely reasons, in a sidebar. `Play it`
+gives its sound, with a quarter of a second on each side where the audio holds it. `Copy text` and
+`Copy NIF` give the syllables to the other projects.
 
 `Stop` ends your speech, and `Listen` goes on behind it, on a line of its own. So does each
 recording that you open. `Clear` alone removes text, and the microphone stays on if it was on. It
 also drops a recording that the page still reads or hears.
 
-`Alt+P` shows how long the model, the code around it and the drawing take for a second of speech. It
-also shows how late the slowest syllable and the middle one came. `Escape` closes the open card, and
-then this panel.
+`Alt+P` shows in the same sidebar how long the model, the code around it and the drawing take for a
+second of speech. It also shows how late the slowest syllable and the middle one came. `Escape`
+closes the card of a syllable, and then these times.
 
 The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
 and then needs no network. Build it, then serve its folder:

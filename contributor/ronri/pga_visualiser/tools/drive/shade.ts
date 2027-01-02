@@ -26,7 +26,7 @@ const RATIO_LIT_LEAST = 1.15;
  *  Light comes from world's up and from nothing in scene, so there is no sun to place and
  *  check holds over any scene. Opening camera stands above horizontal, so world's up leans
  *  toward screen's top and lit side is upper half. Read through compositor as every pixel
- *  check is; selection cleared first so no marker ring crosses either sample.
+ *  check is; selection cleared first so no outline ring crosses either sample.
  */
 export async function driveShadedFromAbove(page: Page): Promise<void> {
   const claim = 'a point is shaded from above: its upper half is brighter than its lower';

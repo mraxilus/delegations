@@ -1,0 +1,11 @@
+<!-- Row of values that passes gate, which stands open. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M48 100H272" stroke="#e28f86" stroke-width="6" stroke-linecap="round"/>
+<rect x="48" y="82" width="36" height="36" rx="10" fill="#ffefe3"/>
+<rect x="100" y="82" width="36" height="36" rx="10" fill="#ffefe3"/>
+<rect x="184" y="82" width="36" height="36" rx="10" fill="#ffefe3"/>
+<rect x="236" y="82" width="36" height="36" rx="10" fill="#ffefe3"/>
+<rect x="155" y="28" width="10" height="44" rx="5" fill="#f7b953"/>
+<rect x="155" y="128" width="10" height="44" rx="5" fill="#f7b953"/>
+</svg>

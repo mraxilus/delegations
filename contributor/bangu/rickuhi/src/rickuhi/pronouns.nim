@@ -57,6 +57,7 @@ const  #  Name rules, each by its number, and words that search reads.
   RULE_CLAUSES* = LUT_NUMBER_BY_RULE["relative-clauses"]
   RULE_CLAUSE* = LUT_NUMBER_BY_RULE["relative-clause"]
   RULE_FREE* = LUT_NUMBER_BY_RULE["free"]
+  SELMAHO_BREAK* = [Selmaho.I, Selmaho.Niho]  ## List what stands between two sentences.
   TERMINAL_ERASED* = TAG_UNREAD & " " & $Selmaho.Su
     ## Name leaf of `su`, which erases text before it (19.13).
   RULE_NUMBER = LUT_NUMBER_BY_RULE["number"]

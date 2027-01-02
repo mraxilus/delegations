@@ -16,7 +16,7 @@ matrix: "-d:teacher.modulus=5"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[sequtils, strutils, unittest]
+import std/[options, sequtils, strutils, unittest]
 
 import pkg/ricysoho/prose
 
@@ -26,7 +26,7 @@ import ../src/works
 
 const
   JBO = Language.Lojban
-  NAMES = {Message.Title, Message.NameRepository, Message.NameDomain, Message.NameProject}
+  NAMES = {Message.NameRepository, Message.NameDomain, Message.NameProject}
     ## List messages that name page and its place, which stay as they are in each language.
   WORDS_SAID = "xruti"  ## Stand for words that page puts into sentence.
   COUNTS = [0, 1, 2, 1_234]
@@ -60,6 +60,7 @@ proc textsShown(): seq[string] =
       JBO.sizesShown(count),
       JBO.slowShown(1.5, count),
       JBO.spanShown(count),
+      JBO.windowShown(Work.Julia, count, none(float)),
     ]
   result.add @[
     JBO.axisShown(50),
@@ -74,6 +75,7 @@ proc textsShown(): seq[string] =
     JBO.problemShown(2, WORDS_SAID),
     JBO.splitShown([(name: WORDS_SAID, milliseconds: 1.5)], 8.3),
     JBO.whichShown([WORDS_SAID]),
+    JBO.windowShown(Work.Lace, 1, some(1.5)),
   ]
 
 

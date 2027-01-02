@@ -16,11 +16,15 @@ const STEPS_MAX* = 64
   ## Bound steps that ring keeps, one that page shows among them.
   ##   Person seldom goes back so far by hand, and whole ring takes 2 KB.
 
-type Timeline* = object  ## Define steps in ring: live ones, and cursor among them.
-  steps: array[STEPS_MAX, Picks]
-  first: int  ## Name slot of oldest step.
-  bound: int  ## Count live steps.
-  at: int  ## Count steps before one that page shows.
+type  #  Define steps, and way over them.
+  Timeline* = object  ## Define steps in ring: live ones, and cursor among them.
+    steps: array[STEPS_MAX, Picks]
+    first: int  ## Name slot of oldest step.
+    bound: int  ## Count live steps.
+    at: int  ## Count steps before one that page shows.
+
+  Way* {.pure.} = enum  ## Define way that key goes over steps.
+    Undo, Redo
 
 func slot(timeline: Timeline, step: int): int = (timeline.first + step) mod STEPS_MAX
   ## Give slot of step, counted from oldest one.
@@ -59,3 +63,13 @@ func redo*(timeline: var Timeline): Option[Picks] =
   if not timeline.isRedoable: return
   inc timeline.at
   some(timeline.steps[timeline.slot(timeline.at)])
+
+
+func toWay*(letter: string, is_shift: bool): Option[Way] =
+  ## Give way of key that person holds Ctrl with: undo at Z, and redo at Shift+Z or Y.
+  ##   Command stands for Ctrl on Mac, and caller knows both.
+  ##   Person who knows no file of settings finds undo where each editor has it.
+  case letter
+  of "z", "Z": some(if is_shift: Way.Redo else: Way.Undo)
+  of "y", "Y": some(Way.Redo)
+  else: none(Way)

@@ -1,8 +1,7 @@
 ## Hold letters to those that Chromium draws, and to laws that any size and place keeps.
 ##   Page of `pictures_page.nim` is authority; test of page cites letter that it drew.
 ##   Page drew random letters too, of face that script made, which stand here as digest of pixels.
-##   Not covered: letter whose font face states point that lies midway between its neighbours.
-##     `stbtt_vertex` cannot tell it from one that is left out (`PROVENANCE.md`, Ink).
+##   Letters of font faces that ship were held against page by hand (`PROVENANCE.md`, Ink).
 
 {.experimental: "strictFuncs".}
 
@@ -33,6 +32,8 @@ const  #  Fix random letters that page drew too.
     ## Set what page was cut to for each letter.
 
 var ROOM: Area  ## Hold room that each test inks in, so none depends on fresh one.
+
+let ROOM_LOTS = newSeq[uint8](PATCH_LOTS.width * PATCH_LOTS.height)  ## Hold pixels of empty patch.
 
 
 proc isEqual(ours, page: seq[uint8]; patch: Patch): bool =
@@ -189,6 +190,78 @@ suite "Internal: Letters":
       ROOM.inkShadow(PATCH_LOTS, outline, placing, 2 * reach, pixels)
       digests[KindLetter.Shadow][ord(is_cubic)].add pixels
     check digests == LUT_DIGEST_BY_FORM
+
+
+  test "each point and each part is rounded as FreeType does, whose scale is in 1/65,536":
+    func rounded(place: int16, share: int): int16 =
+      ## Round place as `FT_MulFix` does, half away from zero.
+      let parts = (abs(int64(place)) * int64(share) + 32_768) shr 16
+      int16(if place < 0: -parts else: parts)
+
+    # Draw lots for letters, and ink each of them twice.
+    var
+      lots = initLots()
+      count_moved = 0
+    for i in 0..<SAMPLES:
+      # First letter has 602 units at 18 pixels: 693.4997 parts of 1/64, and 693.504 unrounded.
+      let
+        units = [1_000, 2_048, 1_024, 2_000][i mod 4]
+        size = if i == 0: 18 * 64 else: 512 + lots.next(3_000)  # In 1/64 of pixel.
+        share = int((int64(size) * 65_536 + units div 2) div units)
+        placing = Placing(scale: size / (64 * units))
+      var outline, points: seq[StepOutline]
+
+      # Take letter of one kind of curve, whose ends are all stated, or one of three parts.
+      if i == 0: outline = @[move(0, 0), line(602, 714), line(365, 0), line(0, 0)]
+      else:
+        for part in 0..<(if i mod 3 == 0: 3 else: 1):
+          if i mod 3 == 0:  # Second part stands in part that stands elsewhere.
+            for _ in 0..ord(part == 1):
+              let (x, y) = lots.draw(units div 4)
+              outline.add StepOutline(kind: KindStep.Part, x: int16(x), y: int16(y))
+          for step in lots.drawLetter(is_cubic = i mod 2 == 1, units):
+            outline.add step
+            if step.kind == KindStep.Quadratic: outline[^1].kind = KindStep.QuadraticStated
+
+      # Round each place by itself, and only then move points of part.
+      var x, y = 0'i16
+      for rank, step in outline:
+        var point = step
+        for place in [addr point.x, addr point.y, addr point.x_first, addr point.y_first,
+            addr point.x_last, addr point.y_last]:
+          let whole = int(round(float(place[]) * placing.scale * 64))
+          place[] = place[].rounded(share)
+          count_moved += ord(int(place[]) != whole)
+        if step.kind == KindStep.Part:
+          if rank == 0 or outline[rank-1].kind != KindStep.Part: (x, y) = (0'i16, 0'i16)
+          (x, y) = (x + point.x, y + point.y)
+          continue
+        for (across, up) in [
+          (addr point.x, addr point.y), (addr point.x_first, addr point.y_first),
+          (addr point.x_last, addr point.y_last),
+        ]: (across[], up[]) = (across[] + x, up[] + y)
+        points.add point
+
+      # Hold letter against one whose points are whole already.
+      var (ours, expected) = (ROOM_LOTS, ROOM_LOTS)
+      ROOM.inkLetter(PATCH_LOTS, outline, placing, 0, ours)
+      ROOM.inkLetter(PATCH_LOTS, points, Placing(scale: 1 / 64), 0, expected)
+      checkpoint $i
+      check ours.isEqual(expected, PATCH_LOTS)
+    check count_moved > 10  # Rules part in so few points that count shows that any do.
+
+
+  test "a stated point midway between its neighbours stays where the font face has it":
+    # Ends are rounded first, and middle is cut down then; stated one is rounded by itself.
+    let (a, b) = ((x: 11'i16, y: 40'i16), (x: 52'i16, y: 41'i16))
+    var inks: array[2, seq[uint8]]
+    for i, kind in [KindStep.Quadratic, KindStep.QuadraticStated]:
+      var middle = quadratic(a.x, a.y, (a.x + b.x) shr 1, (a.y + b.y) shr 1)
+      middle.kind = kind
+      let outline = [move(0, 0), middle, quadratic(b.x, b.y, 60, 0), line(0, 0)]
+      inks[i] = ROOM_LOTS
+      ROOM.inkLetter(PATCH_LOTS, outline, Placing(scale: 0.51), 0, inks[i])
+    check inks[0] != inks[1]
 
 
   test "steps that go nowhere ink nothing, and change no pixel of others":

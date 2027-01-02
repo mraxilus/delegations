@@ -21,7 +21,8 @@
 ##   | `probes.nim`      | marks that keep work apart, so it can be counted alone           |
 ##   | `inspections.nim` | what one routine costs machine, by `traces.nim`, `assemblies.nim`|
 ##   | `scripts.nim`     | how often each line of script of page ran, by count of engine    |
-##   | `guards.nim`      | baseline of such costs, and what rose above it                   |
+##   | `guards.nim`      | such costs held to baseline, by `walks_tallier.nim` and          |
+##   |                   | `allocators.nim`                                                 |
 ##   | `guards_page.nim` | same for acts of page, by `browsers.nim` and `words.nim`         |
 ##   |-------------------|------------------------------------------------------------------|
 ##

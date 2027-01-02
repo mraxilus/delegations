@@ -10,8 +10,9 @@
 ##   | Shadow   | Letter is spread as shadow of box is, and goes through no table                 |
 ##   |----------|---------------------------------------------------------------------------------|
 ##
-##   Outline comes from reader of font faces, i.e. `stb_truetype`, whose `stbtt_vertex` it is.
-##     Reader is not here: Dear ImGui brings one, and glazier needs no second.
+##   Outline comes from `glyphs.nim`, or from `stb_truetype`, whose `stbtt_vertex` has same form.
+##     Dear ImGui brings that one. It tells no point that font face states midway from one that it
+##         leaves out, and adds parts of letter before it rounds them, so some pixels part there.
 ##   Program inks letter once for each size, quarter and level, and keeps pixels for next time.
 ##
 ##   Browser on Windows or macOS has its system draw letters, so window and page can part there.
@@ -44,8 +45,14 @@ type  #  Define letter, and where it stands.
   Level* = range[0..LEVELS-1]  ## Define luminance of ink, from black to white.
 
   KindStep* {.pure, size: sizeof(uint8).} = enum  ## Define what one step of outline draws.
-    ##   Ordinals are those of `stb_truetype`.
-    None, Move, Line, Quadratic, Cubic
+    ##   Ordinals of first five are those of `stb_truetype`, which knows no other.
+    None, Move, Line,
+    Quadratic,  ## Mark curve whose end font face can have left out, as midway to next one.
+    Cubic,
+    QuadraticStated,  ## Mark curve whose end font face states, also where it is midway.
+    Part,
+      ## Mark what follows as part of letter that stands further on by `x` and `y`.
+      ##   Parts right after each other add up, and one after any other step begins anew.
 
   StepOutline* {.bycopy.} = object  ## Define step of outline, laid out as `stbtt_vertex` is.
     x*, y*: int16  ## Set end of step, in units of font face, with height upward.
@@ -111,18 +118,26 @@ when not defined(js):
 
   #[ Outlines ]#
 
-  const POINTS = 64  ## Count parts of pixel that point of outline is kept in.
+  const  #  Fix parts that FreeType counts in, by which browser reads font faces on Linux.
+    POINTS = 64  ## Count parts of pixel that point of outline is kept in.
+    SHARES = 65_536  ## Count parts of such part that size of one unit is kept in.
+
+  func share(placing: Placing): int64 = int64(round(placing.scale * POINTS * SHARES))
+    ## Round size of one unit of font face, before any point is.
+    ##   So 602 units of 1,000 at 18 pixels are 693.4997 parts. Else they are 693.504, and go up.
 
 
-  func toPoints(placing: Placing; x, y: int16): tuple[x, y: int] =
+  func toPoints(placing: Placing; share: int64; x, y: int16): tuple[x, y: int] =
     ## Round place in units of font face to parts of pixel, half away from zero.
+    ##   `share` is that of placing, which letter asks for once.
 
     template rounded(units: int16): int =
       ## Round one number.
       let place = float(units) * placing.scale
       doAssert abs(place) <= PLACE_MOST,
         "Letter must stand within `" & $PLACE_MOST & "` pixels; got place `" & $place & "`."
-      int(round(place * POINTS))
+      let parts = int((abs(int64(units)) * share + SHARES div 2) div SHARES)
+      if units < 0: -parts else: parts
 
     (rounded(x), rounded(y))
 
@@ -139,47 +154,63 @@ when not defined(js):
     ##   Browser leaves those out, and straight way back to start of part, which closes it.
     ##     Count of points matters: walk looks for no crossing in outline of many.
     type At = tuple[x, y: int]  #  Define point in 1/64 of pixel.
+    const quadratics = {KindStep.Quadratic, KindStep.QuadraticStated}
+    let share = placing.share
     var
       begun: StepOutline
-      start, now: At
+      start, now, origin: At
       is_begun = false
+
+    template placed(across, up: int16): At =
+      ## Round point, and then move it with its part, whose place is rounded by itself.
+      let at = placing.toPoints(share, across, up)
+      (at.x + origin.x, at.y + origin.y)
+
+    # Walk steps, each from end of one before it, and let parts of letter move those after them.
     for i, step in steps:
       if step.kind == KindStep.None: continue
-      var until: At = placing.toPoints(step.x, step.y)
+      if step.kind == KindStep.Part:
+        if i == 0 or steps[i-1].kind != KindStep.Part: origin = (0, 0)
+        origin = placed(step.x, step.y)
+        continue
+      var until = placed(step.x, step.y)
       if step.kind == KindStep.Move:
         (begun, start, now, is_begun) = (step, until, until, false)
         continue
-      let is_last = i == steps.high or steps[i+1].kind == KindStep.Move
+      let is_last = i == steps.high or steps[i+1].kind in {KindStep.Move, KindStep.Part}
       if step.kind == KindStep.Line and is_last and (step.x, step.y) == (begun.x, begun.y):
         continue
 
       # Point that font face leaves out is midway between rounded neighbours, cut toward zero.
       #   `stbtt_vertex` tells it from stated one by its place alone.
       if step.kind == KindStep.Quadratic and i < steps.high and
-          steps[i+1].kind == KindStep.Quadratic:
+          steps[i+1].kind in quadratics:
         let after = steps[i+1]
         if step.x == ashr(int(step.x_first) + int(after.x_first), 1) and
             step.y == ashr(int(step.y_first) + int(after.y_first), 1):
           let (a, b) = (
-            placing.toPoints(step.x_first, step.y_first),
-            placing.toPoints(after.x_first, after.y_first),
+            placed(step.x_first, step.y_first),
+            placed(after.x_first, after.y_first),
           )
           until = ((a.x + b.x) div 2, (a.y + b.y) div 2)
 
       # Add step where it goes anywhere, and start of its part before first one.
       let
         first: At =
-          if step.kind == KindStep.Line: now else: placing.toPoints(step.x_first, step.y_first)
+          if step.kind == KindStep.Line: now else: placed(step.x_first, step.y_first)
         last: At =
-          if step.kind == KindStep.Cubic: placing.toPoints(step.x_last, step.y_last) else: now
+          if step.kind == KindStep.Cubic: placed(step.x_last, step.y_last) else: now
       if until == now and first == now and last == now: continue
       if not is_begun: outline.moveTo(placing.toPlace(start))
       (now, is_begun) = (until, true)
       let finish = placing.toPlace(until)
       case step.kind
-      of KindStep.None, KindStep.Move: discard
+      of KindStep.None, KindStep.Move, KindStep.Part: discard
       of KindStep.Line: outline.lineTo(finish)
-      of KindStep.Quadratic: outline.quadraticTo(placing.toPlace(first), finish)
+      of KindStep.Quadratic, KindStep.QuadraticStated: outline.quadraticTo(
+        placing.toPlace(first),
+        finish
+      )
       of KindStep.Cubic: outline.cubicTo(placing.toPlace(first), placing.toPlace(last), finish)
 
 

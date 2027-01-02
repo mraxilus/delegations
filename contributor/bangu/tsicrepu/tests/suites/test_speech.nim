@@ -27,7 +27,7 @@ suite "Internal: Speech":
     let
       directory = createTempDir("tsicrepu", "")
       previous = getCurrentDir()
-    setCurrentDir(directory)  # Verb keeps its files under folder where it runs.
+    setCurrentDir(directory)  # Subcommand keeps its files under folder where it runs.
 
   teardown:
     setCurrentDir(previous)
@@ -85,8 +85,8 @@ suite "Internal: Speech":
     for name in PACKAGES_LIBRARY: check "mkl" notin name.changeFileExt("").split({'-', '_'})
 
 
-  test "Verb that teaches stress starts from nothing, and removes what stopped run left":
-    # Program that prepares voices does not build here, so verb stops before it fetches any.
+  test "Subcommand that teaches stress starts from nothing, and removes what stopped run left":
+    # Program that prepares voices does not build here, so subcommand stops before it fetches any.
     let
       recogniser = @["library", "model", "symbols"]
       folder = DIRECTORY_SPEECH / ("stress-" & VERSION_SPEECH_STRESS)

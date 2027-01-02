@@ -95,13 +95,26 @@ const  #  Name checker, folders and marks that rules on checker read.
     ## List characters option name is built from, as `--dry-run` spells it.
 
 
-func linesQuoted(source: string): seq[bool] =
-  ## Mark each line opening inside multi-line string literal, whose text is data, never code.
+func linesQuoted*(source: string): seq[bool] =
+  ## Mark each line opening inside multi-line string literal or comment, whose text is no code.
   ##   Line literal opens on is code up to its quote, so it stays unmarked.
   result = newSeq[bool](source.count('\n') + 1)
   for t in source.tokens:
-    if t.kind == KindToken.Text:
+    if t.kind in {KindToken.Comment, KindToken.Text}:
       for line in t.line + 1 .. t.lineLast(source): result[line] = true
+
+
+func isRoutine*(line: string): bool = line.splitWhitespace(maxsplit = 1)[0] in ROUTINES
+  ## Tell whether line of code opens definition of routine.
+
+
+func nameExported*(line: string): string =
+  ## Read name of routine that line of code opens and exports; empty where it opens none.
+  let words = line.splitWhitespace
+  if words.len < 2 or words[0] notin ROUTINES: return
+  let name = words[1].split({'*', '(', '[', ':', ','})[0]
+  if name.len == 0 or not name.allCharsInSet(CHARS_IDENT): return
+  if words[1].len > name.len and words[1][name.len] == '*': return name
 
 
 func routinesExported*(source: string): seq[string] =
@@ -115,11 +128,8 @@ func routinesExported*(source: string): seq[string] =
     lines = source.splitLines
   for i, line in lines:
     if quoted[i]: continue
-    let words = line.splitWhitespace
-    if words.len < 2 or words[0] notin ROUTINES: continue
-    let name = words[1].split({'*', '(', '[', ':', ','})[0]
-    if name.len == 0 or not name.allCharsInSet(CHARS_IDENT): continue
-    if words[1].len > name.len and words[1][name.len] == '*': result.add name
+    let name = line.nameExported
+    if name.len > 0: result.add name
 
 
 func identifiers(source: string): CountTable[string] =

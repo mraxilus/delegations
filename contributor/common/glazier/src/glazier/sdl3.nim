@@ -30,6 +30,8 @@ type  #  Define references to what SDL3 alone looks into, so build tells one fro
   WindowOfSdl {.incompleteStruct, header: HEADER, importc: "SDL_Window".} = object
   HandleWindow* = ptr WindowOfSdl
   HandleContext* {.header: HEADER, importc: "SDL_GLContext".} = distinct pointer
+  CursorOfSdl {.incompleteStruct, header: HEADER, importc: "SDL_Cursor".} = object
+  HandleCursor* = ptr CursorOfSdl
 
 type  #  Define events, keys and buttons, each by its number and its name in header.
   EventKind* {.pure.} = enum
@@ -201,6 +203,14 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     Middle = (2, "SDL_BUTTON_MIDDLE")
     Right = (3, "SDL_BUTTON_RIGHT")
 
+  SystemCursor* {.pure.} = enum  ## Define pictures of pointer that system has.
+    Default = (0, "SDL_SYSTEM_CURSOR_DEFAULT")
+    Text = (1, "SDL_SYSTEM_CURSOR_TEXT")
+    EwResize = (7, "SDL_SYSTEM_CURSOR_EW_RESIZE")
+    NsResize = (8, "SDL_SYSTEM_CURSOR_NS_RESIZE")
+    Move = (9, "SDL_SYSTEM_CURSOR_MOVE")
+    Pointer = (11, "SDL_SYSTEM_CURSOR_POINTER")
+
   TouchDevice* {.pure.} = enum  ## Define what kind of surface finger lies on.
     Invalid = (-1, "SDL_TOUCH_DEVICE_INVALID")  ## Mark device that SDL does not know.
     Direct = (0, "SDL_TOUCH_DEVICE_DIRECT")  ## Mark screen: finger lies on what it touches.
@@ -208,9 +218,15 @@ type  #  Define events, keys and buttons, each by its number and its name in hea
     IndirectRelative = (2, "SDL_TOUCH_DEVICE_INDIRECT_RELATIVE")
       ## Mark trackpad, whose fingers move mouse as system says.
 
-type  #  Define what SDL3 tells of each event, by its own layout.
+type  #  Define what SDL3 tells of screen and of each event, by its own layout.
+  DisplayMode* {.bycopy, header: HEADER, importc: "SDL_DisplayMode".} = object
+    refresh_rate*: cfloat  ## Hold frames that screen shows in second, or 0 where nobody tells.
   Rect* {.bycopy, header: HEADER, importc: "SDL_Rect".} = object
     x*, y*, w*, h*: cint
+
+  CommonEvent* {.bycopy, header: HEADER, importc: "SDL_CommonEvent".} = object
+    timestamp* {.importc.}: uint64
+      ## Hold when it happened, by clock of `getTicks`; `pushEvent` fills it in where it is 0.
 
   KeyboardEvent* {.bycopy, header: HEADER, importc: "SDL_KeyboardEvent".} = object
     window_id* {.importc: "windowID".}: uint32  ## Name window that has keyboard.
@@ -254,6 +270,7 @@ type  #  Define what SDL3 tells of each event, by its own layout.
     kind* {.importc: "type".}: uint32
       ## Hold which field below counts; `toEventKind` names it for `case`.
       ##   Set it after that field, since each one begins with this number and clears it.
+    common* {.importc.}: CommonEvent  ## Hold what each kind has alike.
     key* {.importc.}: KeyboardEvent
     text* {.importc.}: TextInputEvent
     motion* {.importc.}: MouseMotionEvent
@@ -278,14 +295,18 @@ const  #  Mirror flags and hints that window passes to SDL3.
   MODIFIER_SHIFT* = 0x0003'u16  ## Match either shift key among `modifiers`.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Match either control key.
   MODIFIER_ALT* = 0x0300'u16  ## Match either alt key.
+  MODIFIER_ALT_RIGHT* = 0x0200'u16  ## Match right one alone, which writes signs in many layouts.
+  MODIFIER_NUMPAD* = 0x1000'u16  ## Tell that keys of numpad write digits now.
   MODIFIER_COMMAND* = 0x0C00'u16
     ## Match either command key, which person on macOS holds where others hold control.
   SCANCODES_MODIFIER* = 224'u32..231'u32  ## Span `ControlLeft` to `MetaRight`.
   INIT_VIDEO* = 0x20'u32
   WINDOW_FULLSCREEN* = 0x01'u64
   WINDOW_OPENGL* = 0x02'u64
+  WINDOW_OCCLUDED* = 0x04'u64  ## Mark window that others cover whole, on Wayland and macOS.
   WINDOW_HIDDEN* = 0x08'u64
   WINDOW_RESIZABLE* = 0x20'u64
+  WINDOW_MINIMIZED* = 0x40'u64
   WINDOW_MAXIMIZED* = 0x80'u64
   WINDOW_INPUT_FOCUS* = 0x200'u64
   WINDOW_HIGH_PIXEL_DENSITY* = 0x2000'u64
@@ -372,6 +393,25 @@ proc destroyWindow*(window: HandleWindow) {.importc: "SDL_DestroyWindow".}
 proc showWindow*(window: HandleWindow): bool {.discardable, importc: "SDL_ShowWindow".}
   ## Show window that was made hidden.
 
+proc setWindowTitle*(window: HandleWindow, title: cstring): bool
+  {.discardable, importc: "SDL_SetWindowTitle".}
+  ## Change title of window.
+
+proc createSystemCursor*(cursor: cint): HandleCursor {.importc: "SDL_CreateSystemCursor".}
+  ## Make pointer of this picture of system; nil where system has none.
+
+proc getDefaultCursor*(): HandleCursor {.importc: "SDL_GetDefaultCursor".}
+  ## Read arrow of system, which SDL3 owns.
+
+proc getMouseFocus*(): HandleWindow {.importc: "SDL_GetMouseFocus".}
+  ## Read which window of program pointer stands over; nil where it stands over none.
+
+proc setCursor*(cursor: HandleCursor): bool {.discardable, importc: "SDL_SetCursor".}
+  ## Show this pointer over each window of program; one that shows already costs nothing.
+
+proc destroyCursor*(cursor: HandleCursor) {.importc: "SDL_DestroyCursor".}
+  ## Let pointer go; arrow shows where it did.
+
 proc windowId*(window: HandleWindow): uint32 {.importc: "SDL_GetWindowID".}
   ## Read number by which events name window.
 
@@ -428,6 +468,16 @@ proc getDisplayUsableBounds*(display: uint32, bounds: ptr Rect): bool
   {.importc: "SDL_GetDisplayUsableBounds".}
   ## Read box of screen in which system keeps no bar of its own.
 
+proc getCurrentDisplayMode*(display: uint32): ptr DisplayMode
+  {.importc: "(SDL_DisplayMode*)SDL_GetCurrentDisplayMode".}
+  ## Read how screen shows its frames now; nil where there is no such screen.
+
+proc getTicks*(): uint64 {.importc: "SDL_GetTicksNS".}
+  ## Read nanoseconds since SDL3 started, of clock that nobody sets back.
+
+proc delay*(nanoseconds: uint64) {.importc: "SDL_DelayNS".}
+  ## Let other programs run for so long at least.
+
 proc glSetAttribute*(attribute: uint32, value: cint): bool
   {.discardable, importc: "SDL_GL_SetAttribute".}
   ## Say what next context of OpenGL has to have.
@@ -473,8 +523,25 @@ proc startTextInput*(window: HandleWindow): bool {.discardable, importc: "SDL_St
 proc stopTextInput*(window: HandleWindow): bool {.discardable, importc: "SDL_StopTextInput".}
   ## Let them come as keys alone again.
 
+proc setTextInputArea*(window: HandleWindow, area: ptr Rect, caret: cint): bool
+  {.discardable, importc: "SDL_SetTextInputArea".}
+  ## Say where text is typed, so window in which system shows letters under way stands beside it.
+
 proc setClipboardText*(text: cstring): bool {.discardable, importc: "SDL_SetClipboardText".}
   ## Put text on clipboard; SDL3 keeps copy of its own.
+
+proc getClipboardText*(): cstring {.importc: "SDL_GetClipboardText".}
+  ## Read text on clipboard into memory of SDL3, which `freeText` gives back.
+
+proc setMarkedText*(text: cstring): bool {.discardable, importc: "SDL_SetPrimarySelectionText".}
+  ## Say what person marked last, which middle button pastes in any window on Linux.
+  ##   Other systems keep none, and SDL3 holds it there for its own program alone.
+
+proc getMarkedText*(): cstring {.importc: "SDL_GetPrimarySelectionText".}
+  ## Read what was marked last into memory of SDL3, which `freeText` gives back.
+
+proc freeText*(text: cstring) {.importc: "SDL_free".}
+  ## Give text back that one of these read.
 
 proc openAddress*(address: cstring): bool {.importc: "SDL_OpenURL".}
   ## Open address in browser of system, and report whether it took it.
@@ -532,7 +599,9 @@ const LUT_NAME_BY_FLAG = [
   (int64(MODIFIER_SHIFT), "SDL_KMOD_SHIFT"),
   (int64(MODIFIER_CONTROL), "SDL_KMOD_CTRL"),
   (int64(MODIFIER_ALT), "SDL_KMOD_ALT"),
+  (int64(MODIFIER_ALT_RIGHT), "SDL_KMOD_RALT"),
   (int64(MODIFIER_COMMAND), "SDL_KMOD_GUI"),
+  (int64(MODIFIER_NUMPAD), "SDL_KMOD_NUM"),
   (int64(SCANCODES_MODIFIER.a), $Scancode.ControlLeft),
   (int64(SCANCODES_MODIFIER.b), $Scancode.MetaRight),
   (int64(INIT_VIDEO), "SDL_INIT_VIDEO"),
@@ -541,6 +610,8 @@ const LUT_NAME_BY_FLAG = [
   (int64(WINDOW_HIDDEN), "SDL_WINDOW_HIDDEN"),
   (int64(WINDOW_RESIZABLE), "SDL_WINDOW_RESIZABLE"),
   (int64(WINDOW_MAXIMIZED), "SDL_WINDOW_MAXIMIZED"),
+  (int64(WINDOW_MINIMIZED), "SDL_WINDOW_MINIMIZED"),
+  (int64(WINDOW_OCCLUDED), "SDL_WINDOW_OCCLUDED"),
   (int64(WINDOW_INPUT_FOCUS), "SDL_WINDOW_INPUT_FOCUS"),
   (int64(WINDOW_HIGH_PIXEL_DENSITY), "SDL_WINDOW_HIGH_PIXEL_DENSITY"),
   (int64(GL_DOUBLEBUFFER), "SDL_GL_DOUBLEBUFFER"),
@@ -567,7 +638,7 @@ func checks[E: enum](members: typedesc[E]): string =
 #  Gather one assertion for each number above, so build stops where header parts from it.
 const CHECKS = block:
   var text = "#include " & HEADER & "\n" & EventKind.checks & Scancode.checks &
-      MouseButton.checks & TouchDevice.checks
+      MouseButton.checks & SystemCursor.checks & TouchDevice.checks
   for (number, name) in LUT_NAME_BY_FLAG: text.add check(number, name)
   text
 

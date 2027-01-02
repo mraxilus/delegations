@@ -18,7 +18,7 @@
 ##   Orbit distance grows until every one satisfies that test.
 ##   Grows only if it must, never shrinks.
 ## Lives above `picking` because folding selection needs `Selection`.
-##   `picking` cannot import it: `selection` imports `marker`, which imports `picking`.
+##   `picking` cannot import it: `selection` imports `outline`, which imports `picking`.
 ## Aim is world's, as geometry is, so it compares equal frame to frame while view origin moves.
 ##   Every place it names is read about camera's view origin where frame uses it.
 ##   Destination stance is held about that origin too, as camera is (`CameraStance.origin`).

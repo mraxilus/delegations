@@ -109,7 +109,9 @@ const  #  Fix sample counts, floors and fixtures of laws of suggestion.
   MODEL_SUITE = "model-of-suite"  ## Hold model suite asks for where service has none by default.
   GLOSS_SUITE = "gloss of suite"  ## Hold gloss answer of suite gives where law reads none.
   CONFIDENCE_SUITE = 80  ## Hold confidence answer of suite gives where law reads none.
-  PERCENTS_SCHEMA = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95]
+  PERCENTS_SCHEMA = [
+    1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95,
+  ]
     ## List percents schema should allow, written apart from library.
   URL_SUITE = "https://example.org/alice.html"  ## Hold page URL suite reads, at reserved domain.
   VERSION_MESSAGES = "2026-10-21"  ## Hold version header Messages API takes, as its overview gives.
@@ -2094,12 +2096,17 @@ suite "Internal: Request":
     check "what the passage is, such as a book, a film or an article" in
         prose  # ruling: word of form, as book, counts
     check "the most likely search first" in prose  # ruling: model orders, so cut keeps likeliest
-    check ("a whole number of percent from " & $PERCENTS_SCHEMA[0] & " to " &
-        $PERCENTS_SCHEMA[^1] & " in steps of 5.") in prose  # percents of schema, in words
-    check ("The confidence of a tag is the chance that a person who looks for this passage " &
-        "searches by that gismu.") in prose  # event that confidence is chance of (#1673)
-    check ("95 means that nearly every such person does, 50 that half of them do, and 5 that " &
-        "almost none does.") in prose  # way scale runs, which range alone leaves open
+    check ("one of the numbers " & PERCENTS_SCHEMA.join(", ") & ".") in
+        prose  # percents of schema, since page sends none
+    check ("The confidence is how many of those 100 searches hold the word of the gismu, or " &
+        "another word for the same thing.") in prose  # event that confidence counts (#1673)
+    check "Each of them types one search of one to three words." in
+        prose  # search is short, so few gismu stand in it
+    check "the numbers of all your tags together stay well below 300" in
+        prose  # bound on sum, which chance of each tag alone broke (#1042)
+    check ("So 50 or more is for what every second search names, which few passages have more " &
+        "than once, and 2 is for what one search in fifty names.") in
+        prose  # high and low end of scale, each by its share of searches
     check ("Where the passage names or describes a work that you know well, tag what you know " &
         "of that work as well") in prose  # ruling: what person knows of work counts
     check "A tag holds no name, so give the gismu of what a name names" in

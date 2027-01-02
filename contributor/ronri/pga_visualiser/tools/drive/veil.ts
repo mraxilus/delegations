@@ -113,7 +113,7 @@ async function coveredFrom(
   const without = await readCanvas(page, spots);
   await page.evaluate((one) => nimSetVisible(one, true), plane);
   // Pick through page's own hover, at each spot's pixel centre, once both readings are taken:
-  //   hover draws its marker, which neither reading may carry.
+  //   hover draws its outline, which neither reading may carry.
   const picked = await page.evaluate((given) => {
     const found: boolean[] = [];
     for (const spot of given.spots) {

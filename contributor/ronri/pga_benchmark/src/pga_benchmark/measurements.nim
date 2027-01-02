@@ -21,8 +21,10 @@
 ##     second measurand on, it drains compiler's estimate of reaching code below it to zero.
 ##     Code estimated cold is optimised for size. So library's loops stay scalar while
 ##     straight-line forms still vectorise. Suite `Internal: Inspector` holds it.
-##   Result elements align to cache line, so every implementation writes same layout. Alignment
-##     alone moves time of identical code by up to one fifth.
+##   Results start half page past start of page, and pools at start of one (`Results`). Place of
+##     results on stack moved each run, and moved time of identical code by up to one fifth.
+##   Core rests before each measurand until clock is back, and each round counts cycles, by clock
+##     read beside it (`clock.nim`).
 ##   Loop over one pool has twin in `batches.nim`, which tallier times. Fix to one is finished only
 ##     when both are checked (Article II.9).
 ##
@@ -46,7 +48,7 @@ import std/[algorithm, macros, math, monotimes, options, strutils, times]
 import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFlat, Point,
   PointFlat, PointRound, Sphere
 
-import ./[catalogue, kinds, pools, widening]
+import ./[catalogue, clock, kinds, pools, widening]
 
 
 const HAS_FORMS_DENSE* {.booldefine: "pga_benchmark.has_forms_dense".} = true
@@ -62,7 +64,9 @@ type  # Define measurement of one measurand, and implementation it belongs to.
     is_measured*: bool
       ## Tell whether implementation has expression; false where it has none.
       ##   Reference has none on general measurand, and dense form has none on typed one.
-    ns_median*, ns_min*: float  ## Hold nanoseconds per object, median and minimum over rounds.
+    ns_median*, ns_min*: float
+      ## Hold nanoseconds per object at `CLOCK_TIMES`, median and minimum over rounds.
+    clock*: float  ## Hold median clock that its rounds ran at, in cycles per nanosecond.
     allocations*: int
       ## Count heap allocations over every round; meaningful only when instrument is live.
     share_nan*: float  ## Hold share of results carrying NaN in any component.
@@ -141,23 +145,27 @@ func isAnyNan*[T: object](x: T): bool =
 
 #[ Timing ]#
 
-func summarise*(rounds: openArray[int64], objects: int): tuple[median, minimum: float] =
+func summarise*(rounds: openArray[float], objects: int): tuple[median, minimum: float] =
   ## Read median and minimum nanoseconds per object over rounds.
   var sorted = @rounds
   sorted.sort
   let
     middle = sorted.len div 2
-    median = if sorted.len mod 2 == 1: float(sorted[middle])
-      else: (float(sorted[middle-1]) + float(sorted[middle])) / 2.0
-  (median: median / float(objects), minimum: float(sorted[0]) / float(objects))
+    median = if sorted.len mod 2 == 1: sorted[middle]
+      else: (sorted[middle-1] + sorted[middle]) / 2.0
+  (median: median / float(objects), minimum: sorted[0] / float(objects))
 
 
-template timeRounds(rounds: var array[ROUNDS, int64], loop: untyped) =
-  ## Run loop `ROUNDS` times, recording nanoseconds of each.
+template timeRounds(rounds, clocks: var array[ROUNDS, float], loop: untyped) =
+  ## Run loop `ROUNDS` times, recording nanoseconds of each at `CLOCK_TIMES`, and its clock.
+  var readings: array[ROUNDS + 1, float]  # Clock before first round, and after each one.
+  readings[0] = readClock()
   for r in 0..<ROUNDS:
     let started = getMonoTime()
     loop
-    rounds[r] = (getMonoTime() - started).inNanoseconds
+    rounds[r] = float((getMonoTime() - started).inNanoseconds)
+    readings[r+1] = readClock()
+  (rounds, clocks) = roundsSteady(rounds, readings)
 
 
 macro defineMeasurand(
@@ -192,37 +200,40 @@ macro defineMeasurand(
   quote do:
     block:
       var
-        results {.noinit, align(64).}: array[OBJECTS, typeof(block:
+        results {.noinit.}: Results[typeof(block:
           let
             `m` {.used.} = `pool_m`[0]  # Read by `body`.
             `n` {.used.} = `pool_n`[0]  # Read by `body` of binary measurand; unary leaves it.
           `body`)]
-        rounds: array[ROUNDS, int64]
+        rounds, clocks: array[ROUNDS, float]
+      restClock()  # Before counters are read, since rest can allocate.
       let statistics_before = getAllocStats()
       # Hot path, per pool element: index and pool reads constant.
       #   Work is linear in `OBJECTS` times `ROUNDS`.
       #   Nothing allocates but `body`, and `allocations` counts what it does.
-      timeRounds(rounds):
+      timeRounds(rounds, clocks):
         for i in 0..<OBJECTS:
           let j = (i * 7 + 3) mod OBJECTS
           template `m`(): untyped {.used.} = `pool_m`[i]  # Read by `body`.
           template `n`(): untyped {.used.} = `pool_n`[j]  # Read by binary `body`; unary leaves it.
-          when typeof(results[0]) is object and sizeof(results[0]) <= 3 * sizeof(float):
+          when typeof(results.elements[0]) is object and
+              sizeof(results.elements[0]) <= 3 * sizeof(float):
             # Result returned by value: bind first, so call site fills no temporary.
             let value = `body`
-            results[i] = value
+            results.elements[i] = value
           else:
-            results[i] = `body`
+            results.elements[i] = `body`
       let statistics_after = getAllocStats()
       var count_nan = 0
       for i in 0..<OBJECTS:
-        if isAnyNan(results[i]): inc count_nan
-        else: SINK += fold(results[i])
+        if isAnyNan(results.elements[i]): inc count_nan
+        else: SINK += fold(results.elements[i])
       let (median, minimum) = summarise(rounds, OBJECTS)
       MEASUREMENTS[`implementation_literal`][`index`] = Measurement(
         is_measured: true,
         ns_median: median,
         ns_min: minimum,
+        clock: summarise(clocks, 1).median,
         allocations: countAllocations(statistics_after - statistics_before),
         share_nan: float(count_nan) / float(OBJECTS),
       )

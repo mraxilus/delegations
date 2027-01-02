@@ -21,7 +21,7 @@ import std/[options, os, strutils]
 
 import ../pga_visualiser/[look, mesh]
 import ./[alternates, ink_letters, ink_shapes, kerning, sdl3]
-from ./typing import BYTES_TYPED
+from ../pga_visualiser/typing import BYTES_TYPED
 
 
 
@@ -47,13 +47,18 @@ const
 {.passC: "-DBYTES_TYPED=" & $BYTES_TYPED.}
 
 # Compile Dear ImGui and its two backends into binary, alongside facade over them.
-{.compile: PATH_IMGUI_ROOTED & "/imgui.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/imgui_draw.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/imgui_tables.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/imgui_widgets.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_sdl3.cpp".}
-{.compile: PATH_IMGUI_ROOTED & "/backends/imgui_impl_opengl3.cpp".}
-{.compile: "gui_shim.cpp".}
+#   Each is made fast in debug build too, as modules of ink are: panels spend most of their time
+#   there. Nim around them stays as it is, so sampler still reads its stack.
+const FLAGS_FAST =  ## Give flags that C++ of window is compiled with, past those of its build.
+  when defined(release): ""  # Keep its `-O3`, which flag given here would undo.
+  else: "-O2"
+{.compile(PATH_IMGUI_ROOTED & "/imgui.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/imgui_draw.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/imgui_tables.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/imgui_widgets.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/backends/imgui_impl_sdl3.cpp", FLAGS_FAST).}
+{.compile(PATH_IMGUI_ROOTED & "/backends/imgui_impl_opengl3.cpp", FLAGS_FAST).}
+{.compile("gui_shim.cpp", FLAGS_FAST).}
 
 
 
@@ -83,7 +88,7 @@ type
 
   Sheet* {.pure, size: sizeof(cint).} = enum  ## Define parts that hold controls over 3D view.
     ##   Order is order that Tab walks them in, which page's document has too (`shell.html`).
-    Path, Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
+    Brand, Chips, HelpOpen, HelpPanel, MenuTop, MenuSelection, Drawer, Message,
 
 
 const BYTES_ASK* = 256
@@ -171,9 +176,13 @@ proc isControlHeld*(): bool {.importc: "guiIsControlHeld", sideEffect.}
 proc isTyping*(): bool {.importc: "guiIsTyping", sideEffect.}
   ## Report whether every key is meant for field being typed into, or for open list of choices.
 
+proc isFieldTyped*(): bool {.importc: "guiIsFieldTyped", sideEffect.}
+  ## Report whether field of text or number is typed into; open list is none.
+
 proc isFocused*(): bool {.importc: "guiIsFocused", sideEffect.}
-  ## Report whether Tab brought keyboard to control, which then answers Space and Enter.
-  ##   Control that pointer pressed leaves keys to 3D view, as page's does.
+  ## Report whether control holds keyboard, which then answers Space and Enter.
+  ##   One that Tab reached does while it stands, and one that pointer presses does until it lifts.
+  ##     Else keys go to 3D view, as on page.
 
 proc ringField*(x, y, width, height, radius, offset: cfloat) {.
   importc: "guiRingField", sideEffect
@@ -183,11 +192,14 @@ proc ringField*(x, y, width, height, radius, offset: cfloat) {.
 proc isPopupOpen*(): bool {.importc: "guiIsPopupOpen", sideEffect.}
   ## Report whether list of choices stands open.
 
+proc isListMet*(): bool {.importc: "guiIsListMet", sideEffect.}
+  ## Report whether list of choices stood open at any time of this frame.
+
 proc tab*(is_back: bool) {.importc: "guiTab", sideEffect.}
   ## Move keyboard to next control, or to one before, once this frame is laid out.
   ##   Walks 3D view, then each `Sheet` in its order, then 3D view again.
 
-proc key*(keycode: cint) {.importc: "guiKey", sideEffect.}
+proc key*(keycode: cint, is_alted: bool) {.importc: "guiKey", sideEffect.}
   ## Tell focused control of key: shut list moves by it, and part that scrolls control moves.
 
 proc frameBegin*(scale: cfloat, now: cdouble) {.importc: "guiFrameBegin", sideEffect.}
@@ -214,9 +226,10 @@ proc layerDrawn*(): Layer {.importc: "guiLayerDrawn", sideEffect.}
   ## Tell which layer drawing lands on now.
 
 proc lineWidth*(
-  face: Face; size, spacing: cfloat; is_upper: bool; text: cstring; count: cint
+  face: Face; size, spacing: cfloat; is_upper: bool; text: cstring; count: cint; is_start: bool
 ): cfloat {.importc: "guiLineWidth", sideEffect.}
   ## Measure one line, or its first `count` bytes where that is not negative.
+  ##   `is_start` asks where marks start after them, which browser takes down and not up.
 
 proc lineWrite*(
   face: Face; size, spacing: cfloat; is_upper: bool; x, baseline: cfloat; colour: Channels;
@@ -264,8 +277,10 @@ proc shade*(
 ) {.importc: "guiShade", sideEffect.}
   ## Draw shadow around box that stands over scene.
 
-proc tick*(x, y, side: cfloat; is_on, is_enabled: bool) {.importc: "guiTick", sideEffect.}
-  ## Draw box that is ticked or not.
+proc tick*(
+  x, y, side: cfloat; is_on, is_enabled, is_over, is_held: bool
+) {.importc: "guiTick", sideEffect.}
+  ## Draw box that is ticked or not, and has pointer over it or is held.
 
 proc stroke*(
   points: ptr cfloat; count: cint; is_closed: bool; thickness, miter: cfloat; colour: Channels;
@@ -355,22 +370,51 @@ proc idPush*(id: cint) {.importc: "guiIdPush", sideEffect.}
 proc idPop*() {.importc: "guiIdPop", sideEffect.}
   ## Pop id pushed by `idPush`.
 
+proc idHere*(): cuint {.importc: "guiIdHere", sideEffect.}
+  ## Read id that ids pushed so far make, which tells one row from next.
+
 proc pressOf*(
-  id: cstring; x, y, width, height, radius, offset: cfloat; is_hand, is_stop: bool
+  id: cstring; x, y, width, height, radius, offset: cfloat; is_hand, is_stop, is_cut: bool
 ): cint {.importc: "guiPress", sideEffect.}
   ## Take pointer over box, and keyboard where Tab stops at it.
   ##   `controls.press` reads bits of answer.
 
-proc cover*(id: cstring; x, y, width, height: cfloat) {.importc: "guiCover", sideEffect.}
-  ## Take pointer over box, so what lies under it takes none.
+proc countPresses*(): cint {.importc: "guiCountPresses", sideEffect.}
+  ## Count presses of first button that follow each other, in frame that hears last; zero in others.
+  ##   Finger counts none, since person marks text by mouse alone.
+
+proc isPressHeld*(): bool {.importc: "guiIsPressHeld", sideEffect.}
+  ## Tell whether first button of mouse is down.
+
+proc isShiftHeld*(): bool {.importc: "guiIsShiftHeld", sideEffect.}
+  ## Tell whether shift is down.
+
+proc markGrab*() {.importc: "guiMarkGrab", sideEffect.}
+  ## Take part that scrolls under press that begins mark, which `markScroll` moves from there on.
+
+proc markScroll*(down: cint) {.importc: "guiMarkScroll", sideEffect.}
+  ## Scroll that part by so many pixels; nothing where press fell on none.
+
+proc sheetPressed*(is_control_free: bool): cint {.importc: "guiSheetPressed", sideEffect.}
+  ## Rank sheet that press of this frame fell on; -1 where none did, or where control took it.
+  ##   `is_control_free` says that control under press lets go of it. Ask once all are laid out.
+
+proc pinFoot*(y: cfloat) {.importc: "guiPinFoot", sideEffect.}
+  ## Say where heading or search ends that rows pass under: pointer above that meets none of them.
 
 proc isPressedOutside*(
-  x, y, width, height: cfloat
+  x, y, width, height, radius: cfloat
 ): bool {.importc: "guiPressedOutside", sideEffect.}
-  ## Tell whether pointer was pressed this frame, and outside box.
+  ## Tell whether pointer was pressed this frame, and outside box with round corners.
 
 proc isFocusWithin*(top, bottom: cfloat): bool {.importc: "guiIsFocusWithin", sideEffect.}
   ## Tell whether what holds keyboard stands between two heights of window.
+
+proc isRefocused*(): bool {.importc: "guiIsRefocused", sideEffect.}
+  ## Tell whether control of part being laid out gained or lost focus since this was asked last.
+
+proc isTypedWithin*(): bool {.importc: "guiIsTypedWithin", sideEffect.}
+  ## Tell whether field of part being laid out was typed into as last frame ended.
 
 proc focusNext*() {.importc: "guiFocusNext", sideEffect.}
   ## Give keyboard to next field drawn.
@@ -396,10 +440,10 @@ proc scrollBy*(moved: cfloat): bool {.importc: "guiScrollBy", sideEffect.}
 proc pressView*() {.importc: "guiPressView", sideEffect.}
   ## Take keyboard from whatever control held it, as mouse's press on 3D view does.
 
-proc isOver*(x, y, width, height: cfloat): bool {.importc: "guiOver", sideEffect.}
-  ## Tell whether pointer is over box, with nothing between them.
+proc isOver*(x, y, width, height, radius: cfloat): bool {.importc: "guiOver", sideEffect.}
+  ## Tell whether pointer is over box with round corners, with nothing between them.
 
-proc isRested*(x, y, width, height: cfloat): bool {.importc: "guiRested", sideEffect.}
+proc isRested*(x, y, width, height, radius: cfloat): bool {.importc: "guiRested", sideEffect.}
   ## Tell whether pointer has rested over box for `restSeconds`.
 
 proc restSeconds*(seconds: cfloat) {.importc: "guiRestSeconds", sideEffect.}
@@ -448,20 +492,24 @@ proc numberShown*(): cstring {.importc: "guiNumberShown", sideEffect.}
   ## Report text that field of number laid out last shows.
 
 proc choose*(
-  id: cstring; x, y, width: cfloat; is_wanted: bool; face: Face; size: cfloat;
-  ink, wash: Channels; index: cint; entries: ptr cstring; count: cint;
+  id: cstring; x, y, width, height: cfloat; is_wanted, is_pointed: bool; face: Face;
+  size, pad_x: cfloat; ink, ground, bar: Channels; index: cint; entries: ptr cstring; count: cint;
 ): cint {.importc: "guiChoose", sideEffect.}
-  ## Open list of choices under box; report which was taken, -1 for none.
+  ## Open list of choices at box of field; report which was taken, -1 for none.
+
+proc choiceShown*(id: cstring): cint {.importc: "guiChoiceShown", sideEffect.}
+  ## Tell which entry keys reached in list that field opened, or -1 where none stands open.
 
 
 
 #[ Sheets ]#
 
 proc sheetBegin*(
-  sheet: Sheet; x, y, width, height: cfloat; alpha = 1.0'f32; is_passing = false
+  sheet: Sheet; x, y, width, height: cfloat; alpha = 1.0'f32; is_passing = false;
+  radius = 0.0'f32;
 ): bool {.discardable, importc: "guiSheetBegin", sideEffect.}
   ## Begin window that draws nothing of its own, above each sheet begun before it.
-  ##   It takes pointer over its box unless `is_passing`.
+  ##   It takes pointer over its box unless `is_passing`, and leaves it outside round corners.
 
 proc sheetEnd*() {.importc: "guiSheetEnd", sideEffect.}
   ## End sheet begun last.
@@ -472,9 +520,10 @@ proc scrollBegin*(
   ## Begin part of sheet that scrolls, and clips what it holds; report how far it is scrolled.
 
 proc scrollEnd*(
-  height: cfloat; thumb: Channels; bar: var array[4, cfloat]
+  height, most: cfloat; thumb: Channels; bar: var array[4, cfloat]
 ) {.importc: "guiScrollEnd", sideEffect.}
   ## End it, `height` tall inside, and draw thumb that says where it stands.
+  ##   It scrolls by `most`, which `look.scrollMost` measures.
   ##   `bar` takes box of thumb, as left, top, width and height; all zero where nothing scrolls.
 
 proc scrollSet*(top: cfloat) {.importc: "guiScrollSet", sideEffect.}

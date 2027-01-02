@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-29 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f739a32b545dfbee |
+| Rules   | 40ec078b78074b5d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | de53b987e9686537ecae415d637952640dafb9ce |
 
@@ -70,8 +70,8 @@ expression compiles against the library. The set of symbols equals the set of ex
 operators, read out of `pga/operators.nim` and `pga/multivectors.nim`. The set of aliases
 equals the exports of the umbrella. At pin, each transform spells the chain.
 
-Verified by the evaluation of P13 on 2026-12-25. Each transform counts `⟇⟇~∘` at a motor type: 82
-multiplies and 113 adds and subtractions at rga4d, and 23 and 16 at rga3d.
+Verified by the evaluation of P13. Each transform counts `⟇⟇~∘` at a motor type: 82
+multiplies and 90 adds and subtractions at rga4d, and 23 and 16 at rga3d.
 
 ## Reference
 
@@ -346,13 +346,6 @@ vectorised the loop of `+`. Three alternating runs of each build at rga4d, on `l
 The norms stay at ×1.7 and the antigrade selection at ×2.9, so those gaps are the library's.
 Suite `Internal: Inspector` holds each timed loop in a C function of its own.
 
-**Pools and results start on a cache line.** The linker put each pool 32 bytes into a line at
-rga4d, so a multivector read spanned three lines and not two. Typed objects straddle lines in
-other patterns, so dense and typed operands read different layouts. On the same machine and
-day, one straight-line form ran 6.40 to 7.59 ns as its arrays moved. Without aligned results,
-`dual_weight_point` at rga4d ran 5.44 ns against 2.71 ns. Suite `Internal: Measurements` holds
-each pool to a line.
-
 **Result elements start uninitialised (`noinit`).** A fill of zeros that the compiler sees lets it
 delete each store of zero that repeats the fill. The bench then times fewer stores than a caller
 pays.
@@ -400,7 +393,7 @@ One run times both implementations, so the runs pair by index, and each run give
 ratio. The docket draws one tick for each of those ratios. Rejected: the spread of rounds inside
 one run, because it misses drift between runs. That drift is the larger part on this machine.
 
-**The runtime baselines are from 2026-12-25 at all four algebras**, five runs each on `linux
+**The runtime baselines are from 2027-01-01 at all four algebras**, five runs each on `linux
 amd64, 4 cores`, a Xeon of family 6 model 167. They ran at the pin `681633c` under Nim 2.4.4, with
 nothing else on the machine. Each algebra keeps the one of three takes of that day whose median
 paired spread is smallest, as the Architect ruled on 2026-10-19 (D5).
@@ -420,11 +413,11 @@ to ×1.01. The bench of 2026-10-02 runs ×0.99 to ×1.01 of it in the same runs.
 So the machine moves between days, and not by one factor for each implementation. Times
 taken at different hours never compare, and ratios within one run do.
 
-Within these baselines, the median measurand spreads ×1.01 to ×1.02 at each algebra. The widest
-spreads ×1.26, as `bulk_flat_round_point` at cga4d does. Its library takes 3.37 to 3.53 ns across
-the five runs, slowest in the third. Its reference takes 0.64 to 0.77 ns, fastest in the third.
+Within these baselines, the median measurand spreads ×1.004 to ×1.013 at each algebra. The widest
+spreads ×1.97, as `norm_bulk_flat_line_flat` at cga5d does. Its library takes 1.93 to 1.96 ns in
+four runs, and 3.95 in the fourth, which met the low clock. Its dense form takes 1.52 to 1.58 ns.
 
-The other two takes of each algebra are not committed, and spread ×1.01 to ×1.06 at the median
+The other two takes of each algebra are not committed, and spread ×1.01 to ×1.31 at the median
 measurand. So this figure moves between takes.
 
 So one run's time ratio is weak evidence, and the ticks on the docket say how weak.
@@ -441,6 +434,133 @@ instrument reads the real clock, as Article IX.12 lets an instrument test do. It
 clock was read, that each minimum sits at or under its median, and that results reach a non-zero
 sink. No limit on time decides it. The positive control raises the counter, and then no measurand
 allocates over a preallocated loop.
+
+## Clock and place of a time
+
+**The clock of a core follows the code that it runs.** A program by hand ran one loop at a time at
+rga4d, on a Xeon of family 6 model 167, on 2027-01-01. In five of six runs, the transform of P13 ran
+at 3.58 GHz in 99% of its rounds, and in 92% in the sixth. The transform of the library ran at 3.88
+in 99%, and so did a sum. `∧` and `∨` ran at 3.58 there. `⟑` ran at 3.58 in 1% to 34% of its
+rounds, so one code can meet both clocks.
+
+That program read P13 without its shared sums (#1015D2). With them, its transform runs at 3.58 GHz
+too, in the evaluation of the same day.
+
+**A low clock outlasts the loop that lowered it.** `∨` lowers the clock 66 µs after it starts, as
+the median of 200 trials. Then the clock stays low to the end of a window of 4.2 ms that starts with
+the loop. So it stays low for 4.0 ms after a loop of 0.2 ms, and for 1.2 ms after one of 3 ms. Each
+is the median of 60 trials.
+
+In the bench, a function of 2 to 14 ns takes 0.2 to 0.7 ms over all its rounds. So several of them
+fit into one window.
+
+A change moves where the heavy loop ends, and the loops after it then read as changed. Six unchanged
+functions in a row read ×1.07 to ×1.08 of pin for that cause ([the clock of the processor
+(#2272)](https://github.com/mraxilus/delegations/issues/2272)). The likely cause of the low clock is
+a limit on the power of the core. A limit for heavy vector code would look the same, and no guest of
+a cloud host can read which. The host also moves the clock of whole runs, from 3.88 to 4.08 GHz.
+
+Two rules keep both out of the time of a loop (`clock.nim`).
+
+**The core rests before each measurand, until its clock is back** (`restClock`). It runs light code
+until the clock stands within 2% of the clock of a rested core for 0.3 ms. It stops after 5 ms.
+
+The library and P12, which moves no function, ran 41 times each at rga4d and at cga5d. Of 45 346
+first readings of a loop, 0.5% were low, as an interrupt makes one. Of 211 functions at cga5d, 1 to
+3 met the low clock in more than 5% of runs, in three sets. Without the rest, 27 did.
+
+- The cost: a run of the bench takes 155 ms in place of 82 at rga4d, and 396 in place of 260 at
+  cga5d. Each is the median of 11 runs.
+- A few loops stand near the step, and meet both clocks. `contract_weight` at rga4d met the low
+  clock in 25 and 21 of 41 runs, and `dot` of two spheres at cga5d in 31 and 31. Under P22,
+  `contract_weight` met it in none of 41, with the same machine code. So the place of the code
+  likely counts too.
+- Rejected: a rest of 2 ms. After the transforms of P13, the clock was still low in 44 of 45 loops.
+- Rejected: a rest of 8 ms. It clears the clock as well, and a run then takes 1.6 s at rga4d.
+
+**Each time is given at one clock, 4 GHz.** `timeRounds` reads the clock before and after each
+round, and multiplies the time of the round by it. A chain of 4 000 multiplies gives the clock,
+since each one waits three cycles for the one before it. The higher of the two readings stands,
+because an interrupt makes a reading low and never high. The time is then the cycles of the round at
+4 GHz, where 1 ns is 4 cycles. Each runtime document keeps the clock of each measurand in each run,
+as `clock_runs`.
+
+**So a time here hides a clock that the code itself lowers.** The transform of P13 at rga4d takes
+×0.23 of the cycles of pin, and ×0.25 of its wall time. An evaluation keeps both clocks of such a
+function under `clocks_apart`, with the ratio in wall time. A page then says so beside the figures,
+where most rows of the function did so, as those of the partner of P03 at cga4d.
+
+- The cost: a page draws no row for a measurand that pin serves by several functions, and so it
+  gives no note there. The transforms of P13 are such, and the text of P13 gives both ratios.
+
+- Rejected: wall time as the figure that a page draws. It moves with the host, and a loop near the
+  step meets either clock. In a program, the code around a light function sets its clock too.
+- The docket compares the library with its reference and its dense form in cycles alone. In the
+  baselines of 2027-01-01, 5 of 581 measurands ran at another clock than their reference, and none
+  than its dense form. Each of the five takes ×3.8 to ×8.8 of the cycles of its reference. Its ratio
+  in wall time stands 9% at most from that, so no gap changes sides.
+
+**Most loops take the same cycles at every clock, and a few do not.** On that Xeon, 41 loops at
+rga4d and cga5d met two clocks over 300 runs. In cycles, 31 of them moved by 2% or less between the
+two, and in wall time 1 did. The worst is `wedge_anti_plane_line` of the typed reference, which
+reads ×0.89 at the slower clock. Why it takes fewer cycles there is not known. So a division by the
+clock removes most of its step, and not all.
+
+- The cost: a time here is not wall time. It reads near it, since the host runs at 3.5 to 4.1 GHz.
+- The cost: a round that waits for main memory takes fewer cycles at a slower clock, so its time
+  here would read too short. The pools fit in the second cache, at 768 KiB at most at 5D.
+- The cost: no test holds the three cycles of a multiply. Another count would scale each time alike.
+- Rejected: the counter of cycles of the processor, since a cloud host gives its guests none.
+- Rejected: the chain in assembly. It reads the same clock within 0.1%, and ties the bench to one
+  kind of processor.
+- `unitized` leaves the clock in, and its module says why.
+
+**Each pool starts a page, and the results of a round start half a page on** (`Results` in
+`pools.nim`). The results stand on the stack, whose place moves at each run, and the time of one
+build moved with it. The expected cause is a false dependence, where a load waits for a store of
+another page whose low 12 bits match. Intel gives its processors of model 167 a counter for it,
+[`LD_BLOCKS_PARTIAL.ADDRESS_ALIAS`][alias]. It counts a load that "got blocked due to false
+dependencies due to partial compare on address". No counter was read here, since a cloud host gives
+its guests none.
+
+The bench before had neither the clock, the rest nor this place. It ran 41 times in turns with the
+bench here, on 2027-01-01, on that Xeon:
+
+| | Before, rga4d | Now, rga4d | Before, cga5d | Now, cga5d |
+|--|---:|---:|---:|---:|
+| median spread of a function | ×1.055 | ×1.006 | ×1.062 | ×1.015 |
+| functions that spread over 5% | 59 of 111 | 13 of 111 | 135 of 211 | 56 of 211 |
+| one pair of runs within 2% | 75% | 90% | 74% | 86% |
+| one run of the bench | 60 ms | 158 ms | 210 ms | 399 ms |
+
+The spread is the 95th percentile of the 41 times over the 5th. The pair is the library at pin and
+P12, which moves no function.
+
+**More runs did not cure the bench before.** P22 changes the C of some loops at rga4d, and leaves
+the machine code of others the same. Of 89 such loops, 20 still read past 2% over all 41 pairs, down
+to ×0.92. Here, 2 of 91 do: `expand_bulk` at ×1.07, and `contract_weight` at ×1.05. Both builds of
+`expand_bulk` ran at one clock, so the place of its code likely moves it.
+
+Each rule gives a part of the gain from run to run. At rga4d, with the typed references, sets of 41
+runs of that day count the loops of 182 that spread over 5%. Under no rule 69 to 89 do, with the
+clock alone 47 and 59, and with the clock and the place 13 to 17.
+
+- Rejected: results at the start of a page, as the pools. Then 25 to 34 of the 182 loops spread over
+  5%.
+- Rejected: results at a fixed place in a page, and pools where the linker puts them. It is as
+  steady from run to run, at 12 to 17 loops. But the linker chooses the distance for each build. It
+  put the pools 832 bytes into a page in one build of the bench, and 1 088 in another. At another
+  distance, one loop reads up to ×1.10 of itself.
+- Distances of 1 024 to 3 840 bytes serve alike, at 12 to 14 loops. Half a page is the farthest from
+  a false match on either side, for a result and an operand of one width.
+- Of the 13 loops that stay, 4 take other cycles at another clock, as above. What moves the other 9
+  is not known.
+- A pool off a cache line also puts a multivector across three lines and not two. So typed and dense
+  operands would read different layouts.
+
+Suite `Internal: Measurements` holds the start of each pool and of the results, the rest of the
+core, and the clock of each round. Suite `Internal: Inspector` holds each timed loop to its rest and
+to its two readings of the clock, and suite `Internal: Batches` holds the batches to theirs.
 
 ## Inspector and bytes moved
 
@@ -496,7 +616,8 @@ helper of the bench does so at the pin.
 The inspector then counts what the C spells:
 
 - multiplies, adds, subtractions and divides;
-- `nimZeroMem` calls, intermediates and whole-object copies;
+- `nimZeroMem` calls wider than a word, the bytes of every such call, intermediates and whole-object
+  copies;
 - `nimErr_` branches, call sites, allocation calls and lines.
 
 A term inside a loop counts once for each trip, where the bound of the loop is a literal.
@@ -519,6 +640,18 @@ Functions that share stems are numbered by overload index: `{}` over grade and a
 `[]` beside its `var` twin. The compiler assigns that index in declaration order, so the keys
 hold whatever order the C emits them in. Emission order moves when a module is renamed, so a
 key by position would swap.
+
+**A zero fill counts the bytes of the type that it names.** The C gives `sizeof` a type, and defines
+that type before it uses it, as `typedef NU16 <set>;` or `struct <object> {`. So the inspector sizes
+each type from that definition, and writes its bytes into the text of the function. A fill of a set
+of bases takes 2 bytes at rga4d, and is one store of zero. So a fill of 8 bytes or less adds its
+bytes, and counts as no fill of an object. The model refuses a fill whose type no definition sizes.
+
+- The cost is a reader of C definitions of some 60 lines.
+- Rejected: the bytes of the result for each fill. `+` at rga4d then read 128 bytes for 2, and `|∙`
+  read 32 for 144, since it fills a whole multivector beside its result.
+- A copy still counts the bytes of the result of the function whose total holds it. No function of
+  the library copies at pin, so this misleads no count there.
 
 The model turns counts and type sizes into bytes read, written, zeroed, copied and materialised for
 each call. Their sum is the bytes moved. It counts the bytes that the code names, and is not a
@@ -545,6 +678,7 @@ Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Inspector`. I
   stems of one count;
 - loops of literal, nested and variable bound;
 - divisions inside a loop and inside a callee, and callee folding;
+- a fill of a set, of an object with padding, in a loop, and of a type that no definition sizes;
 - bytes moved from stems, and the size of the typed motor;
 - the nimcache of the test binary itself, which holds every catalogued symbol at its arity.
 
@@ -723,36 +857,36 @@ stand for the other. The verb takes about 2 minutes, and never runs in CI.
 A batch runs `ROUNDS` rounds over the pool of one measurand, as `bench` does, and bears the name of
 that measurand. `inspect` of `tallier/inspections` reads the machine build under the flags of
 `countMachine`, and adds debug data, which moves no count. This is the result on
-`linux amd64, 4 cores` on 2026-12-25, at the 581 measurands of the four algebras:
+`linux amd64, 4 cores` on 2027-01-01, at the 581 measurands of the four algebras:
 
 | Figure of tallier | Figure of this project | Result |
 | --- | --- | --- |
-| time of a batch | `ns_median` of `bench` | median ratio ×1.00 to ×1.05 at each algebra |
+| time of a batch | `ns_median` of `bench` | median ratio ×0.97 to ×1.00 at each algebra |
 | blocks of memory | `allocations` of `bench` | 0 in both, at every measurand |
 | copies and fills | wrapper that reaches a shared object | 0, and no wrapper does |
 | instructions, bytes read, bytes written | machine baseline | equal, at every wrapper |
 
-The times come from 5 runs of 21 batches, in turns with `bench`, on one Xeon of family 6 model 207.
-Each one is the least median of the five, and a second take of five read ×0.99 to ×1.05. The counts
-come from one run. The two readers of the last row share the tracer, the compiler and the flags. So
-a fault of `lackey` would show in neither.
+The times come from 5 runs of 21 batches, in turns with `bench`, on one Xeon of family 6 model 167.
+Each one is the least median of the five, and a second take of five gave medians in the same range.
+The counts come from one run. The two readers of the last row share the tracer, the compiler and the
+flags. So a fault of `lackey` would show in neither.
 
 **The counters of a batch see no fill that gcc writes in place.** They count calls of the C library.
-The C of 184 of the 581 measurands spells a zero fill, and tallier counts 0 fills at each one. Its
-coverage says so, as `Least` with the gap `Compiler`.
+The C of 180 of the 581 measurands spells a zero fill of more than 8 bytes, and tallier counts 0
+fills at each one. Its coverage says so, as `Least` with the gap `Compiler`.
 
-At cga4d, gcc keeps such a fill in the round of `norm`, and drops it from the loop of `bench`. That
-round then takes ×5.96 of the time of `bench`, and tallier still counts 0 fills. Its inspector shows
-the cause: 17 408 of the 44 075 instructions of the round are one `rep stos`.
+**One ratio stands outside ×1.25 in each take: `norm` at cga4d, at ×5.69 and ×5.80.** gcc keeps such
+a fill in its round, and drops it from the loop of `bench`. Tallier still counts 0 fills. Its
+inspector showed the cause on 2026-12-25: 17 408 of the 44 075 instructions of the round were one
+`rep stos`.
 
-**Five ratios stand outside ×1.25, and the machine code names each cause.** Three are `norm`: the
-fill above, and a loop at rga4d (×1.31) and cga5d (×1.27) that gcc vectorises in `bench` alone. Two
-are `wedge_anti` of dipoles, and of circles and round points, at cga4d (×1.31, ×1.32). There gcc
-keeps `∨` in place in `bench`, and calls it in the round.
+`norm` at rga4d stands at the limit, at ×1.24 and ×1.26, since gcc vectorises its loop in `bench`
+alone. The container of round points at cga5d read ×0.80 in the second take alone, which is most
+likely load.
 
-Which rounds call `∨` moves with the code beside them. The same rounds under batches with no name
-call it in three others, and there the two above keep it in place. So `batches` prints each such
-ratio, and no ratio is a finding.
+Which calls gcc keeps in place moves with the code beside a round. On 2026-12-25 it called `∨` in
+two rounds at cga4d that then took ×1.31 and ×1.32, and they stand inside the limit now. So
+`batches` prints each such ratio, and no ratio is a finding.
 
 **A ratio stands only where one host timed both.** The baselines of `bench` name the system, the
 cores and the processor of their host, so two hosts of one model pass as one. On any other host,
@@ -960,14 +1094,14 @@ bound is an estimate.
 
 **What the library spends in time against them.** The runtime baselines time each dense form
 beside the library, five alternating runs at four algebras. They ran on `linux amd64, 4 cores`, a
-Xeon of family 6 model 167, on 2026-12-25. The median general measurand runs ×1.00 its dense form
+Xeon of family 6 model 167, on 2027-01-01. The median general measurand runs ×1.00 its dense form
 at each algebra, since most library operators are already one generated table. The compound
-operations are not. They run ×2.12 to ×6.07 their dense forms, from the antisupport at rga3d to the
+operations are not. They run ×2.06 to ×6.03 their dense forms, from the antisupport at rga3d to the
 cocarrier at cga5d.
 
-The grade selection runs ×1.26 to ×3.40, and the antigrade selection ×1.75 to ×4.48. The norms run
-×0.98 to ×1.13. Sum, difference and negation run ×0.86 to ×1.01, and the unitizes and
-normalizations ×0.57 to ×0.97. So a dense form is a measure, and never a lower bound on time.
+The grade selection runs ×1.26 to ×3.33, and the antigrade selection ×1.67 to ×4.52. The norms run
+×0.97 to ×1.12. Sum, difference and negation run ×0.86 to ×1.00, and the unitizes and
+normalizations ×0.61 to ×0.95. So a dense form is a measure, and never a lower bound on time.
 
 Rejected: a dense form written by hand for each operation. There are 40 to 47 operations at
 each of four algebras, and forms by hand would drift from the library as it moves. The
@@ -1226,9 +1360,10 @@ Verified by `test_rga4d.nim`, suite `Internal: Changes`.
 
 **A proposal is one directory, with one shape.** `proposal.md` argues the future state,
 `change.md` holds its candidate edits, and `claims.json` lists the proposals it builds on and the
-claims that its evaluation checks. A claim is data, so the page shows each verdict beside it. The
-kinds are `suites`, `tables`, `program`, `count` and `build`. Rejected: a proposal as prose
-alone, because nothing could then say whether it still holds at head.
+claims that its evaluation checks. A proposal written again on the port holds `change_nimony.md`
+too, as P21 below says. A claim is data, so the page shows each verdict beside it. The kinds are
+`suites`, `tables`, `program`, `count` and `build`. Rejected: a proposal as prose alone, because
+nothing could then say whether it still holds at head.
 
 A program claim names its program relative to its proposal, so a new directory name moves no
 digest.
@@ -1309,8 +1444,8 @@ compares the library with the pin, so it needs no dense form.
 
 The pristine counts are the baseline, which holds the dense forms. So a dense form that the changed
 build leaves out is no moved function. At rga4d, P08 moves 2 functions, and P01 and
-`multivector-align` move none. So an evaluation of a change that moves no function reads as
-quiet, and the pages take their spread from it.
+`multivector-align` move none. So the spread of the pages leaves out an evaluation that moves no
+function (Runs and spread of evaluations).
 
 **An instance whose number alone moved is no moved function.** The compiler numbers an instance of
 a generic function among every symbol before it. The key of a second instance carries that
@@ -1359,7 +1494,8 @@ The evaluation then checks the claims. The document names the pin and a digest o
 tried: every edit, every claim and every program, and never the prose. So an evaluation is current
 exactly while its edits are. Evaluations measure rga4d and cga5d, the 3D Euclidean algebras,
 since each algebra more costs builds and runs. After `--thorough`, as `evaluate all
---thorough`, they measure rga3d and cga4d as well, as the Architect chose.
+--thorough`, they measure rga3d and cga4d as well, as the Architect chose. An evaluation taken again
+keeps each algebra that its last one holds, so none drops out in silence.
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Markdown`, `Internal: Changes`,
 `Internal: Proposals`, `Internal: Evaluations`, `Internal: Cells` and `Internal: Figures`. They
@@ -1424,31 +1560,67 @@ under Nim 2.4.0 on 2026-11-19, on a Xeon of family 6 model 207.
 
 ## Runs and spread of evaluations
 
-**The spread comes from the evaluations themselves.** An evaluation that changes no library function
-moves no count, so the range of its time ratios is the range of the machine. The pages state the
-spread beside the figures it qualifies. They compute it from the committed evaluations each time
-they build, so the record states no figure of it as it stands now.
+**The spread comes from the evaluations themselves.** It reads each function that a change leaves
+alone while it moves others. Such a function keeps each of its counts, and its time still moves. The
+likely cause is the place of its code, since the code beside it moves. P03 shows that for one
+function: the same objects, linked at ten places, run its partner in 71 or 82 ns.
 
-**The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,**
-as the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it
-is left out. P06 keeps its evaluation over five runs, because its change is in the library at
-pin. At 99%, noise marks about one time in a hundred as moved, so a mark most likely means a
-change. The cost is reach: a change inside the range of the machine reads as unchanged.
+**The spread holds for the pool of functions, and for no single one.** Place moved that partner by
+×1.27, far past the spread. Under P10, which leaves its C as at pin, four of its five rows stand
+outside. Of ten evaluations at cga4d, `dot_anti` of two round points stands outside in eight. So a
+mark on such a function shows less than a mark on another. Open questions queues a spread for each.
 
-Rejected: the middle 90% of the same ratios. On the evaluations of 2026-11-05 it marks 292 of
-2 952 unchanged times as moved, and 99% marks 28. Rejected as well: every quiet evaluation,
-over any count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
+The pages state the spread beside the figures it qualifies. They compute it from the committed
+evaluations each time they build, so the record states no figure of it as it stands now.
 
-**Nineteen evaluations ran twice, and each keeps the take whose unchanged measurands spread less.**
-Each one took a second take on 2026-12-25 because its first spread widely at some algebra. There the
-90th percentile of the ratios of its unchanged measurands stood past ×1.05 of the 10th. The second
-take stays for 17 of them, and the first for 2. The rule is that of the runtime baselines (D5). The
-Architect ruled it for those alone, and this project applies it to evaluations too.
+Rejected: the ratios of evaluations that move no function. Most of them build the same C on both
+sides, so they show no such move. On 2027-01-01, 99% of their 8 778 ratios read ×0.987 to ×1.011. Of
+6 920 ratios of functions left alone, 3.8% stand outside that, and 99% read ×0.954 to ×1.043. So a
+page would mark about one unchanged function in 27.
+
+- The cost: a real change of less than about 5% reads as unchanged.
+- The cost: a function whose code changed and whose counts did not counts as left alone.
+  `multivector-align` and `select-grade-inline` hold such functions. They move no count at all, so
+  the spread leaves both out, and it holds such a function of any other change.
+
+**The spread reads only the evaluations over the runs in use, and holds 99% of their ratios,** as
+the Architect chose. An evaluation over fewer runs reads a wider range of the machine, so it is left
+out. P06 keeps its evaluation over five runs, because its change is in the library at pin. At 99%,
+noise marks about one time in a hundred of the pool as moved, so a mark most likely means a change.
+The cost is reach: a change inside the range of the machine reads as unchanged.
+
+Rejected: the middle 90% of the ratios. On the evaluations of 2026-11-05 that changed no function,
+it marks 292 of 2 952 times as moved, and 99% marks 28. Rejected as well: every evaluation, over any
+count of runs. The 451 ratios of P06 then set the low end of the spread, by accident.
+
+**An evaluation that spreads widely takes a second take, and keeps the take whose unchanged
+measurands spread less.** It spreads widely where the 90th percentile of their ratios stands past
+×1.05 of the 10th, at some algebra. The rule is that of the runtime baselines (D5). The Architect
+ruled it for those alone, and this project applies it to evaluations too.
 
 The cost is a spread that reads narrower than one take gives, so a page marks more times as moved.
-On 2026-12-25 it reads ×0.96 to ×1.04, over 8 778 ratios of 16 evaluations. With each first take in
-its place, it would read ×0.89 to ×1.07. Many of the first takes also ran on another processor, so
-noise explains only a part of that difference.
+
+**A pair of runs counts where both sides ran at one clock,** within 2% (`pairsSteady`). Some loops
+take other cycles at another clock, as Clock and place of a time says. On 2027-01-01 at rga4d, two
+builds of `expand_bulk` with the same machine code met two clocks in 22 of 41 pairs. The bench had
+no rest then. Its ratio read ×1.058 over every pair, and ×1.004 over the 19 pairs of one clock.
+
+Since the rest, fewer loops meet two clocks. Over three sets of 41 pairs, the rule moved no ratio by
+more than 0.3%.
+
+Where fewer than 19 pairs of one clock are left, every pair counts. The evaluation then gives both
+clocks of that measurand under `clocks_apart`. The host can do that alone, since it also moves the
+clock between 3.88 and 3.98 GHz. Under P01 it left 109 of 211 measurands at cga5d so, and each still
+read within 0.5% of pin.
+
+The median of 19 pairs is off where 10 of them are. At cga5d up to 16% of pairs read past 2%, so
+that happens 2 times in 10 000. Of 322 functions that P12 leaves alone at rga4d and cga5d, each kept
+20 pairs or more. Suite `Internal: Evaluations` holds both rules.
+
+- Rejected: the clock divided out alone, which leaves that ×1.058.
+- The cost: a measurand under `clocks_apart` can still be off by a few percent. Under P22,
+  `contract_weight` read ×1.05 over every pair, and ×1.00 over the 14 of one clock. A page says so
+  only where its function moved, and its ratio in wall time differs from that in cycles.
 
 **An evaluation runs each binary 41 times,** so that a run the machine slows as a whole seldom
 moves the median. On `linux amd64, 4 cores` on 2026-11-01, 37% of 51 runs of one binary ran 1.2
@@ -1463,8 +1635,8 @@ of 31 pairs read ×0.996 to ×1.003. On 2026-11-05, 5% of runs ran slow on a mac
 name. There five pairs were off by ×1.77 at worst, and 31 pairs by ×1.02. Counts are exact, and
 carry the verdicts.
 
-The cost is some 30 s for each evaluation, since one run takes 0.10 s at rga4d and 0.34 s at
-cga5d.
+The cost is some 45 s for each evaluation at rga4d and cga5d, since one run takes 0.16 s and 0.40 s
+there.
 
 Rejected: the ratio of the fastest runs. It agrees with the median at 31 runs. But it reads the
 best run of each binary, and not the usual run.
@@ -1552,6 +1724,20 @@ at a time. The reason: each proposal that lands before the port makes it larger,
 0 need no other one. Cost: `pga_visualiser` and the bench of this project get no later proposal,
 until they build with Nimony too.
 
+**P21 names those proposals as its bases, so its text holds them before the library does.** It
+starts from the library at pin with the six in it, and `deviations.md` of P21 says what it does with
+each one. So the port and the proposals above it need no wait for the library. Cost: P21 quotes
+whole files by their digests, so an edit of one of the six makes P21 stale, and `drive` then fails.
+
+**A proposal above the port carries its change twice, until an evaluation builds with Nimony.**
+`change.md` quotes the pin, and `change_nimony.md` quotes the port. `drive` applies the second one
+after P21 and its bases, and after the same file of each other base. So each layer moves alone, and
+the proposals above it keep the form that their evaluations can build. The page shows both.
+
+Cost: the two texts of one proposal can part, and no check compares them. So the second takes the
+place of the first once an evaluation builds with Nimony. Rejected: P04 for Nimony alone, since 11
+proposals for Nim 2 build on it.
+
 A page then takes the library as WebAssembly, by Nimony. `trial.md` holds the figures of that route
 and of the others.
 
@@ -1574,7 +1760,8 @@ project then checks each proposal that is not frozen against that head, and upda
 
 Verified by `test_rga4d.nim` and the other stubs, suites `Internal: Proposals`, `Internal: Pages`
 and `Internal: Proposal list`. They cover numbers taken twice or skipped in either block, and each
-status that freezes a proposal. They cover the page and the list row of a proposal tested apart too.
+status that freezes a proposal. They cover the page and the list row of a proposal tested apart too,
+and the changes that go before the edits to the port.
 
 ## Layers of proposals
 
@@ -1634,10 +1821,16 @@ trunk joins them at the first exit that they share, as #1481D6 asks. A link that
 takes a trunk of its own, and runs to it in the gap under the row of its card. A link alone of its
 layer into a card rides the bus of its base, which serves each such card of that base.
 
-**A link of a trunk takes the trunk only for a selection that draws another link of it.** Each other
+**A link of a trunk takes the trunk for a selection that draws another link of it.** Each other
 selection draws the link on the bus of its base, in both layouts. So the lines out of one base leave
 as one line, as the Architect found on #1481. The cost is that two selections checked at once can
 draw one link twice, on the trunk and on the bus.
+
+A link of a trunk that is alone of its base takes the trunk for every selection, since it leaves as
+one line there too. Four bases of P21 serve no other proposal. With a bus for each, its gap holds
+seven lines, and one layout of the graph takes 1.3 s. It takes 3 ms without them (debug build,
+2027-01-01). The cost is that such a link has no line of its own to place. Of 3 000 random graphs in
+number order, columns showed more crossings in 1 and fewer in 27 (scratch, 2027-01-01).
 
 A link leaves its card 9 px over the middle. A card takes one entry for each layer that its links
 leave, 12 px apart, the lowest 7 px under the middle. A link from a base in the same row enters 9 px
@@ -1727,30 +1920,23 @@ build must know the height of each one (Heights of layers, below).
 
 Costs:
 
-- The page carries each card twice, with one layout hidden. `build/proposals.html` grew from
-  6 655 536 bytes at `7f60146` to 6 813 381 bytes at `e03120d0a`, before its escapes past ASCII.
-  The escapes add 37 069 bytes, to 6 850 450 (`ls -l`, 2026-12-18). A count of each escape, less
-  the bytes of its character in UTF-8, gave their share.
+- The page carries each card twice, with one layout hidden, for 158 kB at `e03120d0a` (`ls -l`,
+  2026-12-18).
 - A link that skips a layer runs in the gap under the row that it ends at, so it crosses no card.
   Two that skip into cards of one row share that height, and `drive` fails where they meet.
 - Lines in one gap stand 6 px apart, 4 px left of its middle. Past four, at 1127 px and below, the
-  leftmost line reaches the card at its left, as the arithmetic of `piecesColumns` gives. The page
-  at `e03120d0a` holds three at most, by a read of `build/proposals.html` on 2026-12-18.
-- Past two layers into one card, an entry in columns can stand at the top edge of the card. On the
-  page at `e03120d0a`, P10 alone takes links from two layers, by the same read.
+  leftmost line reaches the card at its left, as the arithmetic of `piecesColumns` gives. The graph
+  of 2027-01-01 holds three at most.
+- Past two layers into one card, an entry in columns can stand at the top edge of the card. In that
+  graph, P10 alone takes links from two layers.
 - Each gutter of the bands holds three lanes. Past three, lines share the outer lane, and `drive`
-  fails where their links meet. The page at `e03120d0a` uses two on each side, by the same read.
-- The gutters take 80 px of width from the cards at 860 px and below. Each card still fits at
-  320 px, as `drive` read at `020de7362`.
-- Bands draw a link a second time, at the right, where a selection needs it there. The size that
-  this adds to the page is unmeasured.
+  fails where their links meet.
+- The gutters take 80 px of width from the cards at 860 px and below. Each card still fits.
 - A card names its proposal by its directory, as `Basis set forms`, and its title on hover.
-- The search of order takes 2.5 s of `pages` over 18 undecided proposals, for 5.7 s with whole costs
-  (`linux amd64, 4 cores`, 2026-12-28).
-- No selection shows a crossing at `89397b4b7`, at 1280, 1128, 390 or 320 px, in Chromium 158. A
-  script of Playwright in scratch clicked each card alone and counted them, on 2026-12-18.
+- The search of order takes 4.7 s over 20 undecided proposals, in a debug build (2027-01-01). A gap
+  of seven lines has 840 times the orders of one of three, so a later card can slow it again.
+- No selection shows a crossing in either layout, by the count of the search (2027-01-01).
 - A crossing that only a change of three layers at once can clear stays, with its gap (unmeasured).
-  The Progress page keeps 40 units from each elbow, which a gap of 56 px cannot (expected).
 - An element names each link along any part of its stretch, so a read cannot tell its parts apart.
 
 **The card that opens each proposal page draws its neighbourhood in layers,** as the Architect
@@ -1770,12 +1956,12 @@ selection draws, its own links solid and the rest dashed. It holds one arrowhead
 one card from one layer, joined at their first exit. It holds a line and an arrowhead of its own for
 a link that skips.
 
-The suite also holds the order of fewest crossings in both layouts: its tie, its twins, and a turn
-of two layers. It holds entries in the order that crosses no line. It holds one line out of a base
-where the other link of its trunk is not drawn. It holds each stretch and each joint drawn once, and
-a headed line short of its card. It holds the place of a trunk in its gap, a gap at a crossing, the
-sides by hops, and the neighbourhood with its chips. `drive` holds each card whole at each width,
-and what a click on each card draws (Render of layers).
+The suite also holds the order of fewest crossings in both layouts, with its tie, twins, turns and
+entries. It holds one line out of a base where the other link of its trunk is not drawn. In
+columns, it holds one line into a card for the bases that serve it alone. It holds
+each stretch and each joint drawn once, and a headed line short of its card. It holds the place of a
+trunk in its gap, a gap at a crossing, the sides by hops, and the neighbourhood with its chips.
+`drive` holds each card whole, and what a click draws.
 
 ## Heights of layers
 
@@ -1994,7 +2180,7 @@ of every publication, so the two copies of a URL cannot drift apart. Rejected: a
 hand, or by a script outside this project, because nothing held it to the files.
 
 Verified by `test_rga4d.nim` and the other stubs, suite `Internal: Pages`. Assembly fills every
-token. It covers the spread until evaluations give enough ratios, the evaluations it reads and
+token. It covers the spread until evaluations give enough ratios, the functions it reads and
 the share it holds. It covers the chip that names removed NaN results.
 
 The same suite covers the lower bound each docket row is measured against, and a general row timed
@@ -2490,8 +2676,11 @@ table takes. Verified by `test_rga4d.nim`, suite `Internal: Pages`.
 **Each page has its whole path as its title, and shows that path as links above its heading.** So
 the list of published pages and the tab of a browser say where each page belongs. A bar on top of
 each page holds the path, then the views, and marks the view that the page belongs to. The path
-leaves out the page itself, since the heading names it. `titlePath` in `shell.nim` gives the title.
-A hook of koch refuses a call that publishes a page under another title.
+links the page of the repository, that of `ronri` and the home page. It leaves out the page itself,
+since the heading names it.
+
+`titlePath` in `shell.nim` gives the title. A hook of koch refuses a call that publishes a page
+under another title, or with no link to `ronri`.
 
 **Each page has one picture, `pages/pictures/<page>.svg`,** in the five colours of `ronri` that
 `GUIDE.md` gives. Each one draws one idea of its page, in a few large shapes:
@@ -3107,7 +3296,7 @@ static counts are `baseline/static_<algebra>.json`, from `baseline`. They are ex
 compiler commit, with loop trips weighted. The runtime medians are
 `baseline/runtime_<algebra>.json`, from `bench`: five alternating runs of 40 rounds over 1024
 objects, in nanoseconds for each object. Each file names its date, machine, commits and flags
-under `taken`. At the pin they are from 2026-12-25 on `linux amd64, 4 cores`, a Xeon of family 6
+under `taken`. At the pin they are from 2027-01-01 on `linux amd64, 4 cores`, a Xeon of family 6
 model 167.
 
 `gaps.md` and the docket show each gap of the pin from those files, and `show` prints the C and
@@ -3131,9 +3320,10 @@ micro-optimisation.
 Each function that a Cayley table can express moves to generation, and so gets its zeros
 unrolled at no cost. At the pin `681633c` the library works this way, and its attitude and
 carrier are generated. Its hand-written `-` carries `noinit` and writes each coefficient, so it
-fills nothing. Its `+` of two multivectors carries `noinit` too, yet its C fills the result with
-zeros before the loop writes it. That fill is 128 bytes at rga4d, and P14 writes a `+` with no
-fill.
+fills nothing.
+
+Its `+` of two multivectors carries `noinit` too, and its C fills no result either. It zeroes the
+set of the bases that its loop reads, which takes 2 bytes at rga4d.
 
 The cost that stays is the fill of the other hand-written functions, as `fills_zero` in the static
 baselines reads. At rga4d the norms, the normalizations, the four projections, the grade
@@ -3192,10 +3382,9 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   ran `wedge` at cga5d in 48.49 ns on a Xeon of family 6 model 173, as the stamps at `08a1c416`
   name. It ran it in 65.19 ns on model 207, as the stamps at `748033ef` name. Pin `681633c` runs
   it in 48.65 ns on model 167. A stamp from before the ruling of 2026-11-15 names no processor.
-- Two processors took the records at this pin, and the stamp of each names its own. On 2026-12-24,
-  the evaluations of P04, P07, P08, P09, P10, P19 and four changes ran on a Xeon of family 6 model
-  207. On 2026-12-25, those of the other proposals and changes ran on model 167, as the runtime
-  baselines, the sweep and the point forms did.
+- Two processors took the records at this pin, and the stamp of each names its own. The evaluations
+  of `cayleys-hygiene`, `conformal-norms`, `imports-narrow` and `tests-pool` ran on a Xeon of family
+  6 model 207. Each other record at this pin ran on model 167.
 - Each evaluation timed pin in the same run, so its ratios compare one machine. The stamps of P02
   and P06 name no processor, and they ran under another build of Nim at an earlier pin. So a time of
   P02 or P06 compares with another time only where the times of pin agree.
@@ -3206,7 +3395,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
   binary is what would say so. A loop whose bound is a variable counts once.
 - The bench, the references and the gap list hold 64-bit floats alone. The library takes the
   width of its floats as a build option. A claim runs at 32 bits only where it names that width,
-  as claims of P04, P06 and P07 do. SIMD forms are unmeasured, and the SSE paths of Terathon were
+  as claims of P04, P05 and others do. SIMD forms are unmeasured, and the SSE paths of Terathon were
   not compared. The Architect ruled on 2026-10-06 that a SIMD form may come as a proposal that
   keeps 64-bit floats. That proposal comes after the width of the float is configurable, and
   with P06 it is.
@@ -3218,7 +3407,7 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 - The growth from 2D to 6D holds on one machine, and likely moves between machines. Over the three
   sweeps at `edb0c9d`, `wedge_dot` grows ×601 to ×616. The C of 2D and 6D stayed the same from the
   sweep of 2026-11-26 on model 207 to that of 2026-12-06 on model 173. Yet its growth went from
-  ×564 to ×415, far past the spread of one machine. It reads ×428 on model 167, on 2026-12-25.
+  ×564 to ×415, far past the spread of one machine. It reads ×421 on model 167, on 2027-01-01.
 - A change to the bench outside a measurand moves the time of that measurand. Ten alternating
   runs with and without `noinit`, on `linux amd64, 4 cores` on 2026-10-02, keep the median ratio of
   each implementation at ×0.99 to ×1.00. Single measurands move steadily from ×0.80 (`scale`)
@@ -3237,18 +3426,18 @@ at rga2d. Nine in ten unchanged functions in those runs moved ×0.99 to ×1.02.
 
 ## Open questions
 
-- Whether P05 goes into the library before P04 (#2205D2). P05 aligns a multivector to 64 bytes, and
-  P04 aligns each type to 16 at most. An earlier ruling holds P05 behind P04.
 - No fault of Nimony is reported upstream yet. Each one stands on
   [faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311).
 - Whether an evaluation should link each side at several places, and time each one. That would show
   how far the place of the code moves a ratio. Cost: one link and one set of runs for each place.
+- Whether each function should have a spread of its own, from its ratios in the evaluations that
+  leave it alone. A function that place moves far, as the partner, would then get no mark by
+  mistake. Cost: a function has 16 such ratios at most today, which is few for a tail of 1%.
 - Whether the inspector of tallier should replace `trace.nim` and the copies of wrappers, since both
   read the same counts. It would leave one reader of the trace in this repository. Cost: a pin of
   tallier could then move the baselines of this project.
-- Why the C of `+` of two multivectors at `681633c` fills its result with zeros, although its
-  source carries `noinit`.
 
+[alias]: https://github.com/torvalds/linux/blob/master/tools/perf/pmu-events/arch/x86/rocketlake/pipeline.json
 [geometric-algebra]: https://github.com/EricLengyel/Geometric-Algebra
 [replications]: https://gitlab.com/mraxilus/replications
 [terathon]: https://github.com/EricLengyel/Terathon-Math-Library

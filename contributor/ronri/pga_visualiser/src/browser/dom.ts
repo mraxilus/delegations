@@ -35,8 +35,14 @@ function elementIfPresent<T extends Element = HTMLElement>(id: string): T | null
 function rewriteText(element: Element, text: string): void {
   const held = element.firstChild;
   if (!(held instanceof Text)) element.textContent = text;
-  else if (held.data !== text) held.data = text;  // Same text would be laid out anew.
+  else if (held.data !== text) {  // Same text would be laid out anew.
+    held.data = text;
+    are_marks_cut = true;
+  }
 }
+// Tell that text was written since marks were shown last, or that panel opened.
+//   Browser moves end of mark in such text to its start, and marks none that was hidden.
+let are_marks_cut = false;
 
 
 /** Hold namespace Claude's artifact host gives page, i.e. `window.claude`, or `undefined` off host.
@@ -68,9 +74,9 @@ function flatAt(flat: ArrayLike<number>, index: number): number {
 }
 
 
-// Read one point of marker's flattened outline, where walk's own bound guarantees it
+// Read one point of outline's flattened path, where walk's own bound guarantees it
 // stands.
-//   Same reasoning as `flatAt`, one dimension up: markers arrive as pairs and every walk
+//   Same reasoning as `flatAt`, one dimension up: outlines arrive as pairs and every walk
 //   here is bounded by their count, so origin is what unwritten pair would mean.
 function pointAt(points: Array<[number, number]>, index: number): [number, number] {
   return points[index] ?? [0, 0];
@@ -89,6 +95,19 @@ function labelElement(key: Wording): HTMLLabelElement {
 }
 
 
+// Have browser forget steps of typing in fields that leave view, as window does.
+//   It builds field anew for another type, and steps of field that is gone do nothing.
+//   Rejected: other text written and taken back, since empty field still takes its steps.
+function forgetTyping(fields: Iterable<HTMLInputElement>) {
+  for (const field of fields) {
+    const kind = field.type;
+    if (!['number', 'search', 'text'].includes(kind)) continue;
+    field.type = kind === 'text' ? 'search' : 'text';
+    field.type = kind;
+  }
+}
+
+
 // Turn switch on or off, for eye and for screen reader alike.
 function turnSwitch(control: Element, is_on: boolean) {
   control.classList.toggle('on', is_on);
@@ -99,6 +118,7 @@ function turnSwitch(control: Element, is_on: boolean) {
 // Say whether what control opens stands open, for screen reader; eye sees that part itself.
 function sayOpen(control: Element, is_open: boolean) {
   control.setAttribute('aria-expanded', String(is_open));
+  are_marks_cut = true; // Texts come or go between marks.
 }
 
 

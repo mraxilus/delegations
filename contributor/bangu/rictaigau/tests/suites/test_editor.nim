@@ -211,15 +211,6 @@ func between(text, opening, ending: string): string =
   if start < opening.len or stop < 0: "" else: text[start..<stop]
 
 
-func untagged(markup: string): string =
-  ## le selci'a be `markup` poi pa prenu cu viska ke'a
-  var is_tag = false
-  for letter in markup:
-    if letter == '<': is_tag = true
-    if not is_tag: result.add letter
-    if letter == '>': is_tag = false
-
-
 func isDotted(token: string): bool =
   ## jdice lo du'u `token` cu vasru lo sinxa be lo stuzi po'o mu'u `●○` to `#1256` toi
   token.len > 0 and token.replace(DOT_FILLED, "").replace(DOT_UNSAID, "").len == 0
@@ -254,14 +245,11 @@ suite "Internal: Editor":
     check README.count("[pixra]: " & PATH_PICTURE & "\n") == 1
 
 
-  test "Title of page is path to project, and links of that path stand above heading":
-    let
-      title = SHELL.between("<title>", "</title>").split(SEPARATOR_PATH)
-      (opening, heading) = (SHELL.find("<div class=\"path-page\""), SHELL.find("<h1"))
+  test "Title of page is path to project, and no line of that path stands on page":
+    let title = SHELL.between("<title>", "</title>").split(SEPARATOR_PATH)
     check title.len == LENGTH_PATH and title[^1] == NAME_PROJECT
-    check opening in 0..<heading and SHELL.count("class=\"path-page\"") == 1
-    check SHELL[opening..<heading].between("<nav>", "</nav>").untagged ==
-        title[0 .. ^2].join(SEPARATOR_PATH)
+    check SHELL.count("path-page") == 0
+    check README.count("| tool |") == 1
 
 
   test "Parser reads each Lojban text of tables, and each piece of each Lojban line code builds":

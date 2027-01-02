@@ -154,8 +154,8 @@ const
     initKey("L", Setting.Scale, [initThing(FLIP)]),
     initKey("B", Setting.Census, [initThing(FLIP)]),
     initKey("J", Setting.Speech, [initThing(FLIP)]),  # Choice among languages.
-    initKey("Comma", Setting.Turn, [initAmount(-0.05, is_step = true)]),
-    initKey("Period", Setting.Turn, [initAmount(0.05, is_step = true)]),
+    initKey("Comma", Setting.Turn, [initAmount(-TURN_STEP, is_step = true)]),
+    initKey("Period", Setting.Turn, [initAmount(TURN_STEP, is_step = true)]),
     initKey("C", Setting.Clear, []),
     initKey[Setting]("U", Signal.Undo),
     initKey[Setting]("R", Signal.Redo),

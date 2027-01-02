@@ -34,7 +34,7 @@ when compileOption("profiler"):
 import std/[asyncjs, jsffi, math, sequtils, strutils]
 
 import ../../app/page/[exchanges, files, words]
-from ../../app/page/browser import countBelow, scrollToEnd
+from ../../app/page/browser import countBelow, firstBelow, scrollToEnd, topOf
 import ../../src/tsicrepu/[listening, waves]
 import ../suites/scorer
 import ./[probes, report]
@@ -65,8 +65,8 @@ const  #  Fix what each mode reads, and what it expects.
   RECORDINGS_QUEUED = 2
     ## Fix how often `SPOKEN` waits before live speech, i.e. 12.5 s that slow machine hears in 6.
   SECONDS_SHOWN = 0.011  ## Fix step of times that card shows, and thousandth for their sum.
-  COPIES_HEARD = 200
-    ## Fix how often suite repeats 7 syllables of `SPOKEN`, so text is longer than each window.
+  COPIES_HEARD = 400
+    ## Fix how often suite repeats 7 syllables of `SPOKEN`, so text is longer than three windows.
   ROOM_MOST = 10.0
     ## Fix most pixels that line leaves free past letters that start next one.
     ##   Space after pause takes 6 of them, and margins of two buttons take 3.
@@ -75,6 +75,10 @@ const  #  Fix what each mode reads, and what it expects.
   SHARE_QUIET = 0.5
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
+  PIXELS_HIDDEN = 10.0  ## Fix how much of chosen syllable bar hides, of 42 that line takes.
+  PIXELS_NEAR = 84
+    ## Hold how near its end page follows new syllables, as `app/page/speech.nim` has it.
+  PIXELS_RING = 4.0  ## Hold room that `pages/speech.html` gives ring of button that key is at.
   ASKS_SILENT = 3  ## Count pieces of microphone that suite reads while card plays.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
@@ -148,7 +152,7 @@ proc checkPlayed() {.async.} =
     discard byId("card-play").click()
     expectThat countPlaying() == 1, "new sound stops one before it; got `" & $countPlaying() & "`"
     let
-      words = $byId("card").querySelector(cstring("p:not([class])")).textContent.to(cstring)
+      words = $byId("card-parts").querySelector(cstring("p")).textContent.to(cstring)
       times = words.splitWhitespace.filterIt(it[0] in Digits).mapIt(it.parseFloat)
     expectThat times.len == 2, "card says when syllable starts and ends; got `" & words & "`"
     if at < count: spans.add times
@@ -187,7 +191,7 @@ proc checkGlyphs() =
   ##   Text can come to whole width by chance, so one with part of pixel is enough.
   ##   Siblings: `curator/knower/tests/browser/suite_page.nim` (#2133), and suite of page of
   ##       `rictadni` (#2142), which hold same (II.9).
-  let widths = widthsText(".path a, .brand, .row .chip")
+  let widths = widthsText(".place a, .brand, .row .chip")
   expectThat widths.anyIt(abs(it - round(it)) >= STEP_LAYOUT), "text has part of pixel; got `" &
       $widths & "`"
 
@@ -196,7 +200,7 @@ proc checkWidth() =
   ## Hold that each part is as wide as bar of page, and that line breaks at its edge alone.
   ##   Fault that it pins: text stopped at 828 pixels in every wider window (#1920).
   let heard = byId("heard").getBoundingClientRect()
-  for selector in [".path a", ".brand", ".row", "#status", ".about", ".about summary"]:
+  for selector in [".place a", ".brand", ".row", "#status", ".about", ".about summary"]:
     let left = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().left.to(float)
     expectThat abs(left - heard.left.to(float)) < 1, "`" & selector & "` starts where text does"
   for selector in [".tools", ".row", "#status", ".about"]:
@@ -213,19 +217,91 @@ proc checkWidth() =
 
 
 
-proc checkTimes() =
-  ## Hold that panel of times hides no syllable, and that page at its end stays there.
-  ##   Faults that it pins: open panel stood over last lines of text, and page that grew as panel
-  ##       opened followed new syllables no more.
+proc isSettled(is_open: bool): bool =
+  ## Tell whether lines end beside open sidebar, or at edge of page again, and nothing moves.
+  ##   Shared routine cuts lines one frame after sidebar opens, and sidebar then still slides in.
+  byId("page").matches(cstring(".cut")).to(bool) == is_open and countMoving() == 0
+
+
+proc expectStill(place: JsObject, top: float, act: string) =
+  ## Hold that element stands where it stood in window, within pixel that browser rounds away.
+  let moved = place.topOf - top
+  expectThat abs(moved) <= 1, act & " leaves text where person reads it; got `" & $moved &
+      "` pixels"
+
+
+proc checkSide() {.async.} =
+  ## Hold that sidebar hides no syllable, and that text stays where person reads it.
+  ##   Faults that it pins: card stood over 45 syllables (#1920). Times opened above text on phone,
+  ##       where person who had scrolled down saw nothing of them. `×` of times moved page by 388
+  ##       pixels, since key went to bar. Card of syllable that bar hid by half moved text by 2,468
+  ##       pixels as it closed.
+  let
+    bar = byId("bar")
+    height = WINDOW.innerHeight.to(int)
+    height_row = DOCUMENT.querySelector(cstring(".row")).getBoundingClientRect().height.to(float)
+
+  # Open and close each part of sidebar in middle of text.
+  WINDOW.scrollTo(0, height)
+  let leaf = midmost(".leaf")
+  for (opener, closer) in [(leaf, byId("card-close")), (byId("times-open"), byId("times-close"))]:
+    WINDOW.scrollBy(0, height div 8)  # Page holds syllable that it held, until person scrolls.
+    let
+      place = if opener == leaf: leaf else: firstBelow(".leaf", bar)
+      top = place.topOf
+    discard opener.click()
+    await waitFor(proc (): bool = isSettled(true))
+    place.expectStill(top, "sidebar that opens")
+    expectThat isApart("side", "heard"), "text ends beside sidebar"
+    expectThat DOCUMENT.querySelector(cstring(".row")).getBoundingClientRect().height.to(float) <=
+        height_row + 2 * PIXELS_RING, "buttons take no more lines beside sidebar"
+    discard closer.click()
+    await waitFor(proc (): bool = isSettled(false))
+    place.expectStill(top, "sidebar that closes")
+    expectThat not "side".isShown, "sidebar goes once it holds nothing"
+
+  # Open times beside card, then close card alone.
+  let top = leaf.topOf
+  discard leaf.click()
+  await waitFor(proc (): bool = isSettled(true))
+  discard byId("times-open").click()
+  expectThat byId("times").topOf < WINDOW.innerHeight.to(float), "person sees times below card"
+  discard byId("card-close").click()
+  await waitFor(proc (): bool = isSettled(true))
+  leaf.expectStill(top, "card that closes beside times")
+  expectThat "side".isShown, "sidebar stays while it holds times"
+  discard byId("times-close").click()
+  await waitFor(proc (): bool = isSettled(false))
+
+  # Read on until bar hides chosen syllable by half, and then far past it.
+  for count in [0, height]:
+    discard leaf.click()
+    await waitFor(proc (): bool = isSettled(true))
+    WINDOW.scrollBy(0, leaf.topOf - bar.bottomOf + PIXELS_HIDDEN + float(count))
+    let
+      read = firstBelow(".leaf", bar)
+      top_read = read.topOf
+    discard byId("card-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    read.expectStill(top_read, "card of syllable that bar hides")
+
+  # Choose syllable that stands right below bar, which takes more lines on phone as sidebar opens.
+  WINDOW.scrollBy(0, leaf.topOf - bar.bottomOf)
+  discard leaf.click()
+  await waitFor(proc (): bool = isSettled(true))
+  expectThat leaf.topOf - bar.bottomOf >= -1, "bar hides nothing of syllable that person chose"
+  discard byId("card-close").click()
+  await waitFor(proc (): bool = isSettled(false))
+
+  # Stand at end of page, which then follows new syllables; open sources would lengthen that end.
+  DOCUMENT.querySelector(cstring("details")).open = false
+  scrollToEnd()
+  expectThat WINDOW.scrollY.to(float) > 0 and countBelow() == 0, "long page stands at its end"
   for is_open in [true, false]:
-    scrollToEnd()
-    expectThat WINDOW.scrollY.to(float) > 0 and countBelow() == 0, "long page stands at its end"
-    discard byId("times-open").click()
-    expectThat "times".isShown == is_open, "button opens times, then closes them"
-    expectThat countBelow() == 0, "page stays at its end; got `" & $countBelow() & "` pixels below"
-    if not is_open: break
-    WINDOW.scrollTo(0, 0)
-    expectThat isApart("times", "heard"), "panel of times stands beside text"
+    discard byId(if is_open: cstring("times-open") else: "times-close").click()
+    await waitFor(proc (): bool = isSettled(is_open))
+    expectThat countBelow() < PIXELS_NEAR, "page stays near its end; got `" & $countBelow() &
+        "` pixels"
 
 
 
@@ -243,18 +319,18 @@ proc checkStatus() =
 
 
 proc checkEscape() =
-  ## Hold that Escape closes what is open: card first, then panel, and panel first where key is.
-  for is_in_panel in [false, true]:
-    let ids = if is_in_panel: [cstring("times"), "card"] else: [cstring("card"), "times"]
+  ## Hold that Escape closes what is open: card first, then times, and times first where key is.
+  for is_in_times in [false, true]:
+    let ids = if is_in_times: [cstring("times"), "card"] else: [cstring("card"), "times"]
     discard byId("times-open").click()
     clickAt(".leaf")
-    if is_in_panel: discard byId("times-close").focus()
-    expectThat ids[0].isShown and ids[1].isShown, "card and panel are open"
+    if is_in_times: discard byId("times-close").focus()
+    expectThat ids[0].isShown and ids[1].isShown, "card and times are open"
     press("Escape", "Escape")
     expectThat not ids[0].isShown and ids[1].isShown, "Escape closes `" & $ids[0] & "` first"
     press("Escape", "Escape")
     expectThat not ids[1].isShown, "Escape closes `" & $ids[1] & "` next"
-    expectThat isFocused(if is_in_panel: cstring(".leaf") else: "#times-open"),
+    expectThat isFocused(if is_in_times: cstring(".leaf") else: "#times-open"),
         "key goes where it came from"
 
 
@@ -343,7 +419,7 @@ proc runRecordings() {.async.} =
   expectThat isFocused("#times-open"), "key goes on from button that opens times"
   checkCard()
   checkEscape()
-  for selector in [".path a", ".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
+  for selector in [".place a", ".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
     let contrast = readContrast(cstring(selector))
     expectThat contrast >= CONTRAST_LEAST,
         "text `" & selector & "` stands out; got `" & $contrast & "`"
@@ -417,7 +493,7 @@ proc readLive(before = "", count_before = 0) {.async.} =
 
 
 proc expectBudget() =
-  ## Hold that panel of times gives slowest live syllable first, and hold budget of that one.
+  ## Hold that times give slowest live syllable first, and hold budget of that one.
   let delays = text("times-delay").splitWhitespace.filterIt(it[0] in Digits).mapIt(it.parseFloat)
   expectThat delays.len == 2 and delays[0] >= delays[1],
       "slowest syllable stands before middle one; got `" & text("times-delay") & "`"
@@ -625,17 +701,18 @@ proc runStretched() {.async.} =
   await hear(SPOKEN)
   discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
   DOCUMENT.querySelector(cstring("details")).open = true
-  expectThat measureHidden() <= 0, "card hides no syllable at end of page"
+  await waitFor(proc (): bool = isSettled(true))
   let found = toSeq(readOutside().items)
   expectThat found.len == 0, "no words outside table, and none past its box; got `" &
       found.mapIt($it).join("`, `") & "`"
 
-  # Read long text with card and panel closed, then with panel open.
+  # Read long text with sidebar closed, then with each part of it open.
   discard byId("card-close").click()
   discard byId("times-close").click()
+  await waitFor(proc (): bool = isSettled(false))
   repeatHeard(COPIES_HEARD)
   checkWidth()
-  checkTimes()
+  await checkSide()
 
 
 proc run() {.async.} =

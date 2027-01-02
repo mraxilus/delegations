@@ -1,11 +1,16 @@
 # knower
 
-The thinking of delegates. A delegate states its claims in the prediction of each subagent, and
-marks them in its reflection, as `GUIDE.md`, Prediction, critic and reflection, gives. Knower
-reads each block and its claims, and reports what the `stop` hook refuses of them. It writes each
-marked claim to the log of its project, and rolls old rows into a prior. It scores each claim as
-Metaculus does, and fits a map of each form of judgement. `curator/overseer` and `koch.nim` import
-knower by a relative path, and knower imports modules of overseer the same way.
+The thinking of delegates.
+
+A delegate states its claims in the prediction of each subagent, and marks them in its reflection,
+as `GUIDE.md`, Prediction, critic and reflection, gives. Knower reads each block and its claims, and
+reports what the `stop` hook refuses of them. It counts the tokens and the cost of each subagent
+from its transcript.
+
+Knower writes each marked claim to the log of its project, and rolls old rows into a prior. It
+scores each claim as Metaculus does, and fits a map of each form of judgement. `curator/overseer`
+and `koch.nim` import knower by a relative path, and knower imports modules of overseer the same
+way.
 
 Authority replicated: none. The log, its scores and its map are the ones that the Architect ruled
 on #964, #1049, #1191 and #1515. #1522 makes them a project of its own.
@@ -37,7 +42,8 @@ Set `KNOWER_CHROMIUM` to use another one.
 ## Status
 
 The project holds the parse of blocks of predictions and reflections, with its suite. It holds the
-log of claims, its prior, its scores and the map of each form, with their suites. It measures how
-well delegates forecast, and builds one page of those measures. The read of a transcript stays in
-`curator/overseer`, which the parse imports.
+count of what a subagent used, and the prices that it takes. It holds the log of claims, its prior,
+its scores and the map of each form, with their suites. It measures how well delegates forecast, and
+builds one page of those measures. The read of a transcript stays in `curator/overseer`, which the
+parse imports.
 Unreviewed by a human.

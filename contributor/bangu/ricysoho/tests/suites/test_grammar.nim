@@ -296,6 +296,12 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_DERIVED_LEAST = 150
     ## lo dzijimte be lo te kancu be lo selci'a poi le gerna cu zbasu ku'o poi curmi ke'a zi'e poi
     ##     ro kravla pe ke'a cu ponse lo famvla to `Article IX.3` toi
+  TEXTS_COMPLETED = ["cu", "vei fu'a pa cu", "to klama cu", "lo nu lu do li'u ku'o"]
+    ## lo selci'a poi to'e se curmi
+    ##   .i zo boi cu sepli le re namcu va'o lo nu zo fu'a cu lidne
+  COUNT_COMPLETED_LEAST = 500
+    ## lo dzijimte be lo te kancu be lo to'e se curmi poi lo mecraigenvla cu mulno gau ke'a to
+    ##     `Article IX.3` toi
   HEADS_WIDE = [
     "text", "text-1", "paragraphs", "paragraph", "statement", "statement-1", "statement-2",
     "statement-3", "free", "fragment",
@@ -316,6 +322,34 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo selci'a poi zo tu'e cu ca'o kalri ne'i ke'a zi'e poi vasru re srera
     ##   .i le remoi srera cu zvati zo cu .e nai zo ni'o
     ##   .i ki'u bo zo do cu jufra ne'i le selci'a pe zo tu'e
+  TEXTS_INNER = [
+    "tu'e sei klama je broda do .i je tu'e", "tu'e sei klama je broda do .i je tu'e vau",
+    "tu'e coi do joi do cu broda .i je tu'e", "tu'e coi do joi do cu broda .i je tu'e do cu",
+    "tu'e la lu ko'a broda pa lu li'u ko'a broda la .djan. .i ja la .djan. broda cu tu'u",
+  ]
+    ## lo selci'a poi zo tu'e da'i ka'e fanmo bu'u lo drata stuzi ne'i ke'a
+    ##   .i bu'u le pamoi .e le remoi zo'u zo tu'e cu fanmo pu le romoi jufra
+    ##   .i bu'u le cimoi .e le vomoi zo'u le romoi zo tu'e da'i ka'e cpacu le famvla pe le pamoi
+    ##   .i bu'u le romoi zo'u zo tu'u cu fanmo zo tu'e poi da'i ka'e fanmo pu ri
+  TEXTS_WANTING = ["tu'e cu", "tu'e .i toi joi je klama"]
+    ## lo selci'a poi zo tu'e ka'e fanmo pu le srera ne'i ke'a
+    ##   .i ji'a lo valsi poi ka'e bavla'i le fanmo be zo tu'e cu se denpa
+  PARTS_INNER = [
+    "be do", "coi do", "coi do joi do cu broda", "coi do joi do vau", "coi do vau", "cu", "do",
+    "doi do joi do", "mi klama", "mi klama le broda", "ni'o", "sei klama do",
+    "sei klama je broda", "sei klama je broda do", "sei klama je broda do vau", "to do", "tu'e",
+  ]
+    ## lo pagbu be lo cunso selci'a
+    ##   .i so'o ri ka'e cfari po'o lo nenri be zo tu'e .a lo mulno selci'a
+    ##   .i ki'u bo zo joi .a zo je cu jorne re valsi ne'i zo tu'e gi'e cfari lo mulno selci'a
+  JOINTS_INNER = [
+    "", ".i", ".i ba bo tu'e", ".i bo", ".i je", ".i je tu'e", ".i tu'e", "ni'o", "ni'o tu'e",
+    "tu'e", "tu'u", "tu'u .i",
+  ]
+    ## lo valsi poi jbini re pagbu pe `PARTS_INNER`
+  COUNT_INNER = 1000  ## lo te kancu be lo cunso selci'a poi lo pagbu pe `PARTS_INNER` cu cmima ke'a
+  COUNT_INNER_LEAST = 200
+    ## lo dzijimte be lo te kancu be lo se curmi .e lo te kancu be lo se to'e curmi
   TEXTS_WITH = [
     "mi klama ni'o coi broda", "lu mi klama ni'o coi broda li'u", "tu'e mi klama ni'o coi broda",
     "tu'e .i ni'o mi klama", "lu .i ni'o mi klama", "ni'o coi do .i mi klama",
@@ -386,22 +420,47 @@ const  # lo stodi pe le cipra pe le gerna
     ("nu to klama .i li'u .i klama", @[3 .. 4], @[(1, 6)]),
     ("to ke klama to ke'e toi to cu", @[7 .. 7], @[(3, 4), (6, 8)]),
     ("to to cu toi .i ke klama to ke'e toi", @[2 .. 2], @[(7, 8)]),
-    ("to klama tu'e .i ni'o", @[4 .. 4], @[(0, 2), (2, 5)]),
+    ("to klama tu'e .i ni'o", @[0 .. 4], @[(0, 2), (2, 4)]),
     ("lu to le ni'o li'u", @[2 .. 2], @[(1, 3)]),
     ("to cu ni'o to le", @[0 .. 4, 1 .. 1, 4 .. 4], @[(0, 2), (3, 5)]),
     ("ko'a ni'o to tu'e le", @[0 .. 4, 4 .. 4], @[(2, 3), (3, 5)]),
     ("le to klama tu'e klama", @[0 .. 4, 2 .. 4], @[(1, 5), (3, 5)]),
     ("cu to to ko'a ni'o", @[0 .. 4], @[(1, 5), (2, 4)]),
-    ("tu'e .i ni'o lu le", @[0 .. 4, 4 .. 4], @[(0, 2), (3, 5)]),
+    ("tu'e .i ni'o lu le", @[4 .. 4], @[(0, 2), (3, 5)]),
     ("ni'o to la lu klama to klama toi ni'o", @[8 .. 8], @[(1, 9), (3, 4)]),
     (".i lu klama la lu to klama ni'o to", @[7 .. 8], @[(1, 9), (4, 6), (5, 6), (8, 9)]),
     ("tu'e la to tu'e .i ni'o ko'a", @[0 .. 6, 1 .. 6], @[(0, 1), (2, 7), (3, 5)]),
     ("to lu klama le klama to ku toi za'o klama le to klama toi", @[0 .. 13], @[(1, 7), (5, 6)]),
-    ("to nu to le ni'o klama klama .i klama ko'a go'a toi", @[0 .. 11, 3 .. 3], @[(0, 10), (2, 6)]),
+    (
+      "to nu to le ni'o klama klama .i klama ko'a go'a toi", @[1 .. 11, 3 .. 3, 7 .. 10],
+      @[(0, 12)]
+    ),
     (".i coi ko'a ni'o tu'e ja ja ko'a cu .i", @[5 .. 8], @[(4, 10)]),
-    ("tu'e lu to ni'o .i ni'o", @[0 .. 5, 5 .. 5], @[(0, 1), (1, 6), (2, 4)]),
-    ("ko'a tu'e lu ni'o .i bo tu'e", @[0 .. 6, 0 .. 1, 3 .. 6], @[(1, 2), (2, 7), (6, 7)]),
-    (".i tu'e to lu ko'a joi coi coi ni'o .i", @[0 .. 9, 4 .. 7], @[(1, 2), (2, 8), (3, 8)]),
+    ("tu'e lu to ni'o .i ni'o", @[0 .. 5], @[(0, 1), (1, 5), (2, 4)]),
+    (
+      "lu to klama lu cu klama ni'o tu'e nu lu klama li'u .i .i ja tu'e", @[0 .. 15, 8 .. 11],
+      @[(0, 4), (1, 4), (3, 4), (7, 8), (15, 16)]
+    ),
+    (
+      "lu to klama lu lu le to klama ni'o klama ko'a klama vau klama li'u lu cu klama tu'e nu " &
+      "lu klama li'u",
+      @[1 .. 22, 19 .. 22], @[(0, 23), (1, 15), (4, 13), (6, 11), (15, 16), (18, 23)]
+    ),
+    ("ko'a tu'e lu ni'o .i bo tu'e", @[0 .. 6, 0 .. 1, 2 .. 6], @[(1, 2), (2, 4), (6, 7)]),
+    ("tu'e sei klama je broda do .i je cu", @[0 .. 8], @[(0, 6)]),
+    (
+      "tu'e to do .i ni'o .i je tu'e tu'e sei do" &
+        " .i do".repeat(TERMINALS_ENTIRE_MOST div 2 - 5),
+      @[0 .. 208, 4 .. 208, 9 .. 10], @[(0, 1), (1, 209), (7, 209), (8, 209)]
+    ),
+    ("lu to klama ni'o to klama toi .i je to do ni'o li'u", @[11 .. 11], @[(4, 5), (9, 12)]),
+    ("tu'e li'u .i noi", @[0 .. 3, 1 .. 1, 2 .. 3], @[(0, 1)]),
+    ("lu cu .i tu'e do .i bo", @[0 .. 6, 0 .. 1], @[(0, 1), (3, 5)]),
+    ("ni'o to toi ni'o tu'e ni'o .i", @[0 .. 6], @[(4, 5)]),
+    (
+      ".i tu'e to lu ko'a joi coi coi ni'o .i", @[0 .. 9, 4 .. 7, 8 .. 8],
+      @[(1, 2), (2, 10), (3, 10)]
+    ),
   ]
     ## lo selci'a poi vasru su'o srera .e lo kravla poi claxu lo famvla ku'o .e le genvla pe ro
     ##     srera ge'u .e le stuna'u be ro le kravla be'o .e le stuzi poi se lidne le nenri selci'a
@@ -409,6 +468,8 @@ const  # lo stodi pe le cipra pe le gerna
     ##   .i bu'u le remoi zo'u zo toi ka'e fanmo le pamoi me zo to po'o
     ##   .i ba bo le mulno jufra ku'i na mapti le gerna
     ##   .i se ki'u bo zo toi fanmo le jibni
+    ##   .i le selci'a poi vasru 209 genvla cu cipra `toRun`
+    ##   .i le vo selci'a poi lidne le romoi cu cipra `isInner` .e `stops` .e `clean`
     ##   .i bu'u le romoi zo'u ro pagbu poi lidne zo ni'o cu se tcidu za'u re'u
   TEXT_RULE = "ga'o bi'i ga'o .i coi broda .i nai"
     ## lo selci'a poi le javni pe le re nu tcidu cu frica ne'i ke'a
@@ -423,21 +484,98 @@ const  # lo stodi pe le cipra pe le gerna
   COUNT_SENTENCES = 100  ## lo te kancu be lo jufra poi se jmina `TEXT_INCOMPLETE` .a `TEXT_EARLY`
   TEXT_EARLY = "lu do klama cu xamgu"
     ## lo jufra poi le nenri selci'a pe ke'a cu fanmo pu zo cu
+  TEXT_CLOSER = "lu to klama lu cu klama ni'o tu'e nu lu klama li'u"
+    ## lo selci'a poi zo li'u pe ke'a cu fanmo le pamoi me zo lu
+    ##   .i le jibni me zo lu cu fanmo pu zo klama
+  TEXTS_ENTIRE = [
+    "doi cu'e to klama ni'o", "lu lu le to klama ni'o klama mi klama vau klama li'u",
+    "tu'e doi cu'e to klama ni'o", "tu'e doi cu'e to klama ni'o .i",
+    "tu'e lu to klama lu cu klama ni'o nu lu klama li'u",
+    "tu'e lu to klama lu cu klama .i nu lu klama li'u",
+    "tu'e lu to klama lu cu klama ni'o lu cu klama li'u",
+    "lu to klama lu cu klama ni'o to klama ni'o nu lu klama li'u",
+    "lu to klama lu cu klama ni'o to klama ni'o lu vau li'u",
+    "tu'e lu lu le to klama .i klama mi klama vau klama li'u .i je",
+  ]
+    ## lo selci'a poi `solve` na facki le fanmo be lo nenri selci'a pe ke'a
+    ##   .i le bavla'i pagbu .a lo famvla cu galfi le fanmo
+  TEXTS_LIMITED = [
+    (".i tu'e doi cu'e to klama ni'o .i" & " do .i".repeat(TERMINALS_ENTIRE_MOST div 2 - 4), true),
+    ("tu'e doi cu'e to klama ni'o .i" & " do .i".repeat(TERMINALS_ENTIRE_MOST div 2 - 3), false),
+    (
+      "tu'e lu to klama lu cu klama ni'o lu cu " & "klama ".repeat(TERMINALS_ENTIRE_MOST - 12) &
+      "li'u", true
+    ),
+    ("tu'e .i ni'o tu'e cu ni'o to " & "do ".repeat(TERMINALS_ENTIRE_MOST div 2) & ".i", false),
+    ("doi cu'e to " & "klama ".repeat(TERMINALS_ENTIRE_MOST div 8) & "ni'o", true),
+    ("doi cu'e to " & "klama ".repeat(TERMINALS_ENTIRE_MOST div 2) & "ni'o", false),
+  ]
+    ## lo selci'a poi jibni pa jimte pe `solveEntire` ku'o .e lo du'u xu kau ri se curmi
+    ##   .i le pamoi cu vasru 208 genvla
+    ##   .i le remoi cu vasru 209 genvla
+    ##   .i le cimoi cu dukse fi `ITEMS_ENTIRE_MOST` po'o gi'e se curmi ki'u `startAgain`
+    ##   .i le vomoi cu dukse fi `ITEMS_ENTIRE_MOST` gi'e cipra lo nu `cut` pe `mark` cu vimcu
+    ##       ro me zo tu'e poi le pagbu be ke'a cu se vimcu
+    ##   .i le romoi ji'a cu dukse fi `ITEMS_ENTIRE_MOST` gi'e vasru 108 genvla po'o
+  TEXT_EDGE = "tu'e lu do klama .i .i bo tu'e " & "klama ".repeat(TERMINALS_ENTIRE_MOST - 12) &
+      "lu do klama ku"
+    ## lo selci'a poi vasru 208 genvla ku'o poi `settle` po'o cu facki le stuzi be le srera pe ke'a
+  TEXTS_AGAIN = [
+    "le nu lu do klama" & " do".repeat(TERMINALS_ENTIRE_MOST - 4) & " cu cu",
+    "le nu lu do klama" & " .i do klama".repeat(TERMINALS_ENTIRE_MOST div 3) & " noi",
+    "doi cu'e to" & " klama".repeat(TERMINALS_ENTIRE_MOST div 2) & " ni'o",
+  ]
+    ## lo selci'a poi dukse fi pa jimte pe `solveEntire` gi'e se tcidu za'u re'u
+    ##   .i le romoi cu dukse fi `ITEMS_ENTIRE_MOST`
+    ##   .i ro drata cu dukse fi `TERMINALS_ENTIRE_MOST`
+  TEXTS_CHANGED = [
+    "lu do klama joi mi", "to na sutra", "tu'e to do doi je", "la to klama ni'o tu'e to klama ni'o",
+    "lu do klama cu xamgu", "tu'e mi klama .i do cadzu", "mi cusku lu do klama", ".i je tu'e",
+    "ni'o tu'e", ".i", "ni'o", "coi ko'a .i to .i ni'o klama", "lu coi nu lu klama",
+  ]
+    ## lo pagbu be lo cunso selci'a be'o poi so'o valsi pe ke'a cu cenba
+  TEXT_JOINED = "lu do klama joi "
+    ## lo pagbu be lo jufra be'o poi le nenri selci'a pe ke'a cu fanmo pu zo joi
+  TEXTS_BOUNDED = [
+    (TEXT_JOINED.repeat(TERMINALS_ENTIRE_MOST div 4), true),
+    (TEXT_JOINED.repeat(TERMINALS_ENTIRE_MOST div 4) & "do", false),
+    ("tu'e to klama .i ja ".repeat(TERMINALS_ENTIRE_MOST div 5), false),
+  ]
+    ## lo selci'a .e lo du'u xu kau pa mulcmi ka'e tcidu ri
+    ##   .i le mulcmi pe le romoi selci'a cu vasru 185077 cmima
+  TEXT_LATE = "to na sutra"
+    ## lo selci'a poi le nenri selci'a pe ke'a ka'e fanmo pu zo sutra .a le fanmo be le selci'a
+  TEXT_INNER = "mi djica lo nu to do "
+    ## lo pagbu be lo jufra be'o poi le nenri selci'a pe ke'a na ka'e fanmo pu le bavla'i pagbu
   TEXT_CLOSED = "tu'e pu .i joi tu'u"
     ## lo selci'a poi le srera pe ke'a cu lidne zo tu'u
   TEXT_MOVED = "lu coi nu lu klama lu ko'a .i ko'a klama ni'o"
     ## lo selci'a poi le nu to'e curmi le ci moi be lo jufra pe ke'a cu cenba le fanmo pe le pamoi
-  TEXT_STOPPED = "ko'a pu to zo'u gi'e ja"
-    ## lo selci'a poi le srera pe ke'a cu nenri le kravla
-    ##   .i pa mulcmi be ro genvla cu fanmo le nenri selci'a pu zo zo'u gi'e sisti bu'u zo gi'e
-  COUNT_PARTS_LETTER = 2
-    ## lo jimte be lo te kancu be lo porsi poi le gerna cu tcidu ke'a va'o lo nu pa jufra cu cenba
+  TEXTS_REACHED = [
+    ("ko'a pu to zo'u gi'e ja", 4, 4), ("le nu lu do klama cu melbi noi", 8, 8),
+    ("mi nelci be to lu do klama bei ti ge", 10, 10),
+    ("to tu'e ja ja", 3, 3), ("ko'a .i tu'e .i ja .i ni'o", 7, 7),
+    ("lu re cu nanmu li'u prami do soi vo'a", 2, 4),
+  ]
+    ## lo selci'a poi to'e se curmi ku'o .e `ReadingGrammar.at` .e `reach`
+    ##   .i le valsi poi cfari le srera cu nenri le kravla
+    ##   .i ku'i le nenri selci'a ka'e fanmo pu le valsi
+    ##   .i zo li'u ne'i le romoi selci'a cu fanmo le kravla
+  COUNTS_PARTS_LETTER = [(COUNT_SENTENCES, 5), (2 * COUNT_SENTENCES, 2)]
+    ## lo te kancu be lo jufra pe pa selci'a be'o .e lo jimte be lo te kancu be lo porsi poi le
+    ##     gerna cu tcidu ke'a va'o lo nu pa jufra cu cenba
     ##   .i le jufra cu se tcidu ta'i lo nu sepli gi'e se tcidu fi'o kansa le sruri
+    ##   .i va'o lo nu le selci'a cu tordu kei `solveEntire` cu tcidu ji'a ci porsi
   WORDS_ENDED = [
     "klama", "klama", "ko'a", "to", "to", "lu", ".i", ".i", "na'e", "le", "cu", "ni'o", "la", "coi",
     "tu'e",
   ]
     ## lo valsi poi lo cunso selci'a cu selzba fi ke'a ca lo nu cipra le stuzi be lo fanmo
+  WORDS_CHANGED = @WORDS_ENDED & @["li'u", "toi", "tu'u", "joi", "je", "nu", "doi", "cu'e", "vau"]
+    ## lo valsi poi basti lo drata ne'i lo cunso selci'a
+  COUNT_CHANGED = 1000  ## lo te kancu be lo cunso selci'a poi so'o valsi pe ke'a cu cenba
+  COUNT_CHANGED_LEAST = 200
+    ## lo dzijimte be lo te kancu be lo se curmi .e lo te kancu be lo se to'e curmi
   LENGTHS_ENDED = 6 .. 9
     ## lo te kancu be lo valsi pe pa cunso selci'a
     ##   .i pa tordu selci'a na ka'e vasru re kravla .e ci jufra
@@ -517,6 +655,60 @@ const  # lo stodi pe le cipra pe le gerna
     ## lo selma'o be lo valsi poi ka'e jorne lo namcu .a lo lerfu porsi poi lidne ke'a
     ##   .i ro valsi pe `PA` .e ro lerfu valsi cu cfari pa cmima to le javni pe li 812 .e li 817
     ##       .e li 987 toi
+  TEXTS_LACKING = [
+    ("lu go'i sei la", 4, 1), ("lu le nanmu cu klama le zarci le", 8, 1),
+    ("lu lu lu mi klama lo", 6, 1), ("to mi klama lo", 4, 1), ("lu do do cu cu klama", 4, 1),
+    ("mi cusku lu do klama .i do cu cu klama", 8, 3),
+  ]
+    ## lo selci'a poi pa kravla pe ke'a cu ca'o kalri gi'e sisti bu'u lo genvla poi no selci'a cu
+    ##     curmi ke'a ku'o .e le stuna'u pe le genvla ku'o .e lo te kancu be lo pagbu poi se tcidu
+    ##   .i le romoi genvla .a re genvla poi na ka'e lamji cu jdice lo du'u no fanmo ka'e cikre
+  TEXTS_UNCERTAIN = [
+    ("lu mi nelci lo nu ko'a", 6, 1), ("to mi djica lo nu do", 6, 1),
+    ("lu le nanmu ku ku klama", 4, 1), ("lu le nanmu ku ku klama .i do", 4, 1),
+  ]
+    ## lo selci'a poi simsa gi'e sisti bu'u lo genvla poi lo drata selci'a cu curmi ke'a
+    ##   .i ro pagbu cu pamoi ne'i le selci'a poi vasru le pagbu
+  TEXTS_LATE = [
+    ("lu mi klama .i lo nu ko'a .i mi klama", 7), ("to do klama ni'o mi djica lo nu do ni'o do", 9),
+    ("lu mi klama .i mi cusku lu lo nu ko'a li'u .i do klama", 10),
+    ("lu mi klama ni'o lo do cusku be to ko'a klama je citka be'o cu barda ni'o mi klama", 13),
+  ]
+    ## lo selci'a poi simsa gi'e vasru lo jufra poi lidne le srera ku'o .e lo jufra poi bavla'i le
+    ##     srera
+  TEXTS_LAST = [
+    "lu le nanmu cu klama le zarci .i lo nu ko'a", "to do tavla mi le zarci ni'o mi djica lo nu do",
+  ]
+    ## lo selci'a poi simsa gi'e vasru lo jufra poi lidne le srera gi'e sisti bu'u le fanmo be ke'a
+  TEXTS_STOPPED = [
+    "tu'e .i .i ni'o tu'e cu", "ni'o tu'e ni'o .i tu'e toi",
+    "lu .i doi ko'a ni'o ko'a to cu toi klama li'u",
+    "coi tu'e tu'e ni'o .i tu'e tu'e li'u ko'a coi", "doi ko'a .i ni'o lu ko'a ni'o toi",
+    ".i doi ko'a doi ni'o lu coi ni'o cu cu", "lu ni'o coi klama .i coi lu doi to cu",
+    ".i coi ko'a ni'o cu ko'a klama to .djan. .i", "ni'o doi ni'o to be to .i tu'u nu .i",
+    "tu'e klama li'u toi le tu'u tu'e li'u nu toi",
+    "to ko'a .i bo ni'o tu'u tu'u to ni'o bo be ko'a",
+    "lu tu'e ja to cu bo ni'o nu be cu", "tu'e lu tu'e to nu toi .djan.",
+    "lu ko'a lu cu ja li'u klama joi", "tu'e ni'o coi ni'o to cu", "tu'e ni'o doi ni'o to li'u",
+    "tu'e ni'o coi ko'a .i toi lu ni'o", "tu'e ni'o .i to .i ni'o lu",
+    "tu'e ni'o .i to .i ni'o tu'e",
+    "klama ni'o to lu nu", "lu .i ni'o to tu'e .i le lu doi", "to ko'a ni'o .i coi cu to lu be",
+    "tu'e ni'o .i tu'e .djan. li'u ni'o to klama",
+  ]
+    ## lo selci'a poi lo nu sisti bu'u le pamoi srera cu ka'e cusku lo drata srera ne'i ke'a
+    ##   .i ro le selci'a cu vasru pa kravla poi ca'o kalri .e lo pagbu poi vasru no jufra
+  WORDS_LACKING =
+    "lu to tu'e .i .i ni'o ni'o klama ko'a cu le coi doi nu ja joi bo li'u toi tu'u .djan. be"
+    ## lo valsi poi lo cunso selci'a cu selzba fi ke'a
+  LENGTHS_LACKING = 4 .. 12  ## lo te kancu be lo valsi pe lo cunso selci'a
+  COUNT_LACKING = 9000  ## lo te kancu be lo cunso selci'a poi re nu sisku cu se karbi fi ke'a
+  COUNT_LACKING_LEAST = 900
+    ## lo dzijimte be lo te kancu be lo selci'a poi le genturfa'i cu sisti secau lo nu sisku
+  COUNT_CHARTS_KEPT = 4000
+    ## lo te kancu be lo selci'a poi pa mulcmi poi stali cu tcidu ke'a to `readTree` toi
+  COUNT_NEXTS_LEAST = 2500  ## lo dzijimte be lo te kancu be lo remei be lo genvla poi se cipra
+  COUNT_NEXTS_REFUSED_LEAST = 6000
+    ## lo dzijimte be lo te kancu be lo remei be lo genvla poi no selci'a cu curmi lo nu ke'a lamji
 
 
 
@@ -838,6 +1030,22 @@ func endsLatest(
     if result.isSome: return
 
 
+func refusalStrict(charts: var ChartsKept, terminals: openArray[Terminal]): string =
+  ## ciska le pamoi srera ta'i lo nu `readTree` cu tcidu
+  ##   .i va'o lo nu le gerna cu curmi kei ciska no da
+  ##   .i va'o lo nu `charts.is_bare` na jetnu kei ro fanmo cu se sisku
+  privateAccess(Marked)
+  privateAccess(ReadingGrammar)
+  var marked = charts.mark(terminals, is_strict = true, is_joining = true)
+  if marked.clash.isSome: marked.refused.note(marked.clash.get)
+  if marked.refused.isNone: return
+  let refusal = marked.refused.get
+  if refusal.is_deep: return "deep"
+  [
+    $refusal.at, refusal.rule, $refusal.opened, $refusal.expected.mapIt($it), $refusal.wanted,
+  ].join(" ")
+
+
 func isOuterTuhe(terminals: openArray[Terminal], ends: seq[(int, int)]): bool =
   ## jdice lo du'u xu kau zo tu'e poi no da fanmo cu nenri no drata kravla
   for (opener, at) in ends:
@@ -906,27 +1114,35 @@ func isBalanced(terminals: openArray[Terminal]): bool =
 
 func refusedFirst(terminals: openArray[Terminal]): int =
   ## dunda le stuna'u be le pamoi genvla poi le gerna cu to'e curmi ke'a
-  ##   .i ro kravla cu ponse lo famvla
-  ##   .i le sruri .e ro nenri selci'a cu se tcidu ta'i lo nu sepli
+  ##   .i pa famvla poi se ciska cu fanmo le romoi kravla poi mapti ke'a
+  ##   .i le sruri .e ro nenri selci'a poi ponse lo famvla cu se tcidu ta'i lo nu sepli
+  ##   .i lo selci'a poi no famvla cu fanmo ke'a cu pagbu le sruri
   ##   .i ji'a ro nenri selci'a cu se tcidu fi'o kansa le kravla .e le famvla
   ##   .i ki'u bo le nenri selci'a cu ka'e fanmo pu le famvla
   ##   .i le stuna'u cu du le te kancu be ro genvla va'o lo nu no genvla cu se to'e curmi
   result = terminals.len
   var texts = newSeq[seq[int]](1)  # le stuna'u pe ro genvla pe ro selci'a poi ca'o kalri
   for i in 0 .. terminals.len:
-    let
-      is_opener = i < terminals.len and terminals[i] in OPENERS.mapIt(it.toTerminal)
-      is_closer = i < terminals.len and terminals[i] in CLOSERS.mapIt(it.toTerminal)
-    if i < terminals.len: texts[^1].add i
-    if is_opener: texts.add @[i]
-    if not is_closer and i < terminals.len: continue
+    var n = 0  # le selci'a poi fanmo vi
+    if i < terminals.len:
+      let k = CLOSERS.mapIt(it.toTerminal).find(terminals[i])
+      if k >= 0:
+        n = texts.high
+        while n > 0 and terminals[texts[n][0]] != OPENERS[k].toTerminal: dec n
+      if n == 0:
+        texts[^1].add i
+        if terminals[i] in OPENERS.mapIt(it.toTerminal): texts.add @[i]
+        continue
+    while texts.high > n:
+      let free = texts.pop
+      texts[^1].add free[1 .. ^1]
+    if n > 0: texts[^1].add i
     let places = texts.pop
-    for ends in [0, 1]:
-      if ends == 1 and not is_closer: break
+    for ends in 0 .. ord(n > 0):
       let reading = places[ends .. ^(ends + 1)].mapIt(terminals[it]).readWhole
       if not reading.is_read and reading.at + ends < places.len:
         result = min(result, places[reading.at + ends])
-    if is_closer: texts[^1].add i
+    if n > 0: texts[^1].add i
 
 
 func stopFirst(node: Node): int =
@@ -964,7 +1180,8 @@ func fault(terminals: openArray[Terminal]): Fault =
     return Fault.Tree
   if whole.is_read: return Fault.Refused
   if is_deep or reading.is_deep: return Fault.None
-  if terminals.isBalanced and reading.at != terminals.refusedFirst: return Fault.Place
+  let first = terminals.refusedFirst
+  if reading.at notin first .. (if terminals.isBalanced: first else: whole.at): return Fault.Place
   # no nenri selci'a cu zvati
   #   .i se ki'u bo le re nu tcidu cu cusku pa javni
   if not terminals.anyIt(it in OPENERS.mapIt(it.toTerminal)) and
@@ -1856,7 +2073,7 @@ suite "Internal: Grammar":
       # `TRACES_MOST`
 
 
-  test "Limit of open quotations changes no nest of LU, and counts each one without its LIhU":
+  test "Limit of open quotations changes no nest of LU, and counts one without LIhU in a long part":
     # `DEPTH_MOST` cu curmi le mintu te kancu be zo lu poi lamji
     check "lu ".repeat(NESTS_MOST).terminalsStream.get.readWhole.is_read  # `DEPTH_MOST`
     let past = "lu ".repeat(NESTS_MOST + 1).terminalsStream.get.readWhole
@@ -1866,8 +2083,11 @@ suite "Internal: Grammar":
       ("klama be lu do broda be'o je ", true), ("klama be lu do broda li'u be'o je ", false),
     ]:
       checkpoint unit
-      check (unit.repeat(NESTS_MOST) & "klama").readText.is_read  # `NESTS_MOST`
-      let reading = (unit.repeat(NESTS_MOST + 1) & "klama").readText
+      for count in [NESTS_MOST, NESTS_MOST + 1]:
+        check (unit.repeat(count) & "klama").readText.is_read  # `solveEntire`
+      let
+        count_most = TERMINALS_ENTIRE_MOST div unit.splitWhitespace.len
+        reading = (unit.repeat(count_most + 1) & "klama").readText
       check reading.is_read != is_counted  # `NESTS_MOST`
       if is_counted: check reading.refusal == RefusalText.Depth  # `NESTS_MOST`
 
@@ -1952,6 +2172,40 @@ suite "Internal: Grammar":
       let terminals = text.terminalsStream.get
       check terminals.readGrammar.is_read == is_read  # `statement-3`
       check terminals.fault == Fault.None  # `isInnerTuhe`
+
+
+  test "Part inside a tu'e keeps each word, though a later tu'e could take the closer of the first":
+    for text in TEXTS_INNER:
+      checkpoint text
+      check text.terminalsStream.get.fault == Fault.None  # `TERMINAL_INNER`
+
+
+  test "Refusal just inside an open tu'e has the rule and the wanted words of one pass":
+    privateAccess(ReadingGrammar)
+    for text in TEXTS_WANTING:
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        (reading, whole) = (terminals.readGrammar, terminals.readWhole)
+      check not reading.is_read and reading.at == whole.at  # `refusalAfter`
+      check reading.rule == whole.rule and reading.expected == whole.expected  # `refusalAfter`
+
+
+  test "Random text of parts that start only a tu'e, or a whole text, reads as one chart reads it":
+    var
+      rng = initRand(SEED_NESTED)
+      count_read, count_refused = 0
+    for _ in 0 ..< COUNT_INNER:
+      var text = (if rng.rand(3) == 0: "" else: "tu'e ") & rng.sample(PARTS_INNER)
+      for _ in 0 ..< rng.rand(4):
+        text.add " " & rng.sample(JOINTS_INNER) & " " & rng.sample(PARTS_INNER)
+      let terminals = text.terminalsStream.get
+      if Selmaho.Tuhe.toTerminal notin terminals: continue
+      checkpoint text
+      check terminals.fault == Fault.None  # `readInner`
+      if terminals.readGrammar.is_read: inc count_read else: inc count_refused
+    checkpoint $count_read & " " & $count_refused
+    check min(count_read, count_refused) >= COUNT_INNER_LEAST  # `Article IX.3`
 
 
   test "Part that reads only with sentence before it, or only past an open tu'e, is read so":
@@ -2093,6 +2347,124 @@ suite "Internal: Grammar":
     check count >= COUNT_WHOLE_LEAST  # `Article IX.3`
 
 
+  test "Text that no end can save is refused at the word and by the rule that a whole search names":
+    privateAccess(Chart)
+    privateAccess(ChartsKept)
+    var
+      rng = initRand(SEED_NESTED)
+      count = 0
+      texts = TEXTS_STOPPED.mapIt(it.terminalsStream.get)
+    let (pool, words) = (poolSentences(), WORDS_LACKING.terminalsStream.get)
+    for n in 0 ..< COUNT_LACKING:
+      var terminals: seq[Terminal]
+      case n mod 4
+      of 0: terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), narrow = 70)
+      of 1: terminals.addNested(rng, pool, 2)
+      of 2: terminals = newSeqWith(rng.rand(LENGTHS_LACKING), rng.sample(words))
+      else:
+        terminals.add OPENERS[rng.rand(OPENERS.high)].toTerminal
+        for _ in 0 .. rng.rand(2): terminals.add pool[rng.rand(pool.high)]
+      # lo selci'a poi se katna cu so'e roi se to'e curmi
+      if n mod 4 != 2: terminals.setLen(rng.rand(terminals.len))
+      if terminals.len in 1 .. WORDS_NESTED_MOST: texts.add terminals
+    for terminals in texts:
+      checkpoint $terminals.mapIt($it)
+      var
+        bare = ChartsKept(is_bare: true)
+        full: ChartsKept
+      let refusal = bare.refusalStrict(terminals)
+      # so'u selci'a cu cusku lo drata javni bu'u le mintu stuzi
+      #   .i mupli fa lo'u nu to coi klama .i cu ni'o doi lu le'u
+      check refusal == full.refusalStrict(terminals)  # `refusalFinal`
+      let is_open = not terminals.isBalanced
+      if is_open and refusal.len > 0 and bare.ending.sets.len == 0: inc count
+    checkpoint $count
+    check count >= COUNT_LACKING_LEAST  # `Article IX.3`
+
+
+  test "Words of an open text are read in one pass only where that saves the rest of the search":
+    privateAccess(Chart)
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    privateAccess(Settled)
+    for k, texts in [@TEXTS_LACKING, @TEXTS_UNCERTAIN]:
+      for (text, at, count_parts) in texts:
+        checkpoint text
+        let terminals = text.terminalsStream.get
+        var charts = ChartsKept(is_bare: true)
+        check charts.refusalStrict(terminals).startsWith($at & " ")
+        check charts.parts.parts.len == count_parts  # `is_single`
+        check charts.ending.sets.len == (if k == 0: 0 else: min(at + 1, terminals.len) + 1)
+          # `isFitting`
+        let settled = charts.settle(terminals, Joint.Empty, 0 .. terminals.high, 0, is_brief = true)
+        check settled.refused.isSome and not settled.is_read  # `settle`
+    for (text, at) in TEXTS_LATE:
+      checkpoint text
+      var charts = ChartsKept(is_bare: true)
+      check charts.refusalStrict(text.terminalsStream.get).startsWith($at & " ")
+      check charts.ending.sets.len == at + 2  # `isPassed`
+    # pa mulcmi cu sisku ro fanmo ne'i lo tordu selci'a
+    for text in TEXTS_LAST:
+      checkpoint text
+      let
+        (opener, rest) = (text[0 .. 2], text[3 .. ^1])
+        sentences = "do klama .i ".repeat(TERMINALS_ENTIRE_MOST div 3 + 1)
+        terminals = (opener & sentences & rest).terminalsStream.get
+      var charts = ChartsKept(is_bare: true)
+      check charts.refusalStrict(terminals).startsWith($terminals.len & " ")
+      check charts.ending.sets.len in 1 .. terminals.len  # `settle`
+
+
+  test "Text around an error is read with no tree, where an error says only where it stands":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for is_bare in [true, false]:
+      var charts = ChartsKept(is_bare: is_bare)
+      let terminals = "mi cusku lu le nanmu cu klama le li'u do".terminalsStream.get
+      check charts.refusalStrict(terminals).startsWith("8 ")  # `placeAt`
+      check charts.parts.parts.len == (if is_bare: 1 else: 2)  # `joinedPart`
+    # le sruri pu se tcidu ca lo nu sisku le fanmo be le nenri selci'a
+    #   .i se ki'u bo le sruri na se tcidu za'u re'u ta'i lo nu jorne
+    for (text, count_parts) in [
+      ("mi cusku lu mi klama .i do cusku lu lo nu ko'a", 5),
+      ("mi cusku lu mi klama .i do cusku lu lo nu ko'a li'u li'u .i mi klama", 3),
+    ]:
+      checkpoint text
+      var charts = ChartsKept(is_bare: true)
+      check charts.refusalStrict(text.terminalsStream.get).len > 0
+      check charts.parts.parts.len == count_parts  # `placeKept`
+
+
+  test "Each pair of words in a text that reads may stand together, and its last word may end one":
+    var
+      rng = initRand(SEED_NESTED)
+      found: HashSet[(int, int)]
+    let pool = poolSentences()
+    for n in 0 ..< COUNT_LACKING:
+      var terminals: seq[Terminal]
+      if n mod 3 == 0: terminals.addNested(rng, pool, 2)
+      else: terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), narrow = 20)
+      if terminals.len == 0 or not terminals.readGrammar.is_read: continue
+      checkpoint $terminals.mapIt($it)
+      check terminals[^1].isIn(LASTS_TEXT)  # `constructLasts`
+      for i in 1 .. terminals.high:
+        check terminals[i].isIn(LUT_NEXTS_BY_TERMINAL[int(terminals[i - 1])])  # `constructNexts`
+        found.incl (int(terminals[i - 1]), int(terminals[i]))
+    checkpoint $found.len
+    check found.len >= COUNT_NEXTS_LEAST  # `Article IX.3`
+    # va'o lo nu no da cipra lo remei poi to'e curmi kei le liste cu ka'e curmi ro remei
+    var count = 0
+    for nexts in LUT_NEXTS_BY_TERMINAL:
+      for head in 0 ..< LUT_NEXTS_BY_TERMINAL.len: count += ord(not Terminal(head).isIn(nexts))
+    checkpoint $count
+    check count >= COUNT_NEXTS_REFUSED_LEAST  # `constructNexts`
+    # zo le .e zo cu na ka'e fanmo pa selci'a gi'e na ka'e lidne zo cu
+    for word in ["le", "cu"]:
+      let terminal = word.terminalsStream.get[0]
+      check not terminal.isIn(LASTS_TEXT)
+      check not Selmaho.Cu.toTerminal.isIn(LUT_NEXTS_BY_TERMINAL[int(terminal)])
+
+
   test "Each open text ends where it ends once a whole sentence stands for each broken one":
     # zo tu'e poi no da fanmo cu vasru ro valsi poi le gerna cu curmi to `mark` toi
     var
@@ -2149,8 +2521,9 @@ suite "Internal: Grammar":
 
 
   test "Closing word that an outer text needs is left to it, though an inner text is nearer":
-    # lo'u lu to klama lu cu klama ni'o tu'e nu lu klama li'u le'u cu se to'e curmi
-    skip()  # `textClosed` cu fanmo le jibni kravla pu lo nu `solve` cu sisku
+    # pa mulcmi cu tcidu ja'i le mintu fanmo
+    check TEXT_CLOSER.readText.is_read  # `solveEntire`
+    check TEXT_CLOSER.terminalsStream.get.fault == Fault.None  # `solveEntire`
 
 
   test "Refusal inside open `tu'e` names each word that can stand before its closing word":
@@ -2163,16 +2536,24 @@ suite "Internal: Grammar":
     check TEXT_RULE.terminalsStream.get.fault == Fault.Rule  # `toContext`
 
 
-  test "Refusal stands in the open text that holds the error, though one pass can read past it":
-    privateAccess(ChartsKept)
-    privateAccess(PartsKept)
-    privateAccess(PartKept)
-    var charts: ChartsKept
-    let
-      terminals = TEXT_STOPPED.terminalsStream.get
-      place = charts.readKept(terminals, MARK_ENDS)
-    check terminals.readGrammar.at == 3  # `settle`
-    check charts.parts.parts[place].reading.at == 4  # `settle`
+  test "Refusal of an open text names the word where one pass stops, and a closed one its own":
+    for (text, at, count) in TEXTS_REACHED:
+      checkpoint text
+      let terminals = text.terminalsStream.get
+      check terminals.readGrammar.at == at  # `solveStopped`
+      check terminals.reach == count  # `reach`
+    for text in TEXTS_ENTIRE:
+      let terminals = text.terminalsStream.get
+      check terminals.reach == terminals.len  # `reach`
+
+
+  test "Refusal inside `tu'e` stands at its own word, though that `tu'e` could end early":
+    # lo'u tu'e to do .i je ni'o tu'u le'u
+    #   .i zo tu'e ka'e fanmo pu zo .i
+    #   .i se ki'u bo le srera cu zvati zo tu'u .e nai zo je
+    #   .i mupli ji'a fa lo'u tu'e lu klama .i bo .i je bo tu'u le'u
+    #   .i le srera cu zvati zo tu'u .e nai le romoi me zo bo ne'i ri
+    skip()  # `buildPart` tcidu le nenri be zo tu'e ta'i lo nu sepli
 
 
   test "Open texts that each end early are read, though more of them stand in it than may be open":
@@ -2182,9 +2563,112 @@ suite "Internal: Grammar":
     check ("to " & text).readText.is_read  # `NESTS_MOST` pe `settle`
 
 
+  test "Text whose quotations end where the search does not look is read by one chart":
+    for text in TEXTS_ENTIRE:
+      checkpoint text
+      check text.readText.is_read  # `solveEntire`
+      check text.terminalsStream.get.fault == Fault.None  # `solveEntire`
+
+
+  test "Text reads or refuses as one chart does, and both readers agree, after words change":
+    var
+      rng = initRand(SEED_NESTED)
+      count_read, count_refused = 0
+    let parts = (@TEXTS_ENTIRE & @TEXTS_CHANGED & TEXT_CLOSER).mapIt(it.splitWhitespace)
+    for _ in 0 ..< COUNT_CHANGED:
+      var words: seq[string]
+      for _ in 0 .. rng.rand(1 .. 3):
+        words.insert(rng.sample(parts), (if rng.rand(2) == 0: rng.rand(words.len) else: words.len))
+      for _ in 0 .. rng.rand(3):
+        case rng.rand(2)
+        of 0: words.delete rng.rand(words.high)
+        of 1: words.insert(rng.sample(WORDS_CHANGED), rng.rand(words.len))
+        else: words[rng.rand(words.high)] = rng.sample(WORDS_CHANGED)
+      checkpoint words.join(" ")
+      let terminals = words.join(" ").terminalsStream.get
+      check terminals.fault == Fault.None  # `solveEntire`
+      if terminals.readGrammar.is_read: inc count_read else: inc count_refused
+    checkpoint $count_read & " " & $count_refused
+    check min(count_read, count_refused) >= COUNT_CHANGED_LEAST  # `Article IX.3`
+
+
+  test "Words before an error are allowed once the shortest words that grammar wants follow them":
+    privateAccess(Chart)
+    var
+      rng = initRand(SEED_NESTED)
+      texts = TEXTS_COMPLETED.mapIt(it.terminalsStream.get)
+      count = 0
+    for _ in 0 ..< COUNT_DERIVED:
+      var terminals: seq[Terminal]
+      terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), 50 + rng.rand(45))
+      if terminals.len notin 2 .. WORDS_NESTED_MOST: continue
+      swap(terminals[rng.rand(terminals.high)], terminals[rng.rand(terminals.high)])
+      texts.add terminals
+    for k, terminals in texts:
+      var
+        chart: Chart
+        trees: seq[Node]
+      let refusal = chart.refusalWhole(terminals)
+      check refusal.isSome or k > TEXTS_COMPLETED.high
+      if refusal.isNone: continue
+      checkpoint $terminals.mapIt($it)
+      var completed = terminals[0 ..< refusal.get.at]
+      completed.addRests(chart.sets)
+      check chart.readWhole(completed, trees).is_read  # `addRests`
+      inc count
+    checkpoint $count
+    check count >= COUNT_COMPLETED_LEAST  # `Article IX.3`
+
+
   test "Texts that end early in one sentence are read, though more stand there than may be open":
-    # lo'u lu do klama joi le'u poi rapli li 27 cu se to'e curmi
-    skip()  # `settle` cu facki lo fanmo ca lo nu le jufra cu mulno
+    # ro selci'a .e le fanmo cu vasru vo genvla
+    const (ending, count_most) = ("mi noi klama ku'o", TERMINALS_ENTIRE_MOST div 4 - 1)
+    for count in [NESTS_MOST, NESTS_MOST + 1, count_most]:
+      checkpoint $count
+      let text = TEXT_JOINED.repeat(count) & ending
+      check text.readText.is_read  # `TERMINALS_ENTIRE_MOST`
+      check text.terminalsStream.get.fault == Fault.None  # `solveEntire`
+    # lo na'e fanmo cu dukse ji'a
+    for text in [
+      TEXT_JOINED.repeat(count_most) & ending & " ku", TEXT_INNER.repeat(NESTS_MOST + 1),
+    ]:
+      checkpoint text
+      let reading = text.readText
+      check not reading.is_read and reading.refusal == RefusalText.Depth  # `NESTS_MOST`
+
+
+  test "Text at a limit of that chart is read by it, and the older search reads a text past it":
+    for (text, is_read) in TEXTS_LIMITED:
+      checkpoint text
+      check text.readText.is_read == is_read  # `is_long`
+    check TEXT_EDGE.terminalsStream.get.readGrammar.at == TERMINALS_ENTIRE_MOST - 1  # `mark`
+
+
+  test "Chart for the ends stays between letters while it is small, and kept answers need none":
+    privateAccess(ChartsKept)
+    privateAccess(Chart)
+    for (count, is_small) in [(1, true), (TERMINALS_ENTIRE_MOST, false)]:
+      var charts: ChartsKept
+      let terminals = (TEXT_INCOMPLETE & " .i do".repeat(count) & " cu").terminalsStream.get
+      discard charts.readGrammarParts(terminals)
+      check charts.ending.sets.len > 0  # `solveEntire`
+      # lo clani cu se tcidu ta'i lo nu cipra ro genvla
+      if not is_small:
+        discard charts.isPassed(terminals, Joint.Empty, 0 .. terminals.high, terminals.high)
+      charts.forgetSets
+      check (charts.ending.sets.len > 0) == is_small  # `forgetSets`
+      if not is_small: continue
+      charts.ending = Chart()
+      discard charts.readGrammarParts(terminals)
+      check charts.ending.sets.len == 0  # `placeKept`
+
+
+  test "One chart reads a part only where its words and the items of the chart are few":
+    privateAccess(Run)
+    for (text, is_bounded) in TEXTS_BOUNDED:
+      checkpoint text
+      var charts: ChartsKept
+      check charts.isBounded(Run(terminals: text.terminalsStream.get)) == is_bounded  # `isBounded`
 
 
   test "Each error after a text that ends early has grammar read its own words alone":
@@ -2327,6 +2811,84 @@ suite "Internal: Grammar":
       check charts.parts.count_terminals == 2 * count_left  # `readGrammarParts`
 
 
+  test "Charts kept from one text to the next give each text the answer that new charts give":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    privateAccess(ReadingGrammar)
+    var
+      rng = initRand(SEED_NESTED)
+      charts: ChartsKept
+      counts: array[bool, int]
+      trees: seq[Node]
+      terminals: seq[Terminal]
+    let (pool, words) = (poolSentences(), WORDS_LACKING.terminalsStream.get)
+    for n in 0 ..< COUNT_CHARTS_KEPT:
+      # ro ci bavla'i selci'a cu frica le purci pa genvla
+      if n mod 4 == 0 or terminals.len == 0:
+        terminals.setLen(0)
+        if n mod 3 == 0: terminals.addDerived(rng, HEADS_WIDE[0], 0, 3 + rng.rand(20), narrow = 40)
+        else: terminals.addNested(rng, pool, 2)
+      else:
+        let at = rng.rand(terminals.high)
+        case rng.rand(2)
+        of 0: terminals.delete at
+        of 1: terminals[at] = rng.sample(words)
+        else: terminals.insert(rng.sample(words), at)
+      if terminals.len > WORDS_NESTED_MOST: continue
+      checkpoint $terminals.mapIt($it)
+      trees.setLen(0)
+      let
+        kept = charts.readTree(terminals, trees, is_kept = true)
+        alone = terminals.readGrammar
+      check kept.is_read == alone.is_read
+      inc counts[kept.is_read]
+      if kept.is_read:
+        check trees.len == 1 and trees[0].shape == alone.tree.shape
+        continue
+      check (kept.at, kept.rule, kept.opened) == (alone.at, alone.rule, alone.opened)
+      check (kept.expected, kept.wanted) == (alone.expected, alone.wanted)
+      check kept.is_deep == alone.is_deep
+    checkpoint $counts
+    for count in counts: check count >= COUNT_CHARTS_KEPT div 8  # `Article IX.3`
+
+    # lo jalge poi no nu tcidu cu pilno ke'a cu se vimcu va'o lo nu le te kancu cu dukse
+    charts.parts.count_terminals = 3 * max(TERMINALS_KEPT_MOST, charts.parts.count_stayed)
+    discard charts.readTree(terminals, trees, is_kept = true)
+    check charts.parts.count_terminals < 2 * TERMINALS_KEPT_MOST  # `startTurn`
+
+
+  test "Text past a limit of the chart gets the same answer from charts that read it before":
+    for text in TEXTS_AGAIN:
+      checkpoint text
+      let
+        terminals = text.terminalsStream.get
+        alone = terminals.readGrammar
+      check not alone.is_read
+      var
+        charts: ChartsKept
+        trees: seq[Node]
+      for _ in 1 .. 3:
+        let kept = charts.readTree(terminals, trees, is_kept = true)
+        check (kept.is_read, kept.at, kept.rule, kept.is_deep) ==
+          (alone.is_read, alone.at, alone.rule, alone.is_deep)  # `MARK_ENTIRE`
+
+
+  test "Sentence that stays is read once, though no quotation stands in it":
+    privateAccess(ChartsKept)
+    privateAccess(PartsKept)
+    for is_kept in [true, false]:
+      checkpoint $is_kept
+      var
+        charts: ChartsKept
+        trees: seq[Node]
+      for (text, count) in [
+        ("mi klama .i do cadzu", 5), ("mi klama .i do sutra cadzu", 4), ("mi klama .i do cadzu", 0),
+      ]:
+        let before = charts.parts.count_terminals
+        check charts.readTree(text.terminalsStream.get, trees, is_kept).is_read
+        check charts.parts.count_terminals - before == (if is_kept: count else: 0)  # `readKept`
+
+
   test "Edit of a quotation past limit of kept trees drops no sentence that it does not change":
     privateAccess(ChartsKept)
     privateAccess(PartsKept)
@@ -2360,20 +2922,21 @@ suite "Internal: Grammar":
   test "Edit in an open quotation of an incomplete sentence reads few runs of words again":
     privateAccess(ChartsKept)
     privateAccess(PartsKept)
-    var
-      charts: ChartsKept
-      sentences = newSeqWith(COUNT_SENTENCES, "do")
-    template read() =
-      ## tcidu le mulselci'a
-      let text = TEXT_INCOMPLETE & " .i " & sentences.join(" .i ")
-      discard charts.readGrammarParts(text.terminalsStream.get)
-    read()
-    for n, at in [0, COUNT_SENTENCES div 2, COUNT_SENTENCES - 1]:
-      let count = charts.parts.parts.len
-      sentences[at] = "do" & " .e do".repeat(n + 1)  # le genvla be ri na se rapli
+    for (count_sentences, count_most) in COUNTS_PARTS_LETTER:
+      var
+        charts: ChartsKept
+        sentences = newSeqWith(count_sentences, "do")
+      template read() =
+        ## tcidu le mulselci'a
+        let text = TEXT_INCOMPLETE & " .i " & sentences.join(" .i ")
+        discard charts.readGrammarParts(text.terminalsStream.get)
       read()
-      checkpoint $at & " " & $(charts.parts.parts.len - count)
-      check charts.parts.parts.len - count in 1 .. COUNT_PARTS_LETTER  # `readKept`
+      for n, at in [0, count_sentences div 2, count_sentences - 1]:
+        let count = charts.parts.parts.len
+        sentences[at] = "do" & " .e do".repeat(n + 1)  # le genvla be ri na se rapli
+        read()
+        checkpoint $count_sentences & " " & $at & " " & $(charts.parts.parts.len - count)
+        check charts.parts.parts.len - count in 1 .. count_most  # `readKept`
 
 
   test "Nested text is refused as too deep only where its whole tree passes the limit of levels":

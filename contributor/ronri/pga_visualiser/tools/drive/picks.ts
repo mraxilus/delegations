@@ -149,7 +149,7 @@ export async function drivePreviewFollows(page: Page): Promise<void> {
   await toHome(page);
 }
 
-/** Drive hide of picked object, whose marker, comet and name go with it, as on desktop. */
+/** Drive hide of picked object, whose outline, comet and name go with it, as on desktop. */
 export async function drivePickHidden(page: Page): Promise<void> {
   await pickTwo(page);
   const count = () => page.evaluate(() => document.querySelectorAll('svg#overlay > *').length);
@@ -162,7 +162,7 @@ export async function drivePickHidden(page: Page): Promise<void> {
   await waitFrames(page, 2);
   const again = await count();
   report(
-    'a hidden object wears no marker, comet or name while it is picked, as on the desktop',
+    'a hidden object wears no outline, comet or name while it is picked, as on the desktop',
     shown > 0 && hidden === 0 && again === shown,
     `${shown} elements over the view, ${hidden} once hidden, ${again} shown again`,
   );

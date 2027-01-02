@@ -38,13 +38,13 @@ else:
     float(getMonoTime().ticks) / 1_000_000.0
 
 
-const  #  Fix floor and fast mark of frame rate, and spans that panels show.
+const  #  Fix floor and fast line of frame rate, and spans that panels show.
   RATE_FRAME_LEAST* = 120.0
     ## Hold least workable frame rate, per second, as Architect sets it (repository issue 346).
     ##   Floor rather than goal: goal is as fast as machine allows, and nothing is held to it.
     ##   Scripted run steps its clock at it, and both frame-time plots floor their range at it.
   RATE_FRAME_FAST* = 2.0 * RATE_FRAME_LEAST
-    ## Name frame twice as fast as floor, fastest mark exceedance curve draws.
+    ## Name frame twice as fast as floor, fastest reference line of exceedance curve.
     ##   Nothing is held to it; frame under it wears fast band.
   SECONDS_HISTORY = 4.0
     ## Span each front-end's frame-time plot holds, long enough to see stutter land and scroll off.
@@ -77,7 +77,7 @@ type  #  Define stage of frame, and side of boundary.
     Flatten,  ## Copy records into arrays that page uploads.
     Hover,  ## Pick under cursor, and carry drag.
     Upload,  ## Pass vertices to GPU, and issue its draws.
-    Overlay,  ## Draw markers, menu of picks, wheel and ruler.
+    Overlay,  ## Draw outlines, menu of picks, wheel and ruler.
     Ui,  ## Lay panels out, and draw them.
     Events,  ## Answer events since last frame, and carry held keys.
     Swap  ## Swap buffers, which waits on display and GPU.
@@ -186,7 +186,7 @@ func modules*(stage: Stage): cstring =
   of Stage.Matrix: "camera"
   of Stage.Hover: "picking, interaction"
   of Stage.Upload: "renderer, OpenGL"
-  of Stage.Overlay: "marker, gui"
+  of Stage.Overlay: "outline, gui"
   of Stage.Ui: "panel, Dear ImGui"
   of Stage.Events: "main, interaction"
   of Stage.Swap: "SDL3"

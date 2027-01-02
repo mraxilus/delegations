@@ -3,12 +3,22 @@
 ##   |------------------|------------------------------------------------------|---------|
 ##   | Module           | Holds                                                | Links   |
 ##   |------------------|------------------------------------------------------|---------|
+##   | `acts.nim`       | event of window on its way to control or to scene    | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `alternates.nim` | letter in form that suits its neighbours             | nothing |
+##   | `controls.nim`   | what pointer, finger and keys do to controls         | nothing |
 ##   | `dialogs.nim`    | question for file, in dialog of system               | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
+##   | `fields.nim`     | field of window for text or number that person types | SDL3    |
 ##   | `films.nim`      | film as file, i.e. animated PNG                      | zlib    |
+##   | `glyphs.nim`     | font face: letters, their widths and their outlines  | nothing |
 ##   | `kerning.nim`    | how far letter moves towards one before it           | nothing |
 ##   | `letters.nim`    | letter, its halo and its shadow in pixels            | nothing |
+##   | `lines.nim`      | line of text: its letters, their places, its breaks  | nothing |
+##   | `lists.nim`      | list that opens, from which person chooses one name  | nothing |
+##   | `numbers.nim`    | number in field: its text, its steps, its letters    | nothing |
+##   | `panes.nim`      | text, boxes, lines and pictures over scene of window | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `pictures.nim`   | picture as file, i.e. PNG                            | zlib    |
 ##   | `saves.nim`      | any file, and old one until that is whole            | nothing |
 ##   | `scrolls.nim`    | how part scrolls under wheel, key and finger         | nothing |
@@ -16,6 +26,8 @@
 ##   | `textures.nim`   | picture of plain pixels in window                    | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   | `typing.nim`     | what keys do in text field, and what undo takes back | nothing |
+##   | `views.nim`      | scene in part of window, and where pointer is in it  | SDL3,   |
+##   |                  |                                                      | OpenGL  |
 ##   | `windows.nim`    | window of system, with its scale and its events      | SDL3,   |
 ##   |                  |                                                      | OpenGL  |
 ##   |------------------|------------------------------------------------------|---------|
@@ -39,13 +51,28 @@
 ##          -> Box -> shapes
 ##     Glyphs -> Kerning -> kerning
 ##     Alternates -> alternates
-##     [Extent, Frame] -> Window -> windows
+##     [Programs, Alternates, Script] -> FontFace
+##     [FontFace, StepOutline] -> glyphs
+##     Letter -> Line
+##     [FontFace, Style, Line] -> lines
+##     [Extent, Frame, PointerShape] -> Window -> windows
 ##     Window -> Answer -> dialogs
 ##     [Glide, Finger, Run, Boost] -> Scroll -> scrolls
+##     [Box, Scroll, Turns, PointerShape] -> Controls -> controls
+##     [Window, Controls] -> acts
 ##     Typed -> Steps -> typing
+##     [Typed, Stop] -> ActField
+##     [Typed, Stop, ActField] -> Caret
+##     [Controls, Steps, Caret, Line] -> Fields -> fields
+##     [Controls, Word] -> Lists -> lists
 ##     [Window, FrameLaid] -> Texture -> textures
+##     [Window, FrameLaid, Settings] -> views
+##     [Key, Patch] -> Tile -> Store
+##     [Colour, Shadow] -> StyleBox
+##     [Area, Store, Quad, Step] -> Plan
+##     [Plan, Texture, Line, FontFace, StyleBox] -> Pane -> panes
 ##
-##   TODO: Add controls, words said aloud, and comparison of both front-ends.
+##   TODO: Add words said aloud; compare both front-ends.
 ##     They stand in `contributor/ronri/pga_visualiser`, and #1986 gives order in which they move.
 
 {.experimental: "strictFuncs".}
@@ -54,9 +81,9 @@ when compileOption("profiler"):
   import std/nimprof
 
 import ./glazier/[
-  alternates, dialogs, films, kerning, letters, pictures, saves, scrolls, shapes, textures, typing,
-  windows
+  acts, alternates, controls, dialogs, fields, films, glyphs, kerning, letters, lines, lists,
+  numbers, panes, pictures, saves, scrolls, shapes, textures, typing, views, windows
 ]
 
-export alternates, dialogs, films, kerning, letters, pictures, saves, scrolls, shapes, textures
-export typing, windows
+export acts, alternates, controls, dialogs, fields, films, glyphs, kerning, letters, lines
+export lists, numbers, panes, pictures, saves, scrolls, shapes, textures, typing, views, windows

@@ -19,14 +19,20 @@
 ##     algebra, it holds one row per function that moved. Each count and its time stand as bar
 ##     of proposal over pin on one log axis. Operations within spread and helpers moved are
 ##     counted.
-##   Spread is read from evaluations themselves. Evaluation that changes no library function
-##     moves no count. So range of its time ratios is range of machine, and page states it
-##     beside figures it qualifies. Only evaluations over runs in use count, since fewer runs
-##     read wider range. Spread holds 99% of their ratios, so noise marks about one time in
-##     hundred as moved.
+##   Time counts cycles at one clock, and change can lower clock that core runs its code at. So
+##     note under figures names each function most of whose rows did, with its ratio in wall time.
+##   Spread is read from evaluations themselves, over each function that change left alone while
+##     it moved others. Time of such function moves too, most likely since change moves code beside
+##     it. So range of those ratios is what page can mark by mistake, and page states it beside
+##     figures it qualifies. Only evaluations over runs in use count, since fewer runs
+##     read wider range. Spread holds 99% of ratios, so about one time in hundred is marked as
+##     moved by mistake.
 ##
 ##   Cost: measurand counts as touched where its library function moved. Measurand served by
-##     composition of several functions is left out, as `pairTimes` leaves it out of median.
+##     composition of several functions is left out, as `pairTimes` leaves it out of median. So
+##     note on clock leaves it out too, and text of P13 gives clock of its transforms by hand.
+##   Cost: function whose code changed and whose counts did not counts as left alone. So real
+##     change of its time widens spread.
 ##   Cost: diff takes table of common lengths over lines between shared head and tail.
 ##     So build of page holds about million counts where whole file of about thousand lines
 ##         changes.
@@ -37,13 +43,14 @@ import std/[algorithm, json, math, options, sequtils, strutils, tables]
 
 import ../[changes, definitions, markdown]
 import ./[shell, words]
+from ../clock import CLOCK_APART
 from ../evaluations import RUNS_EVALUATION
 
 
 type  # Define spread of time ratios, and lines of diff page shows.
   Spread* = object
-    ## Define range that holds 99% of time ratios in evaluations that change no library function.
-    ##   Only evaluations over runs in use count.
+    ## Define range that holds 99% of time ratios of functions that change left alone.
+    ##   Only evaluations over runs in use count, at algebras where change moved other function.
     low*, high*: float  ## Bound ratio at 0.5th and 99.5th percentile, each measurand alone.
     count*: int  ## Count ratios spread is read from; zero where spread is assumed.
   KindLine {.pure.} = enum  ## Define what edit does to one line of diff.
@@ -57,11 +64,11 @@ type  # Define spread of time ratios, and lines of diff page shows.
     Added = "added", Changed = "changed", Removed = "removed"
 
 
-const  # Assume spread where few evaluations change nothing, and fix context of diff.
+const  # Assume spread where few functions are left alone, and fix context of diff.
   SPREAD_ASSUMED = Spread(low: 0.92, high: 1.08, count: 0)
-    ## Set spread assumed where too few evaluations change nothing; page states it as assumed.
-    ##   About twice as wide each way as 8778 ratios of quiet evaluations gave on 2026-12-28,
-    ##     ×0.96 to ×1.04, since few ratios can miss tails of machine.
+    ## Set spread assumed where evaluations time too few functions that change left alone.
+    ##   About twice as wide each way as such functions gave on 2027-01-01, ×0.95 to ×1.04,
+    ##     since few ratios can miss tails. Page states it as assumed.
   CONTEXT = 3
     ## Count unchanged lines diff keeps beside each change; longer run folds.
     ##   As `git diff` keeps by default, so page reads as reviewer's own diff.
@@ -88,18 +95,25 @@ func touched*(
     if changed.hasKey(measurand{"library"}.getStr): result.add id
 
 
-func spread*(evaluations: openArray[JsonNode]): Spread =
-  ## Read spread from evaluations over runs in use that change no library function at any algebra.
+func spread*(
+  evaluations: openArray[JsonNode], baselines: Table[string, JsonNode]
+): Spread =
+  ## Read spread from each function that change left alone while it moved others.
   ##   Evaluation over other count of runs reads other range of machine, so it is left out.
+  ##   Algebra where nothing moved is left out too, since both builds there place code alike.
+  ##     Its ratios read ×0.99 to ×1.01, where these read ×0.95 to ×1.04 (2027-01-01).
   var ratios: seq[float]
   for evaluation in evaluations:
     if evaluation{"taken", "runs"}.getInt != RUNS_EVALUATION: continue
-    var is_quiet = true
-    for _, measured in evaluation{"algebras"}.pairs:
-      if measured{"functions"}.len > 0: is_quiet = false
-    if not is_quiet: continue
-    for _, measured in evaluation{"algebras"}.pairs:
-      for _, timing in measured{"times"}.pairs: ratios.add timing[2].getFloat
+    for algebra, measured in evaluation{"algebras"}.pairs:
+      let
+        moved = measured{"functions"}
+        measurands = baselines.getOrDefault(algebra){"measurands"}
+      if moved.isNil or moved.len == 0: continue
+      for id, timing in measured{"times"}.pairs:
+        let function = measurands{id, "library"}.getStr
+        if function.len == 0 or moved.hasKey(function): continue  # no function names composition
+        ratios.add timing[2].getFloat
   if ratios.len < 200: return SPREAD_ASSUMED  # 99% cuts at least one ratio from each end
   ratios.sort
   Spread(
@@ -173,6 +187,39 @@ func chipsVerdict*(
       result.add chip(text, kind)
 
 
+func notesClock(
+  evaluation: JsonNode, baselines: Table[string, JsonNode], algebra: string
+): seq[string] =
+  ## Say of each function that moved where change ran it at other clock than pin in most runs.
+  ##   Loop whose code stands near step of clock can meet both clocks in each build. Then its
+  ##     ratios in cycles and in wall time agree, and nothing is said.
+  ##   Function speaks only where more than half of its rows did so, since one row can do so by
+  ##     place of its loop alone.
+  ##   Cost: step of host between builds can pass too, since it is 2.5% or more. So note gives both
+  ##     clocks, and never why they differ.
+  var
+    measured_by_function: OrderedTable[string, seq[(float, float, float)]]
+    rows_by_function: CountTable[string]
+  let
+    measured = evaluation{"algebras", algebra}
+    measurands = baselines.getOrDefault(algebra){"measurands"}
+  for id in touched(evaluation, baselines, algebra):
+    let
+      (clocks, timing) = (measured{"clocks_apart", id}, measured{"times", id})
+      function = measurands{id, "library"}.getStr
+    if timing.isNil: continue
+    rows_by_function.inc function
+    if clocks.isNil: continue
+    let (before, after, ratio) = (clocks[0].getFloat, clocks[1].getFloat, clocks[2].getFloat)
+    if abs(after / before - 1.0) <= CLOCK_APART: continue
+    if abs(ratio / timing[2].getFloat - 1.0) <= CLOCK_APART: continue
+    measured_by_function.mgetOrPut(function, @[]).add (before, after, ratio)
+  for function, rows in measured_by_function.pairs:
+    if 2 * rows.len <= rows_by_function[function]: continue
+    let (before, after, ratio) = rows.sortedByIt(it[2])[rows.len div 2]  # Median of its rows.
+    result.add textClock(code(function), before, after, ratio)
+
+
 func tableFunctions*(evaluation: JsonNode): string =
   ## Render functions evaluation moved: multiplies, bytes and fills, pin then changed.
 
@@ -223,6 +270,8 @@ func tableTimes*(evaluation: JsonNode, baselines: Table[string, JsonNode], sprea
           "</td><td>" &
           textRatio(ratio) & "</td></tr>"
     result.add "</table></div>"
+    let notes = notesClock(evaluation, baselines, algebra)
+    if notes.len > 0: result.add "<p class=\"note\">" & notes.join(" ") & "</p>"
 
 
 func tableNan*(evaluation: JsonNode): string =
@@ -338,6 +387,7 @@ func htmlEvidence*(
     var notes: seq[string]
     if rows.len == 0: notes.add words(Message.MovedNone)
     if flat > 0: notes.add textFlat(flat)
+    notes.add notesClock(evaluation, baselines, algebra)
     let others = block:
       var names: seq[string]
       for function, _ in moved.pairs:

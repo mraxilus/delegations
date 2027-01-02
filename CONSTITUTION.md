@@ -24,9 +24,10 @@ alone does not settle a case.
    - exposition: I (exposition), VI (documentation), XI (record), XIII (shown words).
 4. Where this document is silent, choose what a careful reader of the finished file would
    prefer. Record the choice with its cost.
-5. Good enough is no reason to stop. Where you know a better way, take it, or queue it with its
-   gain and its cost. Queue it where your work does not change that part (item 2). The queue
-   decides when, and never whether. So a small gain puts a way late, and never drops it.
+5. Good enough is no reason to stop, and a minimal gain is no reason to go on. Before you take a
+   better way, name its gain and who gets it. Where the gain is significant, or a person can
+   identify the difference, take the way, or queue it with its gain and its cost. Queue it where
+   your work does not change that part (item 2). Leave out each other way.
 
 Six mechanisms are gated: the bootstrap diagram (I.5), the façade (I.6), generation (II.4), notation
 (III.1), fixed storage (IV.6) and the table of shown words (XIII.1). Where the condition of a gate
@@ -108,8 +109,10 @@ holds, the mechanism is mandatory. Where it does not hold, to use the mechanism 
    when that cost changes. To remove a generator and regain comprehension, then restore a
    smaller one, is progress.
 8. Never depend on what the project exists to understand. Derive it. Prefer the standard
-   library for every other need. An external concern (windowing, drivers, codecs, protocols)
-   may be a dependency, and each one is justified where it is imported.
+   library for every other need. Where it gives no answer, import the shared project of this
+   repository that does. Ask that project for what it lacks, before you write your own. An
+   external concern (windowing, drivers, codecs, protocols) may be a dependency, and each one
+   is justified where it is imported.
 9. Duplicate only what a real constraint forces: a target that cannot share the dependencies
    of the original, or a boundary that cannot be crossed. Each copy names its original. Where
    both stand in one project, each names the other, and a fix to one is finished only when you

@@ -381,7 +381,7 @@ suite "Internal: Tagger":
     check not fileExists(path)  # no subcommand changed index, so none wrote it
 
 
-  test "suggestions of `suggester --nif` reach index file through pipe, each with its confidence":
+  test "suggestions of `suggester --nif` reach index file through pipe, each with all it holds":
     let
       path = directory / "piped"
       suggestions = [Suggestion(gismu: "cukta".word.get, gloss: "book", confidence: some(85))]
@@ -390,7 +390,7 @@ suite "Internal: Tagger":
       piped = binary.runTaggerUnder(pipe, ["tag", "alice", "-"])
     check piped.code == 0 and piped.output == "alice\tcukta\n"  # line of thing printed
     check readFile(path) == "(.nif27)\n(.lang \"rictadni-1\")\n" &
-        "(dacti \"alice\" (tcita \"cukta\" 85))\n"  # file as person reads it, written by hand
+        "(dacti \"alice\" (tcita \"cukta\" \"book\" 85))\n"  # as person reads it, by hand
     check runTagger(binary, path, ["--nif", "show"]).output == readFile(path)  # same form printed
     let empty = binary.runTaggerUnder("printf '' | env " & KEY_INDEX & "=" & quoteShell(path),
         ["tag", "alice", "-"])

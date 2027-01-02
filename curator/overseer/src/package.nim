@@ -45,12 +45,12 @@ include "$1"
     ## Hold script Atlas runs hook through, cut to names that package file sets
     ##   (`InstallHookTemplate` of `src/runners.nim`, Atlas 0.16.3).
   EXT_NIM = ".nim"  ## Name extension of source that compiler names in each report.
-  MARK_ERROR = "Error: "  ## Mark opening of message, after place it lies at.
+  MARK_ERROR* = "Error: "  ## Mark opening of message, after place it lies at.
   MARK_DECLARED = " [type declared"
     ## Mark opening of path of declaration, which compiler adds to message.
   MARK_UNOPENED = "cannot open file: "
     ## Mark opening of message on import that names no file; path of import follows.
-  MARKS_SCRIPT = [
+  MARKS_SCRIPT* = [
     "only works on the JavaScript platform", "to be used with the JavaScript backend",
   ]  ## Mark message of each module of standard library that compiles for JavaScript alone.
 

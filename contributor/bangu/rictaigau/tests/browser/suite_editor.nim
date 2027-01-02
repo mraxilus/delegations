@@ -3674,7 +3674,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "line that screen reader speaks stands ready before first card opens"
   let title = $DOCUMENT.title.to(cstring)
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.English] and
-      title.startsWith(shown(".path-page") & " › "), "heading is English, and title opens with path"
+      title.startsWith("Delegations › "), "heading is English, and title opens with path"
   expectThat attributed("[data-value=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
   expectThat attributed("[data-value=\"meaning\"]", "aria-pressed") == "true" and

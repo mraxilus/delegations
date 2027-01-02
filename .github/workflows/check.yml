@@ -6,7 +6,8 @@
 #   project that branch's role does not own (CURATOR.md, duty 3), except on line branch
 #   changed, which it reads against base. `check-package` splits its findings so too: it compiles
 #   each project beside rest of tree, on compiler of koch. `check-costs` counts probes of each
-#   changed project at base and at branch, and names probe that costs more. `check-scope` and
+#   changed project at base and at branch, and names probe that costs more. It counts those of
+#   each importer beside both too, and rise there fails nothing (#2310). `check-scope` and
 #   `check-commits` read branch too.
 #   `test` is one matrix job per named project, each installing that project's own pin and
 #   system packages, since suites load what project declares (issue 780). `drive` is second

@@ -3,7 +3,7 @@
 ##     So better part takes no new release of model, which holds 131 MB.
 ##   ONNX is format of Protocol Buffers, whose readers join two messages where their bytes meet.
 ##     So file of both is bytes of model, then those of part.
-##   Cost: `protoc` runs for each verb that hears, and each file of both takes 131 MB on disk.
+##   Cost: `protoc` runs for each subcommand that hears, and each file of both takes 131 MB on disk.
 
 {.experimental: "strictFuncs".}
 
