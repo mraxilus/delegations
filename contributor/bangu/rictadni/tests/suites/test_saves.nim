@@ -128,7 +128,7 @@ suite "Internal: Saves":
     check names().len == 0
 
 
-  test "save keeps owner and group of old file, and gives no right to other group":
+  test "save keeps owner and group of old file, and refuses file that writer may not write":
     # Found in review of #2178, 2026-12-31: file of other group gave rights of that group to group
     #   of writer. Only root can give file to other group, so other user skips.
     if geteuid() != 0: skip()
@@ -150,13 +150,28 @@ suite "Internal: Saves":
       check path.problem("new") == "" and readFile(path) == "new"
       check path.owned == (ID_OTHER, GROUP_OTHER, 0o660)  # root gives file back
 
-      # Save as user who may give file neither to root nor to that group.
+      # Save as user who may write folder, and file of root only where its rights say so.
       check chown(cstring(path), Uid(0), GROUP_OTHER) == 0
-      var said: string
-      inside(folder): said = path.extractFilename.problem("newer")
-      check said == "" and readFile(path) == "newer"
-      check path.owned == (ID_OTHER, getegid(), 0o600)  # no right for group of writer
+      for (mode, expected) in [(0o660, "Permission denied"), (0o666, "")]:
+        check chmod(cstring(path), Mode(mode)) == 0
+        var said: string
+        inside(folder): said = path.extractFilename.problem("newer")
+        check said == expected and readFile(path) == (if said == "": "newer" else: "new")
+        check path.owned == (Uid(0), GROUP_OTHER, mode)  # nobody gains right, and nobody loses one
+      check folder.walkDir.toSeq.len == 1  # nothing beside it
       removeDir(folder)
+
+
+  test "save keeps each other name of file, and private one leaves it with its old text":
+    let (path, other) = (directory / "one", directory / "other")
+    writeFile(path, "old")
+    createHardlink(path, other)
+    check path.problem("new") == "" and readFile(other) == "new"
+    check path.problem("private", is_private = true) == ""
+    check readFile(path) == "private" and readFile(other) == "new"
+    removeFile(path)
+    removeFile(other)
+    check names().len == 0
 
 
   test "save goes through link to file that it names, and private one takes place of link":
