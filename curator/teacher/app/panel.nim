@@ -5,6 +5,11 @@
 ##     | curve            | share of frames under each time, for frame and for code in it     |
 ##     | bars             | mean frame and slowest one, split by stage                        |
 ##     | rows             | time of each stage, its steps, and what it copied, built or read  |
+##   Ghost of both curves stays while fault is planted: those of same picture with none.
+##     So person sees what fault costs, beside figures of it.
+##     Panel keeps one ghost for each picture, with census shut and with it open, since open one
+##         costs time of its own.
+##     Cost: picture that opens with fault has no ghost until person takes each fault away.
 ##   Curve of code stands beside curve of frames.
 ##     Reason: screen starts frame at its own beat, so frame time stays while code gets slower,
 ##         until code misses beat.
@@ -32,8 +37,18 @@ const
   ]
     ## Hold stages in order of list and of bars.
     ##   Colours of neighbours in it stay apart for colour-blind reader (`pages/works.html`).
+  FRAMES_GHOST = 100
+    ## Count frames from which newer figures without fault take place of older ones.
+    ##   Hundredth of fewer is no frame, so panel names no slowest hundredth of them either.
+    ##   Fewer do so only where older ones are fewer still, as where person plants next fault soon.
 
-type  #  Define elements that panel writes.
+type  #  Define what figures stand for, and elements that panel writes.
+  Drawn* = object
+    ## Define what frame draws; figures of two frames can be compared where one thing differs.
+    work*: WorkDrawn
+    faults*: Faults
+    is_census_open*: bool
+
   Row = object  ## Define row of list.
     row, mean, longest, steps: JsObject
     found: JsObject
@@ -50,6 +65,11 @@ var  #  Hold elements and last figures; browser calls each handler with event al
   BAR_MEAN, BAR_SLOWEST: Bar
   MARKS: array[RATES.len, JsObject]  ## Hold mark of each rate.
   LEVELS: array[SHARES_LINEAR.len, JsObject]  ## Hold line of each share.
+  DRAWN_LAST: Drawn  ## Hold what frame behind last figures draws.
+  GHOSTS: array[WorkDrawn, array[2, Costs]]
+    ## Hold last figures without fault, for each picture with census shut and open; `frames` of 0
+    ##     says that there are none.
+    ##   Number of `bool` is index, since script of JS backend finds nothing by `bool` itself.
   COSTS_SHOWN: Costs  ## Hold figures of last drawing, for change of scale and of language.
   COUNTS_SHOWN: Option[Counts]  ## Hold counts beside them, none since pick.
   IS_LOGARITHMIC: bool
@@ -128,15 +148,57 @@ proc write(element: JsObject, text: string) =
   if element.textContent.to(cstring) != cstring(text): element.textContent = cstring(text)
 
 
-proc showCurve() =
-  ## Draw both curves of last figures, with marks and lines of their scale.
-  let costs {.cursor.} = COSTS_SHOWN
-  byId("curve-frame").setAttribute("d", cstring(costs.shares_frame.toPath(IS_LOGARITHMIC)))
-  byId("curve-code").setAttribute("d", cstring(costs.shares_code.toPath(IS_LOGARITHMIC)))
+template ghost: untyped = GHOSTS[DRAWN_LAST.work][ord(DRAWN_LAST.is_census_open)]
+  ## Alias figures without fault of what frame draws, never as copy.
+
+
+proc keepGhost() =
+  ## Keep last figures as ghost, where no fault stood behind them.
+  if DRAWN_LAST.faults == {} and COSTS_SHOWN.frames > 0 and
+      COSTS_SHOWN.frames >= min(ghost.frames, FRAMES_GHOST):
+    ghost = COSTS_SHOWN
+
+
+proc hasGhost(): bool = DRAWN_LAST.faults != {} and ghost.frames > 0
+  ## Tell whether ghosts stand behind curves, as they do only beside fault.
+
+
+proc axisDrawn(): float =
+  ## Give axis that holds both curves and both ghosts, 0 where none of them stands.
+  if COSTS_SHOWN.frames > 0: result = COSTS_SHOWN.axis
+  if hasGhost(): result = max(result, ghost.axis)
+
+
+template draw(name: string; costs: untyped; is_shown: bool) =
+  ## Draw both curves of figures on axis that all share, or take them away.
+  ##   Each path goes to its element at once, since script copies text that it keeps.
+  let times_wider = (if is_shown: int(axisDrawn() / costs.axis) else: 1)
+  byId(name & "-frame").setAttribute("d", cstring(
+    if is_shown: costs.shares_frame.toPath(IS_LOGARITHMIC, times_wider) else: ""))
+  byId(name & "-code").setAttribute("d", cstring(
+    if is_shown: costs.shares_code.toPath(IS_LOGARITHMIC, times_wider) else: ""))
+
+proc drawGhosts() = draw("ghost", ghost, hasGhost())
+  ## Draw ghosts of both curves, where fault stands beside them.
+  ##   Caller asks only where ghosts, axis or scale are others, since panel draws twice in second.
+
+proc drawCurves() = draw("curve", COSTS_SHOWN, COSTS_SHOWN.frames > 0)
+  ## Draw both curves of last figures, where there are any.
+
+
+proc sayCurves() =
+  ## Say what curves show: their axis, times of ghosts, and marks and lines of their scale.
+  ##   Marks keep their places where no curve stands.
+  let axis = axisDrawn()
+  byId("ghosts").className = cstring(if hasGhost(): "ghosts" else: "ghosts absent")
+  byId("ghost").write(
+    if hasGhost(): language().ghostShown(ghost.code, ghost.interval) else: "")
+  byId("axis").write(if axis > 0: language().axisShown(axis) else: "")
+  if axis == 0: return
   for i, rate in RATES:
     let letters = max(($rate).len, language().markShown(1000 / rate).len)
-    MARKS[i].hidden = not rate.isMarked(letters, costs.axis)
-    MARKS[i].style.left = cstring($(100_000 / (float(rate) * costs.axis)) & "%")
+    MARKS[i].hidden = not rate.isMarked(letters, axis)
+    MARKS[i].style.left = cstring($(100_000 / (float(rate) * axis)) & "%")
   for i, share in (if IS_LOGARITHMIC: SHARES_LOGARITHMIC else: SHARES_LINEAR):
     LEVELS[i].style.top = cstring($(100 * (1 - height(1 - share, IS_LOGARITHMIC))) & "%")
     LEVELS[i].write(language().percentShown(share))
@@ -185,19 +247,16 @@ proc sayFigures() =
   byId("status").write(language().figuresShown(costs.slowest.whole, costs.code, costs.interval))
 
 
-proc showCosts*(costs: Costs) =
-  ## Show figures of times: curve, bars and rows.
-  let is_first = COSTS_SHOWN.frames == 0
-  COSTS_SHOWN = costs
-  if is_first: sayFigures()
+proc sayCosts() =
+  ## Say figures of times: those of curves, bars and rows.
+  let costs {.cursor.} = COSTS_SHOWN
   byId("script").write(language().millisecondsShown(costs.code))
   byId("interval").write(language().millisecondsShown(costs.interval))
-  byId("axis").write(language().axisShown(costs.axis))
   byId("slow").write(
     if costs.slow.isSome: language().slowShown(costs.slow.get, costs.frames)
     else: language().fewShown(costs.frames)
   )
-  showCurve()
+  sayCurves()
   BAR_MEAN.showBar(costs.mean)
   BAR_SLOWEST.showBar(costs.slowest)
   for stage in ORDER_SHOWN:
@@ -209,6 +268,18 @@ proc showCosts*(costs: Costs) =
   if costs.mean.browser.isSome:
     ROW_BROWSER.mean.write(language().numberShown(costs.mean.browser.get))
   ROW_WAIT.mean.write(if wait.isSome: language().numberShown(wait.get) else: "")
+
+
+proc showCosts*(costs: Costs) =
+  ## Show figures of times: curves, and what they say.
+  ##   Count that began again, as at first turn of colours, gives fewer frames than figures before.
+  let (is_first, axis_last) = (COSTS_SHOWN.frames == 0, axisDrawn())
+  if costs.frames < COSTS_SHOWN.frames: keepGhost()
+  COSTS_SHOWN = costs
+  if is_first: sayFigures()
+  if axisDrawn() != axis_last: drawGhosts()
+  drawCurves()
+  sayCosts()
 
 
 proc showCounts*(counts: Counts) =
@@ -237,12 +308,17 @@ proc showCounts*(counts: Counts) =
     found(count.whole(Measure.SizesRead) > 0, language().sizesShown(count.whole(Measure.SizesRead)))
 
 
-proc dropCosts*() =
+proc dropCosts*(drawn: Drawn) =
   ## Drop each figure, so that none stays beside fault after it; rows keep their places.
+  ##   Next ones are those of what frame draws from now on, and ghost of that one shows at once.
+  keepGhost()
+  DRAWN_LAST = drawn
   COSTS_SHOWN.frames = 0
   COUNTS_SHOWN = none(Counts)
-  for id in ["script", "interval", "axis", "slow", "status"]: byId(id).textContent = ""
-  for id in ["curve-frame", "curve-code"]: byId(id).setAttribute("d", "")
+  for id in ["script", "interval", "slow", "status"]: byId(id).textContent = ""
+  drawGhosts()
+  drawCurves()
+  sayCurves()
 
   proc drop(row: Row) =
     ## Drop figures of one row.
@@ -266,7 +342,9 @@ proc turnScale*() =
   ## Change scale of curve between linear and logarithmic one, and draw it so.
   IS_LOGARITHMIC = not IS_LOGARITHMIC
   byId("log").setAttribute("aria-pressed", cstring($IS_LOGARITHMIC))
-  if COSTS_SHOWN.frames > 0: showCurve()
+  drawGhosts()
+  drawCurves()
+  sayCurves()
 
 
 proc isLogarithmic*(): bool = IS_LOGARITHMIC  # For settings.
@@ -278,6 +356,8 @@ proc sayPanel*() =
   for i, rate in RATES: MARKS[i].lastElementChild.write(language().markShown(1000 / rate))
   byId("span").write(language().spanShown(READINGS))
   if COUNTS_SHOWN.isSome: showCounts(COUNTS_SHOWN.get)
-  if COSTS_SHOWN.frames == 0: return
-  showCosts(COSTS_SHOWN)
+  if COSTS_SHOWN.frames == 0:
+    sayCurves()  # Ghosts can stand alone, as where page is paused.
+    return
+  sayCosts()
   sayFigures()

@@ -90,6 +90,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   RUNS_SUITE = [
     (mode: "names", is_false: false, width: 1280, height: 900),
     (mode: "laws", is_false: false, width: 1280, height: 900),
+    (mode: "ghosts", is_false: false, width: 1280, height: 900),
     (mode: "words", is_false: false, width: 360, height: 780),
     (mode: "words", is_false: false, width: 780, height: 360),
     (mode: "words", is_false: false, width: 1180, height: 820),
