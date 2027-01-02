@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | 40ec078b78074b5d |
+| Rules   | ef778f1bf315d854 |
 | Pruned  | f07b7566aac6619f19090f8341936158bf0e9800 |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
@@ -5522,8 +5522,9 @@ that form for both (`capture/pieces.nim`).
 - **Every moment stands on the one clock of the recorder,** which never jumps. A phone tells its
   motion and its samples of sound on one such clock. Android stamps the pictures of a film on
   another one, which stops while the phone sleeps, so the app adds the time slept
-  (`phone/android/Film.kt`). This is expected and not measured, since no film of a real phone is
-  here yet. So three claps still show whether its pictures and its sound agree.
+  (`phone/android/Film.kt`). On the first real recording, pictures and chip agreed within 3.5 ms
+  (A phone in a room). Unresolved: whether that holds after a phone has slept. So three claps still
+  show whether pictures and sound agree.
 - Each thing is a piece of its own, so a recorder that dies loses the last one alone. Verified by
   the law "file that is cut gives every piece that stands whole".
 - A piece that is whole and yet wrong costs itself alone. The reader counts it and goes on. A band
@@ -5896,6 +5897,10 @@ build on the machine of a delegate.
   7 came out wrong. Phones write into a film which way is up, so its reader has to turn it first.
 - Unresolved: the walk and the shake of those windows are drawn, and the couples and the marks are
   real. No hand has filmed yet.
+- Unresolved: the equations of this search count a look for a hundredth of what its cost counts it
+  for (`pressed` and `cost`). So the path is smoothed more than the cost asks. On four drawn walks
+  with noise, that was no worse. The place came out 7.2 cm off at the median, and the turn 2.0
+  degrees at most. With both alike, they came out 8.0 cm and 2.6 degrees off.
 
 ## A camera in a hand
 
@@ -5909,14 +5914,380 @@ where hand holds it, up to one heading".
 - The moment of a picture is the middle of what its middle row saw. A phone reads its rows one after
   another, some 10 to 20 ms from first to last. Verified by the law "moment of picture is middle of
   what its rows saw, and shots that film dropped count not".
-- Cost: the heading stays open, and drifts as the chip does. The dancers or the room have to tell
-  it.
-- Cost: the place of the camera stays open too. Pull that is added up twice is metres off within
-  seconds.
-- Cost: chip and camera stand some tenths of a degree off the edges of the phone, and nothing takes
-  that off. Expected, and unmeasured.
-- Unresolved: no real film has been held against it yet. A phone on a stand has a second answer to
-  hold it against (A camera on a stand).
+- A film rounds its moments anew, so a picture and its shot lie 1 to 2 µs apart on a real phone. The
+  reader takes the two as one within a millisecond (`shotByPicture` of `capture/transcripts.nim`).
+- Cost: the heading and the place of the camera stay open here, since the chip alone cannot tell
+  them. Where the film shows a room, the next section finds both.
+
+## A phone in a room
+
+**One command finds where the phone was all through a recording, and judges its own answer**
+(`tools/rooms.nim`). Nobody looks at a picture. A path that fails one measure is left out of the
+session, and the command ends with 1.
+
+    nim r tools/rooms.nim <file.bands> <file.session>
+
+The film tells the shape of the room and no size. The chip tells the size, and which way is up. So
+`capture/rooms.nim` solves for both at once, by least squares. It looks for the phone at each fifth
+of a second, and for some 1,500 marks of the room. It also looks for what each lens and each chip
+adds of its own.
+
+1. **Marks are followed from picture to picture** (`capture/trails.nim`, `capture/greys.nim`). The
+   chip says where each mark falls next, so a hand may shake.
+2. **A first guess comes out of linear solves,** with no start value. Each next round then counts a
+   mark that strays for less, so a person who walks through the picture does no harm alone.
+3. **Films are joined by marks that both show** (`capture/returns.nim`). Marks of two films that
+   look alike join nothing by themselves, since the pattern of a floor or a door repeats. Fifteen of
+   them have to agree on where one picture was taken. Two pictures at least have to join each pair.
+4. **Each mark is then looked for in some of the pictures that should show it.** Each picture that
+   got few marks so is asked for more. Then the room is solved once more.
+
+**Nothing about the camera is taken as fixed.** Lens, zoom, focus, exposure and pace are read for
+each picture, since the hand that films changes them. A mark is found through another lens and at
+another zoom, because its patch is read at the size at which both draw alike. Verified by the law
+"path of phone is one that was drawn, through both films, each lens and each zoom". Its films part
+by 2.8 s, a lens changes in midst of one, the zoom grows, and the light doubles.
+
+- **A picture whose zoom nobody knows is left out.** A phone zooms its wide lens by software before
+  it leaves that lens. App 12 and older note the zoom that the hand asked for, and not the real one.
+  On the first real recording, 7 of such 13 pictures were zoomed by two. App 13 notes the real zoom.
+  Verified by the law "picture that film lacks, or that camera told nothing of, costs itself alone".
+- Cost: no measure below found those 7 pictures. Each measure reads a whole film at once, and they
+  last a quarter of a second. A wall that was painted out of the film showed them.
+
+### What holds the answer to the truth
+
+- **Drawn rooms, whose path is known** (`tests/chambers.nim`). The phone told no lens of 24 rooms,
+  those of seeds 1 to 24. Their paths were off by 0.6 cm on average, each at its median, and by 1.7
+  cm in the worst one. Their size was off by 0.9% on average, and by 2.4% at most. Their height over
+  the floor was off by 2.5 cm on average. Measured 2027-01-01.
+- Cost: probes outside the tree took the figures of drawn rooms and drawn films in this section. The
+  laws hold some of them, on fewer seeds.
+- **Seven measures, each with a bound** (`capture/verdicts.nim`). On the first real recording, of 30
+  s with three films and two lenses:
+
+| Measure | What it asks | Value | Bound |
+| --- | --- | ---: | ---: |
+| Weight | is the pull of the ground, which nobody tells, right? | 0.4% off | 3% |
+| Unseen | do marks fall right in pictures that were left out? | 3.3 px of 1,920 | 6 px |
+| Gap | do chip and film agree across waits of 1 s to 8 s? | 0.17 spreads | 3 |
+| Upright | do upright edges stand upright? | 0.3 degrees | 1 degree |
+| Blind | how long did too few marks hold a phone that moved? | 0.4 s | 1.5 s |
+| Late | do the clocks of film and chip agree? | 3.2 ms | 12 ms |
+| Silent | how long did the chip say nothing? | 0 s | 0.2 s |
+
+- Gap reads each wait between two solved pictures: a gap between films, and each step of a phone
+  that lies still.
+- Cost: the solver makes Gap and Late small itself. So they show a fault only where it could not.
+  The other five read what it was never told.
+- Cost: Unseen reads only marks that the solver kept, so it leans to the good side.
+- **Recordings that were broken on purpose are refused.** The bounds stand between the good one and
+  the broken ones. Those are a chip that is 20 or 60 ms late, one that weighs 8% too much, and one
+  whose pull is upside down. Laws keep two of them, and one on silence:
+  - "chip whose readings come late is found out, with nobody to look";
+  - "chip that weighs too much is found out, since it would make room too large";
+  - "long film holds, and chip that weighs too much is found out there too";
+  - "chip that falls silent for half second is found out".
+- **A lens that is told 8% too long does no harm,** since the solver finds its length again. The
+  path then moved by 0.6 cm at the median in the worst film, and by 1.7 cm at most.
+- Cost: one film of 30 s set these bounds. A longer night may need other ones, which nobody
+  measured.
+- **A film that is black, missing or cut costs itself alone.** Each picture is found by its time in
+  the film, which the decoder tells. So a picture that is damaged moves no other one. Three laws
+  verify this:
+  - "picture that film lacks, or that camera told nothing of, costs itself alone";
+  - "film that is black costs itself alone, and recording of such films gives no path";
+  - "picture of decoder is found by its time in film", with real films and the real decoder.
+- Cost: a film that is black for more than 1.5 s while the phone moves, and not as a whole, makes
+  the whole path refused.
+- **The path says nothing where the phone may be off by more than 0.5 m.** That is some 7 s from a
+  film that is joined to the others. On the first real recording, the chip alone was off by 1 cm
+  after 1 s. It was off by 24 cm after 4 s, and by 43 cm after 7 s, each at the median.
+- A film that shares no mark with the others stands *loose*. The chip alone can carry the phone into
+  it, from a joined film that lies 8 s off or less. Further off it has no path, and the others keep
+  theirs. Verified by the law "film of other room is joined to none, so nothing is said of its
+  place".
+
+### What a lens does to the size
+
+**A lens that is taken as perfect makes the room 10% too small.** The main lens of the first real
+phone throws a mark out by up to 1% of its way from the middle. So the solver finds the bend of each
+lens. A probe outside the tree fitted 252 straight edges, with nothing of the room or of the path.
+It gave bends of 0.044 and -0.068. The solver finds the same shape, four fifths stronger.
+
+- **The first real room comes out 2% too small.** One thing in it has a known width and height,
+  which nobody told the solver. Its width came out 1.9% short, and its height 2.4%. Measured
+  2027-01-01.
+- **A lens that nobody knows may bend by some 0.05,** since a real one bends by 0.07. At 0.02, and
+  with looks that weigh more, the same thing came out 4.6% and 5.2% short.
+- The size stays unsure by some 2%, where the phone does not tell where its lens sits. That place
+  and the size look alike in one short film. Over 24 drawn rooms, the size was off by up to 2.4%.
+  Over six of them, the place of the lens was off by up to 5 cm.
+- From version 13 on, the app asks the phone how each lens bends and where it sits. The solver
+  starts from that (`told` of `capture/lenses.nim`). Unresolved: whether a real phone tells it.
+- The chip is trusted to 2 mm/s for the root of a second. At 5, the pictures outweighed it, and
+  drawn rooms came out up to 4% too small.
+- **Each look at a mark counts for little,** as if it were 4 points of 1,920 off. Looks at one mark
+  miss alike, so many of them tell no more than a few. At 1 point they outweighed the chip, which
+  alone tells the size. Six drawn rooms then came out 1.0 cm off on average, and 0.7 cm with this.
+  The upright edges of the first real recording stood 0.5 degrees off, and 0.4 with this.
+- Unresolved: whether a thing of known size can say, once, where the lens of a phone sits. Each
+  later recording of that phone would then have its true size.
+
+## The films of a night
+
+A recording runs through a night, and films are taken now and then. Most of them come from a phone
+that somebody laid down, with people who move before it. This goes on from A phone in a room.
+
+### Films that stand hours apart
+
+**Films that stand hours apart get one room.** After some minutes the chip knows neither where the
+phone is nor how it is turned. So it says nothing across more than 8 s with no film, and the marks
+say all of it (`isCarried` of `capture/rooms.nim`).
+
+- **Each stretch of films is first solved as if there were no other one** (`roughAlone`). It stands
+  upright by its own weight. Then each of its pictures is placed among the marks of each other film.
+  Two marks tell place and heading, since upright is known (`stances` of `capture/returns.nim`).
+  Pictures that have their film turned alike vote together.
+- **A phone that lies still cannot tell how far off a mark stands.** So a first guess takes each
+  mark to stand 2.5 m off, and lets go of that for the least sign of another distance. Without that,
+  4 of 8 such films were joined to none, since their marks came out behind the phone.
+- **A film that shares marks with no other one stands as the films of its own stretch,** since the
+  chip carried the phone between those. Where none of them shares a mark either, nothing tells how
+  it stands.
+- Three laws verify how films are laid:
+  - "films minutes apart are laid beside each other, though chip wandered, and phone lay still";
+  - "film is turned as most marks of its pictures say, and one in no picture shares none";
+  - "films stand as first one, through other films that they share marks with".
+- **Across a gap of more than 8 s, the phone is carried from one side alone** (`walked` of
+  `capture/walks.nim`). That is the nearer film of those that tell the place. So that side alone
+  says how sure the path is there. A film that is loose carries the phone nowhere. Verified by the
+  law "phone stands no further off than path says, also where chip alone carries it between films".
+- A chip that falls silent in such a gap harms nothing, since nothing is carried over it. The first
+  of those laws drops a second of it there.
+- On 11 drawn hands, in seven settings each, every film was joined. The settings part films by 3 s
+  to 20 min, and the phone moves or lies still. Each film was off by 0.4 cm at the median, and by
+  1.4 cm in the worst case. The chip alone puts a film 6.2 m off after 30 s. Each of 11 films of
+  another room stayed loose. A probe outside the tree took these, with the hands of seeds 11 to 21.
+- Rejected: to find how a film leans besides its heading. A chip that adds 0.3 m/s² leans a phone
+  that lies still by 2.5 degrees. Such films came out the same without it, on three hands.
+- Two drawn nights of 4 h, each with four films an hour or more apart, came out within 0.5 cm. One
+  took 24 s and 2.6 GB. Measured 2027-01-01.
+- **A drawn night of 4 h with 36 minutes of film came out within 0.1 cm.** It held twelve films of 3
+  minutes each. A hand moved the phone for the first two seconds of each film, and then laid it
+  down. Two people danced before it. It took 4 minutes on one core, near half of them to follow
+  marks. Measured 2027-01-01, on one hand.
+- Unresolved: a night with more than 20 minutes of film from a hand that moves. The command leaves
+  out what comes after.
+- Unresolved: a real night. Furniture moves, lights change, and people stand before the marks.
+
+### A phone that lies still
+
+**The chip says when the phone lies still, and then one solved picture in 4 s holds it** (`addeds`
+of `capture/carries.nim`). Most films of a dance come from such a phone. It tells nothing new, and
+each solved picture costs time.
+
+- **It lies still where it sways by next to nothing, and turns no more than its chip adds.** The
+  sway is 2 mrad and 3 mm within half a second, so a table beside dancers may shake. In the 30 s of
+  the first real recording, which a hand held, none counted as still. Three laws verify this:
+  - "hand that moves is never still, and its film is cut where too many pictures are chosen";
+  - "hand that holds phone as still as it can is not still, though it turns by nought on mean";
+  - "chip that falls silent does not say that phone lies still".
+- **What the chip reads then is what it adds of its own.** So that is taken off all readings, in a
+  straight line between two such times. What it usually adds is the middle of two minutes around
+  each time, so a chip may drift far through a night. Verified by the law "phone that lies still for
+  hour is solved at few pictures, and what its chip adds is gone".
+- **A chip reads the same where the phone slides evenly, so the film alone says where it is.** To
+  hold the phone to its place wherever its chip is still was rejected. A phone that slid by 10 cm a
+  second then came out up to 18 cm off, and passed every measure. Of 20 drawn films now, at up to
+  that pace, each held and was within 0.5 cm at each moment. Verified by the law "phone that slides
+  evenly is followed, though its chip reads as if it lay still".
+- **In the dark, the solver holds the phone to its place where the light finds it there again**
+  (`rests` of `capture/rooms.nim`). That is within 3 cm. So a light that goes out for 8 s leaves
+  the path 0.1 cm off. The chip alone leaves it 0.9 to 2.1 cm off on three hands. It is all that is
+  left where the phone slid on, and 7 s of dark then left it up to 1.2 cm off. Verified by the law
+  "light that goes out over phone that lies still does no harm".
+- A drawn phone that was laid down filmed for 200 s. It took 17 s to solve, and 220 s with a
+  picture each two fifths of a second. Its path was 0.1 cm off. Measured 2027-01-01.
+- A film that lasts 2 s or more is solved at ten pictures or more. A mark asks for three looks, and
+  a film of 3 s gave none at one picture in 4 s.
+- Cost: a phone that turns evenly for minutes, by less than three degrees a second, passes for one
+  that lies still. Its turn is then taken for what the chip adds.
+- Unresolved: a real phone that was laid down. None was recorded yet, so the two bounds on sway are
+  guesses. Where they are too tight, a film takes longer and comes out the same.
+
+### Films of a dance
+
+**Two people who dance before the phone do no harm.** Marks on them move, so they stray from any one
+place in the room, and a mark that strays counts for less. Of 36 drawn films of 8 s, each held, and
+each path was within 0.9 cm. The couple hid some 15 to 20% of the view. They go round each other,
+spin, bounce and wander. Measured 2027-01-01, by a probe outside the tree with the hands of seeds 11
+to 22.
+
+- Ten people who hid a third of the view did no harm either, on two hands. With 20 people who hid
+  two thirds, 4 of 8 films were refused, though each path was within 0.8 cm.
+- **A phone that never moves finds its place, and not how large its room is.** It sees each mark
+  from one place alone. So the room then has no floor, and the command says what to do. The phone
+  has to move for some two seconds as the film begins, before somebody lays it down.
+- **The room says how high the phone stood over its floor, and how sure that is** (`height` of
+  `capture/rooms.nim`). It is the mean over the time of its films, since pictures stand closer while
+  a hand holds the phone. The doubt comes out of the equations themselves (`spread`). Over 44 drawn
+  recordings, the true error was 1.0 times that doubt at the root of the mean square, and 1.6 times
+  at most. The doubt ran from 1.4 to 5.7% of the height. Measured 2027-01-01.
+- A floor whose height is unsure by more than a tenth is taken away, so that no page shows a room of
+  a wrong size. Of 12 drawn phones that moved for one second and then lay still, 4 had no floor.
+- Six laws verify this:
+  - "film of two who dance holds, and height of phone is off by no more than room says";
+  - "height counts time, though pictures stand closer while hand holds phone";
+  - "height counts time of films alone, since nothing shows phone between them";
+  - "floor is taken away where nothing tells well how high phone stood";
+  - "phone that never moves keeps its place, and its room says no height";
+  - "number is said to be off by as much as it strays once each claim is off by one".
+- Cost: the chip is taken to measure pull at its true scale. A chip that reads 1% too much makes the
+  room 1% too large, and only Weight shows it.
+- Cost: to find the doubt solves the equation once more, as one round of the solver does. It is
+  damped a little for that. Undamped, rounding alone left one film of ten with no doubt, and so with
+  no floor. A solve that was cut short says no doubt either (`is_near` of `capture/equations.nim`).
+
+## What a room costs to solve
+
+**The first real recording takes some 20 s to solve.** A drawn film from a hand takes half to one
+and a half times as long as it lasts. Each way in which that was cut is below, with what it gives up
+(A phone in a room). Each figure was measured on 2027-01-01, by probes outside the tree, on one core
+of a cloud machine.
+
+- The films of that recording last 14 s. Two thirds of the time go to the decoder and to following
+  marks, and the decoder alone uses more than one core. The films are read at half their size. The
+  path came out the same within 0.5 cm at whole size, in four times the time.
+- **Marks are looked for once, and each in up to 32 pictures.** Looks at one mark miss alike, so
+  many of them outweigh the chip, which alone tells the size. Three rounds in place of one put the
+  path further off in 20 of 24 drawn rooms, by 0.1 cm on average. With three rounds and up to 128
+  looks, the drawn film of 4 minutes came out 0.4 cm off, and 0.2 cm with this.
+  - **They are looked for again where that moved the path by more than 3 cm on average.** A mark 2 m
+    away then lay past the edge of the search, so many marks were missed. Verified by the law "path
+    that is bent comes straight, since marks are found again where it moved far".
+  - The rough path of the drawn film of 20 minutes was 26 cm off. Its marks, found once, left it 4.7
+    cm off, and its own measures refused it. Found twice, they left it 0.3 cm off, and a third time
+    0.4 cm.
+  - Of 25 other drawn films, of up to 7 minutes, none moved by more than 2.6 cm.
+  - Rejected: to ask by how much half of the path moved. The first look moved the film of 20 minutes
+    by 22 cm on average, and half of it by 2 cm. So no second look ran, and the film was refused.
+    Verified by the law "path counts as moved far where third of it moved, and rest stood".
+- **A picture that got fewer than 60 looks so is asked for more, by marks that it still lacks.** A
+  phone that lies still sees the same few marks in all of a film. With the limit for each mark
+  alone, a longer film then left fewer looks to each picture, and was refused for it. Verified by
+  the law "film of phone that lies still holds, though few marks are in view".
+  - Cost: such a mark has as many looks as it has pictures, and time grows with them.
+- **A long film keeps fewer looks in each picture** (`thinned` of `capture/rooms.nim`), since time
+  grows with looks. All of a film of a minute stay, and each picture keeps 150 at least, of the
+  marks that most pictures show. Verified by the law "long film keeps looks at marks that stay long,
+  and short one keeps all".
+  - Rejected: 500 looks in each picture of the drawn film of 20 minutes. It came out 0.2 cm off, and
+    each stage took twice as long.
+  - Cost: its rough path is further off with fewer looks, so its marks are looked for three times.
+- **The big equation is never written down,** since it grows with the square of a film, and its
+  split with the cube. Each mark says by itself what it does to a step. The solver goes down one way
+  after another, and none undoes those before it (`descend` of `capture/equations.nim`). So time and
+  memory grow with the film alone.
+- **Two guesses tell each way together** (`Guide`). Each piece of 6 moments is solved by itself.
+  Then the whole film is solved as if it bent at joints alone, smoothly between them, as a beam
+  does.
+  - **Each joint moves as one body,** as a film that slides or turns costs next to nothing. Such
+    soft ways are what a solver of this kind finds last. So `capture/rooms.nim` says how each moment
+    goes as the film moves so (`standing`). A step of a drawn room then asks for 33 ways. It asks
+    for 69 where the joints cannot slide, and for 57 where they cannot turn. Verified by the law
+    "step of room asks for few ways, since its claims say how film moves as one body".
+  - Rejected: joints that grow too. A film that grows costs little as well, but to name that saved
+    no way. Where a phone stands still, to grow is to slide, and rounding then broke the split.
+  - One guide serves later rounds, until it asks for 30 ways more than it first did. A new one goes
+    on from where that one stands. Verified by the law "guide that tires gives way to new one, which
+    asks for no more ways than one that is first".
+  - A long film has 200 joints at most, since the split of the whole grows with their cube. Verified
+    by the law "film has so many joints at most, however long it is".
+  - The laws of `tests/suites/test_equations.nim` verify the step, its guide and its doubt.
+  - Rejected: to split the sums whole, as one square. It took as long for one minute of film, and 20
+    minutes would ask for a square of 6 GB.
+- **A step is done once its last way makes one thousandth of it, and no unknown alone could gain
+  more.** The second part stands because a guide that left some unknown nearly free calls a step
+  done that is not begun. Verified by the law "step gains what best one does by guide that left some
+  unknowns nearly free".
+  - What is left of a step is then up to 9 times as much as its last way, on 18 drawn films. The
+    next round goes on from there. At one hundredth, one of 13 long films that show few marks came
+    out twice as far off.
+  - A guide that left some unknowns nearly free can hide more. Such a step gained 98% at least of
+    what the best one gains, on 60 drawn films.
+  - A step that is cut short says so, and then nothing says how far a number may be off. Verified by
+    the law "step that is cut short says so, and then nothing says how far number may be off".
+  - Rejected: to stop where the rest gains little of the whole cost. It saved two fifths of the
+    time, and left out the soft ways. They gain next to nothing, and they move the path most. A
+    phone that lay in the dark came out 1.7 cm off, where it comes out 0.1 cm off.
+  - The first guess is solved to one millionth, since no later round repairs it. At one hundredth, 5
+    of 13 long films that show few marks came out at twice their size or more.
+- **Rounds end where one gains next to nothing** (`settled` of `capture/rooms.nim`).
+  - Rejected: to ask besides that its step was whole, and that the claims promise no more. The path
+    was the same to the last digit on 69 drawn films, one of them 20 minutes long.
+- **The cost that accepts a step weighs each claim as the equations do.** Where the two differ, the
+  solver finds steps that its own cost refuses, and creeps. Verified by the law "claims pull each
+  unknown just as cost of room falls".
+  - Rejected: to move each mark to its best place after each step. It saved a tenth of the tries on
+    two films of a phone that lay still, and next to none once both weighed alike.
+- Rejected: to follow marks in every second picture alone. It saves a sixth of the time.
+- **A mark is compared whole only where 16 numbers leave it open.** They are how far its look goes
+  along 15 directions, and what is left. Two marks are never more alike than those allow. Two laws
+  verify this:
+  - "no two faces are more alike than their gists allow";
+  - "mark that looks most like one asked is same one that plain search finds".
+- **Each film is placed among the others by 8 to 15 of its pictures,** spread over it, however long
+  it is (`PICTURES_MOST`). That work grows with the square of the films. With 32 to 63 pictures, a
+  drawn night of 12 films took 288 s in place of 221 s. The path was the same within 0.1 cm.
+  - Cost: films then share fewer marks. The same mark stands twice in the room more often, and the
+    next stage took 36 s in place of 19 s. All 77 drawn sets of films on 11 hands were joined as
+    before, 0.4 cm off at the median and 1.4 cm at worst.
+  - Cost: a film of 20 minutes is tried at one picture in some two minutes. So it stays loose where
+    it shows for less than that what another film shows. No trial of this was made.
+- **A long film is solved at fewer pictures.** Time grows with their count. So up to 300 moments
+  stand a fifth of a second apart, and more stand two fifths apart at most. At four fifths, the
+  first real recording was refused. Verified by the law "long film is solved at pictures further
+  apart, and never past bound".
+- **At most 3,000 moments are solved.** That is 20 minutes of film from a hand, and three hours from
+  a phone that lies still. Their pictures alone hold 2 GB. The command says how many pictures it
+  leaves out. Verified by the law "hand that moves is never still, and its film is cut where too
+  many pictures are chosen".
+- **A film is begun piece by piece.** The chip turns a phone by some of its own, up to a quarter of
+  a degree each second. Over minutes, a guess off the chip alone bends so far that no later round
+  puts it right. So pieces of 25 moments each tell how the phone turned. From a hand, that is 5 to
+  10 s of film. From a phone that lies still it is up to 100 s, and the chip adds nothing then.
+  - Each piece lies on the one before by the moments that both hold. Then one linear solve finds all
+    places at once. Verified by the law "long film is begun near its path, though chip turns phone
+    by some of its own".
+  - Of 40 drawn hands that filmed for 2 minutes, no guess was bent by more than 0.033 radians. With
+    pieces of 75 moments, 4 of the first 9 were bent by 0.15 or more.
+  - The pull that the chip adds is left open in that guess. To take it off first would hide a chip
+    that weighs too much.
+  - A mark that strays far still pulls in the first four rounds. Without that, 3 of 7 such films
+    came out 7 to 21 cm off, since good marks were dropped before the places had settled. With it,
+    11 of 13 come out within 1.4 cm, and the worst 8 cm off. Those films show 20 to 60 marks in each
+    picture, where the follower holds some 150 or more in a drawn one.
+- Drawn films, whose path is known, on one core, 2027-01-01. The hand is that of seed 11. No law
+  holds these, since each run takes minutes:
+
+| Film | Moments | Time to follow and solve | Off at the median | Size off | Verdict |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 min | 246 | 68 s | 0.2 cm | 0.2% | holds |
+| 2.5 min | 359 | 133 s | 0.3 cm | 0.2% | holds |
+| 7 min | 988 | 232 s | 0.4 cm | 0.2% | holds |
+| 20 min | 2,816 | 1,813 s | 0.4 cm | 0.2% | holds |
+
+- Cost: one or two other jobs ran beside them, on a machine that others share. A second run of the
+  same film took up to twice as long.
+- Cost: a real film is read at twice the width of a drawn one, so to follow its marks takes longer.
+  No long real film exists yet.
+- Cost: `greys.nim` lets the C compiler reorder its sums, so the last digits differ by compiler.
+- Unresolved: a real film of a dance. Drawn ones hold (Films of a dance).
+- Unresolved: a second real recording. Every figure of a real phone here comes from one.
+- Rejected: walls and furniture, which were found in a trial. They come after the camera is placed,
+  and place nothing. They only show where the camera is wrong.
+- Rejected: OpenCV. A page has to run the same code, and could not load it.
 
 ## The one pose of all sources
 
@@ -6931,9 +7302,9 @@ overflow in a page, and no law of the C build sees that. The order of the four t
 one such number (`states.rank`).
 
 `test_plan.nim`, `test_rigid.nim` and `test_read.nim` add `-d:danger`, because the sweeps are the
-slow part and `doAssert` survives it. `test_couple.nim`, `test_states.nim`, `test_rises.nim`,
-`test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link nothing of the
-engine.
+slow part and `doAssert` survives it. `test_couple.nim`, `test_repair.nim`, `test_states.nim`,
+`test_rises.nim`, `test_passages.nim`, `test_field.nim` and `test_pull.nim` add it too. They link
+nothing of the engine.
 
 **`suites/test_callers.nim` builds the window of all sources as an outside program does.** The
 suite `test_poses` imports what that module keeps private, so it cannot see a name that no caller
@@ -6941,8 +7312,15 @@ has. A message inside a generic routine looks its names up where the caller stan
 locals alone. Verified by the law "caller who sees exported names alone tells window every source,
 and settles it".
 
-**`test_couple.nim` and `test_refused.nim` read the couple as points, and link no engine.** They are
-two binaries, so the refusals of the rulings stand in one place, and each binary runs alone.
+**`test_couple.nim`, `test_repair.nim` and `test_refused.nim` link no engine.** They read the couple
+as points. They are three binaries, so the refusals of the rulings stand in one place, and each
+binary runs alone.
+
+**`test_repair.nim` holds the repair of a dance, since it is slow.** The runner goes through four
+files at once, so the longest file sets the time of the whole run. Two laws repair six dances, and
+each core repairs its own. On four cores on 2027-01-01, the file ran for 78 s, and `test_couple.nim`
+for 58 s. Cost: the suite writes its workers out, as `test_read.nim` does. `walk.onEveryCore` links
+the engine, and to move it would change the stamp of the answers (Kept answers).
 
 **`test_read.nim` settles its thirty couples on every core at once.** Each worker builds and settles
 its own couple, and gives back the arm poses alone. The laws read them on one thread. Its run took
@@ -6954,17 +7332,13 @@ round, one connection given back twice, and no couple settled.
 the standard library and its imports again, and one binary compiles them once. The time that this
 saves is unmeasured for the binary as it stands.
 
-**It builds in debug, because compile is expected to be most of a cold run.** The runner keeps no
-cache, so each run compiles cold, and a `-d:release` build compiles for longer. The time of each
-build is unmeasured for the binary as it stands. A release build keeps `doAssert`, `assert`, bounds
-and overflow checks too, so the choice is about time alone.
+**It builds with `-d:release` at `-O1`, because its laws now run for longer than it compiles.** The
+runner keeps no cache, so each run compiles cold. That build took 57 s to compile and 25 s to run
+here, once, on 2027-01-01. A debug build took 34 s and 70 s. Both passed the same 644 laws.
 
-`test_asks` and `test_limb` do not take `-d:danger`, so they keep bounds, overflow and `assert`
-checks.
-
-Not taken: to turn stack traces off. It keeps every check, and the time that it saves is
-unmeasured. But a test that fails on an exception it did not expect then prints no trace of where
-it came from.
+A release build keeps `doAssert`, `assert`, bounds and overflow checks. So `test_asks` and
+`test_limb`, which need them, lose none. Cost: 17 s more in all over the four cores. A law that
+fails on an exception that it did not expect prints no trace of where it came from.
 
 **Every failure shows in one run.** `test_suites.nim` leaves out `-d:nimUnittestAbortOnError:on`, as
 STYLE.md §6 asks, so a failing check does not stop the suites after it.

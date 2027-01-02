@@ -338,6 +338,34 @@ suite "Internal: Fields of Numbers":
     check page.numbers[0] == 33.3456 and page.text(0) == "33.35"
 
 
+  test "the pointer shows a beam over a field, and two arrows while a drag moves its number":
+    var page = initPage()
+    page.rest
+    for (x, y, shape) in [
+      (60.0, 34.0, PointerShape.Beam), (60.0, 94.0, PointerShape.Beam),
+      (60.0, 150.0, PointerShape.Arrow), (400.0, 300.0, PointerShape.Arrow),
+    ]:
+      page.controls.takeMotion(x, y, page.now)
+      check (x, y, page.controls.shape) == (x, y, shape)
+
+    # Press alone changes nothing. Once pointer went far enough, arrows show wherever it goes.
+    page.controls.takeMotion(60, 34, page.now)
+    discard page.controls.takeButtonDown(ButtonMouse.Left, 60, 34, page.now)
+    for (x, y, shape) in [
+      (62.0, 34.0, PointerShape.Beam), (70.0, 34.0, PointerShape.Across),
+      (400.0, 300.0, PointerShape.Across), (60.0, 150.0, PointerShape.Across),
+    ]:
+      page.controls.takeMotion(x, y, page.now)
+      page.frame
+      check (x, y, page.controls.shape) == (x, y, shape)
+    discard page.controls.takeButtonUp(ButtonMouse.Left, 60, 150, page.now)
+    check page.controls.shape == PointerShape.Arrow
+    page.is_enabled = false
+    page.rest
+    page.controls.takeMotion(60, 34, page.now)
+    check page.controls.shape == PointerShape.Arrow
+
+
   test "a drag goes on from the bound where the program held its number":
     var page = initPage()
     page.numbers[1] = 1.99e6
