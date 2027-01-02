@@ -1817,12 +1817,22 @@ ni'o **le prenu cu ka'e mipri ro skari be lo klesi to `coloured` .e `#2368` toi*
   .i pa skari cu muvdu no da
   .i se ki'u bo ro pagbu poi se viska cu cenba ca le gunka be le nu danre
       Verified by `browser/suite_letters.nim`.
-  .i ro drata pagbu cu cenba ba le pamoi pixra to `relooked` toi
+  .i ro drata pagbu poi jibni cu cenba ba le pamoi pixra to `relooked` toi
       Verified by `browser/suite_letters.nim`.
-  .i le gunka be le nu danre cu temci ji'i `1 ms`
-  .i le pamoi pixra cu temci `7 ms`
+  .i ro darno pagbu cu cenba ca lo nu ri binxo lo jibni
+  .i se ki'u bo pa nu muvdu le papri pa darno stuzi cu jarco lo skari ze'a su'e re pixra
+  .i pa pagbu poi surla ca lo nu le skari cu cliva cu ponse ro cmene be vo'a ba lo nu ri se viska
+      Verified by `browser/suite_letters.nim`.
+  .i le se jdima cu du lo nu so'i linji cu mintu lo ka se jarco
+  .i mu'a le linji be le sumti cu simsa le linji be le selbri
+  .i ku'i le cmene be pa linji .e le karda .e le selma'o ta'i `Alt+C` cu cusku le klesi
+  .i le gunka be le nu danre cu temci `1.2 ms`
+  .i le pamoi pixra cu temci `3.5–7.3 ms`
+  .i ku'i le traji masno be 16 pixra cu temci `11.9 ms`
   .i da'i va'o lo nu ro se pixra pagbu cu cenba ca le nu danre kei ri temci `18–20 ms`
-  .i ro namcu pe di'u cu se merli ne'i `Alice` ne'i `headless Chromium` de'i `2027-01-02`
+  .i ro namcu pe di'u cu midju lo namcu be 8 nu danre ne'i `Alice` ne'i `headless Chromium`
+      de'i `2027-01-02`
+  .i le pamoi ci namcu cu se merli ca `5a9df9de3`
 
 ## ni'o ni'o ni'o lo nu le papri cu pixra pa cnino se tcidu
 
