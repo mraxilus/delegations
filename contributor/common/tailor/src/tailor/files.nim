@@ -24,6 +24,10 @@ import ./[parameters, texts, words]
 
 
 type  #  Define action as text gives it.
+  VersionKeys* = range[0..999_999_999]
+    ## Define version of program, which rises where it brings key; 0 comes before first one.
+    ##   Bound fits number of each platform, and time in days as `20270102`.
+
   Told*[A] = object  ## Define action with its parameters, and where text holds it.
     action*: A
     name*: Option[string]  ## Name thing that action makes.
@@ -48,8 +52,8 @@ type  #  Define action as text gives it.
     parameters*: seq[Parameter]
     signal*: Option[Signal]
     line*: int  ## Hold line where file holds it; 0 where code built it.
-    since*: Natural
-      ## Hold version of program that brought it as first key, from 1; 0 where it stood before.
+    since*: VersionKeys
+      ## Hold version of program that brought it as first key; 0 where it stood before.
 
   Stray* = object  ## Define node of text that counts for nothing.
     node*: int  ## Give place of its span, which holds its bytes and its line.
@@ -59,19 +63,18 @@ type  #  Define action as text gives it.
 const  #  Name nodes that are no action of program.
   NODE_KEY = "key"  ## Open node that binds key.
   NODE_VERSION = "version"  ## Open node that names version of program whose keys text had.
-  VERSION_MOST = 999_999_999  ## Bound version, so its digits fit number of each platform.
   EDITION = 1  ## Hold number of form that this module writes; it rises once older reader fails.
   WORD_BARE = Message.WordBare.words  ## Say that word stands in no node.
 
 
 func initKey*[A](
-  chord: string, action: A, parameters: openArray[Parameter], since: Natural = 0
+  chord: string, action: A, parameters: openArray[Parameter], since: VersionKeys = 0
 ): Key[A] =
   ## Build key that calls action.
   Key[A](chord: chord, action: some(action), parameters: parameters.toSeq, since: since)
 
 
-func initKey*[A](chord: string, signal: Signal, since: Natural = 0): Key[A] =
+func initKey*[A](chord: string, signal: Signal, since: VersionKeys = 0): Key[A] =
   ## Build key that makes signal.
   Key[A](chord: chord, signal: some(signal), since: since)
 
@@ -157,14 +160,16 @@ func isFlat(spans: seq[Span], node: int): bool =
   not spans.words(node).anyIt(it.is_list)
 
 
-func isNamed(spans: seq[Span], node: int, name: string): bool =
-  ## Tell whether list opens with bare word.
-  let given = spans[node].children
-  given.len > 0 and not spans[given[0]].is_literal and spans[given[0]].word == name
-
-
-func isKey(spans: seq[Span], node: int): bool = spans.isNamed(node, NODE_KEY)
+func isKey(spans: seq[Span], node: int): bool =
   ## Tell whether list binds key.
+  let given = spans[node].children
+  given.len > 0 and not spans[given[0]].is_literal and spans[given[0]].word == NODE_KEY
+
+
+func isVersion(spans: seq[Span], node: int): bool =
+  ## Tell whether list names version, also by word in marks, since `withAction` writes there too.
+  let given = spans[node].children
+  given.len > 0 and spans[given[0]].word == NODE_VERSION
 
 
 func nodes(spans: seq[Span], list: int): seq[int] =
@@ -266,13 +271,13 @@ func readKey[A](spans: seq[Span], node: int): Result[Key[A]] =
   if result.value.isSome: result.value.get.line = spans[node].line
 
 
-func version(spans: seq[Span], node: int): Option[int] =
-  ## Read version out of its node; none where that holds no whole number.
+func version(spans: seq[Span], node: int): Option[VersionKeys] =
+  ## Read version out of its node; none where that holds no whole number in its bounds.
   let given = spans.words(node)
   if given.len != 2 or given[1].is_list or given[1].is_literal: return
   let digits = given[1].word
-  if digits.len <= ($VERSION_MOST).len and digits.allCharsInSet(Digits):
-    result = some(digits.parseInt)
+  if digits.len <= ($VersionKeys.high).len and digits.allCharsInSet(Digits):
+    result = some(VersionKeys(digits.parseInt))
 
 
 func isNewer(edition: string): bool =
@@ -317,8 +322,8 @@ func readActions*[A](text, root: string): tuple[
   const is_hidden = A.toSeq.anyIt($it == NODE_VERSION)
   var chords: HashSet[string]
   for node in spans.nodes(root):
-    if not is_hidden and spans.isNamed(node, NODE_VERSION):
-      if spans.version(node).isNone: report(node, amountUnfit("0", $VERSION_MOST))
+    if not is_hidden and spans.isVersion(node):
+      if spans.version(node).isNone: report(node, amountUnfit($VersionKeys.low, $VersionKeys.high))
       continue
     if spans.isKey(node):
       let read = readKey[A](spans, node)
@@ -405,7 +410,7 @@ func withKeys*[A](text, root: string, keys: openArray[Key[A]]): string =
     for action in A:
       doAssert $action != NODE_VERSION,
         "Name of action should leave `" & NODE_VERSION & "` to version of text."
-  let newest = keys.mapIt(int(it.since)).foldl(max(a, b), 0)
+  let newest = keys.mapIt(it.since).foldl(max(a, b), VersionKeys.low)
   if newest == 0: return text
   var problems: seq[Problem]
   let
@@ -415,11 +420,11 @@ func withKeys*[A](text, root: string, keys: openArray[Key[A]]): string =
 
   # Find version of text and its chords; highest version counts, so no key comes back.
   var
-    version = 0
+    version = VersionKeys.low
     chords: HashSet[string]
   for node in spans.nodes(root):
     let given = spans.words(node)
-    if spans.isNamed(node, NODE_VERSION):
+    if spans.isVersion(node):
       let read = spans.version(node)
       if read.isNone: return text
       version = max(version, read.get)
