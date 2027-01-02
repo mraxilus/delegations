@@ -111,8 +111,8 @@ file of the form before NIF, and the first change writes it as NIF. A tagger bef
 cannot read the file after that. Nor can a tagger before version 0.15.0 read a file with a gloss.
 
 If the system cannot save a change, as on a full disk, the tool says why and exits 1. The old index
-then stays whole. Runs that change one index at the same time take turns, so each keeps the tags of
-the others.
+then stays whole, or the tool names the file that holds the new one whole. Runs that change one
+index at the same time take turns, so each keeps the tags of the others.
 
 The flag `--nif` before the subcommand prints the things in that same form, as
 `tagger --nif find vreji`. What `find` prints is no index file, since it puts the best match first,

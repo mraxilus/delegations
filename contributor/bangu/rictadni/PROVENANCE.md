@@ -1386,8 +1386,12 @@ What the sidebar costs a person:
   place then finds the sidebar or a gap. That held for 4 of 11 gismu there, and for 6 at 390.
 - The top of the page can go behind the bar as the page scrolls, and the name of the thing with it.
   The button of the card still names that thing.
-- At its top, the page cannot scroll up. So a gismu moves up there, where a tag dropped empties a
-  row.
+- At its top, a page wider than a phone cannot scroll up. So a gismu moves up there by 38 pixels,
+  where a tag dropped empties a row: 5 of 38 presses at 768 and at 1280. On a phone, the bar that
+  grows gives the room.
+- Where the thing has no name, a gismu leaves the finger, by up to 389 pixels at 390 and 158 at
+  1280. After 2 of 6 presses at 390, *Suggest gismu* stood under the finger. Held in its place, the
+  gismu would take the line that asks for the name out of view.
 - In a window of at most 400 pixels, a command or a report covers the whole page. A person closes it
   to reach anything else.
 - With a text of 64 KiB at 390 pixels, the card shows in 18 ms in one run, and in 26 ms in the
@@ -1412,9 +1416,10 @@ Verified by hand, 2027-01-01 and 2027-01-02: eleven breaks each fail there:
 - a report as narrow as a card, a gismu that breaks in two, and a first line that stays;
 - a setting that changes nothing until the next card, and one whose two values do the opposite.
 
-Verified by hand, 2027-01-02, with a real pointer in Chromium 158. Of 390 presses of a gismu at five
-widths and at three places of the page, 388 left it where it stood. The other two would stand behind
-the bar, and went under it.
+Verified by hand, 2027-01-02, with a real pointer in Chromium 158. Each of 282 presses of a gismu
+left it where it stood, or right under the bar that grew over that place. They ran at five sizes of
+the window and at three places of the page. Each of 44 presses that dropped a tag at the top of a
+phone left it there too.
 
 Unverified: a real phone with a real keyboard.
 
@@ -1796,7 +1801,7 @@ buys.
 - **Each act starts once the browser drew the last one,** and a click moves the focus first, as a
   pointer does. Without both, some styles of one act counted in the next one.
 - Cost: the act `askGismu` counts no styles and no layouts, since the answer of the model comes in a
-  promise. The load counts no nodes either.
+  promise. The load counts neither, and no nodes.
 - Cost: work that an act puts into a promise or a later timer counts in no act, but in that of the
   model. No other act works so while the panel of times is closed.
 - Cost: the counts are of Chromium of the store, so a new one asks for a `recount`. Where
@@ -2178,7 +2183,7 @@ answers each subcommand from its arguments and the index read before it. `app/ta
 file, calls `run`, and saves the file where the index changed. Verified by
 `suites/test_commands.nim`, and by `suites/test_tagger.nim`, which builds the binary and drives it.
 
-**A change is saved whole, or the old index stays and the run says so.** `writeFile` and the end of
+**A change is saved whole, or the run says what stands there.** `writeFile` and the end of
 a program drop the last answer of the system. On a full disk, they would leave an empty index, and
 `tag` would print its line and exit 0. So `saveFile` in `app/saves.nim` gives the text to
 `glazier/saves`. That writes a second file beside the index, reads each answer, and puts that file
@@ -2187,14 +2192,22 @@ in the place of the index. Where the system refuses one step, `tagger` names its
 - Both programs also read whether their own output arrived, and exit 1 where it did not. So
   `tagger show > copy` never leaves a cut copy with no word of it.
 - The file keeps its rights, its owner, its group, its other names and its attributes. Where a
-  rename would lose one of them, `glazier` writes the new text over the old file instead. Cost: a
-  run that reads the index at that moment can meet a part of each text.
+  rename would lose one of them, `glazier` writes the new text over the old file instead. So it
+  does for each save on macOS, where it does not know what a rename loses (read in its source).
+- Cost: a run that reads the index while it is written over can meet a part of each text. The trial
+  took an index of 5,000 things with two names, as `tag` ran on. Of 101 reads, 4 did so, and none in
+  a second trial (2027-01-02).
+- Cost: a disk that fails as the index is written over leaves it broken. So does a program that is
+  killed there. The second file is then the whole one, and a person renames it. `tagger` names that
+  file after an error, and a killed one cannot. A full disk does not do this, since `glazier` asks
+  for the room first.
 - A file that the person may not write is refused, also where it is their own file and where they
   may write its folder. The index then stays as it was.
 - A link stays a link, and the file that it names is saved. A link into a folder that does not
   exist is refused, as where the disk that holds the index is not there.
-- A pipe, a device or a folder at the path is refused. `glazier` would give its bytes to a device,
-  as `/dev/null`, which keeps none, and would wait at a pipe that nobody reads.
+- A pipe, a device or a folder at the path is refused, also behind a link, and for a private file
+  too. `glazier` would give its bytes to a device, as `/dev/null`, which keeps none, and would wait
+  at a pipe that nobody reads.
 - Cost: a save waits for the disk itself, and for the folder that holds the file (Figures).
 - Cost: a program that is killed in a save leaves the second file, as `glazier_1.part`.
 - Cost: `glazier` resolves the whole path first. So a person who stands in a folder, and may not
@@ -2206,14 +2219,19 @@ in the place of the index. Where the system refuses one step, `tagger` names its
 
 Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
 refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under
-such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. The tests of
-the owner and the group need root, and skip elsewhere. The suite of `glazier` holds the answers of
-`fsync` and `fclose`, which such a bound never refuses. **Unverified:** a disk over a network, a
-loss of power, and Windows, for which `nim check` of `tagger` alone ran here.
+such a bound. The tests of the owner and the group need root, and skip elsewhere. The suite of
+`glazier` holds the answers of `fsync` and `fclose`, which such a bound never refuses.
+
+Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. On 2027-01-02, `strace`
+failed each write of a save in turn, over an index with two names. Two of the writes left it broken,
+`tagger` said so, and the file that it named held each thing.
+
+**Unverified:** a disk over a network, a loss of power, and macOS and Windows. For Windows,
+`nim check` of `tagger` alone ran here.
 
 **Runs that change one index take turns, so each keeps what the others changed.** Without a turn,
 two runs read one index, and the last rename drops the change of the other. The wait for the disk
-makes that more likely (Figures). A turn is a lock on the folder of the index, since each save puts
+makes that more likely (Figures). A turn is a lock on the folder of the index, since a save can put
 a new file at the path. It lasts from before the read to after the save. `find`, `show` and `read`
 change nothing, so they never wait.
 
@@ -2226,6 +2244,8 @@ change nothing, so they never wait.
 - Cost: a file system without locks gives no turn, and the last rename wins there. It is so too on
   Windows, and in a folder that its writer may not read.
 - Cost: any program that locks the folder makes a change wait.
+- Cost: one index with a name in each of two folders gives two turns. With 8 runs at once, 4 by each
+  name, 119 of 240 tags were lost, and 2 of 30 indexes broke (2027-01-02).
 - Cost: `tag` and `untag` make the folder of the index before they read a word that they refuse. So
   where they cannot, they name the folder, and not the word.
 
@@ -2594,9 +2614,10 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **The save of the index.** On 2026-12-31, `tag` took 2.6 ms at `34a8176a` and 3.2 ms at
   `8778615f`, over an index of 200 things. Over 10,000 things, it took 11.6 ms and 12.1 ms. Each is
   the middle one of 40 runs, in release on Nim 2.4.4, and the two programs ran in turn.
-  - On 2027-01-02, `tag` and `untag` took 3.2 and 3.4 ms over 200 things with the save of `glazier`.
-    The save that this project had took 2.9 ms in both. The slowest act took 6.6 ms, and 5.3 ms with
-    the old save. Each of the two runs took 300 acts of each program, in turn.
+  - On 2027-01-02, `tag` and `untag` took 3.7 to 3.9 ms over 200 things with the save of `glazier`.
+    With the save that this project had, they took 3.6 to 3.7 ms. The slowest took 5.3 to 6.9 ms and
+    once 25 ms, against 5.1 to 6.3 ms. Each of the two runs took 300 of each act with each program,
+    in turn, and each act changed the index of its program.
 - **Runs at once.** The table gives the tags that stayed, of those that a run said it kept, on
   2026-12-31. Each cell is 50 rounds, in release on Nim 2.4.4, with one tag for each run. A round
   starts from no index, and in the last column from an index of the old folder.
