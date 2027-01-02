@@ -310,6 +310,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
     ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
   COUNT_LOOKED_LEAST = 3  ## le traji cmalu klani be lo pagbu poi se viska pu lo nu cuxna
+  STEPS_FRAMED_MOST = 4
+    ## le traji klani be lo nu gunka poi cmima pa nu pixra ba lo nu cuxna to `framesWatched` toi
+    ##   .i pa nu muvdu le papri .a pa girzu poi binxo lo ka jibni cu cpedu la'e di'u
+    ##   .i ri temci su'e `1.2 ms` ne'i `headless Chromium` de'i `2027-01-02`
   ELEMENTS_WORD = 4
     ## le klani be ro dacti be pa valsi be'o .e ro dacti be le kunti stuzi poi bavla'i
     ##   .i ro dacti be lo linji cu na se kancu
@@ -2077,14 +2081,21 @@ proc framesWatched(frame: JsObject) {.importjs: "(function(f) { " &
     "var w = f.contentWindow, d = f.contentDocument, ask = w.requestAnimationFrame; " &
     "var look = function() { return Array.from(d.querySelectorAll('.editor .unit'))" &
     ".map(function(u) { return u.className + u.childElementCount; }).join(); }; " &
-    "w.WATCHED = { frames: 0, changed: 0, free: function() { w.requestAnimationFrame = ask; } }; " &
+    "var step = Object.keys(w).find(function(n) { return n.startsWith('unitsLoaded_'); }); " &
+    "var load = w[step], is_framed = false; w.WATCHED = { frames: 0, changed: 0, framed: 0, " &
+    "apart: 0, free: function() { w.requestAnimationFrame = ask; w[step] = load; } }; " &
+    "w[step] = function(flow) { w.WATCHED[is_framed ? 'framed' : 'apart']++; load(flow); }; " &
     "w.requestAnimationFrame = function(run) { return ask.call(w, function(t) { " &
-    "var was = look(); run(t); w.WATCHED.frames++; " &
+    "var was = look(); is_framed = true; run(t); is_framed = false; w.WATCHED.frames++; " &
     "if (look() !== was) w.WATCHED.changed++; }); }; })(#)".}
-  ## kancu ro nu pixra .e ro nu pixra poi le gunka be ke'a cu galfi su'o pagbu
+  ## kancu ro nu pixra .e ro nu pixra poi le gunka be ke'a cu galfi su'o pagbu .e ro nu gunka poi
+  ##     cmima pa nu pixra .e ro drata nu gunka to `unitsLoaded` toi
+  ##   .i pa nu gunka cu ka'e zbasu pa pagbu poi na se jarco
+  ##   .i se ki'u bo lo nu tcidu le pagbu po'o na banzu
 proc framesFreed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
-    "var w = f.contentWindow.WATCHED; w.free(); return [w.frames, w.changed]; })(#)".}
-  ## dunda re namcu pe `framesWatched` gi'e fanmo ri
+    "var w = f.contentWindow.WATCHED; w.free(); " &
+    "return [w.frames, w.changed, w.framed, w.apart]; })(#)".}
+  ## dunda vo namcu pe `framesWatched` gi'e fanmo ri
 proc railsLitFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, lit = {}, out = [0, 0, 0]; " &
     "d.querySelectorAll('.editor .unit i[data-b]').forEach(function(n) { " &
@@ -8901,7 +8912,9 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
       let watched = frame.framesFreed
       expectThat watched[0] >= COUNT_LOOKED_LEAST and watched[1] == 0, "no frame after switch of " &
           $action & " changes part itself; got `" & $watched & "`"
-  ended "Each step after switch runs between two frames, and no frame runs one"
+      expectThat watched[3] >= COUNT_LOOKED_LEAST and watched[2] <= STEPS_FRAMED_MOST,
+          "steps after switch of " & $action & " run between frames; got `" & $watched & "`"
+  ended "Steps after switch run between two frames, and no frame changes a part itself"
   (frame.style.width, frame.style.height) = (cstring(WIDTH_PHONE), cstring(HEIGHT_PHONE))
   frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
   await frame.stilled
