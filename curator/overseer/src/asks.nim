@@ -19,8 +19,8 @@
 ##       Comment of coordinator that names that role so, as where no delegate has it.
 ##     Coordinator answers request to itself in comment that links it.
 ##     Request older than conversation of coordinator belongs to coordinator before it.
-##   Each of both hooks reads newest comments from GitHub through `gh`, since no file holds them.
-##     It reads `COMMENTS_READ` of them, each page by program of its own, both inside one limit.
+##   Each of both hooks reads newest comments from GitHub, since no file holds them.
+##     It reads `COMMENTS_READ` of them, in pages that come side by side (`readPages`).
 ##     Read that fails lists none, and `prompt` says so; it blocks no turn.
 ##     Only comment of owner of repository counts, since each delegate posts as owner.
 ##       So nobody else sends coordinator to delegate.
@@ -41,10 +41,8 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[
-  algorithm, json, monotimes, options, os, osproc, sequtils, strutils, tempfiles, times
-]
-import ./[checks, findings, markdown, role, transcripts]
+import std/[algorithm, json, options, sequtils, strutils]
+import ./[checks, findings, github, markdown, role, transcripts]
 from ./domains import CURATOR
 
 
@@ -96,8 +94,6 @@ const
     ##   Each page more costs program more, and each of them waits for network.
   COMMENTS_PAGE = 100  ## Count comments of one page, which is most that GitHub gives.
   COMMENTS_READ* = PAGES_COMMENTS * COMMENTS_PAGE  ## Count comments that one read reaches.
-  MILLISECONDS_READ = 10_000
-    ## Bound wait for all pages: slowest of 12 reads took 1.1 s, and lost network never answers.
   QUERY_POSTS = "[.[] | select(.author_association == \"OWNER\") | " &
     "{link: .html_url, created: .created_at, body: .body}]"
     ## Keep what this module reads of each comment, by query of `jq` that `gh` runs.
@@ -350,38 +346,16 @@ proc messagesSent*(transcript: string): seq[string] =
 
 proc readPosts*(directory: string; milliseconds = MILLISECONDS_READ): Posts =
   ## Read newest comments of repository of directory, from GitHub, inside limit of time.
-  ##   Pages come side by side, since each one waits for network alone.
-  ##   Each prints to file, since pipe that nobody reads yet would hold its program.
   ##   Comment that comes between two pages stands in both, so each one is kept once.
   const address = "repos/{owner}/{repo}/issues/comments?sort=created&direction=desc&per_page=" &
     $COMMENTS_PAGE & "&page="
-  let opened = getMonoTime()
-  var runs: seq[tuple[process: Process, path: string]]
+  let read = readPages(
+    directory, (1..PAGES_COMMENTS).mapIt(address & $it), QUERY_POSTS, milliseconds
+  )
+  result.failure = read.failure
   try:
-    for page in 1..PAGES_COMMENTS:
-      let (written, path) = createTempFile("koch_", "_posts")
-      written.close
-      runs.add (startProcess(
-        "cd " & directory.quoteShell & " && exec gh api " & (address & $page).quoteShell &
-          " --jq " & QUERY_POSTS.quoteShell & " > " & path.quoteShell & " 2>&1",
-        options = {poEvalCommand, poParentStreams},
-      ), path)
-  except OSError, IOError: result.failure = "no program: " & getCurrentExceptionMsg()
-
-  # Take each page whole, and keep first failure, since missing page can hold answer.
-  for (process, path) in runs:
-    let
-      left = milliseconds - int((getMonoTime() - opened).inMilliseconds)
-      code = process.waitForExit(max(1, left))
-    process.close
-    try:
-      let listed = readFile(path)
-      removeFile(path)
-      if code == 0: result.posts.add listed.toPosts
-      elif result.failure.len == 0:
-        result.failure = "exit " & $code & " of `gh`: " & listed.strip.splitLines[0]
-    except OSError, IOError, JsonParsingError, ValueError:
-      if result.failure.len == 0: result.failure = "no JSON from `gh`"
+    for page in read.pages: result.posts.add page.toPosts
+  except JsonParsingError, ValueError: result.failure = "no JSON from `gh`"
   result.posts = if result.failure.len > 0: @[] else: result.posts.deduplicate
 
 
