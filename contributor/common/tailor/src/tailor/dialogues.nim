@@ -412,6 +412,15 @@ func replace*[S, A](dialogue: var Dialogue[S, A], state: S) =
   dialogue.last = none(Ran[A])
 
 
+func join*[S, A](dialogue: var Dialogue[S, A], state: S) =
+  ## Take state that somebody made elsewhere, as in second tab; action in making goes on.
+  ##   Undo takes it back as it does change of this page, since one person made both.
+  ##   Action that holds thing which went is refused as it runs, as any other one.
+  mixin find
+  dialogue.change(state)
+  dialogue.near = dialogue.state.find(dialogue.focus)
+
+
 
 #[ Choices ]#
 

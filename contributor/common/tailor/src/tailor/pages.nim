@@ -63,13 +63,15 @@ proc toPress*(event: JsObject): Press =
 
 proc askHost(answer: proc (host: JsObject)) {.importjs: """((answer) => {
   const host = window.claude;
-  if (!host || !host.use) answer(window.parent === window ? undefined : null);
-  else host.use('downloads').then((found) => answer(found || null), () => answer(null));
+  const none = window.parent === window ? undefined : null;
+  if (!host || !host.use) answer(none);
+  else (async () => host.use('downloads'))().then(
+    (found) => answer(found || none), () => answer(none));
 })(#)""".}
   ## Ask host for `downloads`; frame without such host can start no file.
 
-proc toBlob(text: cstring): JsObject {.importjs: "new Blob([#], {type: 'text/plain'})".}
-  ## Give text as file.
+proc toBlob*(text: cstring): JsObject {.importjs: "new Blob([#], {type: 'text/plain'})".}
+  ## Make file of text, as `give` takes it.
 
 proc saveHost(host: JsObject, name: cstring, file: JsObject, answer: proc (code: cstring))
   {.importjs: """((host, name, file, answer) => {
@@ -95,6 +97,7 @@ proc whenGiving*(show: proc ()) =
 
 proc give*(file: JsObject, name: string, take: proc (giving: Giving)) =
   ## Give `Blob` of page to person as file, and tell what comes of it; ask `whenGiving` first.
+  ##   Text comes as `toBlob`, so no call can swap text and name.
   if HOST.isUndefined:
     saveAlone(cstring(name), file)
     take(Giving.Taken)
@@ -108,11 +111,6 @@ proc give*(file: JsObject, name: string, take: proc (giving: Giving)) =
       of "rate_limited": Giving.Crowded
       else: Giving.Failed
     ))
-
-
-proc give*(text, name: string, take: proc (giving: Giving)) =
-  ## Give text to person as file, and tell what comes of it.
-  cstring(text).toBlob.give(name, take)
 
 
 proc isPressed(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
@@ -138,12 +136,17 @@ proc readFile*(
   ## Read whole file, as one that person dropped; folder is refused, and so is file that went.
 
 
-proc whenChosen*(input: JsObject, take: proc (text, name: cstring), refuse: proc (name: cstring)) =
-  ## Read each file that person chooses in field `input`, also same one again.
+proc whenChosen*(input: JsObject, take: proc (file: JsObject)) =
+  ## Take file that person chooses in field `input`, also same one again; first one of several.
   discard input.addEventListener(cstring("change"), proc (event: JsObject) =
     let file = input.files[0]
     input.value = cstring("")
-    if not file.isUndefined: file.readFile(take, refuse))
+    if not file.isUndefined: take(file))
+
+
+proc whenChosen*(input: JsObject, take: proc (text, name: cstring), refuse: proc (name: cstring)) =
+  ## Take text of file that person chooses in field `input`.
+  input.whenChosen(proc (file: JsObject) = file.readFile(take, refuse))
 
 
 
@@ -162,18 +165,21 @@ proc keep*(key, text: cstring): bool {.importjs: """((key, text) => {
 
 
 proc whenOther*(key: cstring, take: proc (text: string)) =
-  ## Take each text that other tab of same page keeps by key.
-  ##   Browser tells tab that wrote text nothing, so nothing comes back to it.
+  ## Take text that other tab of same page keeps by key; empty where it took text away.
+  ##   Page then shows first text again, as `openText` gives it.
+  ##     Else its next change brings old text back.
+  ##   It is text of now, and not that of event, since tab can hear of several at once.
+  ##   Trap: page that keeps what it takes here sends it back, and both tabs go on in circle.
   let window {.importc: "window", nodecl.}: JsObject
   discard window.addEventListener(cstring("storage"), proc (event: JsObject) =
-    if event.key.to(cstring) != key or event.newValue.isNull: return
-    take($event.newValue.to(cstring)))
+    if not event.key.isNull and event.key.to(cstring) != key: return  # Null where all went.
+    take($kept(key)))
 
 
 proc openText*[A](key: cstring, root, first: string, keys: openArray[Key[A]]): string =
   ## Read text of settings that browser keeps, with each key that came later (`withKeys`).
   ##   Text with such key is kept at once, else next read would lose it.
-  ##   New person gets `first`, which page keeps once they change something.
+  ##   New person gets `first`, and nothing is kept for them yet.
   result = $kept(key)
   if result.len == 0: return first
   let later = result.withKeys(root, keys)

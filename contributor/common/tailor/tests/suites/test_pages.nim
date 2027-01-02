@@ -6,7 +6,7 @@
 import std/unittest
 
 when defined(js):
-  import std/[jsffi, strutils]
+  import std/[bitops, jsffi, strutils]
 
   import ../../src/tailor, ../../src/tailor/pages
   import ./lamps
@@ -32,6 +32,34 @@ when defined(js):
     return held;
   })(#)""".}
     ## Put empty storage in place of that of browser, and give what it holds.
+  proc standPlatform(name: cstring) {.importjs: "Object.defineProperty(globalThis, 'navigator', " &
+    "{ configurable: true, value: { platform: # } })".}
+    ## Put computer of that name in place of this one.
+  proc initEvent(key, code: cstring, is_control, is_meta, is_alt, is_shift: bool): JsObject
+    {.importjs: "({key: #, code: #, ctrlKey: #, metaKey: #, altKey: #, shiftKey: #})".}
+    ## Build event of keyboard.
+
+
+  suite "Internal: Key that event holds":
+    test "each key that person holds counts, and Command counts as Control":
+      for bits in 0..15:
+        let
+          (is_control, is_meta) = (bits.testBit(0), bits.testBit(1))
+          (is_alt, is_shift) = (bits.testBit(2), bits.testBit(3))
+          press = initEvent("ä", "Quote", is_control, is_meta, is_alt, is_shift).toPress
+        check press.key == "ä" and press.code == "Quote"
+        check (Modifier.Control in press.modifiers) == (is_control or is_meta)
+        check (Modifier.Alt in press.modifiers) == is_alt
+        check (Modifier.Shift in press.modifiers) == is_shift
+
+
+    test "computers of Apple have Command, and no other one":
+      for (name, is_apple) in [
+        ("MacIntel", true), ("iPhone", true), ("iPad", true), ("Win32", false),
+        ("Linux x86_64", false), ("Linux armv8l", false), ("", false),
+      ]:
+        standPlatform(cstring(name))
+        check isApple() == is_apple
 
 
   suite "Internal: Text that browser keeps":
