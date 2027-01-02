@@ -155,7 +155,8 @@ summary { counter-increment: none; }
 details:not([open])::details-content { content-visibility: visible; display: none; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); }
 button, input { font: inherit; color: inherit; }
-html { scroll-padding: 72px 0 96px; }
+@property --bar-room { syntax: "<length>"; inherits: false; initial-value: 72px; }
+html { scroll-padding: min(var(--bar-room, 72px), 45vh) 0 96px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
 .hidden-text { position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -169,6 +170,13 @@ html { scroll-padding: 72px 0 96px; }
     ##       pe le papri ca ro nu lo vasru cu cfari ja sisti lo ka se viska to `#1489` toi
     ##   .i le se jdima cu du lo nu lo nu sisku pe le samtci cu na kalri pa `details`
     ##   .i `scroll-padding` cu punji pa linji poi se sisku ku'o le cnita be le gapru linji
+    ##   .i `toggleSide` cu ciska `--bar-room` ca lo nu le gapru linji cu cenba le ni clani
+    ##   .i `45vh` cu rinka lo nu pa linji poi clani zmadu na catke pa dacti le bartu be le canko
+    ##   .i ki'u bo `45vh` `96px` cu sumji pa namcu poi mleca le ni clani be ro canko poi zmadu
+    ##       `175px`
+    ##   .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le namcu
+    ##   .i da'i pa nu ciska cu nitcu `14 ms` ne'i pa papri poi vasru 10000 valsi de'i `2027-01-01`
+    ##       ne'i `headless Chromium` pe le sabji skami
   BAR = """
 .bar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center;
   justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
@@ -520,14 +528,14 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   :where(.places) caption { text-align: left; padding-bottom: 6px; }
   :where(.places) th { text-align: left; width: 30px; padding: 4px 8px 4px 0;
     font: 12px/1.4 var(--mono); color: var(--muted); vertical-align: baseline;
-    border-top: 1px solid var(--line); }
+    white-space: nowrap; border-top: 1px solid var(--line); }
   :where(.places) td { padding: 4px 8px 4px 0; vertical-align: baseline;
     border-top: 1px solid var(--line); }
   :where(.places td).name { color: var(--ink-soft); width: 108px; }
   :where(.places td).none { color: var(--muted); font-style: italic; }
   :where(.places td).filler { font-weight: 600; color: var(--c-sumti); }
-  :where(.places .filler) button { font: inherit; color: inherit; background: none; border: 0;
-    padding: 0; cursor: pointer; text-align: left; }
+  :where(.places .filler) button { display: block; font: inherit; color: inherit;
+    background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
   :where(.places .filler) button:hover { text-decoration: underline; }
   .note { margin: 0; font-size: 14px; line-height: 1.55; background: var(--note);
     border-radius: 8px; padding: 10px 12px; }
@@ -541,7 +549,8 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
   :where(li) .sw { align-self: center; }
   :where(li) .sw:where(.dotted) { width: 5px; height: 5px; border-radius: 50%;
     background: var(--rule); justify-self: center; }
-  :where(li) .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  :where(li) .top { display: flex; flex-wrap: wrap; justify-content: flex-start;
+    align-items: baseline; gap: 2px 8px; }
   :where(li) .kind { font-weight: 600; font-size: 14px; color: var(--ink); }
   :where(li) q { font: 12.5px/1.4 var(--mono); quotes: none; }
   :where(li) .sel { font: 12px/1 var(--mono); color: var(--muted); }
@@ -608,6 +617,10 @@ kbd { font: 11px/1.2 var(--mono); color: var(--ink-soft); background: var(--wash
     ##   .i ne'i pa cmalu mlana le pamoi kamju be `.places` cu ganra le traji cmene mu'u `cus1`
     ##   .i `overflow-wrap` cu klama ro pagbu be le karda
     ##   .i ki'u bo pa clani valsi cu ka'e zmadu pa cmalu mlana
+    ##   .i `nowrap` cu ralte ro cmene mu'u `cus1` pa linji
+    ##   .i ki'u bo da'i `overflow-wrap` cu katna pa cmene poi ganra zmadu `30 px`
+    ##   .i `display: block` cu punji le cmene be pa stuzi le pamoi linji be le valsi pe ri
+    ##   .i ki'u bo da'i pa batke cu cpacu le romoi linji
     ##   .i `:where` cu dunda no ni jinga
     ##   .i ro javni ti cu cmene su'e pa klesi bartu `:where`
     ##   .i se ki'u bo pa javni pe pa papri cu jinga va'o lo nu ri bavla'i gi'e cmene pa klesi

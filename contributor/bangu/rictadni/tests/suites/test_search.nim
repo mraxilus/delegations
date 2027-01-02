@@ -25,6 +25,8 @@
 ##   So resource ranked by run in longer tanru alone comes often.
 ##   So does resource holding both words yet unranked.
 ##   Floors hold both counts, and count where order moved.
+##   Law of glosses gives tags of random index glosses of `GLOSSES`, and asks for words of them.
+##   Its oracle splits each gloss whole by `toTokens`, where search reads gloss in place.
 ##   Laws of tiers add same kind of tag, alone or inside tanru of three words.
 ##   They add it to one to three names of first pool, and its lujvo to query half time.
 ##   So term holding cmavo ranks at each count of terms satisfied often.
@@ -100,6 +102,21 @@ const  #  Fix seed, sample counts, floors and pool of laws of search.
   ]
     ## Hold gismu random tags draw from, chosen so English of lists ties several together.
   UNKNOWN = "qwzx"  ## Hold text reading as neither tag nor English of lists.
+  GLOSSES = [
+    "", "", "wind", "Old book", "book of cats", "wild-goose", "data file", "the qwzx", "datni",
+    "mlatu or gerku",
+  ]
+    ## Hold glosses that tags of law of glosses draw, one in five of them empty.
+    ##   Two name gismu of `POOL`, so term in lojban that read gloss would find more than it may.
+  TEXTS_GLOSS = [
+    "wind", "book", "old book", "book old", "cats", "cat", "file", "goose", "wild goose", "the",
+    "of wind", "window", "wind book", UNKNOWN, "WIND",
+  ]
+    ## Hold terms that law of glosses asks: words of glosses, phrases, function word, and words that
+    ##   no gloss holds whole.
+  FLOOR_GLOSSED = 2100
+    ## Bound from below pairs of index and term where gloss shows thing that no gismu of it shows;
+    ##   2,772 read at `SEED`.
 
   #  Hold words of `POOL`, as list holds them.
   WORDS_POOL = block:
@@ -264,6 +281,24 @@ func isRankedText(resource: Resource, terms: openArray[Term]): bool =
   false
 
 
+func isGlossed(resource: Resource, text: string): bool =
+  ## Test one gloss of resource holds each token of text, as `toTokens` splits both.
+  ##   Oracle of gloss, sharing no code with `isSatisfying`.
+  let tokens = text.toTokens
+  if tokens.len == 0: return false
+  for one in resource.kept:
+    let held = one.gloss.toTokens
+    if tokens.allIt(it in held): return true
+  false
+
+
+func bare(index: Index): Index =
+  ## Take gloss of each tag away.
+  result = index
+  for resource in result.resources.mitems:
+    for one in resource.kept.mitems: one.gloss = ""
+
+
 func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
   ## Find names of resources satisfying every term, ranked ones first, then rest.
   ##   Each tier is in order of index.
@@ -405,6 +440,56 @@ suite "Internal: Search":
       if found.len > widest: inc count_wider
     check passed >= FLOOR_ENGLISH  # guard leaves enough English read as English
     check count_wider >= FLOOR_WIDER  # union outgrows every meaning alone often
+
+
+  test "English term finds what its gismu find, and each thing with gloss that holds its words":
+    randomize(SEED)
+    let
+      pool = poolRanked(englishPool())
+      terms = TEXTS_GLOSS.mapIt(it.readTerm)
+    var count_glossed = 0
+    for sample in served(pool):
+      var index = sample.index
+      for resource in index.resources.mitems:
+        for one in resource.kept.mitems: one.gloss = GLOSSES.sample
+      let index_bare = index.bare
+      for k, text in TEXTS_GLOSS:
+        let
+          by_gismu = index_bare.find([terms[k]]).names
+          expected = index.resources.filterIt(it.name in by_gismu or it.isGlossed(text)).names
+        check index.find([terms[k]]).names == expected  # union, in order of index
+        if expected.len > by_gismu.len: inc count_glossed
+      for term in sample.terms:
+        if term.reading.is_tag:
+          check index.find([term]).names == index_bare.find([term]).names  # lojban reads no gloss
+      let query = @[terms.sample, terms.sample] & sample.terms
+      check index.find(query).names == index.findUnion(query)  # tiers hold, whatever finds thing
+    check count_glossed >= FLOOR_GLOSSED  # gloss shows thing that gismu do not, often
+
+
+  test "gloss holds word whole and in any case, and phrase in one gloss alone":
+    var index: Index
+    for (name, tanru, gloss) in [
+      ("a/wind", "brife", "Wind"),
+      ("b/goose", "cipni", "wild-goose"),
+      ("c/window", "canko", "window"),
+      ("d/apart", "cukta", "book"), ("d/apart", "slabu", "old"),
+      ("e/phrase", "cukta", "old book"),
+      ("f/lojban", "cukta", "brife"),
+      ("g/typed", "brife", ""),
+    ]:
+      index.addTagsKept(name, [TagKept(tag: readTanru(tanru).get, gloss: gloss)])
+    for (text, found) in [
+      ("wind", @["a/wind"]),  # lists lead it to `brife kluza` and others, and never `brife` alone
+      ("WIND", @["a/wind"]), ("the wind", @["a/wind"]),  # case and function words mean nothing
+      ("goose", @["b/goose"]), ("wild goose", @["b/goose"]),  # hyphen parts words
+      ("win", @[]), ("the", @[]),  # part of word, and function word alone
+      ("old book", @["e/phrase"]),  # words of two glosses make no phrase
+      ("brife", @["a/wind", "g/typed"]),  # term that reads as lojban reads no gloss
+      ("breeze", @["a/wind", "g/typed"]),  # keyword of gismu finds both, gloss or none
+    ]:
+      checkpoint text
+      check index.find([readTerm(text)]).names == found
 
 
   test "unknown English finds nothing yet empties no query, and empty query finds nothing":

@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, dom, jsffi]
+import std/[asyncjs, dom, jsffi, strutils]
 
 import tallier/probes
 
@@ -27,6 +27,9 @@ const  #  Fix how often each act runs, and length of frame.
   MS_FRAME = 16.0  ## Move clock by one frame of usual screen.
   MODEL_STUB = "claude-stub"  ## Hold name of model that stub of runtime answers as.
   ROWS = "#found [data-name]"  ## Select each thing that menu lists.
+  LINE = "read " & GISMU  ## Hold line that names act and its word.
+  KEYS_WALK = "  (key \"F6\" (next))\n  (key \"F7\" (take))\n"
+    ## Hold lines of settings that give keys to walk of person with few of them.
   ENGLISH = "book"  ## Hold English word that is no tag, and that leads to gismu.
 
 
@@ -60,7 +63,8 @@ proc pressControl(element: Element, key: cstring, is_shift: bool) {.importjs:
 
 
 proc keepOther(key, text: cstring) {.importjs:
-    "(localStorage.setItem(#, #), window.dispatchEvent(new Event('storage')))".}
+    "((key, text) => { localStorage.setItem(key, text); " &
+        "window.dispatchEvent(new StorageEvent('storage', {key})); })(#, #)".}
   ## Keep text in storage, and tell page so, as browser does once other page of it kept text.
 
 
@@ -112,6 +116,12 @@ proc findEnglish() {.apart.} =
 proc findTag() {.apart.} =
   ## Write tag into field of menu, which one thing holds.
   write("#query", LUJVO)
+  passTime(MS_FRAME)
+
+
+proc typeLine() {.apart.} =
+  ## Write line of act into field of menu, which finds no thing then.
+  write("#query", LINE)
   passTime(MS_FRAME)
 
 
@@ -170,6 +180,18 @@ proc findRead() {.apart.} = act("#card .actions button:last-child")
 proc typeText(text: cstring) {.apart.} =
   ## Change text of thing in front, as paste does; key pressed there asks same of page.
   write("#text", text)
+  passTime(MS_FRAME)
+
+
+proc typeSettings(text: cstring) {.apart.} =
+  ## Change text of settings on its card, as each key pressed there does.
+  write("#card .settings", text)
+  passTime(MS_FRAME)
+
+
+proc stepWalk() {.apart.} =
+  ## Step to next control of page, as person with few keys does.
+  document.activeElement.press("F6")
   passTime(MS_FRAME)
 
 
@@ -244,6 +266,13 @@ proc main() {.async.} =
     passTime(MS_FRAME)
     await drawn()
   keepOther("rictadni index", text_index)
+
+  # Add keys of walk to first text of settings for good, since page keeps those that text drops.
+  act("#menu-open")
+  act("#found [data-act=settings]")
+  let text_first = $"#card .settings".find.value
+  keepOther("rictadni settings", cstring(text_first[0..<text_first.rfind(')')] & KEYS_WALK & ")\n"))
+  act("#card .close")
   for _ in 1..CALLS:
 
     # Take index of other page, then walk menu, search it, and leave it.
@@ -335,6 +364,45 @@ proc main() {.async.} =
     await point("#keep")
     probePage keepAll: act("#keep")
     require(isHidden("#keep"), "keepAll")
+
+    # Say act as line, then open settings and change their text; page keeps none of it after.
+    act("#menu-open")
+    await drawn()
+    typeLine()
+    require(count("#found [data-line]") == 1 and count("#found .row") == 1, "typeLine")
+    await drawn()
+    probePage runLine:
+      "#query".find.press("Enter")
+      passTime(MS_FRAME)
+    require(not isHidden("#card") and isHidden("#palette-back"), "runLine")
+    act("#menu-open")
+    await point("#found [data-act=settings]")
+    probePage openSettings: act("#found [data-act=settings]")
+    let text_settings = "#card .settings".find.value
+    await point("#card .settings")
+    typeSettings(text_settings & "(")
+    require(count("#card .problems li") > 0, "typeSettings")
+    write("#card .settings", text_settings)
+    require(count("#card .problems li") == 0, "typeSettings")
+    act("#card .close")
+
+    # Step to next control, and take letter from board, by keys that text of settings gives.
+    await point("#name")
+    stepWalk()
+    require(document.activeElement != "#name".find, "stepWalk")
+    write("#entry", "")
+    await point("#entry")
+    probePage openBoard:
+      "#entry".find.press("F7")
+      passTime(MS_FRAME)
+    require(not isHidden("#board"), "openBoard")
+    await drawn()
+    probePage takeLetter:
+      for _ in 1..2: document.activeElement.press("F7")  # Group, then letter of it.
+      passTime(MS_FRAME)
+    require("#entry".find.value == "a", "takeLetter")
+    document.activeElement.press("Escape")
+    write("#entry", "")
 
 
 probeLoad openPage

@@ -340,8 +340,12 @@ One more turn of a loop then fails the test, with a line for each count that ros
   once.
 - **It leaves the work inside the allocator of Nim out**, since that hangs on each block that the
   program took before. So a block that got larger shows only by the bytes that your code writes.
-- **Bytes in a shared library can move by 160 for each call unseen**, since the library chooses its
-  code by processor. `band_library` changes that.
+- **A copy, a comparison and a search of memory count as your own code.** Guard builds the program
+  with plain routines in place of `memcpy`, `memcmp`, `strlen` and their kin. So a longer text shows
+  in `Instructions`, and no place and no processor moves a count. They take more instructions than
+  the C library that your program ships with.
+- **Bytes in any other routine of a shared library can move by 160 for each call unseen**, since the
+  library chooses its code by processor. `band_library` changes that.
 - **A routine must read no address, no time and no random number.** Else its count moves by itself,
   as that of a table with addresses as keys.
 - **A count that falls is no finding.** `cheaper` lists it, so write the baseline again to keep it.
@@ -351,7 +355,8 @@ One more turn of a loop then fails the test, with a line for each count that ros
 - **It refuses what it could not hold**: a program with no mark, a marked routine that never runs, a
   second thread, or an exit code. Nim drops a routine that your program names nowhere, so Guard
   cannot know of that one.
-- **`--flags:"-d:danger"`** adds flags to those of Guard.
+- **`--flags:"-d:danger"`** adds flags to those of Guard. It refuses `--debugger:native` and
+  `--backend:cpp` in most programs, since it cannot tell the allocator from your own code there.
 
 ### The acts of a page
 
@@ -404,11 +409,15 @@ for finding in guardPage("tests/probes_page.nim", host, COSTS).findings: echo fi
 - **A call that leaves much garbage counts no `Nodes`**, since the engine takes nodes with it. The
   baseline then says `uncounted: {Nodes}`. Typed arrays of 70 MB in one call did so, and 50 MB did
   not. Each other count stands.
+- **Styles that a layout works out itself count too**, as where a rule asks how wide its container
+  is. A page with `position-try-fallbacks` can be refused, since its work hangs on the last picture.
 - **The head of a loop counts once each time that the loop starts.** So a loop with no body shows no
   turn, as `while (list[++index] !== 9);`.
 - **The clock of the page stands still**, and `passTime` alone moves it. Timers then run in order of
   their time, and each animation frame that the page asked for runs once at the end. So a page that
   waits for its first frame needs a `passTime` before the first probe.
+- **A start of a tally in a guarded page** looks for no step of the clock, and reads no cost of a
+  stage. So its count holds neither, where the first start of a real page does both.
 - **The first probe waits until the page has loaded each file that it asks for by itself.** What the
   page does after a timer or a frame waits for your `passTime`.
 - **An error stops Guard.** It can be one that no code of the page catches, or a script or a style

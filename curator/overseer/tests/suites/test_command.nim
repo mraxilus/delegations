@@ -8,7 +8,7 @@ import ../../src/[command, domains]
 
 
 const  #  Name each option by what it takes.
-  FLAGS_TEXT = {Root, Branch, Base, FormFinding}  ## List each option that takes text.
+  FLAGS_TEXT = {Root, Branch, Base, Beside, FormFinding}  ## List each option that takes text.
   TEXT = "line"  ## Give text that each of them takes, `--form` among them.
 
 
@@ -32,6 +32,7 @@ suite "Options":
     let (options, failure) = arguments.parseOptions
     check failure == "" and options.command == "check" and options.given == {Flag.low..Flag.high}
     check options.root == TEXT and options.branch == TEXT and options.base == TEXT
+    check options.beside == TEXT
 
 
   test "root alone has default, which reads as unset":

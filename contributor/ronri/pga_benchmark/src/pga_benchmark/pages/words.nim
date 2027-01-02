@@ -214,6 +214,7 @@ type
     NotesTitle
     LandingTitle
     FilesTitle
+    FilesNimonyTitle
     ChangeLacking
     # Marginalia.
     MarginaliaLead
@@ -429,12 +430,12 @@ const LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
   Message.Method: [Language.English: """W = sizeof(Multivector) = 2^D × 8 bytes
 
 multiplies    = terms `) * (` in emitted C, callees folded, loops by trip
-zero fills    = `nimZeroMem` calls
+zero fills    = `nimZeroMem` calls that fill more than 8 bytes
 intermediates = local full-width multivectors declared
 copies        = whole-object assignments
 
 bytes moved   = operands read + result written
-              + (zero fills + intermediates + copies) × W
+              + bytes that `nimZeroMem` fills + (intermediates + copies) × W
 
 multivector lower bound, derived from axioms:
 bytes         = operands × W + result width        no fill, no intermediate, no copy
@@ -547,6 +548,7 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
   Message.NotesTitle: [Language.English: "Notes"],
   Message.LandingTitle: [Language.English: "How it lands"],
   Message.FilesTitle: [Language.English: "Files"],
+  Message.FilesNimonyTitle: [Language.English: "Files on the Nimony port"],
   Message.ChangeLacking: [Language.English: "Proposal carries no change."],
   # Marginalia.
   Message.MarginaliaLead: [
@@ -820,11 +822,12 @@ func textSpread*(
     of Language.English:
       "Times outside " & moved[0] & " to " & moved[1] & " count as moved. " & (
         if count == 0:
-          "That spread is assumed, since too few evaluations here change nothing."
+          "That spread is assumed, since the evaluations here time too few functions that a " &
+              "change left alone."
         else:
           "That spread holds 99% of " & countedEnglish(count, "time ratio", "time ratios") &
-              " in evaluations over " & countedEnglish(runs, "run", "runs") &
-              " that change no library function."
+              ", over " & countedEnglish(runs, "run", "runs") &
+              ". Each one times a function that a change left alone, while it moved others."
       )
   )
 
@@ -854,15 +857,26 @@ func textBoundedAt*(algebra: string; language: Language = LANGUAGE_SHOWN): strin
 
 #[ Performance ]#
 
+func textGigahertz*(clock: float; language: Language = LANGUAGE_SHOWN): string =
+  ## Write clock, as `4 GHz`; symbol of unit is notation.
+  case language
+  of Language.English: toData(clock.decimal(0, language) & " GHz")
+
+
 func textTimed*(
-  dates, pin_measured, machine: string; runs: int; language: Language = LANGUAGE_SHOWN
+  dates, pin_measured, machine: string;
+  runs: int;
+  clock: float;
+  language: Language = LANGUAGE_SHOWN;
 ): string =
-  ## Say when and where times were taken; pin they were measured at is markup, empty at stamp.
+  ## Say when and where times were taken, and clock they are stated at, zero where record has none.
+  ##   Pin they were measured at is markup, empty at stamp.
   toShown(
     case language
     of Language.English:
       "time " & dates & (if pin_measured.len > 0: " at pga " & pin_measured else: "") & ", " &
-          machine & (if runs > 1: ", median of " & runs.grouped(language) & " runs" else: "")
+          machine & (if runs > 1: ", median of " & runs.grouped(language) & " runs" else: "") &
+          (if clock > 0: ", each stated at " & clock.textGigahertz(language) else: "")
   )
 
 
@@ -1162,6 +1176,20 @@ func textFlat*(count: int; language: Language = LANGUAGE_SHOWN): string =
   )
 
 
+func textClock*(
+  function: string; before, after, ratio: float; language: Language = LANGUAGE_SHOWN
+): string =
+  ## Say that change runs function at other clock, and its ratio in wall time; name is markup.
+  toShown(
+    case language
+    of Language.English:
+      "In most runs, " & function & " ran at " & after.decimal(2, language) &
+          " GHz with the change and at " & before.decimal(2, language) &
+          " GHz at pin. So it took " & ratio.textRatio(language) &
+          " of the wall time of pin there."
+  )
+
+
 func textMovedOther*(functions: string; language: Language = LANGUAGE_SHOWN): string =
   ## Name functions that moved and serve no operation timed; names are markup.
   toShown(
@@ -1385,13 +1413,16 @@ func textImplementedIn*(commit: string; language: Language = LANGUAGE_SHOWN): st
   )
 
 
-func textTried*(date, pin_measured, machine: string; language: Language = LANGUAGE_SHOWN): string =
-  ## Say when and where proposal was evaluated; pin it was measured at is markup, empty at stamp.
+func textTried*(
+  date, pin_measured, machine: string; clock: float; language: Language = LANGUAGE_SHOWN
+): string =
+  ## Say when and where proposal was evaluated, and clock its times are stated at, zero for none.
+  ##   Pin it was measured at is markup, empty at stamp.
   toShown(
     case language
     of Language.English:
       "tried " & date & (if pin_measured.len > 0: " at pga " & pin_measured else: "") & ", " &
-          machine
+          machine & (if clock > 0: ", times stated at " & clock.textGigahertz(language) else: "")
   )
 
 

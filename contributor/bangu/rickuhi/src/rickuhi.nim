@@ -31,7 +31,8 @@ when compileOption("profiler"):
 
 import ./rickuhi/[antecedents, leaves, picks, pronouns, referents, repairs, slips, speech]
 
-export antecedents, leaves, picks, referents, speech
+export antecedents, leaves, referents, speech
+export picks except SENTENCES_AROUND
 export pronouns except
   RULE_CLAUSE, RULE_CLAUSES, RULE_FREE, RULE_SIMPLE, RULE_TAIL, RULE_TAIL_INNER, RULES_SUMTI,
   TERMINAL_ERASED, bytes, isRead, isRule, isSelmaho, isSubscript, leaves, subscript, wordKoha

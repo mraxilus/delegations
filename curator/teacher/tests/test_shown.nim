@@ -16,7 +16,7 @@ matrix: "-d:teacher.modulus=5"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils, unittest]
+import std/[options, os, strutils, unittest]
 
 import pkg/glazier/literals
 
@@ -30,9 +30,13 @@ type Sentence = tuple  ## Define routine that counts, and what person reads at e
 
 const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
-  CONVENTIONS = Conventions(calls_naming: @["make", "makeChoice"])
+  CONVENTIONS = Conventions(
+    calls_author: @["stderr.writeLine"],
+    calls_naming: @["make", "makeChoice"],
+  )
     ## Say which helpers of page name things by text, as tag, class and value of control.
     ##   Cost: `make` takes text too, so check sees sentence there, and no lone word.
+    ##   Line of console is no shown word, though person who starts window may read it (XIII.2).
   SOURCES_LEAST = 20  ## Bound sources that check reads, so that wrong folder fails.
   COUNTS = [0, 1, 2, 1_234]  ## Hold counts that each sentence is read at.
   SENTENCES: seq[Sentence] = @[
@@ -71,6 +75,10 @@ const
     (proc (count: int): string = Language.English.imageShown(count), [
       "PNG of 0 by 0 pixels", "PNG of 1 by 1 pixels", "PNG of 2 by 2 pixels",
       "PNG of 1,234 by 1,234 pixels",
+    ]),
+    (proc (count: int): string = Language.English.windowShown(Work.Lace, count, some(1.5)), [
+      "Lace: 1.5 ms in each frame", "Lace, 1 fault: 1.5 ms in each frame",
+      "Lace, 2 faults: 1.5 ms in each frame", "Lace, 1,234 faults: 1.5 ms in each frame",
     ]),
     (proc (count: int): string = Language.English.viewShown(3, Work.Lace, 0.255, count), [
       "View 3: Lace, colours at 25.5%", "View 3: Lace, colours at 25.5%, 1 fault",
@@ -111,6 +119,12 @@ const
       "pa fi'u panono: 1.5 ms · nu pixra: 2",
       "pa fi'u panono: 1.5 ms · nu pixra: 1,234",
     ]),
+    (proc (count: int): string = Language.Lojban.windowShown(Work.Lace, count, some(1.5)), [
+      "julne · cfila: 0 · pa nu pixra: 1.5 ms",
+      "julne · cfila: 1 · pa nu pixra: 1.5 ms",
+      "julne · cfila: 2 · pa nu pixra: 1.5 ms",
+      "julne · cfila: 1,234 · pa nu pixra: 1.5 ms",
+    ]),
     (proc (count: int): string = Language.Lojban.imageShown(count), [
       "PNG · mokca: 0 × 0", "PNG · mokca: 1 × 1", "PNG · mokca: 2 × 2",
       "PNG · mokca: 1,234 × 1,234",
@@ -138,6 +152,7 @@ suite "Shown":
       "Slowest frame takes 9.0 ms. Code takes 2.5 of 7.2 ms in one frame."
     check Language.English.budgetShown(8.3).plain == "Code, 8.3 ms at most"
     check Language.English.axisShown(48).plain == "% of frames under each time, to 48 ms"
+    check Language.English.windowShown(Work.Lace, 1, none(float)) == "Lace, 1 fault"
     check Language.Lojban.splitShown([], 0).plain == "0.0 ms"
     check Language.Lojban.splitShown(PARTS[0..0], 2).plain == "2.0 ms · a: 0.5"
     check Language.Lojban.splitShown(PARTS, 2_000).plain == "2000.0 ms · a: 0.5 · b: 1234.0"
@@ -145,6 +160,7 @@ suite "Shown":
         "snorai nu pixra: 9.0 ms · samselpla: 2.5 ms · pa nu pixra: 7.2 ms"
     check Language.Lojban.budgetShown(8.3).plain == "samselpla · jimte: 8.3 ms"
     check Language.Lojban.axisShown(48).plain == "% · nu mleca ro temci · jimte: 48 ms"
+    check Language.Lojban.windowShown(Work.Lace, 1, none(float)) == "julne · cfila: 1"
 
 
   test "no source of page writes word itself, which table then would lack":

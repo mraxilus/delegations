@@ -9,8 +9,9 @@
 ##     each round radius row, same before and after flats.
 ##   Pools are module globals sized by `OBJECTS`, filled by one proc, walked by `lent`.
 ##   Nothing on timed path allocates or reseeds.
-##   Each pool starts on cache line, so dense and typed objects read same layout in every
-##   build. Linker alone puts pool anywhere 8 bytes apart.
+##   Each pool starts page, so dense and typed objects read same layout in every build, and
+##     results stand at one distance from each (`Results`). Linker alone puts pool anywhere 8
+##     bytes apart.
 ##
 ##   Cost: memory is `OBJECTS` × every pool, i.e. few megabytes at 6D; taken once.
 
@@ -27,94 +28,117 @@ import ./[kinds, widening]
 export widening
 
 
+const BYTES_PAGE* = 4_096
+  ## Count bytes of page, which low 12 bits of address count through.
+  ##   Intel counts load that "got blocked due to false dependencies due to partial compare on
+  ##     address", on host of baselines too (`LD_BLOCKS_PARTIAL.ADDRESS_ALIAS`, model 167).
+  ##     So load can wait for store of another page whose low 12 bits match.
+  ##     That it explains times here is expected, since cloud host lets no guest read counter.
+
+type Results*[T] = object
+  ## Define results of one round, which start half page past start of page.
+  ##   Every pool starts page. So results stand at one distance from operands in each run and build.
+  ##     Result and operand of one width then stay half page apart, as far as they can. Those of
+  ##     two widths meet in low 12 bits, and at same indices in each run.
+  ##   Results on stack stood at new distance in each run before. Of 182 timed loops at rga4d, 59
+  ##     then spread by more than 5% over 41 runs, and 13 to 17 do so here (2027-01-01).
+  ##     Distance from 1 024 to 3 840 bytes serves alike, and 512 bytes or less spreads more.
+  padding {.align(BYTES_PAGE).}: array[BYTES_PAGE div 2, byte]  ## Hold first half of page apart.
+  elements*: array[OBJECTS, T]  ## Hold result of each object.
+
+
 var  # Hold dense pools of every algebra, mutable since sampling fills them at start.
-  POOL_GENERAL* {.align(64).}: array[OBJECTS, Multivector]
+  POOL_GENERAL* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
     ## Hold dense multivectors, every component Gaussian.
-  POOL_GRADED* {.align(64).}: array[0..DIMENSIONS, array[OBJECTS, Multivector]]
+  POOL_GRADED* {.align(BYTES_PAGE).}: array[0..DIMENSIONS, array[OBJECTS, Multivector]]
     ## Hold dense multivectors of one grade each.
-  POOL_SCALAR* {.align(64).}: array[OBJECTS, float]  ## Hold scalars, Gaussian.
+  POOL_SCALAR* {.align(BYTES_PAGE).}: array[OBJECTS, float]  ## Hold scalars, Gaussian.
 
 when IS_RIGID and DIMENSIONS == 4:
   var  # Hold pools of objects at rga4d, and their dense and typed images.
-    POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Hold points with weight near one.
-    POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Hold lines joining two points.
-    POOL_PLANE* {.align(64).}: array[OBJECTS, Plane]  ## Hold planes joining line and point.
-    POOL_MOTOR* {.align(64).}: array[OBJECTS, Motor]
+    POOL_POINT* {.align(BYTES_PAGE).}: array[OBJECTS, Point]  ## Hold points with weight near one.
+    POOL_LINE* {.align(BYTES_PAGE).}: array[OBJECTS, Line]  ## Hold lines joining two points.
+    POOL_PLANE* {.align(BYTES_PAGE).}: array[OBJECTS, Plane]  ## Hold planes joining line and point.
+    POOL_MOTOR* {.align(BYTES_PAGE).}: array[OBJECTS, Motor]
       ## Hold unit motors, translation composed with rotation.
-    POOL_POINT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_POINT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_POINT`.
-    POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_LINE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_LINE`.
-    POOL_PLANE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_PLANE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_PLANE`.
-    POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_MOTOR_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_MOTOR`.
-    POOL_MOTOR_TYPED* {.align(64).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
+    POOL_MOTOR_TYPED* {.align(BYTES_PAGE).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
       ## Hold images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
 
 when IS_CONFORMAL and DIMENSIONS == 5:
   var  # Hold pools of round and flat objects at cga5d, and their dense images.
-    POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
+    POOL_POINTROUND* {.align(BYTES_PAGE).}: array[OBJECTS, PointRound]
       ## Hold round points with weight near one and Gaussian flat bulk.
-    POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Hold dipoles joining two round points.
-    POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]
+    POOL_DIPOLE* {.align(BYTES_PAGE).}: array[OBJECTS, Dipole]
+      ## Hold dipoles joining two round points.
+    POOL_CIRCLE* {.align(BYTES_PAGE).}: array[OBJECTS, Circle]
       ## Hold circles joining dipole and round point.
-    POOL_SPHERE* {.align(64).}: array[OBJECTS, Sphere]
+    POOL_SPHERE* {.align(BYTES_PAGE).}: array[OBJECTS, Sphere]
       ## Hold spheres joining circle and round point.
-    POOL_POINTROUND_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_POINTROUND_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_POINTROUND`.
-    POOL_DIPOLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_DIPOLE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_DIPOLE`.
-    POOL_CIRCLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_CIRCLE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_CIRCLE`.
-    POOL_SPHERE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_SPHERE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_SPHERE`.
-    POOL_POINTFLAT* {.align(64).}: array[OBJECTS, PointFlat]
+    POOL_POINTFLAT* {.align(BYTES_PAGE).}: array[OBJECTS, PointFlat]
       ## Hold flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₅.
-    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Hold lines, each carrier of dipole.
-    POOL_PLANEFLAT* {.align(64).}: array[OBJECTS, PlaneFlat]
+    POOL_LINEFLAT* {.align(BYTES_PAGE).}: array[OBJECTS, LineFlat]
+      ## Hold lines, each carrier of dipole.
+    POOL_PLANEFLAT* {.align(BYTES_PAGE).}: array[OBJECTS, PlaneFlat]
       ## Hold planes, each carrier of circle.
-    POOL_POINTFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_POINTFLAT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_POINTFLAT`.
-    POOL_LINEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_LINEFLAT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_LINEFLAT`.
-    POOL_PLANEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_PLANEFLAT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_PLANEFLAT`.
 
 when IS_RIGID and DIMENSIONS == 3:
   var  # Hold pools of objects at rga3d, and their dense and typed images.
-    POOL_POINT* {.align(64).}: array[OBJECTS, Point]  ## Hold points with weight near one.
-    POOL_LINE* {.align(64).}: array[OBJECTS, Line]  ## Hold lines joining two points.
-    POOL_MOTOR* {.align(64).}: array[OBJECTS, Motor]
+    POOL_POINT* {.align(BYTES_PAGE).}: array[OBJECTS, Point]  ## Hold points with weight near one.
+    POOL_LINE* {.align(BYTES_PAGE).}: array[OBJECTS, Line]  ## Hold lines joining two points.
+    POOL_MOTOR* {.align(BYTES_PAGE).}: array[OBJECTS, Motor]
       ## Hold unit motors, translation composed with rotation.
-    POOL_POINT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_POINT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_POINT`.
-    POOL_LINE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_LINE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_LINE`.
-    POOL_MOTOR_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_MOTOR_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_MOTOR`.
-    POOL_MOTOR_TYPED* {.align(64).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
+    POOL_MOTOR_TYPED* {.align(BYTES_PAGE).}: array[OBJECTS, MultivectorOf[BASES_MOTOR]]
       ## Hold images of `POOL_MOTOR` at library's type of motor, its part of even antigrade.
 
 when IS_CONFORMAL and DIMENSIONS == 4:
   var  # Hold pools of round and flat objects at cga4d, and their dense images.
-    POOL_POINTROUND* {.align(64).}: array[OBJECTS, PointRound]
+    POOL_POINTROUND* {.align(BYTES_PAGE).}: array[OBJECTS, PointRound]
       ## Hold round points with weight near one and Gaussian flat bulk.
-    POOL_DIPOLE* {.align(64).}: array[OBJECTS, Dipole]  ## Hold dipoles joining two round points.
-    POOL_CIRCLE* {.align(64).}: array[OBJECTS, Circle]
+    POOL_DIPOLE* {.align(BYTES_PAGE).}: array[OBJECTS, Dipole]
+      ## Hold dipoles joining two round points.
+    POOL_CIRCLE* {.align(BYTES_PAGE).}: array[OBJECTS, Circle]
       ## Hold circles joining dipole and round point.
-    POOL_POINTROUND_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_POINTROUND_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_POINTROUND`.
-    POOL_DIPOLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_DIPOLE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_DIPOLE`.
-    POOL_CIRCLE_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_CIRCLE_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_CIRCLE`.
-    POOL_POINTFLAT* {.align(64).}: array[OBJECTS, PointFlat]
+    POOL_POINTFLAT* {.align(BYTES_PAGE).}: array[OBJECTS, PointFlat]
       ## Hold flat points, each carrier of round point, i.e. 𝐚 ∧ 𝐞₄.
-    POOL_LINEFLAT* {.align(64).}: array[OBJECTS, LineFlat]  ## Hold lines, each carrier of dipole.
-    POOL_POINTFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_LINEFLAT* {.align(BYTES_PAGE).}: array[OBJECTS, LineFlat]
+      ## Hold lines, each carrier of dipole.
+    POOL_POINTFLAT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_POINTFLAT`.
-    POOL_LINEFLAT_WIDENED* {.align(64).}: array[OBJECTS, Multivector]
+    POOL_LINEFLAT_WIDENED* {.align(BYTES_PAGE).}: array[OBJECTS, Multivector]
       ## Hold dense images of `POOL_LINEFLAT`.
 
 

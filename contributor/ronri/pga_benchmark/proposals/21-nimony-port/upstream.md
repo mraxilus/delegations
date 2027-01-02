@@ -3,8 +3,8 @@
 [Faults of Nim and Nimony (#1311)](https://github.com/mraxilus/delegations/issues/1311) lists each
 fault of Nimony that this repository found, and the issue of each one holds its test. Each test ran
 again on Nimony 6.0.0, commit `a02d1c5c4`, on 2026-12-31. Each one ran on master `a86153b3` of the
-same day too, with the same result. This file holds the result. Then it gives the cause, a
-workaround and a fix for the faults where the review found one.
+same day too, with the same result. Y57 ran on 2027-01-01, on 6.0.0 alone. This file holds the
+result. Then it gives the cause, a workaround and a fix for the faults where the review found one.
 
 - **Fixed.** Y7 (#1326): `export m except b` now hides a `b` that `m` re-exports. The port uses it.
 - **Fixed in part.** Y24 (#1336): the form with a conversion works, and the form with an exported
@@ -15,8 +15,8 @@ workaround and a fix for the faults where the review found one.
 - **The other 20 still fail,** some with other words.
 
 The port works around four of them: Y1, Y3, Y4 and Y11. Three more, Y8, Y10 and Y49, meet no code
-that has the pragmas which Nimony gives for it. Seven are new, from Y49 on, and the port works
-around three of those.
+that has the pragmas which Nimony gives for it. Nine are new, from Y49 on, and the port works
+around five of those.
 
 | Fault | What fails on 6.0.0 | In the port |
 | --- | --- | --- |
@@ -36,7 +36,8 @@ around three of those.
 | Y53 | A `static` parameter of a `distinct` type is not inferred | S9 |
 | Y54 | `sqrt` runs in software in a build for a browser | none |
 | Y55 | A global of about 1 MB with a default breaks memory in WebAssembly, in silence | none |
-| Y56 | A search whose answer is constant runs at each call in WebAssembly | none |
+| Y56 | A search whose answer is constant runs at each call in WebAssembly | S11 |
+| Y57 | `abs` of a float copies it through memory three times in a browser | B5 |
 
 **Patches.** Those of Y1, Y3, Y4 and Y8 apply to 6.0.0 as they stand. A build with all four passes
 the test of each one. It also passes the folders `const`, `consteval`, `templates` and `borrows` of
@@ -541,7 +542,19 @@ proc sum(m: S): float {.exportc.} = get(m, A) + get(m, D)
 **Cause.** Likely, and not traced: no optimiser runs behind the WebAssembly of Nimony. The emitted
 code also adds the constant 0 to addresses.
 
-**Workaround.** Let a plugin write the offset itself, as `typed.md` does.
+**Workaround.** Let a plugin write the offset itself, as the sums of the port and `typed.md` do.
+
+## Y57: `abs` of a float copies it through memory in a browser
+
+**Test.** `grade` of a multivector at rga4d reads 16 numbers through `abs`. As JavaScript of a
+danger build it takes 1 396 ns in Node 22.24.0, and 160 with `if x < 0: -x else: x` in its place. As
+WebAssembly it takes 346 and 55 ns. In C, `abs` is the faster one.
+
+**Cause.** `abs` of `lib/std/system.nim` for `float64` clears the sign bit through two casts to
+`uint64`. Each cast becomes a copy of 8 bytes through memory. JavaScript then masks a `BigInt`.
+JavaScript has `Math.abs`, and WebAssembly has `f64.abs`.
+
+**Workaround.** Compare with zero in a build for a browser, as `magnitude` of the port does.
 
 ## Thirteen more faults
 

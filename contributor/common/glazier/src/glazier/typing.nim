@@ -69,6 +69,9 @@ type  #  Define text of field, what keys do to it, and what undo keeps of that.
     WordLeft, WordRight,
     EraseLeft, EraseRight,  # Whole word at once.
     TextStart, TextEnd,
+    LetterLeft, LetterRight,
+    EraseLetterLeft, EraseLetterRight,
+    EraseTextLeft,  # All before caret, which browser does on Linux alone.
 
   Edit* {.pure.} = enum  ## Define what changed text.
     Letters,
@@ -159,6 +162,15 @@ func pieceAround*(text: openArray[char], place: int, as_windows: bool = IS_WINDO
   (pieces.places[first], pieces.places[last])
 
 
+func isSign(pieces: Pieces, rank: int): bool =
+  ## Tell whether control with left takes letter for sign, as one of run of them.
+  ##   `_` is one too, unless its word begins with letter or digit.
+  if pieces.kinds[rank] != Line: return pieces.kinds[rank] == Sign
+  var first = rank
+  while first > 0 and not pieces.isBroken(first): dec first
+  pieces.kinds[first] == Line
+
+
 func stopBefore*(text: openArray[char], place: int): int =
   ## Find where control with left takes caret: start of word, or of run of signs.
   let pieces = text.toPieces
@@ -167,7 +179,7 @@ func stopBefore*(text: openArray[char], place: int): int =
     dec rank
     if rank == 0: break
     if not pieces.isBroken(rank) or pieces.kinds[rank] == Blank: continue
-    if pieces.kinds[rank] in {Letter, Digit, Line} or pieces.kinds[rank-1] != Sign: break
+    if pieces.kinds[rank] in {Letter, Digit, Figure} or not pieces.isSign(rank - 1): break
   pieces.places[rank]
 
 
@@ -183,7 +195,7 @@ func stopAfter*(text: openArray[char], place: int, as_windows: bool = IS_WINDOWS
     if pieces.kinds[rank-1] == Blank:
       if as_windows: break
       continue
-    if pieces.kinds[rank-1] in {Letter, Digit} or pieces.kinds[rank] != Sign: break
+    if pieces.kinds[rank-1] in {Letter, Digit} or pieces.kinds[rank] notin {Sign, Line}: break
   if as_windows:
     while rank < pieces.count and pieces.kinds[rank] == Blank: inc rank
   pieces.places[rank]
@@ -223,20 +235,42 @@ func erase(typed: var Typed; first, last: int) =
   (typed.start, typed.caret) = (first, first)
 
 
+func stepLeft(typed: Typed): int =
+  ## Find where caret stands one letter further left, as person sees letters.
+  if typed.caret == 0: 0 else: typed.text.clusterAround(typed.caret - 1)[0]
+
+
+func stepRight(typed: Typed): int =
+  ## Find where caret stands one letter further right, as person sees letters.
+  if typed.caret >= typed.len: typed.caret else: typed.text.clusterAround(typed.caret)[1]
+
+
 func struck*(typed: Typed, stroke: Stroke, is_marking: bool, as_windows: bool = IS_WINDOWS): Typed =
-  ## Answer key: move caret, `is_marking` what it passes, or erase word.
+  ## Answer key: move caret, `is_marking` what it passes, or erase letter or word.
   ##   Erasing takes what is marked first, as browser does.
+  ##   Key that goes by letters ends at side of what is marked, where it marks nothing itself.
   result = typed
+  let (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
   case stroke
+  of Stroke.LetterLeft:
+    result.caret = if first < last and not is_marking: first else: typed.stepLeft
+  of Stroke.LetterRight:
+    result.caret = if first < last and not is_marking: last else: typed.stepRight
   of Stroke.WordLeft: result.caret = typed.text.stopBefore(typed.caret)
   of Stroke.WordRight: result.caret = typed.text.stopAfter(typed.caret, as_windows)
   of Stroke.TextStart: result.caret = 0
   of Stroke.TextEnd: result.caret = typed.len
-  of Stroke.EraseLeft, Stroke.EraseRight:
+  of Stroke.EraseLeft, Stroke.EraseRight, Stroke.EraseLetterLeft, Stroke.EraseLetterRight,
+      Stroke.EraseTextLeft:
     let reach =
-      if typed.start != typed.caret: typed.start
-      elif stroke == Stroke.EraseLeft: typed.text.stopBefore(typed.caret)
-      else: typed.text.stopAfter(typed.caret, as_windows)
+      if first < last: typed.start
+      else:
+        case stroke
+        of Stroke.EraseLeft: typed.text.stopBefore(typed.caret)
+        of Stroke.EraseRight: typed.text.stopAfter(typed.caret, as_windows)
+        of Stroke.EraseLetterLeft: typed.text.reachBefore(typed.caret)
+        of Stroke.EraseTextLeft: 0
+        else: typed.stepRight
     result.erase(min(reach, typed.caret), max(reach, typed.caret))
     return
   if not is_marking: result.start = result.caret
@@ -245,9 +279,31 @@ func struck*(typed: Typed, stroke: Stroke, is_marking: bool, as_windows: bool = 
 func toEdit*(stroke: Stroke): Option[Edit] =
   ## Say what key did to text; none for key that moves caret alone.
   case stroke
-  of Stroke.EraseLeft: some(Edit.EraseWord)
+  of Stroke.EraseLeft, Stroke.EraseTextLeft: some(Edit.EraseWord)
   of Stroke.EraseRight: some(Edit.EraseWordNext)
-  else: none(Edit)
+  of Stroke.EraseLetterLeft: some(Edit.Erase)
+  of Stroke.EraseLetterRight: some(Edit.EraseNext)
+  of Stroke.LetterLeft, Stroke.LetterRight, Stroke.WordLeft, Stroke.WordRight, Stroke.TextStart,
+      Stroke.TextEnd:
+    none(Edit)
+
+
+func insert*(typed: Typed, text: openArray[char], bytes_most = BYTES_TYPED - 1): Typed =
+  ## Put text in place of what is marked, or at caret, which then stands after it.
+  ##   What field has no room for is left out, from first letter on that does not fit.
+  ##     Field whose program gave it longer text than `bytes_most` keeps that, and takes no more.
+  let
+    (first, last) = (min(typed.start, typed.caret), max(typed.start, typed.caret))
+    length = typed.len
+  var fitting = 0
+  while fitting < text.len and text[fitting] != '\0':
+    let size = text.letterAt(fitting).size
+    if length - (last - first) + fitting + size > min(bytes_most, BYTES_TYPED - 1): break
+    fitting += size
+  for i in 0..<first: result.text[i] = typed.text[i]
+  for i in 0..<fitting: result.text[first+i] = text[i]
+  for i in last..<length: result.text[i-last+first+fitting] = typed.text[i]
+  (result.start, result.caret) = (first + fitting, first + fitting)
 
 
 
@@ -339,8 +395,9 @@ func stepBack*(steps: var Steps): Option[(uint32, Typed)] =
 
 func stepOn*(steps: var Steps): Option[(uint32, Typed)] =
   ## Redo step that was undone last: say which field takes which text.
-  steps.close()
+  ##   Key with nothing to redo ends no run of typing.
   if steps.done == steps.held: return
+  steps.close()
   inc steps.done
   some((steps.steps[steps.done-1].field, steps.steps[steps.done-1].after))
 

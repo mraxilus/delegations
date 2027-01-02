@@ -1,6 +1,7 @@
 ## Do once what person waits on assayer for, so `koch check-costs` can count it.
 ##   That is plan of files and report of runs, since compiler takes rest of each run.
 ##   Texts and times here are fixed, so probe does same work in each run.
+##   Unprobed: fetchBin, initToolchains, isColored, pinNim: each one runs once as run starts.
 
 {.experimental: "strictFuncs".}
 

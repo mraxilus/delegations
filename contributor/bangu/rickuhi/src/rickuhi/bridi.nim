@@ -35,6 +35,9 @@
 ##   `soi` with no bridi around it takes next one of its sentence (Example 7.61).
 ##   Quotation hides what stands around it; parenthesis of `to` and remark of `sei` hide nothing.
 ##     Cost: for sentence inside `to ... toi`, main bridi is still that around it.
+##     Parenthesis without `toi` goes on to end of text, or of quotation around it.
+##       So it hides that past its first sentence.
+##       Cost: group of `tu'e` is one sentence there, so words right after it still take that bridi.
 ##     Cost: remark of `sei` holds bridi too, as `sei la .djan. cusku`, but parser reads none there.
 ##       So `vo'a` in remark takes bridi around it by both rules.
 ##   Prenex stands before its bridi in tree, so `vo'a` in it takes bridi around that one.
@@ -89,6 +92,7 @@ type  #  Define what walk over tree holds.
     asides: seq[int]  ## Mark first word of each free modifier and clause that walk stands in.
     count_frees: int  ## Count free modifiers among them.
     is_soi: bool  ## Tell that innermost free modifier of them opens with `soi`.
+    unclosed: Option[int]  ## Give place of `to` of innermost parenthesis, where that has no `toi`.
     pronouns: seq[Pronoun]
     count_settled: int  ## Count pronouns whose bridi can no longer follow them.
 
@@ -213,7 +217,7 @@ func visit(
       if is_joining: walk.words[k].aside = some(k)
       elif walk.asides.len > 0: walk.words[k].aside = some(walk.asides[^1])
       walk.words[k].frees = walk.count_frees + ord(is_joining)
-    if [Selmaho.I, Selmaho.Niho].anyIt(walk.terminals[node.at].isSelmaho(it)): walk.settle
+    if SELMAHO_BREAK.anyIt(walk.terminals[node.at].isSelmaho(it)): walk.settle
     return
   var (around, clauses, opener) = (around, clauses, opener)
   if node.isRule(RULE_SENTENCE):
@@ -238,12 +242,28 @@ func visit(
     walk.is_soi = node.isOpening(Selmaho.Soi, walk.terminals)
 
   # Hide what stands around quotation from words inside it.
-  let is_quotation = node.isOpening(Selmaho.Lu, walk.terminals)
+  let
+    is_quotation = node.isOpening(Selmaho.Lu, walk.terminals)
+    unclosed = walk.unclosed
   if is_quotation:
     around.setLen 0
     clauses.setLen 0
     walk.is_soi = false
+  elif node.isOpening(Selmaho.To, walk.terminals):
+    let is_closed = node.children.anyIt(
+      it.is_terminal and walk.terminals[it.at].isSelmaho(Selmaho.Toi)
+    )
+    walk.unclosed = if is_closed: none(int) else: node.first
   node.walkChildren(k, child):
+    # Hide it past first sentence of parenthesis too, where writer closes none.
+    #   First one can open with `.i` too, right after `to`.
+    if walk.unclosed.isSome:
+      let start = child.first.get(0)
+      if start > walk.unclosed.get + 1 and
+          SELMAHO_BREAK.anyIt(walk.terminals[start].isSelmaho(it)):
+        around.setLen 0
+        clauses.setLen 0
+
     let is_part = child.isRule(RULE_SENTENCE, RULE_SUBSENTENCE) and
       (node.isRule(RULE_JOINED) or (is_joined and node.isRule(RULE_SUBSENTENCE)))
     if not child.isRule(RULE_CLAUSES):
@@ -259,7 +279,7 @@ func visit(
     walk.asides.setLen walk.asides.high
   if is_quotation: walk.settle
   walk.asides.setLen count_asides
-  (walk.count_frees, walk.is_soi) = (count_frees, is_soi)
+  (walk.count_frees, walk.is_soi, walk.unclosed) = (count_frees, is_soi, unclosed)
 
 
 

@@ -5,12 +5,14 @@
 ##   Laws, for each pair of types below:
 ##     - 𝐦 ⟇⟇~∘ 𝐧 equals (𝐧 ⟇ 𝐦) ⟇ 𝐧̰ of widened operands;
 ##     - its type holds exactly bases chain reaches over samples;
-##     - alias `transform` reads same.
+##     - alias `transform` reads same;
+##     - code of it spends counts below, at pairs that text of proposal gives.
 ##   Pairs hold motor and flector parts, single grades and full type, so each kind of sum runs.
 ##     Across nine algebras they reach both orders that operator keeps: matrix and chain.
 ##     E.g. bivector by motor takes matrix at rga3d and rga4d, and chain at cga5d.
-##   Full 𝐧 takes chain itself, whatever type 𝐦 has. Result equals (𝐧 ⟇ 𝐦) ⟇ 𝐧̰ bit for bit, and
-##     its type is full, as Architect ruled (D1 b of #990).
+##     Full operator takes same rule as each other type.
+##   Counts hold choices that no value shows: order that operator keeps, and sums that its entries
+##     share. E.g. entries split into halves alone give same values, for 61 adds on line at rga4d.
 ##   Samples are dense in their types, every coefficient drawn, so each law reads every term.
 
 {.experimental: "strictFuncs".}
@@ -18,7 +20,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[random, strformat]
+import std/[macros, random, strformat]
 
 import pga
 
@@ -62,6 +64,25 @@ proc sample[B: static Bases](r: var Rand, t: typedesc[MultivectorOf[B]]): Multiv
   for b in B: result[b] = r.rand(-1.0 .. 1.0)
 
 
+macro operations(call: typed): untyped =
+  ## Count multiplies, then adds with subtractions, that operator of `call` writes out.
+  ##   Reads body of its instance, where its macro has run already, so count is of code itself.
+  func count(x: NimNode, symbols: openArray[string]): int =
+    ## Count calls of two operands whose operator is among `symbols`.
+    if x.len == 3 and x[0].kind == nnkSym and x[0].strVal in symbols: result = 1
+    for child in x: result += count(child, symbols)
+
+  let body = call[0].getImpl.body
+  newLit((count(body, ["*"]), count(body, ["+", "-"])))
+
+
+template holdCount(name: string, M, N: typedesc, expected: (int, int)) =
+  ## Hold operations of sandwich of type `M` by type `N` to multiplies and adds expected.
+  const counted = operations(default(M) ⟇⟇~∘ default(N))
+  doAssert counted == expected, name & ": operations must be `" & $expected & "`; got `" &
+    $counted & "`."
+
+
 template holdPair(r: var Rand, name: string, M, N: typedesc) =
   ## Hold sandwich of type `M` by type `N` to chain, its type to bases chain reaches, and alias.
   block:
@@ -83,27 +104,8 @@ template holdPair(r: var Rand, name: string, M, N: typedesc) =
     doAssert typed <= reached, name & ": type of result must hold no basis that chain misses."
 
 
-template holdFull(r: var Rand, name: string, M: typedesc) =
-  ## Hold sandwich of type `M` by full operator to chain itself, bit for bit, and its type to full.
-  block:
-    for _ in 0 ..< SAMPLES:
-      let
-        m = r.sample(M)
-        n = toMultivector(r.sample(MultivectorOf[basesEvery()]))
-        sandwich = toMultivector(m ⟇⟇~∘ n)
-        chain = (n ⟇ m) ⟇ (~∘ n)
-        alias = toMultivector(transform(m, n))
-      for b in Basis:
-        doAssert sandwich[b] == chain[b], name & ": sandwich must equal chain bit for bit."
-        doAssert alias[b] == chain[b], name & ": alias must equal chain bit for bit."
-      doAssert sandwich =~ (n ⟇ toMultivector(m)) ⟇ (~∘ n),
-        name & ": sandwich must equal chain of widened operands."
-    doAssert typeof(default(M) ⟇⟇~∘ default(Multivector)) is Multivector,
-      name & ": type of result must be full."
-
-
 proc main() =
-  ## Hold operator to chain at each pair of types, and full by full; print count held.
+  ## Hold operator to chain at each pair of types; print count held.
   var
     r = initRand(SEED)
     held = 0
@@ -124,19 +126,24 @@ proc main() =
   held.inc
   holdPair(r, "full by vector", MultivectorOf[basesEvery()], MultivectorOf[basesOfGrade(1)])
   held.inc
-  holdFull(r, "vector by full", MultivectorOf[basesOfGrade(1)])
+  holdPair(r, "vector by full", MultivectorOf[basesOfGrade(1)], MultivectorOf[basesEvery()])
   held.inc
-  holdFull(r, "motor part by full", MultivectorOf[basesEvenAnti()])
+  holdPair(r, "motor part by full", MultivectorOf[basesEvenAnti()], MultivectorOf[basesEvery()])
   held.inc
-  for _ in 0 ..< SAMPLES:
-    let
-      m = toMultivector(r.sample(MultivectorOf[basesEvery()]))
-      n = toMultivector(r.sample(MultivectorOf[basesEvery()]))
-      sandwich = m ⟇⟇~∘ n
-      chain = (n ⟇ m) ⟇ (~∘ n)
-    for b in Basis:
-      doAssert sandwich[b] == chain[b], "Two full multivectors must take chain itself."
+  holdPair(r, "full by full", MultivectorOf[basesEvery()], MultivectorOf[basesEvery()])
   held.inc
+
+  # Hold count of each transform of Lengyel's reference, then of pair that keeps chain.
+  type Motor = MultivectorOf[basesEvenAnti()]
+  when DIMENSIONS == 3 and not IS_CONFORMAL:
+    holdCount("point by motor", MultivectorOf[basesOfGrade(1)], Motor, (14, 10))
+    holdCount("line by motor", MultivectorOf[basesOfGrade(2)], Motor, (14, 10))
+  when DIMENSIONS == 4 and not IS_CONFORMAL:
+    holdCount("point by motor", MultivectorOf[basesOfGrade(1)], Motor, (35, 36))
+    holdCount("line by motor", MultivectorOf[basesOfGrade(2)], Motor, (53, 57))
+    holdCount("plane by motor", MultivectorOf[basesOfGrade(3)], Motor, (35, 36))
+  when DIMENSIONS == 5 and IS_CONFORMAL:
+    holdCount("dipole by motor", MultivectorOf[basesOfGrade(2)], Motor, (320, 294))
   echo &"{DIMENSIONS}D, conformal {IS_CONFORMAL}: laws hold for {held} pairs of types " &
     &"on {SAMPLES} samples."
 

@@ -1,7 +1,7 @@
 // Checks for name each selected object wears; not Nim because crossing forfeits check compiler
 //   makes over its `page.evaluate` bodies, which name bridge's derived exports and page's own
 //   `selectOnly`. Overlay's `<text>` is reachable through glue; losing that check is not.
-//   Label is placed by `marker.nim` and drawn in object's ink, haloed in backdrop's colour.
+//   Label is placed by `outline.nim` and drawn in object's ink, haloed in backdrop's colour.
 //   Selected through page's own entry throughout: bare `nimSelect*` moves Nim's selection
 //   and never tells page, so overlay would carry no label at all to read.
 
@@ -314,7 +314,7 @@ export async function driveFrameLabelCorner(page: Page): Promise<void> {
   await page.evaluate(() => clearSelection());
 }
 
-/** Drive two picks, and assert each wears its own name above its marker. */
+/** Drive two picks, and assert each wears its own name above its outline. */
 export async function driveLabelWorn(page: Page): Promise<void> {
   const points = await page.evaluate(
     () => nimSceneHandles().filter((one) => nimObjectKindWord(one) === 'point'),
@@ -338,7 +338,7 @@ export async function driveLabelWorn(page: Page): Promise<void> {
       Math.round((colour[0] ?? 0) * 255) + ',' + Math.round((colour[1] ?? 0) * 255) + ',' +
         Math.round((colour[2] ?? 0) * 255);
     const anchor = Array.from(nimAnchorScreen(one, window.innerWidth, window.innerHeight));
-    // Halo wears backdrop's colour at marker.nim's alpha; see `overlay.COLOUR_LABEL_HALO`.
+    // Halo wears backdrop's colour at outline.nim's alpha; see `overlay.COLOUR_LABEL_HALO`.
     const halo = 'rgba(' + paint(nimInkColor(nimInkBackdrop())) + ',' +
       (nimOverlayMetrics()[5] ?? 0) + ')';
     const style = texts().length > 0 ? getComputedStyle(texts()[0] as Element) : null;
@@ -351,7 +351,7 @@ export async function driveLabelWorn(page: Page): Promise<void> {
   }, points);
 
   report(
-    'a selected object wears its name above its marker, in its ink, haloed',
+    'a selected object wears its name above its outline, in its ink, haloed',
     worn.count === 2 && worn.first !== undefined && worn.first.fill === worn.ink &&
       worn.first.stroke === worn.halo && worn.first.y < worn.anchor_y &&
       worn.weight === '600' && worn.size === '16px',

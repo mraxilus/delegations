@@ -23,7 +23,8 @@ the vocabulary the project already speaks". -->
 ## What it gains, and what it costs
 
 <!-- What gets better, and by how much where you know it. Then what it takes: the work, and what
-it makes worse. A small gain puts the work late in the queue, and never out of it. -->
+it makes worse. Say who gets the gain. Work whose gain is minimal is no work to queue, and a
+fault is no small gain. -->
 
 ## Why not now
 

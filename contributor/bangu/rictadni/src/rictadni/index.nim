@@ -1,10 +1,11 @@
 ## Hold tagged resources and their tags, and change them; `nif.nim` spells them as file.
 ##
-##   Resource keeps each tag with confidence of suggestion it came from.
-##     Tag person typed has none, and so has suggestion whose model gave none.
-##     Tag held already stays as it is where it is added again, its confidence too.
+##   Resource keeps each tag with gloss and confidence of suggestion it came from.
+##     Tag person typed has neither, and confidence is missing too where model gave none.
+##     Gloss is English that search reads (`search.nim`), as `wind` for `brife`.
+##     Tag held already stays as it is where it is added again, its gloss and confidence too.
 ##       So suggestion never makes tag person typed look doubtful.
-##       Cost: newer confidence of tag held is dropped; `untag`, then `tag`, takes it.
+##       Cost: newer gloss and confidence of tag held are dropped; `untag`, then `tag`, takes them.
 ##   Resources sort by name, and tags keep order they were added.
 ##   Tag is stored as tanru, never as lujvo spelling.
 ##   Tanru is what tag is (`tags.nim`).
@@ -35,8 +36,11 @@ import ./tags
 
 
 type  #  Define tag kept, resource, index, and outcome of reading index.
-  TagKept* = object  ## Define tag resource keeps, and how sure suggestion it came from was.
+  TagKept* = object  ## Define tag resource keeps, and what suggestion it came from said of it.
     tag*: Tag  ## Hold tag.
+    gloss*: string
+      ## Hold English of suggestion for sense in which it tags; empty where person typed tag, or
+      ##   where index file was written before it kept glosses.
     confidence*: Option[int]
       ## Hold confidence of suggestion, as whole percent (`suggestions.nim`); `none` where person
       ##   typed tag, or model gave none.
@@ -97,7 +101,7 @@ func countTags*(index: Index, name: string): int =
 
 func addTagsKept*(index: var Index, name: string, kept: openArray[TagKept]) =
   ## Tag resource named `name` with each tag it lacks; resource is made where index holds none.
-  ##   Tag it holds stays as it is, its confidence too.
+  ##   Tag it holds stays as it is, its gloss and confidence too.
   ##   No tag changes nothing, so no resource without tag is ever made, which reader would refuse.
   assert name.isNameValid, "Name should hold no tab or line break; got `" & name & "`."
   if kept.len == 0: return
@@ -109,7 +113,7 @@ func addTagsKept*(index: var Index, name: string, kept: openArray[TagKept]) =
 
 
 func addTags*(index: var Index, name: string, tags: openArray[Tag]) =
-  ## Tag resource named `name` with each tag it lacks, as person who types it: with no confidence.
+  ## Tag resource named `name` with each tag it lacks, as person who types it: with tag alone.
   index.addTagsKept(name, tags.mapIt(TagKept(tag: it)))
 
 

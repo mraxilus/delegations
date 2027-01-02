@@ -30,6 +30,13 @@ const  #  Hold what Chromium 161 on Linux gave page, read on 2026-12-27, for eac
   ]
     ## Hold size that page drew letters at where scale is 1.25, in 1/64 pixel of screen.
     ##   Read off width of long lines, whose advances are linear in it.
+  SCROLLS_PAGE = [
+    (view: 375.0, content: 375.484375, most: 0.0), (375.0, 375.5, 1.0),
+    (375.4, 375.484375, 0.0), (375.4, 375.5, 1.0), (375.5, 376.484375, 0.0), (375.5, 376.5, 1.0),
+    (375.75, 376.484375, 0.0), (375.75, 376.5, 1.0),
+  ]
+    ## Hold how far part scrolled by its content and its view, in pixels of screen.
+    ##   Read on 2027-01-01 on page of its own: same at 1, 1.25 and 1.5, wherever part stood.
 
 
 template withScale(scale: float; body: untyped) =
@@ -90,6 +97,14 @@ suite "Look":
       check abs((14.0 + tight.insetLine(34.0)) * 1.5 - 28.75) < 1e-6
       check plain.leading == 0.0
       check abs(plain.insetLine(plain.height)) < 1e-9
+
+
+  test "part scrolls by its content less its view, each in whole pixels of screen":
+    for scale in [1.0, 1.25, 1.5]:
+      withScale scale:
+        for (view, content, most) in SCROLLS_PAGE:
+          check abs(scrollMost(content / scale, view / scale) * scale - most) < 1e-6
+        check scrollMost(100.0, 300.0) == 0.0
 
 
   test "half pixel of screen goes up, though sum of thirds falls short of it":

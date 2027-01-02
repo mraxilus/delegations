@@ -15,7 +15,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[asyncjs, jsffi, strutils]
+import std/[asyncjs, jsffi, math, strutils]
 
 import ./words
 
@@ -166,9 +166,50 @@ proc isControlled*(event: JsObject): bool = event.ctrlKey.to(bool) or event.meta
   ## Test key was pressed with Control, or with Meta, since keyboard of macOS has it there.
 
 
+proc topDrawn*(element: JsObject): float = element.getBoundingClientRect().top.to(float)
+  ## Read how far element stands under top of window.
+
+
+proc holdAt*(element: JsObject, top: float) =
+  ## Scroll page until element stands so far under top of window again, as before act moved it.
+  ##   Bar of phone takes second row beside sidebar, so element goes under bar where that reaches.
+  ##   Browser scrolls by whole pixels, so part of pixel can stay.
+  ##   Sibling: `held` of `ricysoho/sidebar`, which holds element only while sidebar changes, and
+  ##       which other projects cannot reach (II.9).
+  let
+    bar = DOCUMENT.querySelector(cstring(".bar")).getBoundingClientRect()
+    shift = round(element.topDrawn - max(top, bar.bottom.to(float)))
+  if shift == 0: return
+  let options = newJsObject()
+  options.top = shift
+  options.behavior = cstring("instant")
+  discard WINDOW.scrollBy(options)
+
+
 proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =
   ## Wire handler to each event of kind at element.
   discard element.addEventListener(cstring(kind), handler)
+
+
+proc focusShown*(element: JsObject) {.importjs: "#.focus({focusVisible: true})".}
+  ## Give element focus with its ring, which browser leaves out once person used mouse.
+
+
+proc focusInPlace*(element: JsObject) =
+  ## Give element focus, and scroll nothing, so person goes on to read where they are.
+  ##   Key Tab goes on from element, and browser then scrolls to next one.
+  let options = newJsObject()
+  options.preventScroll = true
+  discard element.focus(options)
+
+
+proc focusPressed*() =
+  ## Give each button focus as person presses it, before its own handler runs.
+  ##   Safari gives it none, so card would not know what opened it, and key Tab would start anew.
+  discard DOCUMENT.addEventListener(cstring("click"), (proc(event: JsObject) =
+    let button = event.target.closest(cstring("button"))
+    if button.isTruthy and button != DOCUMENT.activeElement: button.focusInPlace),
+    true)
 
 
 proc loadFaces*() {.async.} =

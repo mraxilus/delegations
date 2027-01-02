@@ -4,7 +4,7 @@
 ##   Library is WebAssembly of package `onnxruntime-web`, which `webassembly.nim` opens.
 ##     Rest of package is script that checks and converts arrays, and nothing here needs it.
 ##     Cost: calls are those that package makes for itself, so new release can change them.
-##       No compiler checks them either, so verb `drive` hears recordings through them.
+##       No compiler checks them either, so subcommand `drive` hears recordings through them.
 ##   Each call returns once its work is done, so worker waits, and page that shows it never does.
 
 {.experimental: "strictFuncs".}

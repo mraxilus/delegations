@@ -29,6 +29,7 @@ import std/[algorithm, json, options, os, osproc, sequtils, strutils, tables, ti
 import ../src/pga_benchmark/[
   changes, files, gaps, guard, head, inspector, model, notes, proposals, trace
 ]
+from ../src/pga_benchmark/clock import CLOCK_TIMES
 from ../src/pga_benchmark/report import
   combineRuns, document, machineNow, nodeAlgebra, takenNow, IMPLEMENTATIONS
 import ../src/pga_benchmark/pages/[
@@ -505,6 +506,7 @@ proc readProposals(findings: var seq[Finding]): seq[Proposal] =
     let
       argument = directory / "proposal.md"
       change = directory / "change.md"
+      change_nimony = directory / "change_nimony.md"
       claims = directory / "claims.json"
     var parsed: JsonNode = nil
     if fileExists(claims):
@@ -515,6 +517,7 @@ proc readProposals(findings: var seq[Finding]): seq[Proposal] =
       if fileExists(change): readFile(change) else: "",
       parsed,
       directory,
+      if fileExists(change_nimony): readFile(change_nimony) else: "",
     )
     findings.add why
     for node in proposal.body:
@@ -538,6 +541,7 @@ proc candidates(
   ##     Program may import program of base.
   ##   Frozen proposal shapes none: library holds or dropped its edits, so they no longer apply.
   ##   One for Nimony shapes one that evaluation leaves out, so its edits still hold to pin.
+  ##     So do edits to port that proposal carries beside those at pin, over port and its bases.
   for (name, change) in changes:
     result.add Candidate(
       name: name,
@@ -571,6 +575,16 @@ proc candidates(
       programs: programs,
       claims: proposal.claims,
       is_apart: proposal.isTestedApart,
+    )
+    if proposal.change_nimony.edits.len == 0: continue
+    let (below, why_nimony) = changesNimony(proposals, proposal)
+    findings.add why_nimony
+    result.add Candidate(
+      name: proposal.name & "-nimony",
+      path: directory / "change_nimony.md",
+      changes: below & @[proposal.change_nimony],
+      claims: newJArray(),
+      is_apart: true,
     )
 
 
@@ -724,7 +738,7 @@ proc pagesBuilt(font_faces: Table[string, DataUrl]): OrderedTable[string, string
     )
   for _, document in evaluations.pairs: documents.add document
   let
-    spread = spread(documents)
+    spread = spread(documents, baselines)
     library = toLibrary(files, toSeq(baselines.values))
   for proposal in proposals:
     if proposal.isFrozen or proposal.name notin evaluations: continue
@@ -1073,14 +1087,14 @@ proc publishedAt(name, url: string) =
 
 proc tried(
   selected: seq[Candidate],
-  names_algebra: seq[string],
+  names_algebra: Table[string, seq[string]],
   taken: JsonNode,
   before: Table[string, JsonNode],
   findings: var seq[Finding],
 ) =
-  ## Try each candidate at pin on algebras named, and write each evaluation document.
-  ##   Candidate `before` names keeps times of that evaluation, on its own algebras, with its
-  ##     stamp moved to pin. Every other candidate is timed, stamped `taken`.
+  ## Try each candidate at pin on algebras named for it, and write each evaluation document.
+  ##   Candidate `before` names keeps times of that evaluation, with its stamp moved to pin.
+  ##     Every other candidate is timed, stamped `taken`.
   let toolchain = Toolchain(
     library: LIBRARY,
     work: BUILD / "evaluations",
@@ -1095,7 +1109,7 @@ proc tried(
     baselines: Table[string, JsonNode]
     pristine: Table[string, string]
   for (name, dimensions, is_conformal) in CONFIGS:
-    if name notin names_algebra: continue
+    if not selected.anyIt(name in names_algebra[it.name]): continue
     let algebra =
       evaluations.Algebra(name: name, dimensions: dimensions, is_conformal: is_conformal)
     algebras.add algebra
@@ -1110,7 +1124,7 @@ proc tried(
       (document, why) = runEvaluation(
         toolchain,
         candidate,
-        algebras.filterIt(earlier.isNil or earlier{"algebras"}.hasKey(it.name)),
+        algebras.filterIt(it.name in names_algebra[candidate.name]),
         baselines,
         pristine,
         suites_pin,
@@ -1128,7 +1142,8 @@ proc tried(
 proc evaluate(which: string, is_thorough: bool) =
   ## Try one change or proposal at pin, and write each evaluation document.
   ##   `all` tries every one that Nim 2 builds, and `stale` tries those `drive` would name.
-  ##   Evaluate rga4d and cga5d alone, or all four algebras when thorough.
+  ##   Evaluate rga4d and cga5d, each algebra that last evaluation holds, and all four when
+  ##     thorough.
   var findings: seq[Finding]
   let
     changes = readChanges(findings)
@@ -1151,8 +1166,15 @@ proc evaluate(which: string, is_thorough: bool) =
     "No change or proposal that Nim 2 builds has name `" & which & "`.",
   )
   let taken = %*{"date": now().format("yyyy-MM-dd"), "machine": machineNow(), "nim": commitNim(),
-    "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION}
-  tried(selected, algebrasEvaluated(is_thorough), taken, initTable[string, JsonNode](), findings)
+    "pga": pin, "flags": FLAGS, "runs": RUNS_EVALUATION, "builds": BUILDS_EVALUATION,
+    "clock": CLOCK_TIMES}
+  tried(
+    selected,
+    algebrasEvaluated(selected, is_thorough, tried_before),
+    taken,
+    initTable[string, JsonNode](),
+    findings,
+  )
   report(findings)
 
 
@@ -1229,10 +1251,8 @@ proc restamp() =
     proposals = readProposals(findings)
     candidates = candidates(changes, proposals, findings)
     before = readEvaluations()
-  var names_algebra: seq[string]
-  for document in before.values:
-    for name in document{"algebras"}.keys:
-      if name notin names_algebra: names_algebra.add name
+  var names_algebra: Table[string, seq[string]]
+  for name, document in before.pairs: names_algebra[name] = document{"algebras"}.keys.toSeq
   tried(
     candidates.filterIt(not it.is_apart and it.name in before and not before[it.name].isRestamped(
       pin,
@@ -1390,7 +1410,11 @@ proc sweep() =
       let library = measured{"library"}
       if not library.isNil and library.kind == JObject: medians[id] = library{"ns_median"}
     swept[$dimensions&"d"] = medians
-  let recorded = %*{"schema": 1, "kind": "sweep", "taken": documents[0]{"taken"},
+  var (taken, clocks) = (documents[0]{"taken"}.copy, newJObject())
+  for index, dimensions in SWEEP.toSeq:
+    clocks[$dimensions&"d"] = documents[index]{"taken", "clock_read"}
+  taken["clock_read"] = clocks  # Each dimension runs at clock of its own.
+  let recorded = %*{"schema": 1, "kind": "sweep", "taken": taken,
       "runs": RUNS_BENCH, "dimensions": swept, "digest_c": digests}
   writeKept(PATH_SWEEP, pretty(recorded) & "\n")
   echo "Recorded ", PATH_SWEEP
@@ -1499,14 +1523,14 @@ proc showFunction(symbol, algebra: string) =
       echo "   counts, callees folded in"
       echo "     multiplies    ", counts.multiplies
       echo "     divides       ", counts.divides
-      echo "     zero fills    ", counts.fills_zero, "   × ", size, " bytes"
+      echo "     zero fills    ", counts.fills_zero, "   of ", counts.bytes_zeroed, " bytes in all"
       echo "     intermediates ", counts.intermediates, "   × ", size, " bytes"
       echo "     copies        ", counts.copies, "   × ", size, " bytes"
       echo "     error checks  ", counts.checks
       echo "     lines of C    ", counts.lines
       echo ""
       echo "   bytes moved = operands read + result written"
-      echo "               + (zero fills + intermediates + copies) × width"
+      echo "               + zero fills + (intermediates + copies) × width"
       echo "     operands read     ", moved.bytes_read
       echo "     result written    ", moved.bytes_written
       echo "     zero fills        ", moved.bytes_zeroed

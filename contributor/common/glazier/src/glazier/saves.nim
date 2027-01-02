@@ -11,6 +11,8 @@
 ##   Others act in same folder, so save waits for disk first, and then asks what stands there.
 ##     Cost: file that lost its name is written once more at end.
 ##   Device and pipe take bytes as they come, since rename would put file in their place.
+##   Private file is that of its writer alone from its first byte, whatever stood at path.
+##     So it always takes place by rename, and only that of plain file or link, never followed.
 ##
 ##   Page hands file over to its browser, so `initSave` fails its build there, and names way.
 
@@ -165,6 +167,7 @@ when not defined(js):
     ##   Save owns its second file, so it moves and is never copied.
     is_begun: bool  ## Tell save under way from one that was never begun, or was moved away.
     is_old: bool  ## Tell whether file stood at path at start.
+    is_private: bool  ## Tell whether file is for its writer alone.
     path: string  ## Hold path that file is for.
     path_second: string  ## Hold path of second file, or nothing where none stands.
     file: File  ## Hold second file, or device itself.
@@ -306,6 +309,13 @@ when not defined(js):
     if result.len == 0: result = "."
 
 
+  proc pathWhole(path: string): string =
+    ## Name path from folder that program runs in now, wherever it runs at end.
+    if path.len == 0 or path.isAbsolute: return path
+    try: getCurrentDir() & DirSep & path
+    except OSError: path  # Folder that program runs in is gone.
+
+
   proc pathFollowed(path: string): string =
     ## Name file that path leads to, through each link, also one that stands nowhere yet.
     ##   So rename replaces file, and never link.
@@ -321,12 +331,12 @@ when not defined(js):
       let count = getFullPathNameW(newWideCString(path), letters_most, full, name)
       if count in 1..<letters_most: result = $full
     else:
+      result = path.pathWhole
       try:
-        if path.len > 0 and not path.isAbsolute: result = getCurrentDir() & DirSep & path
         for _ in 1..LINKS_MOST:
           let named = result.expandSymlink
           result = if named.isAbsolute: named else: result.folder & DirSep & named
-      except OSError: discard  # No link stands there, or folder that program runs in is gone.
+      except OSError: discard  # No link stands there.
 
 
   proc isOpenedNew(file: var File, path: string, is_private: bool): bool =
@@ -391,9 +401,24 @@ when not defined(js):
       handle >= 0 and file.isTaken(handle, is_plain = false)
 
 
+  when not defined(windows):
+    proc isNarrowed(handle: FileHandle): bool =
+      ## Give file rights of its writer alone, and tell whether it has them and is that writer's.
+      ##   Mask of person can take more than others' rights from new file, so they are given again.
+      ##   File system that has no rights for each file can still give these to all.
+      ##     It can also give each file to one owner, who would then read it in place of writer.
+      const own = Mode(0o600)
+      var stat: Stat
+      let error = if fchmod(handle, own) == 0: EPERM else: errno
+      if fstat(handle, stat) != 0: return false
+      result = Mode(int(stat.st_mode) and 0o7777) == own and stat.st_uid == geteuid()
+      if not result: errno = error
+
+
   proc openSecond(save: var Save) =
     ## Make second file in folder of path, or among temporary files where that folder takes none.
     ##   Latter is for old file that person can write, in folder that they cannot.
+    ##     Private file stays in its folder, since only rename puts it at its path.
     ##   Second file is private where old one stands, whose rights and lists can be narrower than
     ##       any that it would get here.
     for place in [save.path.folder, getTempDir()]:
@@ -406,14 +431,19 @@ when not defined(js):
         if cmpIgnoreCase(name, save.path.extractFilename) == 0: continue
         path_second = place & DirSep & name
         failure = none(OSErrorCode)
-        failure.heed(save.file.isOpenedNew(path_second, is_private = save.is_old), FILES_MOST)
+        failure.heed(
+          save.file.isOpenedNew(path_second, is_private = save.is_old or save.is_private),
+          FILES_MOST
+        )
         if failure != some(OSErrorCode(NAME_TAKEN)): break
       if failure.isNone:
         save.path_second = path_second
         save.failure = none(OSErrorCode)
+        when not defined(windows):
+          if save.is_private: save.failure.heed save.file.getFileHandle.isNarrowed
         return
       if save.failure.isNone: save.failure = failure
-      if not save.is_old: return
+      if save.is_private or not save.is_old: return
 
 
   proc holdSpare(save: var Save) =
@@ -426,18 +456,41 @@ when not defined(js):
       save.spare = max(0, handle)
 
 
-  proc initSave*(path: string): Save {.raises: [].} =
-    ## Begin save of file at path, which keeps what stands there until `finish`.
-    ##   `finish` gives error of system, one met here too.
-    ##   File that person may not write, folder, and path in no folder are refused here.
-    ##     So is save that system lacks two open files for.
-    ##   Program stops where path holds zero byte.
-    checkPath(path)
-    result = Save(is_begun: true, path: path)
+  proc ask(failure: var Option[OSErrorCode], path: string) =
+    ## Ask system whether what stands at path can still be written, which rename would pass over.
+    if failure.isSome: return
+    var old: File
+    failure.heed(old.isOpenedOver(path), FILES_MOST)
+    if not old.isNil: discard fclose(old)
+
+
+  when not defined(windows):
+    proc askPrivate(failure: var Option[OSErrorCode], path: string) =
+      ## Ask whether private file can take path: one that is free, or holds link or plain file.
+      ##   Anything else is refused, as device, whose place no file may take, and so is file that
+      ##       person may not write.
+      ##   Folder that all share, as that of temporary files, lets nobody take name of other owner
+      ##       away. So save there is refused before its first byte, and not once all are written.
+      var what, folder: Stat
+      if failure.isSome: return
+      failure.heed lstat(cstring(path), what) == 0
+      if failure == some(OSErrorCode(FILE_ABSENT)): failure = none(OSErrorCode)
+      elif failure.isNone:
+        if S_ISREG(what.st_mode): failure.ask(path)
+        elif not S_ISLNK(what.st_mode):
+          failure = some(OSErrorCode(if S_ISDIR(what.st_mode): EISDIR else: NAME_TAKEN))
+        if failure.isNone and stat(cstring(path.folder), folder) == 0 and
+            (int(folder.st_mode) and int(S_ISVTX)) != 0 and
+            geteuid() notin [Uid(0), folder.st_uid, what.st_uid]:
+          failure = some(OSErrorCode(EPERM))
+
+
+  proc begin(save: var Save, path: string) =
+    ## Settle path of file, and open it where it is device, which then takes bytes itself.
     if path.isDevice:  # Asked before links are followed, since that of shell leads to no path.
-      result.failure.heed(result.file.isOpenedDevice(path), FILES_MOST)
+      save.failure.heed(save.file.isOpenedDevice(path), FILES_MOST)
       return
-    result.path = path.pathFollowed
+    save.path = path.pathFollowed
 
     # Ask system for old file as one to write, since rename would pass over right to do so.
     #   Free path is one that has name, and where system finds nothing.
@@ -446,13 +499,42 @@ when not defined(js):
     var
       old: File
       failure: Option[OSErrorCode]
-    failure.heed(old.isOpenedOver(result.path), FILES_MOST)
-    result.is_old = failure.isNone
-    if result.is_old: discard fclose(old)
+    failure.heed(old.isOpenedOver(save.path), FILES_MOST)
+    save.is_old = failure.isNone
+    if save.is_old: discard fclose(old)
     elif failure != some(OSErrorCode(FILE_ABSENT)) or path.extractFilename.len == 0 or
-        path.fileExists or result.path.symlinkExists:
-      result.failure = failure
-      return
+        path.fileExists or save.path.symlinkExists:
+      save.failure = failure
+
+
+  when not defined(windows):
+    proc beginPrivate(save: var Save, path: string) =
+      ## Settle path of private file, whose link is replaced and never followed.
+      save.path = path.pathWhole
+      save.failure.askPrivate(save.path)
+      if save.failure.isNone and path.extractFilename.len == 0:
+        save.failure = some(OSErrorCode(FILE_ABSENT))  # Path names no file.
+
+
+  proc initSave*(path: string, is_private = false): Save {.raises: [].} =
+    ## Begin save of file at path, which keeps what stands there until `finish`.
+    ##   `finish` gives error of system, one met here too.
+    ##   File that person may not write, folder, and path in no folder are refused here.
+    ##     So is save that system lacks two open files for.
+    ##   Private file has rights 0600 from its first byte, whatever mask of person is.
+    ##     It replaces plain file or link at path, which loses rights, owner and attributes.
+    ##       Second name of old file keeps its bytes, and link is never followed.
+    ##         So link to device is replaced too, as root can do to `/dev/stdout`.
+    ##     Pipe, device and folder that takes no new file are refused. So is file system that gives
+    ##         file no such rights, or other owner than its writer.
+    ##     Windows gives each new file rights of its folder, so nothing is other there.
+    ##   Program stops where path holds zero byte.
+    checkPath(path)
+    result = Save(is_begun: true, is_private: is_private and not defined(windows), path: path)
+    when defined(windows): result.begin(path)
+    else:
+      if is_private: result.beginPrivate(path) else: result.begin(path)
+    if result.failure.isSome or not result.file.isNil: return
     result.openSecond
     result.holdSpare
 
@@ -633,14 +715,6 @@ when not defined(js):
     true
 
 
-  proc ask(failure: var Option[OSErrorCode], path: string) =
-    ## Ask system whether what stands at path can still be written, which rename would pass over.
-    if failure.isSome: return
-    var old: File
-    failure.heed(old.isOpenedOver(path), FILES_MOST)
-    if not old.isNil: discard fclose(old)
-
-
   proc isCopiedOver(failure: var Option[OSErrorCode], save: Save): bool =
     ## Write second file over old one, which keeps its name, its owner and all else.
     ##   Tell whether path holds other file than before, also where failure says that it is mixed.
@@ -695,8 +769,10 @@ when not defined(js):
       save.failure.heed save.spare < HANDLE_FIRST or save.spare.closeOfSystem == 0
       save.spare = 0
       is_free = save.path.isFree(is_free_else = not save.is_old)
-      if not is_free: save.failure.ask(save.path)
-      is_movable = save.failure.isNone and (is_free or save.isLikened)
+      when not defined(windows):
+        if save.is_private: save.failure.askPrivate(save.path)
+      if not is_free and not save.is_private: save.failure.ask(save.path)
+      is_movable = save.failure.isNone and (is_free or save.is_private or save.isLikened)
       let is_named = save.failure.isNone and save.failure.isNamed(save)
       if is_named or save.failure.isSome: break
       if is_again: save.failure = some(OSErrorCode(FILE_ABSENT))
@@ -711,7 +787,7 @@ when not defined(js):
         if failure.isNone:
           save.path_second = ""
           failure.settleFolder(save.path.folder)  # Old file is gone by now, whatever disk answers.
-        elif is_free: save.failure = failure
+        elif is_free or save.is_private: save.failure = failure
         else:
           when defined(windows):
             save.failure.heed(save.file.open(save.path_second, fmRead), FILES_MOST)
@@ -735,7 +811,7 @@ else:
 
   type Save* = object  ## Define save that no page begins.
 
-  proc initSave*(path: string): Save {.error: REFUSAL.}
+  proc initSave*(path: string, is_private = false): Save {.error: REFUSAL.}
     ## Refuse on page.
 
   proc add*[B: char | uint8](save: var Save, bytes: openArray[B]) {.error: REFUSAL.}

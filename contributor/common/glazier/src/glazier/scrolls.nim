@@ -59,7 +59,7 @@ const  #  Fix how long one run of wheel stays with part.
   PIXELS_TURNS = 10.0  ## End it once pointer stands so far from where run began.
 
 const  #  Fix what finger does, and how its speed is read.
-  PIXELS_SLOP = 15.05
+  PIXELS_SLOP* = 15.05
     ## Take finger that moved further than this for one that scrolls.
     ##   Chromium leaves 15, and adds this much for place that stands between two pixels.
   PIXELS_SLOP_CUT = 15.0  ## Leave this much out of first move, so part does not jump.
@@ -180,14 +180,31 @@ func pixelsTurn*(lines: Option[uint32], height: float): float =
   else: float(lines.get) * PIXELS_LINE
 
 
+func isGoingOn(turns: Turns; now, x, y: float; modifiers: int): bool =
+  ## Tell whether turn of wheel belongs to run of those before it, which goes on over one place.
+  now - turns.turned < SECONDS_TURNS and hypot(x - turns.x, y - turns.y) < PIXELS_TURNS and
+      modifiers == turns.modifiers
+
+
+func isSameRun*(turns: var Turns; now, x, y: float; modifiers: int): bool =
+  ## Tell whether turn of wheel belongs to run of those before it, and keep it as last of them.
+  ##   Part that run moves stays same until new run begins.
+  result = turns.isGoingOn(now, x, y, modifiers)
+  if not result: turns = Turns(x: x, y: y, modifiers: modifiers, is_part: true)
+  turns.turned = now
+
+
 func isOfPart*(turns: var Turns; now, x, y: float; modifiers: int; is_taken: bool): bool =
   ## Tell whether this turn of wheel moves part that scrolls, and not what stands under pointer.
   ##   `is_taken` says that pointer stands on something that takes wheel, as field of number does.
   ##   Run that began over part stays with it, so field that comes under pointer keeps its number.
   ##   Run that began over such field asks again at each turn, since page answers each itself.
-  let is_same = turns.is_part and now - turns.turned < SECONDS_TURNS and
-      hypot(x - turns.x, y - turns.y) < PIXELS_TURNS and modifiers == turns.modifiers
-  if not is_same: turns = Turns(x: x, y: y, modifiers: modifiers, is_part: not is_taken)
+  if not (turns.is_part and turns.isGoingOn(now, x, y, modifiers)): turns = Turns(
+    x: x,
+    y: y,
+    modifiers: modifiers,
+    is_part: not is_taken
+  )
   turns.turned = now
   turns.is_part
 
@@ -436,6 +453,9 @@ func isScrolling(scroll: Scroll): bool =
 func isGliding(scroll: Scroll): bool =
   ## Tell whether wheel or key has part, or is about to, and no finger took it from them.
   scroll.asked.isSome or (scroll.glide.isSome and not scroll.glide.get.is_ending)
+
+func isHeld*(scroll: Scroll): bool = scroll.finger.isSome
+  ## Tell whether finger that part follows is down, so next one that lands moves nothing.
 
 
 func isMoving*(scroll: Scroll): bool =

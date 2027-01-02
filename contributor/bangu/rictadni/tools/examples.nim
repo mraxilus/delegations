@@ -31,9 +31,10 @@
 ##       suites find example by name, `suggester` reads argument, and answer of no tags fails
 ##       whole. Hops stay unmarked, empty by right for text given.
 ##       Cost: `mapIt` over examples fails compile, as `entries.nim` says of entries.
-##   Command printed names service.
+##   Command printed names service, and model and effort that service takes first.
 ##   It sets every other variable of settings `suggester` reads empty, workspace included.
-##   So no setting shell exports changes replay.
+##   So no setting that shell exports, or that file of person holds, changes replay.
+##     Cost: file that cannot be read still stops command, as it stops each run.
 ##   Directory of examples takes mode `0755` whatever umask.
 ##   It does so since `suggester` refuses directory every user may write.
 ##   Suite holds both, running each command printed under umask `000`.
@@ -95,17 +96,17 @@ const  #  Fix labels, texts and worked examples that subcommand writes.
       argument: TEXT_ALICE,
       hops: @[],
       tags: @[
-        ("cukta", "book", 85), ("nixli", "girl", 80), ("ractu", "rabbit she follows", 80),
-        ("kevna", "rabbit hole", 60), ("mensi", "sister", 45), ("mlatu", "grinning cat", 45),
-        ("nobli", "queen, as noble", 35), ("traji", "queen, as highest", 30),
-        ("turni", "queen, as ruler", 30), ("pixra", "picture", 20), ("tatpi", "tired", 10),
+        ("cukta", "book", 45), ("nixli", "girl", 40), ("ractu", "rabbit she follows", 40),
+        ("kevna", "rabbit hole", 20), ("mensi", "sister", 15), ("mlatu", "grinning cat", 15),
+        ("nobli", "queen, as noble", 7), ("traji", "queen, as highest", 5),
+        ("turni", "queen, as ruler", 5), ("pixra", "picture", 3), ("tatpi", "tired", 2),
       ],
     ),
     Example(
       name: "lojban",
       argument: "mi ciska lo xatra",
       hops: @[],
-      tags: @[("xatra", "letter", 85), ("ciska", "writing", 75)],
+      tags: @[("xatra", "letter", 60), ("ciska", "writing", 55)],
     ),
     Example(
       name: "page", argument: "https://example.org/alice",
@@ -116,8 +117,8 @@ const  #  Fix labels, texts and worked examples that subcommand writes.
         )),
       ],
       tags: @[
-        ("cukta", "book", 85), ("ractu", "rabbit", 80), ("kevna", "rabbit hole", 70),
-        ("nixli", "girl", 60), ("mensi", "sister", 45), ("tatpi", "tired", 10),
+        ("cukta", "book", 45), ("ractu", "rabbit", 40), ("kevna", "rabbit hole", 30),
+        ("nixli", "girl", 20), ("mensi", "sister", 15), ("tatpi", "tired", 2),
       ],
     ),
   ]
@@ -206,11 +207,12 @@ func toExchanges*(example: Example, service: Service): seq[Exchange] =
 func toCommand*(example: Example, service: Service): string =
   ## Render shell command replaying example under service from `DIRECTORY_EXAMPLES`.
   ##   Project folder runs command.
-  ##   Service is named, and endpoint, model, effort and workspace are set empty.
-  ##   Each is set under new name and under old one that `suggester` still reads (#946).
-  ##   So no setting shell exports reaches run.
-  "RICTADNI_SERVICE=" & $service & " RICTADNI_ENDPOINT= RICTADNI_MODEL= RICTADNI_EFFORT= " &
-      "RICTADNI_WORKSPACE= LOJBAN_TAGGER_ENDPOINT= LOJBAN_TAGGER_MODEL= LOJBAN_TAGGER_EFFORT= " &
+  ##   Service, model and effort are named, since file of settings counts where variable is empty.
+  ##   Endpoint and workspace are set empty, since no file names them.
+  ##   Old name that `suggester` still reads (#946) counts only where new one is empty.
+  let settings = service.toSettings
+  "RICTADNI_SERVICE=" & $service & " RICTADNI_MODEL=" & settings.model & " RICTADNI_EFFORT=" &
+      $settings.effort.get & " RICTADNI_ENDPOINT= RICTADNI_WORKSPACE= LOJBAN_TAGGER_ENDPOINT= " &
       "LOJBAN_TAGGER_WORKSPACE= binaries/suggester --replay:" & DIRECTORY_EXAMPLES & " " &
       example.argument.quoteShell
 

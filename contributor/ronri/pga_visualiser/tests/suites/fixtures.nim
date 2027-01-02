@@ -11,8 +11,8 @@ import std/[
 
 import pga
 import ../../src/pga_visualiser/[
-  boundary, camera, fingers, format, framing, help, history, interaction, marker, message, motors,
-  neighbourhood, objects, orrery, picking, scene, selection, shown, starfield, storyboard,
+  boundary, camera, fingers, format, framing, help, history, interaction, message, motors,
+  neighbourhood, objects, orrery, outline, picking, scene, selection, shown, starfield, storyboard,
   tessellate, wording,
 ]
 # Arena, PNG encoder and GIF encoder are desktop-only.
@@ -26,9 +26,9 @@ when not defined(js):
 # Re-exported, so each suite module imports this one module and names nothing twice.
 export
   math, options, os, random, sets, strformat, strutils, tables, unicode, unittest,
-  pga, boundary, camera, fingers, format, framing, help, history, interaction, marker, message,
-  motors, neighbourhood, objects, orrery, picking, scene, selection, shown, starfield,
-  storyboard, tessellate, wording
+  pga, boundary, camera, fingers, format, framing, help, history, interaction, message, motors,
+  neighbourhood, objects, orrery, outline, picking, scene, selection, shown, starfield, storyboard,
+  tessellate, wording
 when not defined(js):
   export arena, endians, gif, image
 

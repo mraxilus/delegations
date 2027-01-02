@@ -277,6 +277,8 @@ quit(execCmd("nim c --hints:off --compileOnly tools/page.nim"))
   test "IX.6 program that still writes as its drive ends costs no verdict of any drive":
     # Case as found by review: child of browser wrote to temporary folder as koch removed it.
     #   Removal raised, so finding of drive that failed beside it went too.
+    # Child writes by `true`, since `: >` ends `dash` where its folder is gone (#2269).
+    #   Nobody then answered `stop`, and this test waited for it until `timeout`.
     let
       root = createTempDir("delegations_", "_leaves")
       temporary = getTempDir()
@@ -284,17 +286,21 @@ quit(execCmd("nim c --hints:off --compileOnly tools/page.nim"))
     const
       leaves = "contributor/ronri/leaves"
       fails = "contributor/ronri/fails"
+      rounds = 100
+        # Bound rounds until child writes while koch removes its folder.
+        #   Held to one core, later round does so in some 8%, and 20 of them failed 3 of 40 runs.
     root.writeInto(leaves & "/" & FILE_SCRIPT, """
 import std/[os, osproc]
 const LOOP = "i=0; until [ -e stop ] || [ $i -ge 1000000 ]; do i=$((i+1)); " &
-  ": > \"$TMPDIR/$((i % 1000))\"; done; : > stopped"
+  "true > \"$TMPDIR/$((i % 1000))\"; done; : > stopped"
 discard startProcess("/bin/sh", args = ["-c", LOOP])
 sleep(50)  # Child writes before drive ends, and goes on past it.
 """)
     root.writeInto(fails & "/" & FILE_SCRIPT, "quit(3)\n")
     putEnv("TMPDIR", root)  # So folder that stays goes with root.
     defer: putEnv("TMPDIR", temporary)
-    for _ in 1..3:
+    for _ in 1..rounds:
+      if toSeq(walkDirs(root / "koch_*_run")).len > 0: break
       try:
         check root.runDrives([leaves, fails].mapIt(Target(directory: it))).mapIt(it.path) ==
           [fails & "/" & FILE_SCRIPT]

@@ -80,6 +80,19 @@ suite "Settings of terminal":
     check "no list".read.unread.len == 1
 
 
+  test "line that counts for nothing is told too, so that none goes in silence":
+    let unread = "(teacher 1\n  (copied on)\n  note\n  (copied off)\n)\n(grown on)\n".read.unread
+    check unread.mapIt(it.line) == @[3, 4, 6]
+    check unread[1].words == "`copied` stands more than once, and this one counts."
+    check unread[2].words == "This stands outside the list of `teacher`."
+
+
+  test "lines are told in order where file holds no list of page too":
+    let unread = "\n(copied on)\n# note\n".read.unread
+    check unread.mapIt(it.line) == @[1, 3]
+    check unread[0].words == "No `(teacher ...)` stands here."
+
+
   test "file that is not there is refused too":
     let unread = readFileSettings("nowhere" / "none.nif").unread
     check unread.mapIt((it.line, it.source)) == @[(0, "")]

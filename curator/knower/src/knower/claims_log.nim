@@ -113,8 +113,10 @@
 ##     That is first dependency of knower, which koch compiles, and `protoc` at each stop of each
 ##         delegate.
 ##     Row then spans 14 lines, which `union` joins into one block that `protoc` refuses.
-##   Rejected: tokens summed from transcript of subagent.
-##     Cost would need price of each model in code, and reflection states both.
+##   Row keeps tokens and cost that reflection states.
+##     `stop` refuses one over 5% off count of transcript (`usages.nim`, `D1 a` of #2203).
+##     Cost: reply to refusal passes unread, so row can still hold such figure.
+##     Rejected: count of transcript in row, which then differs from text of `result`.
 ##   Rejected: unit read from text of estimate, which design gives its cells (7194411522).
 ##     So `Number` holds unit, under new number.
 ##   Cost: rows of reflection that blocks of several calls of one kind each hold take latest call.
@@ -435,8 +437,6 @@ func claimsTurn*(
     if delegate.isNone or entry.isNone: continue  # Transcript of no UUID names no row (IV.2).
     let
       named = reflection.text.kindNamed(kinds)
-      figures_subagent = reflection.text.figuresLine(LABELS_SUBAGENT)
-      figures_critic = reflection.text.figuresLine(LABELS_CRITIC)
       rows = reflection.text.rowsReflection
       counts = forecasts.mapIt(rows.countQuoting(it))
     for n, row in rows:
@@ -447,8 +447,7 @@ func claimsTurn*(
       let (call, forecast) = (subagents.calls[found.get.call], found.get.forecast)
       if forecast.is_estimate and forecast.estimate.isNone: continue
       let
-        figures = (if call.kind == KIND_CRITIC and call.kind != named: figures_critic
-          else: figures_subagent)
+        figures = reflection.text.figuresCall(call.kind, named)
         identity = [reflection.delegate, call.id, $forecast.position].join("/")
         claim = Claim(
           date: reflection.timestamp[0 ..< min(LENGTH_DATE, reflection.timestamp.len)],

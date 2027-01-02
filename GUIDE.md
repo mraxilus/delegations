@@ -361,9 +361,15 @@ Then the subagent runs, and these steps follow:
   names you as its marker.
 - **Write the reflection when the critic reports, or when the report comes where no critic
   follows**, before any sign-off or working line. Give the subagent a line, and the critic one
-  where it ran. Each line holds the tokens summed over its requests,
-  the cost at list price, the calls and the time. The tokens of a request are its input, cache
-  write, cache read and output tokens. Each request counts once, by its `requestId`.
+  where it ran. Each line holds the tokens, the cost at list price, the calls and the time.
+- **Take those four figures from the line that the prompt hook gives with the report** (#2203D1 a).
+  koch counts them from the transcript of the subagent, at the list price of each model. The tokens
+  are those of input, cache write, cache read and output, and each request counts once. The `stop`
+  hook refuses a reflection whose tokens or cost lie over 5% off that count. It holds the line of a
+  critic too. Where no line comes, count the figures from that transcript yourself.
+- **A model that the table of prices lacks takes no check.** `curator/knower` keeps that table, in
+  `usages.nim`. Where a model is missing or a price moved, open an issue with the label
+  `curator/knower`.
 - **The reflection holds two tables, each with its bold label and one sentence.**
   `**Judgements.**` takes the columns `#`, `State`, `%`, `Judgement` and `Result`, and
   `**Estimates.**` takes `#`, `State`, `Estimate @ 90%` and `Result`. A table where a row needs a
@@ -419,6 +425,14 @@ Then the subagent runs, and these steps follow:
   rows of two pull requests conflict only where one of them rolls the log (#1676). `claims.txtpb`
   holds the older rows. Each row is one `Claim` of `curator/knower/src/knower/claims.proto` (#964),
   and takes the call whose block holds its claim.
+- **Correct a wrong figure of your own log in its row** (#2203D2 a).
+  - Change the tokens or the cost in each row of that call.
+  - Change the result of its estimate, and the mark that its range then gives.
+  - A hit that becomes a miss takes an arrow and its cause. A miss that becomes a hit loses both.
+  - Never change a claim, its chance or its range.
+  - Make the correction a commit of its own, whose body gives the evidence.
+  - Where you find a wrong price, correct each row that used it. Do not stop at the rows that help
+    your score.
 - **The `stop` hook also adds a row for each ruling of the Architect on a decision.** The row
   has the kind `pick`. It holds the chance of each option, and the option that the ruling names
   (#1435). The log scores the row as Metaculus scores a question of several outcomes,
@@ -566,6 +580,33 @@ its pages. Take such code as a copy that names its original (Article II.9).
   XIII.10 asks for such a suite, where the project shows words of a language that a parser reads.
   `koch check` refuses the import in each other file of the project (#2153D1 a).
 
+**Look in this table before you write a part of your own** (#2210D1 a). Article II.8 asks you to
+import the shared project that has it.
+
+- A project of `contributor/common/` exists so that others import it, so your need is reason enough.
+- So is a rule that asks for the part, as `STYLE.md` §3 asks for crier and §4 for bouncer.
+- Import each other one only where it is fundamental to your work.
+- Name the need in the header of the module that imports it, as step 4 says.
+
+| Your program needs | Import |
+| --- | --- |
+| The time or the work of some code | `contributor/common/tallier` |
+| Settings in a file, or actions by key, touch, typed line or voice | `contributor/common/tailor` |
+| A window, letters and shapes, a picture, a film or a saved file | `contributor/common/glazier` |
+| How a part scrolls, or what keys do in a text field | `contributor/common/glazier` |
+| A test that longer words fit, or that finds words in a source | `contributor/common/glazier` |
+| To print the findings of a check, for a person and for a log | `curator/crier` |
+| An identifier that the build checks against its type | `curator/bouncer` |
+| To run independent jobs, one for each core | `curator/knoller` |
+| To parse Lojban | `contributor/bangu/ricysoho` |
+
+Where a shared project lacks a part, open an issue that asks for it. Give that issue the role of the
+project as its label. Until the project has the part, you can write it yourself, with the number of
+the issue beside it. Take yours out once the project has it.
+
+Where you start a project in `contributor/common/`, ask for its row here, on an issue with the label
+`curator`.
+
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
 `atlas.config`. Do these steps in place of step 2, as `curator/assayer` requires knoller and
@@ -590,9 +631,25 @@ and the start hook name each such commit that lags `main`. The notice counts eac
 `main` that changed the folder outside its records. That notice fails nothing, since the lock builds
 as it did.
 
+**Read about each download from outside this repository before you take it.** It can run code as it
+arrives, and that code can read all that you can. So read who publishes it, where its source is and
+how old it is, in a command of its own. Take it, install it and run it in later commands, once you
+have read the answer. The Architect ruled it for each project, and for a trial outside each one
+(#1525D38).
+
+- A download is a package of any manager, a program, a script, an archive, the weights of a network,
+  or a clone. Some forms of weights run code as a program loads them.
+- A page or a document that you only read is no download, since nothing of it runs.
+- What a lock of this repository names was read as it came in. So `npm ci` and `atlas install` need
+  no read.
+- The `bash` hook refuses a download that no lock names, where no earlier call of yours asked
+  about its name. A call asks through the manager, `gh`, `curl`, `WebFetch` or `WebSearch`.
+- The hook sees no download inside a script, and none whose name stands behind a variable. Nor does
+  it know what you read. You hold both.
+
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
-an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
-of Atlas from outside this repository, for an action of a workflow, and for Nim.
+an account can be hijacked, so the Architect ruled each point. They hold for each download that runs
+here, for an action of a workflow, and for Nim.
 
 - An older version is fine while it is maintained and has the latest security fixes. To lag the
   newest release is no fault alone. A version that gets no more security fixes is one. Nim alone
@@ -679,6 +736,18 @@ A repair that no importer can see asks nobody. A repair of a serious fault goes 
 lock protects each importer that pins one, since a change reaches it only once it moves its pin. An
 importer by path, as a curator project is, takes the change at once.
 
+**`koch check-costs` says which importers your change makes slower** (#2310D1 a). It builds the
+probes of each importer beside `main`, and again beside your branch, and it compares the two. So the
+version that an importer pins plays no part.
+
+- **Each probe that runs more than 5% more instructions is named, and your run still passes.** Find
+  the cause, or post the line on the shared issue. The importer then knows it before it moves its
+  pin.
+- **An importer whose probes read no file that you changed is left out.** One that does not build
+  beside `main`, or beside your branch, gives no count. The run says so, and goes on.
+- **By hand:** `nim r koch count-costs <importer> --beside:<tree>` counts one importer beside a
+  checkout that you name.
+
 ### How far some rules reach
 
 Some rules of the constitution read wider or narrower than they mean. Each line gives the bound.
@@ -727,7 +796,9 @@ one source, and koch builds all three from it.
      reader who does not know the project.
    - A project of one page has one row, and that page is its home. koch builds none for it, so the
      title of the row opens with the name of the project.
-   - koch reads no word of the table, so write it in the language of your records.
+   - Give a page that a person uses as a program, as an editor, the state `tool`, also where it is
+     your home page. koch reads no other word of the table but `en` below. So write the rest in the
+     language of your records.
    - The page of the repository and those of the domains are in English. So where your records keep
      another language, write one row right below the first, as ``| `en` | home | `the text` |``. It
      gives the text of the first row in English. `koch check-files` asks for it.
@@ -777,9 +848,13 @@ one source, and koch builds all three from it.
    - `nim r koch name-pages contributor/<domain>/<project>` prints the title of each page of the
      table, and one line of HTML with the same path as links. Nobody types a path.
    - Give the title as `title` in each call that publishes, also where it stays the same. The hook
-     on such a call refuses another title for a page of the table, and a page that does not link
-     its path. Any other page, as one made from film, takes a title of the same form.
-   - Put the line of HTML above the heading of the page. The heading itself stays short.
+     on such a call refuses another title for a page of the table. It also refuses a page to read
+     that does not link its path. Any other page, as one made from film, takes a title of the same
+     form.
+   - Put the line of HTML above the heading of a page to read. The heading itself stays short.
+   - **Show no such line on a page that a person uses as a program.** It belongs to a page to read,
+     and looks out of place over the name of a program. koch knows such a page by its state `tool`,
+     and prints the line for it too, so leave it out.
    - Give each page an icon of its own, where the tool takes one. A narrow tab cuts the end of a
      title, which is the part that differs.
 5. **Give a page that the repository must not name in a file outside it.** A page made from film is
@@ -798,7 +873,7 @@ one source, and koch builds all three from it.
    and `curator` gives the page of the curator projects. With no folder, koch writes
    `repository.html` there.
    - The first address in the `README.md` of a domain is that of its page. The path of each page
-     below it then links it, and the hook asks for that link.
+     to read below it then links it, and the hook asks for that link.
    - The page of the repository gives each domain one row, also where the domain holds no project
      yet. Its picture and its name open the page of the domain, once that page stands. Each name in
      its list opens the home page of that project.
@@ -983,6 +1058,14 @@ machine never moves a count (Article VII.10).
    paragraph: `Cost: countUp, join: sign is read twice, so sum is exact`. It names each probe that
    it explains, and a probe that no trailer names still fails (#1949). A probe that you rename or
    remove takes such a trailer too. Write `join of shapes` where two modules hold a `join`.
+
+**Each routine that you import from another project has a probe that reaches it, or a reason**
+(#2310D1 a). Without one, a change there can slow your project, and no count moves. `check-costs`
+names such a routine at its first use, outside `tests/` and `tools/`. It reads names, so one probe
+answers for each routine of that name. Write a probe where somebody waits for the routine. Else name
+it in a comment of `tests/probes.nim`, as
+`Unprobed: toPlace, word: one start reads each of them once.` An import of `tallier` needs neither,
+since an instrument runs only where somebody measures.
 
 The check reads compiled programs alone, and no page. So a drive of the project compares what a page
 costs (Article VII.10). `koch check-files` names a project with no file of probes. It cannot see a
@@ -1515,7 +1598,8 @@ Architect asked for this (#1291), since a question costs a ruling even where its
 - An option is clearly better where you would recommend it, and you give it 60% or more as the pick
   of the Architect (#1720). The number of options does not move that limit. Choose it, and record
   the choice and its reason in the home where the decision would have gone. That the present form
-  is good enough is no such reason (`CONSTITUTION.md`, Precedence).
+  is good enough is no such reason, and that the gain is minimal is one (`CONSTITUTION.md`,
+  Precedence).
 - Put a decision to the Architect where no option meets both. Put it at any chance where the choice
   does one of these:
   - binds another role or a rule of the charter

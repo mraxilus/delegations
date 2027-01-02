@@ -12,11 +12,19 @@
 ##     | ring    | colour                                  |
 ##     | stop    | which press of Tab brought ring here    |
 ##     | pointer | shape, as style sheets name it          |
+##     | keys    | what takes them: `control` or `view`    |
+##     | marked  | text that mouse marked, as copy has it  |
+##     | missed  | act of chance that found nothing        |
 ##     | said    | role, name, value, states, description  |
+##     | list    | rank of lit entry, count of entries     |
+##     | entry   | its rank from top, words                |
+##     | field   | rank of entry that it shows             |
 ##     |---------|-----------------------------------------|
-##   Pointer has no place, so its four figures are zero.
+##   Last three tell of list that stands open, and its field; window alone has first and last one.
+##   Pointer, keys, marked text, missed act and entry on page have no place, so their four figures
+##       are zero. Marked text writes `⏎` for new line and `⇥` for tab.
 ##   Colour is red, green, blue in 0 .. 255 and alpha in 0 .. 1, with opacity of all over it.
-##   Cost: curves, markers and scene itself are in neither log, since page draws them on canvas or
+##   Cost: curves, outlines and scene itself are in neither log, since page draws them on canvas or
 ##       as vectors; pictures beside each log hold them for eye.
 ##   Pure, so suite reaches it on both backends.
 
@@ -31,7 +39,13 @@ import std/[algorithm, math, options, sequtils, strformat, strutils]
 type
   Kind* {.pure.} = enum  ## Define what one line of log stands for.
     Box = "box"
+    Entry = "entry"
+    Field = "field"
+    Keys = "keys"
+    List = "list"
     Mark = "mark"
+    Marked = "marked"
+    Missed = "missed"
     Pointer = "pointer"
     Ring = "ring"
     Said = "said"
@@ -59,7 +73,8 @@ const  #  Fix how far two front-ends may stand apart before reader sees it.
   PIXELS_SAME_MOST = 40.0
     ## Take two of same words for one text where they stand at most this far apart.
   COUNT_CELLS: array[Kind, int] = [
-    Kind.Box: 4, Kind.Mark: 2, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1,
+    Kind.Box: 4, Kind.Entry: 2, Kind.Field: 1, Kind.Keys: 1, Kind.List: 2, Kind.Mark: 2,
+    Kind.Marked: 1, Kind.Missed: 1, Kind.Pointer: 1, Kind.Ring: 1, Kind.Said: 5, Kind.Stop: 1,
     Kind.Text: 4, Kind.Tick: 1,
   ]
 
@@ -111,10 +126,15 @@ func apart(a, b: Drawn): seq[string] =
     if isColourApart(a.cells[2], b.cells[2]): result.add &"fill {b.cells[2]} for {a.cells[2]}"
     if a.cells[1] != "0" and isColourApart(a.cells[3], b.cells[3]):
       result.add &"border {b.cells[3]} for {a.cells[3]}"
+  of Kind.Entry, Kind.Field, Kind.List, Kind.Marked: discard  # See `compareListed` and next one.
+  of Kind.Keys:
+    if a.cells[0] != b.cells[0]: result.add &"taken by {b.cells[0]} for {a.cells[0]}"
   of Kind.Mark:
     if abs(a.cells[0].parseFloat - b.cells[0].parseFloat) > TURN_APART_MOST:
       result.add &"turned {b.cells[0]} for {a.cells[0]}"
     if isColourApart(a.cells[1], b.cells[1]): result.add &"colour {b.cells[1]} for {a.cells[1]}"
+  of Kind.Missed:
+    if a.cells[0] != b.cells[0]: result.add &"act `{b.cells[0]}` for `{a.cells[0]}`"
   of Kind.Text:
     if a.cells[0] != b.cells[0]: result.add &"font face {b.cells[0]} for {a.cells[0]}"
     if abs(a.cells[1].parseFloat - b.cells[1].parseFloat) > SIZE_APART_MOST:
@@ -140,7 +160,8 @@ func named(one: Drawn): string =
   if one.kind == Kind.Text: &"text `{one.cells[3]}` at {place}"
   elif one.kind == Kind.Said: &"{one.cells[0]} said `{one.cells[1]}` at {place}"
   elif one.kind == Kind.Stop: &"stop {one.cells[0]} at {place}"
-  elif one.kind == Kind.Pointer: "pointer"
+  elif one.kind in {Kind.Keys, Kind.Pointer}: $one.kind
+  elif one.kind == Kind.Missed: &"missed act `{one.cells[0]}`"
   else: &"{one.kind} at {place}"
 
 
@@ -311,9 +332,14 @@ func findingsUnnamed(frame: seq[Drawn], side: string): seq[string] =
 
 #[ Script of States ]#
 
+type WalkAlike* = tuple[name, scale, script: string]
+  ## Define walk of both sides: its name, scale of screen that they walk it at, and its script.
+
 const
-  MARK_ABOVE = "above "  ## Open mark of state that is compared down to height it gives.
   MARK_ALONE = "alone"  ## Open line of script that names words of one front-end alone.
+  MARK_CHANCE* = "chance"
+    ## Open script that `wander.nim` wrote: act that finds nothing goes to log there, and is no
+    ##     fault by itself. Page marks no words outside fields then, as window marks none.
   SCRIPT_ALIKE* = """
 alone | pga
 alone | algebra
@@ -345,14 +371,8 @@ alone | · wait
 alone | full pixel ratio
 rest | 240
 state | open
-over | Delegations | 0
-rest | 60
-state | path-over
-move | 1200 120
 travel | 1
 state | travel-view
-travel | 1
-state | travel-path
 travel | 1
 state | travel-brand
 travel | 6
@@ -475,7 +495,7 @@ click | CAMERA | 0
 state | help-camera
 click | KEYS | 0
 state | help-keys
-travel | 13
+travel | 12
 state | travel-help
 click | OPERATIONS | 0
 state | help-operations
@@ -505,7 +525,7 @@ tick |  | 1
 tick |  | 2
 state | picked-two
 key | /
-travel | -16
+travel | -15
 state | travel-picks
 click | apply | 1
 state | picker
@@ -604,7 +624,7 @@ key | Escape
 click | view | 0
 rest | 60
 state | view
-travel | 23
+travel | 22
 state | travel-view-section
 tap | 45 | 0
 state | finger-number
@@ -850,6 +870,11 @@ rest | 60
 travel | -1
 rest | 60
 state | back-after-picks
+move | 200 800
+press | left
+lift | left
+travel | 1
+state | tab-after-beside
 click | add | 0
 click | save | 0
 rest | 30
@@ -1121,6 +1146,61 @@ state | field-turned-back
 key | Escape
 rest | 60
 state | tip-field-escaped
+click | view | 0
+rest | 60
+click | view | 0
+rest | 60
+click | add | 0
+move | 325 393
+wheel | -3
+rest | 90
+key | Escape
+rest | 60
+state | form-shut
+click | apply | 0
+rest | 60
+click | add | 0
+rest | 60
+click | save | 0
+rest | 60
+state | form-saved
+move | 325 393
+wheel | -9
+rest | 90
+click | undo | 0
+rest | 60
+state | row-undone
+click | redo | 0
+rest | 60
+state | row-redone
+move | 325 393
+wheel | 9
+rest | 90
+click | apply | 0
+rest | 60
+click | view | 0
+rest | 60
+travel | 1
+state | tab-round
+travel | -1
+state | tab-round-back
+over | edit | 0
+press | middle
+lift | middle
+travel | 1
+state | tab-after-aside
+key | /
+type | o
+click | axes | 0
+key | /
+key | Backspace
+rest | 60
+state | search-sought
+click | apply | 0
+click | unary | 0
+click | apply | 1
+rest | 30
+state | note-operator
 """.replace(" | ", "\t")
     ## Hold script of drawer's fields, of what Tab goes on from after press, of turns, slides and
     ##     zooms of view by mouse, and of words beside pointer.
@@ -1135,7 +1215,7 @@ move | 140 202
 press | left
 lift | left
 rest | 60
-state | list-open | above 224
+state | list-open
 key | Escape
 rest | 60
 state | list-escaped
@@ -1569,11 +1649,54 @@ move | 40 221
 clicks | 2
 rest | 30
 state | search-word
+key | Escape
+key | /
+key | Backspace
+rest | 60
+state | search-again
 move | 228 221
+rest | 60
 press | left
+rest | 30
+state | search-clear-held
 lift | left
 rest | 60
 state | search-cleared
+move | 1200 120
+copy | ground plane: one three o point: two
+key | Control+v
+rest | 60
+state | search-narrowed
+key | Control+a
+key | Backspace
+copy | ground plane: one three o point two three four five
+key | Control+v
+rest | 60
+state | search-narrowed-cut
+key | Control+z
+key | Control+y
+rest | 60
+state | search-narrowed-redone
+key | Control+a
+type | ground plane o point 12345678
+key | ArrowLeft
+key | ArrowLeft
+copy | 0123456
+key | Control+v
+key | Control+z
+rest | 60
+state | search-undone-at-end
+key | Control+y
+rest | 60
+state | search-caret-out
+key | Control+a
+type | 𝐞₄₁₂ x
+rest | 60
+state | search-equation
+key | Control+a
+key | Backspace
+key | Escape
+rest | 60
 click | c | 0
 click | edit | 0
 rest | 60
@@ -1588,16 +1711,15 @@ state | text-undone-picked
 """.replace(" | ", "\t")
     ## Hold script of what is typed into fields of text, and of what mouse marks there.
     ##   It undoes over fields, names object by most letters and by none, and overfills search.
-    ##   Last state undoes beside picked object, whose marker moves in each frame.
+    ##   It pastes into search that has room for text only until its count comes.
+    ##   Last state undoes beside picked object, whose outline moves in each frame.
   SCRIPT_SCALED* = """
 rest | 240
 travel | 1
 state | travel-view
 travel | 1
-state | travel-path
-travel | 1
 state | travel-brand
-travel | 4
+travel | 3
 state | travel-chips
 press | left
 lift | left
@@ -1626,6 +1748,14 @@ click | view | 0
 rest | 60
 state | sections
 click | view | 0
+move | 140 202
+press | left
+lift | left
+key | ArrowDown
+rest | 30
+state | list
+key | Escape
+move | 1200 120
 click | apply | 0
 click | objects | 0
 rest | 60
@@ -1666,10 +1796,602 @@ state | demo
 """.replace(" | ", "\t")
     ## Hold script for other scales of screen: each kind of box, field and mark once, since both
     ##     sides walk it again at each.
-  WALKS_ALIKE*: array[5, tuple[name, scale, script: string]] = [
+  SCRIPT_LISTS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+move | 60 60
+press | left
+lift | left
+travel | 1
+state | tab-after-beside-opened
+travel | -3
+move | 60 60
+press | left
+lift | left
+travel | 1
+state | tab-after-beside-view
+click | hide | 0
+key | Tab
+key | Enter
+key | Tab
+state | tick-tabbed
+click | undo | 0
+click | undo | 0
+click | search | 0
+travel | 1
+key | /
+rest | 60
+state | search-from-box
+key | Escape
+click | hide | 0
+rest | 60
+click | undo | 0
+rest | 60
+state | hide-undone
+move | 241 254
+press | left
+lift | left
+rest | 30
+state | corner-pressed
+move | 394 62
+state | corner-heading
+move | 32 257
+rest | 60
+state | tip-edge
+click | ☰ | 0
+move | 1425 276
+press | left
+lift | left
+rest | 30
+state | corner-menu
+move | 25 325
+rest | 60
+state | tick-over
+press | left
+rest | 30
+state | tick-held
+lift | left
+rest | 60
+state | tick-on-over
+press | left
+rest | 30
+state | tick-on-held
+lift | left
+rest | 30
+click | search | 0
+type | 0.5
+key | Control+a
+key | Control+v
+rest | 30
+state | pasted-nothing
+key | Control+z
+rest | 30
+state | pasted-nothing-undone
+key | End
+key | Control+x
+rest | 30
+state | cut-unmarked
+key | Escape
+key | Escape
+click | add | 0
+rest | 60
+click | delete | 0
+rest | 60
+key | PageUp
+rest | 90
+state | panel-paged-gone
+click | undo | 0
+rest | 60
+click | objects | 0
+click | apply | 0
+click | view | 0
+rest | 60
+key | End
+rest | 90
+click | PGA Visualiser | 0
+rest | 60
+key | /
+rest | 60
+state | search-reopened
+type | x
+click | objects | 0
+key | /
+key | Control+z
+rest | 30
+state | search-folded
+key | Escape
+key | Escape
+click | view | 0
+click | 𝐦⊖ | 0
+key | End
+key | Enter
+click | unary | 0
+rest | 60
+state | arity-same
+click | view | 0
+rest | 60
+click | delete | 0
+move | 200 700
+wheel | -3
+rest | 90
+click | undo | 0
+rest | 60
+state | row-back-under
+click | objects | 0
+click | objects | 0
+rest | 60
+state | objects-reopened
+click | view | 0
+click | apply | 0
+rest | 60
+move | 376 222
+press | left
+lift | left
+rest | 60
+state | search-end
+type | 42
+click | add | 0
+rest | 60
+click | save | 0
+rest | 60
+travel | 1
+state | tab-after-save-sought
+click | ✕ | 0
+rest | 60
+click | apply | 0
+click | binary | 0
+rest | 60
+move | 140 202
+press | left
+rest | 30
+state | list-pressed
+lift | left
+key | PageDown
+rest | 30
+state | list-paged
+key | Home
+key | ArrowDown
+rest | 30
+state | list-moved
+key | Escape
+rest | 60
+state | list-left
+travel | 1
+state | tab-after-list-left
+move | 140 202
+press | left
+lift | left
+key | ArrowDown
+key | ArrowUp
+key | Enter
+rest | 60
+state | list-kept
+travel | 1
+key | Alt+ArrowDown
+key | End
+rest | 30
+state | list-alted
+type | c
+rest | 30
+state | list-lettered
+key | Enter
+rest | 60
+state | list-lettered-taken
+key | F4
+key | ArrowUp
+key | Alt+ArrowUp
+rest | 60
+state | list-shut-alted
+move | 1200 120
+click | view | 0
+rest | 60
+key | End
+rest | 120
+state | panel-ended
+key | PageUp
+rest | 120
+state | panel-paged
+click | view | 0
+rest | 60
+click | edit | 1
+rest | 60
+click | 0.08 | 0
+key | Control+a
+type | x
+rest | 60
+state | number-refused
+type | 0.2
+key | Control+a
+type | xx
+key | Control+z
+rest | 60
+state | number-refused-undone
+copy | 1,000
+key | Control+a
+key | Control+v
+rest | 60
+state | number-pasted-part
+copy | abc
+key | Control+a
+key | Control+v
+rest | 60
+state | number-pasted-none
+key | Escape
+key | Escape
+key | Escape
+click | ground | 0
+rest | 60
+key | Escape
+key | Escape
+rest | 240
+state | gone-before
+click | delete | 1
+rest | 240
+state | gone
+""".replace(" | ", "\t")
+    ## Hold script of lists that fields open, by press, by keys and by letters, and of keys that
+    ##     scroll panel after press in it.
+    ##   Last two states take away object that `apply` previews: view stays where it is.
+  SCRIPT_MARKS* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+move | 40 287
+press | left
+move | 90 287
+state | marks-held
+lift | left
+rest | 30
+state | marks-value
+move | 90 348
+press | left
+move | 50 287
+lift | left
+rest | 30
+state | marks-upward
+click | hide | 0
+rest | 60
+state | marks-beside-button
+click | show | 0
+move | 60 287
+clicks | 2
+rest | 30
+state | marks-word
+clicks | 3
+rest | 30
+state | marks-text
+move | 90 348
+press | left shift
+lift | left
+rest | 30
+state | marks-stretched
+move | 64 265
+press | left
+move | 300 265
+lift | left
+rest | 30
+state | marks-name
+move | 200 560
+press | left
+lift | left
+rest | 30
+state | marks-dropped
+move | 300 310
+press | left
+move | 300 470
+lift | left
+rest | 30
+state | marks-beside-lines
+move | 138 470
+press | left
+move | 300 470
+lift | left
+rest | 30
+state | marks-from-half
+click | view | 0
+rest | 60
+key | Control+a
+rest | 30
+state | marks-all
+key | Control+c
+click | search | 0
+rest | 60
+key | Control+v
+rest | 30
+state | marks-pasted
+key | Control+a
+key | Backspace
+rest | 60
+click | ? | 0
+rest | 60
+move | 1000 595
+press | left
+move | 1250 720
+lift | left
+rest | 30
+state | marks-help
+click | objects | 0
+rest | 60
+click | objects | 0
+rest | 60
+state | marks-help-kept
+click | edit | 0
+rest | 60
+click | apply | 0
+rest | 60
+key | Control+a
+rest | 30
+state | marks-all-open
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+click | ☰ | 0
+click | ? | 0
+rest | 60
+move | 90 424
+press | left
+move | 90 899
+rest | 600
+state | marks-foot
+lift | left
+rest | 30
+move | 90 700
+press | left
+move | 90 63
+rest | 600
+lift | left
+rest | 30
+state | marks-top
+""".replace(" | ", "\t")
+    ## Hold script of text that mouse marks outside fields, and of its copy.
+    ##   Log of each state holds what copy would take. Last two states scroll list to either end,
+    ##       since drag under way stands at another pixel by when its frames fall.
+  SCRIPT_MARKS_KEPT* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+move | 64 287
+press | left
+move | 20 326
+lift | left
+rest | 30
+state | marks-to-next-text
+move | 90 348
+clicks | 2
+rest | 60
+key | Control+a
+rest | 30
+click | ? | 0
+rest | 60
+state | marks-all-then-help
+move | 90 287
+press | left shift
+lift | left
+rest | 30
+state | marks-all-stretched
+move | 881 580
+press | left
+move | 940 580
+lift | left
+rest | 30
+state | marks-in-tab
+click | SELECT | 0
+rest | 60
+state | marks-tab-changed
+size | 1440 480
+rest | 60
+click | CAMERA | 0
+rest | 60
+move | 1320 200
+clicks | 2
+rest | 30
+state | marks-help-low
+move | 1423 200
+press | left
+lift | left
+rest | 30
+state | marks-bar-pressed
+click | ✕ | 0
+size | 1440 900
+rest | 60
+click | edit | 1
+rest | 60
+move | 75 685
+clicks | 1
+rest | 30
+key | Control+a
+type | 12345
+rest | 30
+click | save | 0
+rest | 60
+move | 90 348
+press | left
+move | 390 348
+lift | left
+rest | 30
+state | marks-text-long
+click | undo | 0
+rest | 60
+state | marks-text-shorter
+click | edit | 0
+rest | 60
+click | ground | 1
+rest | 60
+key | Control+a
+key | Backspace
+rest | 30
+click | save | 0
+rest | 60
+move | 60 265
+press | left
+move | 300 348
+lift | left
+rest | 30
+state | marks-nameless
+move | 350 265
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+click | delete | 0
+rest | 60
+move | 40 215
+clicks | 2
+rest | 30
+state | marks-note
+click | undo | 0
+rest | 60
+state | marks-note-gone
+move | 64 265
+clicks | 2
+rest | 30
+click | add | 0
+rest | 60
+move | 41 265
+state | marks-row-moved
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+click | edit | 0
+rest | 60
+move | 120 270
+clicks | 1
+rest | 30
+key | Control+a
+key | Backspace
+rest | 30
+click | save | 0
+rest | 60
+move | 330 200
+press | left
+lift | left
+key | Control+a
+rest | 30
+move | 90 300
+press | left
+move | 90 899
+rest | 600
+lift | left
+rest | 30
+key | Control+a
+rest | 30
+state | marks-nameless-far
+click | add | 0
+rest | 60
+move | 200 600
+wheel | -60
+rest | 120
+key | Control+a
+rest | 30
+state | marks-new-far
+wheel | 60
+rest | 120
+click | ✕ | 0
+rest | 60
+move | 200 600
+wheel | -60
+rest | 120
+move | 259 789
+clicks | 1
+rest | 120
+wheel | 60
+rest | 120
+key | Control+a
+rest | 30
+state | marks-form-far
+""".replace(" | ", "\t")
+    ## Hold script of what becomes of marks as texts under them change, go, come or stand far away.
+    ##   Places of pointer name texts of five objects that page opens with.
+  SCRIPT_HELD* = """
+rest | 240
+click | PGA Visualiser | 0
+rest | 60
+click | search | 0
+rest | 30
+travel | -1
+rest | 30
+state | heading-ringed
+size | 1440 480
+rest | 60
+key | End
+rest | 120
+state | heading-ringed-scrolled
+key | ArrowUp
+rest | 120
+state | panel-end-left
+key | End
+rest | 120
+move | 300 131
+rest | 60
+state | pinned-ground
+press | left
+lift | left
+rest | 30
+key | PageUp
+rest | 120
+state | pinned-ground-paged
+key | End
+rest | 120
+move | 300 80
+rest | 60
+state | pinned-heading
+size | 1440 900
+rest | 60
+click | ☰ | 0
+click | 60 | 0
+rest | 240
+click | search | 0
+rest | 30
+travel | 3
+rest | 30
+state | row-held
+key | PageDown
+rest | 120
+key | PageDown
+rest | 120
+state | row-held-far
+key | ArrowUp
+rest | 120
+state | row-held-far-moved
+key | Enter
+rest | 60
+state | row-held-pressed
+key | End
+rest | 240
+state | row-held-end
+travel | 2
+rest | 60
+state | row-held-tab
+key | End
+rest | 240
+travel | -3
+rest | 60
+state | row-held-back
+key | End
+rest | 240
+key | Home
+rest | 240
+state | row-held-home
+click | PGA Visualiser | 0
+rest | 60
+travel | 1
+key | Control+a
+rest | 30
+state | marks-drawer-shut
+""".replace(" | ", "\t")
+    ## Hold script of panel that keyboard scrolls: ring of heading at its edge, step back from its
+    ##     end, what lies under pinned search, and row that holds keyboard far out of view.
+    ##   Last state marks everything with drawer shut, whose list keeps its rows and shows none.
+  WALKS_ALIKE*: array[9, WalkAlike] = [
     ("whole", "1", SCRIPT_ALIKE), ("fields", "1", SCRIPT_FIELDS),
-    ("texts", "1", SCRIPT_TEXTS), ("scale_1.25", "1.25", SCRIPT_SCALED),
-    ("scale_1.5", "1.5", SCRIPT_SCALED),
+    ("texts", "1", SCRIPT_TEXTS), ("lists", "1", SCRIPT_LISTS), ("marks", "1", SCRIPT_MARKS),
+    ("marks_kept", "1", SCRIPT_MARKS_KEPT), ("held", "1", SCRIPT_HELD),
+    ("scale_1.25", "1.25", SCRIPT_SCALED), ("scale_1.5", "1.5", SCRIPT_SCALED),
   ]
     ## Name each walk, its scale of screen as person sets it in system, and script of both sides.
     ##   Last two leave fractions of pixel, so length that one side rounds otherwise shows there.
@@ -1683,31 +2405,87 @@ func wordsAlone*(script: string): seq[string] =
     if cells[0] == MARK_ALONE: result.add cells[1]
 
 
-func states*(script: string): seq[tuple[name: string, is_moving: bool, foot: float]] =
-  ## Read each state that script names, whether its figures move from run to run, and how far down
-  ##     it is compared: browser draws open list itself, so state `above` that stops there.
+func states*(script: string): seq[tuple[name: string, is_moving: bool]] =
+  ## Read each state that script names, and whether its figures move from run to run.
   for line in script.splitLines:
-    let
-      cells = line.split('\t')
-      mark = if cells.len > 2: cells[2] else: ""
-    if cells[0] != "state": continue
-    let foot = if mark.startsWith(MARK_ABOVE): mark[MARK_ABOVE.len..^1].parseFloat else: Inf
-    result.add (cells[1], mark == "moving", foot)
+    let cells = line.split('\t')
+    if cells[0] == "state": result.add (cells[1], cells.len > 2 and cells[2] == "moving")
+
+
+const KINDS_LISTED = {Kind.Entry, Kind.Field, Kind.List}
+  ## Name kinds of line that tell of list that stands open.
+
+
+func isOn(one, box: Drawn): bool =
+  ## Tell whether middle of `one` stands on `box`.
+  let (x, y) = (one.x + 0.5 * one.width, one.y + 0.5 * one.height)
+  x >= box.x and x < box.x + box.width and y >= box.y and y < box.y + box.height
+
+
+func compareListed(page, window: seq[Drawn]): seq[string] =
+  ## Compare entries of list that stands open, and what its field shows, by rank of each entry.
+  ##   Browser draws its list itself. So page names its entries, but neither where they stand, nor
+  ##     which one is lit, nor which one field shows once key moved there; pictures hold those.
+  func words(text: string): string = text.splitWhitespace.join(" ")
+    ## Run blanks together, as both draw them.
+  let
+    (offered, lists) = (page.filterIt(it.kind == Kind.Entry), window.filterIt(it.kind == Kind.List))
+    opened = [offered.len > 0, lists.len > 0]
+  if opened == [true, false]: return @["list stands open on page alone"]
+  if opened == [false, true]: return @["list stands open on window alone"]
+  if opened == [false, false]: return
+  if lists[0].cells[1].parseInt != offered.len:
+    result.add &"list: window's holds {lists[0].cells[1]} entries for {offered.len}"
+  func entryNamed(rank: int): string =
+    ## Read words of entry of page; empty where it has none of that rank.
+    if rank in 0..offered.high: offered[rank].cells[1].words else: ""
+  for one in window:
+    case one.kind
+    of Kind.Entry:
+      let rank = one.cells[0].parseInt
+      if one.cells[1].words != rank.entryNamed:
+        result.add &"entry {rank} of list: window's words `{one.cells[1]}` for `{rank.entryNamed}`"
+    of Kind.Field:
+      let
+        rank = one.cells[0].parseInt
+        texts = window.filterIt(it.kind == Kind.Text and it.isOn(one)).mapIt(it.cells[3].words)
+      if texts != @[rank.entryNamed]:
+        result.add &"field of list: window shows {texts} for `{rank.entryNamed}`"
+    else: discard
+
+
+func compareMarked(page, window: seq[Drawn]; is_moving: bool): seq[string] =
+  ## Compare what mouse marked outside fields, as copy of it has it.
+  let texts = [page, window].mapIt(
+    it.filterIt(it.kind == Kind.Marked).mapIt(
+      if is_moving: it.cells[0].masked else: it.cells[0]
+    ).join
+  )
+  if texts[0] != texts[1]: result.add &"marked `{texts[1]}` for `{texts[0]}`"
+
+
+func withoutListed(drawn, window: seq[Drawn]): seq[Drawn] =
+  ## Leave out lines of open list, and what is written on it and on its field; see `compareListed`.
+  ##   Marked text goes too, since `compareMarked` holds it.
+  let boxes = window.filterIt(it.kind in {Kind.Field, Kind.List})  # Window alone can tell where.
+  for one in drawn:
+    if one.kind in KINDS_LISTED + {Kind.Marked}: continue
+    if one.kind == Kind.Text and boxes.anyIt(one.isOn(it)): continue
+    result.add one
 
 
 func compareState*(
-  page, window: string; is_moving: bool; alone: seq[string]; foot = Inf
+  page, window: string; is_moving: bool; alone: seq[string]
 ): seq[string] =
   ## Compare logs of one state, by place where frame is still, and row by row where figures move.
-  ##   What stands under `foot` is left out.
   let
-    page_drawn = page.toDrawn.filterIt(it.y < foot)
-    window_drawn = window.toDrawn.filterIt(it.y < foot)
-  result =
+    (page_whole, window_whole) = (page.toDrawn, window.toDrawn)
+    page_drawn = page_whole.withoutListed(window_whole)
+    window_drawn = window_whole.withoutListed(window_whole)
+  result = compareListed(page_whole, window_whole)
+  result.add compareMarked(page_whole, window_whole, is_moving)
+  result.add:
     if is_moving:
       compareRows(page_drawn, window_drawn, alone) & compareSaid(page_drawn, window_drawn, alone)
     else: compare(page_drawn, window_drawn)
-  # Height that leaves nothing would hold state to nothing.
-  if foot < Inf and (page_drawn.len == 0 or window_drawn.len == 0):
-    result.add "no line of both stands above height"
   result.add findingsUnnamed(page_drawn, "page") & findingsUnnamed(window_drawn, "window")

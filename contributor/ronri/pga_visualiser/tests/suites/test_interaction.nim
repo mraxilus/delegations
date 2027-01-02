@@ -2008,22 +2008,22 @@ suite "Interaction":
   test "a hold fills linearly, is clamped at both ends, and is due exactly when full":
     var interaction = Interaction(is_enabled: true)
     interaction.beginHold(0, 1000.0)
-    # Fill starts once marker has grown clear of finger.
+    # Fill starts once outline has grown clear of finger.
     #   So every time below is measured from end of that grow rather than from press.
     const filling = 1000.0 + SECONDS_SWELL_GROW
     # Linear, not eased: half wait is half fill.
-    #   This is property that makes marker clock reader can judge remaining time from.
+    #   This is property that makes outline clock reader can judge remaining time from.
     #   It is what `easeOutCubic` here would break -- see `progressHold`'s own doc comment.
     check progressHold(interaction, filling + 0.5 * SECONDS_LONG_PRESS) =~ 0.5
     check progressHold(interaction, filling + 0.25 * SECONDS_LONG_PRESS) =~ 0.25
-    # Nothing fills while marker is still getting out of way.
+    # Nothing fills while outline is still getting out of way.
     check progressHold(interaction, 1000.0 + 0.5 * SECONDS_SWELL_GROW) == 0.0
     var previous = 0.0
     for step in 0..20:
       let progress = progressHold(interaction, filling + float(step) / 20.0 * SECONDS_LONG_PRESS)
       check progress >= previous
       previous = progress
-    # Clamped below, so clock that steps backward cannot un-fill marker.
+    # Clamped below, so clock that steps backward cannot un-fill outline.
     #   Clamped above, so frame arriving late still draws whole one.
     #     It does not overshoot past it.
     check progressHold(interaction, 900.0) == 0.0
@@ -2035,13 +2035,13 @@ suite "Interaction":
 
   test "the swell grows, waits out the whole hold, and settles only once the finger lifts":
     # Defect this pins: swell used to be half sine over fill.
-    #   So marker was back to its true size at exactly moment selection landed.
+    #   So outline was back to its true size at exactly moment selection landed.
     #   It shrank while reader was still deciding, and was gone when it mattered.
     var interaction = Interaction(is_enabled: true)
     interaction.beginHold(0, 1000.0)
     check swellHold(interaction, 1000.0) =~ 0.0
     check swellHold(interaction, 1000.0 + SECONDS_SWELL_GROW) =~ 1.0
-    # Fully out before fill starts, so marker fills at size it will fill at.
+    # Fully out before fill starts, so outline fills at size it will fill at.
     check swellHold(interaction, 1000.0 + SECONDS_SWELL_GROW) >=
         swellHold(interaction, 1000.0 + 0.5 * SECONDS_SWELL_GROW)
 
@@ -2256,7 +2256,7 @@ suite "Interaction":
     check not interaction.isGesturing
     interaction.beginHold(0, 1000.0)
     check interaction.isGesturing
-    # Lifted hold only settles its marker; escape then passes to what stands under it.
+    # Lifted hold only settles its outline; escape then passes to what stands under it.
     interaction.releaseHold(1000.0 + SECONDS_SWELL_GROW)
     check not interaction.isGesturing
     interaction.cancelHold()

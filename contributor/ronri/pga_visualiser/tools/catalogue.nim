@@ -1,11 +1,11 @@
 ## Read wording catalogue's keys and words, and members of other enums page names, as text.
-##   Driver compiles no project code.
+##   Build script compiles no project code.
 ##     Type check runs it on koch's compiler, never on this project's pin.
 ##     Importing `wording.nim` compiled that module there (#385).
 ##   Suite holds both readings to compiled enum and table on pin.
 ##     So key moved or row reworded where reading cannot follow fails `test`.
 ##     Such change never passes in silence.
-##   Rejected: import of catalogue, which compiled project code on driver's compiler.
+##   Rejected: import of catalogue, which compiled project code on build script's compiler.
 ##   Rejected: split of enum on lines alone, which stopped at first blank line inside it.
 ##   Pure, so suite reaches it on both backends.
 

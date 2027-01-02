@@ -62,35 +62,70 @@
       "algebra": "rga4d",
       "measurand": "transform_point_motor",
       "metric": "adds",
-      "value": 113
+      "value": 67
     },
     {
       "kind": "count",
       "algebra": "rga4d",
       "measurand": "transform_line_motor",
       "metric": "adds",
-      "value": 113
+      "value": 67
     },
     {
       "kind": "count",
       "algebra": "rga4d",
       "measurand": "transform_plane_motor",
       "metric": "adds",
-      "value": 113
+      "value": 67
     },
     {
       "kind": "count",
       "algebra": "rga3d",
       "measurand": "transform_point_motor",
       "metric": "adds",
-      "value": 16
+      "value": 13
     },
     {
       "kind": "count",
       "algebra": "rga3d",
       "measurand": "transform_line_motor",
       "metric": "adds",
-      "value": 16
+      "value": 13
+    },
+    {
+      "kind": "count",
+      "algebra": "rga4d",
+      "measurand": "transform_point_motor",
+      "metric": "subtractions",
+      "value": 23
+    },
+    {
+      "kind": "count",
+      "algebra": "rga4d",
+      "measurand": "transform_line_motor",
+      "metric": "subtractions",
+      "value": 23
+    },
+    {
+      "kind": "count",
+      "algebra": "rga4d",
+      "measurand": "transform_plane_motor",
+      "metric": "subtractions",
+      "value": 23
+    },
+    {
+      "kind": "count",
+      "algebra": "rga3d",
+      "measurand": "transform_point_motor",
+      "metric": "subtractions",
+      "value": 3
+    },
+    {
+      "kind": "count",
+      "algebra": "rga3d",
+      "measurand": "transform_line_motor",
+      "metric": "subtractions",
+      "value": 3
     },
     {
       "kind": "build",

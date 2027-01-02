@@ -10,12 +10,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, strutils]
+import std/[options, sequtils, strutils]
 
 import tallier/probes  # cuxna ro fancu poi se kancu gi'e sepli ro drata
 
 import ../src/browser/tree
-import ../src/ricysoho/[layers, live, samples, terms]
+import ../src/ricysoho/[grammar, layers, live, prose, samples, stream, terms]
 
 
 const WIDTHS_LABEL = block:
@@ -87,6 +87,11 @@ func initStream(text: string): ReaderLive =
   discard result.push(text)
 
 
+func toTerminals(text: string): seq[Terminal] =
+  ## dunda ro genvla pe le selci'a noi ro valsi cu vasru pa genvla
+  text.readStream.occurrences.mapIt(it.reading.toTerminal.get)
+
+
 func countWrong(typing: Typing): int =
   ## kancu ro jufra poi le gerna cu to'e curmi ke'a
   for part in typing.parts: result += ord(part.faults.len > 0)
@@ -107,6 +112,23 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
   OPENED = SAID & OPENER
   CLOSER = "li'u"
   CLOSED = " " & CLOSER
+  SAYING = "le do cusku be lu le nanmu cu klama be'o cu barda mi"
+  LACKING = (OPENED & FIRST & " le").toTerminals
+    ## pa selci'a poi zo lu ca'o kalri ne'i ke'a zi'e poi no fanmo ka'e cikre ke'a
+  NESTED = (OPENER & ([SAYING].cycle(12) & "mi cusku lu lo nu do").join(" .i ")).toTerminals
+    ## pa selci'a poi ro jufra be ke'a cu vasru pa nenri nu sitna poi claxu le famvla
+    ##   .i le romoi jufra po'o cu se to'e curmi
+  DEEP = ["mi djica lo nu to do"].cycle(26).join(" .i ").toTerminals
+    ## pa selci'a poi vasru 26 nenri selci'a zi'e poi ro sruri be ke'a cu claxu lo valsi
+    ##   .i li 26 cu jimte to `NESTS_MOST` toi
+  PARTED = [".i ni'o tu'e mi klama lu je"].cycle(8).join(" ").toTerminals
+    ## pa selci'a poi ro pagbu be ke'a cu vasru pa zo tu'e poi ca'o kalri
+    ##   .i ro srera cu rinka lo nu sisku za'u re'u ne'i lo pagbu poi lidne
+  TRIED = "mi lo klama nu .i cu be do ni'o li'u ja poi".splitWhitespace.mapIt(
+    FIRST & " .i " & OPENED & FIRST & " " & it & " mi klama" & CLOSED)
+    ## lo selci'a poi simsa gi'e frica pa valsi
+    ##   .i le pamoi jufra cu vasru no nenri selci'a
+    ##   .i lo samtci poi cikre pa selci'a cu troci lo valsi pe ro selma'o bu'u pa stuzi
 
 
 var  # ro da cu cenba ki'u lo nu pa cipra cu ciska pa lerfu
@@ -160,6 +182,42 @@ proc readSentence() {.apart.} =
   WRITTEN += initTyping(FIRST).drawn.words.len
 
 
+proc readAlone() {.apart.} =
+  ## tcidu pa jufra gi'e ralte no pagbu be ri
+  ##   .i lo nu ralte cu nitcu lo temci gi'e sidju po'o lo bavla'i nu tcidu
+  WRITTEN += ord(FIRST.readText.is_read)
+
+
+proc judgeQuotation() {.apart.} =
+  ## jdice lo du'u pa selci'a poi zo lu ca'o kalri ne'i ke'a cu se to'e curmi
+  ##   .i lo samtci poi cikre pa selci'a cu troci so'i selci'a pu lo nu vo'a dafsku
+  WRITTEN += LACKING.readGrammar.at
+
+
+proc judgeNested() {.apart.} =
+  ## facki le fanmo be ro nenri nu sitna pe pa clani nu sitna
+  ##   .i da'i lo nu ro genvla cu se tcidu za'u re'u ca ro srera cu jmina so'i jbezba
+  WRITTEN += NESTED.readGrammar.at
+
+
+proc judgeDeep() {.apart.} =
+  ## sisku lo fanmo be so'i nenri selci'a poi ro sruri be ke'a cu na'e mulno
+  ##   .i ro nenri selci'a cu se troci
+  WRITTEN += DEEP.readGrammar.at
+
+
+proc markParted() {.apart.} =
+  ## zbasu le tricu pe lo selci'a poi pa srera cu zvati ro pagbu be ke'a
+  WRITTEN += 1 + ord(PARTED.readGrammarMarked.is_terminal)
+
+
+proc tryWords() {.apart.} =
+  ## jdice lo du'u xu kau ro selci'a poi simsa cu se curmi
+  ##   .i pa `TextsKept` cu ralte lo valsi .e lo pagbu pe ro lidne selci'a
+  var texts: TextsKept
+  for text in TRIED: WRITTEN += 1 + ord(texts.readText(text).is_read)
+
+
 proc main() =
   ## gunka ro cipra pa roi gi'e fliba va'o lo nu pa cipra cu zbasu no jalge
   ##   .i ji'a fliba va'o lo nu pa lerfu cu rinka lo na'e se skicu
@@ -167,11 +225,13 @@ proc main() =
     quit "ro selci'a pu lo nu ciska pa lerfu cu bilga lo ka le gerna cu curmi ce'u"
   for probe in [
     typeLetter, typeLetterQuoted, typeLetterBreaking, drawLetterQuoted, deleteQuotation, streamWord,
-    readSentence,
+    readSentence, readAlone, judgeQuotation, judgeNested, judgeDeep, markParted, tryWords,
   ]:
     let before = WRITTEN
     probe()
     if WRITTEN == before: quit "ro cipra cu bilga lo ka ce'u zbasu su'o jalge"
+  for terminals in [LACKING, NESTED, DEEP, PARTED]:
+    if terminals.readGrammar.is_read: quit "le cipra cu bilga lo nu tcidu pa srera"
   discard TYPING_PLAIN.draw
   discard TYPING_BREAKING.draw
   if TYPING_PLAIN.countWrong + TYPING_QUOTED.countWrong > 0:

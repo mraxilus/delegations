@@ -254,7 +254,7 @@ proc main(): int =
   ## gasnu le minde poi le pamoi sumti cu cmene ke'a
   ##   .i lo minde po'u `cll` .e `tatoeba` .e `wikipedia` cpacu lo judri ta'i le remoi sumti
   ##   .i le pagbu poi cuxna lo minde cu selkra `case paramStr(1)` ta'i lo nu `koch` tcidu le pagbu
-  ##   .i `koch` cpacu `drive` .e `head` .e `system` le pagbu po'o to `test_driver.nim` toi
+  ##   .i `koch` cpacu `drive` .e `head` .e `system` le pagbu po'o to `test_build_script.nim` toi
   if paramCount() == 2 and paramStr(1) == "cll": return writeCll(paramStr(2))
   if paramCount() == 2 and paramStr(1) == "tatoeba": return writeTatoeba(paramStr(2))
   if paramCount() == 2 and paramStr(1) == "wikipedia": return writeWikipedia(paramStr(2))

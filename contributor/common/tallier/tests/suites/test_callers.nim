@@ -6,7 +6,7 @@
 
 import std/[options, strutils, unittest]
 
-import ../../src/tallier/[counters, measures, readings, routines, tallies]
+import ../../src/tallier/[allocators, counters, measures, readings, routines, tallies]
 when not defined(js): import ../../src/tallier/symbols
 
 

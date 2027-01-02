@@ -193,10 +193,10 @@ function frame() {
   nimCarryFingers(canvas.clientWidth, canvas.clientHeight);
 
   // Press that has now lasted long enough selects its object. Checked here rather than by.
-  //   timer that fires on its own, so that moment marker finishes filling is
+  //   timer that fires on its own, so that moment outline finishes filling is
   //   moment selection lands -- `interaction.isHoldMature` is stated against same
-  //   progress marker was just drawn at, so two cannot disagree by frame.
-  //   `fingers.mature` answers once, and retires hold whose marker has settled after lift.
+  //   progress outline was just drawn at, so two cannot disagree by frame.
+  //   `fingers.mature` answers once, and retires hold whose outline has settled after lift.
   const handle_matured = nimTakeMaturedHold(now_seconds);
   if (handle_matured >= 0) {
     pickByPointer(handle_matured);
@@ -243,7 +243,7 @@ function frame() {
   nimEnterStage(StageFrame.Overlay);
   if (is_overlay_shown) refreshOverlay(cursor_last);
   updateSelectionMenuPosition();
-  // Menu placement folded in with markers rather than kept as row of its own: it is.
+  // Menu placement folded in with outlines rather than kept as row of its own: it is.
   //   one early-returning call reading 0.00 in every state but one.
   nimLeaveStage(StageFrame.Overlay);
 
@@ -297,6 +297,9 @@ function frame() {
     settleObjectWindow();
     nimLeaveStage(StageFrame.Ui);
   }
+
+  if (panel_marked !== null) scrollMarks(seconds_frame);
+  if (are_marks_cut && has_marks) restoreMarks();
 
   requestAnimationFrame(frame);
   measureShown();

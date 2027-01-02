@@ -231,6 +231,7 @@ func htmlProposal*(
       escapeHtml(evaluation{"taken", "date"}.getStr),
       pinMeasured(evaluation{"taken"}),
       escapeHtml(evaluation{"taken", "machine"}.getStr),
+      evaluation{"taken", "clock"}.getFloat,
     )
   result.add "</p>"
 
@@ -326,6 +327,14 @@ func htmlProposal*(
             htmlCode(proposal.change, based)
       else:
         result.add "<p class=\"note\">" & words(Message.ChangeLacking) & "</p>"
+      if proposal.change_nimony.edits.len > 0:
+        var ported = files
+        # Misfit is `drive`'s finding, and so is base with no edits to port.
+        for change in changesNimony(proposals, proposal)[0]:
+          discard applyChange(ported, change, proposal.directory)
+        result.add "<" & part & ">" & words(Message.FilesNimonyTitle) & "</" & part & ">" &
+            htmlBlocks(proposal.change_nimony.why, proposal.directory, figures, level) &
+            htmlCode(proposal.change_nimony, ported)
     else:
       result.add htmlBlocks(sections.blocks(id), proposal.directory, figures, level)
     result.add "</section>"

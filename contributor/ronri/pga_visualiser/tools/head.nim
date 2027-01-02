@@ -1,10 +1,10 @@
-## Hold pin of `pga` to head of its repository, for driver's `head` verb.
+## Hold pin of `pga` to head of its repository, for build script's `head` subcommand.
 ##   Library sits three directories inside `replications`.
 ##     So head is compared by tree of library's own directory, never by commit.
 ##     Commit elsewhere in that repository changes nothing this project builds against.
-##   Pure over what driver reads, i.e. lock, commits and trees.
-##     So suite feeds it on both backends; git and network stay in driver.
-##   Module of its own for reason `declarations.nim` gives: driver compiles no project code.
+##   Pure over what build script reads, i.e. lock, commits and trees.
+##     So suite feeds it on both backends; git and network stay in build script.
+##   Module of its own for reason `declarations.nim` gives: build script compiles no project code.
 ##   Rejected: comparing commits, which opens issue for every change elsewhere in repository.
 ##   Cost: pin that lags head fails `head`, which `head.yml` runs daily.
 ##     Daily run keeps one issue open until pin follows.

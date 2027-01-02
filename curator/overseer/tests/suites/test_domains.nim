@@ -2,13 +2,16 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[options, sequtils, unittest]
+import std/[options, os, sequtils, strutils, unittest]
 import ../../src/domains
 import ./fixtures
 
 
-const TABLE = staticRead("../../src/domains.nim").tableHeader
-  ## Hold heading row, then one row per domain, as `domains.nim` header holds them.
+const
+  TABLE = staticRead("../../src/domains.nim").tableHeader
+    ## Hold heading row, then one row per domain, as `domains.nim` header holds them.
+  ROOT = currentSourcePath().parentDir.parentDir.parentDir.parentDir.parentDir
+    ## Hold root of repository, whose projects and guide test reads as they stand.
 
 
 
@@ -16,6 +19,23 @@ suite "Article I":
   test "I.4 header table is derived view of registry":
     check TABLE[0] == @["Folder", "Name", "Theme"]  # columns read below
     check TABLE[1 .. ^1] == DOMAINS.mapIt(@[it.folder, it.name, it.theme])  # row per domain
+
+
+
+suite "Article II":
+  test "II.8 guide has row with need for each project of `contributor/common/` (#2210)":
+    # Case as found: no document of charter named tailor, so nobody could find it there.
+    #   Domain: each folder there that holds nimble file, exhaustive.
+    #     Folder that branch switch leaves behind holds ignored files alone, so it is no project.
+    let
+      guide = readFile(ROOT / "GUIDE.md")
+      section = guide.split("\n## How to add a dependency\n")[1].split("\n## ")[0]
+      rows = section.splitLines.filterIt(it.startsWith("| ")).mapIt(it.split('|').mapIt(it.strip))
+      named = rows.filterIt(it.len == 4 and it[1].len > 0).mapIt(it[2])  # rows that give need
+      projects = toSeq(walkFiles(ROOT / "contributor" / COMMON / "*" / "*.nimble")).mapIt(
+        "contributor/" & COMMON & "/" & it.parentDir.extractFilename)
+    check projects.len >= 3  # glazier, tailor and tallier, so empty walk fails
+    check projects.filterIt("`" & it & "`" notin named) == newSeq[string]()  # each has row
 
 
 

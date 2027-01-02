@@ -116,8 +116,7 @@ From this folder, `nim r tools/build.nim page` builds the pages into `build/page
 [editor.svg]: pages/pictures/editor.svg
 
 The first row is the home page, which `nim r koch build-home contributor/common/tailor` builds from
-this table. Each other page takes the path in its title and above its heading from it too
-(`tools/page.nim`).
+this table. Each other page takes the path in its title from it too (`tools/page.nim`).
 
 ## Status
 

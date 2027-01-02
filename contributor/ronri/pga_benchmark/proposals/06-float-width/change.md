@@ -10,8 +10,8 @@ one type, so the library emits the same C as pin.
 Four other edits quote lines of this change. Of this change and each of them, the second to land
 quotes the first:
 
-- P05, `multivector-align`, edits the `elements` field of `Multivector`. The merged line is
-  `elements {.align(min(64, sizeof(array[Basis, Coefficient]))).}: array[Basis, Coefficient]`.
+- P05, `multivector-align`, edits the `elements` field of `Multivector`. It lands second, and
+  quotes the line of this change.
 - P03, `partner-sign`, removes the sign line of `⊛`, so the edit of that line here is void once
   P03 lands. If this change lands first, P03 quotes `Coefficient(...)` in place of `float(...)`.
 - The change `partner-guard` edits the same sign line, and is void once P03 lands. If this change

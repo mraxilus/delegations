@@ -65,7 +65,8 @@ proc readOutside*(): seq[cstring] {.importjs: """(() => {
     const words = range.getBoundingClientRect(), box = element.getBoundingClientRect();
     const is_message = text.startsWith('[') && text.endsWith(']');
     if (!is_message && !element.closest('a')) found.push('no table: ' + text);
-    if (words.right > Math.min(innerWidth, box.right) + 1) found.push('past box: ' + text);
+    const edge = element.closest('.page.cut .row') ? Infinity : innerWidth;
+    if (words.right > Math.min(edge, box.right) + 1) found.push('past box: ' + text);
   }
   if (document.documentElement.scrollWidth > innerWidth) found.push('page is wider than window');
   return found;
@@ -90,16 +91,16 @@ proc widthsText*(selector: cstring): seq[float] {.importjs: """(selector =>
     return range.getBoundingClientRect().width;
   }))(#)""".}
   ## List width of text of each element, without padding of its box.
-proc measureHidden*(): int {.importjs: """(() => {
-  const heard = document.getElementById('heard');
-  heard.style.paddingTop = '1500px';
-  scrollTo(0, document.documentElement.scrollHeight);
-  const text = heard.lastElementChild.getBoundingClientRect();
-  const card = document.getElementById('card').getBoundingClientRect();
-  heard.style.paddingTop = '';
-  return Math.round(text.bottom - card.top);
-})()""".}
-  ## Count pixels of last syllable that open card hides at end of long page; below 0 where none.
+proc bottomOf*(element: JsObject): float {.importjs: "(#.getBoundingClientRect().bottom)".}
+  ## Measure from top of window to foot of element, in pixels.
+proc countMoving*(): int {.importjs: "document.getAnimations().length".}
+  ## Count parts of page that still move, as sidebar does while it slides in.
+proc midmost*(selector: cstring): JsObject {.importjs: """((selector) => {
+  const middle = innerHeight / 2;
+  return [...document.querySelectorAll(selector)].find(
+    element => element.getBoundingClientRect().top >= middle);
+})(#)""".}
+  ## Find first element of selector that starts below middle of window.
 proc repeatHeard*(count: int) {.importjs: """(count => {
   const heard = document.getElementById('heard');
   heard.innerHTML = heard.innerHTML.repeat(count);
@@ -265,7 +266,7 @@ proc setClock*(step: int) {.importjs: """(step => {
   ##   First call comes before worker starts, and each later one changes its clock.
   ##   Script of worker is made from `Blob`, so nothing else on page meets this.
   ##   Library looks at that clock too, so window takes some steps of it.
-  ##   Cost: worker then times nothing, so panel of times shows no true time.
+  ##   Cost: worker then times nothing, so page shows no true time.
 
 
 

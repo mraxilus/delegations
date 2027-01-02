@@ -10,7 +10,7 @@
 ##   Stand-in is summed and negated through operator of its own, returned by value. Raw loop
 ##     over elements of `var seq` parameter stays scalar, since each store may alias `seq` itself.
 ##     So it shows no cost of layout.
-##   `timeRounds` mirrors that of `timing.nim` in P05 and P06; fix to one reaches each.
+##   `timeRounds` mirrors that of `timing.nim` in P05, P06 and P14; fix to one reaches each.
 ##   Each timed loop sits in procedure of its own, so compiler estimates it hot, as caller's.
 ##
 ##   Cost: `seq` stands for caller's heap storage, since layout of that storage is what is

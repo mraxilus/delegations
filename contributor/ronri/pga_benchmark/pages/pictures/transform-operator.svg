@@ -1,8 +1,8 @@
 <!-- Object, moved and turned in one step. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<path d="M52 150L84 70L132 134Z" fill="#895412"/>
-<g transform="translate(232 92) rotate(58)"><path d="M-44 32L-12 -48L36 16Z" fill="#fff0dd"/></g>
-<path d="M96 52C122 20 168 16 198 34M182 18L200 35L176 42" stroke="#632300" stroke-width="7"
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M52 150L84 70L132 134Z" fill="#7c2a2e"/>
+<g transform="translate(232 92) rotate(58)"><path d="M-44 32L-12 -48L36 16Z" fill="#ffefe3"/></g>
+<path d="M96 52C122 20 168 16 198 34M182 18L200 35L176 42" stroke="#f7b953" stroke-width="7"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
 </svg>

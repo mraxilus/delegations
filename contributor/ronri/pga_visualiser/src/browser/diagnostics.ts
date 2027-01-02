@@ -15,7 +15,7 @@
 const RATE_FRAME_LEAST = nimRateFrameLeast();
 // Frames sparkline keeps, from `timings.FRAMES_HISTORY`, which desktop's plot keeps too.
 const FRAMES_HISTORY = nimFramesHistory();
-// Fastest mark, from `timings.RATE_FRAME_FAST`: frame twice as fast as floor.
+// Fastest reference line, from `timings.RATE_FRAME_FAST`: frame twice as fast as floor.
 const RATE_FRAME_FAST = nimRateFrameFast();
 let time_frame_last = performance.now();
 const sparkline = elementById<HTMLCanvasElement>('sparkline');
@@ -260,7 +260,7 @@ function isPhaseShown(name: string) {
 //     seventeen seconds at least workable rate. That is long enough to hold stall, and short
 //     enough that one ages out again rather than flattening chart for minute.
 //   Tally summarises them as share at or over each duration, only when curve is drawn.
-//   Marks, bands, buckets and axis are core's; see `exceedance.nim`, which window reads too.
+//   Reference lines, bands, buckets and axis are core's; window reads `exceedance.nim` too.
 const MILLISECONDS_BUCKET = nimMillisecondsBucket();
 /** Hold share of frames at or over each bucket's own duration, as curve last read them. */
 let shares_exceedance: number[] = [];
@@ -303,14 +303,14 @@ function scanExceedance(): number {
 //   part curve around digits, little enough that it reads as ground rather than
 //   as box drawn behind them.
 const HALO_LABEL_EXCEEDANCE = 'rgba(22, 27, 34, 0.85)';
-// Marks that curve is read against, fastest first, each named by rate it is; see `MARKS`.
-const MARKS_EXCEEDANCE = (() => {
-  const flat = nimMarksCurve();
-  const marks: Array<{ label: string; milliseconds: number }> = [];
+// Reference lines of curve, fastest first, each named by rate it is; see `LINES_REFERENCE`.
+const LINES_REFERENCE = (() => {
+  const flat = nimLinesReference();
+  const lines: Array<{ label: string; milliseconds: number }> = [];
   for (let at = 0; at < flat.length; at += 3) {
-    marks.push({ label: String(flatAt(flat, at)), milliseconds: flatAt(flat, at + 1) });
+    lines.push({ label: String(flatAt(flat, at)), milliseconds: flatAt(flat, at + 1) });
   }
-  return marks;
+  return lines;
 })();
 // Resolved once, like colours below: this is redrawn at frame rate while axis.
 //   glides, and each draw was asking layout for same font token.
@@ -379,7 +379,7 @@ function axisEased(bucket_last: number) {
   return milliseconds_axis;
 }
 
-// Axis layer of exceedance curve: rules, marks and their labels, cached between draws.
+// Axis layer of exceedance curve: rules, reference lines and their labels, cached between draws.
 //   Same size as curve's canvas; `drawExceedance` composites it under curve.
 const axis_exceedance = document.createElement('canvas');
 const context_axis_found = axis_exceedance.getContext('2d');
@@ -391,9 +391,8 @@ function drawAxisExceedance(
   context: CanvasRenderingContext2D, w: number, h: number, milliseconds_full: number,
   xOf: (milliseconds: number) => number, yOf: (share_below: number) => number,
 ) {
-  if (axis_exceedance.width !== w) axis_exceedance.width = w;
-  if (axis_exceedance.height !== h) axis_exceedance.height = h;
-  context.clearRect(0, 0, w, h);
+  fitCanvas(axis_exceedance, context, w, h, exceedance.width);
+  context.clearRect(0, 0, w + 1, h + 1);
   context.font = FONT_EXCEEDANCE;
   context.textRendering = 'geometricPrecision'; // As style sheet asks of every other text.
   context.textBaseline = 'top';
@@ -422,31 +421,31 @@ function drawAxisExceedance(
     context.fillStyle = 'rgba(139, 150, 163, 0.75)';
     context.fillText(label_rule, 2, y + 1);
   }
-  // Marks themselves, **each named twice**: rate at top of line and.
-  //   duration at its foot, so one dashed mark answers both "how smooth is that" and "how
+  // Reference lines themselves, **each named twice**: rate at top of line and.
+  //   duration at its foot, so one dashed line answers both "how smooth is that" and "how
   //   long is that" and reader never has to convert between them in their head.
   //   Both sit *over* plot rather than in rows of their own. Rows were tried, and they
-  //   do buy clearance -- curve reaches 100% in top right, under slowest mark's
-  //   label, and 0% in bottom left, under fastest mark's duration -- but they cost
+  //   do buy clearance -- curve reaches 100% in top right, under slowest line's
+  //   label, and 0% in bottom left, under fastest line's duration -- but they cost
   //   22px of drawer that has none to spare, and number reader can find beside its
   //   own line is worth more than guarantee it is never crossed. Labels are drawn
   //   before curve, so where two meet it is curve that reads as continuous.
-  //   Drawn only where axis actually reaches them: 15 fps mark stays away until window
-  //   holds frame that slow. Floor is set so slowest mark
+  //   Drawn only where axis actually reaches them: 15 fps line stays away until window
+  //   holds frame that slow. Floor is set so slowest line
   //   axis is guaranteed to reach -- 30 fps -- stands clear of right edge with room
-  //   for its own labels; see `exceedance.SHARE_MARK_LEAST`.
-  //   **Mark gives way where its labels would run into slower mark beside it.** Walked
-  //   slowest first, so mark nearer floor keeps its place. On axis of 90 ms, 240 fps line
+  //   for its own labels; see `exceedance.SHARE_LINE_LEAST`.
+  //   **Line gives way where its labels would run into slower line beside it.** Walked
+  //   slowest first, so line nearer floor keeps its place. On axis of 90 ms, 240 fps line
   //   stood 17 px from 120's, and its labels covered 120's own line. Curve keeps its
   //   bands either way, since they come from list and not from what is drawn.
   context.setLineDash([2, 3]);
-  const widths_label = MARKS_EXCEEDANCE.map((mark) => Math.max(
-    context.measureText(mark.label).width,
-    context.measureText(mark.milliseconds.toFixed(1)).width,
+  const widths_label = LINES_REFERENCE.map((line) => Math.max(
+    context.measureText(line.label).width,
+    context.measureText(line.milliseconds.toFixed(1)).width,
   ));
   const width_rules = Math.max(...labels_rule.map((label) => context.measureText(label).width));
-  const places = nimPlaceMarks(widths_label, w, milliseconds_full, width_rules);
-  for (const [index, mark] of MARKS_EXCEEDANCE.entries()) {
+  const places = nimPlaceLines(widths_label, w, milliseconds_full, width_rules);
+  for (const [index, line] of LINES_REFERENCE.entries()) {
     if (flatAt(places, 3 * index) === 0) continue;
     const is_label_left = flatAt(places, 3 * index + 1) === 1;
     const x = flatAt(places, 3 * index + 2);
@@ -474,8 +473,8 @@ function drawAxisExceedance(
       context.lineWidth = 1;
       context.setLineDash([2, 3]);
     };
-    write(mark.label, 1, 'top');
-    write(mark.milliseconds.toFixed(1), h - 1, 'bottom');
+    write(line.label, 1, 'top');
+    write(line.milliseconds.toFixed(1), h - 1, 'bottom');
   }
   context.setLineDash([]);
   context.textAlign = 'left';
@@ -488,9 +487,8 @@ function drawExceedance() {
   //   Fallback stands for canvas without layout, as inside shut section; checks drawing
   //   with drawer shut lean on it.
   const w = size_exceedance.width || 300, h = size_exceedance.height || 74;
-  if (exceedance.width !== w) exceedance.width = w;
-  if (exceedance.height !== h) exceedance.height = h;
-  context_exceedance.clearRect(0, 0, w, h);
+  fitCanvas(exceedance, context_exceedance, w, h, size_exceedance.width_screen);
+  context_exceedance.clearRect(0, 0, w + 1, h + 1); // Last pixel can stand past layout's edge.
   const counted = scanExceedance();
   if (counted === 0) return;
 
@@ -510,13 +508,16 @@ function drawExceedance() {
   // Rules, marks and labels come off cached layer, redrawn only where axis moved.
   //   Some thirty text operations, each haloed, were most of what drawing curve cost, for
   //   axis that changes only while it glides; figures in `PROVENANCE.md`.
-  const key_axis =
-    w + 'x' + h + '@' + milliseconds_full.toFixed(3) + (is_exceedance_log ? 'L' : 'l');
+  const key_axis = exceedance.width + 'x' + exceedance.height + ' ' + w + 'x' + h + '@' +
+    milliseconds_full.toFixed(3) + (is_exceedance_log ? 'L' : 'l');
   if (key_axis !== key_axis_exceedance) {
     key_axis_exceedance = key_axis;
     drawAxisExceedance(context_axis_exceedance, w, h, milliseconds_full, xOf, yOf);
   }
+  context_exceedance.save();
+  context_exceedance.resetTransform(); // Lay picture down pixel for pixel.
   context_exceedance.drawImage(axis_exceedance, 0, 0);
+  context_exceedance.restore();
   context_exceedance.textAlign = 'left';
   context_exceedance.textBaseline = 'top';
 
@@ -652,8 +653,10 @@ let is_diagnostics_shown_last = false; // Whether last tick found section open.
 //   one frame's callback and next, where page was waiting on display anyway. Its
 //   work goes into same frame's `ui` stage, so row still states everything section cost -- on
 //   frame's path or off it -- and frame-time row above it is what says whether frame stalled.
-//   Timeout is one reading window: browser finding no idle time still draws figure
-//   within 200 ms rather than never.
+//   Latest is one reading window after ask: browser finding no idle time still draws figure
+//   within 200 ms rather than never. Each new idle callback gets only what is left of it, and
+//   pass reads clock itself: callback that finds too short period is no timeout.
+//     Job whose one dear draw outlasts every idle period would wait for ever otherwise.
 //   `setTimeout` where idle callbacks are missing: still task of its own, off frame's
 //   callback, only without browser's word that frame had slack.
 const MILLISECONDS_SLOW_PASS_LATEST = MILLISECONDS_WINDOW_READING;
@@ -661,10 +664,10 @@ const MILLISECONDS_SLOW_PASS_LATEST = MILLISECONDS_WINDOW_READING;
 //   frame's slack, so pass runs as if hurried and jobs decide for themselves.
 const DEADLINE_HURRIED: IdleDeadline =
   { didTimeout: true, timeRemaining: () => 0 };
-const scheduleIdle: (job: IdleRequestCallback) => void =
+const scheduleIdle: (job: IdleRequestCallback, milliseconds: number) => void =
   typeof requestIdleCallback === 'function'
-  ? (job: IdleRequestCallback) => {
-      requestIdleCallback(job, { timeout: MILLISECONDS_SLOW_PASS_LATEST });
+  ? (job: IdleRequestCallback, milliseconds: number) => {
+      requestIdleCallback(job, { timeout: milliseconds });
     }
   : (job: IdleRequestCallback) => { setTimeout(() => job(DEADLINE_HURRIED), 0); };
 // Jobs of slow pass, in order pass runs them.
@@ -684,12 +687,14 @@ const due_slow_pass: Record<JobSlowPass, boolean> =
 const ms_job_slow_pass: Record<JobSlowPass, number> =
   { curve: 2, sparkline: 2, slowest: 2, settled: 2, pool: 2 };
 let is_slow_pass_scheduled = false;
+let ms_slow_pass_asked = 0; // When first job that waits was asked for.
 /** Ask slow pass for this job, which it runs once in next idle period. */
 function askSlowPass(job: JobSlowPass) {
   due_slow_pass[job] = true;
   if (is_slow_pass_scheduled) return;
   is_slow_pass_scheduled = true;
-  scheduleIdle(runSlowPass);
+  ms_slow_pass_asked = performance.now();
+  scheduleIdle(runSlowPass, MILLISECONDS_SLOW_PASS_LATEST);
 }
 function runSlowPass(deadline: IdleDeadline) {
   is_slow_pass_scheduled = false;
@@ -697,10 +702,11 @@ function runSlowPass(deadline: IdleDeadline) {
   // Section shut since ask: owed jobs are dropped.
   //   First tick after it is shown again asks for all of them.
   const is_shown = isDiagnosticsShown();
-  // Callback without deadline, or past its timeout, runs every job:
-  //   `setTimeout` fallback has no deadline, and timeout promised figure within window,
+  // Callback without deadline, or past latest time of pass, runs every job:
+  //   `setTimeout` fallback has no deadline, and latest time promised figure within window,
   //   whatever frame is doing.
-  const is_hurried = deadline === undefined || deadline.didTimeout;
+  const ms_left = ms_slow_pass_asked + MILLISECONDS_SLOW_PASS_LATEST - performance.now();
+  const is_hurried = deadline === undefined || deadline.didTimeout || ms_left <= 0;
   let is_owed = false;
   for (const name of Object.keys(JOBS_SLOW_PASS) as JobSlowPass[]) {
     if (!due_slow_pass[name]) continue;
@@ -718,7 +724,9 @@ function runSlowPass(deadline: IdleDeadline) {
     due_slow_pass[name] = false;
   }
   nimLeaveStage(StageFrame.Ui);
-  if (is_owed) { is_slow_pass_scheduled = true; scheduleIdle(runSlowPass); }
+  if (!is_owed) return;
+  is_slow_pass_scheduled = true;
+  scheduleIdle(runSlowPass, Math.ceil(ms_left)); // Up, since timeout of 0 is none at all.
 }
 
 /** Write slowest frame that tally keeps, split between page and browser; bridge words both lines.
@@ -738,12 +746,11 @@ function writeSlowest() {
 function drawSparkline() {
   // Observer's size, not canvas's own; see `sizeObserved`.
   const w = size_sparkline.width || 300, h = size_sparkline.height || 40;
-  if (sparkline.width !== w) sparkline.width = w;
-  if (sparkline.height !== h) sparkline.height = h;
+  fitCanvas(sparkline, context_sparkline, w, h, size_sparkline.width_screen);
   const times = nimFrameTimes();
   let highest = 1000 / RATE_FRAME_LEAST;
   for (const v of times) if (v > highest) highest = v;
-  context_sparkline.clearRect(0, 0, w, h);
+  context_sparkline.clearRect(0, 0, w + 1, h + 1);
   context_sparkline.strokeStyle = '#00a7a5';
   context_sparkline.lineWidth = 1.5;
   context_sparkline.beginPath();
@@ -1048,13 +1055,13 @@ function refreshDiagnostics() {
 //   scene edited, pixel ratio moved, or canvas itself resized or never drawn. Plain
 //   reads all; tick asks this and slow pass draws.
 function isPoolGridStale() {
-  const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+  const ratio = window.devicePixelRatio || 1;
   return is_pool_stale || revision_pool_last !== nimSceneRevision() || ratio_pool_last !== ratio;
 }
 
 function drawPoolGrid(count: number, capacity: number) {
   if (context_pool === null) return;
-  const ratio = Math.min(window.devicePixelRatio || 1, 2.5);
+  const ratio = window.devicePixelRatio || 1;
   // Observer's width, not canvas's own; see `sizeObserved`.
   const width = size_pool.width;
   if (!(width > 0)) return; // Laid out inside something closed; nothing to draw on.
@@ -1079,15 +1086,13 @@ function drawPoolGrid(count: number, capacity: number) {
     break;
   }
   const pitch = cell + gap;
-  // **Drawn at device resolution, unlike its two neighbours.** Curve and sparkline.
-  //   are 1.5px strokes and lose nothing to doubled display; grid of hard-edged squares
-  //   this small does, and every cell edge would be soft on tablet this is read on.
+  // **Each cell takes whole pixels of screen**, as window's does: at scale like 1.25, cell that
+  //   ends inside pixel would leave seam to next one. Cost: some are pixel wider than others.
   geometry_pool_drawn = { cell, gap, columns, rows, height };
-  grid_pool.style.height = height + 'px';
-  grid_pool.width = Math.round(width * ratio);
-  grid_pool.height = Math.round(height * ratio);
-  context_pool.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context_pool.clearRect(0, 0, width, height);
+  const toPixels = (length: number): number => Math.round(length * ratio);
+  fitCanvas(grid_pool, context_pool, width, height, size_pool.width_screen);
+  context_pool.resetTransform(); // Count pixels of screen here, and not of layout.
+  context_pool.clearRect(0, 0, grid_pool.width, grid_pool.height);
   const cells = nimPoolCellColors();
   for (let handle = 0; handle < capacity; handle += 1) {
     const at = handle * 3;
@@ -1103,9 +1108,9 @@ function drawPoolGrid(count: number, capacity: number) {
       css_pool.set(key, colour);
     }
     context_pool.fillStyle = colour;
-    context_pool.fillRect(
-      (handle % columns) * pitch, Math.floor(handle / columns) * pitch, cell, cell,
-    );
+    const across = (handle % columns) * pitch, down = Math.floor(handle / columns) * pitch;
+    const left = toPixels(across), top = toPixels(down);
+    context_pool.fillRect(left, top, toPixels(across + cell) - left, toPixels(down + cell) - top);
   }
   // What picture says, for reader who cannot see it. `title` beside it in.
   //   markup carries legend, which does not change.
