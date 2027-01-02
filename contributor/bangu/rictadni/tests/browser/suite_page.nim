@@ -1152,8 +1152,8 @@ proc checkTagging() {.async.} =
 
   # Fail in each field while page is scrolled past it: line stands under its own field, in view.
   #   Text comes last here, though its field is lowest, since worked example fills it.
-  #   Gismu opens card too, and text wraps beside it one frame later: no card stands open before, and
-  #     suite reads line after that frame.
+  #   Gismu opens card too, and text wraps beside it one frame later.
+  #     So no card stands open before, and suite reads line after that frame.
   let
     problem_entry = ("entry",
       run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)

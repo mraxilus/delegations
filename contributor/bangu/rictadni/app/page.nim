@@ -348,7 +348,7 @@ proc placeSide() =
 
 
 proc measureBar() {.async.} =
-  ## Have sidebar measure bar once browser painted page, so page scrolls nothing behind it.
+  ## Start measure of bar by sidebar once browser painted page, so page scrolls nothing behind it.
   ##   Sidebar starts that with its first request, and notice can fill bar of phone before any card.
   await nextFrame()
   placeSide()
