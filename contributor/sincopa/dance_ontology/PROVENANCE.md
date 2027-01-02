@@ -6241,16 +6241,17 @@ outside the tree makes the page of turns. The page of the recorder opens from di
 plain title and no path.
 
 - `tests/suites/test_marks.nim` holds the path whole, in the words and the order that
-  `koch name-pages` prints, with both addresses. It holds the title of each of the three pages, and
-  the short heading of two. It holds that neither program shows an address of its path. Red on
-  2026-12-31, on each of six faults planted in a copy, and on 2027-01-02, on both programs while
-  they still showed it.
+  `koch name-pages` prints, with its three addresses. It holds the title of each of the three pages,
+  and the short heading of two. It holds that neither program shows a step of its path. Red on
+  2026-12-31, on each of six faults planted in a copy, and on 2027-01-02, on both programs with the
+  path put in.
 - The heading of the Explorer comes from its script. So the drive holds the heading of each page to
-  the last step of its title (`tools/drive/headings.ts`).
+  the last step of its title (`tools/drive/headings.ts`). The same file refuses a path on either
+  program, also one that a script writes.
 - The hook on each publish refuses another title, and a page to read that lacks one of the
   addresses. It reads neither the words of the path nor its place.
-- Both addresses are read while the module compiles. Cost: a build stops where the `README.md` of
-  the root no longer names the page of the repository as `[Delegations](…)`.
+- The three addresses are read while the module compiles, each from the `README.md` of its folder.
+  Cost: a build stops where one of them no longer names its page as the module expects.
 
 **A picture stands for each page on its card** (`pages/pictures/`). `curator/overseer` drew the five
 of them, and `GUIDE.md`, How to build home pages, gives their size, their colours and their style.
