@@ -136,13 +136,15 @@ func subscript*(node: Node, terminals: openArray[TerminalNif]): Option[int] =
   ## Read number that subscript gives pronoun, i.e. 1 with no subscript.
   ##   Empty where subscript is no plain number, as letter or `ro`.
   ##   First subscript alone counts, since later one is subscript of it (18.13).
-  let subscripts = node.children.filterIt(it.isSubscript(terminals))
-  if subscripts.len == 0: return some(1)
-  for number in subscripts[0].children:
-    if not number.isRule(RULE_NUMBER): continue
-    var count = 0
-    for part in number.children:
-      let digit = (if part.is_terminal: terminals[part.at].digit else: none(int))
-      if digit.isNone: return
-      count = min(count * 10 + digit.get, SUBSCRIPT_MAX)
-    return some(count)
+  node.walkChildren(k, child):
+    if not child.isSubscript(terminals): continue
+    child.walkChildren(i, number):
+      if not number.isRule(RULE_NUMBER): continue
+      var count = 0
+      number.walkChildren(j, part):
+        let digit = (if part.is_terminal: terminals[part.at].digit else: none(int))
+        if digit.isNone: return
+        count = min(count * 10 + digit.get, SUBSCRIPT_MAX)
+      return some(count)
+    return
+  some(1)
