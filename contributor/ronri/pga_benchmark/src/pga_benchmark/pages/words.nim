@@ -1262,12 +1262,15 @@ func textLinesOther*(keyword: string; language: Language = LANGUAGE_SHOWN): stri
 
 
 func textQuoted*(count: int; language: Language = LANGUAGE_SHOWN): string =
-  ## Say how often edit finds its quote, where that is not once.
+  ## Say how often edit finds its quote, where that is not once on whole lines.
   toShown(
     case language
     of Language.English:
-      "This edit finds its quote " & countedEnglish(count, "time", "times") &
-          " in the file that the change finds."
+      if count == 1:
+        "This edit finds its quote 1 time in the file that the change finds, inside a longer line."
+      else:
+        "This edit finds its quote " & countedEnglish(count, "time", "times") &
+            " in the file that the change finds."
   )
 
 
