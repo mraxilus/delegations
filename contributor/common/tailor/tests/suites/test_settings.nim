@@ -36,9 +36,10 @@ type  #  Define tables of one button, whose name alone differs.
   Parted {.pure.} = enum Reset = "reset view"
   Keyed {.pure.} = enum Reset = "key"
   Worded {.pure.} = enum Find = "find"
+  Versioned {.pure.} = enum Version = "version"
 
 
-func described(button: Whole | Parted | Keyed): Described =
+func described(button: Whole | Parted | Keyed | Versioned): Described =
   ## Give button that sets lamp back.
   Described(shown: ["set back", "krefu"], has_value: false)
 
@@ -808,6 +809,91 @@ suite "Internal: File of settings":
       let read_without = without.readActions[:Setting]("lamp")
       check read_without.actions == read.actions and read_without.keys == read.keys
     check count_texts > SAMPLES div 4 and count_strays > count_texts
+
+
+  test "text takes each key that came after it, and none that person took out":
+    const keys = [
+      initKey("Alt+G", Setting.Glow, [initThing("flip")]),
+      initKey("Alt+L", Setting.Light, [initAmount(5, is_step = true)], since = 1),
+      initKey[Setting]("F2", Signal.Next, since = 2)
+    ]
+    for newest in 0..keys.high:
+      for version in -1..3:  # Text names none below zero.
+        for held in 0..7:  # Each bit tells whether text holds that key.
+          let
+            first = keys[0..newest]
+            own = keys.toSeq.filterIt((held shr keys.find(it) and 1) == 1).mapIt(it.toText)
+            named = if version < 0: newSeq[string]() else: @["(version " & $version & ")"]
+            text = "lamp".toFile(@["(light 35)  # mine #"] & own & named)
+            after = text.withKeys("lamp", first)
+            read = after.read
+            later = first.filterIt(it.since > max(version, 0)).mapIt(it.toText)
+          checkpoint text & after
+          check read.problems.len == 0 and read.settings == initLamp((Setting.Light, "35"))
+          check read.keys.mapIt(it.toText) == own & later.filterIt(it notin own)
+          check (after == text) == (newest <= max(version, 0))
+          check after.withKeys("lamp", first) == after
+          if later.len > 0: check after.count("(version " & $newest & ")") == 1
+
+
+  test "file of new person names version of its keys, so one that they take out stays out":
+    let
+      later = initKey("Alt+G", Setting.Glow, [initThing("flip")], since = 3)
+      first = initLamp().toFile("lamp", [Setting.Light], [later])
+      without = first.replace("  " & later.toText & "\n", "")
+    check first.read.problems.len == 0 and first.read.keys.mapIt(it.toText) == @[later.toText]
+    check without != first and without.withKeys("lamp", [later]) == without
+    check "version" notin initLamp().toFile("lamp", [Setting.Light], [initKey[Setting]("F2",
+        Signal.Next)])
+
+
+  test "key that came later leaves chord to person, and each other byte as it is":
+    const keys = [initKey("Alt+G", Setting.Glow, [initThing("flip")], since = 1)]
+    for (text, after) in [
+      # Person binds chord already, also by key that is broken.
+      ("(lamp 1 (key \"Alt+G\" (light +5)))",
+        "(lamp 1 (key \"Alt+G\" (light +5))\n  (version 1))"),
+      ("(lamp 1 (key \"Alt+G\" (fan 3)))", "(lamp 1 (key \"Alt+G\" (fan 3))\n  (version 1))"),
+      # Key stands past last whole node and its comment, in last list.
+      ("(lamp 1)\n(lamp 1\n  (light 35)  # mine #\n)\n",
+        "(lamp 1)\n(lamp 1\n  (light 35)  # mine #\n  (key \"Alt+G\" (glow flip))\n" &
+        "  (version 1)\n)\n"),
+      # Text that is no file of program, or whose version nobody can read, stays.
+      ("", ""), ("(fan 1)", "(fan 1)"), ("(lamp 1 (version))", "(lamp 1 (version))"),
+      ("(lamp 1 (version two))", "(lamp 1 (version two))"),
+      ("(lamp 1 (version 1 2))", "(lamp 1 (version 1 2))"),
+      ("(lamp 1 (version 9999999999))", "(lamp 1 (version 9999999999))"),
+      # Highest version counts.
+      ("(lamp 1 (version 1) (version 0))", "(lamp 1 (version 1) (version 0))")
+    ]:
+      checkpoint text
+      check text.withKeys("lamp", keys) == after
+
+
+  test "version that nobody can read is named, and program hides it by action of that name":
+    for (text, count) in [("(lamp 1 (version 2))", 0), ("(lamp 1 (version 0))", 0),
+        ("(lamp 1 (version two))", 1), ("(lamp 1 (version))", 1), ("(lamp 1 (version \"2\"))", 1)]:
+      checkpoint text
+      check text.read.problems.len == count
+    check readActions[Versioned]("(lamp 1 (version))", "lamp").actions.len == 1
+    check not compiles("".withKeys("lamp", [initKey("F2", Versioned.Version, [])]))
+    check compiles("".withKeys("lamp", [initKey("F2", Whole.Reset, [])]))
+
+
+  test "text of random bytes takes its keys once":
+    const keys = [initKey("Alt+G", Setting.Glow, [initThing("flip")], since = 1)]
+    var
+      generator = initRand(0)
+      count_changed = 0
+    for _ in 1..SAMPLES:
+      var text = TEXT_KEPT
+      for _ in 1..3: text[generator.rand(text.high)] = generator.sample("() \"#\n19az")
+      let after = text.withKeys("lamp", keys)
+      checkpoint text & after
+      check after.withKeys("lamp", keys) == after
+      check after.read.settings == text.read.settings
+      count_changed += int(after != text)
+    check count_changed > SAMPLES div 2
 
 
   test "table with row of words and no button builds with no `pressed`":

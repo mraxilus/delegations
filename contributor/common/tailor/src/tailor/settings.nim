@@ -312,12 +312,13 @@ func toFile*[A: enum](
   settings: Settings[A], root: string, listed: openArray[A], keys: openArray[Key[A]] = []
 ): string =
   ## Write whole file of person who has none: each setting that menu lists, and then each key.
+  ##   It names version of program where keys do, so no key that person takes out comes back.
   mixin described
   var lines: seq[string]
   for action in listed:
     if action.described.has_value: lines.add toText($action, [settings.parameter(action)])
   for key in keys: lines.add key.toText
-  root.toFile(lines)
+  root.toFile(lines).withKeys(root, keys)
 
 
 func readSettings*[A: enum](

@@ -48,6 +48,8 @@ type  #  Define action as text gives it.
     parameters*: seq[Parameter]
     signal*: Option[Signal]
     line*: int  ## Hold line where file holds it; 0 where code built it.
+    since*: Natural
+      ## Hold version of program that brought it as first key, from 1; 0 where it stood before.
 
   Stray* = object  ## Define node of text that counts for nothing.
     node*: int  ## Give place of its span, which holds its bytes and its line.
@@ -56,18 +58,22 @@ type  #  Define action as text gives it.
 
 const  #  Name nodes that are no action of program.
   NODE_KEY = "key"  ## Open node that binds key.
+  NODE_VERSION = "version"  ## Open node that names version of program whose keys text had.
+  VERSION_MOST = 999_999_999  ## Bound version, so its digits fit number of each platform.
   EDITION = 1  ## Hold number of form that this module writes; it rises once older reader fails.
   WORD_BARE = Message.WordBare.words  ## Say that word stands in no node.
 
 
-func initKey*[A](chord: string, action: A, parameters: openArray[Parameter]): Key[A] =
+func initKey*[A](
+  chord: string, action: A, parameters: openArray[Parameter], since: Natural = 0
+): Key[A] =
   ## Build key that calls action.
-  Key[A](chord: chord, action: some(action), parameters: parameters.toSeq)
+  Key[A](chord: chord, action: some(action), parameters: parameters.toSeq, since: since)
 
 
-func initKey*[A](chord: string, signal: Signal): Key[A] =
+func initKey*[A](chord: string, signal: Signal, since: Natural = 0): Key[A] =
   ## Build key that makes signal.
-  Key[A](chord: chord, signal: some(signal))
+  Key[A](chord: chord, signal: some(signal), since: since)
 
 
 func toLine*[A](key: Key[A]): string =
@@ -151,10 +157,14 @@ func isFlat(spans: seq[Span], node: int): bool =
   not spans.words(node).anyIt(it.is_list)
 
 
-func isKey(spans: seq[Span], node: int): bool =
+func isNamed(spans: seq[Span], node: int, name: string): bool =
+  ## Tell whether list opens with bare word.
+  let given = spans[node].children
+  given.len > 0 and not spans[given[0]].is_literal and spans[given[0]].word == name
+
+
+func isKey(spans: seq[Span], node: int): bool = spans.isNamed(node, NODE_KEY)
   ## Tell whether list binds key.
-  let given = spans.words(node)
-  given.len > 0 and not given[0].is_literal and given[0].word == NODE_KEY
 
 
 func nodes(spans: seq[Span], list: int): seq[int] =
@@ -190,7 +200,7 @@ func edition(spans: seq[Span], list: int): Option[int] =
       spans[given[1]].word.allCharsInSet(Digits): result = some(given[1])
 
 
-func isVersion(spans: seq[Span], node: int): bool =
+func isOpening(spans: seq[Span], node: int): bool =
   ## Tell whether node is one that opens NIF file, wherever it stands.
   let given = spans[node].children
   given.len == 1 and not spans[given[0]].is_literal and spans[given[0]].word == VERSION[1..^2]
@@ -222,7 +232,7 @@ func strays(spans: seq[Span], roots: seq[int], root: string): seq[Stray] =
   # Name what is left; all share one reason, built once first of them stands.
   var outside: Words
   for node, span in spans:
-    if is_held[node] or span.is_open or spans.isVersion(node): continue
+    if is_held[node] or span.is_open or spans.isOpening(node): continue
     if outside[Language.English].len == 0: outside = root.nodeOutside
     result.add Stray(node: node, words: outside)
 
@@ -254,6 +264,15 @@ func readKey[A](spans: seq[Span], node: int): Result[Key[A]] =
   elif read.value.isNone: result.problem = read.problem
   else: result.value = some(initKey(chord, read.value.get.action, read.value.get.parameters))
   if result.value.isSome: result.value.get.line = spans[node].line
+
+
+func version(spans: seq[Span], node: int): Option[int] =
+  ## Read version out of its node; none where that holds no whole number.
+  let given = spans.words(node)
+  if given.len != 2 or given[1].is_list or given[1].is_literal: return
+  let digits = given[1].word
+  if digits.len <= ($VERSION_MOST).len and digits.allCharsInSet(Digits):
+    result = some(digits.parseInt)
 
 
 func isNewer(edition: string): bool =
@@ -294,8 +313,13 @@ func readActions*[A](text, root: string): tuple[
     if not is_named: report(stray.node, stray.words)
 
   # Read each list there; first action of key counts.
+  #   Version is no action, save where program has one of that name, which then hides it.
+  const is_hidden = A.toSeq.anyIt($it == NODE_VERSION)
   var chords: HashSet[string]
   for node in spans.nodes(root):
+    if not is_hidden and spans.isNamed(node, NODE_VERSION):
+      if spans.version(node).isNone: report(node, amountUnfit("0", $VERSION_MOST))
+      continue
     if spans.isKey(node):
       let read = readKey[A](spans, node)
       if read.value.isNone: report(node, read.problem)
@@ -330,6 +354,14 @@ func pastComments(text: string, first: int): int =
     result = stop + 1
 
 
+func withNodes(text: string, spans: seq[Span], list: int, nodes: openArray[string]): string =
+  ## Add nodes past last one of list that is whole, since nobody knows where broken one ends.
+  var at = spans[list].first + 1
+  for node in spans.words(list):
+    if not node.is_open: at = text.pastComments(node.stop)
+  text[0 ..< at] & nodes.mapIt("\n  " & it).join & text[at .. ^1]
+
+
 func withAction*(text, root, action: string, parameters: openArray[Parameter]): string =
   ## Write parameters of action where file holds it last, or add action where file lacks it.
   ##   Every other byte stays; text without list of program gets one at its end.
@@ -359,8 +391,41 @@ func withAction*(text, root, action: string, parameters: openArray[Parameter]): 
     let gap = if given[1].first == given[0].stop: " " else: ""  # Name and value can touch.
     return text[0 ..< given[1].first] & gap & written & text[given[^1].stop .. ^1]
 
-  # Add it past last node that is whole, since nobody knows where broken one ends.
-  var at = spans[roots[^1]].first + 1
-  for node in spans.words(roots[^1]):
-    if not node.is_open: at = text.pastComments(node.stop)
-  text[0 ..< at] & "\n  (" & action & " " & written & ")" & text[at .. ^1]
+  text.withNodes(spans, roots[^1], ["(" & action & " " & written & ")"])
+
+
+func withKeys*[A](text, root: string, keys: openArray[Key[A]]): string =
+  ## Add each first key of program that came after text was written, and name version in text.
+  ##   Text names it as `(version 2)`; one that names none is older than each key with `since`.
+  ##   Key that person took out stays out, since text names version that brought it.
+  ##   Chord that text binds already stays so, and key that wants it is left out for good.
+  ##   Text stays as it is where it holds no list of program, or version that nobody can read.
+  static:
+    for action in A:
+      doAssert $action != NODE_VERSION,
+        "Name of action should leave `" & NODE_VERSION & "` to version of text."
+  let newest = keys.mapIt(int(it.since)).foldl(max(a, b), 0)
+  if newest == 0: return text
+  var problems: seq[Problem]
+  let
+    spans = text.readSpans(problems)
+    roots = spans.roots(root)
+  if roots.len == 0: return text
+
+  # Find version of text and its chords; highest version counts, so no key comes back.
+  var
+    version = 0
+    chords: HashSet[string]
+  for node in spans.nodes(root):
+    let given = spans.words(node)
+    if spans.isNamed(node, NODE_VERSION):
+      let read = spans.version(node)
+      if read.isNone: return text
+      version = max(version, read.get)
+    elif spans.isKey(node) and given.len > 1 and given[1].is_literal: chords.incl given[1].word
+  if version >= newest: return text
+
+  # Add keys first, since version then says that they came.
+  let later = keys.filterIt(it.since > version and it.chord notin chords)
+  text.withNodes(spans, roots[^1], later.mapIt(it.toText)).withAction(
+    root, NODE_VERSION, [initAmount(float(newest))])
