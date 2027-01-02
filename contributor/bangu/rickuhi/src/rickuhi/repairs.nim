@@ -783,6 +783,7 @@ func repairs(
     if should_close and not reading.isReadClosed: return false
     if (start_window, finish_window) == (start, finish): return true
     let window = before_window & mended(start_window, finish_window) & after_window
+    if texts.readText(window).is_read: return true  # Most windows read, and no fault is left then.
     window.isWhole(before_window.len + start - start_window ..
         window.high - after_window.len - (finish_window - finish))
 
