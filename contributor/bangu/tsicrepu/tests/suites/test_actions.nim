@@ -38,7 +38,7 @@ suite "Internal: Actions":
     for action in Action:
       let dialogue = action.lineBare.said
       check dialogue.runs == 1 and dialogue.last.get.action == action
-      if action in {Action.Syllable, Action.Times, Action.Line}: continue  # Words are sentence.
+      if LUT_MESSAGE_BY_ACTION[action] in MESSAGES_LONG: continue
       let shown = LUT_MESSAGE_BY_ACTION[action].words(LANGUAGE).said
       check shown.runs == 1 and shown.last.get.action == action
 
@@ -50,8 +50,12 @@ suite "Internal: Actions":
         check dialogue.runs == 1 and dialogue.last.get.action == action
 
 
-  test "button `Stop` stops, though reader of lines knows that word as its own":
-    check Message.SpeechStop.words(LANGUAGE).said.last.get.action == Action.Listen
+  test "word of button that hears microphone never means other half of it":
+    for (message, action) in {
+      Message.SpeechStop: Action.Stop, Message.SpeechListen: Action.Listen
+    }:
+      check message.words(LANGUAGE).said.last.get.action == action
+    check "hear".said.last.get.action == Action.Hear
 
 
   test "place alone is that of syllable, and words of other lines stay":
@@ -148,7 +152,8 @@ suite "Internal: File of settings":
     check list.count("<li>") == Action.toSeq.len and list.count("<kbd>") == 3
     for action in Action: check list.count(">" & $action & "</code>") == 1
     check "<kbd>&lt;b>&amp;</kbd>" in list and "<b>" notin list
-    check "listen</code> <kbd>" in list and "open</code> Open a recording</li>" in list
+    check "line</code> Type what to do <kbd>" in list
+    check "open</code> Open a recording</li>" in list and "clear</code></li>" in list
 
 
   test "person gives any key to any action":

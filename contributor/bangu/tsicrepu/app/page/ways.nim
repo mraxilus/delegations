@@ -21,7 +21,7 @@ import ./[actions, browser, keeping, words]
 
 
 type Handlers* = object  ## Define what page does for this module.
-  run*: proc (action: Action, words: string)  ## Do action, which takes words or none.
+  run*: proc (action: Action; words: string; by: Modality)  ## Do action, which takes words or none.
   show*: proc (chosen: Chosen)  ## Show each setting as it stands.
   say*: proc (words: string)  ## Say why line did nothing, or nothing where words are empty.
 
@@ -53,6 +53,8 @@ proc drawSettings*() =
   if byId("settings-text").value.to(cstring) != cstring(TEXT):
     byId("settings-text").value = cstring(TEXT)
   byId("settings-actions").innerHTML = cstring(KEYS.toMarkup(LANGUAGE_PAGE))
+  if byId("settings-sayings").childElementCount.to(int) == 0:
+    byId("settings-sayings").innerHTML = cstring(MARKUP_SAYINGS)
   byId("settings-problems").textContent = cstring(problems.join("\n"))
   byId("settings-before").hidden = TEXTS_BEFORE.len == 0
 
@@ -129,6 +131,24 @@ proc chooseFile*(id_input, id_button: cstring) =
   PAGE.say(Message.LinePress.words(LANGUAGE_PAGE))
 
 
+proc isAsked*(): bool = DIALOGUE.isReady
+  ## Tell whether page waits for yes or no.
+
+
+proc leaveQuestion*() =
+  ## Forget what page asked, since person went on without answer.
+  DIALOGUE.leave
+  PAGE.say("")
+
+
+proc lineAsked(): string =
+  ## Give line that page asks about, with its value, so person reads what yes would do.
+  result = $DIALOGUE.action.get
+  for given in DIALOGUE.given:
+    result.add " " & (
+      if given.parameter.kind == Kind.Thing: given.parameter.thing else: given.parameter.text)
+
+
 proc follow(runs: int) =
   ## Do what dialogue ran since it had run so often, keep what changed, and say what it answers.
   PAGE.say("")
@@ -137,12 +157,14 @@ proc follow(runs: int) =
     case ran.action
     of Action.Save: discard saveText()
     of Action.Load:
-      if byId("settings").hidden.to(bool): PAGE.run(Action.Change, "")  # Its button stands there.
+      if byId("settings").hidden.to(bool): PAGE.run(Action.Change, "", ran.by_action)
       chooseFile("settings-file", "settings-open-file")
     of Action.Reset: replaceText(TEXT_FIRST)
     of Action.Before: bringBack()
     of Action.Times: discard  # Its value is what changed, below.
-    else: PAGE.run(ran.action, if ran.given.len > 0: ran.given[0].parameter.text else: "")
+    else:
+      let words = if ran.given.len > 0: ran.given[0].parameter.text else: ""
+      PAGE.run(ran.action, words, ran.by_action)
   if DIALOGUE.state.values != CHOSEN.values:
     # Write value alone, since keys and lines that page passes over stay as they were.
     (TEXT, CHOSEN) = (TEXT.withSettings(ROOT, CHOSEN, DIALOGUE.state), DIALOGUE.state)
@@ -150,7 +172,10 @@ proc follow(runs: int) =
     PAGE.show(CHOSEN)
     drawSettings()
   if DIALOGUE.told.isSome:
-    PAGE.say(LANGUAGE_PAGE.told(DIALOGUE.told.get[spoken.Language.English]))
+    PAGE.say(
+      if isAsked(): LANGUAGE_PAGE.asked(lineAsked())
+      else: LANGUAGE_PAGE.told(DIALOGUE.told.get[spoken.Language.English])
+    )
 
 
 proc ask*(action: Action) =
@@ -161,13 +186,22 @@ proc ask*(action: Action) =
   follow(runs)
 
 
-proc obey*(line: string, modality: Modality) =
-  ## Do what line says, or say why not.
+proc obey*(line: string, modality: Modality, is_unsure = false) =
+  ## Do what line says, or say why not; line that page heard with doubt waits for yes.
   ##   Steps over names of actions show nothing here, so page ends them at once.
+  ##   So does action that lacks its words, which would else take next line as its own.
+  ##   Empty line asks nothing, and takes last answer of page away.
+  if line.strip.len == 0:
+    PAGE.say("")
+    return
   let runs = DIALOGUE.runs
-  DIALOGUE.say(line.toLine, modality)
+  DIALOGUE.say(line.toLine, modality, is_unsure)
   if DIALOGUE.is_choosing: DIALOGUE.leave
   follow(runs)
+  if DIALOGUE.runs == runs and DIALOGUE.action.isSome and not isAsked():
+    if DIALOGUE.told.isNone:
+      PAGE.say(LUT_MESSAGE_BY_ACTION[DIALOGUE.action.get].words(LANGUAGE_PAGE))
+    DIALOGUE.leave
 
 
 proc pressKey*(event: JsObject): bool =

@@ -37,6 +37,15 @@ proc toCount*(value: JsObject): int {.importjs: "Number(#)".}
 proc countBelow*(): int {.importjs:
   "(document.documentElement.scrollHeight - innerHeight - Math.round(scrollY))".}
   ## Count pixels of page below window.
+proc dropFrom*(node: JsObject): bool {.importjs: """((node) => {
+  const before = node.previousSibling, is_opening = before?.nodeName === 'BR';
+  while (node.nextSibling) node.nextSibling.remove();
+  node.remove();
+  if (is_opening) before.remove();
+  return is_opening;
+})(#)""".}
+  ## Take node out of page, and each one behind it in same element.
+  ##   Tell whether node opened new line, whose break then goes too.
 proc scrollToEnd*() {.importjs: "scrollTo(0, document.documentElement.scrollHeight)".}
   ## Show end of page.
 proc takeKey*(element: JsObject) {.importjs: "#.focus({preventScroll: true})".}

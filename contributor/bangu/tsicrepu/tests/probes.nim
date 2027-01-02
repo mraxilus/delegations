@@ -17,12 +17,12 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, sequtils]
+import std/[math, options, sequtils]
 
 import tailor/[dialogues, lines, texts]  # For `sayLine` and `writeSettings`.
 import tallier/probes
 
-import ../app/page/[actions, excerpts, shown, words]
+import ../app/page/[actions, commands, excerpts, shown, words]
 import ../app/teaching/[phrases, repeats, texts]
 import ../src/tsicrepu
 import ../src/tsicrepu/recognisers
@@ -45,6 +45,7 @@ const  #  Fix speech that probes hear.
   TEXT = "lo cicyractu"  ## Hold words that speaker says, which last longer than those pieces.
   WORD_AGAIN = 1  ## Name word that speaker says twice in reading that is judged.
   LINE = "times on"  ## Hold line that changes setting, so its text changes too.
+  COMMAND = "ko jarco lo temci."  ## Hold same line by voice, with pause that closes it.
 
 type Audio = object  ## Define speech that listener hears.
   frames: seq[Shares]  ## Give chances of each frame.
@@ -77,6 +78,7 @@ let  #  Make speech of probes once, so no probe counts its making.
 var  #  Hold settings of person who works page by lines, which `main` fills; probes write them.
   DIALOGUE: Dialogue[Chosen, Action]
   TEXT_SETTINGS: string
+  SPOKEN: seq[Leaf]  ## Hold leaves of command, until probe takes them out of text.
 
 
 proc hearOpening(spectrum: Spectrum): seq[Shares] = VOICE.frames[0..<spectrum.countFrames]
@@ -175,6 +177,12 @@ proc judgeSentence() {.apart.} =
 
 #[ Ways of Input ]#
 
+proc siftCommand() {.apart.} =
+  ## Find command in phrase that pause closes, which page does for each phrase of microphone.
+  var sieve: Sieve
+  ANSWERED += ord(sieve.sift(SPOKEN, is_resting = false, is_asked = false).command.isSome)
+
+
 proc sayLine() {.apart.} =
   ## Do line that person typed or said, as page does before it shows what came of it.
   DIALOGUE.say(LINE.toLine, Modality.Text)
@@ -212,6 +220,9 @@ proc main() =
   # Open page of new person last, so memory that it takes moves no count above.
   (DIALOGUE, TEXT_SETTINGS) =
     (initDialogue[Chosen, Action](initSettings[Action]()), TEXT_FIRST)
+  SPOKEN = COMMAND.toHeards.toLeaves
+  test siftCommand
+  if SPOKEN.len > 0: quit "Command must leave text."
   test sayLine
   test writeSettings
   if not TEXT_SETTINGS.readSettings(ROOT, initSettings[Action]()).settings.isOn(Action.Times):

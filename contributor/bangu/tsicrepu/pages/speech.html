@@ -29,7 +29,10 @@
   border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink);
   font: 16px var(--sans); }
 .line input::placeholder { color: var(--muted); opacity: 1; }
-#status { margin: 0; min-height: 1.5em; color: var(--muted); font-size: 15px; }
+.state { display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 1.5em; color: var(--muted);
+  font-size: 15px; }
+.state p { margin: 0; }
+.said { color: var(--ink); }
 #blank { margin: 0; max-width: 60ch; color: var(--ink-soft); font-size: 17px; }
 
 /* Syllable is button; one that is not clear differs in line under it too. */
@@ -58,9 +61,10 @@
 
 #settings { font-size: 13px; }
 #settings p { margin: 0; line-height: 1.5; }
-#settings-actions { margin: 0; padding: 0; list-style: none; }
-#settings-actions li { padding: 5px 0; border-top: 1px solid var(--line); }
-#settings-actions code { margin-right: 6px; font: 600 12px var(--mono); white-space: nowrap; }
+#settings-actions, #settings-sayings { margin: 0; padding: 0; list-style: none; }
+#settings-actions li, #settings-sayings li { padding: 5px 0; border-top: 1px solid var(--line); }
+#settings-actions code, #settings-sayings code { margin-right: 6px; font: 600 12px var(--mono);
+  white-space: nowrap; }
 #settings-actions kbd { margin-left: 4px; }
 #settings-title:focus { outline: none; }
 #settings-text { width: 100%; min-height: 148px; padding: 8px 10px; resize: vertical;
@@ -105,7 +109,11 @@
       <input type="text" id="line" autocomplete="off" autocapitalize="none" spellcheck="false"
         enterkeyhint="go" data-word-aria-label="LineLabel" data-word-placeholder="LineLabel">
     </form>
-    <p id="status" role="status"></p>
+    <div class="state">
+      <p id="status" role="status"></p>
+      <p id="voice" hidden><span id="voice-words"></span>
+        <span class="said" id="voice-lines" lang="jbo" translate="no"></span></p>
+    </div>
     <p id="blank" data-word="HeardBlank"></p>
     <div class="heard" id="heard" lang="jbo" translate="no" role="region"
         data-word-aria-label="HeardRegion"></div>
@@ -161,6 +169,8 @@
         </div>
         <p data-word="SettingsHint"></p>
         <ul id="settings-actions"></ul>
+        <p data-word="VoiceHint"></p>
+        <ul id="settings-sayings"></ul>
         <textarea id="settings-text" spellcheck="false" autocapitalize="none" translate="no"
           data-word-aria-label="SettingsEntry"></textarea>
         <p id="settings-problems" role="status"></p>

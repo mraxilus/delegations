@@ -28,6 +28,8 @@ type
   Action* {.pure.} = enum  ## Define each action of page, by name that line and file give it.
     # Take speech, and give what was heard away.
     Listen = "listen"
+    Hear = "hear"
+    Stop = "stop"
     Open = "open"
     Text = "text"
     Nif = "nif"
@@ -48,6 +50,15 @@ type
 
   Chosen* = settings.Settings[Action]  ## Define value of each setting, and which ones person chose.
 
+  Occasion* {.pure.} = enum  ## Define when page takes line that person says.
+    Writing  ## Take it while page writes speech.
+    Resting  ## Take it while page writes none, and waits for word that wakes it.
+    Asked  ## Take it while page waits for answer.
+
+  Saying* = object  ## Define what person says in lojban for line that other one types.
+    said*, line*: string
+    occasion*: Occasion
+
   Place {.pure.} = enum  ## Define syllable by its place, as person names it.
     First = "first"
     Last = "last"
@@ -60,6 +71,7 @@ const  #  Fix file, bound of words, and what each row is called.
   DIGITS_MOST = 9  ## Bound digits of number of syllable, so each one is integer of browser.
   LETTERS_MOST = 12  ## Bound words after `syllable`, which are number or place.
   (OFF, ON) = ("off", "on")  ## Name values of switch, as `VALUES_SWITCH` does.
+  (NO*, YES*) = ("no", "yes")  ## Name answers, as `tailor` reads them.
   KEYS_HELD = ["Ctrl+", "Alt+", "Shift+"]  ## Hold keys that person holds with one, in their order.
   PREFIX_ARROW = "Arrow"  ## Hold what browser opens name of arrow with, and file leaves out.
   PREFIXES_CODE = ["Key", "Digit"]
@@ -74,7 +86,8 @@ const  #  Fix file, bound of words, and what each row is called.
     ## Name key that types sign, as W3C names its place on keyboard of United States
     ##   (UI Events KeyboardEvent code Values, 3.1.1).
   LUT_MESSAGE_BY_ACTION*: array[Action, Message] = [
-    Action.Listen: Message.SpeechListen, Action.Open: Message.SpeechOpen,
+    Action.Listen: Message.ActionListen, Action.Hear: Message.ActionHear,
+    Action.Stop: Message.ActionStop, Action.Open: Message.SpeechOpen,
     Action.Text: Message.SpeechCopyText, Action.Nif: Message.SpeechCopyNif,
     Action.Clear: Message.SpeechClear, Action.Syllable: Message.ActionSyllable,
     Action.Play: Message.CardPlay, Action.Close: Message.CardClose,
@@ -85,7 +98,8 @@ const  #  Fix file, bound of words, and what each row is called.
   ]
     ## Hold message that says what action does, which is that of its button where it has one.
   LUT_SAID_BY_ACTION: array[Action, seq[string]] = [
-    Action.Listen: @["stop", "hear", "microphone"], Action.Open: @["recording", "file"],
+    Action.Listen: @["microphone"], Action.Hear: @[], Action.Stop: @[],
+    Action.Open: @["recording", "file"],
     Action.Text: @["copy"], Action.Nif: @[], Action.Clear: @["empty"],
     Action.Syllable: @["show"], Action.Play: @["sound"], Action.Close: @["close card"],
     Action.Times: @[], Action.Change: @["keys"], Action.Save: @[],
@@ -93,7 +107,39 @@ const  #  Fix file, bound of words, and what each row is called.
     Action.Line: @[],
   ]
     ## Hold other words that person can type for action.
-  MESSAGES_LONG = {Message.ActionSyllable, Message.ActionTimes, Message.LineLabel}
+  SAYINGS* = [
+    Saying(said: "ko tirna", line: $Action.Hear, occasion: Occasion.Resting),
+    Saying(said: "ko sisti", line: $Action.Stop),
+    Saying(said: "ko vimcu", line: $Action.Clear),
+    Saying(said: "ko kargau", line: $Action.Open),
+    Saying(said: "ko fukygau", line: $Action.Text),
+    Saying(said: "ko fukygau lo stura", line: $Action.Nif),
+    Saying(said: "ko se sance", line: $Action.Play),
+    Saying(said: "ko jarco lo temci", line: $Action.Times & " " & ON),
+    Saying(said: "ko mipri lo temci", line: $Action.Times & " " & OFF),
+    Saying(said: "ko jarco lo krasi", line: $Action.Syllable & " " & $Place.First),
+    Saying(said: "ko jarco lo fanmo", line: $Action.Syllable & " " & $Place.Last),
+    Saying(said: "ko jarco lo prula'i", line: $Action.Syllable & " " & $Place.Previous),
+    Saying(said: "ko jarco lo bavla'i", line: $Action.Syllable & " " & $Place.Next),
+    Saying(said: "ko mipri", line: $Action.Close),
+    Saying(said: "ko jarco lo liste", line: $Action.Change),
+    Saying(said: "ko rejgau", line: $Action.Save),
+    Saying(said: "ko kargau lo liste", line: $Action.Load),
+    Saying(said: "ko xruti lo liste lo krasi", line: $Action.Reset),
+    Saying(said: "ko xruti lo purci liste", line: $Action.Before),
+    Saying(said: "ko ciska", line: $Action.Line),
+    Saying(said: "ko xruti", line: "undo"),
+    Saying(said: "go'i", line: YES, occasion: Occasion.Asked),
+    Saying(said: "na go'i", line: NO, occasion: Occasion.Asked),
+  ]
+    ## Hold each line by voice; `hear` and `stop` are both halves of `listen`, which has none.
+    ##   Last three are signals of `tailor`, which has them for each program.
+    ##   No two of one occasion differ by less than three letters, so one wrong sound hits no other.
+    ##     `go'i` and `na go'i` differ by two, as lojban has them.
+  MESSAGES_LONG* = {
+    Message.ActionListen, Message.ActionHear, Message.ActionStop, Message.ActionSyllable,
+    Message.ActionTimes, Message.LineLabel,
+  }
     ## Hold messages that are sentences about action, which nobody types as its name.
 
 
@@ -187,6 +233,15 @@ func toMarkup*(keys: openArray[Key[Action]], language: Language): string =
     for chord in keys.chords(action):
       result.add " <kbd>" & chord.multiReplace(("&", "&amp;"), ("<", "&lt;")) & "</kbd>"
     result.add "</li>"
+
+
+func constructMarkup(sayings: openArray[Saying]): string {.compileTime.} =
+  ## Construct line of each saying, behind one that person types for it.
+  for saying in sayings:
+    result.add "<li><code translate=\"no\">" & saying.line & "</code> " &
+        "<span class=\"said\" lang=\"jbo\" translate=\"no\">" & saying.said & "</span></li>"
+
+const MARKUP_SAYINGS* = constructMarkup(SAYINGS)  ## Hold list of lines by voice, as it stays.
 
 
 

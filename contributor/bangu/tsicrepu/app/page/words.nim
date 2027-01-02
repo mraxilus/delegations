@@ -47,6 +47,7 @@ type  #  Define words of page by message and language.
     StateReading  ## Say that browser reads file of recording.
     StateReady  ## Say that page can hear.
     StateListening  ## Say that microphone is heard.
+    StateResting  ## Say that microphone is open, and that nothing it hears is written.
     StateDone  ## Say that recording is heard to its end.
     StateNoMicrophone  ## Say that browser gives no microphone, and what works instead.
     StateNoAudio  ## Say that file holds no audio that browser can read.
@@ -57,7 +58,14 @@ type  #  Define words of page by message and language.
     LineNothing  ## Say that page heard nothing yet, so action has nothing to take.
     LineNoCard  ## Say that action needs syllable whose card is open.
     LineNoSyllable  ## Say that text holds no such syllable.
+    LineListening  ## Say that microphone is heard already.
+    LineNotListening  ## Say that no microphone is open, so nothing stops.
     LinePress  ## Say that browser lists files only once person presses key or button.
+    LinePressCopy  ## Say that browser copies only once person presses key or button.
+
+    # Take command that person speaks.
+    VoiceWake  ## Open what to say so that page writes again.
+    VoiceHint  ## Say what list of spoken lines is for, in settings.
 
     # Show syllables, and sidebar with card of one that person chose.
     HeardRegion  ## Name place of syllables to screen reader.
@@ -82,6 +90,9 @@ type  #  Define words of page by message and language.
     SettingsFailed  ## Say that browser refused file, and what works instead.
     SettingsForeign  ## Say that file held no settings of page.
     SettingsLost  ## Say that browser does not keep text.
+    ActionListen  ## Say what action `listen` does.
+    ActionHear  ## Say what action `hear` does.
+    ActionStop  ## Say what action `stop` does.
     ActionSyllable  ## Say what action `syllable` takes.
     ActionTimes  ## Say what action `times` takes.
 
@@ -130,6 +141,7 @@ const  #  Fix words of each message.
     Message.StateReading: ["Reading the recording."],
     Message.StateReady: ["Ready."],
     Message.StateListening: ["Listening."],
+    Message.StateResting: ["Resting."],
     Message.StateDone: ["Heard to the end."],
     Message.StateNoMicrophone: ["No microphone is available here. Open a recording instead."],
     Message.StateNoAudio: ["This file holds no audio that the browser can read."],
@@ -138,7 +150,13 @@ const  #  Fix words of each message.
     Message.LineNothing: ["Nothing is heard yet."],
     Message.LineNoCard: ["Choose a syllable first."],
     Message.LineNoSyllable: ["No syllable stands there."],
+    Message.LineListening: ["The page listens already."],
+    Message.LineNotListening: ["The microphone is off already."],
     Message.LinePress: ["Press Enter to choose the file."],
+    Message.LinePressCopy: ["Press Enter to copy."],
+    Message.VoiceWake: ["To write again, say:"],
+    Message.VoiceHint: ["While the page listens, say one of these lines between two pauses. It " &
+        "then leaves the text."],
     Message.HeardRegion: ["Syllables heard"],
     Message.HeardBlank: ["Press Listen and speak Lojban, or open a recording. Your voice stays " &
         "on this device. The page first loads a model of 146 MB."],
@@ -162,6 +180,9 @@ const  #  Fix words of each message.
     Message.SettingsForeign: ["That file holds no settings of this page, so nothing changed."],
     Message.SettingsLost: ["This browser does not keep this text, so it holds for this visit " &
         "alone. Save it as a file."],
+    Message.ActionListen: ["Start to listen, or stop"],
+    Message.ActionHear: ["Listen, if the page does not yet"],
+    Message.ActionStop: ["Stop, if the page listens"],
     Message.ActionSyllable: ["Show a syllable: its number, next, previous, first or last"],
     Message.ActionTimes: ["Show how long each step takes: on or off"],
     Message.TimesTitle: ["Times"],
@@ -234,6 +255,12 @@ func told*(language: Language, answer: string): string =
   ## Say what `tailor` answers to line of person; its words are in `language` already.
   case language
   of Language.English: given(answer)
+
+
+func asked*(language: Language, line: string): string =
+  ## Ask whether person meant that line; what to say by voice follows in same row of page.
+  case language
+  of Language.English: given(&"{line}: yes or no?")
 
 
 func problem*(language: Language, line: int, answer: string): string =

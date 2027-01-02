@@ -330,10 +330,11 @@ proc feedMicrophone*(kind_samples, kind_finish, kind_heard: int) {.importjs: """
   const post = Worker.prototype.postMessage, watched = new WeakSet();
   window.count_waiting = 0;
   Worker.prototype.postMessage = function (message, ...rest) {
-    if (!watched.has(this)) this.addEventListener('message', ({data}) => {
-      if (data.kind === kinds[2]) window.count_waiting--;
+    if (!watched.has(this)) this.addEventListener('message', ({data, isTrusted}) => {
+      if (isTrusted && data.kind === kinds[2]) window.count_waiting--;
     });
     watched.add(this);
+    [window.worker_fed, window.turn_fed] = [this, message.turn];
     if (kinds.slice(0, 2).includes(message.kind)) window.count_waiting++;
     return post.call(this, message, ...rest);
   };
@@ -357,6 +358,15 @@ proc sayLive*(address: cstring): Future[void] {.importjs: """(async address => {
 })(#)""".}
   ## Say recording of server into microphone of `feedMicrophone`, in pieces as browser gives them.
   ##   At most four pieces wait, i.e. 0.2 s, so page falls behind on no machine.
+
+proc countWaiting*(): int {.importjs: "window.count_waiting@".}
+  ## Count asks that worker of `feedMicrophone` did not answer.
+proc turnFed*(): int {.importjs: "window.turn_fed@".}
+  ## Give turn of last ask to that worker.
+proc answerAs*(answer: JsObject) {.importjs: """((data) =>
+  window.worker_fed.dispatchEvent(new MessageEvent('message', {data: structuredClone(data)}))
+)(#)""".}
+  ## Give page answer of suite, as if that worker heard it.
 
 proc delayResume*() {.importjs: """(() => {
   const resume = AudioContext.prototype.resume;

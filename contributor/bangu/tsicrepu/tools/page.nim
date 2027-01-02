@@ -404,12 +404,15 @@ proc runDrive(): int =
   var is_passed = true
   for (mode, width) in {"recordings": WIDTH_WINDOW, "refused": WIDTH_WINDOW, "short": WIDTH_PHONE}:
     if not chromium.passesSuite(page, suite, mode, width, [FLAG_SOUND]): is_passed = false
-  for mode in ["microphone", "first", "cleared", "paced", "lost", "missing", "asked", "typed"]:
+  for mode in [
+    "microphone", "first", "cleared", "paced", "lost", "missing", "asked", "typed", "spoken"
+  ]:
     let
       root = if mode in ["missing", "asked"]: DIRECTORY_MISSING else: DIRECTORY_PAGE
       ending = if mode == "cleared": "" else: "%noloop"  # Microphone goes on while suite clears.
       flags = @FLAGS_MICROPHONE & @[microphone & ending]
-    if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, flags, root): is_passed = false
+      width = if mode == "spoken": WIDTH_PHONE else: WIDTH_WINDOW  # Question wraps there first.
+    if not chromium.passesSuite(page, suite, mode, width, flags, root): is_passed = false
   for width in WIDTHS_STRETCHED:
     is_passed = chromium.passesSuite(page_stretched, suite_stretched, "stretched", width) and
         is_passed
