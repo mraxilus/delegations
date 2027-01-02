@@ -41,7 +41,7 @@ import ../src/pga_benchmark/pages/evaluation as page_evaluation
 from tallier/inspections import nil
 from ../src/pga_benchmark/evaluations import
   BUILDS_EVALUATION, RUNS_EVALUATION, Candidate, Toolchain, algebrasEvaluated, digestCache,
-  chosen, digestEdits, binaryPristine, suitesPristine, readLibrary, runEvaluation
+  chosen, digestEdits, binaryPristine, suitesPristine, prepareCopy, readLibrary, runEvaluation
 
 
 const  # Name directories, paths, entries, flags and titles every verb reads.
@@ -1178,6 +1178,28 @@ proc evaluate(which: string, is_thorough: bool) =
   report(findings)
 
 
+proc applyTo(name: string) =
+  ## Write library with edits of one change or proposal in it, and library with those of its bases.
+  ##   Neither is built: reader builds program of `comparison.md` over each by hand.
+  var findings: seq[Finding]
+  let
+    changes = readChanges(findings)
+    proposals = readProposals(findings)
+    candidates = candidates(changes, proposals, findings).filterIt(it.name == name)
+  if findings.len > 0: report(findings)
+  if candidates.len == 0:
+    raise newException(ValueError, "No change or proposal at pin has name `" & name & "`.")
+  let
+    candidate = candidates[0]
+    written = BUILD / "libraries" / name
+  for (edits, directory) in [
+    (candidate.changes, written), (candidate.changes[0..^2], written / "base")
+  ]:
+    let (copy, misfits) = prepareCopy(Toolchain(library: LIBRARY), candidate, edits, directory)
+    if misfits.len > 0: report(misfits)
+    echo "Wrote ", copy
+
+
 proc restamp() =
   ## Restamp every timed record to pin where its builds emit C it was timed on (`head.nim`).
   ##   Runtime baselines and sweep compile to C alone. Evaluations are tried again with times
@@ -1700,6 +1722,7 @@ proc main(): int =
     of "acts": acts()
     of "recount": recount()
     of "evaluate": evaluate(paramStr(2), paramCount() == 3)
+    of "apply": applyTo(paramStr(2))
     of "restamp": restamp()
     of "pages": pages()
     of "worded": worded()
