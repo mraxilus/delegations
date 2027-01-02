@@ -726,8 +726,8 @@ func isReadClosed(reading: ReadingText): bool =
 
 
 func repairs(
-  text: string, sentences: openArray[SentenceInner], places: openArray[seq[Slice[int]]], k: int,
-  should_close = false
+  text: string, texts: var TextsKept, sentences: openArray[SentenceInner],
+  places: openArray[seq[Slice[int]]], k: int, should_close = false
 ): seq[Repair] =
   ## Find each repair of sentence `k`, by reading text for each change of word at `places[k]`.
   ##   Routine stays whole past 60 lines, since each stage reads bounds and tests of first one.
@@ -735,6 +735,7 @@ func repairs(
   ##     Both times, words that open and close quotation around it stand there too.
   ##     Keep each quotation open to its end where asked, since change can move end of open one.
   ##   Sentence takes erased words on each side with it, since they can be one misspelled word.
+  ##   `texts` keeps words and sentences that parser read, since two changes differ in one word.
   let
     count = sentences[k].countTried(places[k])
     past = places[k][^1].b + 1
@@ -752,7 +753,9 @@ func repairs(
     # End next sentence, so fault of it stays out of words that close quotation after it.
     after_window = if k < places.high: " .i " & sentences[k+1].after else: " "
 
-  func isMended(repair: Repair, word: string, finish: int, edges: Edges): bool =
+  func isMended(
+    repair: Repair, texts: var TextsKept, word: string, finish: int, edges: Edges
+  ): bool =
     ## Test whether bytes up to `finish` read with repair, alone and beside sentences around.
     func shifted(first: int): Slice[int] = repair.span.a - first .. repair.span.b - first
       ## Bound place of repair in part of text.
@@ -762,7 +765,7 @@ func repairs(
     let
       sentence = mended(start, finish)
       part = before & sentence
-      reading = (part & (if finish == finish_window: after_window else: after)).readText
+      reading = texts.readText(part & (if finish == finish_window: after_window else: after))
     if not reading.is_read or not reading.isApart(part.len): return false
     if text[start..finish].isTurned(sentence, start.shifted): return false
     if should_close and not reading.isReadClosed: return false
@@ -779,14 +782,14 @@ func repairs(
       is_opening = openings.anyIt(pieces[it].a == place.a or
           text.isSamePlace(pieces[it].a ..< pieces[it].a, place))
       ends = if is_opening: words_held else: openings.mapIt(words_held[it])
-    if place.len > 0 and Repair(span: place).isMended("", finish, edges):
+    if place.len > 0 and Repair(span: place).isMended(texts, "", finish, edges):
       result.add Repair(span: place)
     for (terminal, words) in WORDS_BY_CLASS:
       let
         free = words.filterIt(it.strip(chars = ENDS_PIECE) notin ends)
         (word, named) = if free.len > 0: (free[0], "") else: (words[0], words[0])
         repair = Repair(span: place, terminal: some(terminal), word: named)
-      if repair.isMended(word, finish, edges): result.add repair
+      if repair.isMended(texts, word, finish, edges): result.add repair
 
   # Take word out, put other one in its place, and add one before it.
   for at in 0 ..< min(count, places[k].len):
@@ -811,7 +814,8 @@ func repairs(
     let places_same = result.filterIt(it.terminal == change.terminal and
         text.isSamePlace(it.span, change.span))
     if places_same.anyIt(it.word in ["", change.word]): continue
-    if change.isMended(change.word, finish, text.marksAround(change.span)): result.add change
+    if change.isMended(texts, change.word, finish, text.marksAround(change.span)):
+      result.add change
 
   result = result.sortedByIt(it.span.a)
 
@@ -830,6 +834,7 @@ func faults*(text, nif: string): seq[Fault] =
   let
     sentences = leaves.toSentences.mapIt(text.toSentencesInner(it)).concat
     places = sentences.mapIt(text.places(it.leaves))
+  var texts: TextsKept
   for k, sentence in sentences:
     if not sentence.is_faulty: continue
     let span = places[k].span
@@ -838,8 +843,11 @@ func faults*(text, nif: string): seq[Fault] =
     for at in 0..k:
       if at < k and (sentence.is_own or sentences[at].shown.get(-1) notin span): continue
       if sentences[at].leaves.isDeep: continue
-      let found = text.repairs(sentences, places, at, should_close = sentences[at].is_inner)
+      let found = text.repairs(
+        texts, sentences, places, at, should_close = sentences[at].is_inner
+      )
       repairs.add found
-      if found.len == 0 and sentences[at].is_inner: repairs.add text.repairs(sentences, places, at)
+      if found.len == 0 and sentences[at].is_inner:
+        repairs.add text.repairs(texts, sentences, places, at)
     # Both sentences can change `.i` between them.
     result.add Fault(span: span, repairs: repairs.deduplicate)
