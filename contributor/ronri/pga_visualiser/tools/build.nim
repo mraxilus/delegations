@@ -889,13 +889,15 @@ proc runsDriven(): seq[RunDriven] =
   )
 
 
-proc composeRuns(host: Host; is_full: bool): Work =
-  ## Compose scripted runs of window of host whose scene is filled to capacity, or all others.
-  let
-    runs_host = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
-    runs = runs_host.filterIt(("--fill" in it.flags) == is_full)
-    screen = commandScreen(host, "1")
+proc composeWork(host: Host; runs: seq[RunDriven]): Work =
+  ## Compose these scripted runs of window of host, each on screen of its own.
+  let screen = commandScreen(host, "1")
   (runs.mapIt(it.name), runs.mapIt(commandWindow(screen, it.flags, it.settings)))
+
+
+proc composeRuns(host: Host; is_full: bool): Work =
+  ## Compose unseen runs of window of host whose scene is filled to capacity, or all others.
+  composeWork(host, runsDriven().filterIt(("--fill" in it.flags) == is_full))
 
 
 func join(works: varargs[Work]): Work =
@@ -1109,6 +1111,9 @@ proc wine() =
   ##   Cost: Wine draws through Mesa of this machine, so graphics driver of Windows is untested.
   checkPrograms(PACKAGES_SYSTEM_WINDOWS)
   windows()
+  # Drive window that shows itself alone, so it stands on screen of its own.
+  #   Wine ties programs of one system to screen of first one, and stops second as it closes.
+  runWork(composeWork(Host.Windows, default(seq[RunDriven]).runsWindows))
   web()
   browser()
   driveWindow(Host.Windows)
