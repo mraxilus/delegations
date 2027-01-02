@@ -552,6 +552,52 @@ suite "Internal: What Reader Asks":
     check count_moved >= COUNT_STEPPED_LEAST
 
 
+  test "each step of a slider counts, wherever in a frame the program asks for it":
+    for place in 0..2:  # Before slider stands in frame, after it, and after frame.
+      var
+        controls: Controls
+        speed = 0.0
+      for i in 0..8:
+        controls.begin(HEIGHT, SECONDS_FRAME)
+        let is_asking = i in 1..4
+        if is_asking and place == 0: controls.stepBy("speed", 1)
+        speed = controls.slide("speed", (0.0, 0.0, 100.0, 20.0), speed, 0, 100, 1).value
+        if is_asking and place == 1: controls.stepBy("speed", 1)
+        controls.finish
+        if is_asking and place == 2: controls.stepBy("speed", 1)
+      checkpoint $place
+      check speed == 4
+
+
+  test "a step or number that comes while a hand holds the slider tells one end, as an arrow does":
+    for act in ["step", "number", "arrow"]:
+      var
+        controls: Controls
+        speed = 50.0
+        ends: seq[float]
+
+      proc draw() =
+        ## Lay slider out, and keep each end that it tells.
+        controls.begin(HEIGHT, SECONDS_FRAME)
+        let slide = controls.slide("speed", (0.0, 0.0, 100.0, 20.0), speed, 0, 100, 1)
+        speed = slide.value
+        if slide.is_ended: ends.add speed
+        controls.finish
+
+      draw()
+      check controls.takeButtonDown(ButtonMouse.Left, 50, 10, SECONDS_FRAME)
+      for _ in 1..2: draw()
+      case act
+      of "step": controls.stepBy("speed", 1)
+      of "number": controls.write("speed", "51")
+      else: check controls.takeKeyDown(KeyControl.Right)
+      for _ in 1..2: draw()
+      check controls.takeButtonUp(ButtonMouse.Left, 50, 10, SECONDS_FRAME)
+      for _ in 1..2: draw()
+      checkpoint act
+      check ends == [51.0]
+
+
   test "a slider takes a number that a reader writes, and nothing else":
     var
       controls: Controls
