@@ -22,6 +22,10 @@
 ##   .i se ki'u bo le cipra cu pilno no tcidu be lo papri
 ##   .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl` ta'i lo papri
 ##
+## ni'o pa fukpi cu denpa lo nu pa drata cu cfari
+##   .i se ki'u bo le cipra pe lo nu so'i papri cu se cipra ca pa temci cu fliba va'o lo nu
+##       `runPages` cu cipra ro papri ba lo fanmo be lo pu papri
+##
 ## ni'o ti fukpi `tests/suites/test_drive.nim` pe `ricysoho` to `Article II.9` toi
 ##   .i ro selgu'a cu jitro lo papri pe vo'a po'o to `D1 a` pe `#1058` toi
 ##   .i ca lo nu `atlas.lock` cenba kei ti cpacu ro nu cikre le se fukpi
@@ -31,7 +35,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils, unittest]
+import std/[algorithm, os, sequtils, strutils, unittest]
 from std/posix import Pid, SIGKILL, kill
 
 import ../../tools/drive
@@ -82,6 +86,27 @@ exec sleep infinity
 """
     ## le fukpi poi rinka lo nu `runPage` fliba
     ##   .i no da ka'e tcidu le krasi be `/proc/self/mem`
+  FAKE_WAITING = """#!/bin/sh
+# Fake of Chromium: wait until second fake started, then report page as line and as code of end.
+for argument; do address=$argument; done
+: > "$(dirname "$0")/started-$$"
+if timeout 10 sh -c 'until [ "$(ls "$0" | grep -c started-)" -ge 2 ]; do :; done' "$(dirname "$0")"
+then line=beside; else line=alone; fi
+code=$(curl -s "$address")
+curl -s -X POST --data "$line $code" "${address}log" > /dev/null
+curl -s -X POST --data "$code" "${address}done" > /dev/null
+exec sleep infinity
+"""
+    ## le fukpi poi denpa lo nu pa drata fukpi cu cfari
+    ##   .i le fukpi cu tcidu le papri gi'e cusku ri ta'i ge pa linji gi le famna'u
+    ##   .i `timeout` cu fanmo le nu denpa va'o lo nu no drata cu cfari
+    ##   .i se ki'u bo pa srera cu fliba gi'e na denpa `TIMEOUT_PAGE`
+  CODES_WAITING = [0, 3, 0, 5]  ## le papri poi `FAKE_WAITING` tcidu ke'a ku'o ta'i le famna'u
+
+
+
+proc profiles(): seq[string] = walkDirs(DIRECTORY_FAKE / "profile*").toSeq
+  ## dunda ro vreji poi `runPages` cu zbasu ke'a ne'i le vasru pe le fukpi gi'e na vimcu
 
 
 
@@ -105,7 +130,7 @@ suite "Internal: Backend of driven checks":
       if is_alive: discard kill(descendant, SIGKILL)  # le ciska be fi le vreji cu sisti ji'a
     check run.code == 0
     check not is_alive
-    check not dirExists(DIRECTORY_FAKE / "profile")
+    check profiles().len == 0
 
 
   test "Run reads what Chromium writes, so full pipe stops no page":
@@ -128,3 +153,23 @@ suite "Internal: Backend of driven checks":
     let process = Pid(PATH_RECORD.readFile.strip.parseInt)
     check kill(process, 0) != 0
     discard kill(process, SIGKILL)
+
+
+  test "Runs go beside each other, at most as many as asked, and each gives own lines and code":
+    removeDir(DIRECTORY_FAKE)
+    createDir(DIRECTORY_FAKE)
+    let fake = DIRECTORY_FAKE / "chromium"
+    writeFile(fake, FAKE_WAITING)
+    setFilePermissions(fake, {fpUserRead, fpUserWrite, fpUserExec})
+    var
+      places: seq[int]
+      counts: seq[int]  # lo ni lo drata nu cipra cu fasnu ca lo fanmo be pa nu cipra
+    fake.runPages(CODES_WAITING.mapIt(PassPage(page: $it)), DIRECTORY_FAKE, count = 2,
+        proc(place: int, run: RunPage) =
+      places.add place
+      counts.add profiles().len
+      check run.lines == @["beside " & $CODES_WAITING[place]]
+      check run.code == CODES_WAITING[place])
+    check places.sorted == toSeq(0..CODES_WAITING.high)
+    check counts.max == 1  # da'i no jimte cu dunda li 3
+    check profiles().len == 0

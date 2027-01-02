@@ -14,6 +14,7 @@ from ricysoho/samples import TEXT_TALE
 import ../../src/browser/text_layers
 from ../../src/browser/kept import Kept, keptAll
 from ../../src/browser/opening import LENGTH_OPENED, plain
+from ../../src/browser/settings import KEYS_FIRST
 import ./[page, report, samples]
 
 
@@ -654,8 +655,8 @@ proc runSuite() {.async.} =
   ended "Path to page of repository stands above name, and takes no room once text scrolls"
 
   expectThat hasDefault("/", editor), "/ opens menu from text"
-  for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
-      "[data-reading=meaning]", "[data-reading=role]", "[data-language=en]", "[data-language=jbo]",
+  for selector in ["#set-bars", "#set-glosses", "#set-classes", "#set-structure",
+      "[data-value=meaning]", "[data-value=role]", "[data-value=en]", "[data-value=jbo]",
       "[data-sample]", "[data-work]", "[data-text]"]:
     # le batke pe lo selfi'i cu zvati va'o po'o lo nu le zbasu cu punji pa selfi'i
     if selector == "[data-work]" and countWorks() == 0: continue
@@ -665,23 +666,25 @@ proc runSuite() {.async.} =
   let input = node("#palette-input")
   expectThat input.placeholder.to(cstring) == "Search words and commands",
       "empty search says what it finds; got `" & $input.placeholder.to(cstring) & "`"
-  discard node("[data-language=jbo]").click()
+  discard node("[data-value=jbo]").click()
   expectThat input.placeholder.to(cstring) == "sisku lo valsi .e lo se zukte",
       "search speaks language of page; got `" & $input.placeholder.to(cstring) & "`"
-  discard node("[data-language=en]").click()
-  let was = node("#show-english").checked.to(bool)
-  discard node("#show-english").closest("label").click()
-  expectThat node("#show-english").checked.to(bool) != was and
+  discard node("[data-value=en]").click()
+  let was = node("#set-glosses").checked.to(bool)
+  discard node("#set-glosses").closest("label").click()
+  expectThat node("#set-glosses").checked.to(bool) != was and
       not node("#palette-back").hidden.to(bool), "switch flips and leaves menu open"
-  discard node("#show-english").closest("label").click()
-  node("#show-english").keyed("Escape")
+  discard node("#set-glosses").closest("label").click()
+  node("#set-glosses").keyed("Escape")
   expectThat node("#palette-back").hidden.to(bool), "Escape shuts menu from switch"
   discard node("#palette-open").click()
   let about = node("#about")
   expectThat not about.isNull, "menu has fold of keys, colours and sources"
   if not about.isNull:
     discard about.querySelector("summary").click()
-    expectThat about.querySelectorAll("kbd[data-shortcut]").length.to(int) > 0 and
+    await nextTask()
+    await nextTask()
+    expectThat about.querySelectorAll("#keys kbd").length.to(int) == KEYS_FIRST.len and
         about.querySelectorAll(".legend").length.to(int) == 2 and
         about.querySelectorAll(".credit").length.to(int) == 3 and "#credit-article".isShown,
         "fold shows keys, colours and notices of sources"
@@ -694,7 +697,7 @@ proc runSuite() {.async.} =
   node("#palette-input").searched("glosses")
   expectThat "#palette-list [role=option] kbd".node.textContent.to(cstring) == "Alt+G",
       "row of command teaches its key"
-  expectThat not "#show-bars".isShown, "search lists what matches alone"
+  expectThat not "#set-bars".isShown, "search lists what matches alone"
   node("#palette-input").keyed("Escape")
   ended "One menu shows each choice at once, beside text, and teaches keys"
 
@@ -748,7 +751,7 @@ proc runSuite() {.async.} =
       editor.focused
       selected(0, 0)
       let line_rest = caretBottom()
-      discard node("#show-structure").click()
+      discard node("#set-structure").click()
       await settled()
       let (panel, caret) = (node("#structure").getBoundingClientRect(), caretBottom())
       expectThat panel.left.to(float) >= node("#editor").getBoundingClientRect().right.to(float) and
@@ -764,7 +767,7 @@ proc runSuite() {.async.} =
       expectThat box.top.to(float) >= host.top.to(float) - 1 and
           box.top.to(float) < host.bottom.to(float), "box of word at caret stands in view of " &
           "structure"
-      discard node("#show-structure").click()
+      discard node("#set-structure").click()
       await settled()
   ended "Structure opens beside text, and hides no line of caret"
 

@@ -96,6 +96,7 @@ ni'o le papri cu skari ro valsi ja'i le girzu be le selma'o be le valsi
   .i le papri cu ciska ro cmene ta'i lo glico .a la lojban.
   .i le batke po'u `/` cu kalri le liste be ro se zukte
   .i so'e se zukte cu ponse pa batke poi pilno `Alt`
+  .i ro se cuxna .e ro batke cu linji be pa selci'a poi le prenu cu ka'e galfi ke'a ne'i le liste
 
 ni'o lo minde po'u `page` zbasu le papri `pages/editor.html`
   .i ko rapli gubgau le papri fi `build/editor.html` ba ro cenba poi galfi lo selja'o be le papri

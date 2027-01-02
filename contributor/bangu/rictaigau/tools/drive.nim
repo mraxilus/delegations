@@ -13,12 +13,21 @@
 ##   .i le samtci cu selci'a fi `Nim`
 ##   .i `Architect` jdice la'e di'u bu'u `#859`
 ##
-##   |-----------|----------------------------------------------------------------------------|
-##   | lo cmene  | lo smuni                                                                   |
-##   |-----------|----------------------------------------------------------------------------|
-##   | `runPage` | sabji le papri .e le vasru gi'e jitro `Chromium` bu'u le papri             |
-##   |           | .i jarco lo selsku be le papri                                             |
-##   |-----------|----------------------------------------------------------------------------|
+##   |------------|---------------------------------------------------------------------------|
+##   | lo cmene   | lo smuni                                                                  |
+##   |------------|---------------------------------------------------------------------------|
+##   | `runPage`  | sabji le papri .e le vasru gi'e jitro `Chromium` bu'u le papri            |
+##   |            | .i jarco lo selsku be le papri                                            |
+##   | `runPages` | go'i ro papri ca pa temci                                                 |
+##   |            | .i jarco lo selsku be ro papri ca lo fanmo be ri                          |
+##   |------------|---------------------------------------------------------------------------|
+##
+## ni'o so'i papri cu se cipra ca pa temci to `#2243` toi
+##   .i ro papri cu ponse pa sabji samtci .e pa `Chromium` .e pa vreji
+##   .i pa pruce po'o cu sabji ro papri ki'u lo nu `asyncdispatch` cu denpa ro nu cpedu ca pa temci
+##   .i se ki'u bo no cilta cu selpli
+##   .i jdima fa lo nu no papri cu se spuda ca lo nu le samtci cu cpacu lo fanmo be ro pruce pe pa
+##       nu cipra poi sisti
 ##
 ## ni'o le papri cu cusku sepi'o lo nu cpedu pe vo'a
 ##   .i ro le nu cpedu cu vasru pa lerpoi pe vo'a
@@ -32,7 +41,7 @@
 ##   .i le tcidu cu ka'e du `Chrome` noi mulno .a `headless shell` pe `Chrome`
 ##   .i va'o lo drata `Chromium` poi selpli cu du `headless shell` poi lo sorcu pe `delegations`
 ##       sabji ke'a sepi'o lo sinxa namcu to `browser.nim` toi
-##   .i le papri cu fasnu ne'i pa vreji pe vo'a ge'u zi'e noi le nu cipra cu vimcu ke'a
+##   .i ro papri cu fasnu ne'i pa vreji pe vo'a ge'u zi'e noi le nu cipra cu vimcu ke'a
 ##
 ## ni'o `Chromium` jatna pa girzu pe vo'a
 ##   .i le nu cipra cu catra ro pruce pe le girzu gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
@@ -67,14 +76,27 @@ import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
 from std/posix import EINTR, F_SETFL, O_NONBLOCK, Pid, SIGKILL, errno, fcntl, kill, read, waitpid
 
 
-type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
-  lines*: seq[string]  ## ro linji poi le papri cu cusku ke'a ku'o ta'i le porsi
-  posted*: Table[string, string]
-    ## ro datnyvei poi le papri cu benji ke'a fi lo judri ku'o ta'i le judri
-  code*: int
-    ## le famna'u pe le papri
-    ##   .i le namcu cu du li ni'u 1 va'o lo nu le papri cu cusku no fanmo pu le rairtei
-  is_done*: bool  ## le papri pu cusku lo fanmo be vo'a
+type
+  RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
+    lines*: seq[string]  ## ro linji poi le papri cu cusku ke'a ku'o ta'i le porsi
+    posted*: Table[string, string]
+      ## ro datnyvei poi le papri cu benji ke'a fi lo judri ku'o ta'i le judri
+    code*: int
+      ## le famna'u pe le papri
+      ##   .i le namcu cu du li ni'u 1 va'o lo nu le papri cu cusku no fanmo pu le rairtei
+    is_done*: bool  ## le papri pu cusku lo fanmo be vo'a
+
+  PassPage* = object  ## lo se sabji ca pa nu cipra
+    page*: string  ## le papri poi le sabji samtci cu sabji ke'a bu'u `/`
+    headers*: seq[(string, string)]  ## lo sedli'i pe le papri
+
+  PassRunning = object  ## pa nu cipra poi ca fasnu
+    place: int  ## le stuzi be le nu cipra bei le liste poi `runPages` cpacu ke'a
+    run: ref RunPage  ## lo selsku be le papri
+    server: AsyncHttpServer  ## le sabji samtci pe le papri
+    process: Process  ## le pamoi pruce pe `Chromium`
+    profile: string  ## le vreji pe `Chromium`
+    start: DateTime  ## le krasi be le nu cipra
 
 
 const  # lo stodi pe le minde po'u `drive`
@@ -196,42 +218,80 @@ proc endGroup(process: Process) =
   process.close()
 
 
+proc beginPass(chromium: string, pass: PassPage, root: string, place: int): PassRunning =
+  ## sabji pa papri gi'e rinka lo nu `Chromium` cfari bu'u le papri
+  ##   .i ro nu cipra cu ponse pa sabji samtci bu'u pa vorme pe vo'a ge'u .e pa vreji pe vo'a
+  ##   .i se ki'u bo no nu cipra cu galfi lo drata
+  result = PassRunning(place: place, run: new RunPage, server: newAsyncHttpServer(
+      maxBody = BODY_MOST), profile: root / "profile-" & $place, start: now())
+  result.run.code = -1
+  result.server.listen(Port(0), ADDRESS_LOOPBACK)
+  removeDir(result.profile)
+  createDir(result.profile)
+  let address = "http://" & ADDRESS_LOOPBACK & ":" & $int(result.server.getPort) & "/"
+  result.process = startProcess(
+    chromium, args = @FLAGS_CHROMIUM & @["--user-data-dir=" & result.profile, address],
+    # ne'i `POSIX` `poDaemon` rinka lo nu le pruce cu jatna pa girzu pe vo'a
+    options = {poStdErrToStdOut, poDaemon},
+  )
+  asyncCheck result.server.serve(result.run, pass.page, root, pass.headers)
+
+
+proc isOver(running: PassRunning): bool =
+  ## jdice lo du'u pa nu cipra cu mulno gi'a zmadu le rairtei gi'a ponse no pruce
+  running.run.is_done or now() - running.start >= TIMEOUT_PAGE or not running.process.running
+
+
+proc endPass(running: PassRunning) =
+  ## sisti ro pruce pe pa nu cipra gi'e vimcu le vreji
+  ##   .i pa linji cu cusku lo nu le papri cu cusku no fanmo
+  running.process.endGroup()
+  running.server.close()
+  removeDir(running.profile)
+  if not running.run.is_done:
+    running.run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
+
+
+proc runPages*(
+  chromium: string, passes: openArray[PassPage], root: string, count: Positive,
+  ended: proc(place: int, run: RunPage)
+) =
+  ## sabji ro papri bu'u `/` sepi'o lo sedli'i gi'e sabji ro datnyvei poi zvati le vasru po'u `root`
+  ##     ku'o bu'u lo judri be le datnyvei
+  ##   .i rinka lo nu `Chromium` cfari bu'u ro papri
+  ##   .i le klani be lo nu cipra poi fasnu ca pa temci cu na zmadu `count`
+  ##   .i `ended` cpacu lo selsku be ro papri be'o .e le stuzi be ri bei le liste ca lo nu le papri
+  ##       cu cusku lo fanmo be vo'a kei .a lo nu le rairtei cu mulno
+  ##   .i se ki'u bo ro linji pe pa papri cu kansa
+  when defined(linux):
+    if prctl(OPTION_SUBREAPER, 1) != 0: raiseOSError(osLastError())
+  var
+    runnings: seq[PassRunning]
+    place_next = 0
+  try:
+    while place_next < passes.len or runnings.len > 0:
+      while runnings.len < count and place_next < passes.len:
+        runnings.add chromium.beginPass(passes[place_next], root, place_next)
+        inc place_next
+        if fcntl(runnings[^1].process.outputHandle, F_SETFL, O_NONBLOCK) == -1:
+          raiseOSError(osLastError())
+      poll(20)
+      for i in countdown(runnings.high, 0):
+        runnings[i].process.outputHandle.drained
+        if not runnings[i].isOver: continue
+        let running = runnings[i]
+        runnings.del i
+        running.endPass()
+        ended(running.place, running.run[])
+  finally:  # pa nu fliba cu sisti ro pruce pe ro girzu ji'a
+    for running in runnings: running.endPass()
+
+
 proc runPage*(
   chromium, page, root: string, headers: openArray[(string, string)] = []
 ): RunPage =
-  ## sabji le papri bu'u `/` sepi'o `headers` gi'e sabji ro datnyvei poi zvati le vasru po'u `root`
-  ##     ku'o bu'u lo judri be le datnyvei
-  ##   .i rinka lo nu `Chromium` cfari bu'u le papri
-  ##   .i jarco lo selsku be le papri ca lo nu le papri cu cusku lo fanmo be vo'a kei .a lo nu le
-  ##       rairtei cu mulno
-  let
-    run = new RunPage
-    server = newAsyncHttpServer(maxBody = BODY_MOST)
-    profile = root / "profile"
-  run.code = -1
-  when defined(linux):
-    if prctl(OPTION_SUBREAPER, 1) != 0: raiseOSError(osLastError())
-  server.listen(Port(0), ADDRESS_LOOPBACK)
-  removeDir(profile)
-  createDir(profile)
-  let
-    address = "http://" & ADDRESS_LOOPBACK & ":" & $int(server.getPort) & "/"
-    process = startProcess(
-      chromium, args = @FLAGS_CHROMIUM & @["--user-data-dir=" & profile, address],
-      # ne'i `POSIX` `poDaemon` rinka lo nu le pruce cu jatna pa girzu pe vo'a
-      options = {poStdErrToStdOut, poDaemon},
-    )
-    start = now()
-  try:
-    if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
-    asyncCheck server.serve(run, page, root, @headers)
-    while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
-      poll(20)
-      process.outputHandle.drained
-  finally:  # pa nu fliba cu sisti ro pruce pe le girzu ji'a
-    process.endGroup()
-    server.close()
-  removeDir(profile)
-  if not run.is_done:
-    run.lines.add "Page should report its end before " & $TIMEOUT_PAGE & "; got none."
-  run[]
+  ## cipra pa papri po'o ta'i `runPages` gi'e jarco lo selsku be le papri
+  var run_only: RunPage
+  chromium.runPages([PassPage(page: page, headers: @headers)], root, count = 1,
+      proc(place: int, run: RunPage) = run_only = run)
+  run_only
