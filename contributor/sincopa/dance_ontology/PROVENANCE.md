@@ -5081,6 +5081,8 @@ got each fifth way wrong, and half of the others more than 20 degrees off. Measu
   more than 1 mm. The law "bend that sensor felt comes out alike, though third of readings were
   lost" refuses that.
 - A chip that drifts six times as much gives the same table, within 0.02 degrees.
+- Cost: each of four starts of the mean reads the first second whole. That is 0.3% more instructions
+  than with 0.7 s, by the probe `followBand`.
 - Cost: those dances are ballroom, and their bodies were measured ten times a second. An arm in
   salsa is flung round faster, and then errs more.
 
