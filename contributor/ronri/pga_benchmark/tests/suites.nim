@@ -4132,6 +4132,10 @@ suiteInProc "Internal: Edits":
       html = htmlCode(change, {"pga/q.nim": "func kept(): int = 2\n"}.toTable)
     check "finds its quote 0 times" in html  # note says why edit stands apart
     check "<span class=\"nm\">gone</span>(): int = 1" in html  # edit reaches page as written
+    let inside = Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/q.nim", quote: "kept",
+      replacement: "held")])
+    check "finds its quote 1 time in the file that the change finds, inside a longer line." in
+        htmlCode(inside, {"pga/q.nim": "func kept(): int = 2\n"}.toTable)
 
 
   test "each kind of edit that misfits shows, under status that agrees with its note":
