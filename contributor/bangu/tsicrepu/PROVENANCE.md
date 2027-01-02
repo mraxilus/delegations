@@ -744,8 +744,9 @@ stands behind the text of the page, on a line of its own. The browser suite hold
   gone, and the page holds two states of it.
 - Rejected: the name `Listen anew`. It says what happens, and still leaves no way to go on after a
   stop.
-- `Escape` closes the card first and then the times, or the times first where the key is in them.
-  The page of `rictadni` does the same with its panel.
+- `Escape` closes the part of the sidebar that holds the key. Elsewhere it closes the card first,
+  then the times, and then the settings. The page of `rictadni` does the same with its panel. A file
+  of settings can give `Escape` to another action, and the page then closes nothing with it.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
 model fails, and where the browser breaks the tap or ends the device. That holds also where one of
@@ -924,21 +925,90 @@ first keys. A change of a setting rewrites its value alone, so a comment of a pe
 - **Cost:** the page shows nothing where a file names a key that no keyboard has.
 
 **A browser lists files only after a press, so a voice alone opens none.** The page then leads to
-the button, and says to press `Enter`. This is the one exception to #1935D4 here, and the drive
-meets it, since an event of a script is no press either.
+the button, and says to press `Enter`. The drive meets this too, since an event of a script is no
+press either. A voice cannot open the microphone either, since nothing hears it before that. These
+are the two exceptions to #1935D4 here.
+
+**`listen` is one button that turns, and `hear` and `stop` are its two halves.** So `stop` never
+opens a microphone, and `hear` never closes one. Each says so where there is nothing to do.
 
 **The mode `typed` of the drive reaches each action by lines alone, and then by keys alone.** It
 judges each one by what the page shows after it. It also loads, breaks, swaps and keeps the file.
 The native suite `test_actions.nim` holds the table, the places of syllables and the first file.
 
-**The module doubles the script of the page**, from 0.66 to 1.35 MB. So the page opens 15 ms later,
-78 ms after its bytes came. A typed line takes 0.6 ms, and 14 ms the first time. These are medians
-of 12 openings and 41 lines, on the machine of this delegate on 2027-01-02.
+**The module doubles the script of the page**, from 0.66 to 1.35 MB, and the voice adds 0.09 MB. So
+the page opens 30 ms later, 90 ms after its bytes came. A typed line takes 0.6 ms, and 14 ms the
+first time. These are medians of 12 openings and 41 lines, on the machine of this delegate on
+2027-01-02. The lines were timed before the voice came.
 
 **Three parts are copies, since no version of `tailor` on `main` gives them (II.9).** They name a
 pressed key, save a file, and bring a text back. `curator/teacher` and `rictadni` hold the
 originals. Version 0.7.0 of `tailor` is to give all three (#2384), and the copies go with the pin to
 it.
+
+## Lines by voice
+
+**A phrase between two pauses is a command where it is one of 23 known lines, and is text
+otherwise.** The page cannot know what speech is for, so the whole phrase decides alone. `ko vimcu`
+is a command, and `ko vimcu fa do` is text. A command leaves the text once its pause is heard.
+
+- `src/tsicrepu/matches.nim` finds the known line that stands nearest to what was heard, by the
+  letters that must change. A sound that is not clear counts half.
+- `app/page/commands.nim` parts commands from text. Its suite says 400 speeches of text, commands
+  and answers, and holds the text that is left against a plain rule.
+- `SAYINGS` of `app/page/actions.nim` pairs each line with the one that a person types. So voice
+  runs through the same dialogue as each other way of input.
+- **Rejected:** a word that opens each command, as `ko` alone. It would cut lojban text, which holds
+  `ko` too.
+- **Cost:** nobody can write such a line alone as text by voice. They say it with one more word.
+
+**The page obeys, asks or writes, by how far the phrase stands from the line.** One clear letter and
+one unclear one can go wrong before it asks. Past three eighths of the line, the phrase is text.
+
+- **The first bound counts letters, and no share of the line.** Two letters make other words also
+  where the line is long, as in `ko jarco lo lisri`, which asks for a story.
+- **A phrase that is other words is text**, as `ko citka`, which says to eat. One letter parts it
+  from `ko ciska`. The build finds such phrases in the list of root words, and adds each line with
+  `do` in place of `ko`. Cost: other words one letter away still run the line.
+- **Where the page doubts, the phrase stays in the text until a yes.** So a wrong doubt loses
+  nothing. Cost: a yes that the person types leaves the phrase there.
+- **The page always asks before a voice empties it**, since somebody else can speak too. A yes or
+  a no takes at most one unclear letter, because `ko'i` and `co'i` stand one letter from `go'i`.
+- It also asks where a second line stands less than one letter further.
+- A question lapses as the person goes on with other words, so a later `go'i` of their text answers
+  nothing. A phrase with no clear syllable does not count as going on.
+
+| Each line three times, 2027-01-02 | Lines | Heard | With doubt | As text | As other line |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Eight voices that the first trial used too | 552 | 504 | 35 | 13 | 0 |
+| Five other voices | 345 | 283 | 56 | 6 | 0 |
+
+- `Heard` counts `ko vimcu` too, which the page asks about in any case. One doubt named another
+  line, where two lines stood alike.
+- The bounds were set with both groups in view, so the second group is no fresh test.
+- None of 410 phrases of plain speech and noise was taken for a line. The nearest stood at 0.43 of
+  a line.
+- **These figures are likely better than those of a person.** All 13 voices are of Kokoro, and the
+  model learned from its speech. Nobody has said a line to the page yet.
+- No subcommand repeats this trial, since the voices of Kokoro stay out of the repository.
+
+**A voice stops the writing and leaves the microphone open, because it could else never start it
+again.** The page then rests: it writes nothing, and only `ko tirna` or a typed `hear` wakes it. The
+button `Stop` closes the microphone as before. So rest is a state of the voice alone.
+
+- **Each speech holds its own rest.** The model still owes the end of a speech after the microphone
+  stops, and the page promised to write none of it.
+- The page obeys one phrase before it writes the next one, also where the model gives both at once.
+- Some browsers copy only after a press. The page then leads to the button, as it does for files.
+
+**The mode `spoken` of the drive reaches each action by voice alone, at the width of a phone.** The
+suite answers in place of the model, since no recording that is free to take says these lines. It
+also holds that the text stays in its place as the page asks. By hand on 2027-01-02, one voice of
+Kokoro spoke six lines into the false microphone of Chromium, and each one ran.
+
+**A model wrote the 23 lines, and no skilled reader checked them yet (XIII.10).** The parser of
+`ricysoho` reads each one, and `suites/test_commands.nim` holds that. It also holds that no two
+lines differ by less than three letters, save `go'i` and `na go'i`.
 
 ## Pace of the page
 
