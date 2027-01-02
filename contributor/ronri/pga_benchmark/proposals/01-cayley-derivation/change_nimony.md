@@ -18,8 +18,8 @@ above P01 still build on the form for Nim 2.
 ### Evidence
 
 The program of `comparison.md` prints each term of every table, with this change and without it. At
-rga2d, rga3d, rga4d and cga3d the two agree line for line. At cga4d and cga5d the same lines stand
-in another order in some cells of ⩔ₖ, as `change.md` says.
+each rigid algebra and at cga3d the two agree line for line. At cga4d, cga5d and cga6d the same
+lines stand in another order in some cells of ⩔ₖ, as `change.md` says.
 
 The suite `Internal: Cayley routes` passes at all nine algebras, with its 49 routes. Three of them
 skip in the rigid algebras, and two in the conformal ones. Four faults planted in the constructors
