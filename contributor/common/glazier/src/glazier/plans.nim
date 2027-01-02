@@ -802,6 +802,9 @@ when not defined(js):
     if not (colour.alpha > 0) or line.letters.len == 0: return
     if not (abs(x) + abs(y) + abs(about.x) + abs(about.y) < PLACE_SHOWN_MOST): return
     if not (abs(turn) < Inf): return
+    if floorMod(turn, 360.0) == 0:  # Page leaves what turns by nothing where it stands.
+      plan.addLetters(faces, line, x, y, colour, reach = 0, moved = Place())
+      return
     doAssert line.scale == plan.scale, "Line must be laid out for scale of window, i.e. `" &
         $plan.scale & "`; got one for `" & $line.scale & "`."
     let
