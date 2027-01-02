@@ -2149,6 +2149,92 @@ suite "Hooks":
     check read(whole, live & thread("01H", "RUNNING") & thread("01H", "ARCHIVED")).len == 0
 
 
+  test "coordinator suggests group below its list or in its sign-off, with evidence (row 77)":
+    # Architect had to ask each time which group would help, so section for it stands unasked.
+    #   Domain: each place, number of items, each kind of item, and each link taken out.
+    func thread(id: string): string = "[" & id & "](https://claude.ai/code/session_" & id & ")"
+      ## Write link to thread of delegate.
+    func issue(number: int): string =
+      ## Write link to issue on GitHub.
+      "[case (#" & $number & ")](https://github.com/o/r/issues/" & $number & ")"
+    let
+      adding = "- **Add Voice** · " & thread("01A") & ", " & thread("01B") & ". Both need it, as " &
+        issue(1) & " and\n  " & issue(2) & " show.\n"
+      retiring = "- **Retire Fonts**. Its work ended, and " & issue(3) & " closes.\n"
+      linked = "- **Retire [Fonts (#3)](https://github.com/o/r/issues/3)**. Its work ended.\n"
+      label = "**Groups to change:**\n\n"
+      section = label & adding & retiring & "\n"
+      list = "None waits.\n\n## Inactive\n\n| Since (UTC) | Delegate | Last work |\n" &
+        "| --- | --- | --- |\n| ☑️ 12:19 | " & thread("01A") & " | One. |\n\n"
+      signoff = SIGNOFF_COORDINATOR.replace("**Needs nothing", section & "**Needs nothing")
+    proc read(message: string): seq[string] = checkGroupsSuggested(message).messages
+      ## Read findings of message.
+    check signoff != SIGNOFF_COORDINATOR
+    for message in [
+      signoff,
+      list & section,
+      list & "**Moved:** One took 5 min more.\n\n" & section & SIGNOFF_COORDINATOR,
+      list & label & adding,
+      list & label & retiring,
+      list & label & linked,
+      list,
+      SIGNOFF_COORDINATOR,
+      "```md\n" & section & "```\n",  # example inside fence
+    ]:
+      checkpoint message
+      check message.read.len == 0
+    for message in [signoff, SIGNOFF_COORDINATOR]:
+      check checkSignoffCoordinator(message).messages == newSeq[string]()
+    check checkSignoffCoordinator(
+      SIGNOFF_COORDINATOR.replace("**Reply like:**", section & "**Reply like:**")
+    ).messages.anyIt("stands out of order" in it)
+    check checkSignoffCoordinator(signoff.replace("**Recorded:**", "- One.\n\n**Recorded:**"))
+      .messages.anyIt("nothing else" in it)  # list below other part
+
+    for (message, said) in [
+      (section, "stands below list"),
+      ("## 1 of 2 · Bangu\n\n" & section, "stands below list"),  # message of what waits
+      (list & "## 1 of 2 · Bangu\n\n" & section, "stands below list"),
+      (section & list, "stands below list"),
+      (list.replace("Inactive", "Groups") & section & list, "stands below list"),  # inside list
+      (list.replace("| Since", section & "| Since"), "stands below list"),  # above its table
+      ("## Groups\n\n" & section & "**[Lojban " & issue(4)[5..^1] & "** · Tools.\n",
+        "stands below list"),  # above group
+      (list & section & signoff, "holds section `**Groups to change:**` once"),
+      (list & label & "No change.\n", "1 to 2 items"),
+      (list & "**Groups to change:** none\n", "1 to 2 items"),
+      (list & label & adding & retiring & linked, "1 to 2 items"),
+      (list & label & adding.replace("Add Voice", "Voice"), "opens with `**Add <name>**`"),
+      (list & label & adding.replace("Add Voice", "Add "), "opens with `**Add <name>**`"),
+      (list & label & adding.replace("**", ""), "opens with `**Add <name>**`"),
+      (list & label & adding.replace(", " & thread("01B"), ""), "links 2 of them"),
+      (list & label & adding.replace(thread("01B"), thread("01A")), "links 2 of them"),
+      (list & label & adding.replace(issue(2), "the other"), "links 2 of them"),
+      (list & label & adding.replace(issue(2), issue(1)), "links 2 of them"),  # one case twice
+      (list & label & "- **Add Voice** · " & thread("01A") & ", " & thread("01B") & ". " &
+        issue(1) & ", " & issue(2) & ".\n", "says what its delegates"),  # links with no words
+      (list & label & retiring.replace(issue(3), "its issue"), "says what ended"),
+      (list & label & linked.replace(". Its work ended", ""), "says what ended"),
+      (list & label & "- **Retire Fonts**. " & issue(3) & ".\n", "says what ended"),
+    ]:
+      checkpoint message
+      check message.read.len == 1
+      check message.read.anyIt(said in it)
+
+    # Stop logs it for coordinator alone, and refuses no turn for it.
+    let directory = createTempDir("delegations_", "_suggested")
+    defer: removeDir(directory)
+    let path = directory / "log.jsonl"
+    for (branch, is_logged) in {COORDINATOR: true, BRANCH: false}:
+      removeFile(path)
+      let
+        lines = lineUser("Status?", "human") & lineSaid(section)
+        turn = lines.parseTurn(is_coordinator = branch == COORDINATOR)
+        verdict = verdictStop(turn, branch, path, "t1", [], [], [], false)
+      check "koch.suggested-group" notin verdict
+      check (fileExists(path) and "koch.suggested-group" in readFile(path)) == is_logged
+
+
   test "coordinator signs off below list and below answer that posted (row 59 of #1525)":
     # Architect had no sign-off from 2026-12-24 at 18:40 to 2026-12-25 at 12:28 UTC.
     #   Each turn gave acts or list, and neither had one.
@@ -5005,7 +5091,7 @@ suite "Hooks":
     #   Domain: coordinator and delegate, ask for group, for status, to triage, and notice.
     let timed = contextPrompt("Next group, please.", is_coordinator = true, at = "18:11")
     check timed.splitLines[0] == "This message arrived at 18:11 UTC. Where the Architect wrote " &
-      "it, each mark 🆕 of your next sign-off counts from it (COORDINATOR.md, Markers)."
+      "it, each mark 🆕 of your next sign-off counts from it (COORDINATOR.md, Your sign-off)."
     check LINE_GROUPS in timed
     for asking in ["Give me all groups", "group 2", "next group"]:
       check LINE_GROUPS in contextPrompt(asking, is_coordinator = true)

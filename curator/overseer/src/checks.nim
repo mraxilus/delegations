@@ -256,6 +256,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that card or block coordinator relays stands as its source gave it.
   ListDelegates = "delegate list"
     ## Ask that list of delegates holds each one once, as at work or as inactive, in its order.
+  GroupSuggested = "suggested group"
+    ## Ask that coordinator suggests new group, or end of one, in its place and with evidence.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
   GroupAsked = "asked group"

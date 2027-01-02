@@ -62,6 +62,7 @@
 ##         Coordinator sign-off out of form (`checkSignoffCoordinator`).
 ##         Live update out of form, picture before its update, or text of its item below it.
 ##         Opening of group that differs from first sign-off, and card or block no result holds.
+##         Suggestion of group out of place, or with no evidence (`checkGroupsSuggested`).
 ##         Block quote in post, and relayed ruling with no time.
 ##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
 ##     `start` prints role, read order, each finding of drift, and headings of record branch
@@ -543,9 +544,17 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ##   List of issues holds pull requests too, and address of each tells which it is.
   MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
   NAME_CURATOR_ROOT = "root curator"  ## Name delegate of role `curator` in prose.
+  LABEL_GROUPS = "**Groups to change:**"
+    ## Open suggestions to add or to retire group, in list of delegates or in sign-off (row 77 of
+    ##   #1525).
+  OPENING_ADDING = "- **Add "  ## Open suggestion to add group, before its name.
+  OPENING_RETIRING = "- **Retire "  ## Open suggestion to retire group, before its name.
+  SUGGESTIONS_MAX = 2  ## Bound suggestions of one message, so reader rules on few at once.
+  EVIDENCE_MIN = 2
+    ## Bound delegates and cases of new group from below, since one of either shows nothing shared.
   PARTS_COORDINATOR = [
-    "**Waits on you**", "**Coordinator's view:**", "**Needs nothing from you:**", "**Recorded:**",
-    "**Reply like:**", "**Next read:**",
+    "**Waits on you**", "**Coordinator's view:**", LABEL_GROUPS, "**Needs nothing from you:**",
+    "**Recorded:**", "**Reply like:**", "**Next read:**",
   ]
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
     ##   Last one is no working line, which holds back compaction after sign-off (row 60 of #1525).
@@ -806,7 +815,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
   LINE_TIME = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
-    "your next sign-off counts from it (COORDINATOR.md, Markers)."
+    "your next sign-off counts from it (COORDINATOR.md, Your sign-off)."
     ## Spell line `prompt` adds for coordinator, with time of message for `$1`.
   LINE_TRIAGE_ALL* = "The skill /triage all reads every delegate before you answer " &
     "(COORDINATOR.md, Output contract)."
@@ -3496,12 +3505,14 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
     if part >= 0:
       if part <= last: report "Part `" & PARTS_COORDINATOR[part] & "` stands out of order"
       last = max(last, part)
+      if PARTS_COORDINATOR[part] == LABEL_GROUPS: continue  # `checkGroupsSuggested` reads it.
       let rest = unit[PARTS_COORDINATOR[part].len .. ^1].strip(chars = {' ', '.'}).toLowerAscii
       if rest == NONE_COORDINATOR or (part > 0 and rest.len == 0):
         report "Part with nothing in it does not show; got `" & unit & "`"
       if part == 0 and lines.tablesIn.len == 0:
         report "Part `" & unit & "` holds its table; got none"
     elif unit.startsWith("|") and last == 0: discard
+    elif unit.startsWith("- ") and last >= 0 and PARTS_COORDINATOR[last] == LABEL_GROUPS: discard
     elif unit.isUpdateLive and last < 0: result.add unit.findingsUpdate
     elif k == 0 and unit.replace(BOLD, "").startsWith(MARKER_ERROR): discard
     else:
@@ -4329,6 +4340,90 @@ func checkDelegatesLinked*(message: string; roles: openArray[string]): seq[Findi
             )
           for k in at ..< stop: text[k] = ' '  # Shorter name inside it takes no second report.
         at = text.find(name, stop)
+
+
+func addressesLinked(text, opening: string): seq[string] =
+  ## List each address once that inline link of text leads to, and that starts with opening.
+  text.split(LINK_OPENING)[1..^1].filterIt(it.startsWith(opening)).mapIt(it.split(')')[0])
+    .deduplicate
+
+
+func faultSuggestion(item: string): string =
+  ## Read fault of suggestion to add or to retire group; empty where it has none.
+  ##   Links carry its evidence, since reader can open them, and no hook can judge words.
+  ##   Words count outside links alone, since text of link says what it leads to.
+  let
+    is_adding = item.startsWith(OPENING_ADDING)
+    opening = if is_adding: OPENING_ADDING else: OPENING_RETIRING
+    close = item.find(BOLD, opening.len)
+    is_named = item.startsWith(opening) and close > opening.len
+    has_words = is_named and item[close + BOLD.len .. ^1].linksOut([]).anyIt(it in Letters)
+    count_delegates = item.addressesLinked(OPENING_SESSION).len
+    count_items = item.addressesLinked(OPENING_GITHUB).len
+  if not is_named: "Suggestion opens with `**Add <name>**` or `**Retire <name>**`"
+  elif is_adding and
+      not (has_words and count_delegates >= EVIDENCE_MIN and count_items >= EVIDENCE_MIN):
+    "Suggestion to add group says what its delegates would share, and links " & $EVIDENCE_MIN &
+      " of them or more and " & $EVIDENCE_MIN & " cases or more"
+  elif not is_adding and not (has_words and count_items > 0):
+    "Suggestion to retire group says what ended, and links its shared issue"
+  else: ""
+
+
+func checkGroupsSuggested*(message: string): seq[Finding] =
+  ## Report suggestion to add or to retire group out of place or form (row 77 of #1525).
+  ##   Message holds section once, below list of delegates or in sign-off.
+  ##     `checkSignoffCoordinator` holds its order among parts of sign-off.
+  ##   Costs, each logged and refusing nothing:
+  ##     Hook never knows whether suggestion was due, so message that lacks it passes.
+  ##     Suggestion that Architect refused before passes, since refusal has no form.
+  ##     Link to any item of GitHub counts as case, whatever it says.
+  ##     Suggestion is one paragraph, so list or paragraph inside it reports.
+  ##     Section ends at first paragraph below it, so item below that passes unread.
+  template report(text, got: string) =
+    ## Add finding of form of section, with what stands there.
+    result.add finding(
+      "", 0, Check.GroupSuggested, text & " (COORDINATOR.md, Suggest a group); got " & got & "."
+    )
+
+  var
+    (is_listed, is_signoff) = (false, false)  # Whether heading above is of list, or of sign-off.
+    count = 0  # Sections read.
+  let units = message.fencedOut.splitLines.unitsIn
+  for k, unit in units:
+    if unit.startsWith("## "):
+      is_listed = HEADINGS_LIST.anyIt(unit.startsWith(it))
+      is_signoff = unit == HEADING_SIGNOFF
+    if not unit.startsWith(LABEL_GROUPS): continue
+
+    # Hold section to its place, and to one in message.
+    inc count
+    var is_below = true  # Whether no part of list stands below section.
+    for below in units[k+1..^1]:
+      if HEADINGS_LIST.anyIt(below.startsWith(it)): is_below = false
+      if below.startsWith("## "): break
+      if is_listed and (below.startsWith(OPENING_GROUP) or below.startsWith("|")): is_below = false
+    if not (is_listed or is_signoff) or not is_below:
+      report(
+        "Section `" & LABEL_GROUPS & "` stands below list of delegates, or in sign-off",
+        "it elsewhere",
+      )
+    if count > 1: report("Message holds section `" & LABEL_GROUPS & "` once", "`" & $count & "`")
+
+    # Hold its suggestions to their number and their evidence.
+    var items: seq[string]
+    for item in units[k+1..^1]:
+      if not item.startsWith("- "): break
+      items.add item
+    if unit != LABEL_GROUPS or items.len notin 1..SUGGESTIONS_MAX:
+      report(
+        "Section `" & LABEL_GROUPS & "` holds 1 to " & $SUGGESTIONS_MAX & " items of list, and " &
+          "does not show with none",
+        "`" & $items.len & "` below `" & unit.shortened & "`",
+      )
+    for item in items:
+      let fault = item.faultSuggestion
+      if fault.len > 0: report(fault, "`" & item.shortened & "`")
 
 
 func checkLinksReference*(message: string): seq[Finding] =
@@ -6474,6 +6569,7 @@ func findingsStop(
     result.logged.add checkGroupAsked(turn)
     result.logged.add checkActsNumbered(turn)
     result.logged.add checkListDelegates(message, turn.threads)
+    result.logged.add checkGroupsSuggested(message)
     result.logged.add checkOptionsNamed(message)
     result.logged.add checkDelegatesLinked(message, roles)
     result.logged.add checkPostsQuoted(bodies)
