@@ -1,25 +1,25 @@
 ## Save file of person whole, or leave what stood at its path, and print what system took whole.
 ##   `writeFile`, `close` and exit of program drop last answer of system.
-##     So full disk lost index of `tagger` and paid reply of `suggester`, and no error said so
-##         (STYLE.md §7).
-##   Bytes go into second file beside path, which takes its place once system has each of them.
-##     So old file stands until then, and after save that disk refuses.
-##     Cost: room for both files, and second one stays where program is killed, as
-##         `rictadni_<letters>.writing`.
-##   Each answer of C library is read here through `importc`, so no flag is needed.
+##     So full disk would lose index of `tagger` and paid reply of `suggester`, and no error would
+##         say so (STYLE.md §7).
+##   `glazier/saves` saves file, and this module turns its error to exception.
+##     Bytes go into second file beside path, which takes its place once system has each of them.
+##       So old file stands until then, and after save that disk refuses.
+##     Cost: room for both files, and second one stays where program is killed, as `glazier_1.part`.
+##   Answers for output are read here through `importc`, so no flag is needed.
 ##     Rejected: `-d:nimPreviewCheckedFlush` in `nim.cfg`, which reaches script of page too.
 ##   Runs that change one file take turns, else each would write over what others changed.
 ##     Rejected: file that marks turn, which run that is killed leaves behind.
-##   Rejected for now: `glazier/saves`, which makes no private file (`PROVENANCE.md`, Command line).
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, oserrors, strutils, tempfiles]
+import std/[options, os, oserrors, strutils]
 
 when defined(posix):
   import std/[monotimes, times]
-  from std/posix import close, EINVAL, ELOOP, ENOTSUP, EWOULDBLOCK, fchmod, fchown, fsync, Mode,
-      O_CLOEXEC, O_RDONLY, open, stat, Stat, Uid, umask
+  from std/posix import close, ELOOP, EWOULDBLOCK, O_CLOEXEC, O_RDONLY, open
+
+import glazier/saves
 
 
 type Turn* = object  ## Define turn that this run holds on file, from `waitTurn` to `endTurn`.
@@ -39,13 +39,6 @@ proc fwrite(bytes: cstring; size, count: csize_t; file: File): csize_t
 
 proc fflush(file: File): cint
   ## Give bytes so far to system, with answer 0 where it took them all.
-
-proc fclose(file: File): cint
-  ## Close file, with answer 0 where system had no complaint.
-
-proc rename(path, path_new: cstring): cint {.used.}  # Used by `saveFile` on POSIX.
-  ## Give file other name in one step, whatever had that name, with answer 0 where system did.
-  ##   Library of Windows refuses name that is taken, so `moveFile` serves there.
 {.pop.}
 
 when defined(posix):
@@ -71,28 +64,9 @@ proc give(file: File, text: string) =
   need fflush(file) == 0
 
 
-when defined(posix):
-  proc liken(handle: FileHandle, path: string) =
-    ## Give new file owner, group and rights of file at path, or rights that person gives new files.
-    ##   New file is private until then, so each refusal leaves it with less rights, and never more.
-    var old: Stat
-    if stat(cstring(path), old) != 0:
-      let mask = umask(Mode(0o077))  # System tells mask only as it takes other one.
-      discard umask(mask)
-      discard handle.fchmod(Mode(0o666 and not int(mask)))
-      return
-
-    # Give file back to its owner where writer is root, else to its group alone.
-    #   Rights of group go where group is other one, since they were for people of old group.
-    var rights = int(old.st_mode) and 0o7777
-    if handle.fchown(old.st_uid, old.st_gid) != 0 and
-        handle.fchown(cast[Uid](-1), old.st_gid) != 0:
-      rights = rights and not 0o070
-    discard handle.fchmod(Mode(rights))
-
-
 proc isTaken(path: string, is_followed: bool): bool =
-  ## Tell whether pipe, device or folder stands at path, whose place rename would take.
+  ## Tell whether pipe, device or folder stands at path, which holds no index and no exchange.
+  ##   Pipe that nobody reads would hold save for good, and device would drop what it was given.
   try:
     let info = path.getFileInfo(followSymlink = is_followed)
     info.isSpecial or info.kind == pcDir
@@ -152,31 +126,14 @@ proc endTurn*(turn: Turn) =
 
 proc saveFile*(path, text: string, is_private = false) {.raises: [OSError].} =
   ## Save text at path whole, or raise `OSError` and leave what stood there.
-  ##   Two runs that save at once each write second file of their own, and last rename wins.
-  ##   File keeps rights of old one, and its owner and group where system lets writer give them.
-  ##   Link stays link, since file that it names is saved.
+  ##   File keeps its rights, its owner, its other names and its attributes, and link stays link.
   ##   Private file is for its writer alone, and link at its path is replaced, never followed.
   ##     So nobody else who may write folder leads text elsewhere.
   if path.isTaken(is_followed = not is_private): raise newException(OSError, "Not a plain file")
-  let
-    target = if is_private: path else: path.pathFollowed
-    (file, path_new) = createTempFile("rictadni_", ".writing", target.folder)
-  var is_open = true
-  try:
-    file.give(text)
-    when defined(posix):
-      # Wait for disk itself, since some disks refuse bytes only then, as one over network.
-      #   File system that has no such step is taken as it is.
-      need file.getFileHandle.fsync == 0 or int32(osLastError()) in [EINVAL, ENOTSUP]
-      if not is_private: file.getFileHandle.liken(target)
-    is_open = false
-    need fclose(file) == 0
-    when defined(posix): need rename(cstring(path_new), cstring(target)) == 0
-    else: moveFile(path_new, target)
-  except OSError:
-    if is_open: discard fclose(file)
-    discard tryRemoveFile(path_new)
-    raise
+  var save = initSave(path, is_private)
+  save.add(text)
+  let failure = save.finish
+  if failure.isSome: raiseOSError(failure.get)
 
 
 proc isPrinted*(answer: string): bool =

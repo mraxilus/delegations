@@ -13,6 +13,8 @@
 ##     Unprobed: initThing, withSettings: one press changes one value of text that stays small.
 ##     Unprobed: rootMissing: page asks it once for each file that person opens.
 ##     Unprobed: faults, initKey, toFile: build works them out.
+##   Files are left out, as above, and time of save is that of disk (`PROVENANCE.md`, Figures).
+##     Unprobed: add, finish, initSave: `saveFile` calls each once in run.
 
 {.experimental: "strictFuncs".}
 

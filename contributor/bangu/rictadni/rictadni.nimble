@@ -6,7 +6,8 @@
 #   `atlas.config` names repository and folder it lives in, since requirement reads no folder.
 #   Import by path breaks wherever either folder moves (`PROVENANCE.md`, Reading through ricysoho).
 #   `tallier`, which times acts of tag page, stands in same clone, at same commit.
-#     Atlas takes one package from one repository, so no requirement names it (`PROVENANCE.md`,
+#     So do `tailor`, which reads settings, and `glazier`, which saves files.
+#     Atlas takes one package from one repository, so no requirement names them (`PROVENANCE.md`,
 #         Reading through ricysoho).
 #   `protobuf_serialization` of Status reads and writes exchange files of `suggester`.
 #   Data one program writes and another reads is Protocol Buffers (CONTRIBUTOR.md, Data).
