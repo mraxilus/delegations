@@ -2,18 +2,20 @@
 ##
 ##   Every limit is one number read off directions of links, with its slope.
 ##     So solver is told which way eases joint, and never tries steps to find out.
-##   Two limits differ from those of `simulation/`, on evidence of real couples.
+##   Two limits differ from those of `simulation/`, on evidence of people who moved free.
 ##     Measured salsa checks both, and sets no number here.
 ##       It is 18 dancers of CoMPAS3D, which nobody may sell with, and subjects 60 and 61 of CMU.
 ##       `PROVENANCE.md`, Comfort and pain, gives how each was read, and its figures.
 ##     Direction of upper arm: published edge of ten men refuses arm that hangs close to body.
-##       16 of 18 dancers let it hang there, and men's trunks were strapped into shell.
+##       Their trunks were strapped into shell, and everybody lets arm hang there.
 ##       Sixteen adults of Haering 2015 moved free, so here they decide too below horizontal.
+##         Dancers agree, since 16 of 18 let arm hang there.
 ##         Then 0.04 in 100 of arm-moments of 18 dancers lie outside.
 ##         Someone of them goes into 97 in 100 of directions that are left inside.
 ##       Farthest of twenty-six people is no comfort, so arm also stays within reach of dancers.
 ##         Behind own chest it goes 60 degrees while it hangs, and 45 while it is level.
 ##           Clinic gives both: 60 as shoulder extends, and 45 as level arm draws back.
+##             Second one is recalled, and nobody read it at source.
 ##           999 in 1000 arm-moments of 60 and 61 lie within 54, where `MARGIN` stops solver.
 ##           With level arm, middle one of 18 dancers goes 26, and furthest 55.
 ##         Cost: dancer as supple as study's best reaches 13 degrees further, and is refused.

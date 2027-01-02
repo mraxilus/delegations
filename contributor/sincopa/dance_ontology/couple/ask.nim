@@ -89,7 +89,7 @@ const  #  Set heights of levels, and angles at which hands come forward and down
   OVER_BY = degToRad(120.0)  ## Bring hands over crown by this far from it.
   AHEAD = 0.20  ## Keep grips this far ahead of dancer who turns, before they come down.
   BEHIND = -0.12  ## Let grips go this far past crown.
-  APART_EASE* = 0.62  ## Set how far apart couple stand at ease, as real couple do (median 0.65).
+  APART_EASE* = 0.62  ## Set how far apart couple stand at ease; Harmony4D has 0.66.
   FIRM_WAIST* = 0.35  ## Weigh chest off way its hips face, for each radian.
   PULL_ONE = 0.3  ## Set how firmly one connection is drawn to its seat.
   PULL_TWO = 0.15  ## Set how firmly each of two is, since they stand either side of it.
@@ -104,7 +104,10 @@ const  #  Keep free arm so.
   CARRY_HANG*: Carry = ((0.05, -0.03, -0.303), (0.07, 0.045, -0.540))
     ## Hang arm of couple who stand: by side, bent some 20 degrees.
   CARRY_DANCE*: Carry = ((0.02, -0.02, -0.285), (-0.02, 0.155, -0.290))
-    ## Carry arm of couple who dance: bent square, hand ahead, as captured salsa couple do.
+    ## Carry arm of couple who dance: bent square, hand ahead.
+    ##   Free hands of couples of Harmony4D hang as far ahead and down, within 3 cm.
+    ##     Theirs lie 14 cm further out, and elbow bends by 71 degrees at median.
+    ##     Here hand stays near own side, so that it meets partner less.
 
 
 func between*(a, z: Carry, share: float): Carry =

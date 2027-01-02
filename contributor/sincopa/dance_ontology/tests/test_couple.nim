@@ -114,10 +114,10 @@ const  #  List holds, and count samples with floor of each.
   LOOK_MOST = degToRad(25.0)  ## Let face point so far from where it is seen to point.
   FLICK_MOST = 0.94
     ## Let hand turn on its wrist and back so far in sixth of second, as difference of two
-    ##     directions. In captured couple, one moment in hundred goes beyond.
+    ##     directions. In couple of CMU, one moment in hundred goes beyond (`PROVENANCE.md`).
   THROW_MOST = 189.0
     ## Let elbow, wrist or hand be thrown so hard, in metres per second squared, over 1/20 s.
-    ##   In captured couple, one moment in ten thousand goes beyond.
+    ##   In couple of CMU, one moment in ten thousand goes beyond (`PROVENANCE.md`).
   FLICK_BY = 5  ## Look for flick against so many moments before and after.
   TOLD_MISS = 0.015
     ## Let nine elbows in ten stand so far off where score tells them: 13 mm in both when set.
@@ -352,7 +352,7 @@ suite "Internal: Joints of couple":
     check count > 5_000
 
 
-  test "arm goes no further behind own chest than arms of couple who were captured":
+  test "arm goes no further behind own chest than clinic has arms go":
     var
       generator = initRand(8)
       count = 0

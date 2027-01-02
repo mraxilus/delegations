@@ -18,7 +18,7 @@
 ##     Both stay as they are for some time, so film that sees limb at many moments tells them.
 ##     Fit is exact in one angle: best lay on limb follows from heading, so heading alone is tried.
 ##     Cost: heading drifts on, by some 9 degrees each minute, so fit is done again as dance goes.
-##   Over 12 forearms of couples of Harmony4D, way of limb came out 1.6 degrees off at median.
+##   Read both ways over 12 forearms of Harmony4D, limb pointed 1.6 degrees off at median.
 ##     Nine in ten were under 3.1 degrees, and 99 in hundred under 4.9.
 ##     Film got each fifth way wrong, and rest off by 20 at median.
 ##     Measured 2027-01-02 on sensors made up with noise, drift, and scale off by hundredth.

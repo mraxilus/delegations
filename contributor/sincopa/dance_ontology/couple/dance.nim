@@ -116,6 +116,7 @@ const  #  Set how band runs, and how dance is mended.
   SPEED_MOST* = 13.0
     ## Bound how fast elbow or wrist goes, in metres in second.
     ##   Fastest of couple captured in salsa went 12.3, and hand that snaps round arm goes past 20.
+    ##   Couple is that of CMU, whose terms nobody read at their source yet (`PROVENANCE.md`).
 
 func figure*(dance: Dance, i: int): Figure = dance.figures[dance.worn[i]]
   ## Read couple in contact they are in at one moment.

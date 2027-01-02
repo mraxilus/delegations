@@ -1,6 +1,6 @@
 ## Hold what lasts from one moment to other: hands that are joined, foot on floor, name of move.
 ##
-##   Hold lasts about as long as basic step of salsa does, 2.5 s at 190 beats each minute.
+##   Hold is expected to last as long as basic step of salsa, 2.5 s at 190 beats each minute.
 ##     So camera at 30 frames each second would say same thing 75 times over.
 ##   Each thing that can last has lane of its own, and spans of one lane never overlap.
 ##     So two hands that are joined at once are two lanes, and state of couple is read across them.
