@@ -107,6 +107,7 @@ when not defined(js):
       "Line must be that of field which `text` gave in this frame."
     fields.kept[field.rank].line
 
+
   func shown*(fields: Fields, field: Field): string =
     ## Read text that field shows, for who says it aloud. That of number has words of person.
     ##   It is for field of this frame alone, as `line` is.
@@ -255,6 +256,11 @@ when not defined(js):
     of Act.Escape:
       kept.caret.giveBack
       fields.steps.drop kept.key
+    of Act.WriteByProgram:
+      fields.steps.drop kept.key
+      kept.caret.edit default(Typed).insert(act.letters, bytes_most)
+      field.is_ended = kept.caret.tell or field.is_ended
+      return
     else: discard
 
     # Do act, and hand on step of undo that belongs to other field.
@@ -390,6 +396,18 @@ when not defined(js):
     case act.act
     of Act.Raise, Act.Lower:
       field.is_ended = fields.step(rank, act.act == Act.Raise) or field.is_ended
+    of Act.StepByProgram:
+      for _ in 1..int(abs(act.by)):
+        field.is_ended = fields.step(rank, act.by > 0) or field.is_ended
+    of Act.WriteByProgram:
+      let
+        typed = default(Typed).insert(act.letters, bytes_most)
+        number = typed.text.toOpenArray(0, typed.len - 1).toNumber
+      if number.isNone: return
+      fields.steps.drop kept.key
+      kept.caret.edit typed
+      kept.numeral.take number.get
+      field.is_ended = fields.endNumber(rank) or field.is_ended
     of Act.Carry:
       fields.carry(rank, act.by)
       field.is_dragged = field.is_dragged or kept.numeral.is_told

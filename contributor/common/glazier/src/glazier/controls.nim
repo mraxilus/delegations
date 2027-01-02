@@ -231,6 +231,8 @@ type  #  Define what frame declared.
     recalled: seq[tuple[group, choice: Id]]
       ## Name choice that had keyboard last, for each group that ever had it.
 
+    clicks: seq[Id]  ## Name controls that program asked to press, and that wait for that.
+    has_acts: bool  ## Tell whether frame under way, or last one, had any act to answer.
     pressed: Option[Id]  ## Name control that was pressed since last frame began.
     answered: Option[Id]  ## Name control whose press frame under way answers.
     moved_sliders: seq[Moved]  ## Hold what acts did to sliders since last frame began.
@@ -615,13 +617,25 @@ func beginDrag(controls: var Controls; at: int; x, y: float; finger = none(int))
   if finger.isSome or past < 0 or past >= box.track.thumb: controls.moveTo(at, box.valueAt(x))
 
 
+func stepLeast(track: Track): float =
+  ## Say by how much one arrow moves slider.
+  if track.step > 0: track.step else: SHARE_STEP * (track.most - track.least)
+
+
+func slideTo(controls: var Controls, at: int, value: float) =
+  ## Move slider to nearest value that it can say, as act that is done, unless it is there.
+  let held = controls.shown[at].track.valueHeld(value)
+  if not controls.shown[at].track.isSame(held, controls.valueNow(at)):
+    controls.moveTo(at, held, is_ended = true)
+
+
 func slideBy(track: Track, key: KeyControl, value: float): Option[float] =
   ## Say where key sends value; none where key sends no slider.
   ##   Value past end goes on from that end, where its handle stands.
   let
     value = track.valueHeld(value)
     span = track.most - track.least
-    step = if track.step > 0: track.step else: SHARE_STEP * span
+    step = track.stepLeast
     page = max(SHARE_SLIDER_PAGE * span, step)
   result = case key
     of KeyControl.Right, KeyControl.Up: some(value + step)
@@ -1450,7 +1464,8 @@ func isAnswering*(controls: Controls): bool =
   ##   Slider whose act ended is such one too, and so is field that person left or entered.
   ##     Undo is one as well, since it can give other field keyboard. Letters wait in order.
   const acts_last = {
-    Act.Enter, Act.Escape, Act.Undo, Act.Redo, Act.CarryEnd, Act.Open, Act.Blank, Act.Take
+    Act.Enter, Act.Escape, Act.Undo, Act.Redo, Act.CarryEnd, Act.StepByProgram,
+    Act.WriteByProgram, Act.Open, Act.Blank, Act.Take
   }
   controls.pressed.isSome or controls.is_left or controls.moved_sliders.anyIt(it.is_ended) or
       (controls.acts.len > 0 and controls.acts[^1].act.act in acts_last)
@@ -1514,7 +1529,8 @@ func isMoving*(controls: Controls): bool =
   ##       unless it holds that control, which then can follow it as bar does.
   ##   Frame that answers press asks for one more, since answer can change what it drew before.
   controls.isAnswering or controls.has_answered or controls.looks != controls.looks_drawn or
-      controls.sent.len > 0 or controls.wanted.isSome or controls.tapped.isSome or
+      controls.sent.len > 0 or controls.wanted.isSome or controls.clicks.len > 0 or
+      controls.tapped.isSome or
       controls.moved_sliders.len > 0 or controls.acts.len > 0 or controls.is_pulling or
       (controls.part.isSome and controls.scroll.isMoving)
 
@@ -1542,6 +1558,75 @@ func shape*(controls: Controls): PointerShape =
 
 func place*(controls: Controls): Option[tuple[x, y: float]] = controls.place
   ## Read where pointer stands in window, as for control that follows it while it is held.
+
+
+
+#[ What Screen Reader Asks ]#
+
+func clickFirst(controls: var Controls) =
+  ## Press control that program asked for first, once frame stands that had no act to answer.
+  ##   So control stands as answer to each act before it left that: enabled, grey or gone.
+  ##   Field that loses keyboard by it tells end of its edits before that, as on page.
+  while controls.clicks.len > 0:
+    let
+      id = controls.clicks[0]
+      at = controls.shown.find(some(id))
+
+    template isWaiting(): bool =
+      ## Tell whether frame has to come before press.
+      controls.has_acts or controls.isAnswering or controls.acts.len > 0
+
+    if isWaiting(): return
+    if at >= 0 and controls.shown[at].is_enabled:  # Neither sheet nor part is.
+      if controls.focus != some(id): controls.focusAt at
+      if isWaiting(): return  # It has keyboard by now, and gets press once that is told.
+      if controls.isPressable(at): controls.pressed = some(id)
+      elif controls.isList(at):
+        controls.actOn(at, ActField(act: if controls.opened == some(id): Act.Escape else: Act.Open))
+    controls.clicks.delete 0
+
+
+func click*(controls: var Controls, name: string, index = 0) =
+  ## Press control as screen reader asks, and as its button of mouse would.
+  ##   It gets keyboard, and next frame that is free answers press. Button shows no ring by that.
+  ##   List opens, or shuts where it stands open. Slider and view get keyboard alone.
+  ##     So does field, as by `focus`: ring of what comes after it shows by keys before it, as there.
+  ##   One that is grey, or does not stand in last frame, does nothing.
+  ##   Nothing but field scrolls into view by it, as on page.
+  if controls.isField(controls.shown.find(some(name.toId(index)))):
+    controls.focus(name, index)
+    return
+  controls.clicks.add name.toId(index)
+  if not controls.is_laying: controls.clickFirst
+
+
+func write*(controls: var Controls; name, text: string; index = 0) =
+  ## Put text in field in place of all that it holds, as screen reader asks; next frame answers.
+  ##   It is done at once: `is_changed` and `is_ended` tell of it, and keyboard stays where it is.
+  ##   Undo forgets that field, as on page. Text that is too long for field is cut.
+  ##   Field of number takes text that says number, and so does slider. Other text changes nothing.
+  let at = controls.shown.find(some(name.toId(index)))
+  if controls.isSlider(at):
+    let number = text.toNumber
+    if number.isSome: controls.slideTo(at, number.get)
+  elif controls.isField(at):
+    var line = text
+    line.setLen(line.joinLines)
+    controls.actOn(
+      at, ActField(act: Act.WriteByProgram, letters: line.toTyped(line.len, line.len).text)
+    )
+
+
+func stepBy*(controls: var Controls, name: string, steps: int, index = 0) =
+  ## Move slider or number by so many of its steps, up where that is over zero, as reader asks.
+  ##   It is done at once, and keyboard stays where it is; next frame answers it.
+  let at = controls.shown.find(some(name.toId(index)))
+  if steps == 0: return
+  if controls.isSlider(at):
+    let track = controls.shown[at].track
+    controls.slideTo(at, track.valueHeld(controls.valueNow(at)) + float(steps) * track.stepLeast)
+  elif controls.isNumber(at):
+    controls.actOn(at, ActField(act: Act.StepByProgram, by: float(steps)))
 
 
 
@@ -1634,6 +1719,8 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   controls.around = -1
   controls.is_laying = true
   controls.is_ended = false
+  controls.has_acts = controls.isAnswering or controls.moved_sliders.len > 0 or
+      controls.acts.len > 0
   (controls.answered, controls.pressed) = (controls.pressed, none(Id))
   swap(controls.moved_answered, controls.moved_sliders)
   controls.moved_sliders.setLen(0)
@@ -2132,4 +2219,5 @@ func finish*(controls: var Controls) =
     elif not controls.isNumber(at) or controls.focus == some(controls.carry.get.id):
       controls.endCarry
   controls.wanted = none(Id)
+  controls.clickFirst
   controls.look(controls.now)

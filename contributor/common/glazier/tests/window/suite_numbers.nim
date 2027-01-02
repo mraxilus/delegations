@@ -755,6 +755,55 @@ suite "Internal: Fields of Numbers":
     check page.numbers[0] == 5.3 and page.ends == "f" and page.changes == "f"
 
 
+  test "a reader writes a number as an act that is done, and text that says none changes nothing":
+    # Each of these was asked of page, but for last three.
+    for is_focused in [false, true]:
+      var page = initPage()
+      page.rest
+      page.act if is_focused: "focus f" else: "focus g"
+      page.act "type 7"
+      let typed = page.text(0)
+      check is_focused == (typed != "1.5")
+      for (text, number, is_told) in [
+        ("9", 9.0, true), ("9", 9.0, false), ("7.50", 7.5, true), ("fast", 7.5, false),
+        ("", 7.5, false), ("1e999", 7.5, false),
+      ]:
+        (page.ends, page.changes) = ("", "")
+        page.controls.write("f", text)
+        page.rest
+        checkpoint $is_focused & " " & text
+        check page.numbers[0] == number
+        check (page.ends, page.changes) == (if is_told: ("f", "f") else: ("", ""))
+        check page.focused == (if is_focused: 0 else: 1)
+      check page.text(0) == "7.50" and page.fields.shown(page.told[0]) == "7.50"
+      page.act "focus f"
+      page.act "key Control+z"
+      check page.numbers[0] == 7.5
+      page.act "key End"
+      page.act "type 1"
+      page.act "key Tab"
+      check page.numbers[0] == 7.501 and page.ends == "f"
+
+
+  test "a reader steps a number as an arrow does, without the keyboard, and undo takes it back":
+    for (steps, ups) in [(1, 1), (-1, -1), (3, 3), (-4, -4), (0, 0)]:
+      var (asked, struck) = (initPage(), initPage())
+      asked.rest
+      struck.rest
+      struck.act "focus f"
+      asked.controls.stepBy("f", steps)
+      check asked.controls.isAnswering == (steps != 0)
+      asked.rest
+      for _ in 1..abs(ups): struck.act(if ups > 0: "key ArrowUp" else: "key ArrowDown")
+      checkpoint $steps
+      check asked.numbers == struck.numbers and asked.text(0) == struck.text(0)
+      check asked.ends == (if steps == 0: "" else: "f") and asked.focused == -1
+      if steps == 0: continue
+      asked.act "focus f"
+      for _ in 1..abs(steps): asked.act "key Control+z"
+      check asked.numbers[0] == NUMBERS[0]
+
+
   test "the wheel steps a number only where its run began on a field that has the keyboard":
     var
       page = initPage()

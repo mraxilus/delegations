@@ -755,6 +755,79 @@ suite "Internal: Fields":
     check page.texts[0] == TEXTS[0] and page.focused == 0 and page.ends == ""
 
 
+  test "a reader writes a text whole, as an act that is done, and leaves the keyboard where it is":
+    # Page did so to field of number, which alone takes text of reader on Linux.
+    for is_focused in [false, true]:
+      var page = initPage()
+      page.rest
+      page.act if is_focused: "press 50 34 1" else: "press 50 94 1"
+      page.act "type b"
+      for (text, stated, is_told) in [
+        ("señal", "señal", true), ("señal", "señal", false), ("", "", true),
+        ("two\nlines", "two lines", true), ("x\0y", "x", true),
+      ]:
+        (page.ends, page.is_changed) = ("", false)
+        page.controls.write("f", text)
+        check page.controls.isAnswering  # Save button that reader presses next has to have it.
+        page.rest
+        checkpoint $is_focused & " " & text
+        check page.texts[0] == stated
+        check page.is_changed == is_told and page.ends == (if is_told: "f" else: "")
+        check page.focused == (if is_focused: 0 else: 1)
+        check (page.told[0].start, page.told[0].until) == (stated.len, stated.len)
+      # Undo passes it by, and can lead to other field. Person goes on after its end.
+      page.act "focus f"
+      page.act "key Control+z"
+      check page.texts == ["x", TEXTS[1]]
+      page.act "focus f"
+      page.act "key End"
+      page.act "type z"
+      check page.texts[0] == "xz"
+      page.act "key Tab"
+      check page.ends == "f"
+
+
+  test "a reader that writes during edits ends them, and a field takes what it has room for":
+    var page = initPage()
+    page.bytes_most = 5
+    page.rest
+    page.act "press 28 34 3"
+    page.act "type b"
+    page.controls.write("f", "12345678")
+    page.rest
+    check page.texts[0] == "12345" and page.ends == "f"
+    page.act "key Tab"
+    check page.ends == ""
+    page.controls.write("f", "123é")  # Letter of two bytes stands whole, or not at all.
+    page.rest
+    check page.texts[0] == "123é"
+    page.controls.write("f", "1234é")
+    page.rest
+    check page.texts[0] == "1234"
+    page.is_enabled = false
+    page.rest
+    page.controls.write("f", "other")
+    page.controls.write("nobody", "other")
+    page.rest
+    check page.texts == ["1234", TEXTS[1]]
+
+
+  test "a press that a reader asks for comes after the end of the edits that it ends":
+    var page = initPage()
+    page.rest
+    page.act "press 50 34 1"
+    discard page.controls.takeLetters("b")
+    page.controls.click("button")
+    var (ended, pressed) = (0, 0)
+    for i in 1..FRAMES_MOST:
+      page.ends = ""
+      page.frame
+      if page.ends == "f": ended = i
+      if page.button.is_pressed: pressed = i
+    check ended in 1..<pressed and pressed <= 5  # Free frame follows each one that had acts.
+    check page.button.is_focused and not page.button.is_ringed
+
+
   test "a field gives its text, and the bytes between which it is marked, to who says it aloud":
     var page = initPage()
     page.texts[0] = "a é z"

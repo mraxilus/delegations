@@ -8,13 +8,15 @@ import std/[importutils, math, options, random, sequtils, strutils, unittest]
 
 import ../../src/glazier/[controls {.all.}, lists]
 
-import ./recordings
+import ./[readers_page, recordings]
 
 
 const  #  Fix window of test.
   HEIGHT = 400.0
   SCENES = 400  ## Try so many random windows.
   COUNT_NAMED_LEAST = 2000  ## Expect so many names in them.
+  COUNT_ASKS_LEAST = 500  ## Expect so many asks and keys of page.
+  COUNT_STEPPED_LEAST = 200  ## Expect so many sliders to move.
 
 
 func toLine(one: Standing): string =
@@ -28,6 +30,69 @@ func toLine(one: Standing): string =
     (one.is_over, "over"),
   ]:
     if is_so: result.add ", " & word
+
+
+type Page = object  ## Define page that was asked, and what its last frames said.
+  controls: Controls
+  lists: Lists
+  now, top: float
+  speeds: array[2, float]
+  chosen, choice: int
+  is_open: bool
+  ringed: string  ## Name what shows ring.
+  said: seq[string]  ## Hold what was pressed or changed since act.
+
+
+proc note(page: var Page, name: string, answer: Press) =
+  ## Keep what answer says of this control.
+  if answer.is_ringed: page.ringed = name
+  if answer.is_pressed: page.said.add name
+
+
+proc frame(page: var Page) =
+  ## Lay page out once, as its document has it.
+  page.now += SECONDS_FRAME
+  page.ringed = ""
+  page.controls.begin(HEIGHT, page.now)
+  page.note("v", page.controls.press("v", (0.0, 0.0, 600.0, HEIGHT), KindControl.View))
+  for (name, y, kind) in [
+    ("a", 20.0, KindControl.Button), ("d", 50.0, KindControl.Button),
+    ("l", 80.0, KindControl.Link), ("c", 110.0, KindControl.Tick),
+  ]:
+    page.note(
+      name, page.controls.press(name, (20.0, y, 120.0, 26.0), kind, is_enabled = name != "d")
+    )
+  page.controls.group("g"):
+    for i, name in ["r", "q"]:
+      page.note(
+        name,
+        page.controls.press(
+          name, (20 + 40 * float(i), 140.0, 20.0, 26.0), KindControl.Choice,
+          is_chosen = page.choice == i
+        )
+      )
+      if page.said.len > 0 and page.said[^1] == name: page.choice = i
+  page.controls.part("p", (300.0, 20.0, 200.0, 100.0), 826, page.top):
+    page.note("z", page.controls.press("z", (300.0, 420 - page.top, 120.0, 26.0)))
+  page.note("t", page.controls.field("t", (20.0, 170.0, 120.0, 26.0), 0, true, false, 0))
+  for i, (name, y, most, step) in [("s", 200.0, 100.0, 5.0), ("u", 230.0, 1.0, 0.0)]:
+    let slide = page.controls.slide(name, (20.0, y, 120.0, 26.0), page.speeds[i], 0, most, step)
+    page.note(name, slide.press)
+    page.speeds[i] = slide.value
+    if slide.is_ended: page.said.add name & "=" & $slide.value
+  let list = page.lists.choose(
+    page.controls, "e", (20.0, 260.0, 120.0, 26.0), ["one", "two", "three"], page.chosen
+  )
+  page.note("e", list.press)
+  (page.chosen, page.is_open) = (list.index, list.is_open)
+  discard page.lists.open(page.controls, (600.0, HEIGHT), 20)
+  page.controls.finish
+
+
+proc initPage(): Page =
+  ## Open page as it was asked, and draw it once.
+  result = Page(speeds: [50.0, 0.5])
+  result.frame
 
 
 
@@ -166,3 +231,209 @@ suite "Internal: What Stands in Frame":
       check controls.under.isSome == is_list
       if is_list: check controls.under.get.toLine == "List unit 0, focused, over"
       check controls.isPointerTaken
+
+
+
+suite "Internal: What Reader Asks":
+  test "each ask leaves each control as the page of Chromium left it":
+    var
+      page = initPage()
+      history: seq[string]
+      count = 0
+      is_away = false  # Whether Tab left page for bar of browser, which no window has.
+    for line in ASKS_PAGE.strip.splitLines:
+      let
+        (words, stated) = (line.split(" | ")[0].split(' '), line.split(" | ")[1].split(' '))
+        name = words[1]
+      page.said.setLen(0)
+      case words[0]
+      of "do": page.controls.click(name)
+      of "focus": page.controls.focus(name)
+      of "raise": page.controls.stepBy(name, 1)
+      of "lower": page.controls.stepBy(name, -1)
+      of "write": page.controls.write(name, words[2])
+      of "key":
+        let (key, modifiers) = case name
+          of "Space": (KeyControl.Space, {})
+          of "Tab": (KeyControl.Tab, {})
+          else: (KeyControl.Tab, {Modifier.Shift})
+        discard page.controls.takeKeyDown(key, modifiers)
+        page.frame
+        discard page.controls.takeKeyUp(key)
+      else: doAssert false, "Act must be known; got `" & line & "`."
+      page.rest
+      history.add line
+      inc count
+
+      # Page tells of each click too, and of ticks that its browser turns itself.
+      var said: seq[string]
+      for word in stated[3].split(','):
+        let (kind, what) = (word.split(':')[0], word.split(':')[^1])
+        if (kind == "click" and what notin ["v", "t", "e"]) or '=' in what:
+          said.add (if '=' in what: what.split('=')[0] & "=" & $what.split('=')[1].parseFloat
+            else: what)
+      if is_away and words[0] == "key" and stated[0] != "-":
+        page.controls.focus(stated[0])
+        page.rest
+      is_away = stated[0] == "-"
+      let
+        on = if is_away: none(Standing) else: page.controls.focused
+        found = @[
+          (if on.isSome: on.get.name else: "-"),
+          (if on.isSome and page.ringed == on.get.name: "ring" else: "plain"),
+          $int(round(page.top)), page.said.join(","), if page.is_open: "expanded" else: "shut"
+        ]
+      checkpoint history[max(0, history.high-5)..^1].join("\n") & "\n  got " & found.join(" ")
+      check found == [stated[0], stated[1], stated[2], said.join(","), stated[4]]
+    check count >= COUNT_ASKS_LEAST
+
+
+  test "clicks wait for each other and for a press before them, and none is lost":
+    var page = initPage()
+    page.controls.takeMotion(50, 30, page.now)
+    check page.controls.takeButtonDown(ButtonMouse.Left, 50, 30, page.now)
+    check page.controls.takeButtonUp(ButtonMouse.Left, 50, 30, page.now)
+    for name in ["l", "c", "nobody", "d", "p", "z"]: page.controls.click(name)
+    check page.controls.isMoving
+    for said in [@["a"], @["a", "l"], @["a", "l", "c"], @["a", "l", "c", "z"]]:
+      page.frame
+      check page.said == said
+      page.frame  # Frame after answer shows what came of it, and is free for next one.
+      check page.said == said
+    check page.controls.focused.get.name == "z"  # Part that has control in it takes none.
+    # Two clicks on one control are two presses, and one that comes after error waits for frame.
+    page.rest
+    page.said.setLen(0)
+    for _ in 1..2: page.controls.click("z")
+    page.rest
+    check page.said == @["z", "z"]
+    page.controls.begin(HEIGHT, page.now)
+    page.controls.click("a")  # Error ended that frame here.
+    check page.controls.isMoving
+    page.rest
+    check page.said == @["z", "z", "a"]
+    # One that program asks for in mid of frame is for boxes of that frame.
+    page.rest
+    page.said.setLen(0)
+    page.controls.begin(HEIGHT, page.now)
+    page.controls.click("new")
+    discard page.controls.press("new", (0.0, 0.0, 20.0, 20.0))
+    page.controls.finish
+    check page.controls.isMoving
+    page.controls.begin(HEIGHT, page.now)
+    check page.controls.press("new", (0.0, 0.0, 20.0, 20.0)).is_pressed
+    page.controls.finish
+
+
+  test "a click finds its control as the press before it left that":
+    # First one enables second one and takes third one away, as answer of page to click does.
+    var
+      controls: Controls
+      is_begun = false
+      said: seq[string]
+    for i in 0..5:
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      for (name, is_enabled) in [("begin", true), ("end", is_begun), ("leave", true)]:
+        if name == "leave" and is_begun: continue
+        if controls.press(name, (0.0, 0.0, 9.0, 9.0), is_enabled = is_enabled).is_pressed:
+          said.add name
+          if name == "begin": is_begun = true
+      controls.finish
+      if i == 0:
+        for name in ["begin", "end", "leave"]: controls.click(name)
+    check said == ["begin", "end"] and not controls.isMoving
+
+
+  test "what nobody can press takes the keyboard from nobody":
+    var controls: Controls
+
+    proc draw(): Press {.discardable.} =
+      ## Lay out button, and sheet with empty part, group and grey button on it.
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      result = controls.press("button", (0.0, 0.0, 20.0, 20.0))
+      var top = 0.0
+      controls.sheet("sheet", (30.0, 0.0, 90.0, 90.0)):
+        controls.part("part", (30.0, 0.0, 90.0, 40.0), 400, top): discard
+        controls.group("group"):
+          discard controls.press(
+            "grey", (30.0, 50.0, 20.0, 20.0), KindControl.Choice, is_enabled = false
+          )
+      controls.finish
+
+    draw()
+    controls.focus("button")
+    for _ in 1..3: draw()
+    for name in ["sheet", "part", "group", "grey", "nobody"]:
+      controls.click(name)
+      controls.write(name, "1")
+      controls.stepBy(name, 1)
+      checkpoint name
+      check not controls.isMoving
+      let press = draw()
+      check press.is_focused and press.is_ringed and not press.is_pressed
+
+
+  test "a slider goes by steps of a reader as by as many arrows, and tells its end each time":
+    var
+      random = initRand(20270105)
+      count_moved = 0
+    for _ in 1..SCENES:
+      let
+        (least, span) = (float(random.rand(-50..50)), float(random.rand(0..100)))
+        step = [0.0, 0.3, 1.0, 7.0][random.rand(3)]
+        value = least + random.rand(-1.0..1.2) * span
+      var
+        windows: array[2, Controls]  # Reader asks first one, and person strikes keys in other.
+        speeds = [value, value]
+
+      proc draw(which: int): bool {.discardable.} =
+        ## Lay slider out in this window, and tell whether act ended that changed it.
+        windows[which].begin(HEIGHT, SECONDS_FRAME)
+        let slide = windows[which].slide(
+          "speed", (0.0, 0.0, 100.0, 20.0), speeds[which], least, least + span, step
+        )
+        speeds[which] = slide.value
+        windows[which].finish
+        slide.is_ended
+
+      # Move both by as many steps, and compare where they stand.
+      for which in 0..1: draw(which)
+      windows[1].focus("speed")
+      draw(1)
+      let
+        steps = random.rand(-4..4)
+        key = if steps < 0: KeyControl.Left else: KeyControl.Right
+      windows[0].stepBy("speed", steps)
+      for _ in 1..abs(steps):
+        discard windows[1].takeKeyDown(key)
+        discard windows[1].takeKeyUp(key)
+        draw(1)
+      checkpoint $(least, span, step, steps, value)
+      check draw(0) == (speeds[0] != value)
+      check abs(speeds[0] - speeds[1]) < 1e-9 * (1 + abs(speeds[1]))
+      check windows[0].focused.isNone
+      count_moved += int(speeds[0] != value)
+    check count_moved >= COUNT_STEPPED_LEAST
+
+
+  test "a slider takes a number that a reader writes, and nothing else":
+    var
+      controls: Controls
+      speed = 20.0
+
+    proc draw(): Slide =
+      ## Lay slider out.
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      result = controls.slide("speed", (0.0, 0.0, 100.0, 20.0), speed, 0, 100, 5)
+      speed = result.value
+      controls.finish
+
+    discard draw()
+    for (text, stated, is_ended) in [
+      ("62", 60.0, true), ("60", 60.0, false), ("61", 60.0, false), ("-5", 0.0, true),
+      ("1e9", 100.0, true), ("fast", 100.0, false), ("", 100.0, false), ("7 or 8", 100.0, false),
+    ]:
+      controls.write("speed", text)
+      let slide = draw()
+      checkpoint text
+      check (slide.value, slide.is_ended) == (stated, is_ended)
