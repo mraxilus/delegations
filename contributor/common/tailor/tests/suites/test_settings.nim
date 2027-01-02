@@ -857,24 +857,37 @@ suite "Internal: File of settings":
       # Key stands past last whole node and its comment, in last list.
       ("(lamp 1)\n(lamp 1\n  (light 35)  # mine #\n)\n",
         "(lamp 1)\n(lamp 1\n  (light 35)  # mine #\n  (key \"Alt+G\" (glow flip))\n" &
-        "  (version 1)\n)\n"),
-      # Text that is no file of program, or whose version nobody can read, stays.
-      ("", ""), ("(fan 1)", "(fan 1)"), ("(lamp 1 (version))", "(lamp 1 (version))"),
-      ("(lamp 1 (version two))", "(lamp 1 (version two))"),
-      ("(lamp 1 (version 1 2))", "(lamp 1 (version 1 2))"),
-      ("(lamp 1 (version 9999999999))", "(lamp 1 (version 9999999999))"),
-      # Highest version counts.
-      ("(lamp 1 (version 1) (version 0))", "(lamp 1 (version 1) (version 0))")
+        "  (version 1)\n)\n")
     ]:
       checkpoint text
       check text.withKeys("lamp", keys) == after
 
+    # Text that is no file of program stays, and so does one whose version nobody can read.
+    #   Highest version counts, so no older line of it brings key back.
+    for text in ["", "(fan 1)", "(lamp 1 (version))", "(lamp 1 (version two))",
+        "(lamp 1 (version 1 2))", "(lamp 1 (version 99999999999999999999))",
+        "(lamp 1 (\"version\" \"mine\"))", "(lamp 1 (version 0) (\"version\" \"mine\"))",
+        "(lamp 1 (version 1) (version 0))"]:
+      checkpoint text
+      check text.withKeys("lamp", keys) == text
+
 
   test "version that nobody can read is named, and program hides it by action of that name":
     for (text, count) in [("(lamp 1 (version 2))", 0), ("(lamp 1 (version 0))", 0),
-        ("(lamp 1 (version two))", 1), ("(lamp 1 (version))", 1), ("(lamp 1 (version \"2\"))", 1)]:
+        ("(lamp 1 (version two))", 1), ("(lamp 1 (version))", 1), ("(lamp 1 (version \"2\"))", 1),
+        ("(lamp 1 (version 999999999))", 0), ("(lamp 1 (version 1000000000))", 1)]:
       checkpoint text
       check text.read.problems.len == count
+
+    # Each version that program can give reads back; build refuses one past it, which `compiles`
+    #     does not see.
+    for version in [1, 1_000_000, 20270102, 999_999_999]:
+      let
+        key = initKey[Setting]("F2", Signal.Next, since = version)
+        after = "(lamp 1)".withKeys("lamp", [key])
+      checkpoint after
+      check after.read.problems.len == 0 and "(version " & $version & ")" in after
+
     check readActions[Versioned]("(lamp 1 (version))", "lamp").actions.len == 1
     check not compiles("".withKeys("lamp", [initKey("F2", Versioned.Version, [])]))
     check compiles("".withKeys("lamp", [initKey("F2", Whole.Reset, [])]))
