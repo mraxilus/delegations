@@ -33,6 +33,14 @@ const  # lo stodi pe le cipra
     ## le traji nu frica be lo blabi pe le jbini be lo lerfu pe la'o gy. Manri .gy. be'o .e le traji
     ##     cmalu jbini be re tarmi ta'i le pagbu be le ni pa lerfu cu clani
     ##   .i le pamoi cu du `0.116` ne'i le krasi lertai
+  TEXT_STEPPED = "mi tavla do le zdani be mi .e le zarci be do .e le mlatu be mi .e le gerku " &
+      "be do .e le zdani be do .i do sipna\nmi\n mi\n    mi\n      mi"
+    ## pa jufra poi clani gi'e pa jufra poi le prenu cu fendi ke'a sepi'o lo kunti stuzi
+  STEPS_STEPPED = [2.0, 6.0, 6.0, 6.0, 6.0]
+    ## le krasi be ro linji be le remoi jufra pe `TEXT_STEPPED` ta'i lo kunti stuzi to `#2311` toi
+    ##   .i le pamoi jufra cu cfari le zunle .i ro drata linji be ri cu cfari le vomoi
+  WIDTHS_STEPPED = [cstring("343px"), "600px"]
+    ## le ni ganra be le se ciska ne'i pa fonxa .e ne'i pa skami poi la'e di'u cu katna pa jufra
   WAIT_MOST = 6000  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
 
 
@@ -85,6 +93,12 @@ proc colour(node: JsObject): cstring {.importjs: "getComputedStyle(#).color".}
   ## le skari be lo lerfu pe pa dacti
 proc width(node: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
+proc linesStarted(flow: JsObject): seq[float] {.importjs: "(function(f) { var all = [], " &
+  "left = f.getBoundingClientRect().left; f.querySelectorAll('.unit').forEach(function(u) { " &
+  "var top = -Infinity; u.querySelectorAll('.w').forEach(function(w) { " &
+  "var r = w.getBoundingClientRect(); if (r.top > top + 10) { all.push(r.left - left); " &
+  "top = r.top; } }); }); return all; })(#)".}
+  ## le krasi be ro linji be lo selci'a ta'i `px`
 proc top(node: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
   ## le gapru be pa dacti
 proc widthPlain(node: JsObject, text: cstring): float {.importjs: "(function(n, t) { " &
@@ -247,6 +261,33 @@ proc runSuite() {.async.} =
   expectThat wordNamed("tavla").family == font_latin and
       queryAll("#editor .w").mapIt(it.top) == tops, "font changes no Latin letter"
   ended "Latin letters come back at their height, and no choice of font changes them"
+
+  # pa kunti stuzi pe la zbalermorna cu ganra zmadu le latmo
+  #   .i se ki'u bo da'i vo stuzi pe lo latmo lerfu cu simsa re stuzi to `#2311` toi
+  editor.focused
+  selected(0, current().text.len)
+  editor.inputted("insertText", TEXT_STEPPED)
+  editor.unfocused
+  editor.keyed("KeyZ")
+  for width in WIDTHS_STEPPED:
+    editor.style.width = width
+    await nextFrame()
+    await settled()
+    await nextFrame()
+    let
+      starts = node("#editor .flow").linesStarted
+      space_wide = wordNamed("do").widthPlain(" ")
+      count_wrapped = starts.len - 1 - STEPS_STEPPED.len
+      steps = @[0.0] & newSeqWith(max(0, count_wrapped), 4.0) & @STEPS_STEPPED
+    expectThat count_wrapped > 0 and zip(starts, steps).allIt(
+        abs(it[0] - it[1] * space_wide) <= 0.5 * it[1] + 0.5), "line stands as many spaces " &
+        "deep as its place says, and spaces that person typed count toward that; got `" &
+        $starts & "` with space of `" & $space_wide & "` in " & $width
+  editor.style.width = ""
+  editor.keyed("KeyZ")
+  await settled()
+  await nextFrame()
+  ended "Continued line of zbalermorna stands four of its own spaces deep"
 
   # le selci'a poi le papri cu jarco ke'a pu lo nu le samtci cu cfari cu ponse le mintu lerfu
   for font in Font:
