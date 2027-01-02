@@ -7,9 +7,14 @@
 ##   Each other routine that project imports has its reason here, where nobody waits for it.
 ##     Frame of `app/window.nim` needs screen, and count of machine has none.
 ##     Unprobed: clear, clearColor, draw, fill, initTexture, present: `app/window.nim` draws so.
-##     Unprobed: sizeLaid, handle, waitScreen: `app/window.nim` lays picture, title and pace out so.
-##     Unprobed: awaitEvent, followScale, getWindowFlags: `app/window.nim` hears so.
+##     Unprobed: sizeLaid, rename: `app/window.nim` lays picture and title out so.
+##     Unprobed: awaitEvent, followScale, isSeen: `app/window.nim` hears so.
 ##     Unprobed: takeEvent, toEventKind: `app/window.nim` hears so too.
+##     Unprobed: addBox, addLine, addText, cut, initPane: `panel_window.nim` draws frame so.
+##     Unprobed: begin, finish, isDragCut, isMoving, take: `panel_window.nim` asks controls so.
+##     Unprobed: group, part, press, sheet, slide: `panel_window.nim` lays its controls out so.
+##     Unprobed: breakLines, height, lay, scale, width: `texts_window.nim` sets text so, once.
+##     Unprobed: read: `texts_window.nim` reads each font face once, as window opens.
 ##     Unprobed: toCode, toScancode: `settings_window.nim` reads key of `app/window.nim` so.
 ##     Unprobed: ask: `settings_window.nim` opens dialog of system for `app/window.nim`.
 ##     Unprobed: openWindow, show, fit: `app/window.nim` calls each once as it opens.

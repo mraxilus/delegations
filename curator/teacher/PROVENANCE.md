@@ -417,17 +417,15 @@ problems of the settings text come from the table of tailor, and `app/shown.nim`
 - **Cost:** `make` takes the class and the text of an element, and the check knows one of them at a
   time. So a lone word in `make` passes the check of the sources, and the false language finds it.
 
-**The path of the page stands above its heading,** and links the page of the repository and that of
-the curator projects (#2008).
+**The title alone gives the path of the page,** as `Delegations › Curator › Teacher`. A person uses
+this page as a program, so no line of links stands above its name (`GUIDE.md`, How to build home
+pages). A page to read shows that line.
 
-- It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
-  here names the works, so it does not give that name.
-- **The build asks `koch name-pages` for the title and for each address.** It gives an address to
-  the link whose words are that name. So nobody types a title or an address here, and no link opens
-  the page of another name.
-- **The build stops at a page above that no link names.** The drive then holds that the path reads
-  as the title.
-- Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
+- **The build asks `koch name-pages` for the title,** which the tables of pages give. So nobody
+  types it here. The suite holds it, and holds that no path stands on the page.
+- The heading stands beside the choice of languages where both find room, and under it where they do
+  not. That is so on a phone, and in Lojban from 1180 pixels on, where the page has two columns.
+  Cost: a change of language then moves the page by one row.
 
 **The card of this project shows a screenshot, `shot.png`,** which stands beside the page on
 claude.ai and in no commit (#2008).
@@ -476,8 +474,7 @@ page.
 - **A sentence that holds a value names no message,** so its module writes it again. The page calls
   one routine for all of them, at its opening and after each press.
 - **The language is no pick,** so undo leaves it, and each figure stays.
-- **The names in the path stay English,** since they are the names of pages. The path has a `lang`
-  of its own, and the check of shared cells names those four rows.
+- **The title stays English,** since it gives the names of pages.
 
 **Lojban has no plural, so a count stands as `Topic: number`.** Such a line fits each number. Both
 languages write the same digits, with a point and with commas in groups. So this page shows no
@@ -852,6 +849,34 @@ times of `contributor/bangu/ricysoho`. From them come three parts:
   faults loses a row that moves.
 - **No bar shows the frames over 8.3 ms.** At 60 frames in a second, each frame is one of them.
 
+**The curves of the same picture without a fault stay as faint ghosts while a fault is planted.**
+The Architect asked for them, so that a person compares both at one look. A line under the curves
+names them, and gives both of their times.
+
+- **They come from the last figures without a fault,** in the act that plants one. A press on
+  *Clear* takes them away, since the curves then show such a frame again.
+- **Each picture has ghosts of its own,** and so has an open census, since its chart costs time too.
+  Therefore both frames draw the same picture, with the census alike.
+- **Few frames never take the place of many.** Newer figures count from 100 frames on. Fewer do so
+  only where the older ones are fewer still. The count also begins again at the first turn of the
+  colours and after a pause, and then the longer figures stay for the ghosts.
+- **One axis holds the curves and the ghosts,** the longer one. Each axis is a doubling of 48 ms, so
+  each time of the longer one stands on both. So no point of a ghost is guessed.
+- **A ghost has half of the colour of its curve, and half of the ground.** That is 3.1 to 1 or
+  more, and 1.4.11 of WCAG asks 3 to 1. Rejected: a line with opacity, since the check of contrast
+  cannot read it.
+- **Cost:** a picture that opens with a fault has no ghost until a person takes each fault away. The
+  page could run it without the fault for a second, but then it would show what nobody picked.
+- **Cost:** the place of the line stays empty while no fault is planted, so that nothing moves as a
+  person plants one. The picture is 24 pixels smaller in a wide window.
+- **Cost:** the ghosts hold no more than both of these times. The bars and the rows have none.
+- **Cost:** a press that plants a fault does 15% more work, counted in words, and one that clears it
+  0.2% more. A typed line does 5% more.
+- **The page draws the ghosts again only where they, their axis or the scale changed.** So the row
+  of these figures does not pay for them.
+- **Cost:** one late frame without a fault makes the axis long beside each later fault, until 100
+  newer frames without one came.
+
 **Each row says what its stage did, beside its time.** It gives the steps, and the runs, copies, new
 arrays, new elements and sizes read where there are any. So a planted fault shows by its name, in
 the stage that holds it.
@@ -859,7 +884,10 @@ the stage that holds it.
 **Each pick is counted for eight frames, and timed after that.** Tallier slows a small copy to about
 three times its time while it counts. So one tally for both would show a cost that nobody pays. A
 part that takes longer than 0.4 s ends after two frames. The count starts again at the first move of
-the slider, and where the census opens or closes, since the frame then does other work.
+the slider, since the frame then does other work.
+
+**Where the census opens or closes, each figure goes,** since it told of another frame. A page that
+is paused keeps its figures until it plays again.
 
 **Each part keeps the frames that it reads, and no more.** Tallier takes its memory at each start,
 and each pick starts it twice. So a press on a fault takes 6 ms, and with the defaults of tallier it
@@ -930,6 +958,9 @@ mean and the longest time of a row, and the pieces of both bars. It holds the cu
 2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
 panel, and each one fails that suite. Verified by hand, 2026-12-25.
 
+The mode `ghosts` holds the ghosts in the same way. Eighteen errors were planted one at a time in
+their code, and each one fails it. Verified by hand, 2027-01-02.
+
 ## Window
 
 **One picture of the works also stands in a window of the system, with no browser under it.**
@@ -939,18 +970,18 @@ by the suite of the window, which the drive runs at the scales 1 and 1.5 of the 
 
 - **`contributor/common/glazier` opens the window,** tells its events and shows the pixels. SDL3
   stands under it, and the drive builds that once from the archive of its publisher.
-- **The picture takes the largest square of the window,** on its own ground. The suite compares it
-  with a second studio that draws the same acts. At the scale 1, a window of 512 pixels shows each
-  pixel of the picture. In other sizes the window smooths it, and glazier holds how. The suite
-  smooths its own picture too, and allows 2 of 255.
+- **The picture takes the largest square that leaves the panel its room,** on its own ground. The
+  panel stands beside the picture or under it, whichever leaves the picture larger. The suite
+  compares it with a second studio that draws the same acts. At the scale 1, a picture of 512 pixels
+  shows each pixel of the studio. In other sizes the window smooths it, and glazier holds how. The
+  suite smooths its own picture too, and allows 2 of 255.
 - **The title says what the page says beside the picture:** its name, its faults and the time of its
-  frame. Glazier draws no words in a window yet ([the list of parts (#2025)][parts]). So the list of
-  stages, the curve and the buttons wait for that.
+  frame.
 - **A window that is paused, hidden or minimised draws nothing until the next event,** and waits for
-  that event at no cost. A move of the pointer asks for no frame, since nothing here follows it.
+  that event at no cost. A move of the pointer asks for a frame only where a control shows it.
 - **A window that plays draws at the pace of the screen.** A driver in software can have no screen
-  to wait for. The program then waits by the clock, 16 ms from one frame to the next. Without that
-  wait, it drew 136 to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
+  to wait for, and glazier then keeps the time of one frame. Without that wait, the program drew 136
+  to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
 
 **The keys are those of the settings file, so one file serves the page and the window.** A person
 saves the file on the page, and names it as the window starts. Ctrl+O asks for one in the dialog of
@@ -963,14 +994,48 @@ the system, and takes it as a step that undo takes back.
   next key.
 - **The title also answers where nobody can read a chosen file, and where no dialog opens.** A
   person who starts the program from a desktop sees no error stream.
-- **Two keys of a new person do nothing here:** the scale of the curve and the census. Both belong
-  to the panel of the page.
+- **Two keys of a new person do nothing here:** the scale of the curve and the census. The panel of
+  the window has neither.
 - **The four faults of a browser cost nothing here,** since no browser draws the window. The title
   counts them all the same, because the file plants them.
 - **The wheel turns the colours,** by as much at each notch as the key of a new person. The system
   tells no end of such an act. So all turns up to the next act are one step of undo.
-- **Cost:** a person with a mouse or a finger alone can turn the colours, and nothing else. The
-  buttons that they need come with text in a window.
+
+**A panel beside the picture holds the list of stages and the controls of the page.**
+`app/panel_window.nim` shows them, in the order, the words and the colours of the page. So a person
+who knows one of both knows the other. `glazier/controls` says what the pointer, a finger and each
+key do to a control, as a browser does for a page.
+
+Two things differ from the page. The button *Clear* stands under the count of the faults. The faults
+have no second heading, since the list holds a fault of a browser only where a file plants it.
+
+- **The list stands at the top, and the controls scroll under it.** So the cost stays in view while
+  a person picks a fault. A panel of less than 560 pixels in height has no room for that, so there
+  the list scrolls too.
+- **The list has a row for each stage that the window can run,** filled or not. So no control moves
+  under the pointer. The page hides a row instead, and on a wide screen its list stands beside its
+  controls.
+- **The wheel scrolls the controls over the list too,** as on the page. Rejected: a part of glazier
+  that scrolls, over the list. Such a part takes a stop of Tab where no control stands in it.
+- **The list keeps its figures in a window that is paused,** so a person can read them in peace. A
+  pick empties the list.
+- **The panel changes nothing itself.** It says what a person asked for, and the window does that
+  once the frame is drawn. A pick begins a new tally, and no stage of the old one may outlive it.
+- **One whole drag of the slider is one step of undo,** and so is a key that a person holds there.
+  Glazier tells an end at each repeat of that key, so the step waits until the key goes up. The
+  system tells no end for the wheel. Therefore *Undo* is open as soon as the picks differ from the
+  last step.
+- **The colours come from the style sheet of the page,** as the compiler reads it
+  (`app/looks_window.nim`). Rejected: a second list of them, since one list could change alone.
+- **The sizes of the text and of the boxes stand here again,** since a window has no style sheet and
+  no flow of a browser. Cost: a size that changes on the page has to change here too, and no check
+  says so.
+- **The program carries its font faces,** 2.3 MB of them, so a person who moves it takes them along.
+  The folder for Windows holds their licence.
+- **Left out:** the curve, the census, the text of the settings and a typed line. Glazier offers a
+  field for text, so each of them can come where somebody needs it here.
+- **Cost:** glazier has no way to speak to a screen reader yet. So a person who hears the page gets
+  nothing from the window.
 
 **A person on Windows gets the same program as one folder, and the runner starts it there.** The
 subcommand `windows` builds it on Linux, and `handWindows` of glazier lays the folder out with each
@@ -990,14 +1055,24 @@ licence. The name of the program is `teacher.exe`, since glazier names it after 
 - **Cost:** a change of this project takes the two jobs for Windows more.
 - The program keeps its console on Windows, since a wrong file is named there as it starts.
 
-**`app/window.nim` binds `SDL_SetWindowTitle` and two flags of a window itself,** since glazier
-binds none of the three. The flags say that a window is minimised, or covered whole. Each line goes
-once glazier has it.
-
 Verified by hand, 2027-01-01: 40 errors were planted one at a time in the modules of the window. The
 suite fails for 39 of them. It passes where a screen of another scale asks for no new frame, because
 Xvfb has one scale. A picture that stood one pixel aside made `--try` end with 1. The trial passed
 under Wine 9.0 too, at the scales 1 and 1.5.
+
+Verified by hand, 2027-01-02: 53 more errors were planted one at a time. They stood in the panel,
+its texts, its colours and what the window does with them. The suite fails for 52 of them. It passes
+where the panel asks for no second frame after its rows grew. The next act draws that frame anyway.
+
+- **The suite acts as a person does.** It clicks, drags, turns the wheel and presses keys at the
+  place where the last frame showed a control.
+- **It reads each text that the panel draws,** with its box, in seven sizes of the window and in
+  both languages. No text may leave the panel or stand over another one. That holds for longer words
+  too, which the suite makes once with each fault planted and with none, and twice with none alone.
+- **It draws each frame a second time with each text set anew,** as faults come and go. The lines of
+  a text that left go to another one, so a text that kept them would show the words of that one.
+- **The panel takes 0.4 ms of a frame of 4.2 ms,** in a window of 1092 by 720 pixels. Measured with
+  Mesa in software under Xvfb on 4 cores, one run, 2027-01-02.
 
 Not verified: a real screen, a real card and a screen reader. No window manager runs beside the
 suite, so the suite hides the window and never minimises it.
@@ -1305,7 +1380,6 @@ here (Article XI.2).
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
 [lent]: https://github.com/mraxilus/delegations/issues/1998
-[parts]: https://github.com/mraxilus/delegations/issues/2025
 [list-w]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8064407645
 [list-c]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8062372235
 [list-k]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8050088682

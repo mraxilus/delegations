@@ -17,10 +17,11 @@ import glazier/windows
 import glazier/opengl as gl
 
 import ../src/works
+import ./panel_window
 
 
 type Apart* = tuple[inside, beside: int]
-  ## Define count of pixels that differ, in square of picture and on ground beside it.
+  ## Define count of pixels that differ, in square of picture and on ground between it and panel.
 
 const  #  Fix trial, and how near its picture card has to come.
   TRIAL* = "--try"  ## Name option that asks for trial.
@@ -59,13 +60,16 @@ proc pixelsDrawn(window: Window): seq[uint32] =
 
 
 proc apart*(window: Window, sheet: Sheet): Apart =
-  ## Count where last frame parts from sheet, in largest square of window and on ground around it.
+  ## Count where last frame parts from sheet, in square of picture and on ground around it.
   ##   Square ends on whole pixels of screen, by rule of glazier.
   let
-    (width, height) = window.sizeDrawn
-    side = min(width, height)
-    (left, top) = ((width - side) div 2, (height - side) div 2)
+    (width, scale) = (window.sizeDrawn.width, window.scale)
+    placed = window.sizeLaid.place
+    side = int(placed.picture.width * scale)
+    (right, foot) = (placed.room.width * scale, placed.room.height * scale)
+    (left, top) = (int(placed.picture.x * scale), int(placed.picture.y * scale))
   for i, pixel in window.pixelsDrawn:
+    if float(i mod width) >= right or float(i div width) >= foot: continue
     let (x, y) = (i mod width - left, i div width - top)
     if x in 0..<side and y in 0..<side:
       let lights = sheet.pixels.smoothed(x, y, side)

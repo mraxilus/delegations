@@ -7,11 +7,12 @@
 ##   | `laws`      | canvas shows what library draws, for each work, fault and turn of colours, |
 ##   |             | and panel shows what frames took, on clock that suite moves by hand        |
 ##   | `names`     | panel names each fault by what it did, over each picture                   |
+##   | `ghosts`    | curves of picture without fault stay behind those of its fault             |
 ##   | `still`     | page of person who asked for less motion opens paused, with contrast alike |
 ##   | `words`     | in each language, words of table stay inside their boxes, page never       |
 ##   |             | scrolls sideways, and cost of frame stays in view beside each fault        |
 ##   |             | contrast of text and of figures is what WCAG 2.2 asks                      |
-##   |             | path of page stands above its heading                                      |
+##   |             | title alone gives path of page                                             |
 ##   | `false`     | same, over page in false language: each shown word comes from table        |
 ##   | `languages` | page opens in language that serves person, and one press changes it all    |
 ##   | `settings`  | text of settings and page never disagree, over five visits                 |
@@ -52,6 +53,7 @@ const  #  Fix steps of clock, and acts of suite.
   FRAMES_PICTURE = 6  ## Count frames that suite compares for each work.
   FRAMES_MEASURED = 48
     ## Count frames of each pick of mode `measure`; its figures are medians of last 30 or so.
+  GHOST_PUT = 4.0  ## Give time of code in each frame that ghosts are checked with.
   FRAMES_FAULT = 3  ## Count frames that suite compares for each fault.
   HEIGHT_LOW = 560  ## Give height of window up to which panel scrolls away, since it takes 200.
   WIDTH_WIDE = 1180  ## Give width of window from which panel stands under picture as whole.
@@ -343,6 +345,110 @@ proc checkCurve() =
     "slow frames stay in curve; got `" & byId("slow").text & "`"
   expectThat byId("axis").text == SPOKEN.axisShown(768), "axis holds slowest frame of curve"
   ended "Curve gives share of frames under each time, on both scales"
+
+
+proc countFrames(): int =
+  ## Read how many frames last figures cover; none where they cover too few to speak of hundredth.
+  let words = byId("slow").text.split(' ')
+  if words.len > 2 and words[^1] == "frames": result = words[^2].replace(",", "").parseInt
+
+
+proc stepMeasured(spans: openArray[float]): seq[float] =
+  ## Move page by these spans in turn until panel shows figures of each frame so far, and give time
+  ##     of each one; `GHOST_PUT` of it is code.
+  const (least, most) = (100, 1000)  # Panel draws each half second, so it meets last frame soon.
+  for _ in 1..FRAMES_COUNTED: stepClock(STEP)
+  for frame in 0..<most:
+    let span = spans[frame mod spans.len]
+    stepClock(span)
+    result.add span + GHOST_PUT
+    if result.len >= least and countFrames() == result.len: return
+  expectThat false, "panel shows figures of each frame so far"
+
+
+proc checkGhosts() =
+  ## Hold that both curves of same picture without fault stay behind those of fault.
+  ##   Lean times fall between points of longer axis, so point that is read beside its own shows.
+  const (spans_lean, spans_slow) = ([11.0, 12.5, 21.0, 30.0, 39.0], [60.0, 90.0, 200.0])
+
+  proc paths(name: string): seq[seq[string]] = ["-frame", "-code"].mapIt(points(name & it))
+    ## Read both curves, or both ghosts.
+
+  proc isGhostShown(): bool = $byId("ghosts").styleOf.visibility.to(cstring) == "visible"
+    ## Tell whether line that names ghosts is there to see.
+
+  proc openCensus(is_open: bool) =
+    ## Open census or close it, as person does.
+    byId("census").open = is_open
+    discard byId("census").dispatchEvent(initEvent("toggle"))
+
+  const none_drawn = @[@[""], @[""]]
+  takeTimeToPut(GHOST_PUT)
+  pick("work", $Work.Julia)
+  let
+    lean = stepMeasured(spans_lean)
+    before = paths("curve")
+  expectThat paths("ghost") == none_drawn and not isGhostShown(), "lean frame has no ghost"
+
+  # Hold that count that begins again, at first turn of colours or after pause, costs no ghost.
+  turnTo("0.5")
+  stepPanel()
+  for _ in 1..2: discard byId("pause").click()
+  stepPanel()
+  expectThat paths("curve") != before, "curves stand for few frames now"
+
+  # Hold that curves become ghosts in act that plants fault, and stand on axis that holds both.
+  plant($Fault.Copied)
+  expectThat paths("curve") == none_drawn and paths("ghost") == before,
+    "curves of lean frame stay as ghosts"
+  expectThat byId("axis").text == SPOKEN.axisShown(48), "ghost keeps its axis"
+  let interval = lean.sorted[lean.len div 2]
+  expectThat isGhostShown() and byId("ghost").text == SPOKEN.ghostShown(GHOST_PUT, interval),
+    "line gives both times of lean frame; got `" & byId("ghost").text & "`"
+  let slow = stepMeasured(spans_slow)
+  for is_logarithmic in [false, true]:
+    checkPoints("ghost-frame", lean, 384, is_logarithmic)
+    checkPoints("ghost-code", [GHOST_PUT], 384, is_logarithmic)
+    checkPoints("curve-frame", slow, 384, is_logarithmic)
+    discard byId("log").click()
+  expectThat byId("axis").text == SPOKEN.axisShown(384), "axis holds slowest frame of both"
+
+  # Hold that few frames never take place of many, and that each picture has ghost of its own.
+  plant()
+  expectThat paths("ghost") == none_drawn and not isGhostShown(), "ghosts go with last fault"
+  stepPanel()
+  expectThat paths("curve") != none_drawn, "panel shows few frames"
+  plant($Fault.Copied)
+  expectThat paths("ghost") == before, "ghosts of many frames stay"
+  pick("work", $Work.Lace)
+  expectThat paths("ghost") == none_drawn, "picture that never ran lean has no ghost"
+  pick("work", $Work.Julia)
+  expectThat paths("ghost") == before, "picture finds its ghosts again"
+
+  # Hold that open census takes no ghost of shut one, since it costs time of its own.
+  for (is_open, drawn) in [(true, none_drawn), (false, before)]:
+    openCensus(is_open)
+    expectThat paths("ghost") == drawn, "ghosts belong to census as it stands"
+
+  # Hold that page that is paused keeps its figures as census opens, until person plays it.
+  plant()
+  let many = stepMeasured(spans_lean)
+  discard byId("pause").click()
+  openCensus(true)
+  checkPoints("curve-frame", many, 48, is_logarithmic = false)
+  discard byId("pause").click()
+  expectThat paths("curve") == none_drawn, "figures of shut census go as page plays on"
+  openCensus(false)
+
+  # Hold that axis stays long where lean frames were slower ones.
+  let lean_slow = stepMeasured(spans_slow)
+  plant($Fault.Copied)
+  let fast = stepMeasured(spans_lean)
+  checkPoints("ghost-frame", lean_slow, 384, is_logarithmic = false)
+  checkPoints("curve-frame", fast, 384, is_logarithmic = false)
+  plant()
+  takeTimeToPut(0)
+  ended "Curves of same picture without fault stay behind those of fault"
 
 
 proc checkNames() =
@@ -776,8 +882,7 @@ proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands between marks, as table gives it.
   ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
-  let widths = all(".path > *, .keys dt").mapIt(
-    it.getBoundingClientRect().width.to(float))
+  let widths = all("#works span, .keys dt").mapIt(it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) > 0.01),
     "browser keeps true width of each glyph; got `" & $widths & "`"
   for details in all("details"): details.open = true
@@ -828,26 +933,17 @@ proc checkLanguage() =
   ended "Page names its language"
 
 
-proc checkPath() =
-  ## Hold that path stands above heading, links each page above, and reads as title of page.
-  ##   Mark between names comes from style sheet, so text of path holds none.
-  let (path, heading) = (all(".path")[0], all("h1")[0])
-  expectThat path.isShown and $path.styleOf.visibility.to(cstring) == "visible",
-    "page shows its path"
-  for name in all(".path > * + *"):
-    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
-  for link in all(".path a"):
-    expectThat "underline" in $link.styleOf.textDecorationLine.to(cstring),
-      "link `" & link.text & "` looks as one"
-  expectThat path.getBoundingClientRect().bottom.to(float) <=
-    heading.getBoundingClientRect().top.to(float), "path stands above heading"
-  let addresses = all(".path a").mapIt($it.getAttribute("href").to(cstring))
-  expectThat addresses.len == 2 and addresses.deduplicate.len == 2 and
-    addresses.allIt(it.startsWith("https://claude.ai/artifact/")),
-    "path links page of repository and that of domain; got `" & $addresses & "`"
-  expectThat all(".path > *").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
-    "path reads as title"
-  ended "Path of page stands above its heading"
+proc checkTitle() =
+  ## Hold that title names pages above this one and then itself, and that page shows no such path.
+  ##   Page is program, whose name stands at its top alone (GUIDE.md, How to build home pages).
+  ##   Mark between names can come from style sheet, so text alone cannot tell that path is gone.
+  let title = $DOCUMENT.title.to(cstring)
+  expectThat title == "Delegations › Curator › Teacher",
+    "title is path of page; got `" & title & "`"
+  expectThat "›" notin all("main")[0].text and
+      all("main nav, main .path, main a[href*='claude.ai/artifact']").len == 0,
+    "page shows no path"
+  ended "Title alone gives path of page"
 
 
 
@@ -933,6 +1029,7 @@ proc runSuite(mode: string) =
     checkCode()
     checkLanguage()
     checkUndo()
+  of "ghosts": checkGhosts()
   of "names": checkNames()
   of "still":
     checkStill()
@@ -945,7 +1042,7 @@ proc runSuite(mode: string) =
       chooseLanguage(language)
       checkCost()
       checkHearing()
-      checkPath()
+      checkTitle()
       checkBoxes(is_false = false)
       checkContrast()
       checkContrastBetween()

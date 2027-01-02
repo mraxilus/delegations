@@ -6,7 +6,7 @@
 ##   Not covered: window that person minimises or covers whole, since no window manager runs here.
 ##   Not covered: screen too small for opening size (`fit`), and window that moves to screen of
 ##       other scale (`followScale`); suite of glazier holds both.
-##   Not covered: finger, since window has no act for it until buttons come (#2025).
+##   Not covered: finger, which reaches panel by same routine as pointer does (`glazier/acts`).
 
 {.experimental: "strictFuncs".}
 
@@ -24,6 +24,7 @@ import ../../app/window as program {.all.}
 import ../../app/trial_window
 import ./[
   acts,
+  panel_window,
   settings_window,
   undo_window,
 ]
@@ -34,7 +35,10 @@ privateAccess(program.View)  # Suite opens window again, once loop of program en
 const  #  Fix window under test, and waits for other program.
   MS_WAITED = 60_000  ## Bound wait for program, which answers within second.
   MS_PLAYED = 300  ## Give time that loop of program runs, which holds some 18 frames.
-  SIZES = [(SIDE, SIDE), (640, 400), (300, 500)]
+  MS_FRAME = 16  ## Give least time of one frame, as screen of 60 Hz has; screen of runner is such.
+  SIZE_PICTURE = (width: SIDE + int(WIDTH_PANEL), height: SIDE)
+    ## Give window whose picture has one pixel of layout for each pixel of studio.
+  SIZES = [SIZE_PICTURE, (1000, 480), (400, 700)]
     ## Hold sizes of window in pixels of layout: picture itself, one that lies, and one that stands.
 
 let  #  Hold what `tools/window.nim` tells suite; no argument does, since `unittest` takes those.
@@ -44,17 +48,19 @@ let  #  Hold what `tools/window.nim` tells suite; no argument does, since `unitt
 
 proc open(): Bench =
   ## Open window as program does; stop where system gives none.
-  doAssert program.prepare(), "First settings should be read."
+  doAssert program.prepare(), "Window should need no file."
   var opened = program.open()
   doAssert opened.isSome, "Window should open; got `" & failure() & "`."
   result.window = move opened.get
   result.window.show
+  result.window.waitScreen(false)  # Suite moves time by hand, so no frame of it waits.
   result.texture = initTexture()
+  result.panel = initPanel()
 
 
 proc testPicture(bench: var Bench) =
   ## Hold what window shows.
-  test "window shows each picture as studio draws it, in middle of window of any shape":
+  test "window shows each picture as studio draws it, beside panel in window of any shape":
     for (width, height) in SIZES:
       bench.resize(width, height)
       check bench.window.sizeLaid == (width, height)
@@ -67,8 +73,8 @@ proc testPicture(bench: var Bench) =
         check bench.apart(work) == ALIKE
     check SCALE == bench.window.scale
     bench.resize(1, 1)
-    check bench.window.sizeLaid == (program.SIDE_LEAST, program.SIDE_LEAST)
-    bench.resize(SIDE, SIDE)  # Tests below see figure at its full size.
+    check bench.window.sizeLaid == program.SIZE_LEAST
+    bench.resize(SIZE_PICTURE.width, SIZE_PICTURE.height)  # Tests below see it at full size.
 
 
   test "frame that came late moves picture by tenth of second at most":
@@ -143,9 +149,11 @@ proc testPace(bench: var Bench) =
   test "window that nobody sees or that is paused waits for event, and draws nothing meanwhile":
     for is_paused in [true, false]:
       if is_paused: program.switchMotion(is_paused = true) else: bench.hide
-      bench.step(frames = 3)  # Frame that change asked for is drawn, and each event is taken.
+      for frame in 1..3:  # Frame that change asked for is drawn, and each event is taken.
+        bench.movePointer
+        bench.step
       bench.wipe
-      bench.movePointer  # Window shows nothing of pointer.
+      bench.movePointer  # Pointer over picture changes nothing in window.
       bench.step
       let time = getMonoTime()
       bench.step
@@ -164,8 +172,8 @@ proc testPace(bench: var Bench) =
     let time = getMonoTime()
     closeAfter(MS_PLAYED)
     program.run(bench.window)
-    check TALLY_WINDOW.len(Unit.Run) in
-      2..(getMonoTime() - time).inMilliseconds div program.MS_FRAME + 1
+    check TALLY_WINDOW.len(Unit.Run) in 2..(getMonoTime() - time).inMilliseconds div MS_FRAME + 1
+    bench.window.waitScreen(false)
     SEEN.is_open = true
 
 
@@ -243,6 +251,7 @@ proc main() =
     testPicture(bench)
     testTitle(bench)
     testPace(bench)
+    testPanel(bench)
     testSettings(bench)
     testUndo(bench)
     bench = Bench()  # Program below opens window of its own.

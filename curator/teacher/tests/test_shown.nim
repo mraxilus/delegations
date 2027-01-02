@@ -151,6 +151,7 @@ suite "Shown":
     check Language.English.figuresShown(9.0, 2.5, 7.2).plain ==
       "Slowest frame takes 9.0 ms. Code takes 2.5 of 7.2 ms in one frame."
     check Language.English.budgetShown(8.3).plain == "Code, 8.3 ms at most"
+    for language in Language: check language.ghostShown(1.26, 16.7).plain == "1.3, 16.7 ms"
     check Language.English.axisShown(48).plain == "% of frames under each time, to 48 ms"
     check Language.English.windowShown(Work.Lace, 1, none(float)) == "Lace, 1 fault"
     check Language.Lojban.splitShown([], 0).plain == "0.0 ms"
