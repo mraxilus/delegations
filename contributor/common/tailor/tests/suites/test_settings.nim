@@ -724,6 +724,16 @@ suite "Internal: File of settings":
     check lines == @[3, 4, 5, 6, 7, 9, 11]
 
 
+  test "problems stay in order of their lines where text holds no list of program":
+    for (text, lines) in [
+      ("\n(copied on)\n# note\n", @[1, 3]), ("\n)\n\n(copied \"on\n)", @[1, 2, 4]),
+      ("", @[1])
+    ]:
+      checkpoint text
+      check text.readActions[:Setting]("lamp").problems.mapIt(it.line) == lines
+      check text.read.problems.mapIt(it.line) == lines
+
+
   test "table with row of words and no button builds with no `pressed`":
     check compiles(initSettings[Worded]().ran(Worded.Find, [initText("x")]))
     check not compiles(initSettings[Whole]().ran(Whole.Reset, []))
