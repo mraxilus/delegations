@@ -113,18 +113,24 @@ when not defined(js):
         check path.getFilePermissions == {fpUserRead, fpUserWrite}
 
 
-      test "a file that cannot be written, or not be read first, is refused as it stands":
+      test "a file that cannot be written is refused, and one that cannot be read is saved":
         let path = getTempDir() / "visualiser_suite_saving_refused"
         writeFile(path, "stood")
         defer: removeFile(path)
         if geteuid() == 0: skip()  # Root reads and writes every file.
         else:
-          for rights in [{fpUserRead}, {fpUserWrite}]:
-            setFilePermissions(path, rights)
-            check saveScene(initSceneHolding(3), path, LANGUAGE_DEFAULT) ==
-                fileUnwrittenMessage(LANGUAGE_DEFAULT, path)
-            setFilePermissions(path, {fpUserRead, fpUserWrite})
-            check readFile(path) == "stood"
+          setFilePermissions(path, {fpUserRead})
+          check saveScene(initSceneHolding(3), path, LANGUAGE_DEFAULT) ==
+              fileUnwrittenMessage(LANGUAGE_DEFAULT, path)
+          check readFile(path) == "stood"
+          setFilePermissions(path, {fpUserWrite})
+          check saveScene(initSceneHolding(3), path, LANGUAGE_DEFAULT) ==
+              sceneSavedMessage(LANGUAGE_DEFAULT, path, 3)
+          check path.getFilePermissions == {fpUserWrite}
+          setFilePermissions(path, {fpUserRead, fpUserWrite})
+          var loaded = initScene()
+          check loadScene(loaded, path, LANGUAGE_DEFAULT) ==
+              fileLoadedMessage(LANGUAGE_DEFAULT, path, 3)
 
 
       test "a scene file that cannot be opened or read says so, and leaves the scene":
