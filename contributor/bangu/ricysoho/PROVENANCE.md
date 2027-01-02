@@ -5454,6 +5454,8 @@ ni'o **le fanmo be le papri cu cpacu pa kunti stuzi ze'a lo nu le mlana cu kalri
   .i ki'u bo ca la'e di'u pa pagbu be ri cu se nitcu no da
   .i se ki'u bo lo cnino valsi cu culno le kunti stuzi gi'e muvdu no da
   .i ri cu cliva ji'a ca lo nu le ni ganra be le canko cu cenba
+  .i pa papri ka'e cpedu le mintu kunti stuzi ta'i `scrollPage`
+  .i ki'u bo la rictadni cu galfi le selci'a pu lo nu le mlana cu kalri
 
 ni'o **le karda cu ponse su'e ci kamju ja'i le ni ganra be le mlana**
     Verified by `browser/suite_side.nim`.
