@@ -15,6 +15,7 @@ import ricysoho
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/src/ricysoho/lists/cmavo
 import ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/corpora
 import ../../src/rickuhi
+import ../../src/rickuhi/picks
 import ./digests
 
 
@@ -80,28 +81,43 @@ proc texts(text, word: string): seq[string] =
 
 suite "Internal: Question":
   test "Question shows broken sentence between ones beside it, and no other part of text":
+    # Two sentences more than question shows stand on each side, and each one names its number.
+    func counted(numbers: Slice[int]): string = numbers.mapIt("i mi klama\n li " & $it).join(" .")
     let
-      text = "do sipna .i mi klama\n le zarci .i mi nelci\n le do .i ri mlatu .i mi cadzu"
-      lines = text.question(text.faultsText[0]).splitLines
-    for line in ["Before: i mi klama le zarci", "Broken: i mi nelci le do", "After: i ri mlatu"]:
+      count = SENTENCES_AROUND + 2
+      text = "." & counted(1..count) & " .i mi nelci\n le do ." & counted(count + 1 .. 2 * count)
+      question = text.question(text.faultsText[0])
+      lines = question.splitLines
+    check question.count("mi klama li ") == 2 * SENTENCES_AROUND
+    for line in [
+      "Before: " & counted(3..count).replace("\n", ""), "Broken: i mi nelci le do",
+      "After: " & counted(count + 1 .. 2 * count - 2).replace("\n", ""),
+    ]:
       check line in lines
-    for word in ["sipna", "cadzu"]: check lines.allIt(word notin it)
     check lines[lines.find("Repairs:")+1..^1].allIt(it.len == 0 or it[0] in Digits)
 
 
   test "Question about sentence of quotation shows those beside it, inside and outside":
     for (text, before, after) in [
       ("mi klama .i do cusku lu mi citka .i mi nelci le do .i mi sipna .i do cadzu li'u .i do ba",
-        "Before: i do cusku lu mi citka", "After: i mi sipna"),
+        "Before: mi klama .i do cusku lu mi citka", "After: i mi sipna .i do cadzu li'u .i do ba"),
       ("mi klama .i do cusku lu mi nelci le do .i mi sipna li'u .i ri mlatu", "Before: mi klama",
-        "After: i mi sipna li'u"),
+        "After: i mi sipna li'u .i ri mlatu"),
       ("mi klama .i do cusku lu mi citka .i mi nelci le do li'u .i ri mlatu",
-        "Before: i do cusku lu mi citka", "After: i ri mlatu"),
+        "Before: mi klama .i do cusku lu mi citka", "After: i ri mlatu"),
     ]:
       let lines = text.question(text.faultsText[0]).splitLines
       checkpoint text
       check before in lines
       check after in lines
+
+
+  test "Question counts each sentence of quotation, so long one shows part beside fault alone":
+    let
+      told = (1 .. SENTENCES_AROUND + 2).mapIt("mi klama li " & $it)
+      text = "do cusku lu " & told.join(" .i ") & " li'u .i mi nelci le do"
+      question = text.question(text.faultsText[0])
+    check "\nBefore: i " & told[2..^1].join(" .i ") & " li'u\n" in question
 
 
   test "Question names each part of answer that schema asks for":
@@ -118,6 +134,7 @@ suite "Internal: Question":
       types = SCHEMA_PICK.parseJson["properties"].pairs.toSeq.mapIt((it.key, it.val["type"].getStr))
     checkpoint $question[0 ..< question.rfind("\nBroken: ")].digest
     check question[0 ..< question.rfind("\nBroken: ")].digest == DIGEST_TASK
+    check SENTENCES_AROUND == 15
     check types == [("repair", "integer"), ("word", "string"), ("chance", "integer")]
     check SCHEMA_PICK.parseJson["required"].to(seq[string]) == types.mapIt(it[0])
 

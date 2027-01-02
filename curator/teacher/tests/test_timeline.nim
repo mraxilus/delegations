@@ -79,3 +79,12 @@ suite "Timeline":
     for step in countdown(3 * STEPS_MAX - 1, 2 * STEPS_MAX + 1):
       check timeline.undo.get.turns[WorkDrawn.low] == float(step)
     check timeline.undo.isNone
+
+
+  test "key that person holds Ctrl with goes over steps as in each editor, and other key does not":
+    for (letter, is_shift, way) in [
+      ("z", false, Way.Undo), ("Z", true, Way.Redo), ("z", true, Way.Redo), ("y", false, Way.Redo),
+      ("Z", false, Way.Undo),  # Caps Lock writes capital with no Shift.
+    ]:
+      check toWay(letter, is_shift) == some(way)
+    for letter in ["", "a", "zz", "Undo"]: check toWay(letter, is_shift = false).isNone

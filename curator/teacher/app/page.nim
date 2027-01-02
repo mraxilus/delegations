@@ -47,7 +47,6 @@ const  #  Fix budget of frame, and size of chart.
   HEIGHT_CHART = 64
     ## Count rows of chart of census.
     ##   Page draws them over 96 pixels, so step of one row stays under 2 pixels.
-  TURN_LEAST = 1e-6  ## Give least turn of colours that person can ask for; less is rounding.
   LUT_NOTATION_BY_WORK: array[WorkDrawn, string] = [
     "𝑥′ = sin(𝑎𝑦) + 𝑐 cos(𝑎𝑥)\n𝑦′ = sin(𝑏𝑥) + 𝑑 cos(𝑏𝑦)",
     "𝑧′ = 𝑧² + 𝑐",
@@ -208,7 +207,7 @@ proc drawFrame(time: float) =
   PAGE.is_asked = false
   let interval = time - PAGE.time_last
   PAGE.time_last = time
-  let seconds = (if PAGE.is_paused: 0.0 else: clamp(interval / 1000, 0, 0.1))
+  let seconds = (if PAGE.is_paused: 0.0 else: clamp(interval / 1000, 0, SECONDS_FRAME_MOST))
   keepFrame()
   TALLY_PAGE.stage(Stage.Frame): drawStages(seconds, PICKED.faults)
   if PAGE.is_paused: return

@@ -117,18 +117,20 @@ ke'a repeats nothing
   it repeats a place of the same bridi, so of the nearest one. `antecedent` follows the list, and
   `antecedent_near` follows the section.
 - People mostly follow the list. One reader judged places where the two rules part. The main bridi
-  is right in 28 of 28 places of Oz, and in 16 of 21 places of other texts by people. In lojban that
+  is right in 28 of 28 places of Oz, and in 17 of 21 places of other texts by people. In lojban that
   models wrote here, it is right in 3 of 18, and the nearest one in 14. So take `antecedent_near`
   there, or ask the model (next section).
 - Each rule passes over a bridi whose place is the `vo'a` itself, or holds it. So in
   `la .alis. djica lo nu vo'a klama`, both rules give Alice.
 - A clause, a remark or a `soi` that ends a sumti is no part of it, where the `vo'a` stands in that
   one. So `la .alis. noi lo vo'a mamta cu melbi` gives Alice too.
+- A parenthesis of `to` counts as part of the bridi around it. Where its `toi` is missing, that
+  holds for its first sentence alone, since the later ones most likely stand outside it.
 - A place that the writer left out gives nothing, since the search repeats words and names nobody.
 - `ke'a` finds the nearest clause of `poi`, `noi` or `voi`, and `ke'a xi re` the next one (8.10).
 - **Repair the marked sentences first, then look at each `ke'a` that repeats nothing.** It stands in
   no such clause, so a reader cannot tell what it means, and the parser accepts it. The two books
-  and the records hold 14 such words among 747. In 8 more, the parser lost the clause, in a sentence
+  and the records hold 14 such words among 747. In 7 more, the parser lost the clause, in a sentence
   that it marks as wrong.
 
 ## What `di'u` repeats
@@ -153,7 +155,7 @@ di'u repeats mi klama
   else stands there. A remark of `sei` is none, and nor is a word of attitude alone.
 - In the first sentence of a quotation, `di'u` repeats the last sentence of the quotation before,
   since speakers answer each other. The book does not say so. One reader judged 85 such places, and
-  that sentence is the right one in 67. The sentence before the quotation is right in 57. Past 30
+  that sentence is the right one in 66. The sentence before the quotation is right in 57. Past 30
   words, the search is wrong more often than right, since nothing ends the reach of a quotation.
 - In the first sentence of a parenthesis, `di'u` repeats the words that the parenthesis breaks off.
 - **In lojban that a model wrote, look at each `di'u` whose `is_fact` is false.** The records of two
@@ -249,11 +251,10 @@ mi nelci le do mlatu
 - The words before a quotation and those after it are one sentence around it. An error of theirs
   shows where the grammar stops, so in the sentence that opens the quotation or in the one that
   closes it. Some repairs of the second kind stand before the quotation, so outside `fault.span`.
-- The time of a search follows the sentence with the error. The parser reads a long quotation again
-  before each search, and takes 10 to 12 s for one of 900 sentences.
+- The time of a search follows the sentence with the error, and hardly the quotation around it. In a
+  quotation of 900 sentences, one error takes 0.3 to 0.4 s.
 - Where a `li'u` closes nothing, the search takes the sentences before it too, since a `lu` can be
-  lost in each one. Where a text lacks a `li'u`, it can take the whole quotation. Either search
-  takes 7 to 9 s for 20 short sentences, and 22 to 32 s for 40.
+  lost in each one. That takes 7 s for 20 short sentences inside another quotation, and 18 s for 40.
 - Only what the parser marks has repairs. An error that leaves a sentence that reads stays unseen
   here, and Slips that still read shows how a model finds it.
 - Give a text whole. A quotation or a verse that runs over several paragraphs breaks where you cut
@@ -283,13 +284,14 @@ LU PU TAhE TO UI VA VAU VEhA VIhA Y ZAhO ZEhA ZI ZOhU in place of `klma` in `i m
 mi klama le zarci .i mi cadzu 40
 ```
 
-- The question holds the broken sentence, the sentence on each side of it, and the repairs. No other
-  part of the text goes into it.
+- The question holds the broken sentence, 15 sentences on each side of it, and the repairs. No other
+  part of the text goes into it. So read a whole text at once, and not one sentence of it. The model
+  finds many of the lost words in the text around them.
 - `pick` takes the number of a repair, the new word, and the chance that the model gives it. It
   gives nothing where the word has another class, or where that sentence still does not read. Nor
   does it where the chance is no whole number from 1 to 100.
 - `chance` is a percent, and says how sure the model is that the writer meant this sentence. From 80
-  up, 94% of the picks were right on fresh sentences, and below 80 about half. So let code take a
+  up, 95% of the picks were right on damaged sentences, and below 80 about half. So let code take a
   pick from 80 up, and show a person the others.
 
 `rickuhi/service` asks a model of a service on the internet. The question leaves the machine then,
@@ -317,9 +319,9 @@ for fault in text.faults(text.readTextMarked.toNif):
 - The caller names each model, since the names change with each release of the service. The first
   one answers. Each other one takes over where the one before it refuses, as `PROVENANCE.md`
   explains.
-- The build option `-d:rickuhi.effort=low` gives faster answers. Fewer of them were right on 160
-  sentences, and as many on 40 later ones. The build takes `low`, `medium`, `high` and `xhigh`. It
-  refuses `max`, where one question of six got no answer.
+- The build option `-d:rickuhi.effort=low` saves 4% of the price. With one sentence on each side,
+  its answers were about as fast, and about as often right. The build takes `low`, `medium`, `high`
+  and `xhigh`. It refuses `max`, where one question of six got no answer.
 - A request waits 450 s at most. A machine without a network says so after 10 s.
 
 ## Slips that still read
@@ -404,8 +406,8 @@ dinju 99
   belong to its word.
 - It builds a compound that no text holds from its short forms. A name that no text holds comes out
   as other words.
-- A sentence of 20 words takes about 0.1 s. The slowest of 315 passages took 0.7 s, for 38 words. No
-  model reads the speech, and nothing leaves the machine.
+- A sentence of 20 words takes about 0.1 s. The slowest of the 112 passages of a test takes 1.6 s.
+  No model reads the speech, and nothing leaves the machine.
 - `toText` writes the words as text.
 
 ## Trees of speech
@@ -447,14 +449,14 @@ a program of its own.
 | Call                                           | Time in Chromium  |
 |------------------------------------------------|-------------------|
 | `references`, all five kinds, over 574 words   | 0.1 s             |
-| `faults`, for a sentence of 4 words            | 0.2 to 0.3 s      |
-| `guesses`, for speech of 13 words              | 0.4 to 0.7 s      |
+| `faults`, for a sentence of 4 words            | 0.3 s             |
+| `guesses`, for speech of 13 words              | 0.5 to 0.8 s      |
 
-- Each time is of Chromium 159 on a cloud container, on 2026-12-27.
+- Each time is of Chromium 159 on a cloud container, on 2027-01-01.
 - Native code takes a tenth to a fortieth of that. The parser reads the 574 words first, in 0.1 s.
 - A search holds the page until it ends, and a long text takes seconds. So let it run outside the
   thread that draws the page.
-- The script with the parser is 2.3 MB, and 0.28 MB once packed.
+- The script with the parser is 2.6 MB, and 0.31 MB once packed.
 
 ## Authority
 

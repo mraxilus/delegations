@@ -18,10 +18,10 @@
 ##
 ##   Rule of other kind in feature that is read stops program as font face is read.
 ##     Rejected: leave such rule out, since text would then part from page with no word of it.
-##   Browser takes `liga` and `ccmp` unasked too, and nothing here reads them.
-##     Most faces for text join `fi` by `liga`, whose mark is not as wide as letters it takes.
-##       So line would need width of each glyph, which `shape` does not know.
-##     Cost: page stands alike only with `font-variant-ligatures: no-common-ligatures`.
+##   Browser takes `liga` unasked too, which `glyphs.nim` reads, since most faces for text join `fi`
+##       by it into mark that is narrower than both, and line has to close up.
+##   It takes `ccmp` unasked as well, and nothing here reads that.
+##     Cost: letter of two marks, which that feature would put together, shows each by itself.
 ##   Page draws its own letters, so `read` and `shape` fail its build there.
 
 {.experimental: "strictFuncs".}
@@ -52,6 +52,7 @@ type  #  Define rules of font face, as they are kept.
 
   Rule = object  ## Define one rule: letters, their neighbours, and where new form is stated.
     lookup: int
+    is_usual: bool  ## Tell whether browser takes its feature unasked, and spaced text goes without.
     is_asked: bool  ## Tell whether program named its feature, and field so goes without.
     letters: array[LETTERS_MOST, Lists]
     count: int
@@ -186,14 +187,16 @@ when not defined(js):
     features_all.add features
     for lookup in alternates.table.lookups(features_all):
       inc rank_lookup
-      var is_asked = true
+      var rule = Rule(lookup: rank_lookup)
       for place in alternates.table.lookups([FEATURE_ALWAYS]):
-        if place == lookup: is_asked = false
+        if place == lookup: rule.is_usual = true
+      for place in alternates.table.lookups(features):
+        if place == lookup: rule.is_asked = true
       for (kind, part) in alternates.table.parts(lookup, KIND_EXTENSION):
         doAssert kind in [KIND_ROOM, KIND_CHAIN],
           "Rule must look at neighbours; got lookup of kind `" & $kind & "`."
         if kind == KIND_ROOM: alternates.readRoom(part)
-        else: alternates.readRule(named, part, Rule(lookup: rank_lookup, is_asked: is_asked))
+        else: alternates.readRule(named, part, rule)
 
     # Joined letters keep their places, so something has to stand there.
     if alternates.blank != -1: return
@@ -243,10 +246,14 @@ when not defined(js):
       if is_met: return table.word(mark)
 
 
-  func shape*(alternates: Alternates, glyphs: var openArray[uint16], is_joining = true) =
+  func shape*(
+    alternates: Alternates, glyphs: var openArray[uint16], is_joining = true, is_spaced = false
+  ) =
     ## Swap each glyph of line for form that its neighbours ask for.
     ##   `is_joining` applies features that program named too.
     ##     Browser drops them in field, so what person types keeps its letters apart.
+    ##   `is_spaced` leaves out `calt`, unless program named it.
+    ##     Browser does so where `letter-spacing` gives letters room, or takes some.
     ##   Joined mark takes place of its first letter, and blank that of each other one.
     ##   Lookups run in turn over whole line, each on what one before it left.
     ##     First rule of lookup that letters meet ends that lookup for them.
@@ -279,8 +286,10 @@ when not defined(js):
         letters = letters or alternates.rules[last].letters[0]
 
       # Walk line, and past letters of each rule that is met.
-      let is_passed = (lists_line and letters) == 0 or
-          (alternates.rules[first].is_asked and not is_joining)
+      let
+        is_wanted = (alternates.rules[first].is_usual and not is_spaced) or
+            (alternates.rules[first].is_asked and is_joining)
+        is_passed = not is_wanted or (lists_line and letters) == 0
       var i = if is_passed: glyphs.len else: 0
       while i < glyphs.len:
         var step = 1
@@ -314,6 +323,6 @@ else:
     ## Refuse on page.
 
   proc shape*(
-    alternates: Alternates, glyphs: var openArray[uint16], is_joining = true
+    alternates: Alternates, glyphs: var openArray[uint16], is_joining = true, is_spaced = false
   ) {.error: REFUSAL.}
     ## Refuse on page.

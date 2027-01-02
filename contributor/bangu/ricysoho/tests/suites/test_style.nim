@@ -50,7 +50,9 @@ suite "Internal: Style of Lojban pages":
   test "Each variable that a rule reads has a value":
     for name in SHEET.namesAfter("var(--"):
       checkpoint name
-      check name in SET_BY_PAGE or "--" & name & ":" in SHEET
+      let registered = SHEET.find("@property --" & name & " {")  # `initial-value` cu dunda le namcu
+      check name in SET_BY_PAGE or "--" & name & ":" in SHEET or
+        (registered >= 0 and "initial-value:" in SHEET[registered ..< SHEET.find("}", registered)])
 
 
   test "Each shade has a colour in both themes":

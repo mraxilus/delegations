@@ -5,7 +5,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/unittest
+import std/[options, unittest]
 
 import ../../src/glazier/extents
 import ./canvases_page
@@ -82,6 +82,17 @@ suite "Internal: Extents":
       check (10.0, 10.0, 5.0, size).frameDrawn(1.0).height < 0
 
 
+  test "a box with a number that is none takes no pixel, and one too far away is cut":
+    for wrong in [NaN, Inf, -Inf]:
+      for rank in 0..3:
+        var numbers = [10.0, 10.0, 5.0, 5.0]
+        numbers[rank] = wrong
+        let frame = (numbers[0], numbers[1], numbers[2], numbers[3]).frameDrawn(1.5)
+        check frame.width == 0 and frame.height == 0
+    # Place and size add up in 32 bits, which whole number has on page.
+    check (1e30, -1e30, 1e30, 5.0).frameDrawn(2.0) == (8_388_608, -8_388_608, 8_388_608, 10)
+
+
   test "boxes that share an edge leave no gap and cover nothing twice, where the scale is whole":
     # At other scale, browser cuts place and width to 64ths by themselves, so both can part.
     for scale in [1.0, 2.0, 3.0]:
@@ -99,3 +110,30 @@ suite "Internal: Extents":
 
   test "a window that is minimised has one pixel to lay out":
     for scale in SCALES: check (0, 0).sizeLaid(scale) == (1, 1)
+
+
+  test "a pointer stands at a place of its view, or outside of it":
+    let frame: FrameLaid = (10.5, -4.0, 30.0, 20.0)
+    for x in -20..120:
+      for y in -20..60:
+        let
+          (across, down) = (x / 2, y / 2)
+          place = frame.within(across, down)
+          is_within = across >= 10.5 and across < 40.5 and down >= -4 and down < 16
+        check place.isSome == is_within
+        if is_within: check place.get == (across - 10.5, down + 4)
+
+
+  test "an edge that two views share belongs to one of them, and a view of no size holds none":
+    let frames: array[3, FrameLaid] = [
+      (0.0, 0.0, 10.0, 10.0), (10.0, 0.0, 10.0, 10.0), (0.0, 10.0, 20.0, 10.0),
+    ]
+    for x in 0..19:
+      for y in 0..19:
+        var count = 0
+        for frame in frames:
+          if frame.within(float(x), float(y)).isSome: inc count
+        check count == 1
+    for frame in [(5.0, 5.0, 0.0, 9.0), (5.0, 5.0, 9.0, 0.0), (5.0, 5.0, -3.0, 9.0)]:
+      check FrameLaid(frame).within(5, 5).isNone
+    check frames[0].within(NaN, 5).isNone

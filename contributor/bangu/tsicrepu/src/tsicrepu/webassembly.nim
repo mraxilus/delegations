@@ -7,7 +7,7 @@
 ##     Cost: where library throws one, page stops with name of function in place of its message.
 ##   Names hold for one file alone, which store pins by digest.
 ##     Cost: new release needs new names, which that script maps to names in C.
-##     Verb `drive` hears recordings through them, so wrong name fails there.
+##     Subcommand `drive` hears recordings through them, so wrong name fails there.
 ##   Runs on one thread, since more need page that its host isolates, and claude.ai isolates none.
 
 {.experimental: "strictFuncs".}

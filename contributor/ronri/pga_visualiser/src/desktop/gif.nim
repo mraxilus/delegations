@@ -13,7 +13,7 @@
 ##   | Block                  | Carries                                               |
 ##   |------------------------|-------------------------------------------------------|
 ##   | Logical Screen         | Canvas size and one global colour table.              |
-##   | Application Extension  | `NETSCAPE2.0` loop-forever marker.                    |
+##   | Application Extension  | `NETSCAPE2.0` loop-forever block.                     |
 ##   | Graphic Control (each) | This frame's hold time.                               |
 ##   | Image Descriptor       | This frame's LZW-compressed, quantized pixels.        |
 ##   |------------------------|-------------------------------------------------------|

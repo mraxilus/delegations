@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-12-22 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f739a32b545dfbee |
+| Rules   | 40ec078b78074b5d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 Origin: a contributor project, from the brief of the Architect on #919. A program turns speech
@@ -29,8 +29,8 @@ readings of lojban stay out.
 channels and changes the rate to 16 kHz, which the model hears. Verified by `suites/test_waves.nim`:
 each coding reads back, and a tone keeps its pitch and height from six rates.
 
-**`ffmpeg` turns each other format into WAV first.** The Architect ruled so (#919D3). Only the
-driver calls it, so the library has no decoder and depends on none. Rejected: a decoder for each
+**`ffmpeg` turns each other format into WAV first.** The Architect ruled so (#919D3). Only the build
+script calls it, so the library has no decoder and depends on none. Rejected: a decoder for each
 format in Nim, which is much code that says nothing about lojban. The cost is a package that the
 machine must have, and 63 MB that each run of the suites on GitHub fetches.
 
@@ -66,13 +66,14 @@ model hears first (#919D1), and that a release may hold the taught one (#919D16)
 64 million parameters that gives, 50 times each second, the chance of each of 127 symbols of the
 phonetic alphabet. It knows no word of any language.
 
-- **The taught model is the release `model-1.0.0` of this repository**, under CC BY 4.0. The verb
-  `teach` wrote it on 2026-12-24, in 1,200 steps, on the code at `25934ebd` (Teaching). No recording
-  of the Architect taught it.
+- **The taught model is the release `model-1.0.0` of this repository**, under CC BY 4.0. The
+  subcommand `teach` wrote it on 2026-12-24, in 1,200 steps, on the code at `25934ebd` (Teaching).
+  No recording of the Architect taught it.
 - Its digest in the store names one file, and no machine can build the same bytes again. The library
   adds numbers in the order that its threads take.
-- **The published model stays in the store too.** The verb `score` measures with it, since it never
-  changes (Passage). The verb `teach` starts from it. In this record, ZIPA means that model.
+- **The published model stays in the store too.** The subcommand `score` measures with it, since it
+  never changes (Passage). The subcommand `teach` starts from it. In this record, ZIPA means that
+  model.
 - Origin of ZIPA, the checkpoint of 500,000 steps: `anyspeech/zipa-small-crctc-500k` on Hugging
   Face, at the commit `dfe87c97662606fa6db90ad06f627d4363314744`, under CC BY 4.0. The paper is
   "ZIPA: A family of efficient models for multilingual phone recognition", by Jian Zhu and others,
@@ -90,7 +91,7 @@ large model. It got 12.8% of 717 sounds wrong in 8 bits, against 9.9% for the sm
 **ONNX Runtime 1.32.0 runs it, and loads when the recogniser opens.** So the library and its suites
 build and run with neither file. It comes from the release of Microsoft on GitHub, under the MIT
 licence. The code calls it through the places of its table of functions, read from its header. The
-cost is that no compiler checks those calls. The verb `drive` makes them on 17 recordings.
+cost is that no compiler checks those calls. The subcommand `drive` makes them on 17 recordings.
 
 **A recording past 70 s goes to the model in windows of 70 s**, which overlap by 10 s. The model
 weighs each moment against each other one, so its memory grows with the square of the length. In one
@@ -128,12 +129,12 @@ rule with its section. The commonest error of the model was a glide after `o`, a
 "go": 16 of about 71. CLL 3.10 says that no such glide belongs there, and 3.4 has no such diphthong.
 So dropping it loses nothing.
 
-`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 65 changes made
-on purpose to the rules, the bounds, a former curve of stress and the listener, on 2026-12-22, the
+`suites/test_hearing.nim` holds the rules, one section of CLL after the other. Of 65 changes made on
+purpose to the rules, the bounds, a former curve of stress and the listener, on 2026-12-22, the
 suites caught 63. A static check of `listening.nim` caught the other 2. They do not hold the bounds
 0.7 and 0.5 of a chance, since they read them. Nor do they hold how little the live window may hear
-on each side. The verb `drive` holds 0.7 and the window through the real model, and nothing holds
-0.5 (Tests).
+on each side. The subcommand `drive` holds 0.7 and the window through the real model, and nothing
+holds 0.5 (Tests).
 
 **A glide between a consonant and a vowel is unclear.** It can be a soft consonant, which CLL 3.2
 calls not acceptable, or a diphthong, which CLL 3.4 allows there in names alone. The two sound
@@ -185,7 +186,7 @@ chance reaches 60.
 **The model tells the stress itself, though nobody taught it so.** It learned sounds alone, yet what
 its middle layer holds tells a stressed vowel from another one. A small part reads that layer: one
 weight for each of its 512 numbers, and a logistic curve over their sum. `app/teaching/stresses.nim`
-fits the part, and the verb `stress` writes it.
+fits the part, and the subcommand `stress` writes it.
 
 **Synthetic voices taught the part, and no person did.** The 48 voices of Kokoro said 1,040 random
 sentences of lojban, whose stress each symbol tells. That gave 9,813 vowels.
@@ -201,8 +202,9 @@ sentences of lojban, whose stress each symbol tells. That gave 9,813 vowels.
   symbols ask for, so no part can reach 170.
 
 **It finds far more than loudness did**, as this table of vowels of long words shows. The text and
-CLL 3.9 give the stress. The verb `drive` counts the 17 recordings, and `suites/scorer.nim` tells
-how. The Architect read the title and two sentences of the passage. All counts are of 2026-12-26:
+CLL 3.9 give the stress. The subcommand `drive` counts the 17 recordings, and `suites/scorer.nim`
+tells how. The Architect read the title and two sentences of the passage. All counts are of
+2026-12-26:
 
 | Vowels written as capitals | Loudness | This part |
 | --- | ---: | ---: |
@@ -243,8 +245,8 @@ ONNX is a format of Protocol Buffers, whose readers join two messages where thei
 ONNX Runtime then gives both, and the sounds stayed the same in each count of Figures.
 
 - **A file of both that a full disk cut never serves.** Its name holds the digests of both and never
-  changes, so a cut one would serve each later run. The driver makes it anew where its size is not
-  the sum of both. `suites/test_stresses.nim` holds that under a limit of Linux on the size of a
+  changes, so a cut one would serve each later run. The build script makes it anew where its size is
+  not the sum of both. `suites/test_stresses.nim` holds that under a limit of Linux on the size of a
   file. `protoc` says nothing of a full disk, so `cat` writes what it gives.
 - A better part so takes no new release of a model of 131 MB. The cost is that much disk again for
   each model that hears, and `protoc` on each machine.
@@ -294,8 +296,8 @@ from the end of a syllable, in the time of the audio alone:
   one percent. So it holds to the rule of recording only what is clear.
 - **The slowest syllable comes 1.37 s after it ends, and the middle one 0.81 s**, in the time of the
   audio alone. Nine in ten come within 1.03 s. The model adds 0.08 s for a window, on 2 threads of
-  the machine of this delegate. The verb `drive` holds these three delays exactly, at each pace
-  (Page), so a change that delays a syllable fails there.
+  the machine of this delegate. The subcommand `drive` holds these three delays exactly, at each
+  pace (Page), so a change that delays a syllable fails there.
 - **The stress no longer waits for the next vowel** (Stress). With loudness, a syllable came one
   vowel later, 1.01 s after its end as the middle one.
 - The pauses suffer little. Of the written periods, 22 of 33 gave a pause, and so did 1 of 497
@@ -369,16 +371,17 @@ came in bursts, 1.4 s apart. `app/live.nim` reads plain samples from its input, 
 can feed it. Verified by hand on 2026-12-22, where a virtual microphone of PulseAudio played a
 recording. No real microphone was tried.
 
-**An interrupt from the keyboard is how the microphone stops, so it counts as success.** The driver
-then prints what waits, and exits with 0. The cost falls on `nim r`: the interrupt also stops the
-shell between, so `nim r` itself still reports a failure. Only a compiled driver exits with 0.
+**An interrupt from the keyboard is how the microphone stops, so it counts as success.** The build
+script then prints what waits, and exits with 0. The cost falls on `nim r`: the interrupt also stops
+the shell between, so `nim r` itself still reports a failure. Only a compiled build script exits
+with 0.
 
 ## Teaching
 
-**The verb `teach` teaches ZIPA, and starts no model from nothing.** ZIPA heard 17,132 h of speech,
-which no machine of this project can repeat. Own models of 2.4 million weights got at most 397 of
-the 717 sounds of Figures right live, after 10,000 steps, on 2026-12-24. ZIPA got 528 with the same
-window.
+**The subcommand `teach` teaches ZIPA, and starts no model from nothing.** ZIPA heard 17,132 h of
+speech, which no machine of this project can repeat. Own models of 2.4 million weights got at most
+397 of the 717 sounds of Figures right live, after 10,000 steps, on 2026-12-24. ZIPA got 528 with
+the same window.
 
 **Two kinds of speech teach, and each one teaches something else.** `app/teaching/courses.nim`
 gives the loss of each.
@@ -449,19 +452,19 @@ did. The file gave each weight back.
   says that they are not.** `writeFile` drops the last answer of the system, so a full disk could
   cut the end of a file in silence. `app/saves.nim` saves them through `glazier/saves`, which asks
   for that answer. `/dev/full` of Linux is always full, so `suites/test_corpora.nim` holds it there
-  for prepared speech, and the verb `drive` for a model. No test holds it for `judge`.
+  for prepared speech, and the subcommand `drive` for a model. No test holds it for `judge`.
 - The cost is room for the old file and the new one. A program that is killed as it saves also
   leaves its file, as `glazier_1.part`, and a person removes that by hand. For a model, it can hold
   131 MB. For `judge`, it holds private speech.
-- **The driver writes through `tools/writes.nim`, since it imports no package.** That routine asks
-  `fclose` of C for the same answer. It serves the page, the text of the part that tells stress, and
-  the model with that part (Stress). Other files under `build/` keep `writeFile`, because the next
-  run makes them again.
+- **The build script writes through `tools/writes.nim`, since it imports no package.** That routine
+  asks `fclose` of C for the same answer. It serves the page, the text of the part that tells
+  stress, and the model with that part (Stress). Other files under `build/` keep `writeFile`,
+  because the next run makes them again.
 
 **With readings of one speaker, the course serves that voice at the cost of others.** The Architect
 ruled so (#919). That voice is the main user, so its recordings weigh the most, and an older one
-counts for less than a newer one. The verb takes the readings of the passage after the file, oldest
-first.
+counts for less than a newer one. The subcommand takes the readings of the passage after the file,
+oldest first.
 
 - **Half of the clips of each step are then of the speaker.** The other half is open speech and
   voices, so the model keeps the sounds that the speaker did not read well yet.
@@ -493,12 +496,12 @@ first.
   one course of each kind.
 - **The cost shows in what it writes wrong for others.** Heard whole, the 17 recordings held 19
   wrong sounds after the course with the readings, 8 after the other one, and 9 before.
-- In both courses, ZIPA gave the chances that the open speech teaches, as the verb has it. So the
-  speech that a course of open speech prepared serves a course of a speaker too.
+- In both courses, ZIPA gave the chances that the open speech teaches, as the subcommand has it. So
+  the speech that a course of open speech prepared serves a course of a speaker too.
 - The share of one half, the halving by age and the 50 steps are guesses of this delegate.
-- The readings and the model that they taught stay outside the repository (#919D13). The verb copies
-  the readings into `build/speaker/`, which git ignores, and removes that folder after the course. A
-  stopped run leaves it, and the next run of `teach` removes it first.
+- The readings and the model that they taught stay outside the repository (#919D13). The subcommand
+  copies the readings into `build/speaker/`, which git ignores, and removes that folder after the
+  course. A stopped run leaves it, and the next run of `teach` removes it first.
 
 **The steps are those of Adam, with the constants of the trial.** Over the second half of 1,200
 steps, the loss on held people fell by 1.7%, and the loss on held voices by 10%. So more steps can
@@ -649,13 +652,13 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `852e04b0560a9d8056ba0b9e2012a92519859603`, version
-  0.9.5, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `contributor/common/tallier`, version 0.5.0, and
-  `contributor/common/glazier`, version 0.4.0, under the same licence. So one pin moves all three.
+  `contributor/bangu/ricysoho`. The commit is `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c`, version
+  0.9.7, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `contributor/common/tallier`, version 0.6.1, and
+  `contributor/common/glazier`, version 0.9.0, under the same licence. So one pin moves all three.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
-- The counts of words in Stress come from the parser at `39b3d735`. On 2026-12-31, a trial outside
+- The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-01, a trial outside
   the repository ran that parser and this one over the texts of the recordings. Each read as many
   words, in the three ways of `drive`. The reading of the Architect ran so on version 0.6.0 alone,
   on 2026-12-27. Nobody ran the counts by loudness again.
@@ -671,7 +674,7 @@ tree stands there, since other projects own them.
 
 - Its style is `ricysoho/style`, which each Lojban page shares (#1605D4). The page adds the place of
   its own parts. The words are in one table, `app/page/words.nim`, in English alone.
-- `tallier` measures the times that the panel shows, and only while the panel is open.
+- `tallier` measures the times that the sidebar shows, and only while it shows them.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
 - The build asks `koch name-pages` for the path above the heading, so no file here copies an
@@ -681,31 +684,6 @@ tree stands there, since other projects own them.
   words. `test_page.nim` holds that.
 - Each page that a build writes runs koch once more. That took 0.5 s on 2026-12-31, on the machine
   of this delegate, with koch compiled before.
-
-**Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
-Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
-text 1,841 of them. The cost is that the eye has a long way back to the next line there. The words
-before the first speech stop at `60ch`, about 70 characters, since they are prose.
-
-- `browser/suite_speech.nim` holds the edges of each part and the end of each line, in windows of
-  2,560, 1,920, 1,280 and 390 pixels. It holds no wider window, and not the width of that prose.
-- It repeats the seven syllables of one phrase to fill those lines. Real speech of that length would
-  take minutes to hear.
-- A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
-  each syllable is one.
-
-**The text ends beside the open panel of times, so the panel hides no syllable.** On a phone, the
-panel stands in the column instead. The cost is 320 pixels of each line while the panel is open.
-
-- The lines change as the panel opens, so a page that stood at its end goes there again. Else it
-  would be too far from its end to follow live speech.
-- Rejected: a longer page under the panel, as the card has it. On 2026-12-27, such a page stood too
-  far from its end as well, and the panel still covered syllables further up.
-
-**The card of a syllable lies over the foot of the window.** While it is open, the page is longer,
-so each syllable can be scrolled past it. The cost is what it covers until then: 45 syllables in the
-middle of a long text at 1,280 pixels, on 2026-12-27. A sidebar that all these pages share replaces
-the card, once `ricysoho/style` holds one (#1920).
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
@@ -734,7 +712,7 @@ package. `webassembly.nim` opens it, and `runtimes_page.nim` calls its exports.
   of the poem in Chromium, three times each in turn. For each second of speech, the model took
   610 ms with that script, and 596 ms with this code. The three runs of each differ by more.
 - The cost is that the names of those functions and exports are short ones that the build of the
-  library made. So a new release needs new names, and the verb `drive` fails on a wrong one.
+  library made. So a new release needs new names, and the subcommand `drive` fails on a wrong one.
 - The page carries the licence of the library, and the notices of the code in it. The build takes
   both from the archive of ONNX Runtime 1.32.0, since the package holds no text of its licence.
 
@@ -767,8 +745,8 @@ stands behind the text of the page, on a line of its own. The browser suite hold
   gone, and the page holds two states of it.
 - Rejected: the name `Listen anew`. It says what happens, and still leaves no way to go on after a
   stop.
-- `Escape` closes the card first and then the panel of times, or the panel first where the key is in
-  it. The page of `rictadni` does the same.
+- `Escape` closes the card first and then the times, or the times first where the key is in them.
+  The page of `rictadni` does the same with its panel.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
 model fails, and where the browser breaks the tap or ends the device. That holds also where one of
@@ -855,6 +833,56 @@ drive and `suites/test_drive.nim` are copies of those of `rictadni`. Its record 
 the three false programs that hold this (`contributor/bangu/rictadni/PROVENANCE.md`, Drive of the
 tag page).
 
+## Layout of the page
+
+**Each part is as wide as the bar of the page, so a line of syllables ends only at its edge.** The
+Architect asked each Lojban page for the whole width (#1920). A window of 1,920 pixels leaves the
+text 1,841 of them. The cost is that the eye has a long way back to the next line there. The words
+before the first speech stop at `60ch`, about 70 characters, since they are prose.
+
+- `browser/suite_speech.nim` holds the edges of each part and the end of each line, in windows of
+  2,560, 1,920, 1,280 and 390 pixels. It holds no wider window, and not the width of that prose.
+- It repeats the seven syllables of one phrase to fill those lines. Real speech of that length would
+  take minutes to hear.
+- A line can start with a comma or a point. Chromium breaks a line on each side of a button, and
+  each syllable is one.
+
+**The card of a syllable stands in the sidebar that all Lojban pages share (#1920), and the times
+stand below it.** The sidebar opens with the first of the two and closes with the last, and the
+lines end beside it. So nothing lies over the text, and nothing of the sidebar stands there while it
+holds nothing. Its rules are `STYLE_SIDE` of `ricysoho/style`, and `toggleSide` of
+`ricysoho/sidebar` opens it.
+
+- The cost is width. The sidebar takes 400 pixels of 1,280, and 196 of 390, so a phone then shows
+  two or three syllables to a line.
+- The other pages let the times float over the text, by the class `.frames` of the shared style.
+  Here a person watches the times while new syllables come, so the two must not cover each other.
+- Rejected: a card over the foot of the window. On 2026-12-27, it covered 45 syllables in the middle
+  of a long text at 1,280 pixels.
+- Rejected: the times above the text. A person who scrolled down and pressed `Times` saw nothing.
+- Rejected: the times behind the text, stuck to the foot of the window. They hid the syllable that a
+  person chose there. On a phone, `Tab` went to 16 syllables of 100 that they hid (2027-01-01).
+- `fitSide` of the same module stays out. It makes room for the keyboard of a phone, and this page
+  takes no typing.
+
+**The text stays where the person reads it, as the lines change.** One syllable keeps its place in
+the window. It is the chosen one where the person sees it. At the end of the page it is the last
+one, so the page goes on to follow live speech. Elsewhere it is the first one below the bar.
+
+- The page remembers that syllable until the person scrolls. Another one starts the same line once
+  the lines changed. So the text would move by one line each time that the sidebar opens and closes.
+- A page at its end can stop to follow live speech once a card opens there. The chosen syllable
+  stays, and the longer text below it puts the end further away.
+- **The cost: a text shorter than the window can move, since nothing can scroll there.** On a phone,
+  the last of seven syllables goes down by 54 pixels, since the bar takes a second line beside the
+  sidebar. With four such phrases it goes down by 236, as the lines above it wrap (2027-01-01).
+- The buttons stay in one line beside the sidebar, and scroll there. On a phone they would take five
+  lines, and move that text by 200 pixels more.
+
+**A key that moves to a button scrolls nothing.** `×` of the times gives the key back to the button
+`Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
+browser scrolled by 388 pixels at that act, although the button was in sight (2027-01-01).
+
 ## Pace of the page
 
 **The page asks the model at one of two paces, and live speech takes the one that the machine keeps
@@ -872,7 +900,7 @@ The table counts the 717 sounds of Figures, and the delays are of 2026-12-28:
 - So the slower pace costs 0.25 s of delay for the middle syllable, and no sound. The delay is in
   the time of the audio alone, as in Live speech.
 - Over the recordings, the model runs 302 times at the pace `Quick`, and 155 times at `Steady`. The
-  verb `drive` holds these two, the counts and the delays.
+  subcommand `drive` holds these two, the counts and the delays.
 - The browser also adds the time of the model. One phrase ran there at the pace `Steady`, on
   2026-12-28. Its slowest syllable came 1.8 s after its end, and half of them within 1.5 s.
 - The suite has a budget of 4 s for that slowest one. Time on a clock moves with the load of the
@@ -887,9 +915,9 @@ The table counts the 717 sounds of Figures, and the delays are of 2026-12-28:
 - A phone that gets warm should so fall to `Steady`, and come back once it is cool. That is expected
   and not measured, since nobody tried a phone.
 - **A change of pace costs no sound, but it can cost delay.** On 2026-12-28, the recordings changed
-  it each 3 s, in a run by hand that no verb repeats. They kept 593 sounds right where they began at
-  `Quick`, and 595 where they began at `Steady`. The slowest syllable came 1.85 s after its end
-  there, which is 0.2 s later than at `Steady` alone.
+  it each 3 s, in a run by hand that no subcommand repeats. They kept 593 sounds right where they
+  began at `Quick`, and 595 where they began at `Steady`. The slowest syllable came 1.85 s after its
+  end there, which is 0.2 s later than at `Steady` alone.
 - **A recording takes `Steady`, whatever the machine is.** Nobody waits for its next syllable, and
   the model runs half as often, on windows a tenth longer. So on a machine that keeps up with
   `Quick`, the model needs about 55% of its time, which is reckoned and not measured. The cost is
@@ -903,9 +931,9 @@ The table counts the 717 sounds of Figures, and the delays are of 2026-12-28:
 - The cause is not known. On the machine of this delegate, the first window of 40 took 0.59 s, and
   the third one 0.49 s, as each later one did. So the compiler of Chromium explains it only if it
   takes longer on the runner.
-- A machine that cannot keep up falls behind, and the panel of times says so.
-- **The panel tells the slowest syllable first**, since a person notices that one. It counts only
-  speech that the page could hear at once. What came while the model opened, or while the page heard
+- A machine that cannot keep up falls behind, and the times on the page say so.
+- **They tell the slowest syllable first**, since a person notices that one. They count only speech
+  that the page could hear at once. What came while the model opened, or while the page heard
   a recording, waited by no fault of the listener.
 
 ## Tests
@@ -915,7 +943,7 @@ pairs vowels by CLL 3.5, and never asks the collector. So a text that reads back
 shows that two readings of CLL agree. Both come from one author, so a wrong reading that both
 share stays unseen. The examples of CLL in `suites/test_leaves.nim` hold against that.
 
-**`tests/measured/hear_recordings.nim` hears real speech through the real model.** The verb
+**`tests/measured/hear_recordings.nim` hears real speech through the real model.** The subcommand
 `drive` fetches the archive of recordings, turns each one into WAV, and runs it. It hears each
 recording whole and live, and counts what became of each sound that was said. It refuses an archive
 of other bytes, since the counts speak of these alone.
@@ -926,9 +954,44 @@ one is a window of live speech. A count takes about 1 min on the machine of this
 
 - **The model is in none of them**, though it takes most of the time. Its library picks its code by
   the processor, so a count of it moves with the machine. What the project itself decides is how
-  often the model runs and how late a syllable comes. The verb `drive` holds both exactly.
-- The page runs the same routines, compiled to JavaScript, and nothing counts those. `tallier` gets
-  a guard of pages (#1698), which cannot follow live speech yet.
+  often the model runs and how late a syllable comes. The subcommand `drive` holds both exactly.
+- **Seven routines of other projects have a reason there in place of a probe** (#2319). One run
+  reads the 582 words of the passage in 0.3 to 0.5 ms. It saves a file of 20 MB in 15 to 16 ms. Both
+  were timed on the machine of this delegate on 2027-01-01.
+
+**`tests/probes_page.nim` works the built page as a person does, and the guard of `tallier` counts
+each act.** Ten acts stand there. The page opens, draws a whole text, and draws one more piece of
+speech below it. A card opens, moves to an unclear syllable and closes, and the times open and
+close. The last two acts copy the NIF and clear the text. `tests/costs_page.nim` holds the counts,
+and the drive compares them by `tests/browser/guard_page.nim`.
+
+- **The text has 930 syllables**, and the passage has 926. To draw or to copy a longer text costs
+  more. A press costs about the same number of steps there, since the page searches by halves.
+- **A stand-in takes the place of the worker.** So no model is loaded, and no clock of a machine
+  decides a count. The guard counts nothing inside a worker, and `tests/probes.nim` counts the
+  listener as compiled.
+- **Each count is exact, so the guard takes no band.** Six runs on 2027-01-01 gave the same counts,
+  three of them beside six busy programs. One run takes 6 to 15 s.
+- **Where a change of cost is meant, `recount` writes the counts again.** The commit that holds them
+  says what the cost buys. A new Chromium in the store asks for a `recount` too. Where
+  `LOJBAN_CHROMIUM` names another one, the guard says that it did not run.
+- **Each act must leave its mark on the page**, or the guard stops. Else an act that broke would
+  only look cheaper, and the next `recount` would keep it so.
+- **Five faults were planted by hand on 2027-01-01, and the guard failed on each one.** The sidebar
+  was laid out twice. A style of each syllable hung on the open sidebar. Each piece of speech drew
+  the whole text again. A card closed, and left the sidebar open. The page sought the first syllable
+  in sight one by one.
+- **Most of what the times cost there is a search for the step of the clock.** The clock of a
+  guarded page stands still, so `tallier` reads it 200,000 times before it gives up. The clock of a
+  real page moves, so that search should end sooner, and nobody timed it here. Version 0.8.1 of
+  `tallier` should leave it out under the guard (#1698).
+- **It counts how often the browser lays the page out, and never how long that takes.** So a style
+  that makes each layout of a long text slower passes. The time to paint counts nowhere either.
+- **What a handler leaves to a promise counts nowhere**, as what the page does once the clipboard
+  answers, or once the browser decoded a recording.
+- **No act reaches the sound of a card, the microphone or a window as narrow as that of a phone.**
+  Nor does one reach the keys `Escape` and `Alt+P`, or the copy of the text. An answer of the worker
+  while the times are open has no act either.
 
 **`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
 way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of
@@ -957,15 +1020,15 @@ The rules of the measure, and what it does not reach:
   difference that code for a lesser processor made with ZIPA. Noise of 0.0015 moved a count in 5
   runs with each model, by at most 2.
 - **The cost is that a new `ffmpeg` can fail it with no fault here.** The store pins ONNX Runtime,
-  and `ffmpeg` is a package of the machine. All six had release 6.1.1. So the
-  verb prints the processor and that release first. Where a count moves, read the texts that it
-  prints, then give the new counts.
+  and `ffmpeg` is a package of the machine. All six had release 6.1.1. So the subcommand prints the
+  processor and that release first. Where a count moves, read the texts that it prints, then give
+  the new counts.
 - Rejected: a band around each count. No measured difference asks for one, and a band hides each
   small change of the rules. The counts of the record could then be wrong by as much as the band.
-- Two larger differences were measured on 2026-12-23 with ZIPA, on paths that the verb never takes.
-  The same model in full precision moved the chances by up to 0.0075, and no letter. Audio that
-  `ffmpeg` brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no count
-  moved by more than 2.
+- Two larger differences were measured on 2026-12-23 with ZIPA, on paths that the subcommand never
+  takes. The same model in full precision moved the chances by up to 0.0075, and no letter. Audio
+  that `ffmpeg` brought to 16 kHz first moved one count by 3 in samples of 32 bits. In 16 bits, no
+  count moved by more than 2.
 - 7 of 8 changes made on purpose fail, by their counts of 2026-12-22. Three moved the bound 0.7, to
   0.6, 0.67 and 0.8. Three took audio from the window, before or after, and one gave silence more
   room.
@@ -1009,8 +1072,8 @@ part means in English, and which lines a speaker reads at once.
 - **A changed tale stops the build** until someone reads each meaning again, since no test can tell
   whether English fits lojban. `passage.nim` holds a digest of the tale, and the first words of each
   part.
-- **The verb `passage` prints it**, and `judge` names its places in the same way: the title, then
-  sentences 1 to 28.
+- **The subcommand `passage` prints it**, and `judge` names its places in the same way: the title,
+  then sentences 1 to 28.
 - **A recording fits only the words that it holds.** A change of the tale gives an older recording
   false slips and a wrong score. The cost is that such a recording no longer compares with a new
   one. No copy of an older tale stands here, since git keeps it.
@@ -1042,10 +1105,10 @@ part means in English, and which lines a speaker reads at once.
 - **What it leaves out**: most runs of three consonants, the pairs that only names hold, and pairs
   across two words. Names alone hold `iy`, `uy`, and `'` between `y` and another vowel. A speaker
   may pause between two words, so no text settles those pairs.
-- **The verb `score` hears one reading, and keeps nothing of it.** It prints the count of sounds,
-  and each pair that failed, for the whole reading and for live speech. It does so with ZIPA, and
-  then with the taught model. It holds no count, since the Architect ruled that such a recording
-  stays private for now (#919D13).
+- **The subcommand `score` hears one reading, and keeps nothing of it.** It prints the count of
+  sounds, and each pair that failed, for the whole reading and for live speech. It does so with
+  ZIPA, and then with the taught model. It holds no count, since the Architect ruled that such a
+  recording stays private for now (#919D13).
 - **A reading is repeated from time to time, so two things can move its count: the speaker and the
   listener.** ZIPA stays pinned, so it is the model that never changes. The window and the rules of
   this code still can: a shorter wait took ZIPA from 528 right sounds of Figures to 513 live. So one
@@ -1055,10 +1118,10 @@ part means in English, and which lines a speaker reads at once.
 
 ## Slips
 
-**The verb `judge` names each sentence of a reading that the speaker should read again.** The
+**The subcommand `judge` names each sentence of a reading that the speaker should read again.** The
 Architect ruled so (#919D14), since a slip of the speaker must teach no model. It names the word,
-what was heard, and the time. A file can hold any run of sentences, as the whole passage or one
-that was read again. One walk of the best path compares each run, so the program finds out which.
+what was heard, and the time. A file can hold any run of sentences, as the whole passage or one that
+was read again. One walk of the best path compares each run, so the program finds out which.
 
 **A slip is a sound swapped or missing, or a sound that the text lacks.** `alignments.nim` lays the
 text over the speech by its best path. Between the two neighbours of a sound, it then weighs that
@@ -1326,8 +1389,8 @@ Not tried: a real speaker who reads words again on another day, or in another ro
 
 **One archive holds the 17 recordings that the figures below use, for a release of this
 repository.** The Architect ruled so (#1588D1). The store serves the archive from the release
-`recordings-1.0.0`, so the runner hears the same bytes as each machine. The verb `pack` builds the
-archive, and `tools/recordings.nim` lists each recording with its day, its digest and its text.
+`recordings-1.0.0`, so the runner hears the same bytes as each machine. The subcommand `pack` builds
+the archive, and `tools/recordings.nim` lists each recording with its day, its digest and its text.
 
 - **The bytes are the same on each run.** The names are sorted, and the entries share one time and
   one owner. The format and the size of its blocks are fixed, and `tar` reads no option of the
@@ -1402,7 +1465,7 @@ Krause reads a prayer, and a poem that Dániel Arató wrote (CC BY-SA 2.5). Luky
 BY-SA 3.0). All come from Wikimedia Commons, in the versions of 2006 and 2011 that the Internet
 Archive keeps by day.
 
-The verb `drive` gives each count, and holds those of all recordings. `ffmpeg` turns each file
+The subcommand `drive` gives each count, and holds those of all recordings. `ffmpeg` turns each file
 into WAV, and the prayer ends at 42.3 s, where its text ends. Each count aligns the text with what
 was written, and leaves out pause and stress.
 
@@ -1432,10 +1495,10 @@ that `ffmpeg` brought to 16 kHz first, so they differ by up to 2 from the ones a
 listener had 0.48 s of audio after the new part. No course heard a recording of this table. The
 synthetic voices said 1,124 sounds.
 
-The column of `teach` is the model that hears today. It is one course of 1,200 steps by that verb,
-on the archive of PyTorch, before the open library came in. The other two courses ran in a trial in
-Python, which `teach` replaces. Trial alike means the same two kinds of speech. Each course ran
-once.
+The column of `teach` is the model that hears today. It is one course of 1,200 steps by that
+subcommand, on the archive of PyTorch, before the open library came in. The other two courses ran in
+a trial in Python, which `teach` replaces. Trial alike means the same two kinds of speech. Each
+course ran once.
 
 | Sounds written right | ZIPA | `teach` | Trial alike | Trial, people alone |
 | --- | ---: | ---: | ---: | ---: |

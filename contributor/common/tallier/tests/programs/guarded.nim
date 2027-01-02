@@ -30,6 +30,7 @@ var
   LIST_OTHER: seq[seq[int]]
   STEPS {.volatile.} = 0
   KEYS {.volatile.} = 0  ## Count keys answered.
+  DIGITS {.volatile.} = cstring("1949")  ## Hold number that C library reads.
   KEY_SLOW {.volatile.} = when defined(is_unsteady): 7 else: 99
     ## Name key that takes more steps; both builds run same code, so other calls stay as they were.
 
@@ -91,6 +92,14 @@ proc walkFar(bound: int) {.apart.} =
   for _ in 0..<bound: inc STEPS
 
 
+proc toNumber(digits: cstring): cint {.header: "<stdlib.h>", importc: "atoi".}
+  ## Read number by C library, for which tallier has no routine of its own.
+
+
+proc readNumber() {.apart.} = STEPS = toNumber(DIGITS)
+  ## Read number through C library.
+
+
 when defined(is_crowded):
   func mixSame(a: Many): Many {.apart.} = mix(a, a)
     ## Mix value with itself, as neighbour that calls large routine too.
@@ -126,6 +135,7 @@ proc main() =
   when defined(is_crowded): SQUARE = mixSame(A)
   copyList()
   for bound in [10, 11]: copyList(bound)
+  readNumber()
   growList()
   for _ in 0..<11: answerKey()
   for bound in [3, 9, 5, 11, 7]: walkFar(bound)

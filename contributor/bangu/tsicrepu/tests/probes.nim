@@ -4,6 +4,11 @@
 ##   Page runs same routines, compiled to JavaScript.
 ##     Cost: that compiler makes other code of them, and nothing here counts that.
 ##   Speech is waves and chances that are made once, so probe does same work in each run.
+##   No probe reaches these routines of other projects, which `koch check-costs` asks about (#2319):
+##     Unprobed: isConsonant, isVowel: they make sentences of synthetic voice, before teaching.
+##     Unprobed: readWord: one run reads each word of passage three times at most.
+##     Unprobed: add, finish, initSave: one run saves its file once, at its end.
+##     Unprobed: toggleSide: page alone calls it, and `probes_page.nim` counts five acts that do.
 
 {.experimental: "strictFuncs".}
 
@@ -128,8 +133,11 @@ proc takeMicrophone() {.apart.} =
 proc showLeaves() {.apart.} = ANSWERED += LEAVES.toMarkup(0, 0).len
   ## Write markup of whole sentence.
 
-proc openCard() {.apart.} = ANSWERED += LEAVES[^2].toCard(Language.English).len
+
+proc openCard() {.apart.} =
   ## Write card of syllable that is not clear, whose card says most.
+  let leaf = LEAVES[^2]
+  ANSWERED += leaf.toTitles(Language.English).len + leaf.toParts(Language.English).len
 
 
 proc playCard() {.apart.} =

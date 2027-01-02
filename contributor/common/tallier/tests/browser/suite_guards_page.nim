@@ -21,11 +21,15 @@ const  #  Locate programs, and list what each fault raises.
   PATH_CLOCKED = FOLDER_PROGRAMS / "clocked.nim"
   PATH_AWAITED = FOLDER_PROGRAMS / "awaited.nim"
   PATH_ANSWERED = FOLDER_PROGRAMS / "answered.nim"
+  PATH_HIDDEN = FOLDER_PROGRAMS / "hidden.nim"
   PATH_LOADED = FOLDER_PROGRAMS / "loaded.nim"
   PATH_SCROLLED = FOLDER_PROGRAMS / "scrolled.nim"
   PATH_SENT = FOLDER_PROGRAMS / "sent.nim"
+  PATH_STARTED = FOLDER_PROGRAMS / "started.nim"
   PATH_STYLED = FOLDER_PROGRAMS / "styled.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
+  ROUTINES = 8_000
+    ## Count routines of script whose counts browser reads for longer than one picture takes.
   WORDS_ALL = {CountPage.Words, CountPage.WordsFirst, CountPage.WordsMiddle, CountPage.WordsMost}
   DRAWING = {CountPage.Styles, CountPage.Layouts, CountPage.ElementsStyled}
   LUT_COUNTS_BY_FAULT = {
@@ -203,6 +207,91 @@ suite "Internal: Guards of Page":
         "turnBox = () => { turn(); console.timeStamp('" & mark & "'); };</script>"))
 
 
+  test "styles that layout works out itself count too, with each of their elements":
+    # Each rule asks for what nobody knows before layout: width of box, or room that element has.
+    #   Engine counts pass of first one, and none of second one (found by reviewer).
+    #   It works out each element of second one twice, as it tries place and as it takes one.
+    for (name, style, count) in [
+      ("contained", """div { container-type: inline-size; }
+        @container (min-width: 400px) { b { outline: 1px solid; } }""", 100),
+      ("fallen_back", """b { position: absolute; width: 400px; position-try-fallbacks: --less; }
+        @position-try --less { width: 100px; }""", 200),
+    ]:
+      checkpoint name
+      let counts = takeBaselinePage(PATH_STYLED, hostWith(name, """<style>
+        div { position: relative; width: 300px; height: 100px; } .on { width: 500px; }
+        """ & style & "</style><div>" & "<b>b</b>".repeat(100) & """</div><script>
+          globalThis.turnBox = () => { document.querySelector("div").classList.toggle("on"); };
+        </script>""")).costs[0].counts
+      check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (3 * 2, 3)
+      check counts[CountPage.ElementsStyled] == 3 * (1 + count)
+
+
+  test "frame and window of page count as page does, and picture of SVG counts nowhere":
+    # Each holds document of its own, and browser lays out picture as it draws (found by reviewer).
+    #   Work in frame leaves its layout to browser.
+    for (name, work, count) in [
+      ("framed", "inside.classList.toggle('on');", 3),
+      ("pictured", "room.drawImage(picture, 0, 0, 60 + turns, 60 + turns);", 0),
+      ("windowed", "beside.style.width = `${turns}px`; beside.offsetHeight;", 3),
+    ]:
+      checkpoint name
+      var host = hostWith(name, """<canvas></canvas>
+        <iframe srcdoc="<style>.on { width: 50px; }</style><p>Text</p>"></iframe><script>
+          const picture = new Image(), text = "<text x='1' y='5'>hi</text>";
+          const room = document.querySelector("canvas").getContext("2d");
+          const other = open("about:blank", "", "popup,width=200,height=200");
+          const beside = other.document.body.appendChild(other.document.createElement("p"));
+          let turns = 0, inside = null;
+          picture.src = "data:image/svg+xml," + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${text}</svg>`);
+          globalThis.turnBox = () => {
+            inside ??= document.querySelector("iframe").contentDocument.querySelector("p");
+            turns += 1;
+            """ & work & """
+          };</script>""")
+      host.arguments.add "--disable-popup-blocking"
+      let counts = takeBaselinePage(PATH_STYLED, host).costs[0].counts
+      check (counts[CountPage.Styles], counts[CountPage.Layouts]) == (count, count)
+
+
+  test "worker that collects its own garbage changes no count of nodes":
+    # Worker and page share one process, and each tells trace of its garbage (found by reviewer).
+    let counts = takeBaselinePage(PATH_STYLED, hostWith("collected", """<script>
+      const work = `const { port1, port2 } = new MessageChannel();
+        port1.onmessage = () => { gc({ type: "minor" }); port2.postMessage(0); };
+        port2.postMessage(0);`;
+      for (let number = 0; number < 3; number += 1) {
+        new Worker(URL.createObjectURL(new Blob([work])));
+      }
+      globalThis.turnBox = () => { document.body.append(document.createElement("b")); };
+      </script>""")).costs[0].counts
+    check counts[CountPage.Nodes] == 3
+
+
+  test "picture that browser draws while page is stopped counts in no call":
+    # Menu covers text, so text comes under pointer as menu goes, and next picture styles it anew.
+    #   Script runs many routines, so read of their counts takes longer than that picture does.
+    var script = ""
+    for number in 1..ROUTINES: script.add "const f" & $number & " = (a) => a > " & $number &
+      " ? 1 : 2;\n"
+    script.add "const runAll = () => {\n"
+    for number in 1..ROUTINES: script.add "f" & $number & "(3);\n"
+    let
+      host = hostWith("hidden", """<style>
+        body, p { margin: 0; } p:hover::before { content: "x"; } [hidden] { display: none; }
+        div { position: fixed; inset: 0; } div:focus-within { outline: 1px solid; }
+        </style><p>Text</p><div hidden><input></div><script>""" & script & """};
+        const menu = document.querySelector("div");
+        globalThis.showMenu = () => { menu.hidden = false; menu.firstChild.focus(); };
+        globalThis.hideMenu = () => { menu.hidden = true; runAll(); };</script>""")
+      hidden = takeBaselinePage(PATH_HIDDEN, host)
+      hiding = hidden.find("hideCounted of hidden").counts
+      nothing = hidden.find("passNothing of hidden").counts
+    for count in DRAWING: check (hiding[count], nothing[count]) == (hiding[CountPage.Calls], 0)
+    check (hiding[CountPage.Nodes], nothing[CountPage.Nodes]) == (0, 0)
+
+
   test "clock moves by hand alone, and mark takes routine of each shape":
     # Program raises where clock breaks its law, or where marked routine gives other result.
     let clocked = takeBaselinePage(PATH_CLOCKED, Host(chromium: BROWSER))
@@ -222,6 +311,12 @@ suite "Internal: Guards of Page":
     check compare(clocked, dearer).dearer.mapIt(it.count) == @[CountPage.Words]
     check clocked.find("fill of clocked").counts[CountPage.Calls] == 2
     check guardPage(PATH_CLOCKED, Host(chromium: BROWSER), clocked) == VerdictPage()
+
+
+  test "start of tally reads clock that guard holds few times, first start too":
+    # Program raises where start searches that clock for its step.
+    let started = takeBaselinePage(PATH_STARTED, Host(chromium: BROWSER))
+    check started.find("startTally of started").counts[CountPage.Calls] == 4
 
 
   test "call pays for its own work alone, and not for clock, garbage or layout of work before it":
@@ -843,7 +938,7 @@ suite "Internal: Guards of Page":
     discard run("mkfifo " & quoteShell(pipe))
     writeFile(stubborn, """#!/bin/sh
 mkdir -p "$TMPDIR/profile/Default"
-work() { n=0; while [ $((n += 1)) -lt 3000000 ]; do : > "$TMPDIR/profile/$1"; done; }
+work() { n=0; while [ $((n += 1)) -lt 3000000 ]; do true > "$TMPDIR/profile/$1"; done; }
 work child &
 work parent
 """)

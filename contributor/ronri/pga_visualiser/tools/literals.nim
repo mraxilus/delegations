@@ -1,7 +1,7 @@
 ## Find each word that source of front-end writes itself, instead of naming row of catalogue.
 ##   Catalogue is only useful while it is whole (Article XIII.9).
 ##     Word left beside it is copy that drifts, and that second language never reaches.
-##   Reads source as text, as `catalogue` does: driver compiles no project code (#385).
+##   Reads source as text, as `catalogue` does: build script compiles no project code (#385).
 ##   Four rules, since four kinds of source put words in front of reader.
 ##     Markup: each text and each attribute that reader meets names token, or holds no word.
 ##       So does text that style sheet adds through `content`.

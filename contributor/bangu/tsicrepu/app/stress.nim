@@ -2,7 +2,7 @@
 ##   `nim r tools/build.nim stress` prepares voices, then runs this in release mode.
 ##   It prints how well part tells stress of voices that taught nothing, beside where it is said.
 ##     Words that take stress on any vowel show whether part hears it, or knows place in word.
-##   File holds part alone, in binary form of ONNX, and driver turns it into text.
+##   File holds part alone, in binary form of ONNX, and build script turns it into text.
 ##   Exit: 0 done, 1 file or model would not open, 2 usage error.
 
 {.experimental: "strictFuncs".}

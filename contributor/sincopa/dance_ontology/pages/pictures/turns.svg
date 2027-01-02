@@ -1,17 +1,17 @@
 <!-- States of two heights, joined by turns and by changes of height. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#a43e41"/>
+<rect width="320" height="200" fill="#b57324"/>
 <path d="M58 66Q92 22 126 66M126 66Q160 22 194 66M194 66Q228 22 262 66M58 134Q92 178 126 134
-M126 134Q160 178 194 134M194 134Q228 178 262 134" stroke="#e28f86" stroke-width="5"
+M126 134Q160 178 194 134M194 134Q228 178 262 134" stroke="#e4a969" stroke-width="5"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M58 66V134M126 66V134M194 66V134M262 66V134" stroke="#7c2a2e" stroke-width="5"
+<path d="M58 66V134M126 66V134M194 66V134M262 66V134" stroke="#895412" stroke-width="5"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<circle cx="58" cy="66" r="14" fill="#ffefe3"/>
-<circle cx="126" cy="66" r="14" fill="#f7b953"/>
-<circle cx="194" cy="66" r="14" fill="#ffefe3"/>
-<circle cx="262" cy="66" r="14" fill="#ffefe3"/>
-<circle cx="58" cy="134" r="14" fill="#ffefe3"/>
-<circle cx="126" cy="134" r="14" fill="#ffefe3"/>
-<circle cx="194" cy="134" r="14" fill="#ffefe3"/>
-<circle cx="262" cy="134" r="14" fill="#ffefe3"/>
+<circle cx="58" cy="66" r="14" fill="#fff0dd"/>
+<circle cx="126" cy="66" r="14" fill="#632300"/>
+<circle cx="194" cy="66" r="14" fill="#fff0dd"/>
+<circle cx="262" cy="66" r="14" fill="#fff0dd"/>
+<circle cx="58" cy="134" r="14" fill="#fff0dd"/>
+<circle cx="126" cy="134" r="14" fill="#fff0dd"/>
+<circle cx="194" cy="134" r="14" fill="#fff0dd"/>
+<circle cx="262" cy="134" r="14" fill="#fff0dd"/>
 </svg>

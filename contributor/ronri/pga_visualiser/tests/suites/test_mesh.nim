@@ -428,7 +428,7 @@ suite "Mesh":
       (across, up) = (Direction(x: 1.0, y: 0.0, z: 0.0), Direction(x: 0.0, y: 1.0, z: 0.0))
     var expected = 0
     check MESHES_SCENE.countCorners == 0
-    for _ in 1..2: MESHES_SCENE.addMarker(ORIGIN, RADIUS_OBJECT_DEFAULT, tint, 1.0)
+    for _ in 1..2: MESHES_SCENE.addPoint(ORIGIN, RADIUS_OBJECT_DEFAULT, tint, 1.0)
     expected += 2 * (pointCorners().len div 2)
     check MESHES_SCENE.countCorners == expected
     for _ in 1..3: MESHES_SCENE.addSegment(ORIGIN, PLACES[0], tint, WIDTH_LINE_OBJECT)
@@ -446,7 +446,7 @@ suite "Mesh":
 
 
   test "clearing drops every vertex and every record":
-    MESHES_SCENE.addMarker(ORIGIN, RADIUS_OBJECT_DEFAULT, Ink.Rose.colour, 1.0)
+    MESHES_SCENE.addPoint(ORIGIN, RADIUS_OBJECT_DEFAULT, Ink.Rose.colour, 1.0)
     MESHES_SCENE.addSegment(ORIGIN, PLACES[0], Ink.Jade.colour, WIDTH_LINE_OBJECT)
     MESHES_SCENE.addDisc(
       ORIGIN,
@@ -500,7 +500,7 @@ suite "Mesh":
     check float(MESHES_SCENE.domes.records[0].centre_x) == float32(scale_far.eye.x)
     # Writer stores what it is handed, and subtracts nothing of its own.
     MESHES_SCENE.clearMeshes
-    MESHES_SCENE.addMarker(at, RADIUS_OBJECT_DEFAULT, Ink.Rose.colour, 1.0)
+    MESHES_SCENE.addPoint(at, RADIUS_OBJECT_DEFAULT, Ink.Rose.colour, 1.0)
     check float(MESHES_SCENE.points.vertices[0].x) == float32(at.x)
 
 
@@ -524,7 +524,7 @@ suite "Mesh":
     check not compiles((scale.axisUp.x = 1.0))
 
 
-  test "point becomes one marker where it stands":
+  test "point becomes one dot where it stands":
     for i in 0..<SAMPLES:
       MESHES_SCENE.clearMeshes
       check MESHES_SCENE.addObject(SCRATCH, POINTS[i], Ink.Rose.colour, scale_test) ==
@@ -543,7 +543,7 @@ suite "Mesh":
       MESHES_SCENE.clearMeshes
       check MESHES_SCENE.addObject(SCRATCH, line, Ink.Jade.colour, scale_test) == Outcome.Finite
       check 6 * MESHES_SCENE.ribbons.count == 2 * vertices_ribbon
-      # No point marker: line's own segment already passes through its support.
+      # No dot of its point: line's own segment already passes through its support.
       #   So marking that point again would only add stray dot segment does not need.
       check MESHES_SCENE.points.count_vertices == 0
       let (anchor, axis) = (positionAnchor(line), direction(line))
@@ -981,7 +981,7 @@ suite "Mesh":
     #   Line and its own attitude are two different objects (finite segment and horizon point).
     #   They are drawn through two different branches of `mesh`.
     #   So nothing forces them to agree geometrically, unless segment's own far end does.
-    #     It does only where deliberately built to land on same point horizon marker would.
+    #     It does only where deliberately built to land on same point as dot of horizon point would.
     for line in LINES:
       let attitude = ⊖line
       MESHES_SCENE.clearMeshes
@@ -1358,11 +1358,11 @@ suite "Mesh":
       # Rim and nothing else, and rim is **one record**.
       #   It is ring, not `SEGMENTS_CIRCLE_HORIZON` ribbons.
       #   Plane used to add one ribbon more for normal shaft out of its anchor.
-      #   Orientation now rides on selection marker's own pulse.
+      #   Orientation now rides on selection outline's own pulse.
       #     So unselected plane draws no such thing -- and no ribbon at all.
       check MESHES_SCENE.rings.count == 1
       check MESHES_SCENE.ribbons.count == 0
-      # No point marker at all: neither anchor marker nor normal arrowhead.
+      # No dot at all: neither one at its anchor nor arrowhead of its normal.
       #   So plane never adds scattered dot beyond what fill and rim already draw.
       check MESHES_SCENE.points.count_vertices == 0
       # Vertex lies on plane exactly when its offset from support is normal to normal.

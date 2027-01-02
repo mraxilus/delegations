@@ -45,8 +45,8 @@ It builds on **Nim 2.4.4**. Nothing has to be installed, because koch resolves t
 Toolchain). See Dependencies and vendoring in `PROVENANCE.md` for why the pin is 2.4.4, and why no
 release before 2.4.0 will serve.
 
-System packages are declared in `tools/build.nim`, and printed by its `system` verb. So this README
-names no list that could drift from the one the build reads (issue 60):
+System packages are declared in `tools/build.nim`, and printed by its `system` subcommand. So this
+README names no list that could drift from the one the build reads (issue 60):
 
 ```sh
 nim r tools/build.nim system | xargs sudo apt-get install -y
@@ -77,13 +77,14 @@ nim r tools/build.nim desktop
 ```
 
 **The window for Windows 11** is built on Linux too. `windows` writes a zip under `build/windows`,
-which a person extracts and starts. Its compiler and Wine are not in the list of `system`, so each
-verb names the package that is missing. See Window for Windows in `PROVENANCE.md`.
+which a person extracts and starts. `system-windows` prints the packages that it needs beside those
+of `system`. Wine is in neither list, and `wine` says so where it is missing. See Window for Windows
+in `PROVENANCE.md`.
 
-Atlas restores the `pga` library from `atlas.lock` into `dependencies/`, and it is never
-committed. `nim r koch fetch-deps contributor/ronri/pga_visualiser` restores it alone. It is
-pinned at `681633c`, which was the head of that library when the pin last moved. The `head` verb
-says whether the pin is still the head, and a workflow runs that verb each day. See Dependencies
+Atlas restores the `pga` library from `atlas.lock` into `dependencies/`, and it is never committed.
+`nim r koch fetch-deps contributor/ronri/pga_visualiser` restores it alone. It is pinned at
+`681633c`, which was the head of that library when the pin last moved. The `head` subcommand says
+whether the pin is still the head, and a workflow runs that subcommand each day. See Dependencies
 and vendoring in `PROVENANCE.md`.
 
 The algebra that every target builds against is four dimensions with a rigid metric. It is set
@@ -114,7 +115,7 @@ the font face, and joins the same marks. See Font faces and Ink of the window in
 
 Tests run as three configurations of one shared suite. `test_4d` runs at shipped capacities on
 the C backend. `test_4d_small` runs at capacities small enough that the tests of the suite reach
-them. `test_4d_browser` runs on the JS backend, and it is the one that holds the formatting of the
+them. `test_4d_browser` runs on the JS backend, in five files, and holds the formatting of the
 two backends to the same rule.
 
 ## Comparison mockups
@@ -129,13 +130,13 @@ then built into the project.
 nim r tools/build.nim mockup   # this project: build/pga_visualiser_mockup.html
 ```
 
-The page that readers run never holds a mockup. The `mockup` verb compiles the bridge with
-`-d:mockup`, and only that define includes `src/browser/mockup.nim`. The verb then appends
+The page that readers run never holds a mockup. The `mockup` subcommand compiles the bridge with
+`-d:mockup`, and only that define includes `src/browser/mockup.nim`. The subcommand then appends
 `pages/mockup.html` to the page, and names the page after `TITLE_MOCKUP`. The panel reads the
 comparison from the bridge, so it holds no option and no scenario of its own. Its scripts, the
-measure and the panel, are TypeScript, which the `types` verb checks on each run, also while no
-comparison is open. The `mockup` verb fills them in at the token of `pages/mockup.html`, the measure
-first.
+measure and the panel, are TypeScript, which the `types` subcommand checks on each run, also while
+no comparison is open. The `mockup` subcommand fills them in at the token of `pages/mockup.html`,
+the measure first.
 
 | Part | What it holds |
 | --- | --- |
@@ -145,13 +146,13 @@ first.
 | `src/mockup/panel.ts` | The panel: it builds a scenario, marks targets, and shows each verdict. |
 | `src/mockup/measure.ts` | The measure of the panel: the verdict of each run, as pure functions. |
 | `pages/mockup.html` | The markup and the style of the panel. |
-| `tools/build.nim` | The `mockup` verb, which builds the page with all of them. |
+| `tools/build.nim` | The `mockup` subcommand, which builds the page with all of them. |
 
-No comparison is open now, so the `mockup` verb says so and stops. Each closed comparison stands
-in the history of `src/browser/mockup.nim`, and shows each part. A comparison defines four
+No comparison is open now, so the `mockup` subcommand says so and stops. Each closed comparison
+stands in the history of `src/browser/mockup.nim`, and shows each part. A comparison defines four
 routines, and `exports_mockup.nim` gives each one to the panel as an export. A comparison closed
-before that file existed exports the four calls itself. To build it again, rename each export to
-its routine, take `string` and `int` in place of `cstring` and `cint`, and remove `{.exportc.}`.
+before that file existed exports the four calls itself. To build it again, rename each export to its
+routine, take `string` and `int` in place of `cstring` and `cint`, and remove `{.exportc.}`.
 
 | Routine | Export | What it does |
 | --- | --- | --- |
@@ -177,7 +178,7 @@ To build the mockup for a new decision:
    with what the probe of the decision measured.
 6. Publish the mockup as an artifact of its own, and link it in the issue of the decision.
 7. When the Architect rules, build the chosen option into the project. In the same pull request,
-   remove the comparison and its hooks, and keep the panel, the verb and this section.
+   remove the comparison and its hooks, and keep the panel, the subcommand and this section.
 
 The panel compares what the steps asked with what the eye did. A wheel notch asks the eye's
 distance to Sol to scale by 1.12. A pinch asks it to scale by the ratio of the gaps of the fingers.
@@ -198,10 +199,10 @@ returns an error stops the run, even where the error is empty.
 src/pga_visualiser.nim        umbrella: bootstrap order, re-exports
 src/pga_visualiser/           geometry and model, reachable from either front-end:
                               objects, euclid, boundary, mesh, tessellate, camera,
-                              scene, selection, picking, marker, framing, interaction, fingers,
+                              scene, selection, picking, outline, framing, interaction, fingers,
                               storyboard, orrery, neighbourhood, starfield, history,
                               format, help, message, wording, look, timings,
-                              exceedance, ramp
+                              exceedance, ramp, typing, marking
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
 src/desktop/main.nim          desktop entry point: window, event loop, headless runs
 src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
@@ -216,10 +217,14 @@ src/desktop/kerning.nim alternates.nim  which letters close up, and which take a
 src/desktop/font_tables.nim   numbers and lists out of the tables of a font face
 src/desktop/touch.nim         a finger on those parts: tap, scroll and run on
 src/desktop/glide.nim         where a panel stands in each frame, after the wheel or a key
+src/desktop/anchoring.nim     how far it scrolls, so that what shows stays as rows above it change
+src/desktop/choosing.nim      what is lit in list that field opens, by keys and by pointer
 src/desktop/speech.nim        what each control says, to a screen reader and to the log
 src/desktop/accesskit.nim     bindings to the library that answers a screen reader
 src/desktop/dialog.nim        the system's own dialog for the path of a file
 src/desktop/arena.nim         scratch arena the exporters write through
+src/desktop/texts.nim         each text that a panel writes, and what the mouse marks of it
+src/desktop/outside.nim       the mouse of Windows, for the one run that moves it
 src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend
 src/browser/mockup.nim        the open comparison, which `-d:mockup` alone includes
@@ -228,24 +233,25 @@ src/browser/*.ts              DOM, WebGL and event wiring alone; gated file kind
 src/mockup/panel.ts           the comparison panel, which the mockup page alone carries
 src/mockup/measure.ts         the panel's measure, which the drive harness checks alone
 pages/shell.html              committed markup, with tokens the build fills
-tools/build.nim               the build driver: declare, types, web, stretched,
+tools/build.nim               the build script: declare, types, web, stretched,
                               mockup, drive, desktop, driven, windows, wine, alike, assets,
-                              head, system, endian, clean
+                              head, system, system-windows, endian, clean, wander
 tools/catalogue.nim           the catalogue of shown words, read as text
 tools/front_ends.nim          each word that the page or the window alone shows, and why
 tools/alike.nim               the states both front-ends walk, and what differs between them
+tools/wander.nim              a walk of both that chance writes from a seed
 tools/literals.nim            each word that a front-end writes itself, read pure
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
 tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
-tools/windows.nim             the text beside the window for Windows, and its scales, pure
+tools/windows.nim             the text beside the window for Windows, its scales and its runs, pure
 tools/woff2.nim               a font face of the page unpacked for the window
-tools/drive/                  the Playwright harness the drive verb runs
+tools/drive/                  the Playwright harness the drive subcommand runs
 tests/suites.nim              every law, over one seeded pool of objects
 tests/suites/                 one module for each suite, and the pool they share
 tests/test_4d.nim             C backend, shipped capacities
 tests/test_4d_small.nim       C backend, small capacities
-tests/test_4d_browser.nim     JS backend, same suite
+tests/test_4d_browser*.nim    JS backend, same suite in five parts
 dependencies/                 PGA library, restored by Atlas; never committed
 ```
 
@@ -257,10 +263,11 @@ pull request, and in the message that says the work is ready.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [PGA Visualiser][home] ![][home.svg] | home | points, lines and planes in 3D, built by algebra |
+| [PGA Visualiser][home] ![][home.svg] | tool | points, lines and planes in 3D, built by algebra |
 
 [home]: https://claude.ai/artifact/MPkWJfAdRAhmzL4gqvGpPf
 [home.svg]: pages/pictures/pga_visualiser.svg
+[shot]: shot.png
 
 The URL lives here, so that a reader of this repository finds where the page is published. The first
 row is the home page of the project, and this is its one page. `koch build-home` shows its picture

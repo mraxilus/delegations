@@ -20,8 +20,24 @@ what two test pages showed.
 **For settings, write one table, as a constant.** Each row names a setting in both languages, and
 says what it takes. The text of its enum member is one plain word, as `glow`, since the file holds
 it bare. `tests/suites/lamps.nim` is such a program, and `src/tailor/settings.nim` derives its
-actions, its words and its file. A row with no value is a button, and the program says in `pressed`
-what it does.
+actions, its words and its file.
+
+A row with no value is a button, and the program says in `pressed` what it does. A row can also take
+words and hold none, as "find". `dialogue.last` then holds the words, and `dialogue.runs` rises with
+each run, since two equal runs look alike.
+
+**One undo takes back one thing that a person did.** For a slider, write a name into
+`dialogue.group_undo` before each step, and empty it after. All steps of one name are then one undo.
+Give a new name once the person pauses, as `grouped` in `programs/frames.nim` does.
+
+A program that keeps a text of its own numbers its versions, in `settings.revision`. As a person
+starts to write, put a new version into your list, and pass its number to `replace`. Each letter
+after that changes that version in place, and passes nothing. A pause ends the version, and so does
+a change of a setting, an undo or a redo. One undo then gives back the settings or the text,
+whichever changed last.
+
+A program whose state wraps the settings gives `isAlike` for it, as `programs/editors.nim` does.
+Else the choice of a value that shows already takes a step of undo.
 
 A page shows `dialogue.choices[dialogue.cursor]` while `dialogue.is_choosing` holds. A person who
 only steps and takes then sees what `take` would run.
@@ -100,9 +116,9 @@ From this folder, `nim r tools/build.nim page` builds the pages into `build/page
 [editor.svg]: pages/pictures/editor.svg
 
 The first row is the home page, which `nim r koch build-home contributor/common/tailor` builds from
-this table. Each other page takes the path in its title and above its heading from it too
-(`tools/page.nim`).
+this table. Each other page takes the path in its title from it too (`tools/page.nim`).
 
 ## Status
 
-The module and its two test pages are here. No project imports this one yet.
+The module and its two test pages are here. `curator/teacher` imports it, for the settings, the keys
+and the lines of its page.

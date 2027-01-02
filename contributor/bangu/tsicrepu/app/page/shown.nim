@@ -1,4 +1,5 @@
 ## Give markup of syllables and of card of one, which page writes as it stands.
+##   Card takes classes of shared sidebar (`ricysoho/style`, #1920), so it looks as on other pages.
 ##   Page writes each letter as listener gave it, so text on page is text that parser reads.
 ##   Apart from elements of browser, so suite reads markup with no browser (`test_shown.nim`).
 
@@ -37,17 +38,25 @@ func reasons*(leaf: Leaf): seq[Reason] =
   Reason.toSeq.filterIt(leaf.chances[it] > 0).sortedByIt(-int(leaf.chances[it]))
 
 
-func toCard*(leaf: Leaf, language: Language): string =
-  ## Give markup of card of one syllable: its kind, its time, its stress, then its reasons.
+func toTitles*(leaf: Leaf, language: Language): string =
+  ## Give markup of head of card of one syllable: its letters, then its kind.
   let kind = if leaf.kind == KindLeaf.Missing: Message.CardMissing else: Message.CardSyllable
-  result = &"<h2 class=\"name\" lang=\"jbo\" translate=\"no\">{leaf.letters}</h2>" &
-      &"<p class=\"kind\">{kind.words(language)}</p>" &
-      &"<p>{language.span(int(leaf.time_start), int(leaf.time_finish))}</p>"
-  if leaf.stress.isSome: result.add &"<p>{language.stress(int(leaf.stress.get))}</p>"
+  &"<h2 class=\"title\" lang=\"jbo\" translate=\"no\">{leaf.letters}</h2>" &
+      &"<span class=\"kind\">{kind.words(language)}</span>"
+
+
+func toParts*(leaf: Leaf, language: Language): string =
+  ## Give markup of rest of that card: its time, its stress, then its reasons.
+  result = "<div class=\"parts\">" &
+      &"<p class=\"meaning\">{language.span(int(leaf.time_start), int(leaf.time_finish))}</p>"
+  if leaf.stress.isSome:
+    result.add &"<p class=\"meaning\">{language.stress(int(leaf.stress.get))}</p>"
+  result.add "</div>"
   let reasons = leaf.reasons
   if reasons.len == 0: return
-  result.add &"<p class=\"label\">{Message.CardReasons.words(language)}</p><ul>"
+  result.add &"<div><h3 class=\"heading\">{Message.CardReasons.words(language)}</h3>" &
+      "<ul class=\"reasons\">"
   for reason in reasons:
     result.add &"<li><b>{language.share(int(leaf.chances[reason]))}</b> " &
         &"{reason.words(language)}</li>"
-  result.add "</ul>"
+  result.add "</ul></div>"

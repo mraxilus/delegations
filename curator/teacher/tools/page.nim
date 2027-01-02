@@ -40,8 +40,13 @@ import ../app/shown
 import ./drive
 
 
-type RunSuite = tuple[mode: string, is_false: bool, width, height: int]
-  ## Define one run of suite: its mode, whether page speaks false language, and its window.
+type  #  Define run of suite, and place of page among others.
+  Route = object  ## Define what koch says of page.
+    title: string  ## Hold names of pages above it, and then its own.
+    addresses: Table[string, string]  ## Hold address of each page above it, by its name.
+
+  RunSuite = tuple[mode: string, is_false: bool, width, height: int]
+    ## Define one run of suite: its mode, whether page speaks false language, and its window.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|drive|" &
@@ -81,6 +86,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_WORD = "@WORD:"  ## Hold token of words that no element shows: `@WORD:<Message>@`.
   TOKEN_LANGUAGE = "@LANGUAGE@"  ## Hold token of tag of language in shell.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
+  TITLE_EMPTY = "<title lang=\"en\"></title>"  ## Hold title of shell, which build fills.
   OPTIONS_SCRIPT = [
     "-d:release", "--boundChecks:off", "--overflowChecks:off", "--rangeChecks:off",
     "-d:teacher.modulus=5",
@@ -183,11 +189,9 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
-proc addressesAbove(): Table[string, string] =
-  ## Ask koch for address of each page that stands above this one, by its name.
-  ##   So record of each page holds its address, and nobody types one here.
-  ##   Refuse title that koch gives otherwise.
-  const title = Message.Title.words(LANGUAGE_FIRST)
+proc readRoute(): Route =
+  ## Ask koch for title of page, and for address of each page that stands above it, by its name.
+  ##   So record of each page holds both, and nobody types one here.
   let (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
       " name-pages " & PROJECT & " --root:" & quoteShell(PATH_KOCH.parentDir))
   if code != 0:
@@ -196,16 +200,18 @@ proc addressesAbove(): Table[string, string] =
 
   # Take three lines of page: its title, its address, and path to it as links.
   let lines = output.strip.splitLines
-  if lines.len != 3 or lines[0] != title:
-    raise newException(ValueError, "Koch should name one page, `" & title & "`; got `" &
+  if lines.len != 3:
+    raise newException(ValueError, "Koch should name one page of `" & PROJECT & "`; got `" &
         output.strip & "`.")
-  for link in lines[2].strip.parseXml.findAll("a"): result[link.innerText] = link.attr("href")
+  result.title = lines[0]
+  for link in lines[2].strip.parseXml.findAll("a"):
+    result.addresses[link.innerText] = link.attr("href")
 
 
 proc filledPage(
-  shell, script: string; faces, addresses: Table[string, string]; is_false: bool
+  shell, script: string; faces: Table[string, string]; route: Route; is_false: bool
 ): string =
-  ## Fill shell: words, tag of language, addresses and font faces, then script.
+  ## Fill shell: title, words, tag of language, addresses and font faces, then script.
   ##   Refuse token left unfilled, and page above that no link of shell names.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
@@ -214,6 +220,12 @@ proc filledPage(
   # Drop comment that opens shell, since it spells tokens and ships to nobody.
   let (opens, closes) = (shell.find("<!--"), shell.find("-->"))
   result = shell[0..<opens] & shell[closes+4..^1]
+
+  # Fill title, which is path of page, and so no word of table.
+  if result.count(TITLE_EMPTY) != 1:
+    raise newException(ValueError, "Shell should hold `" & TITLE_EMPTY & "` once.")
+  result = result.replace(TITLE_EMPTY,
+      TITLE_EMPTY.replace("></", ">" & xmltree.escape(route.title) & "</"))
 
   # Fill words and tag of language.
   #   Mark of element stays beside its words, since script reads it (`app/wording.nim`).
@@ -237,9 +249,11 @@ proc filledPage(
     let
       link = &"{TOKEN_ADDRESS}\" data-word=\"{message}\""
       name = message.words(LANGUAGE_FIRST)
-    if name in addresses:
-      result = result.replace(link, link.replace(TOKEN_ADDRESS, xmltree.escape(addresses[name])))
-  for name, address in addresses:
+    if name in route.addresses:
+      result = result.replace(link, link.replace(
+        TOKEN_ADDRESS, xmltree.escape(route.addresses[name])
+      ))
+  for name, address in route.addresses:
     if xmltree.escape(address) notin result:
       raise newException(ValueError, "Shell should link `" & name & "`.")
 
@@ -269,9 +283,9 @@ proc writePages(kinds: openArray[bool]) =
   ## Build page of each kind from its compiled script, write it, and print its path and digest.
   let
     shell = readFile(PATH_SHELL)
-    (faces, addresses) = (shell.fontFaces, addressesAbove())
+    (faces, route) = (shell.fontFaces, readRoute())
   for is_false in kinds:
-    let page = shell.filledPage(readFile(is_false.scriptPage.output), faces, addresses, is_false)
+    let page = shell.filledPage(readFile(is_false.scriptPage.output), faces, route, is_false)
     writeFile(is_false.path, page)
     echo is_false.path
     echo "sha256 ", page.digestText, ", bytes ", page.len

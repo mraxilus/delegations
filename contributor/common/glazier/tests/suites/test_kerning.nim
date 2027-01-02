@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[random, sequtils, strutils, unicode, unittest]
+import std/[random, sequtils, strformat, strutils, unicode, unittest]
 
 import ../../src/glazier/kerning
 import ./[fixtures, font_faces]
@@ -12,7 +12,6 @@ import ./[fixtures, font_faces]
 
 const  #  Name glyphs, which are ASCII codes here.
   (A, B, O, T, V) = (ord('A'), ord('B'), ord('O'), ord('T'), ord('V'))
-  ADVANCE = 4  ## Mark record that holds how far next letter moves.
   SAMPLES = 60  ## Count random font faces that are held against pairs they were built of.
 
 var KERNING: Kerning  ## Hold moves; each test reads own font face into it.
@@ -27,13 +26,6 @@ func `=~`(a, b: float): bool = abs(a - b) <= 1e-6 * max(abs(b), 1)
 
 proc pair(before, letter: char): float = float(KERNING.move(Rune(before), Rune(letter)))
   ## Read move of pair.
-
-
-func pairs(first: int, seconds: openArray[(int, int)]): seq[uint8] =
-  ## Write pairs of one first glyph, listed one by one.
-  var set = words(seconds.len)
-  for (second, move) in seconds: set.add words(second, move)
-  build([n(1), to(listed(first)), n(ADVANCE), n(0), n(1), to(set)])
 
 
 randomize(0)
@@ -79,9 +71,28 @@ suite "GPOS — Glyph Positioning Table":
     check pair('O', 'O') == 0  # GPOS, PairPosFormat2: Coverage names each first letter.
 
 
+  test "a class is found among ranges of any count, and in no gap of them":
+    # Ranges are searched by halves, so each count from one to eight is asked.
+    for count in 1..8:
+      var ranges = words(2, count)
+      for i in 0..<count: ranges.add words(A + 3 * i, A + 3 * i + 1, i + 1)
+      var part = @[
+        n(2), to(ranged((A, ord('Z')))), n(ADVANCE), n(0), to(ranges), to(words(1, O, 1, 1)),
+        n(count + 1), n(2),
+      ]
+      for i in 0..count: part.add [n(0), n(-10 * i)]
+      KERNING.read(fontFace({"GPOS": layout([("kern", @[0])], [lookup(2, part.build)])}), glyphs())
+      for letter in 'A'..'Z':
+        let
+          at = ord(letter) - A
+          class = if at mod 3 < 2 and at div 3 < count: at div 3 + 1 else: 0
+        checkpoint &"{count} {letter}"
+        check pair(letter, 'O') =~ -0.01 * float(class)  # Common Tables, ClassDef format 2.
+
+
   test "a lookup moves a pair by its first subtable that names it, and lookups add up":
     let
-      first = lookup(2, pairs(A, [(V, -80)]), pairs(A, [(V, -5), (O, -20)]))
+      first = lookup(2, pairs(A, [(V, -80)]), pairs(A, [(O, -20), (V, -5)]))
       second = lookup(2, pairs(A, [(V, 30)]))
     KERNING.read(fontFace({"GPOS": layout([("kern", @[0, 1])], [first, second])}), glyphs())
     check pair('A', 'V') =~ -0.05  # GPOS, Table Organization.

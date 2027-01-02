@@ -6,7 +6,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/math
+import std/[math, options]
 
 
 type  #  Define size and box, both in whole units but for box of layout.
@@ -46,11 +46,16 @@ func frameDrawn*(frame: FrameLaid, scale: float): Frame =
   ##     So box shares its edge with neighbour, and its size can vary by one.
   ##   Size that comes to nothing so is one where it holds more than 4 of 64, as thin line does.
   ##     Size below zero stays below, and nobody draws it.
-  ##   Numbers must stand within 32 bits once scaled, as `draw` in `textures.nim` holds.
-  const (parts, parts_least) = (64, 4)
+  ##   Number past 8 million pixels is cut to that, so place and size add up in 32 bits of page.
+  ##     Browser cuts it at four times as many, and no window shows either.
+  ##   Box with number that is none has no place, so it takes no pixel.
+  const (parts, parts_least, parts_most) = (64, 4, float(1 shl 29))
+  let sum = abs(frame.x) + abs(frame.y) + abs(frame.width) + abs(frame.height)
+  if not (sum < Inf): return
 
-  func cut(at: float): int = int(rounded(at * scale) * float(parts))
+  func cut(at: float): int =
     ## Give number in 64ths of pixel of screen, cut towards zero.
+    int(clamp(rounded(at * scale) * float(parts), -parts_most, parts_most))
 
   func whole(place: int): int = floorDiv(place + parts div 2, parts)
     ## Round place to pixel.
@@ -62,6 +67,14 @@ func frameDrawn*(frame: FrameLaid, scale: float): Frame =
 
   let (x, y) = (frame.x.cut, frame.y.cut)
   (x.whole, y.whole, x.size(frame.width.cut), y.size(frame.height.cut))
+
+
+func within*(frame: FrameLaid; x, y: float): Option[tuple[x, y: float]] =
+  ## Give place from upper left corner of box, in pixels of layout; none where it stands outside.
+  ##   Pointer and finger ask alike. Edge between two boxes belongs to right or lower one.
+  let place = (x - frame.x, y - frame.y)
+  if place[0] >= 0 and place[1] >= 0 and place[0] < frame.width and place[1] < frame.height:
+    result = some((x: place[0], y: place[1]))
 
 
 func middle*(frame: Frame): tuple[x, y: int] =

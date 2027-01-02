@@ -11,7 +11,7 @@
 
 import std/[asyncjs, jsffi, sequtils, strutils]
 
-import ../../src/browser/[editor, text_layers]
+import ../../src/browser/[settings, text_layers]
 import ./[page, report, samples]
 
 
@@ -307,8 +307,8 @@ proc runSuite() {.async.} =
         chosenShown().isInPart(wordCaret()), "choice in card goes back to text, at its part: " &
         $selector & " gives `" & $chosenShown() & "` at word `" & $wordCaret() & "`"
   expectThat ways == 3, "card holds each kind of control; got `" & $ways & "`"
-  expectThat keysShown("#lesson [data-action=Wider]") == "Alt+↑" or
-      keysShown("#lesson [data-action=Narrower]") == "Alt+↓", "control of card shows its key"
+  expectThat keysShown("#lesson [data-action=wider]") == "Alt+↑" or
+      keysShown("#lesson [data-action=narrower]") == "Alt+↓", "control of card shows its key"
   press("Escape")
   ended "Choice in card goes back to text, at part that it chose"
 
@@ -324,8 +324,8 @@ proc runSuite() {.async.} =
   expectThat keysShown("#count-problems") == "Alt+N" and keysShown("#lesson .close") == "Esc",
       "count of problems and button that shuts card show their keys; got `" &
       $keysShown("#count-problems") & "` and `" & $keysShown("#lesson .close") & "`"
-  expectThat keysShown("#lesson [data-action=Structure]") == "Alt+U",
-      "card shows key of structure; got `" & $keysShown("#lesson [data-action=Structure]") & "`"
+  expectThat keysShown("#lesson [data-action=structure]") == "Alt+U",
+      "card shows key of structure; got `" & $keysShown("#lesson [data-action=structure]") & "`"
   editor.inputted("insertText", "f")
   expectThat current().text == "mi klama f le zarci", "typing replaces problem word; got `" &
       $current().text & "`"
@@ -401,8 +401,8 @@ proc runSuite() {.async.} =
   selected(CARET_INNER, CARET_INNER)
   await nextFrame()
   press("/")
-  discard node("#show-english").click()
-  discard node("#show-english").click()
+  discard node("#set-glosses").click()
+  discard node("#set-glosses").click()
   press("Escape")
   expectThat selectionShown() == @[CARET_INNER, CARET_INNER], "switch of menu keeps caret; got `" &
       $selectionShown() & "`"
@@ -469,14 +469,14 @@ proc runSuite() {.async.} =
       "Shift+Tab before first item stays in menu"
   input.focused
   press("ArrowDown")
-  expectThat focusOn() == node("#show-bars"), "first item is first switch"
-  let was = node("#show-bars").checked.to(bool)
+  expectThat focusOn() == node("#set-bars"), "first item is first switch"
+  let was = node("#set-bars").checked.to(bool)
   press("Enter")
-  expectThat node("#show-bars").checked.to(bool) != was and
-      not node("#palette-back").hidden.to(bool) and focusOn() == node("#show-bars"),
+  expectThat node("#set-bars").checked.to(bool) != was and
+      not node("#palette-back").hidden.to(bool) and focusOn() == node("#set-bars"),
       "Enter flips switch, and menu stays on it"
   press(" ")
-  expectThat node("#show-bars").checked.to(bool) == was, "space flips it back"
+  expectThat node("#set-bars").checked.to(bool) == was, "space flips it back"
   press("g")
   expectThat focusOn() == input, "letter goes to search from any item"
   input.searched("new text")
@@ -531,19 +531,24 @@ proc runSuite() {.async.} =
 
   # ro se zukte cu jarco le batke be vo'a
   press("/")
-  for (selector, key) in [("label:has(#show-bars)", "Alt+R"), ("label:has(#show-english)", "Alt+G"),
-      ("label:has(#show-gloss)", "Alt+C"), ("label:has(#show-structure)", "Alt+U"),
-      ("[data-keyed=Meaning]", "Alt+M"), ("[data-keyed=Lines]", "Alt+W"),
-      ("[data-keyed=Labels]", "Alt+L")]:
+  for (selector, key) in [("label:has(#set-bars)", "Alt+R"),
+      ("label:has(#set-quotations)", "Alt+Q"), ("label:has(#set-glosses)", "Alt+G"),
+      ("label:has(#set-classes)", "Alt+C"), ("label:has(#set-structure)", "Alt+U"),
+      ("[data-keyed=names]", "Alt+M"), ("[data-keyed=lines]", "Alt+W"),
+      ("[data-keyed=language]", "Alt+L")]:
     expectThat keysShown(cstring(selector)) == cstring(key), "menu shows key of " & selector &
         "; got `" & $keysShown(cstring(selector)) & "`"
-  press("Escape")
-  for action in Action:
-    let shown = cstring(SHORTCUTS[action].shown)
+  discard node("#about summary").click()
+  await nextTask()
+  await nextTask()
+  for key in KEYS_FIRST:
+    let shown = cstring(key.chord.shownChord(is_apple = false))
     var found_key = false
     for kbd in DOCUMENT.querySelectorAll("#about kbd"):
       if kbd.textContent.to(cstring) == shown: found_key = true
-    expectThat found_key, "fold of keys lists `" & $shown & "` of `" & $action & "`"
+    expectThat found_key, "fold of keys lists `" & $shown & "` of `" & $key.action & "`"
+  discard node("#about summary").click()
+  press("Escape")
   expectThat keysShown("#palette-open") == "/", "menu button shows its key"
   ended "Each choice shows its key where writer sees it, and one list holds them all"
 

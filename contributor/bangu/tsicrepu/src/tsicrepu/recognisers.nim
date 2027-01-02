@@ -1,10 +1,10 @@
 ## Run model that gives chance of each phonetic symbol over time.
 ##   Model is ZIPA small, network that hears sounds of any language and knows no word (#919D1).
-##     Verb `teach` taught it lojban in short window (`app/teach.nim`), and form of its file stayed.
+##     `teach` taught it lojban in short window (`app/teach.nim`), and form of its file stayed.
 ##     Cost: nothing here explains its weights, against II.8.
 ##     Every other module takes `Shares`, so other model can stand in for it.
 ##   Small part beside it reads stress from what its middle holds (`app/teaching/stresses.nim`).
-##     Driver joins both into one file, so model here gives two outputs.
+##     Build script joins both into one file, so model here gives two outputs.
 ##   ONNX Runtime runs it, as library of machine (`runtimes.nim`) or on page (`runtimes_page.nim`).
 
 {.experimental: "strictFuncs".}

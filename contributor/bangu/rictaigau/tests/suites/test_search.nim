@@ -193,6 +193,25 @@ suite "Internal: Search":
     check count_none >= COUNT_KIND_LEAST
 
 
+  test "Best match over several texts equals best of each text, over random texts":
+    var
+      rng = initRand(SEED_SEARCH)
+      count_found = 0
+    for k in 0..<COUNT_SEARCH:
+      let
+        query = newSeqWith(rng.rand(1..QUERY_LONGEST), rng.sample("ab '")).join.normal
+        texts = newSeqWith(rng.rand(0..4),
+            newSeqWith(rng.rand(0..TEXT_LONGEST), rng.sample("ab '")).join.normal)
+      var best = none(Match)
+      for text in texts:
+        let found = matched(query, text, Command)
+        if found.isSome and (best.isNone or found.get < best.get): best = found
+      checkpoint $(query, texts)
+      check matchedAny(query, texts, Command) == best
+      if best.isSome: count_found += 1
+    check count_found >= COUNT_KIND_LEAST
+
+
   test "Each part of a label matches the label in any case, and blank search matches each":
     for label in LABELS:
       for first in 0..<label.len:

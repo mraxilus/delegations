@@ -4,10 +4,10 @@
 ##     Each does same work for each object, and largest demo asked 50 million instructions of them.
 ##     Cost: work that only larger scene starts, as past some bound, stays unseen.
 ##   Frame here is walk of `main.renderFrame` with its `assembleMeshes`, and of
-##       `bridge.nimBuildFrame` with its markers.
+##       `bridge.nimBuildFrame` with its outlines.
 ##     None of them runs without window or page, so probe makes their calls itself.
 ##     Cost: step that front-end alone takes stays unseen: layout, upload, flattening, text.
-##     Cost: so do three small steps of both: focus dropped with its object, drag, and marker of
+##     Cost: so do three small steps of both: focus dropped with its object, drag, and outline of
 ##         hover and hold.
 ##   Each probe takes same scene, place of eye and time, so it does same work in each run.
 ##   Cost: page runs JavaScript of these calls, and nothing here counts that.
@@ -22,7 +22,7 @@ import pga
 import tallier/probes
 
 import ../src/pga_visualiser/[
-  camera, framing, history, interaction, marker, mesh, orrery, picking, scene, selection,
+  camera, framing, history, interaction, mesh, orrery, outline, picking, scene, selection,
   tessellate, wording,
 ]
 
@@ -50,7 +50,7 @@ var  #  Hold state of front-end in globals, since their size would cross stack; 
   SCRATCH: DrawScratch
   MARKS: array[OBJECTS_MAX, bool]
   HANDLES: array[OBJECTS_MAX, int]
-  MARKER_SHAPED: Marker
+  OUTLINE_SHAPED: Outline
   COUNT_MARKED, COUNT_FOUND = 0  # Count what frame marked, and what search kept.
 
 
@@ -67,7 +67,7 @@ proc drawWhereSeen(handle: int, bounds: ViewBounds) =
 
 
 proc drawFrame(now: float) =
-  ## Make records and markers of one frame at time `now`, as window orders them.
+  ## Make records and outlines of one frame at time `now`, as window orders them.
   ##   Page makes matrix after records, and same work of it.
   ##   Extent, matrix and placements end in globals of frame, as each reader of frame takes them.
   let aspect = WIDTH / HEIGHT
@@ -116,10 +116,10 @@ proc drawFrame(now: float) =
   for position in 0..<PICKED.len: PICKED.at(position).drawWhereSeen(bounds)
   PICKED.markOnto(MARKS, is_marked = false)
 
-  # Shape marker of each pick, whose comet travels on.
+  # Shape outline of each pick, whose comet travels on.
   for position in 0..<PICKED.len:
     let handle = PICKED.at(position)
-    if not markerFor(
+    if not outlineFor(
       PLACED[handle],
       SCENE_PROBED.radiusAt(handle),
       SCALE,
@@ -127,10 +127,10 @@ proc drawFrame(now: float) =
       VIEW,
       WIDTH,
       HEIGHT,
-      MARKER_SHAPED,
+      OUTLINE_SHAPED,
       travel = some(PULSE.travelAt(handle)),
     ): continue
-    PULSE.advance(handle, MARKER_SHAPED, SECONDS_FRAME)
+    PULSE.advance(handle, OUTLINE_SHAPED, SECONDS_FRAME)
     inc COUNT_MARKED
 
 

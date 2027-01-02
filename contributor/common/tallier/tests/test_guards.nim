@@ -11,17 +11,22 @@ cmd: "nim c --hints:off -d:testing -d:nimUnittestOutputLevel:PRINT_FAILURES $opt
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[marshal, os, osproc, sequtils, strutils, unicode, unittest]
+import std/[marshal, os, osproc, sequtils, strutils, unittest]
 
-import ../src/tallier/[guards, inspections]
+import ../src/tallier/[allocators, guards, inspections]
 
 
 const
   FOLDER_PROJECT = currentSourcePath().parentDir.parentDir
   PATH_PROGRAM = FOLDER_PROJECT / "tests" / "programs" / "guarded.nim"
+  PATH_GROWN = FOLDER_PROJECT / "tests" / "programs" / "grown.nim"
   PATH_LIMITED = FOLDER_PROJECT / "tests" / "programs" / "limited.nim"
+  PATH_LINKED = FOLDER_PROJECT / "tests" / "programs" / "linked.nim"
+  PATH_QUALIFIED = FOLDER_PROJECT / "tests" / "programs" / "qualified.nim"
   PATH_SPLIT = FOLDER_PROJECT / "tests" / "programs" / "split.nim"
+  PATH_WALKED = FOLDER_PROJECT / "tests" / "programs" / "walked.nim"
   PATH_COMMAND = FOLDER_PROJECT / "tools" / "guard.nim"
+  LENGTH_NAME = 210  ## Bound names of routines that baseline holds here: longer than two lines.
   BUILD_BEFORE = Baseline(
     nim: "2.4.4",
     compiler: "GCC 13.3.0",
@@ -152,14 +157,22 @@ suite "Internal: Guards":
 
 
   test "baseline of any text is written as module of lines that fit":
+    # Tracer is that of page, whose text would fit but for name of its field before it (#2220).
     var baseline = BUILD_BEFORE
-    baseline.compiler = "GCC \"13\" \\ of \t tab"
+    baseline.compiler = "GCC \"13\" \\ of \t tab,\nand \"" & "∧".repeat(200) & "\"" &
+      "\x80".repeat(200)  # It is no UTF-8, so these bytes make no sign (found by reviewer).
     baseline.flags = "-d:release " & "--passC:-fsome-long-flag=1 ".repeat(12) & "-d:last"
+    baseline.tracer = "HeadlessChrome/153.0.8010.12 1280x800 --disable-smooth-scrolling " &
+      "--font-render-hinting=none"
     baseline.costs.add Cost(name: "`==` of a/b", counts: [1, 1_234_567, 0, 0, 0, 0, 0, 0, 0, 0, 0])
     for count in Count: baseline.costs[0].counts[count] = 1_234_567_890
     baseline.costs[1].uncounted = {Count.BytesRead, Count.CallsLibrary}
+    baseline.costs[2].uncounted = {Count.low..Count.high}
+    for length in 0..LENGTH_NAME:  # Name of one word, then name with word at its end.
+      for name in ["x".repeat(length), "x".repeat(length) & " of module"]:
+        baseline.costs.add Cost(name: name)
     let text = baseline.toModule("folder/some.nim")
-    for line in text.splitLines: check line.runeLen <= 100
+    for line in text.splitLines: check line.len <= 100
     check "Instructions: 1_234_567" in text and "`some.nim`" in text
     check text.readBack == baseline
 
@@ -174,7 +187,7 @@ suite "Internal: Guards":
     discard run(quoteShellCommand(
       [command, "--flags:-d:is_crowded", PATH_PROGRAM, path]))
     let baseline = readFile(path).readBack
-    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 11
+    check baseline.flags == FLAGS_GUARD & " -d:is_crowded" and baseline.costs.len == 12
     let verdict = guard(PATH_PROGRAM, baseline)
     check verdict == Verdict()
     for arguments in [@[command], @[command, PATH_PROGRAM], @[command, path, path]]:
@@ -190,7 +203,7 @@ suite "Internal: Guards":
     for cost in before.costs.mitems:
       if cost.name == "countUp of guarded": dec cost.counts[Count.Instructions]
       if cost.name == "growList of guarded": inc cost.counts[Count.CallsAllocator]
-      if cost.name == "copyList of guarded": cost.counts[Count.BytesReadLibrary] -= 100
+      if cost.name == "readNumber of guarded": dec cost.counts[Count.BytesReadLibrary]
     let verdict = guard(PATH_PROGRAM, before)
     check verdict.findings.len == 1
     check verdict.findings[0].startsWith("`countUp of guarded` got dearer in Instructions; got `")
@@ -203,13 +216,16 @@ suite "Internal: Guards":
     for cost in BEFORE.costs: names.add cost.name
     check names == @["count_down of C", "answerKey of guarded", "copyList of guarded",
       "copyList of guarded#2",
-      "countUp of guarded", "growList of guarded", "mixTwo of guarded",
+      "countUp of guarded", "growList of guarded", "mixTwo of guarded", "readNumber of guarded",
       "squareUnread of guarded", "walkFar of guarded"]
     check BEFORE.find("copyList of guarded#2").counts[Count.Calls] == 2
     check BEFORE.find("growList of guarded").counts[Count.CallsAllocator] >= 3
-    let copying = BEFORE.find("copyList of guarded").counts
-    check copying[Count.BytesReadLibrary] >= 8_000 and copying[Count.CallsLibrary] >= 1
-    for inspected in inspect(PATH_PROGRAM, flags = FLAGS_GUARD).routines:
+    let
+      copying = BEFORE.find("copyList of guarded").counts
+      reading = BEFORE.find("readNumber of guarded").counts
+    check copying[Count.BytesRead] >= 8_000 and copying[Count.CallsLibrary] == 0
+    check reading[Count.BytesReadLibrary] >= 4 and reading[Count.CallsLibrary] == 1
+    for inspected in PATH_PROGRAM.inspectApart(FLAGS_GUARD).routines:
       if not inspected.is_apart: continue
       let (whole, shared, allocator) =
         (inspected.share.whole, inspected.share.shared, inspected.share.allocator)
@@ -225,6 +241,45 @@ suite "Internal: Guards":
           whole.bytes_read and
         it.counts[Count.BytesWritten] + shared.bytes_written + allocator.bytes_written ==
           whole.bytes_written)
+
+
+  test "walk of memory counts in program itself, and hangs on no place and on no processor":
+    # C library reads short text otherwise right before end of page (#2218).
+    #   It also picks routines by processor, and setting of it hides what that can do.
+    let walked = takeBaseline(PATH_WALKED)
+    check walked.costs.len == 11
+    for cost in walked.costs: check cost.counts[Count.CallsLibrary] == 0
+    for place in [100, 4_090]:
+      check takeBaseline(PATH_WALKED, FLAGS_GUARD & " -d:walked.place=" & $place).costs ==
+        walked.costs
+    putEnv("GLIBC_TUNABLES", "glibc.cpu.hwcaps=-AVX2,-AVX2_Usable,-EVEX,-MOVBE,-SSE4_2")
+    defer: delEnv("GLIBC_TUNABLES")
+    check takeBaseline(PATH_WALKED) == walked
+
+
+  test "program keeps each name of its modules, though Guard imports one of its own":
+    check takeBaseline(PATH_QUALIFIED).costs.mapIt(it.name) == @["countUp of walks"]
+
+
+  test "library that program links walks memory of program by same routines":
+    let library = FOLDER / "liblinked.so"
+    discard run("nim c --app:lib -d:danger --hints:off --nimcache:" &
+      quoteShell(FOLDER / "cache_linked") & " -o:" & quoteShell(library) & " " &
+      quoteShell(PATH_LINKED))
+    let linked = takeBaseline(PATH_LINKED, FLAGS_GUARD & " -d:linked.library=" & library).costs[0]
+    check linked.counts[Count.CallsLibrary] == 1
+    check linked.counts[Count.BytesRead] >= 4_096 and linked.counts[Count.BytesWritten] >= 4_096
+    check linked.counts[Count.BytesReadLibrary] < 100
+
+
+  test "one call that walks long run costs less than loop of program that it can replace":
+    # Build without checks, so loop is as short as gcc writes it; flag keeps it from calling walk.
+    let walked = takeBaseline(
+      PATH_WALKED, FLAGS_GUARD & " -d:danger --passC:-fno-tree-loop-distribute-patterns")
+    for name in ["compare", "copy", "fill", "find"]:
+      checkpoint name
+      check walked.find(name & "Block of walked").counts[Count.Instructions] <
+        walked.find(name & "Each of walked").counts[Count.Instructions]
 
 
   test "one slow call of ten raises dearest call, and leaves first and middle one as they were":
@@ -280,6 +335,45 @@ suite "Internal: Guards":
     check names == @["countUp of guarded"]
 
 
+  test "allocator stands apart, whatever lists program has, and nothing else goes with it":
+    # Compiler put it inline beside lists of three other kinds, where it had no name (#2266).
+    #   Objects by reference lost each of their calls into it so, also with no neighbour.
+    #   Linker put weak routine inline with `-d:lto`, since it sees whole program.
+    let grown = takeBaseline(PATH_GROWN)
+    check takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:is_crowded").costs == grown.costs
+    check takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:lto -d:is_crowded").costs ==
+      takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:lto").costs
+    check grown.find("chainNodes of grown").counts[Count.CallsAllocator] == 2 * 100
+    # List of texts is routine of runtime too, and its name is that of one in allocator.
+    let longer = takeBaseline(PATH_GROWN, FLAGS_GUARD & " -d:grown.count=10_000")
+    for name in ["listTexts of grown", "listNumbers of grown"]:
+      checkpoint name
+      check longer.find(name).counts[Count.Instructions] >= 10_000
+      check longer.find(name).counts[Count.CallsAllocator] == 1
+
+
+  test "routine of allocator is told by its name, and header holds each that can be weak":
+    for (symbol, is_allocator, is_weak) in [
+      ("alignedRealloc_u0__system", true, true),
+      ("collectCycles_u0__system", true, true),
+      ("dealloc", true, true),  # Compiler calls it by its name alone.
+      ("deallocOsPages_u0__system", true, false),  # Two collectors declare it inline.
+      ("isOnStack_u0__system", true, true),  # Its pragma holds `noinline`.
+      ("newSeq", true, true),  # List of older collector is block of allocator.
+      ("newSeq_u9__system", false, false),  # List of texts is work of its caller.
+      ("rawAlloc_u0__system", true, true),
+      ("realloc_u0__system", true, true),
+      ("resize_u3__system", false, false),
+      ("unsureAsgnRef", true, false),
+      ("alloc_u0__grown", false, false),
+      ("main", false, false),
+    ]:
+      checkpoint symbol
+      check symbol.isAllocator == is_allocator
+      check symbol.isWeak == is_weak
+      check "#pragma weak " & symbol & "\n" in HEADER_ALLOCATOR == is_weak
+
+
   test "each flag of guard keeps neighbour of one program from moving its probe":
     # Fault of each program shows with gcc 13.3.0 on 2026-12-28, so other gcc can ask for other one.
     const
@@ -314,6 +408,9 @@ suite "Internal: Guards":
       (PATH_PROGRAM.parentDir / "trees.nim", "", "must mark"),
       (PATH_PROGRAM, " -d:is_idle", "got none for `neverRun of guarded`"),
       (PATH_PROGRAM, " -d:is_threaded", "one thread"),
+      # Both builds spell names that header lacks, so gcc puts allocator inline there.
+      (PATH_GROWN, " --debugger:native", "`alignedRealloc` in `prepareSeqAddUninit`"),
+      (PATH_GROWN, " --backend:cpp", "`alignedRealloc` in `"),
     ]:
       checkpoint told
       try:

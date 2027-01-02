@@ -22,7 +22,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[strutils, unicode]
+import std/[options, strutils, unicode]
 
 from ../src/rictadni/suggestions import escapeMarkup
 
@@ -35,6 +35,23 @@ type  #  Define words of page by message and language.
     # Say in bar what page holds, and offer its menu.
     BarAbout  ## Say after name of page what it holds, to screen reader.
     BarMenu  ## Offer menu, on button that opens it.
+    BoardRegion  ## Name board of letters to screen reader.
+    BoardDigits  ## Name group of digits to screen reader.
+    BoardMarks  ## Name group of marks that end and part words.
+    BoardBrackets  ## Name group of brackets and quote.
+    BoardSigns  ## Name group of each other sign.
+    BoardSpace  ## Offer to add space to text.
+    BoardLine  ## Offer to begin next line of text.
+    BoardBack  ## Offer to take last letter back.
+    BoardDone  ## Offer to end text, and to do what Enter does in its field.
+    VoiceStart  ## Offer to hear person, on button and in menu.
+    VoiceStop  ## Offer to stop, on that button while page listens.
+    VoiceListening  ## Say while page listens what person can say.
+    VoiceWriting  ## Say while it writes what they say into text how to stop.
+    VoiceNothing  ## Say that nothing stands where person named place or card.
+    VoiceEnded  ## Say that page hears person no more, though they did not ask for that.
+    VoiceFailed  ## Say that nothing hears person.
+    VoiceClose  ## Offer to take away what page said last of voice.
 
     # Name thing, list its tags, take its text, and offer gismu suggested for it.
     ThingRegion  ## Name whole column to screen reader.
@@ -50,7 +67,7 @@ type  #  Define words of page by message and language.
 
     # Read word chosen, command or report, on card.
     CardRegion  ## Name place of card to screen reader.
-    CardBlank  ## Say in place of card what click on gismu does, while no card is open.
+    CardStart  ## Say under text what click on gismu does, until first card opens.
     CardClose  ## Name button `×` that closes card, to screen reader.
     CardGismu  ## Name kind of tag under title, where it is one gismu.
     CardRefused  ## Say there that word reads as no tag.
@@ -74,19 +91,57 @@ type  #  Define words of page by message and language.
     MenuRedo  ## Offer to do change taken back again.
     MenuCopy  ## Offer to copy command that tags thing in front.
     MenuReport  ## Offer to read report of last ask.
+    MenuClear  ## Offer to empty text.
+    MenuRestore  ## Offer to put text back that act emptied, or that sample took place of.
     MenuProfile  ## Offer to show times of acts.
     MenuProfileHide  ## Offer to hide them, while they show.
+    MenuBehind  ## Offer to let text run on behind card, while it wraps beside it.
+    MenuWrap  ## Offer to wrap text beside card, while it runs on behind it.
+    MenuSettings  ## Offer to open file of settings, and name its card.
     MenuAbout  ## Name fold of keys and sources, on line that opens it.
     KeyMenu  ## Say what key that opens menu does.
     KeyWalk  ## Say what keys that walk menu do.
     KeySuggest  ## Say what key that asks for gismu does.
+    KeyListen  ## Say what key that starts and stops to hear does.
     KeyUndo  ## Say what key that takes last change of tags back does.
     KeyRedo  ## Say what keys that do it again do.
     KeyProfile  ## Say what key that shows times of acts does.
+    KeyLines  ## Say what key that changes what text does beside card does.
     KeyClose  ## Say what key that closes menu, card or panel of times does.
     NoteStorage  ## Say in fold where tags stay.
+    NoteVoice  ## Say in fold where voice goes.
+    NoteWalk  ## Say in fold how few keys reach each control.
     NoteSource  ## Name there source of meanings, as Logical Language Group asks.
     NoteHistory  ## Name there link to authors of sample that is article.
+
+    # Say what line of menu does, beside name that person types for it.
+    HelpEffort  ## Say what setting `effort` changes.
+    HelpFind  ## Say what `find` does with words after it.
+    HelpLines  ## Say what setting `lines` changes.
+    HelpModel  ## Say what setting `model` changes.
+    HelpOpen  ## Say what `open` does with name after it.
+    HelpPort  ## Say what setting `port` changes.
+    HelpRead  ## Say what `read` does with word after it.
+    HelpSample  ## Say what `sample` does with name after it.
+    HelpService  ## Say what setting `service` changes.
+    HelpTag  ## Say what `tag` does with words after it.
+    HelpTimes  ## Say what setting `times` changes.
+    HelpUntag  ## Say what `untag` does with word after it.
+    HelpWrite  ## Say what `write` does with words after it.
+
+    # Hold file of settings, on card.
+    SettingsHint  ## Say what file holds, and that each change counts at once.
+    SettingsEntry  ## Name field of text of file to screen reader.
+    SettingsSave  ## Offer to give file to person, on button.
+    SettingsOpen  ## Offer to take file of person, on button.
+    SettingsReset  ## Offer file of new person, on button.
+    SettingsBefore  ## Offer text that stood before other one took its place, on button.
+    SettingsAsked  ## Say that person has yet to allow file.
+    SettingsGiven  ## Say that browser has file.
+    SettingsFailed  ## Say that browser gave person no file.
+    SettingsForeign  ## Say that file chosen holds no settings of this project.
+    SettingsReplaced  ## Say that other text took place of that of person.
+    SettingsLost  ## Say that browser refuses to keep text.
 
     # Show times of acts, in panel of profile.
     ProfileTitle  ## Name panel, over rows of acts and to screen reader.
@@ -111,9 +166,15 @@ type  #  Define words of page by message and language.
     NoticeKept  ## Say that thing took each tag.
     NoticeHeld  ## Say that thing holds each tag given already.
     NoticeRemoved  ## Say that tag went from thing.
+    NoticeAbsent  ## Say that thing holds no tag that person asked to remove.
     NoticeUndone  ## Say that last change of tags was taken back.
     NoticeRedone  ## Say that change taken back was done again.
     NoticeCopied  ## Say that clipboard holds command.
+    NoticeCopiedBare  ## Say so where command leaves out what suggestions said of its tags.
+    NoticeLost  ## Say that browser refuses to keep value of setting.
+    NoticePress  ## Say that browser lists files only after person presses key.
+    NoticeLink  ## Say that page goes to other one only after person presses key.
+    NoticeSetting  ## Say that file of settings holds value that `suggester` reads.
 
     # Say beside button of text what ask does, or why it failed.
     StatusServer  ## Say that ask goes to server on machine of person.
@@ -150,6 +211,27 @@ const  #  Fix words of each message without value, language page shows, and mark
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
     Message.BarAbout: [Language.English: "tags in Lojban"],
     Message.BarMenu: [Language.English: "Menu"],
+    Message.BoardRegion: [Language.English: "Letters to choose from"],
+    Message.BoardDigits: [Language.English: "Digits"],
+    Message.BoardMarks: [Language.English: "Marks between words"],
+    Message.BoardBrackets: [Language.English: "Quote and brackets"],
+    Message.BoardSigns: [Language.English: "Other signs"],
+    Message.BoardSpace: [Language.English: "Space"],
+    Message.BoardLine: [Language.English: "New line"],
+    Message.BoardBack: [Language.English: "Take back"],
+    Message.BoardDone: [Language.English: "Done"],
+    Message.VoiceStart: [Language.English: "Speak"],
+    Message.VoiceStop: [Language.English: "Stop listening"],
+    Message.VoiceListening: [Language.English: "Listening. Say a line of the menu, or the words " &
+        "of a button."],
+    Message.VoiceWriting: [Language.English: "Writing into the text. Say “done” to stop, or " &
+        "“scratch that” to take a line back."],
+    Message.VoiceNothing: [Language.English: "Nothing here answers to that."],
+    Message.VoiceEnded: [Language.English: "Nobody listens any more. Press the microphone to " &
+        "go on."],
+    Message.VoiceFailed: [Language.English: "Nothing hears you: the microphone or the speech " &
+        "service refused."],
+    Message.VoiceClose: [Language.English: "Close"],
 
     Message.ThingRegion: [Language.English: "Thing to tag"],
     Message.ThingEntry: [Language.English: "name the thing: a path, a URL or a title"],
@@ -164,9 +246,9 @@ const  #  Fix words of each message without value, language page shows, and mark
         "illustrative."],
 
     Message.CardRegion: [Language.English: "Card of the word chosen"],
-    Message.CardBlank: [Language.English: "Click a gismu to keep it as a tag and read it here. " &
-        "Click it again to drop it. Its bar is the chance, as the model judges it, that a person " &
-        "who looks for the text searches by it."],
+    Message.CardStart: [Language.English: "Click a gismu to keep it as a tag and read it. " &
+        "Click it again to drop it. Its bar is how many of 100 searches for the text name it, as " &
+        "the model judges it."],
     Message.CardClose: [Language.English: "Close card"],
     Message.CardGismu: [Language.English: "gismu"],
     Message.CardRefused: [Language.English: "not a tag"],
@@ -189,23 +271,68 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.MenuUndo: [Language.English: "Undo last change of these tags"],
     Message.MenuRedo: [Language.English: "Redo last change of these tags"],
     Message.MenuCopy: [Language.English: "Copy as command of tagger"],
-    Message.MenuReport: [Language.English: "Read report of last suggestion"],
+    Message.MenuReport: [Language.English: "Report of last suggestion"],
+    Message.MenuClear: [Language.English: "Empty the text"],
+    Message.MenuRestore: [Language.English: "Bring your last text back"],
     Message.MenuProfile: [Language.English: "Show times of each act"],
     Message.MenuProfileHide: [Language.English: "Hide times of each act"],
+    Message.MenuBehind: [Language.English: "Run text on behind card"],
+    Message.MenuWrap: [Language.English: "Wrap text beside card"],
+    Message.MenuSettings: [Language.English: "Settings"],
     Message.MenuAbout: [Language.English: "Keys and sources"],
     Message.KeyMenu: [Language.English: "this menu"],
     Message.KeyWalk: [Language.English: "move in this menu, and choose"],
     Message.KeySuggest: [Language.English: "suggest gismu for the text"],
+    Message.KeyListen: [Language.English: "listen to you, or stop"],
     Message.KeyUndo: [Language.English: "undo last change of these tags"],
     Message.KeyRedo: [Language.English: "redo it"],
-    Message.KeyProfile: [Language.English: "times of each act"],
+    Message.KeyProfile: [Language.English: "show times of each act, or hide them"],
+    Message.KeyLines: [Language.English: "wrap text beside card, or run it on behind"],
     Message.KeyClose: [Language.English: "close menu, card or times"],
     Message.NoteStorage: [Language.English: "The tags stay in this browser alone, and each tab " &
         "of it shares them."],
+    Message.NoteVoice: [Language.English: "Your voice goes to whoever hears for this page, as " &
+        "the maker of this browser. They hear English alone."],
+    Message.NoteWalk: [Language.English: "Three keys can reach all of this page, once somebody " &
+        "writes them in Settings: `(key \"F2\" (next))`, and two more for `take` and `leave`. " &
+        "In a field, `take` opens letters to choose from."],
     Message.NoteSource: [Language.English: "Meanings come from the word lists of Logical " &
         "Language Group, Inc., 2904 Beau Lane, Fairfax VA 22031 USA, which placed them in the " &
         "public domain. The group is a source of more information on the lists and on Lojban."],
     Message.NoteHistory: [Language.English: "authors"],
+
+    Message.HelpEffort: [Language.English: "how long the model of suggester thinks"],
+    Message.HelpFind: [Language.English: "list things that have each of these tags"],
+    Message.HelpLines: [Language.English: "what the text does beside an open card"],
+    Message.HelpModel: [Language.English: "the model that suggester asks"],
+    Message.HelpOpen: [Language.English: "put the thing of this name in front"],
+    Message.HelpPort: [Language.English: "the port that suggester serves this page on"],
+    Message.HelpRead: [Language.English: "read what this word means as a tag"],
+    Message.HelpSample: [Language.English: "try the page on the sample of this name"],
+    Message.HelpService: [Language.English: "the service that suggester asks"],
+    Message.HelpTag: [Language.English: "tag the thing in front with each of these words"],
+    Message.HelpTimes: [Language.English: "how long each act takes, in a panel"],
+    Message.HelpUntag: [Language.English: "take each of these tags from the thing in front"],
+    Message.HelpWrite: [Language.English: "add these words to the text"],
+
+    Message.SettingsHint: [Language.English: "Each change counts at once. Suggester reads this " &
+        "file too, so save it for your command line. Type a setting in the menu, as " &
+        "`effort high`, and it stands here."],
+    Message.SettingsEntry: [Language.English: "File of settings"],
+    Message.SettingsSave: [Language.English: "Save as file"],
+    Message.SettingsOpen: [Language.English: "Open a file"],
+    Message.SettingsReset: [Language.English: "Start over"],
+    Message.SettingsBefore: [Language.English: "Bring back the text before"],
+    Message.SettingsAsked: [Language.English: "Claude asks you whether to save the file."],
+    Message.SettingsGiven: [Language.English: "Your browser has the file."],
+    Message.SettingsFailed: [Language.English: "The file was not saved. Copy the text instead."],
+    Message.SettingsForeign: [Language.English: "That file holds no settings of this page, so " &
+        "nothing changed."],
+
+    Message.SettingsReplaced: [Language.English: "This text counts now. The button after the " &
+        "others brings back the one before it."],
+    Message.SettingsLost: [Language.English: "This browser does not keep this text, so it holds " &
+        "for this visit alone. Save it as a file."],
 
     Message.ProfileTitle: [Language.English: "Times in ms"],
     Message.ProfileTry: [Language.English: "Try sizes"],
@@ -228,9 +355,16 @@ const  #  Fix words of each message without value, language page shows, and mark
     Message.NoticeKept: [Language.English: "Kept."],
     Message.NoticeHeld: [Language.English: "Kept already."],
     Message.NoticeRemoved: [Language.English: "Removed."],
+    Message.NoticeAbsent: [Language.English: "No such tag here."],
     Message.NoticeUndone: [Language.English: "Undone."],
     Message.NoticeRedone: [Language.English: "Redone."],
     Message.NoticeCopied: [Language.English: "Copied."],
+    Message.NoticeCopiedBare: [Language.English: "Copied. The command holds the tags alone, and " &
+        "not the English that came with them."],
+    Message.NoticeLost: [Language.English: "Not kept: this browser keeps no settings."],
+    Message.NoticePress: [Language.English: "Press Enter to choose the file."],
+    Message.NoticeLink: [Language.English: "Press Enter to leave for that page."],
+    Message.NoticeSetting: [Language.English: "Kept in settings, for suggester."],
 
     Message.StatusServer: [Language.English: "Sends text to suggester on this machine, which " &
         "asks with your key."],
@@ -357,10 +491,17 @@ func cardSpelled*(language: Language, rafsi: string): string =
   of Language.English: given("spelled " & rafsi.lojban)
 
 
-func cardSure*(language: Language, value: int): string =
-  ## Say with what confidence tag was suggested, on card.
+func cardSuggested*(language: Language; gloss: string; confidence: Option[int]): string =
+  ## Say with what gloss and what confidence tag was suggested, on card.
+  ##   Gloss is empty where index kept none, and confidence is none where model gave none.
+  ##   Gloss is English in every language of page, so quote marks set it apart.
+  let chance = if confidence.isSome: language.percent(confidence.get) else: ""
   case language
-  of Language.English: given("suggested at " & language.percent(value))
+  of Language.English: given(
+    if gloss.len == 0: "suggested at " & chance
+    elif confidence.isNone: "suggested as “" & gloss.plain & "”"
+    else: "suggested as “" & gloss.plain & "”, at " & chance
+  )
 
 
 func noticeTags*(language: Language, tags: string): string =
@@ -430,6 +571,76 @@ func noteWork*(language: Language; name, source: string): string =
   case language
   of Language.English: given("The sample " & name.lojban & " is this translation, without most " &
       "of its punctuation, as quotation marks and brackets: " & source.plain & ".")
+
+
+func voiceWhich*(language: Language, names: openArray[string]): string =
+  ## Ask which of buttons person means, whose names open alike, each with its place.
+  ##   Words that part them can be lojban, which no speech of browser writes, so place answers too.
+  case language
+  of Language.English:
+    var named: seq[string]
+    for k, name in names: named.add $(k + 1) & " " & name.plain
+    given("Say “take” and a number: " & named.join(", ") & ".")
+
+
+func settingsKey*(language: Language; line: int; chord, known: string): string =
+  ## Say that page knows no key of name that line of file of settings gives, and name that it
+  ##   knows; empty where it knows none.
+  case language
+  of Language.English:
+    given(
+      if known.len > 0:
+        "Line " & $line & ": this page knows no key `" & chord.plain & "`. Write `" & known & "`."
+      else: "Line " & $line & ": this page knows no key `" & chord.plain & "`."
+    )
+
+
+func settingsMoving*(language: Language; line: int; chord: string): string =
+  ## Say that key on line of file of settings moves focus, so page gives it to no act.
+  case language
+  of Language.English:
+    given("Line " & $line & ": `" & chord.plain & "` moves from control to control, so no act " &
+        "can have it.")
+
+
+func settingsProblem*(language: Language; line: int; problem: string): string =
+  ## Say what `tailor` finds wrong with line of file of settings; its words are in `language` too.
+  case language
+  of Language.English: given("Line " & $line & ": " & problem.plain)
+
+
+func boardCapitals*(language: Language; first, last: char): string =
+  ## Name group of capitals to screen reader, which says them as it says small letters.
+  case language
+  of Language.English: given("Capitals " & first & " to " & last)
+
+
+func settingsWalking*(language: Language; line: int; chord: string): string =
+  ## Say that field keeps key, so walk would end there, and name kind of key that it does not.
+  case language
+  of Language.English:
+    given("Line " & $line & ": a field keeps `" & chord.plain & "` for itself, so the walk " &
+        "would end there. It keeps no key as `F2` or `Alt+J`.")
+
+
+func settingsHeld*(language: Language, signals: openArray[string]): string =
+  ## Say that text gives those steps of walk no key, and that keys of before go on meanwhile.
+  case language
+  of Language.English:
+    var named = ""
+    for at, signal in signals:
+      if at > 0: named.add (if at == signals.high: " and " else: ", ")
+      named.add "`" & signal.plain & "`"
+    given("This text gives no key to " & named & ". " &
+        (if signals.len == 1: "The key of before stays" else: "The keys of before stay") &
+        " until you close this page.")
+
+
+func settingsSignal*(language: Language; line: int; signal: string): string =
+  ## Say that key on line of file of settings calls word of `tailor` that page does nothing at.
+  case language
+  of Language.English:
+    given("Line " & $line & ": this page does nothing at `" & signal.plain & "`.")
 
 
 func statusFailed*(language: Language, reason: string): string =

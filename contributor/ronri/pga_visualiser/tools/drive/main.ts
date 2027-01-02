@@ -6,7 +6,9 @@
 //   `PATH`; `chromiumChosen` says why that order. Software rendering is forced, so figures
 //   here are not this machine's GPU.
 
-import { chromium, type Browser, type CDPSession, type Page } from '@playwright/test';
+import {
+  chromium, type Browser, type CDPSession, type LaunchOptions, type Page,
+} from '@playwright/test';
 import { accessSync, constants, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, delimiter, join } from 'node:path';
 import { countFailed, countRun, report, reportUnder } from './report';
@@ -43,15 +45,14 @@ import {
   driveLabelWorn,
 } from './label';
 import {
-  driveChipRowFits, driveHelp, driveHoverDuringGesture, driveHoverFollowsMouse, drivePathFollowed,
-  drivePathHosted,
+  driveChipRowFits, driveHelp, driveHoverDuringGesture, driveHoverFollowsMouse,
 } from './chrome';
 import { driveTypeDecoded, driveTypeDrawn, driveTypeLigatures, driveTypeRoles } from './type';
 import { readFontFaces, writeFontFaces } from './font_faces';
 import { driveCreep, drivePlaneBuilt, driveRuler } from './finger';
 import { driveSceneBuilt } from './built';
 import { driveTurnScale } from './turn';
-import { driveDrawerCost } from './pool';
+import { driveDrawerCost, drivePlotsSharp } from './pool';
 import {
   driveCulling, driveDemo, driveDiscUnderfoot, driveFarSky, driveLineCrossing, driveOccluded,
   driveZoomLoaded, loadDemo, objectsDefault, objectsLargest,
@@ -63,10 +64,10 @@ import {
 import {
   driveAddUnderDiagnostics, driveEditFromMenu, driveHeaderBanded, driveHeaderPinned,
   driveHeaderStyled, driveListSearched, driveListTabbed, driveListWindowed, driveObjectsList,
-  drivePerFrame, driveReconcile, driveTickCadence, driveTickWrites,
+  drivePerFrame, driveReconcile, driveSlowPassLate, driveTickCadence, driveTickWrites,
 } from './objects';
 import { driveComet } from './comet';
-import { driveMarkerShapedOnce } from './marker';
+import { driveOutlineShapedOnce } from './outline';
 import { driveClassifiedOnce } from './classified';
 import { driveShadedFromAbove } from './shade';
 import { driveStyleDeclared } from './style';
@@ -81,7 +82,7 @@ import {
   driveTint, openEveryBranch,
 } from './ramp';
 import {
-  drivePinAnchor, drivePinGrid, drivePinMarker, drivePinPick, drivePinPool,
+  drivePinAnchor, drivePinGrid, drivePinOutline, drivePinPick, drivePinPool,
   MILLISECONDS_PICK_HOVER_LOADED,
 } from './pins';
 import { driveRings, driveRingsTimed } from './rings';
@@ -153,6 +154,13 @@ const ARGUMENTS_DRIVER_SHARED = [
   '--use-gl=angle', '--use-angle=gl', '--ignore-gpu-blocklist', '--disable-gpu-rasterization',
   '--disable-accelerated-2d-canvas', '--default-tile-width=4096', '--default-tile-height=4096',
 ];
+/** Let browser begin its next frame as soon as last one is done.
+ *
+ *  Each simulated frame waits for one of browser's own (`clock.ts`), which otherwise comes 60 times
+ *    in second and no sooner.
+ *  For simulated clock alone: page on real clock is then not one that person meets.
+ */
+const ARGUMENT_UNPACED = '--disable-frame-rate-limit';
 /** Settings of fonts for walk of page: those of machine, then edges of letters coloured.
  *
  *  Screen of coarse pixels often asks for that, and window never colours one. Page keeps its
@@ -290,7 +298,6 @@ async function driveSimulated(browser: Browser): Promise<void> {
   // Sweeps viewport and puts it back; kept beside other chrome checks rather than among
   //   drawer's, since what it reads is row above drawer and not drawer itself.
   await driveChipRowFits(page);
-  await drivePathFollowed(page);
   // After help, so tab strip exists to be asked which font face it is drawn in.
   await driveTypeRoles(page);
   await driveTypeDrawn(page);
@@ -301,7 +308,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await readFontFaces(page, basename(PATH_PAGE, '.html'), true);
   await driveShadedFromAbove(page);
   await driveVeilCovers(page);
-  await driveMarkerShapedOnce(page);
+  await driveOutlineShapedOnce(page);
   await driveComet(page);
   // Before ground, which clears selection and sends camera home again, so no check after it
   //   inherits drag this one makes.
@@ -390,6 +397,7 @@ async function driveSimulated(browser: Browser): Promise<void> {
   await driveReconcile(page);
   await driveTickWrites(page);
   await driveTickCadence(page);
+  await driveSlowPassLate(page);
   await drivePerFrame(page);
 
   // Page erroring at all is failure, whatever every check above said.
@@ -448,7 +456,6 @@ async function driveHosted(browser: Browser): Promise<void> {
     await drivePointerPick(page);
     await driveHoverFollowsMouse(page);
     await driveMenuHung(page);
-    await drivePathHosted(page);
   });
   await driveSampled(page, { as_host: true });
   await driveKeysKept(page, SIZE_VIEW.width / 2, SIZE_VIEW.height / 2);
@@ -496,7 +503,7 @@ async function driveMeasured(browser: Browser): Promise<void> {
   await driveMoving(page, SIZE_VIEW.width);
   await drivePinPick(page);
   await drivePinAnchor(page);
-  await drivePinMarker(page);
+  await drivePinOutline(page);
   await drivePinGrid(page);
   // Loads smallest demo, so it comes after every check of opening scene.
   await driveActs(page);
@@ -555,10 +562,57 @@ async function driveCoarse(browser: Browser): Promise<void> {
   await page.close();
 }
 
+/** Parts of page's drive, which run one after other, or each alone where it is named.
+ *
+ *  Correctness checks run on simulated clock or wait in frames, so all but last can share machine
+ *    with any other program. Last one reads real clock, so nothing may run beside it.
+ *  `tools/build.nim` reads their names here, so new part runs without word there.
+ */
+const PARTS_DRIVE = ['simulated', 'beside', 'timed'] as const;
+
+/** Drive one part of page's checks, in browsers of its own. */
+async function drivePart(
+  part: typeof PARTS_DRIVE[number], options: LaunchOptions & { args: string[] },
+): Promise<void> {
+  const url = `file://${PATH_PAGE}`;
+  // Page on real clock takes browser paced as person's is, and page on simulated one does not.
+  const browser_paced = await chromium.launch(options);
+  const browser = await chromium.launch({
+    ...options, args: [...options.args, ARGUMENT_UNPACED],
+  });
+  if (part === 'simulated') {
+    await driveSimulated(browser);
+    // Last, so control page is read once page itself was.
+    await writeFontFaces(browser_paced);
+  } else if (part === 'beside') {
+    await driveHosted(browser);
+    // Blank page of its own, since comparison panel's measure reads its arguments alone.
+    await driveMeasure(browser_paced);
+    // Page of its own, since host it stands in has to be there before page's script runs.
+    await driveHostSave(browser, url, SIZE_VIEW);
+    for (const size of [SIZE_VIEW, SIZE_PHONE]) await driveHostStyled(browser, url, size);
+    // Pages of their own, since what each browser refuses has to stand before page's script runs.
+    await driveContextPaths(browser, url, SIZE_VIEW);
+    // Pages of their own, at sizes of their own.
+    await driveWords(browser, url, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
+    // Page of its own too, since limit it runs under has to be there before page's script runs.
+    await driveBufferCovered(browser, url);
+    await drivePlotsSharp(browser, url);
+    // Browser of its own, since engine flags it counts under are whole process's.
+    await driveCounted(options, url, SIZE_VIEW);
+  } else {
+    await driveMeasured(browser_paced);
+    await driveServed(browser_paced);
+    await driveCoarse(browser_paced);
+  }
+  await browser.close();
+  await browser_paced.close();
+}
+
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const [verb, name = '', scale = '1'] = process.argv.slice(2);
-  const is_alike = verb === 'alike';
+  const [subcommand, name = '', scale = '1'] = process.argv.slice(2);
+  const is_alike = subcommand === 'alike';
   const directory = join(DIRECTORY_ALIKE, name);
   const path_fonts = join(directory, 'fonts.conf');
   if (is_alike) writeFileSync(path_fonts, FONTS_COLOURED);
@@ -568,48 +622,29 @@ async function main(): Promise<void> {
     args: [
       ...(is_alike ? ARGUMENTS_DRIVER_SHARED : ARGUMENTS_DRIVER_OWN),
       '--no-sandbox', ARGUMENT_HINTING,
-      ...(is_alike ? [`--force-device-scale-factor=${scale}`] : []),
+      // Give screen size of window: browser lays list that `select` opens out over whole screen.
+      ...(is_alike ? [
+        `--force-device-scale-factor=${scale}`,
+        `--screen-info={${SIZE_VIEW.width * Number(scale)}x${SIZE_VIEW.height * Number(scale)}}`,
+      ] : []),
     ],
     // Leave bars that scroll in view, as reader has them: Playwright hides them by default.
     ignoreDefaultArgs: ['--hide-scrollbars'],
   };
-  const browser = await chromium.launch(options);
-  // Person who works on look of either front end asks for this walk alone.
-  if (is_alike) {
-    await driveAlike(browser, `file://${PATH_PAGE}`, directory);
-    process.exit(countFailed() === 0 ? 0 : 1);
-  }
-  // Window has to walk its script before pictures of both can be compared.
-  if (verb === 'pictures') {
-    await comparePictures(browser, directory, scale);
+  // Person who works on look of either front end asks for walk alone.
+  //   Window has to walk its script before pictures of both can be compared.
+  if (is_alike || subcommand === 'pictures') {
+    const browser = await chromium.launch({
+      ...options, args: [...options.args, ARGUMENT_UNPACED],
+    });
+    if (is_alike) await driveAlike(browser, `file://${PATH_PAGE}`, directory);
+    else await comparePictures(browser, directory, scale);
     process.exit(countFailed() === 0 ? 0 : 1);
   }
 
-  await driveSimulated(browser);
-  await driveHosted(browser);
-  await driveMeasured(browser);
-  await driveServed(browser);
-  await driveCoarse(browser);
-  // Blank page of its own, since comparison panel's measure reads its arguments alone.
-  await driveMeasure(browser);
-  // Page of its own, since host it stands in has to be there before page's script runs.
-  await driveHostSave(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
-  for (const size of [SIZE_VIEW, SIZE_PHONE]) {
-    await driveHostStyled(browser, `file://${PATH_PAGE}`, size);
-  }
-  // Pages of their own, since what each browser refuses has to stand before page's script runs.
-  await driveContextPaths(browser, `file://${PATH_PAGE}`, SIZE_VIEW);
-  // Pages of their own, at sizes of their own.
-  await driveWords(
-    browser, `file://${PATH_PAGE}`, SIZE_VIEW, `file://${PATH_PAGE_STRETCHED}`);
-  // Page of its own too, since limit it runs under has to be there before page's script runs.
-  await driveBufferCovered(browser, `file://${PATH_PAGE}`);
-  // Last, so control page is read once page itself was.
-  await writeFontFaces(browser);
-
-  await browser.close();
-  // Browser of its own, since engine flags it counts under are whole process's.
-  await driveCounted(options, `file://${PATH_PAGE}`, SIZE_VIEW);
+  const parts = PARTS_DRIVE.filter((part) => subcommand === undefined || subcommand === part);
+  if (parts.length === 0) throw new Error(`Drive has no part \`${subcommand}\`.`);
+  for (const part of parts) await drivePart(part, options);
   console.log(`\n${countRun() - countFailed()} of ${countRun()} checks passed.`);
   process.exit(countFailed() === 0 ? 0 : 1);
 }

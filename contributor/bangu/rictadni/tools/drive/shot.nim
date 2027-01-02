@@ -18,4 +18,11 @@ window.addEventListener("load", proc(event: Event) =
   let name = document.getElementById("name")
   name.value = cstring(NAME)
   name.dispatchEvent(newEvent("input"))
-  for k in 0..<COUNT_KEPT: document.querySelectorAll("#tiles .tile")[k].click())
+  for k in 0..<COUNT_KEPT: document.querySelectorAll("#tiles .tile")[k].click()
+
+  # Go back to top once text wrapped beside sidebar, since Chromium draws scrolled page with gap.
+  #   Focus goes too: script gave it, so browser rings gismu, where press of person gets no ring.
+  discard window.requestAnimationFrame(proc(time: float) =
+    discard window.requestAnimationFrame(proc(time: float) =
+      document.activeElement.blur()
+      window.scrollTo(0, 0))))

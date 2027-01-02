@@ -41,7 +41,7 @@ const  #  Fix kept names, pauses and travel.
   PAUSE_REST* = 1000  ## Bound time that eyes rest on choice before it acts, in milliseconds.
   PAUSE_SCAN* = 1100  ## Bound time that one button waits on each choice, in milliseconds.
   PAUSE_LONG* = 650  ## Bound time that finger stays down to leave action, in milliseconds.
-  PAUSE_JOIN* = 900.0  ## Bound time in which typing in file counts as one action, in milliseconds.
+  PAUSE_JOIN = 900.0  ## Bound milliseconds in which changes of one field are one step of undo.
   PIXELS_TAP = 12.0  ## Bound travel within which swipe is tap.
   PIXELS_SHORT = 16.0  ## Bound travel that makes one step of short swipe.
   PIXELS_STEP = 44.0  ## Bound travel of each step of long swipe.
@@ -54,6 +54,27 @@ var  #  Hold state that browser gives page once.
   REST_TIMER*: int
   VOICE_PAGE: Voiced
   DOWNLOADS: JsObject
+  GROUP_KEY = ""  ## Name field that changed last, so that its quick changes are one step of undo.
+  GROUP_TIME = -1e9
+  GROUP_COUNT = 0  ## Count groups, so that field after pause starts new one.
+
+
+
+#[ Undo ]#
+
+proc nameGroup*(key: string): string =
+  ## Name group of change that field makes now; empty key names none, so change is step of its own.
+  if key.len > 0:
+    if key != GROUP_KEY or now() - GROUP_TIME >= PAUSE_JOIN: inc GROUP_COUNT
+    result = key & " " & $GROUP_COUNT
+  (GROUP_KEY, GROUP_TIME) = (key, now())
+
+
+template grouped*(dialogue: var Dialogue, key: string, change: untyped) =
+  ## Make change as part of group of its field: quick ones in row are one step of undo.
+  dialogue.group_undo = key.nameGroup
+  change
+  dialogue.group_undo = ""
 
 
 
@@ -316,6 +337,8 @@ proc wireFile*(
   name: cstring, text: proc (): string, opened: proc (text, name: string)
 ) =
   ## Lead buttons under text of page to file: save, copy and open.
+  ##   Browser lists files only after press, and refuses voice, eyes and camera in silence.
+  ##     So page leads person to button there, and next press opens list.
   byId("save").listen("click", proc (event: JsObject) =
     DOWNLOADS.save(name, cstring(text()), proc (state: cstring) =
       let framed =
@@ -327,7 +350,11 @@ proc wireFile*(
   byId("copy").listen("click", proc (event: JsObject) =
     copy(cstring(text()), proc (is_done: bool) =
       tell((if is_done: Framed.Copied else: Framed.CannotCopy).words)))
-  byId("open").listen("click", proc (event: JsObject) = discard byId("pick").click())
+  byId("open").listen("click", proc (event: JsObject) =
+    if isPressed(): discard byId("pick").click()
+    else:
+      byId("open").leadTo
+      tell(Framed.PressOpen.words))
   byId("pick").listen("change", proc (event: JsObject) =
     let file = byId("pick").files[0]
     if not file.isNil: file.readText(proc (text, name: cstring) =

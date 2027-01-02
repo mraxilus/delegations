@@ -9,13 +9,13 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[enumutils, math, options, os, sequtils, strutils, unittest]
+import std/[enumutils, hashes, math, options, os, sequtils, strutils, unittest]
 
 when not defined(windows):
   import std/[osproc, strformat, tempfiles]
   from std/posix import kill, Pid, SIGHUP
 
-import ../../src/glazier/[extents, opengl, sdl3, windows]
+import ../../src/glazier/[extents, opengl, sdl3, windows {.all.}]
 import ./hands
 
 
@@ -63,6 +63,13 @@ when not defined(windows):
     DENSITY_TOLD = 1'f32  ## Hold pixels for each unit of SDL3; 2 plays system that counts points.
     FLAGS_TOLD = 0'u64  ## Hold flags that window has on top of its own.
     FRAMES_WAITED = cint(-1)  ## Hold how many frames of screen window asked to wait for.
+    HAS_SCREEN = true  ## Say whether driver waits for screen, as one in software does not.
+    RATE_TOLD = 0'f32  ## Hold frames that screen shows in second; 0 tells none.
+    SCREEN_TOLD = 0'u32  ## Name screen under window, which alone has that rate; 0 leaves own one.
+    CLOCK = 1_000_000_000'u64  ## Hold nanoseconds of test, which no test waits for.
+    FRAMES_SWAPPED = 0  ## Count frames that window gave to screen.
+    PAUSES: seq[tuple[frame: int, nanoseconds: uint64]]
+      ## Hold each pause that window made, and after which frame.
 
   proc symbolOf(library: pointer, name: cstring): pointer {.header: "<dlfcn.h>", importc: "dlsym".}
     ## Find routine that library after this program holds under name.
@@ -90,10 +97,42 @@ when not defined(windows):
   proc intervalSet(interval: cint): bool {.cdecl, exportc: "SDL_GL_SetSwapInterval".} =
     ## Keep what window asks, since driver in software has no screen to wait for.
     FRAMES_WAITED = interval
-    true
+    HAS_SCREEN
 
   proc framesWaited(): cint = FRAMES_WAITED
     ## Read how many frames of screen each frame of window waits for.
+
+  proc clock(): uint64 {.cdecl, exportc: "SDL_GetTicksNS".} = CLOCK
+    ## Give time of test in place of true one.
+
+
+  proc pause(nanoseconds: uint64) {.cdecl, exportc: "SDL_DelayNS".} =
+    ## Let time of test pass at once, and keep how much window waited.
+    PAUSES.add (FRAMES_SWAPPED, nanoseconds)
+    CLOCK += nanoseconds
+
+
+  proc swapWindow(window: HandleWindow): bool {.cdecl, exportc: "SDL_GL_SwapWindow".} =
+    ## Count frame, and give it to SDL3.
+    inc FRAMES_SWAPPED
+    let own = NEXT.symbolOf("SDL_GL_SwapWindow")
+    cast[proc (window: HandleWindow): bool {.cdecl.}](own)(window)
+
+
+  proc screenOfWindow(window: HandleWindow): uint32 {.cdecl, exportc: "SDL_GetDisplayForWindow".} =
+    ## Answer in place of SDL3, since machine of test has one screen.
+    if SCREEN_TOLD != 0: return SCREEN_TOLD
+    let own = NEXT.symbolOf("SDL_GetDisplayForWindow")
+    cast[proc (window: HandleWindow): uint32 {.cdecl.}](own)(window)
+
+
+  proc modeOfScreen(display: uint32): ptr DisplayMode
+    {.cdecl, codegenDecl: "const $# $#$#", exportc: "SDL_GetCurrentDisplayMode".} =
+    ## Give mode of screen that test names, or none; header says that nobody may write it.
+    ##   Each other screen has one frame in second, so window that asks wrong one waits too long.
+    var mode {.global.}: DisplayMode
+    mode.refresh_rate = if display == SCREEN_TOLD: RATE_TOLD else: 1
+    if RATE_TOLD < 0: nil else: addr mode
 
 
   proc sizeInPixels(window: HandleWindow; width, height: ptr cint): bool
@@ -113,7 +152,8 @@ proc open(is_scaled = true): Window =
 
 
 proc openShown(): Window =
-  ## Open window, show it whole on its screen, and give it keyboard.
+  ## Open window away from pointer, show it whole on its screen, and give it keyboard.
+  restPointer()
   result = open()
   result.show
   result.fit(SIZE)
@@ -178,12 +218,71 @@ else:
     {.dynlib: "opengl32", importc: "glGetIntegerv", sideEffect, stdcall.}
     ## Read number that OpenGL holds; program for Windows links no library of it.
 
+when not defined(windows):
+  {.passL: "-lXfixes -lX11".}  # SDL3 takes both by their headers too.
+  type  #  Define how server shows pointer.
+    PictureOfPointer {.header: "<X11/extensions/Xfixes.h>", importc: "XFixesCursorImage".} = object
+      width, height: cushort
+      pixels: ptr UncheckedArray[culong]
+      name: cstring
+
+  proc openServer(name: cstring): pointer {.header: "<X11/Xlib.h>", importc: "XOpenDisplay".}
+    ## Ask X server for connection of its own.
+
+  proc closeServer(server: pointer) {.header: "<X11/Xlib.h>", importc: "XCloseDisplay".}
+    ## Let connection go.
+
+  proc readPicture(server: pointer): ptr PictureOfPointer
+    {.header: "<X11/extensions/Xfixes.h>", importc: "XFixesGetCursorImage".}
+    ## Read picture of pointer as server shows it.
+
+
+  proc picturePointer(): Hash =
+    ## Read what pointer looks like on screen, by its pixels.
+    let
+      server = openServer(nil)
+      picture = server.readPicture
+    for i in 0 ..< int(picture.width) * int(picture.height): result = result !& hash(
+      picture.pixels[i]
+    )
+    server.closeServer
+    result = !$result
+
+
+  proc isPictureOther(shape: PointerShape): bool =
+    ## Tell whether server names picture of pointer as style sheet names other shape.
+    ##   Theme that lacks such name says nothing here.
+    let
+      server = openServer(nil)
+      name = $server.readPicture.name
+    server.closeServer
+    name != $shape and PointerShape.items.toSeq.anyIt($it == name)
+else:
+  proc getCursor(): pointer {.sideEffect, stdcall, dynlib: "user32", importc: "GetCursor".}
+    ## Read which picture this thread has for pointer.
+
+  proc picturePointer(): Hash = hash(getCursor())
+    ## Read what pointer looks like, by handle of its picture.
+    ##   `GetCursorInfo` tells what shows on screen, and names none on machine that has no mouse.
+
 proc readAttribute(attribute: uint32, value: ptr cint): bool
   {.discardable, header: "<SDL3/SDL.h>", importc: "SDL_GL_GetAttribute".}
   ## Read what context of OpenGL has, off context itself.
 
+proc readCursor(): HandleCursor {.header: "<SDL3/SDL.h>", importc: "SDL_GetCursor".}
+  ## Read which pointer SDL3 shows over windows of program, before server hears of it.
+
 proc getHint(name: cstring): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetHint".}
   ## Read how SDL3 does one thing, by its name.
+
+
+proc awaitPicture(window: Window, before: openArray[Hash], is_new: bool): Hash =
+  ## Read how pointer looks, once it is none of these, or one of them; last one where neither comes.
+  var event: Event
+  for _ in 1..ROUNDS_MOST:
+    result = picturePointer()
+    if (result notin before) == is_new: return
+    discard window.awaitEvent(event, MILLISECONDS_ROUND)
 
 
 proc frame(window: Window): Frame =
@@ -274,6 +373,113 @@ proc hold() =
       check framesWaited() == 1
 
 
+    test "the title of a window changes while it stands open":
+      proc titleOf(
+        window: HandleWindow
+      ): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetWindowTitle".}
+        ## Read title that system has.
+      let window = openShown()
+      check $titleOf(window.handle) == TITLE
+      for title in ["Scene 𝐦 ∧ 𝐧", "", TITLE]:
+        window.rename(title)
+        check $titleOf(window.handle) == title
+
+
+    test "a window says whether a person can see it":
+      let window = open()
+      check not window.isSeen
+      window.show
+      var event: Event
+      while window.takeEvent(event): discard
+      check window.isSeen
+      when not defined(windows):  # No screen here has manager that hides window or covers it.
+        for flag in [WINDOW_MINIMIZED, WINDOW_OCCLUDED, WINDOW_HIDDEN]:
+          FLAGS_TOLD = flag
+          check not window.isSeen
+        FLAGS_TOLD = 0
+        check window.isSeen
+
+
+    when not defined(windows):
+      const screen = 7'u32  #  Name screen that suite gives window to stand on.
+
+
+      test "a loop keeps the pace of the screen, also where no driver waits for it":
+        defer: (HAS_SCREEN, FLAGS_TOLD, RATE_TOLD, SCREEN_TOLD) = (true, 0'u64, 0'f32, 0'u32)
+        SCREEN_TOLD = screen
+        for has_screen in [false, true]:
+          for (is_shown, is_waiting, flag) in [
+            (true, true, 0'u64), (true, false, 0'u64), (false, true, 0'u64),
+            (true, true, WINDOW_MINIMIZED), (true, false, WINDOW_MINIMIZED),
+          ]:
+            # Windows tells 0 or 1 where driver keeps rate to itself, and dummy screen few frames.
+            for (rate, frame) in [(0'f32, 16_666_666'u64), (-1'f32, 16_666_666'u64),
+                (1'f32, 16_666_666'u64), (19'f32, 16_666_666'u64), (24'f32, 41_666_666'u64),
+                (59.94'f32, 16_683_350'u64), (144'f32, 6_944_444'u64)]:
+              (HAS_SCREEN, FLAGS_TOLD, RATE_TOLD) = (has_screen, 0'u64, rate)
+              let window = open()
+              if is_shown: window.show
+              window.waitScreen(is_waiting)
+              window.present
+              FLAGS_TOLD = flag
+              PAUSES.setLen(0)
+              FRAMES_SWAPPED = 0
+              for drawn in [
+                0'u64, 4_000_000, frame, frame - 900_000, 90_000_000, frame - 1_100_000
+              ]:
+                CLOCK += drawn  # Program draws for so long.
+                window.present
+              # Window waits for rest of frame where screen does not, or where nobody sees it.
+              #   It waits once frame is out, and lets rest of under millisecond go.
+              let paced = is_shown and is_waiting and (not has_screen or flag != 0)
+              checkpoint $(has_screen, is_shown, is_waiting, flag, rate, PAUSES)
+              check PAUSES == (
+                if paced: @[(1, frame), (2, frame - 4_000_000), (6, 1_100_000)] else: @[]
+              )
+
+
+      test "a driver that says it waits for the screen, and does not, is found out":
+        defer: (RATE_TOLD, SCREEN_TOLD) = (0'f32, 0'u32)
+        (RATE_TOLD, SCREEN_TOLD) = (60'f32, screen)
+        let window = open()
+        window.show
+
+        proc pausesAfter(window: Window, frames: int, drawn: openArray[uint64]): int =
+          ## Draw frames that take so long in turn, and count pauses that window made.
+          ##   Window comes as parameter, since routine that reaches it would hold it open.
+          PAUSES.setLen(0)
+          for i in 0..<frames:
+            CLOCK += drawn[i mod drawn.len]
+            window.present
+          PAUSES.len
+
+        # Trust one that queues three frames and then waits, and one of faster screen beside it.
+        check window.pausesAfter(600, [0'u64, 0, 0, 66_000_000]) == 0
+        check window.pausesAfter(600, [4_166_666'u64]) == 0  # That screen shows 240 in second.
+        # Count time itself once thirty frames in row came far too early.
+        check window.pausesAfter(1, [90_000_000'u64]) == 0
+        check window.pausesAfter(30, [500_000'u64]) == 0
+        check window.pausesAfter(60, [500_000'u64]) == 60
+        # Ask driver anew where program does.
+        window.waitScreen(true)
+        check window.pausesAfter(29, [500_000'u64]) == 0
+
+
+    test "a window that another one took OpenGL from counts no frame, and keeps no pace":
+      let
+        first = openShown()
+        second = open()
+        before = WINDOW_STANDING
+      check not before.pace.has_shown  # It begins anew, though one before it was shown.
+      check not first.waitScreen(false)
+      check framesWaited() == 1  # Driver waits for window that stands, whatever other one asks.
+      first.show
+      for _ in 1..3: first.present
+      check WINDOW_STANDING == before
+      second.present
+      check WINDOW_STANDING.frame == before.frame + 1
+
+
     test "a window that its owner let go is closed, and another one opens":
       for _ in 1..2:
         block:
@@ -358,6 +564,45 @@ proc hold() =
         check turned.isSome and turned.get.wheel.y == 1
         check turned.isSome and abs(turned.get.wheel.mouse_x * SCALE - float(x)) < 0.001
         check turned.isSome and abs(turned.get.wheel.mouse_y * SCALE - float(y)) < 0.001
+
+
+    test "the pointer looks otherwise by each shape, and takes its arrow back":
+      var window = openShown()
+      window.pointAt(100, 100)
+      check window.await(EventKind.MouseMotion).isSome
+
+      var pictures = @[picturePointer()]
+      if pictures[0] == hash(pointer(nil)): skip()  # Machine without mouse can have no pointer.
+      else:
+        for shape in PointerShape.Hand..PointerShape.high:
+          window.showPointer shape
+          let picture = window.awaitPicture(pictures, is_new = true)
+          check picture notin pictures
+          when not defined(windows): check not shape.isPictureOther
+          pictures.add picture
+          window.showPointer shape  # Asking again changes nothing.
+          check picturePointer() == picture
+        window.showPointer PointerShape.Arrow
+        check window.awaitPicture(pictures[0..0], is_new = false) == pictures[0]
+
+
+    test "a window says how the pointer looks over itself, and over no other one":
+      var (window, other) = (openShown(), openWindow(TITLE, SIZE))
+      check other.isSome
+      window.pointAt(100, 100)
+      check window.await(EventKind.MouseMotion).isSome
+
+      let arrow = picturePointer()
+      if arrow == hash(pointer(nil)) or other.isNone: skip()
+      else:
+        window.showPointer PointerShape.Hand
+        let (hand, cursor) = (window.awaitPicture([arrow], is_new = true), readCursor())
+        check hand != arrow
+        for _ in 1..2:  # Each window says its own in each frame, and either can be last one.
+          other.get.showPointer PointerShape.Beam
+          check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
+          window.showPointer PointerShape.Hand  # Picture that it asked for before serves again.
+          check window.awaitPicture([hand], is_new = false) == hand and readCursor() == cursor
 
 
     test "a key says its place on the keyboard, and what it prints":
@@ -494,7 +739,7 @@ proc hold() =
             SCALE_TOLD = told
             let is_new = told != window.scale
             check window.followScale == is_new
-            check window.scale == told
+            check window.scale == told and WINDOW_STANDING.scale == told  # Pane asks latter.
             check window.sizeLaid == size
             check window.sizeDrawn == size.sizeScaled(told)
             check abs(window.frame.middle.x - middle_before.x) <= 1

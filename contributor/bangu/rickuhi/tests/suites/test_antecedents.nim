@@ -483,6 +483,13 @@ suite "Internal: Spelling and Errors":
     check "la .alis. viska le ri".antecedents == ["la .alis"]
 
 
+  test "Quotation whose text breaks some rule takes no name from words inside it":
+    check "la .cmac. klama .i lu na tai mi cpacu li'u .i cy sipna".antecedentsLetter ==
+      ["la .cmac"]
+    check "la .cmac. klama .i lu cpacu pa pu cu li'u .i cy sipna".antecedentsLetter ==
+      ["la .cmac"]
+
+
 
 suite "Internal: Coverage of CLL":
   test "Each example of CLL 1.1 that holds ri as pronoun is replicated above":

@@ -50,6 +50,15 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ##   Or they name gismu in lojban, or name rafsi of other gismu (`sakybasti` spells `sak` of
     ##       `sakci`).
     ##   Or they list other count of parts (`LUJVO_PARTS_ODD`).
+  PIECES_ENGLISH = [
+    "wind", "Wind", "WIND", "win", "dow", " ", "-", "'s", "é", "old", "ow", ", ", "7",
+  ]
+    ## Hold pieces that random English is joined from, so words meet, glue and break at each edge.
+  TOKENS_ENGLISH = ["wind", "window", "win", "old", "windold", "ow"]
+    ## Hold tokens sought there, some of them start, end or whole of others.
+  FLOOR_HELD = 220
+    ## Bound from below pairs of random English and token that hold, and pairs that do not; 285 and
+    ##   2,715 read at seed `0`.
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
     ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
@@ -146,6 +155,24 @@ suite "Internal: English":
       check tokens.allIt(it.len >= 2 and it.allIt(it in 'a'..'z'))  # letters, two or more
       check text.toUpperAscii.toTokens == tokens  # case never changes tokens
       check tokens.join(" ").toTokens == tokens  # idempotent
+
+
+  test "English holds token exactly where it is one of tokens it splits into":
+    # Search reads gloss in place by `isHolding`, and `toTokens` is its reference.
+    randomize(0)
+    var (count_held, count_lacking) = (0, 0)
+    for _ in 1..SAMPLES:
+      var english = ""
+      for _ in 1..rand(1..6): english.add PIECES_ENGLISH.sample
+      for token in TOKENS_ENGLISH:
+        let is_held = token in english.toTokens
+        check english.isHolding([token]) == is_held  # whole word, in any case, as reference splits
+        check english.isHolding([token, "wind"]) == (is_held and "wind" in english.toTokens)
+        if is_held: inc count_held else: inc count_lacking
+    check count_held >= FLOOR_HELD and count_lacking >= FLOOR_HELD  # both answers often
+    for meaning in MEANINGS:  # each text of lists, exhaustive
+      check meaning.textEnglish.isHolding(meaning.textEnglish.toTokens)
+    check "".isHolding(newSeq[string]()) and not "".isHolding(["wind"])  # ends of domain
 
 
   test "Function words lead nowhere and never narrow phrase":

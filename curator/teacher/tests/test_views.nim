@@ -138,6 +138,28 @@ suite "Views":
       @[Message.LineViewTwin.words(Language.English)]
 
 
+  test "each line that holds no view is named, in order, and none goes in silence":
+    let
+      (one, two) = (viewRandom(), viewRandom())
+      read = ("(.nif27)\n(views 1 loose words\n  " & one.toText & "\n  bare words\n  (vew)\n)\n" &
+        two.toText & " past it\n)\n").readViews
+      outside = spoken.nodeOutside("views")[spoken.Language.English]
+      bare = spoken.words(spoken.Message.WordBare)[spoken.Language.English]
+    check read.views == @[one]
+    check read.problems.mapIt(it.line) == @[2, 4, 5, 7, 8]
+    check read.problems.mapIt(it.words[spoken.Language.English]) == @[
+      bare,
+      bare,
+      Message.LineViewNode.words(Language.English),
+      outside,
+      spoken.words(spoken.Message.ListClosed)[spoken.Language.English],
+    ]
+    for start in ["(views note)", "(views 1 2)", "(views \"5\")", "(views \"\")"]:
+      check start.readViews.problems.mapIt(it.words[spoken.Language.English]) == @[bare]
+    check "(views 1)\n(view".readViews.problems.mapIt(it.words[spoken.Language.English]) ==
+      @[spoken.words(spoken.Message.ListOpen)[spoken.Language.English]]
+
+
   test "view without end gives up view that it swallowed":
     let other = viewRandom()
     check ("(views 1 " & VIEW_WHOLE[0..^2] & "\n" & other.toText & ")").readViews.views == @[other]
@@ -154,6 +176,9 @@ suite "Views":
     check noted.withoutBroken == noted
     let swallowed = "(views 1 " & VIEW_WHOLE[0..^2] & "\n" & viewRandom().toText & ")"
     check swallowed.withoutBroken == swallowed
+    let list = "(views 1 two words\n  " & VIEW_WHOLE & "\n)\n# mine #\n"
+    check ("(.nif27)\n" & list & "(view past)\nit\n").withoutBroken ==
+      "(.nif27)\n" & list.replace(" two words", "")
 
 
   test "list inside list counts once":
@@ -206,6 +231,10 @@ suite "Views":
       check kept.withoutViews([view.id]).readViews.views == before
       for each in before:
         check text.withoutViews([each.id]).readViews.views == before.filterIt(it.id != each.id)
+      let cleared = text.withoutBroken.readViews  # Button for broken views leaves each whole one.
+      check cleared.views == before
+      check not cleared.problems.anyIt(
+        it.words in [spoken.words(spoken.Message.WordBare), spoken.nodeOutside("views")])
     check held >= VIEWS_HELD
 
 
@@ -213,6 +242,8 @@ suite "Views":
     check "(teacher 1 (picture lace))".readViews.is_foreign
     check "\x89PNG\r\n\x1a\n".readViews.is_foreign
     check not "(views 1)".readViews.is_foreign
+    check "(teacher 1 (picture lace))".readViews.problems.len == 0
+    check "(teacher 1 (picture lace))".withoutBroken == "(teacher 1 (picture lace))"
     for _ in 0..<TEXTS_RANDOM:
       var text = "(views 1 "
       for _ in 0..<rand(300): text.add char(rand(255))
