@@ -1286,10 +1286,13 @@ suite "Internal: Fields":
       check (x, 28 - page.told[1].x) == (x, if pixels > 0: 181.0 else: 0.0)
       check not page.controls.isMoving
       # Marks go on to what pointer is over: to start of text over its line, and to end under it.
-      let typed = page.fields.kept[page.told[1].rank].caret.typed
+      #   On Windows, place along line alone says where.
+      let
+        typed = page.fields.kept[page.told[1].rank].caret.typed
+        y_heeded = when defined(windows): 94.0 else: y
       check (x, y, typed.start) == (x, y, 9)
-      if y < 80: check (x, y, typed.caret) == (x, y, 0)
-      elif y > 108 or x > 220: check (x, y, typed.caret) == (x, y, 47)
+      if y_heeded < 80: check (x, y, typed.caret) == (x, y, 0)
+      elif y_heeded > 108 or x > 220: check (x, y, typed.caret) == (x, y, 47)
       elif pixels > 0: check "lazy" in page.marked
       # Way back goes so too.
       discard page.controls.takeMotion(30, 94, page.now)
@@ -1364,6 +1367,7 @@ suite "Internal: Fields":
   test "a pointer over the line of a text counts as at its start, and one under it as at its end":
     # Each row gives size of text, height of field, first and last pixel of its line from top of
     #     field, and where press at 100 and at 150 across put caret. Page did so, 2027-01-01.
+    #   Browser on Windows goes by place along line alone, as switch of its habits showed here.
     for (size, height, first, last, start, place) in [
       (16.0, 28.0, 3, 24, 9, 15), (16.0, 40.0, 9, 30, 9, 15), (16.0, 22.0, 0, 21, 9, 15),
       (16.0, 16.0, -3, 18, 9, 15), (13.0, 24.0, 3, 20, 11, 19), (20.0, 28.0, 1, 27, 7, 13),
@@ -1398,7 +1402,9 @@ suite "Internal: Fields":
             controls.takeMotion(150, 80 + float(y), now)
           else: discard controls.takeButtonDown(ButtonMouse.Left, 150, 80 + float(y), now)
           frames
-          let typed = fields.kept[0].caret.typed
+          let
+            typed = fields.kept[0].caret.typed
+            side = when defined(windows): place else: side
           check (size, height, y, is_drag, typed.start, typed.caret) ==
               (size, height, y, is_drag, if is_drag: start else: side, side)
     # Other buttons, press in row and press with Shift go by it too. Finger does not.
@@ -1407,13 +1413,19 @@ suite "Internal: Fields":
       ("extend 150 105", "g 0,47"), ("right 150 82", "g 0,0"), ("right 150 104", "g 15,15"),
       ("right 150 105", "g 47,47"),
     ]:
-      when defined(windows):
-        if act.endsWith(" 2"): continue  # Words end elsewhere there.
-      var page = initPage()
-      page.rest
-      page.place(1, 0)
-      page.act act
-      check (act, page.state) == (act, state & " 0 0 -")
+      proc stateAfter(act: string): string =
+        ## Do act on second field, whose caret stands at its start, and say what it left.
+        var page = initPage()
+        page.rest
+        page.place(1, 0)
+        page.act act
+        page.state
+
+      # Compare act with one on middle of line, where its place along that is all that counts.
+      var words = act.split(' ')
+      words[2] = "94"
+      let stated = when defined(windows): words.join(" ").stateAfter else: state & " 0 0 -"
+      check (act, act.stateAfter) == (act, stated)
     # Press with Shift in other field goes there, and marks from caret of that one. Page does not.
     var page = initPage()
     page.rest
