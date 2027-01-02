@@ -75,6 +75,16 @@ proc laid*(parent: JsObject, nodes: seq[JsObject]) {.importjs: """((parent, node
     held.focus({preventScroll: true});
 })(#, #)""".}
   ## Put nodes in that order, and keep focus of keyboard, which browser drops from moved node.
+proc rewritten*(field: JsObject, text: cstring) {.importjs: """((field, text) => {
+  const [before, at, end] = [field.value, field.selectionStart, field.selectionEnd];
+  if (before === text) return;
+  field.value = text;
+  if (document.activeElement !== field) return;
+  const shift = text.startsWith(before.slice(0, end)) ? 0 :
+    text.endsWith(before.slice(at)) ? text.length - before.length : null;
+  if (shift !== null) field.setSelectionRange(at + shift, end + shift);
+})(#, #)""".}
+  ## Write other text into field, and leave caret of person at words where it stood.
 proc rect*(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## Read place of node in window.
 proc sized*(node: JsObject, handler: proc ()) {.importjs:
@@ -140,7 +150,7 @@ proc isAsking*(tag: cstring): bool {.importjs: """((t) => {
 
 proc usable*(name: cstring, handler: proc (found: JsObject)) {.importjs:
   "((n, h) => { if (window.claude && window.claude.use) " &
-  "window.claude.use(n).then(h, () => h(null)); else h(null); })(#, #)".}
+  "(async () => window.claude.use(n))().then(h, () => h(null)); else h(null); })(#, #)".}
   ## Ask host for capability; null where page stands alone or host refuses.
 proc copy*(text: cstring, ended: proc (is_done: bool)) {.importjs:
   "((t, h) => { try { navigator.clipboard.writeText(t).then(() => h(true), () => h(false)); } " &

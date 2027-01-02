@@ -60,6 +60,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   TALK: Dialogue[Editor, Setting]
   CATALOGUE: Catalogue[Setting]  ## Hold settings of menu, ready for search.
   TEXT_FILE: string  ## Hold text of person.
+  PLACES_KEPT: string  ## Hold text of project that browser has, or that of new person.
   FILE_SETTINGS: Settings[Setting]  ## Hold values that text stood for as page read it.
   FILE_KEYS: seq[Key[Setting]]
   FILE_PROBLEMS: seq[Problem]
@@ -300,7 +301,7 @@ proc drawText(id, text: string, problems: seq[Problem]) =
   let
     field = byId(cstring(id))
     list = byId(cstring(id & "-problems"))
-  if $field.value.to(cstring) != text: field.value = cstring(text)
+  field.rewritten(cstring(text))
   list.replaceChildren()
   for problem in problems:
     list.add make("li", "", $shown(problemShown(problem.line, problem.words)))
@@ -377,10 +378,13 @@ proc search(query: string)
 
 
 proc takePlaces() =
-  ## Lay menu out by text of project, where that text changed.
+  ## Keep text of project, and lay menu out by it, where that text changed.
+  ##   Comment alone moves nothing in menu, and is kept too.
+  if TALK.state.places != PLACES_KEPT:
+    PLACES_KEPT = TALK.state.places
+    KEY_PLACES.keepText(PLACES_KEPT)
   if CATALOGUE.curation == TALK.state.curation and CATALOGUE.listed.len > 0: return
   CATALOGUE = TALK.state.curation.initCatalogue
-  discard keep(KEY_PLACES, cstring(TALK.state.places))
   if HELD.isSome and HELD.get notin CATALOGUE.listed: HELD = none(Setting)
   if FOCUS.isSome and FOCUS.get notin CATALOGUE.listed: FOCUS = none(Setting)
   while OPEN.len > 0 and not CATALOGUE.placed.anyIt(it.topic.isUnder(OPEN)):
@@ -1247,13 +1251,34 @@ proc fileOpened(text, name: string) =
   if problems.anyIt(it.words == ROOT.rootMissing):
     draw(some(ROOT.rootMissing))
     return
-  fileEdited(text, start = initSettings[Setting](), key = "")
+  fileEdited(text.withKeys(ROOT, KEYS_FIRST), start = initSettings[Setting](), key = "")
   draw(some(name.openedFile))
 
 
 proc fileJoined(text: string) =
-  ## Take text that other tab of this page kept, so both show one thing; one undo takes it back.
-  fileEdited(text, start = initSettings[Setting](), key = "")
+  ## Take text that other tab of this page kept; tab that emptied storage leaves first text to both.
+  ##   Undo takes back its values, and not its comments and keys, as with file that person opens.
+  ##   Text that lost its list, as inside comment that person still writes, stays and takes none.
+  ##     Cost: their next letter then puts whole text in place of what other tab did.
+  ##   Cost: text of older version, as of tab that stood open for days, gets later keys at next
+  ##       visit.
+  for each in [TEXT_FILE, text]:
+    if each.len > 0 and
+        readActions[Setting](each, ROOT).problems.anyIt(it.words == ROOT.rootMissing): return
+  var state = TALK.state
+  state.settings = readFile(
+    if text.len > 0: text else: initEditor(state.places).toFile, initSettings[Setting]())
+  FILE_SETTINGS = state.settings
+  TALK.grouped("joined"): TALK.join(state)
+  settle()
+
+
+proc placesJoined(text: string) =
+  ## Take text of project that other tab kept; empty one is that of new person.
+  let places = if text.len > 0: text else: TEXT_PLACES
+  TALK.grouped("joined"): TALK.join(TALK.state.withPlaces(places))
+  settle()
+  drawText("places", places, CATALOGUE.curation.problems)
 
 
 
@@ -1557,7 +1582,9 @@ proc wireFields() =
   WINDOW.listen("pointerdown", proc (event: JsObject) = IS_KEYED = false)
   WINDOW.listen("pointermove", proc (event: JsObject) =
     if IS_EYES: looked(event.clientX.to(float), event.clientY.to(float)))
-  wireFile(FILE_SAVED, KEY_FILE, proc (): string = TEXT_FILE, fileOpened, fileJoined)
+  wireFile(FILE_SAVED, proc (): string = TEXT_FILE, fileOpened)
+  KEY_FILE.follow(fileJoined)
+  KEY_PLACES.follow(placesJoined)
   byId("reset").listen("click", proc (event: JsObject) = run(Command.StartOver))
 
 
@@ -1582,7 +1609,8 @@ proc main() =
     (places, view) = ($kept(KEY_PLACES), $kept(KEY_VIEW))
     curation = readCuration[Setting](places)
     is_own = curation.listed.len > 0 and not curation.isSame(initEditor().curation)
-  TALK = initDialogue[Editor, Setting](initEditor(if is_own: places else: TEXT_PLACES))
+  PLACES_KEPT = if is_own: places else: TEXT_PLACES  # Comment alone gives way to text of page.
+  TALK = initDialogue[Editor, Setting](initEditor(PLACES_KEPT))
   CATALOGUE = TALK.state.curation.initCatalogue
   TALK.state.settings = readFile(KEY_FILE.openText(ROOT, TALK.state.toFile, KEYS_FIRST))
   FILE_SETTINGS = TALK.state.settings

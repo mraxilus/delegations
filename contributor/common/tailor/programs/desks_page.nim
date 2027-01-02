@@ -1050,12 +1050,16 @@ proc fileOpened(text, name: string) =
 
 
 proc fileJoined(text: string) =
-  ## Take desk that other tab of this page kept, so both show one thing; one undo takes it back.
-  let read = text.toDesk
-  IS_FILE_EDITED = false
-  if read.desk == TALK.state: return
-  TALK.replace(read.desk)
+  ## Take desk that other tab of this page kept; tab that emptied storage leaves first desk to both.
+  ##   Text that person left unfinished in field stays there, and counts once they write on.
+  let
+    read = (if text.len > 0: text else: TEXT_FIRST).toDesk
+    is_edited = IS_FILE_EDITED
+  if read.problems.anyIt(it.words == ROOT.rootMissing): return
+  IS_FILE_EDITED = $byId("file").value.to(cstring) != TALK.state.toFile
+  TALK.grouped("joined"): TALK.join(read.desk)
   draw()
+  IS_FILE_EDITED = is_edited
 
 
 
@@ -1122,7 +1126,8 @@ proc wireFields() =
   byId("file").listen("blur", proc (event: JsObject) =
     IS_FILE_EDITED = false
     if ($byId("file").value.to(cstring)).toDesk.problems.len == 0: drawFile())
-  wireFile(FILE_SAVED, KEY_FILE, proc (): string = TALK.state.toFile, fileOpened, fileJoined)
+  wireFile(FILE_SAVED, proc (): string = TALK.state.toFile, fileOpened)
+  KEY_FILE.follow(fileJoined)
   byId("reset").listen("click", proc (event: JsObject) =
     TALK.replace(TEXT_FIRST.toDesk.desk)
     draw(some(Shown.FirstAgain.words)))

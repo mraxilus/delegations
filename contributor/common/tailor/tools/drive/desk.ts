@@ -651,6 +651,29 @@ async function driveDeskTabs(browser: Browser): Promise<void> {
     !(document.querySelector('#file') as HTMLTextAreaElement).value.includes('(move clock 52)'));
   report('two tabs show one desk, and undo in one reaches other',
     await seat.file() === await other.file(), `${await seat.file()} ${await other.file()}`);
+
+  // Note that person is writing goes on, and so does text that is not whole yet.
+  await seat.line('write');
+  await seat.line('15');
+  await seat.page.fill('#words', 'tea and mi');
+  await other.line('(move clock 53)');
+  await shows(seat.page, '(move clock 53)');
+  await seat.page.focus('#words');
+  await seat.page.keyboard.press('End');
+  await seat.page.keyboard.type('lk');
+  await seat.page.keyboard.press('Enter');
+  await shows(other.page, '"tea and milk"');
+  report('note goes on while other tab changes desk', (await seat.file()).includes('clock 53'),
+    await seat.file());
+  await seat.page.click('[data-view="text"]');
+  await seat.page.fill('#file', (await seat.file()).replace(/\)\s*$/, '  (write 95 "half a no'));
+  const heard = seat.page.evaluate(() => new Promise<void>((done) => {
+    window.addEventListener('storage', () => { done(); });  // Page listens first, so it is done.
+  }));
+  await other.line('(move clock 54)');
+  await heard;
+  report('text that is not whole stays while other tab changes desk',
+    (await seat.file()).endsWith('"half a no'), await seat.file());
 }
 
 /** Open page with each letter that it draws in view, for judge of font faces. */
