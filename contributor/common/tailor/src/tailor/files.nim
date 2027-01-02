@@ -398,6 +398,7 @@ func withKeys*[A](text, root: string, keys: openArray[Key[A]]): string =
   ## Add each first key of program that came after text was written, and name version in text.
   ##   Text names it as `(version 2)`; one that names none is older than each key with `since`.
   ##   Key that person took out stays out, since text names version that brought it.
+  ##     Cost: person who takes line of version out gets each later key again.
   ##   Chord that text binds already stays so, and key that wants it is left out for good.
   ##   Text stays as it is where it holds no list of program, or version that nobody can read.
   static:
