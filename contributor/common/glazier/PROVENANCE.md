@@ -346,7 +346,7 @@ store, which held such a shape to some 1,000 pixels.
     2,048 px it was 3.4, at 4,096 px 4.4, and at 12,000 px 6.8 (2027-01-01).
   - Cost: two blocks that were inked in different frames can cut one long side at two places. So it
     can have a step of up to a quarter of a pixel between them.
-  - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 40 of
+  - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 38 of
     255, mostly by less than 7.
 - Cost: a circle of more than 32,000 pixels still stops the program, and so does a shadow so far
   from its box. No window shows one whole.
