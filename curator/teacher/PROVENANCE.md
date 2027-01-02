@@ -417,17 +417,15 @@ problems of the settings text come from the table of tailor, and `app/shown.nim`
 - **Cost:** `make` takes the class and the text of an element, and the check knows one of them at a
   time. So a lone word in `make` passes the check of the sources, and the false language finds it.
 
-**The path of the page stands above its heading,** and links the page of the repository and that of
-the curator projects (#2008).
+**The title alone gives the path of the page,** as `Delegations › Curator › Teacher`. A person uses
+this page as a program, so no line of links stands above its name (`GUIDE.md`, How to build home
+pages). A page to read shows that line.
 
-- It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
-  here names the works, so it does not give that name.
-- **The build asks `koch name-pages` for the title and for each address.** It gives an address to
-  the link whose words are that name. So nobody types a title or an address here, and no link opens
-  the page of another name.
-- **The build stops at a page above that no link names.** The drive then holds that the path reads
-  as the title.
-- Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
+- **The build asks `koch name-pages` for the title,** which the tables of pages give. So nobody
+  types it here. The suite holds it, and holds that no path stands on the page.
+- The heading stands beside the choice of languages where both find room, and under it where they do
+  not. That is so on a phone, and in Lojban from 1180 pixels on, where the page has two columns.
+  Cost: a change of language then moves the page by one row.
 
 **The card of this project shows a screenshot, `shot.png`,** which stands beside the page on
 claude.ai and in no commit (#2008).
@@ -476,8 +474,7 @@ page.
 - **A sentence that holds a value names no message,** so its module writes it again. The page calls
   one routine for all of them, at its opening and after each press.
 - **The language is no pick,** so undo leaves it, and each figure stays.
-- **The names in the path stay English,** since they are the names of pages. The path has a `lang`
-  of its own, and the check of shared cells names those four rows.
+- **The title stays English,** since it gives the names of pages.
 
 **Lojban has no plural, so a count stands as `Topic: number`.** Such a line fits each number. Both
 languages write the same digits, with a point and with commas in groups. So this page shows no
@@ -949,8 +946,8 @@ by the suite of the window, which the drive runs at the scales 1 and 1.5 of the 
 - **A window that is paused, hidden or minimised draws nothing until the next event,** and waits for
   that event at no cost. A move of the pointer asks for no frame, since nothing here follows it.
 - **A window that plays draws at the pace of the screen.** A driver in software can have no screen
-  to wait for. The program then waits by the clock, 16 ms from one frame to the next. Without that
-  wait, it drew 136 to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
+  to wait for, and glazier then keeps the time of one frame. Without that wait, the program drew 136
+  to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
 
 **The keys are those of the settings file, so one file serves the page and the window.** A person
 saves the file on the page, and names it as the window starts. Ctrl+O asks for one in the dialog of
@@ -989,10 +986,6 @@ licence. The name of the program is `teacher.exe`, since glazier names it after 
   gets.
 - **Cost:** a change of this project takes the two jobs for Windows more.
 - The program keeps its console on Windows, since a wrong file is named there as it starts.
-
-**`app/window.nim` binds `SDL_SetWindowTitle` and two flags of a window itself,** since glazier
-binds none of the three. The flags say that a window is minimised, or covered whole. Each line goes
-once glazier has it.
 
 Verified by hand, 2027-01-01: 40 errors were planted one at a time in the modules of the window. The
 suite fails for 39 of them. It passes where a screen of another scale asks for no new frame, because
