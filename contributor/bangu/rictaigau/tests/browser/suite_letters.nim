@@ -35,6 +35,9 @@ const  # lo stodi pe le cipra
     ## pa selci'a poi vasru pa linji be ro skari .e pa clani se sitna .e pa srera
   TEXT_PLAIN = "mi klama le zarci"  ## pa selci'a poi cmalu gi'e vasru lo valsi be re skari
   COUNT_PLAIN = 40  ## le klani be lo ju'agri poi zmadu le se viska
+  COUNT_BARRED = 60  ## le klani be lo ju'agri poi ponse lo linji be lo selci'a
+  SCREENS_JUMPED = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0]
+    ## le ni le prenu cu muvdu le papri ta'i le ni clani be le se viska
   SHARES_PAGE = [0.3, 0.6, 1.0]  ## ro stuzi poi le cipra cu muvdu fi ke'a ta'i le pagbu be le papri
   KEYS_TYPED = [cstring("m"), "i", " "]  ## ro lerfu poi zbasu pa cnino pagbu
   SIZE_SCRIPT = 29.0  ## le ni lo lerfu pe la zbalermorna cu barda ta'i `px` to `#2342D4` toi
@@ -60,6 +63,9 @@ const  # lo stodi pe le cipra
 proc keyed(node: JsObject, code: cstring) {.importjs: "#.dispatchEvent(new KeyboardEvent(" &
   "'keydown', { code: #, altKey: true, bubbles: true, cancelable: true }))".}
   ## danre pa batke .e la'o gy. Alt .gy.
+proc escaped(node: JsObject) {.importjs: "#.dispatchEvent(new KeyboardEvent(" &
+  "'keydown', { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true }))".}
+  ## danre la'o gy. Escape .gy.
 proc fromUnits(units: seq[int]): cstring {.importjs: "String.fromCharCode.apply(null, #)".}
   ## le selci'a poi vasru ro lerfu po'u `units`
 proc faceLoaded(family: cstring): Future[JsObject] {.importjs:
@@ -107,8 +113,10 @@ proc colour(node: JsObject): cstring {.importjs: "getComputedStyle(#).color".}
 proc hued(selector: cstring, is_seen = false): seq[int] {.importjs: "(function(q, y) { " &
   "var root = getComputedStyle(document.documentElement), probe = document.createElement('i'); " &
   "document.body.append(probe); var hues = ['pred', 'sumti', 'num', 'tag', 'link'].map(" &
-  "function(n) { probe.style.color = root.getPropertyValue('--c-' + n); " &
-  "return getComputedStyle(probe).color; }); probe.remove(); " &
+  "function(n) { var full = root.getPropertyValue('--c-' + n), half = 'color-mix(in oklab, ' + " &
+  "full + ' 55%, '; return [full, half + 'var(--bg))', half + 'var(--surface))'].map(" &
+  "function(c) { probe.style.color = c; return getComputedStyle(probe).color; }); }); " &
+  "probe.remove(); " &
   "var counts = hues.map(function() { return 0; }); " &
   "document.querySelectorAll(q + ', ' + q + ' *').forEach(function(e) { " &
   "if (!e.getClientRects().length) return; var r = e.getBoundingClientRect(); " &
@@ -116,9 +124,27 @@ proc hued(selector: cstring, is_seen = false): seq[int] {.importjs: "(function(q
   "[null, '::before', '::after'].forEach(function(p) { " &
   "var s = getComputedStyle(e, p), t = [s.color, s.backgroundColor, s.backgroundImage, " &
   "s.borderTopColor, s.borderLeftColor].join(' '); hues.forEach(function(h, k) { " &
-  "if (t.includes(h)) counts[k] += 1; }); }); }); return counts; })(#, #)".}
+  "if (h.some(function(c) { return t.includes(c); })) counts[k] += 1; }); }); }); " &
+  "return counts; })(#, #)".}
   ## le klani be lo dacti poi se pixra gi'e se skari pa skari be pa klesi be'o ta'i ro skari
+  ##   .i pa xadba skari cu se kancu ji'a to `.half` pe `ricysoho/style` toi
   ##   .i va'o lo nu `is_seen` cu jetnu kei lo dacti poi se viska po'o cu se kancu
+proc countNearHued(flow: JsObject): int {.importjs: "(Array.from(" &
+  "#.querySelectorAll('.unit:not(.off, .no-colours)')).filter(function(u) { " &
+  "var r = u.getBoundingClientRect(); return r.bottom > -innerHeight && " &
+  "r.top < 2 * innerHeight; }).length)".}
+  ## le klani be lo pagbu poi se pixra gi'e jibni le se viska gi'e jarco lo skari
+proc drawnSeen(flow: JsObject): seq[int] {.importjs: "(function(f) { var names = 0, pieces = 0; " &
+  "f.querySelectorAll('.unit:not(.off)').forEach(function(u) { " &
+  "var r = u.getBoundingClientRect(); if (r.bottom <= 0 || r.top >= innerHeight) return; " &
+  "names += u.querySelectorAll('.cell b').length; " &
+  "pieces += u.querySelectorAll('.cell .fill').length; }); return [names, pieces]; })(#)".}
+  ## le klani be lo cmene be lo linji be'o .e le klani be lo tanxe be ri ne'i ro pagbu poi se viska
+proc wordSeen(): JsObject {.importjs: "(Array.from(document.querySelectorAll('.editor .w')).find(" &
+  "function(w) { return w.getBoundingClientRect().top > innerHeight / 3; }))".}
+  ## pa valsi poi se viska
+proc topShown(): float {.importjs: "(window.scrollY)".}
+  ## le stuzi be le gapru be le se viska ne'i le papri
 proc width(node: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
 proc linesStarted(flow: JsObject): seq[float] {.importjs: "(function(f) { var all = [], " &
@@ -341,7 +367,7 @@ proc runSuite() {.async.} =
   await settled()
   await nextFrame()
   expectThat cstring("#editor").hued.allIt(it > 0), "second press brings colours back"
-  ended "Colours of kinds go and come with one key, and nothing else changes"
+  ended "Colours of kinds go and come with one key, and no word of text in view moves"
 
   # ca lo clani se ciska ro se viska po'o cu cenba ca le nu danre to `coloured` toi
   #   .i ki'u bo le skami da'i cu pixra ro pagbu ca pa pixra ze'a lo zmadu be `8.33 ms`
@@ -357,8 +383,10 @@ proc runSuite() {.async.} =
   editor.keyed("KeyK")
   expectThat cstring("#editor").hued(is_seen = true).foldl(a + b) == 0,
       "key takes each colour off parts in view in its own task"
-  expectThat cstring("#editor").hued.foldl(a + b) > 0, "parts out of view wait for a later task"
+  expectThat cstring("#editor").hued.foldl(a + b) > 0 and
+      node("#editor .flow").countNearHued > 0, "parts out of view wait for a later task"
   await settled()
+  expectThat node("#editor .flow").countNearHued == 0, "parts near view follow before any scroll"
   for share in SHARES_PAGE:
     scrolledTo(share * heightPage())
     await nextFrame()
@@ -373,6 +401,45 @@ proc runSuite() {.async.} =
   await settled()
   expectThat cstring("#editor").hued(is_seen = true).allIt(it > 0), "parts take their colours back"
   ended "Key changes colours of parts in view at once, and each other part after it"
+
+  # pa pagbu poi surla cu cpacu ro cmene be vo'a ca lo nu ri binxo lo se viska to `relooked` toi
+  #   .i pa karda poi kalri cu cenba le ni ganra gi'e vimcu ro cmene be ri
+  #   .i re nu danre le batke pe lo linji cu zbasu ro linji za'u re'u
+  selected(0, current().text.len)
+  editor.inputted("insertText", cstring(repeat(TEXT_COLOURED & "\n\n", COUNT_BARRED)))
+  editor.unfocused
+  await settled()
+  for screens in SCREENS_JUMPED:
+    let top = SHARES_PAGE[0] * heightPage()
+    for near in countdown(SCREENS_JUMPED.len, 0):
+      # ro pagbu poi se viska ba le nu danre pu se pixra
+      scrolledTo(top + float(near) * heightShown())
+      await nextFrame()
+      await nextFrame()
+      await settled()
+    discard wordSeen().click()
+    await nextFrame()
+    await nextFrame()
+    await settled()
+    editor.keyed("KeyK")
+    await settled()
+    scrolledTo(topShown() + screens * heightShown())
+    await nextFrame()
+    await nextFrame()
+    await settled()
+    let drawn = node("#editor .flow").drawnSeen
+    for _ in 0..<2:
+      editor.keyed("KeyR")
+      await nextFrame()
+      await settled()
+    let wanted = node("#editor .flow").drawnSeen
+    expectThat drawn == wanted and wanted.allIt(it > 0), "part that comes into view after key " &
+        "has each name and each piece of its bars, `" & $screens & "` screens on; got `" &
+        $drawn & "` for `" & $wanted & "`"
+    editor.escaped
+    await nextFrame()
+    await settled()
+  ended "Part that rests as colours go shows each bar whole once it comes into view"
 
   # pa kunti stuzi pe la zbalermorna cu ganra zmadu le latmo
   #   .i se ki'u bo da'i vo stuzi pe lo latmo lerfu cu simsa re stuzi to `#2311` toi

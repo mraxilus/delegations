@@ -6101,7 +6101,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   await settled()
   let kept = current().words.len - 1
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")), "last word is there to press"
-  for action in [Action.Names, Action.Bars, Action.Glosses, Action.Classes]:
+  for action in [Action.Names, Action.Bars, Action.Glosses, Action.Classes, Action.Colours]:
     editor.keyed(cstring(codeFirst(action)), "", true, false)
     expectThat chosenKey() == "w" & $kept, "key of switch keeps open card: " & $action
     editor.keyed(cstring(codeFirst(action)), "", true, false)
@@ -8647,7 +8647,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   expectThat words_kept.len > 0 and pieces_kept[0] > 0 and pieces_kept[0] == pieces_kept[1],
       "each line of bar is one element; got `" & $pieces_kept[0] & "` elements for `" &
       $pieces_kept[1] & "` lines"
-  for action in [Action.Bars, Action.Glosses, Action.Classes]:
+  for action in [Action.Bars, Action.Glosses, Action.Classes, Action.Colours]:
     for is_first in [true, false]:
       page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       let words_now = frame.wordsDrawn
