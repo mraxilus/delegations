@@ -24,7 +24,8 @@ Architect ruled the first half (#1935D4). The modalities here are touch, keys, t
 swipes, and one button for a person who can press nothing else.
 
 - **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
-  and draws what the dialogue holds. So a terminal or a window can stand in its place.
+  and draws what the dialogue holds. So a terminal or a window can stand in its place. What a
+  browser lends to each page stands in `pages.nim`, which the umbrella leaves out (Pages).
 - **One exception stands so far: only a press opens the list of files of a browser.** Chromium
   refuses it to code that no press started, as that of a voice or of eyes, and tells nobody.
   `contributor/bangu/tsicrepu` found it, and `curator/teacher` met it on its own page. The first
@@ -635,6 +636,31 @@ alone with the language, since the names before it are the same in each one.
 page shows three things of the desk. That of the desk shows a cup on its way to a place, and that of
 the editor shows the outline with one branch open. The colours are those of the domain (`GUIDE.md`,
 How to build home pages).
+
+### What a browser lends to a page
+
+**`src/tailor/pages.nim` holds the key, the file and the kept text of a page, and a program imports
+it by its name.** So a terminal and a window link no browser. It shows nothing and holds no word,
+since each page says in its own words what came of an act. Asked by `contributor/bangu/tsicrepu`.
+
+- **Rejected: each page writes these parts itself.** Five pages kept a text, and four gave a file.
+  Three of them lost a text in silence where the browser refused. One freed the address of a file
+  at once, and a browser can read it later.
+- **Rejected: `glazier` gives them**, since its record leaves the files of a page to the browser.
+- **`keep` tells whether the browser kept the text.** Both pages then say that the view keeps
+  nothing. Some browsers refuse in a private window, and in the frame of a host.
+- **`openText` reads the kept text, adds each later key and keeps the result at once.** A page that
+  calls `withKeys` itself can forget the last step, and the keys then go at the next read.
+- **A page in a frame gives a file by `downloads` of its host, or shows no button.** A frame of
+  `claude.ai` starts no file by a link. Cost: a page in any other frame shows no button, also where
+  a link would work.
+- **The address of a file stays for one minute.** A browser can read it after the press. The
+  minute is a choice, and nobody measured how late a browser reads.
+- **A second tab takes each text that the first one keeps** (`whenOther`), and one undo takes it
+  back there. Otherwise the tab that changes something last would undo the work of the other.
+- Verified by the drive in Chromium 159, with a real second tab. A host, a folder and a refusal
+  stand in for real ones there, and so does the storage of `test_pages.nim`. Not tried: Firefox,
+  Safari, and the host of `claude.ai`.
 
 ### Page of the desk
 

@@ -65,12 +65,13 @@ const KEYS_FIRST = [
   initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
   initKey("Alt+L", Setting.Light, [initAmount(5, is_step = true)], since = 1)
 ]
-text = text.withKeys("lamp", KEYS_FIRST)  # at start, and at each file that somebody opens
+text = text.withKeys("lamp", KEYS_FIRST)  # at each file that somebody opens
 ```
 
 The text then names its version, as `(version 1)`, and a key that the person takes out stays out.
 
-- **Store the result at once.** A page that reads its stored text again would else lose the key.
+- **A page reads its kept text by `openText`**, which keeps the result at once. A page that reads
+  that text again would else lose the key.
 - **Never call it while a person types the text**, since a version that they take out letter by
   letter brings keys back.
 - **Give the key its version in the release that brings it.** A key that was live before comes back
@@ -92,6 +93,25 @@ let
 - `chord.isTyping` tells that a field of words takes the key itself.
 - `key.chord.problem` says that no key goes by that name, and which name is near.
 - `press.toChord` names a key for a file that your program writes.
+
+**In a page, import `tailor/pages` too.** It gives the pressed key, the file and the text that the
+browser keeps:
+
+```nim
+import std/jsffi
+import tailor, tailor/pages
+
+var text = openText("lamp-settings", "lamp", TEXT_FIRST, KEYS_FIRST)
+if not keep("lamp-settings", cstring(text)): say("This view keeps nothing. Save the file.")
+whenOther("lamp-settings", proc (text: string) = show(text))      # second tab changed it
+whenGiving(proc () = save.hidden = false)                         # only where page can give one
+text.give("lamp.nif.txt", proc (giving: Giving) = answer(giving))  # at press of button
+pick.whenChosen(opened, refused)                                  # field of kind `file`
+if not pick.chooseFile(open): say("Press the marked button yourself.")  # voice lists no files
+let pressed = keys.keyPressed(event.toPress)
+```
+
+The names `say`, `show`, `answer`, `opened` and `refused` are yours, since the module shows nothing.
 
 **Where one node of your file holds several values, read it yourself**, as
 `(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,
