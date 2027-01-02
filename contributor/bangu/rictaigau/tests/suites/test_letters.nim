@@ -16,6 +16,8 @@
 import std/[algorithm, sequtils, sets, strutils, tables, unittest]
 
 import ../../tools/letters {.all.}  # `single` .e `mapped` cu na se dunda ro drata samtci
+import ../../tools/outlines
+import ./shapes
 
 
 type Example = tuple[text: string, is_full: bool, shown, figure: string]
@@ -85,13 +87,22 @@ func sided(left, right: proc(height: int): float {.noSideEffect.}): Profile =
     else: (left: Inf, right: Inf))
 
 
+func coverageTaken(table: string, at: int): seq[int] =
+  ## ro lertarmi pe pa liste poi pa javni cu cpedu ke'a
+  ##   .i le liste cu bilga lo nu porsi to `OpenType 1.9.1, Coverage table` toi
+  ##   .i da'i va'o lo nu le liste na porsi kei su'o samtci cu pixra lo drata lerfu
+  result = table.coverageRead(at)
+  for k in 1..<result.len:
+    doAssert result[k-1] < result[k], "Coverage should rise; got `" & $result & "`."
+
+
 func pairRead(table: string, first, second: int): int =
   ## le cenba be le jbini be re lertarmi to `GPOS` toi
   let
     lookups = table.uint16At(8)
     lookup = lookups + table.uint16At(lookups + 2)
     at = lookup + table.uint16At(lookup + 6)
-    place = table.coverageRead(at + table.uint16At(at + 2)).find(first)
+    place = table.coverageTaken(at + table.uint16At(at + 2)).find(first)
   if place < 0: return
   let pairs = at + table.uint16At(at + 10 + 2 * place)
   for k in 0 ..< table.uint16At(pairs):
@@ -99,7 +110,22 @@ func pairRead(table: string, first, second: int): int =
       return int(cast[int16](table.uint16At(pairs + 4 + 4 * k)))
 
 
-const GLYPHS = constructGlyphs()  ## le lertarmi be ro lerfu pe le kevna ne'i le cmalu lertai
+func constructPlain(): string {.compileTime.} =
+  ## pa cartu po'u `GPOS` poi ponse re javni be lo karsna gi'e ponse no jbini be lo lerfu
+  let
+    feature = part(laid([number(0), number(2), number(0), number(1)]))
+    language = part(laid([number(0), number(0xFFFF), number(1), number(0)]))
+  laid([number(1), number(0), part(laid(@[number(1)] & "latn".tag &
+      @[part(laid([language, number(0)]))])), part(laid(@[number(1)] & "mark".tag & @[feature])),
+      part(laid(LOOKUPS_MARK.mapIt(part(it)).listed))])
+
+
+const
+  GLYPHS = constructGlyphs()  ## le lertarmi be ro lerfu pe le kevna ne'i le cmalu lertai
+  TABLE_PLAIN = constructPlain()  ## le cartu po'u `GPOS` pe le cmalu lertai
+  SHAPE_BOX = "\xBD\xBD\x15\xEF\x06\xEF\x07\x27\x06\x0E"
+    ## pa tarmi poi kubli to `5177, 4.1` toi
+    ##   .i ri cu cfari `50 50` gi'e clani `100`
 
 
 type Shaper = object  ## ro da poi `shaped` cu tcidu ke'a ne'i pa lertai
@@ -120,8 +146,8 @@ func leveledMade(size: int, levels: openArray[int]): OrderedTable[string, string
       levels[3..7].map(toBytes16).join & repeat('\0', 18)
 
 
-proc fontMade(has_short: bool): string =
-  ## pa krasi lertai poi ponse ro cartu poi `lettered` cu tcidu ke'a
+proc fontMade(has_short: bool, more: openArray[(string, string)] = []): string =
+  ## pa krasi lertai poi ponse ro cartu poi `lettered` cu tcidu ke'a .e ro cartu pe `more`
   let
     (dot, mark) = (GLYPHS[CODE_FIRST + LETTERS.find('.')], GLYPHS[CODE_FIRST + LETTERS.find('\'')])
     swaps = if has_short: @[single(@[(dot, GLYPH_DOT_SHORT)]), single(@[(mark, GLYPH_MARK_SHORT)])]
@@ -134,6 +160,7 @@ proc fontMade(has_short: bool): string =
       "GSUB": laid([number(1), number(0), part(laid([number(0)])), part(laid([number(0)])),
       lookups]), "hmtx": WIDTHS.mapIt(toBytes16(it) & toBytes16(0)).join}:
     tables[name] = table
+  for (name, table) in more: tables[name] = table
   assembled("OTTO", tables)
 
 
@@ -151,7 +178,7 @@ proc applied(table: string; lookup: int; glyphs: var seq[int]; at: int): int =
     opening = lookups + table.uint16At(lookups + 2 + 2 * lookup)
   for n in 0 ..< table.uint16At(opening + 4):
     let here = opening + table.uint16At(opening + 6 + 2 * n)
-    template covered(k: int): int = table.coverageRead(here + table.uint16At(here + 2)).find(k)
+    template covered(k: int): int = table.coverageTaken(here + table.uint16At(here + 2)).find(k)
       ## le stuzi be pa lertarmi ne'i le liste be pa javni
     case table.uint16At(opening)
     of KIND_SINGLE:
@@ -186,7 +213,7 @@ proc applied(table: string; lookup: int; glyphs: var seq[int]; at: int): int =
         for k in 0..<count:
           let
             place = if side < 0: at - 1 - k else: at + side + k
-            list = table.coverageRead(here + table.uint16At(cursor + 2 + 2 * k))
+            list = table.coverageTaken(here + table.uint16At(cursor + 2 + 2 * k))
           if place notin 0..<glyphs.len or glyphs[place] notin list: is_match = false
         cursor += 2 + 2 * count
       if not is_match: continue
@@ -303,8 +330,40 @@ suite "Internal: Letters":
       check made.len mod 4 == 0
       check made.summed == MAGIC_SUM
       check "FFTM" notin tables  # le krasi samtci po'o cu tcidu ri
-      check tables["name"] == tables_source["name"]
+      check tables["name"] == tables_source["name"] and tables["name"] == "OFL 1.1"
       check made.widthDot == 0.256
+
+      # pa samtci poi jarco pa papri na cipra le sumji .e le klani be ro cartu
+      var at_next = 12 + 16 * tables.len
+      for k in 0..<made.uint16At(4):
+        let
+          entry = 12 + 16 * k
+          (sum, at, length) = (made.uint32At(entry + 4), made.uint32At(entry + 8),
+              made.uint32At(entry + 12))
+        var bytes = made[at..<at+length]
+        while bytes.len mod 4 != 0: bytes.add '\0'
+        if made[entry..<entry+4] == "head":
+          for n in 8..11: bytes[n] = '\0'
+        check at == at_next and int(bytes.summed) == sum
+        check made[at+length..<at+bytes.len].allIt(it == '\0')
+        at_next = at + bytes.len
+      check at_next == made.len
+
+
+  test "Font that has gaps of its own for letters keeps them, and any other font takes new ones":
+    # pa javni poi se cmene `kern` cu sinxa lo nu le finti cu cuxna ro jbini
+    let
+      shapes = newSeqWith(80, SHAPE_BOX)
+      held = TABLE_PLAIN.kerned(@[(3, @[(3, 82)])])
+    for (table, is_held) in [(held, true), (TABLE_PLAIN, false)]:
+      var codes = shapes
+      codes[GLYPH_SPACE] = "\x0E"
+      let
+        source = fontMade(has_short = true, {"CFF ": codes.tableMade.table, "GPOS": table})
+        made = source.lettered(FONT_BASE).tablesRead
+      check (made["GPOS"] == table) == is_held and made["GPOS"].isKerned
+      check made["CFF "].outlines == source.tablesRead["CFF "].outlines
+      check made["CFF "] != source.tablesRead["CFF "]  # le kunti stuzi cu cpacu le cnino ni ganra
 
 
   test "Lines of font stand as high as lines of font beside it":
@@ -338,6 +397,14 @@ suite "Internal: Letters":
       letters = "abcdefgijklmnoprstuvxyz"
     for letter in letters & letters.toUpperAscii & ".',hH ": check letter.ord in glyphs
     check glyphs.len == 2 * letters.len + 7
+    # le ni clani .e le stuzi be le midju to `OpenType 1.9.1, Format 4` toi
+    let
+      table = made.tablesRead["cmap"]
+      at = table.uint32At(8)
+      (count, half) = (table.uint16At(at + 6) div 2, table.uint16At(at + 8) div 2)
+    check table.uint16At(at) == 4 and at + table.uint16At(at + 2) == table.len
+    check half <= count and 2 * half > count and half == 1 shl table.uint16At(at + 10)
+    check table.uint16At(at + 12) == 2 * (count - half)
     for letter in CONSONANTS:
       check glyphs[letter.ord] == glyphs[letter.toUpperAscii.ord]
     check made.tablesRead["cmap"].glyphsRead == GLYPHS
@@ -364,17 +431,19 @@ suite "Internal: Letters":
         check change <= abs(mean - SHARE_WHITE * TALL) + 0.5
 
 
+  test "Closed vowel after semivowel stays vowel":
+    # le papri pe la .kmir. cu jarco no mupli be la'e di'u
+    let font = fontMade(has_short = true).lettered(FONT_BASE).toShaper
+    for (text, shown) in {"iii": "q i . i", "uia": "w i . a", "uua": "w u . a"}:
+      checkpoint text
+      check font.shaped(text, FEATURES_WORD) == shown.splitWhitespace.map(glyphNamed)
+
+
   test "Table of pairs holds each change, and each lookup of font keeps its bytes":
     let
-      feature = part(laid([number(0), number(2), number(0), number(1)]))
-      language = part(laid([number(0), number(0xFFFF), number(1), number(0)]))
-      old = laid([number(1), number(0), part(laid(@[number(1)] & "latn".tag &
-          @[part(laid([language, number(0)]))])),
-          part(laid(@[number(1)] & "mark".tag & @[feature])),
-          part(laid(LOOKUPS_MARK.mapIt(part(it)).listed))])
       pairs = @[(3, @[(3, 82), (7, -52)]), (7, @[(3, 1)])]
-      made = old.kerned(pairs)
-    check not old.isKerned and made.isKerned
+      made = TABLE_PLAIN.kerned(pairs)
+    check not TABLE_PLAIN.isKerned and made.isKerned
     for first in [3, 5, 7]:
       for second in [3, 5, 7]:
         var wanted = 0

@@ -2011,7 +2011,8 @@ proc caretLastFramed(frame: JsObject) {.importjs: "(function(f) { " &
   ## punji le korbi le fanmo be le selci'a mu'a lo nu fukpi ri le papri
 proc indentsFramed(frame: JsObject): seq[seq[float]] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, e = d.querySelector('.editor').getBoundingClientRect().left; " &
-    "var n = parseFloat(d.querySelector('.editor .flow').style.getPropertyValue('--step-latin')); " &
+    "var n = parseFloat(d.querySelector('.editor .flow').style" &
+    ".getPropertyValue('--step-latin')); " &
     "return Array.from(d.querySelectorAll('.editor .unit')).map(function(u) { var lines = []; " &
     "u.querySelectorAll('[data-s]').forEach(function(h) { " &
     "var k = h.textContent.search(/\\S/), t = h.firstChild; if (k < 0 || !t) return; " &

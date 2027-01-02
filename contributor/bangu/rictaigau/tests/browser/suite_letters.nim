@@ -26,6 +26,7 @@ const  # lo stodi pe le cipra
       ("alis", "A l I s")]
     ## ro valsi pe `TEXT_LETTERS` poi ponse lo mulno karsna .e ro lerfu be ri ne'i le kevna
   WORDS_LATIN = ["hello world", "weekend"]  ## ro selci'a pe `TEXT_LETTERS` poi stali lo latmo
+  TEXT_DOTS = "la .djein. .a do"  ## pa cmene .e pa valsi poi pixra pa denpa sinxa
   WORDS_DOTTED = 5  ## le klani be lo denpa sinxa pe `TEXT_LETTERS` poi pa valsi cu pixra ke'a
   CONSONANTS_PAIR = "ptkflscmxbdgvrzjn"  ## ro zunsna poi le cipra cu merli le jbini be ke'a
   SIZE_SCRIPT = 29.0  ## le ni lo lerfu pe la zbalermorna cu barda ta'i `px` to `#2342D4` toi
@@ -35,12 +36,16 @@ const  # lo stodi pe le cipra
     ##   .i le pamoi cu du `0.116` ne'i le krasi lertai
   TEXT_STEPPED = "mi tavla do le zdani be mi .e le zarci be do .e le mlatu be mi .e le gerku " &
       "be do .e le zdani be do .i do sipna\nmi\n mi\n    mi\n      mi"
-    ## pa jufra poi clani gi'e pa jufra poi le prenu cu fendi ke'a sepi'o lo kunti stuzi
+    ## re jufra
+    ##   .i le pamoi cu clani
+    ##   .i le prenu cu fendi le remoi gi'e ciska lo kunti stuzi
   STEPS_STEPPED = [2.0, 6.0, 6.0, 6.0, 6.0]
     ## le krasi be ro linji be le remoi jufra pe `TEXT_STEPPED` ta'i lo kunti stuzi to `#2311` toi
-    ##   .i le pamoi jufra cu cfari le zunle .i ro drata linji be ri cu cfari le vomoi
+    ##   .i le pamoi jufra cu cfari le zunle
+    ##   .i ro drata linji be ri cu cfari vo kunti stuzi ba la'e di'u
   WIDTHS_STEPPED = [cstring("343px"), "600px"]
-    ## le ni ganra be le se ciska ne'i pa fonxa .e ne'i pa skami poi la'e di'u cu katna pa jufra
+    ## le ni ganra be le se ciska ne'i pa fonxa .e pa skami
+    ##   .i le papri cu fendi le pamoi jufra ne'i ro ri
   WAIT_MOST = 6000  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
 
 
@@ -284,10 +289,26 @@ proc runSuite() {.async.} =
         "deep as its place says, and spaces that person typed count toward that; got `" &
         $starts & "` with space of `" & $space_wide & "` in " & $width
   editor.style.width = ""
+  ended "Continued line of zbalermorna stands four of its own spaces deep"
+
+  # le kunti stuzi pe re denpa sinxa cu vasru pa denpa sinxa poi pagbu pa cmene
+  #   .i se ki'u bo le pamoi po'o cu se jarco
+  editor.focused
+  selected(0, current().text.len)
+  editor.inputted("insertText", TEXT_DOTS)
+  editor.unfocused
+  await settled()
+  await nextFrame()
+  let
+    hosts = queryAll("#editor .tx").filterIt('.' in $it.textContent.to(cstring))
+    texts = hosts.mapIt($it.textContent.to(cstring))
+  expectThat texts == @[" .", ". ", "."], "each dot has place of its own; got `" & $texts & "`"
+  expectThat hosts.mapIt(it.colour == "rgba(0, 0, 0, 0)") == @[false, false, true],
+      "both dots of name stay in sight, and dot before vowel hides"
   editor.keyed("KeyZ")
   await settled()
   await nextFrame()
-  ended "Continued line of zbalermorna stands four of its own spaces deep"
+  ended "Dot of name stays in sight beside dot that next word draws"
 
   # le selci'a poi le papri cu jarco ke'a pu lo nu le samtci cu cfari cu ponse le mintu lerfu
   for font in Font:
@@ -297,6 +318,10 @@ proc runSuite() {.async.} =
     openedAgain()
     expectThat ($node("#editor .early").family).contains(($font).capitalizeAscii),
         "text before script takes font that person chose: " & $font
+  storedTo(KEY_SETTINGS, cstring("(letters latin)\n# " & LINE_LETTERS))
+  editor.innerHTML = cstring(plain("mi tavla"))
+  openedAgain()
+  expectThat "Zbalermorna" notin $node("#editor .early").family, "line in comment chooses nothing"
   forgotten()
   editor.innerHTML = cstring(plain("mi tavla"))
   openedAgain()
