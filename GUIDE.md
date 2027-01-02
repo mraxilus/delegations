@@ -123,13 +123,15 @@ here. No hook holds this rule, so reading does.
    what happened, and starts the watch again.
 7. **Sign off.** The wait on the reset is a row marked ⏸️, with the time of the wake.
 
-Two waits stop until the wake:
+Three things wait until the wake:
 
 - **A merge starts no work.** The coordinator reads `main` after each merge of the Architect. It
   wakes a delegate only where the merge of that delegate turned `main` red. So the coordinator keeps
   its own watch on `main`.
 - **No silence of an importer counts as yes.** Its 4 hours start again at the wake (How to change a
   project that others import).
+- **A request reaches no other role** (How to ask another role), since each message wakes its
+  reader.
 
 ## Work for subagents
 
@@ -712,6 +714,32 @@ Every later delegate:
    issue by hand once the teacher shows the feature. Where the teacher lacks it, say so on an issue
    with the label `curator/teacher`.
 
+### How to ask another role
+
+**A comment that asks another role for an answer or an act names that role in a line of its own**
+(row 76 of #1525). The line stands right below the role line.
+
+```md
+**Role:** contributor/common/tailor
+
+**Asks:** contributor/bangu/rictaigau, curator/teacher, until 2027-01-02 05:45 UTC
+```
+
+No delegate messages another, and a comment reaches nobody who does not read it again. So the
+coordinator forwards it at once to each role that the line names, at work or idle.
+
+- **Give the time only where silence then counts as agreement.**
+- **Answer with a link to the comment.** The link shows the coordinator that you read it. Such a
+  request stops nothing, so finish what you have in hand first.
+- **An answer that asks for something more carries the line too.** One that asks for nothing, as
+  `It fits`, carries none.
+- **An issue carries no such line.** Its label names the role, and each delegate reads that queue
+  before each sign-off. Where the answer cannot wait for that, ask in a comment below the issue.
+- **The `body` and `bash` hooks refuse a comment that asks and lacks the line.** They know a request
+  by its words, as `please`, `say here` or `silence until`. Reading holds one in other words. A
+  comment of the coordinator needs no line, since it sends the link itself.
+- **A question for the Architect is a card** (A decision), and takes no such line.
+
 ### How to change a project that others import
 
 **Each project of `contributor/common/` that somebody works on has a group from the start** (row 70
@@ -723,10 +751,11 @@ one shared issue (`COORDINATOR.md`, Work that projects share).
 The importers have a say in each change that they can see, as the Architect ruled (#2000D3 a):
 
 1. **Post the change on the shared issue,** before you build it or while you do. Give the surface
-   before and after, what each importer would change, and what you ask of whom.
+   before and after, what each importer would change, and what you ask of whom. Its line `**Asks:**`
+   names each importer, and the end of the four hours of step 4 (How to ask another role).
 2. **Build on.** Only the step to ready waits.
 3. **As an importer, answer there in a few lines.** Agree, or say what you need and why. The
-   coordinator wakes each importer that is idle.
+   coordinator forwards the post to each importer that it asks, at work or idle.
 4. **Go ready once each answer is taken in.** Four hours after the post, an importer that said
    nothing has agreed. Delegates here read their waits about every 4 hours. In a hold, those hours
    start at its wake (A hold until the usage resets).
@@ -1524,7 +1553,8 @@ without them.
 
 **The `stop` hook refuses a turn only for an act that the turn lacks.** That act is a read of the
 queue, a picture, a whole read, a run of `koch check` or `koch merges`, or a block of a subagent. It
-can also be the sign-off or the working line that closes the turn.
+can also be the sign-off or the working line that closes the turn. For the coordinator, it can be a
+request to forward.
 
 **Do that act, and each other act that you owe now, as a push or a post.** A call of a subagent
 waits for its own turn. Then reply as the refusal says, with no diff. The hook passes that reply, so
