@@ -1390,26 +1390,34 @@ ni'o **le prenu cu ka'e cuxna lo nu le se ciska cu jarco lo lerfu pe la zbalermo
   .i le selci'a cu stali lo latmo lerfu ji'a
   .i se ki'u bo lo nu fukpi .e lo nu sisku .e lo nu tcidu cu na cenba
 
-ni'o **le prenu cu cuxna pa lertai fi vo lertai to `font` .e `#2342D1` toi**
+ni'o **le prenu cu cuxna pa lertai fi mu lertai to `font` .e `#2342D1` toi**
     Verified by `suites/test_settings.nim`.
   .i le pamoi cu du la'o gy. Balvi .gy.
   .i pa nu cuxna pa lertai cu galfi no da va'o lo nu le papri cu jarco lo latmo lerfu
   .i le pamoi vreji cu ponse no batke be ti
   .i ki'u bo le prenu cu cuxna pa lertai pa roi po'o
-  .i la'o gy. Dunda .gy. na cmima le vo lertai
-  .i ki'u bo no da cu cusku le crujva be le krasi be ri to `#2342D3` toi
 
 ni'o ro krasi lertai cu klama pa sorcu po'u `github.com/jackhumbert/zbalermorna`
   .i le cmene be le se fukpi cu du `920b28d798ae1c06885c674bbf02b08ffed12b2f`
   .i le sorcu cu ralte pa datnyvei poi cusku lo du'u ri cu na se crujva
-  .i ku'i re lertai cu galfi lo lertai poi pa drata cu zbasu ke'a
+  .i ku'i ci lertai cu galfi lo lertai poi pa drata cu zbasu ke'a
 
 | lo lertai | le krasi | le crujva |
 | --- | --- | --- |
 | Balvi | Exo, Natanael Gama, 2013 | SIL Open Font License 1.1 |
 | Crisa | Lato, Łukasz Dziedzic, 2011–2015 | SIL Open Font License 1.1 |
 | Manri | Jack Humbert, 2019 | Unlicense |
+| Dunda | Tengwar Annatar, Johan Winge, 2004 | le crujva na curmi lo nu galfi |
 | Drakono | Jack Humbert, 2019 | Unlicense |
+
+ni'o **`Architect` cu jdice lo nu le papri ca vasru la'o gy. Dunda .gy. to `#2342D3` toi**
+  .i le papri ka'e vimcu ri
+  .i ki'u bo le finti be le krasi be ri na curmi lo nu fukpi pa se galfi
+  .i le finti cu curmi lo nu pilno le krasi fi lo nu na canja
+  .i ri curmi lo nu fukpi le krasi va'o lo nu ro datnyvei cu stali po'o
+  .i ku'i la'o gy. Dunda .gy. cu galfi le krasi
+  .i le vreji be le crujva cu du `readme.txt` pe la'o gy. Tengwar Annatar 1.20 .gy.
+  .i mi pu tcidu ri ne'i `fontzillion.com` de'i `2027-01-02`
 
 ni'o **lo lerfu pe la'o gy. Manri .gy. cu cpacu pa cnino jbini to `spaced` toi**
     Verified by `suites/test_letters.nim`.
