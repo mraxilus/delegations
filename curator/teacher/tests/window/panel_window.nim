@@ -318,13 +318,14 @@ proc testWords(bench: var Bench) =
       let panel = bench.window.sizeLaid.place.panel
       for language in Language:
         SEEN.language = language
-        for is_lengthened in [false, true]:
-          IS_LENGTHENED = is_lengthened
+        for count in 0..2:  # Second time, button and head of column take more than one line too.
+          LENGTHENINGS = count
           for faults in [Faults({}), {Fault.low..Fault.high}]:
+            if count == 2 and faults != {}: continue  # Window keeps no room for so many lines.
             program.restore(Picks(faults: faults))
             bench.panel.top = 0
             bench.step(frames = FRAMES_TIMED + 1, seconds = 0.1)  # List has figures then.
-            checkpoint $(width, height, language, is_lengthened, faults.len)
+            checkpoint $(width, height, language, count, faults.len)
             var texts: seq[tuple[words: string, frame: FrameLaid]]
             for words, frame in textsShown(): texts.add (words, frame)
             check texts.len > 30
@@ -337,7 +338,7 @@ proc testWords(bench: var Bench) =
                 if text.frame.isApart(other.frame): continue
                 checkpoint "text stands over other one: " & text.words & ", " & other.words
                 fail()
-    IS_LENGTHENED = false
+    LENGTHENINGS = 0
 
 
   test "ring around control touches no other control and no other text":

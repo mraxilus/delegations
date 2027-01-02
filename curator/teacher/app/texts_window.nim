@@ -82,7 +82,7 @@ var  #  Hold font faces and lines; each is large and grows once, so they are glo
   LINE_BROKEN: Line  ## Hold part of text while it is broken into lines.
   COUNT_TEXTS, COUNT_LINES: int  ## Count what caller laid in this frame.
   SCALE: float  ## Hold scale of screen in this frame.
-  IS_LENGTHENED {.used.}: bool  ## Tell whether suite wants words longer than any language has.
+  LENGTHENINGS {.used.}: int  ## Count how often suite wants each text longer than table has it.
 
 
 proc prepareTexts*() =
@@ -123,7 +123,8 @@ proc lay*(words: string, look: Look, width = Inf): Text =
   ## Lay words out in box of such width, and name that text for this frame.
   ##   Hot path: each text of panel passes here in each frame, and compares words with last ones.
   when defined(testing):
-    let words = (if IS_LENGTHENED: words.lengthen else: words)
+    var words = words
+    for time in 1..LENGTHENINGS: words = words.lengthen
   let at = COUNT_TEXTS
   template laid: untyped = TEXTS[at]
     ## Alias what stands in that place, never as copy.
