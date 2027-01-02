@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f739a32b545dfbee |
+| Rules   | 40ec078b78074b5d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -2097,9 +2097,23 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
     with the same path as links for the head of the page. The name of a project is the title of its
     first row, up to a colon.
   - The hook event `page` refuses a call that publishes a page under another title. It refuses a
-    page of the table that does not link each page above it. Those are the page of the repository,
-    the page of its domain where one stands, and its own home page. A page that no table names, as
-    one made from film, takes any path of the right form.
+    page to read of the table that does not link each page above it. Those are the page of the
+    repository, the page of its domain where one stands, and its own home page. A page that no table
+    names, as one made from film, takes any path of the right form.
+  - A page that a person uses as a program shows no path, and its row has the state `tool`. The
+    Architect asked so on 2027-01-01 (#2008), since a program is no page to read, and the line
+    looked ugly over its name. The Architect spoke of `pga_visualiser` alone. That the rule holds
+    for each program is a reading, since the reason given was the kind of page.
+    - `tool` stood already in each row of five such pages on that day, so they changed no row.
+      Rejected: a new state `app`, which would name the same thing by a second word.
+    - Rejected: the mark `[shot]` below, which tells that the card of a project shows a screenshot.
+      In a project of several pages, the screenshot can show another page than the first.
+    - The hook passes such a page where it shows its path, since a link to the same page can stand
+      in its text. So reading alone holds that the line is gone.
+    - The refusal names that state, since a delegate whose row lacks it would else put the line
+      back.
+    - Cost: `koch name-pages` still prints the line for it. The builds of `rictadni`, `ricysoho`,
+      `tsicrepu`, `tailor` and `teacher` stop where koch prints none, as read on 2027-01-01.
   - A tool of the server that publishes no page passes. The harness sends `guide` to this hook,
     though the matcher in the settings names four other tools (seen 2026-12-28, #2119).
   - Rejected: a title that koch writes into each built page. Each project builds its page with its
@@ -2110,8 +2124,9 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   - Cost: the hook refuses a call without a title, also where the page keeps the right one. It
     cannot read a page that is published.
   - Cost: links count wherever they stand in the markup, so a page that hides them passes.
-- **A row is any row whose first cell links a published page.** So koch knows no heading and no word
-  of the table, and a project writes it in Lojban where its records are.
+- **A row is any row whose first cell links a published page.** So koch knows no heading of the
+  table, and no word of it but `en` and `tool`. A project writes the rest in Lojban where its
+  records are.
 - **The first row is the home page.** Its title and its text open that page, and its text stands on
   the page of the repository and on that of the domain too.
 - **The page of the repository shows one row for each domain,** as the Architect asked on
@@ -2219,7 +2234,7 @@ page. 35 of 67 pages stood in no `README.md` on 2026-12-28, so no list on `main`
   and each file written. It holds the title and the links of a call that publishes, and
   `suites/test_hooks.nim` sends such a call through the hook file. The suite failed for each of 50
   faults planted in `homes.nim` and in `home.html`, one at a time, 2026-12-28. It failed for each of
-  10 more in the rows and the cards, 2026-12-31.
+  10 more in the rows and the cards, 2026-12-31, and of 12 in the state of a program, 2027-01-01.
 - Verified by `suites/test_colours.nim`, which replicates the sources that the rule names. It holds
   that the light warms each colour, that grounds look apart, and that text has the contrast that
   WCAG asks. It failed for each of 32 faults planted in `colours.nim`, 2026-12-28.
@@ -2510,9 +2525,10 @@ beside the section that each title comes from.
 - **Issues alone, and not pull requests.** A pull request title takes the commit form by rule,
   because the merge commit takes the title as its subject. An issue is no change, and its label
   and its template already say whose it is and what kind.
-- **The shape is read, and not the list of commit types.** `^[a-z]+(\([^)]*\))?!?: ` names
-  `bug:` and `koch:` as well as `feat(audit):`. Each one takes the commit form, and the
-  convention asks for none.
+- **The shape is read, and not the list of commit types.** `^[a-z0-9_]+(\([^)]*\))?!?: ` names
+  `bug:` and `pga_visualiser:` as well as `feat(audit):`. Each one takes the commit form, and the
+  convention asks for none. The hooks `body` and `bash` read the same shape as an issue opens
+  (`isTitledCommit`), so the ledger finds only a title that came another way.
 - **Case is kept.** A title in sentence case that holds a colon passes, such as
   `Rework the camera: free flight with no selection`. Cost: `Feat(audit): …` passes too, and
   holds by reading, as the positive half of the convention does.
@@ -3103,6 +3119,98 @@ where nothing holds it (#1949).
 - Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
   31,400 to 53,777 instructions, and the check named it with five counts.
 
+## Costs of importers
+
+**`koch check-costs` also counts the probes of each importer, beside base and beside the branch**
+(`importers.nim`). A change of a project can slow its importers and leave its own probes as they
+were. Two changes of `ricysoho` did so within two days, and nobody saw it for three more. So the
+Architect chose this check and the next one (#2310D1 a).
+
+- **The pin of an importer is no side of the comparison.** Each search path into its clone gives way
+  to the same project in the tree of base, and then in the tree of the branch. So a branch answers
+  for its own change, and not for each version that the importer skipped.
+- Every project of this repository gives way at once, since one of them can import another.
+- **An importer that fails beside either side gives no count, and the run says so and goes on.**
+  `check-package` holds the modules of most importers beside `main`, and never their probes. So it
+  can pass where a count fails.
+- **Both sides build the importer as base holds it.** A branch that changes the importer too then
+  moves no count by that.
+- The compiler takes a path of `nim.cfg` before one of the command line, as read with Nim 2.4.4 on
+  2027-01-01. So the option `--excludePath` drops the first one. Verified by
+  `suites/test_importers.nim`, which builds a program both ways.
+- **A rise fails nothing in the run of the branch.** The Architect set that limit, so that an
+  importer that lags holds back no project. The importer meets the rise in its own run once it moves
+  its pin.
+- **An importer counts only where its probes read a changed file.** The reader follows the imports
+  and the literal `staticRead` of `tests/probes.nim`. A module that the branch removed counts where
+  the importer names it still, so the run says that the importer breaks. With all files of a project
+  changed, that gave 5 importers for `ricysoho`, 2 for `crier` and 1 for `rictadni`, 2027-01-01. For
+  `tallier`, 13 read `probes.nim`, and at most 1 reads any other module but `symbols.nim`.
+- **Instructions alone are compared, and a rise of 5% or less is not told.** Beside six merges of
+  `ricysoho`, two rises among eight probes of `rickuhi` were the slowdown of #2310: 48% and 18%.
+  Each other rise was at most 2.5%. Bytes that the C library read for one of those rose elevenfold.
+- A changed project with no probes leaves its importers counted, since it has nothing of its own
+  that would tell. `ricysoho` had none at both changes of #2310.
+- On the runner, a build script of an importer that fails is named, and the step that installs
+  packages goes on.
+- Rejected: a trailer `Cost:` on the branch for each rise of an importer. A run would fail until it
+  stands, and the ruling says that none fails.
+- Rejected: a count on `main` after the merge, which opens an issue. The slow change is on `main` by
+  then.
+- Cost: a run that passes can be read by nobody. `GUIDE.md` asks the delegate of the change to post
+  the line, and no check holds that.
+- Cost: time. One run on the open branch #2284 took 256 s on 4 cores, 2027-01-01. It counted
+  `ricysoho` and 4 importers on both sides. Counts of `rickuhi` alone took 110 s for each side.
+- Cost: a change of `probes.nim` of `tallier` counts the most importers. That of #2097 took 470 s
+  with 11 of them, and none rose past 5%. The job of the runner stops after 30 min.
+- Cost: an importer whose probes do not build beside `main` tells nothing. `tailor` is one today,
+  since its probes read a type that `rictadni` no longer has.
+- Cost: a path that a macro or an expression builds is unread, so an importer can be left out.
+- Verified by `suites/test_importers.nim` and `suites/test_costs.nim`.
+- Verified by hand on 2027-01-01 with `rickuhi` at `572c691f`, beside the parser before and after
+  #1933. `repairQuoted` rose from 53,486,911 to 79,233,980 instructions, and no other probe passed
+  5%.
+
+## Imports that no probe reaches
+
+**`koch check-costs` names each routine that a project imports from another one and that no probe of
+it reaches** (`unprobed.nim`). The count of an importer protects only what its probes run.
+
+- **The compiler gives both halves, since a name alone says little.** By name, 5 routines of
+  `rickuhi` read as unreached on 2027-01-01, and none of them was. Each was a field, a local or a
+  routine of the standard library.
+  - **Use:** a copy of each imported project marks its routines `deprecated`. `nim check` then warns
+    at each place that names one.
+  - **Reach:** the probes are compiled to C. A walk starts at each marked probe and follows each
+    function and each constant that a body names. Each function gives the lines of source that it
+    came from, so a template and an iterator count too.
+  - A routine is reached where such a line stands in the routine itself, or in one that uses it. The
+    compiler warns of no use inside the imported project, so the first way finds those.
+- **A comment line in `tests/probes.nim` explains routines that nobody waits for.** Most imported
+  routines are small, and a probe of each one would be work for nobody. Without that line the
+  project would hold probes that say nothing.
+- On 2027-01-01, the check named 2 routines of `rictaigau`, 2 of `tailor`, 6 of `tsicrepu` and 32
+  of `teacher`. It named none of `rickuhi` or `rictadni`, and the comment of `assayer` explains its
+  four.
+- Each project meets it in its own run alone, once its code changes.
+- An import of `tallier` is left out, since an instrument runs only where somebody measures.
+- The projects of the checker are left out, since they reach each other by path and build as one
+  program. The plan counts each of them with a change of the others. Cost: a routine that one of
+  them imports and that no probe reaches stays unnamed.
+- Code in `tests/` and `tools/` of an importer is left out, since nobody waits for it.
+- Cost: reach is that of code, and not of one run. A branch that no probe takes counts as reached.
+- Cost: a name stands for each routine of that name. One that a probe reaches hides another one with
+  other parameters, or of another project.
+- Cost: a generic routine of the importer that nothing builds tells no use.
+- Cost: a line of reasons stays once its routine is reached or gone.
+- Cost: a module that stops the compiler early is read up to there, and the run says so.
+  `tree_page.nim` of `ricysoho` is one, since it asks for an option of its build.
+- Cost: 2 to 18 s for each project that imports another one, 2027-01-01.
+- Verified by `suites/test_unprobed.nim`, over a project that the compiler builds there. It holds
+  each form that misled an earlier version. Those are a field and a routine of the library with one
+  name, a template, an iterator, an operator and a body of one line. A table of routines and a
+  routine inside `when` stand there too.
+
 ## Imports
 
 **One reader reads each module that Nim source names, and the plan and two checks read it.**
@@ -3130,7 +3238,8 @@ passes. The compiler tries each path from the folder of its source first, a bare
   one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
   that it reaches, and any other path into a sibling is a finding.
   - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
-    Knoller reaches crier, and overseer reaches `guards` of tallier.
+    Knoller reaches crier, and overseer reaches
+    `guards` and `routines` of tallier.
   - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
     mark of its routines (Costs of probes). No other file of these projects reaches it.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and
@@ -3172,6 +3281,22 @@ nothing. A test of shown words still runs the parser of their language (Article 
   another need passes, and a person who reads the diff finds it.
 - Cost: a module of the project itself that has the name of such a package is a finding too.
 - Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
+
+**`GUIDE.md` names the shared projects in one table, and no check asks a project to import one.**
+Article II.8 sends a project there where the standard library gives no answer. A check of the source
+cannot tell a part that somebody wrote twice from a part that only looks like it.
+
+- The Architect ruled so on #2210D1, option a, with a check later.
+- Rejected: a gate on settings and input now. `tailor` still changes what an importer sees, and one
+  other project alone runs on it, read on 2027-01-01.
+- Cost: a project that reads past the table writes its own part, and nothing turns red.
+- The check that follows tries each control of a page by each way of input (#2263). It also refuses
+  a page that takes keys or keeps settings without `tailor`.
+- Verified by `suites/test_domains.nim`: each project of `contributor/common/` has a row with its
+  need. Reading alone holds the rows of the other projects, and what each row says.
+- Cost: the plan does not run that suite for a new project of `contributor/common/`. So the next
+  change that selects overseer fails, unless somebody asked for the row. `GUIDE.md` says so below
+  the table.
 
 **A build script imports no package, itself or through a module of its project.**
 `koch list-packages` runs the subcommand `system` of each build script before the runner restores
@@ -4504,13 +4629,14 @@ that holds it. The events, each one a subcommand argument:
   That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
-- `bash` also refuses three installers of skills by name, as `npx skills add`, through each runner
-  and manager of packages (row 38 of #1525). Cost: an installer of another name passes. So does a
-  skill that a plugin, `git clone` or `curl` brings (section Outside code).
+- `bash` also refuses a download that no lock names and nobody read about first (#1525D38). It
+  refuses three installers of skills by name, as `npx skills add` (row 38 of #1525). Section Outside
+  code gives both, with what passes them.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
-  refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
-  refuses a pull request body out of the form of the template, on each create and each update (Body
-  of a pull request). It refuses a closing keyword before an issue outside a line of its own.
+  refuses an issue titled as a commit, as `fix(pga):` or `pga:`. It refuses one with no role label,
+  or with the label `coordinator`. It refuses a pull request body out of the form of the template,
+  on each create and each update (Body of a pull request). It refuses a closing keyword before an
+  issue outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
   the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
   items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
@@ -4532,6 +4658,7 @@ that holds it. The events, each one a subcommand argument:
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the checklist. It prints at the start, at resume and after each compaction.
 - `prompt` reads each message of the Architect, and names the skill of its moment (section Skills).
+  With the report of a subagent, it gives what that subagent used (`noticeUsage` of knower).
 
 **`start` prints the reading order from the file of the role, so the list lives once.** The section
 Read first of `CURATOR.md` serves a curator branch of either form, and that of `CONTRIBUTOR.md` a
@@ -5977,6 +6104,16 @@ heading that opens none. Cost: a heading in a tilde fence or indented code opens
 before each call of a subagent. `curator/knower/PROVENANCE.md`, Blocks of subagents, gives what
 each holds, and this section gives the two hooks.
 
+**`prompt` and `stop` read what each subagent used from its transcript, as #2203D1 a rules.**
+`prompt` adds the figures beside the report as it arrives. `stop` passes them to `checkBlocks`. It
+refuses a reflection whose tokens or cost lie too far from them. `curator/knower/PROVENANCE.md`
+gives the count, its prices and the bound.
+
+- Each hook reads only the files of the subagents that the report or the reflection names. So a stop
+  with no reflection reads none.
+- Verified by `suites/test_hooks.nim`, which runs koch over transcripts as the harness writes them.
+  The test fails with either call taken away, tried on 2027-01-01.
+
 **`agent` holds the rule of the prediction before the call runs (#1501).** A miss that `stop` finds
 has already run, and its row stands in the log of claims. So `checkAgent` reads the transcript and
 adds the call as the harness writes it, last in the current model turn. It adds none where an entry
@@ -6713,11 +6850,47 @@ action of this tree, and an action of `actions`, which is GitHub itself.
 - Verified by `suites/test_workflows.nim`, for each form of a target, and by
   `suites/test_overseer.nim` for a workflow and an action of this tree.
 
+**The `bash` hook refuses a download that nobody read about first (#1525D38).** The Architect ruled
+it on 2027-01-01, for each download and in a trial too. A delegate had installed a package of PyPI
+in the same command that read who publishes it. `downloads.nim` names what each command downloads: a
+package, an `owner/repository`, or the host of an address. It passes a name that a lock of this tree
+holds. It also passes one that an earlier call of the delegate asked about, where its answer came
+back.
+
+- Each manager is one row of `DOWNLOADERS`, so a new one costs one row. `checkInstallers` reads the
+  same names, so each spelling of an install is read in one place.
+- Rejected: a list of packages by hand. Each trial would then wait for a pull request on that list,
+  and the list could name a package that nobody read about. The locks and the transcript hold the
+  same facts, and nobody keeps them by hand.
+- Rejected: a refusal where one command reads and installs, and no more. A delegate that reads
+  nothing at all then passes.
+- Measured over 14,340 commands that one delegate and its subagents ran from 2026-12-19 to
+  2027-01-01. It names a download in 33 of them, and by a reading of each name, each one is a
+  download. The first form also named eight commands where a delegate only read a page.
+- Cost: 0.2 ms for each command. A download that no lock names reads the whole transcript. At 343
+  MB, that took 0.3 s for a rare name, and 2.5 s for `git`, which stands in thousands of its lines.
+  Each is a time of a debug build on the container, 2027-01-01.
+- A call asks where a tool that reaches outside names the download in its own words. Of git, only
+  `ls-remote` asks. The first form took any command that held the name beside a `git commit`, and
+  the first try of the real hook showed it.
+- Cost: a download inside a script or behind a variable passes unread. So does one by a way that no
+  row names, as `docker run`, `npm create`, `uv run --with`, `git fetch <address>` or `gh release
+  download`. Reading holds those.
+- Cost: a file counts by its ending, or by the `chmod` after it. So a program of another ending that
+  a later command runs passes unread.
+- Cost: one question about a host serves each file of that host, as `registry.npmjs.org` has for
+  each of its packages. Only the hosts of `HOSTS_SHARED` name their publishers.
+- Cost: the hook knows that a call asked about the name, and not what the delegate read there.
+- Assumed: inside a subagent, Claude Code gives `agent_id` beside the transcript of its delegate.
+  The text of its program says so, and no run of this hook showed it. Without it, a subagent has its
+  question refused as unread, and its delegate asks for it.
+- Verified by `suites/test_downloads.nim`, over each form of a command, a question and a lock.
+
 **Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is
 text that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a
 public directory with false skills that install a password stealer. Their names copy those of
 popular skills, so a name proves nothing. The `bash` hook refuses three installers by name,
-through each runner of packages. The layout refuses the files that one leaves at the root, as
+through each manager of packages. The layout refuses the files that one leaves at the root, as
 `skills-lock.json` and `.agents/`.
 
 - Cost: an installer of another name passes. So does a skill that a plugin, `git clone` or `curl`
@@ -6725,7 +6898,7 @@ through each runner of packages. The layout refuses the files that one leaves at
 - The skills that Anthropic gives with the account and with Claude Code stand outside this rule.
 - Rejected: a check that no skill holds a `node_modules` folder. Git ignores that folder, so no
   commit brings one.
-- Verified by `suites/test_hooks.nim` and `suites/test_layout.nim`.
+- Verified by `suites/test_downloads.nim` and `suites/test_layout.nim`.
 
 ## Runner caches
 

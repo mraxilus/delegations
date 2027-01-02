@@ -27,6 +27,7 @@ type  #  Define options that subcommands of koch read.
     Root = "root"
     Branch = "branch"
     Base = "base"
+    Beside = "beside"
     All = "all"
     Recent = "recent"
     Drive = "drive"
@@ -46,6 +47,7 @@ type  #  Define options that subcommands of koch read.
     root*: string = "."
     branch*: string
     base*: string
+    beside*: string  ## Locate tree whose projects stand in for those that lock pins.
     is_all*: bool
     is_recent*: bool
     is_drive*: bool
@@ -84,6 +86,7 @@ proc parseOptions*(arguments: openArray[string]): tuple[options: Options, failur
       of $Root: result.options.root = value
       of $Branch: result.options.branch = value
       of $Base: result.options.base = value
+      of $Beside: result.options.beside = value
       of $All: result.options.is_all = true
       of $Recent: result.options.is_recent = true
       of $Drive: result.options.is_drive = true
@@ -111,6 +114,7 @@ func given*(options: Options): set[Flag] =
   if options.root != ".": result.incl Root
   if options.branch.len > 0: result.incl Branch
   if options.base.len > 0: result.incl Base
+  if options.beside.len > 0: result.incl Beside
   if options.is_all: result.incl All
   if options.is_recent: result.incl Recent
   if options.is_drive: result.incl Drive

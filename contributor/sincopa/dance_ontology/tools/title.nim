@@ -11,11 +11,12 @@
 ##   Path opens with name of repository, so list that holds pages of several projects sorts them.
 ##   Heading of page stays short, since its path stands above it.
 ##   `koch name-pages` prints both for each page of table in `README.md`, by names of folders.
-##     Hook on each publish refuses another title, and page that lacks one of two addresses.
+##     Hook on each publish refuses another title, and page that lacks one of three addresses.
 ##       It reads neither words of path nor its place, so `test_marks.nim` holds both.
 ##   Addresses are read as this compiles: of home page off that table, of page of repository off
-##       `README.md` at root, where koch finds it too.
-##     Cost: build stops where either file no longer names its page so.
+##       `README.md` at root, and of page of domain off `README.md` above this project.
+##     Koch finds them there too.
+##     Cost: build stops where one of those files no longer names its page so.
 
 {.experimental: "strictFuncs".}
 
@@ -38,13 +39,15 @@ const  #  Hold path that every page of project shares.
   ADDRESS_REPOSITORY =
       staticRead("../../../../README.md").addressAfter("\n[Delegations](", closing = ')')
     ## Hold address of page that links home page of each project.
+  ADDRESS_DOMAIN =
+      staticRead("../../README.md").addressAfter("[Delegations › Síncopa](", closing = ')')
+    ## Hold address of page that links home page of each project of domain.
   ADDRESS_HOME = staticRead("../README.md").addressAfter("\n[home]: ", closing = '\n')
     ## Hold address of home page of project.
   LINKS_PATH* = "<nav><a href=\"" & ADDRESS_REPOSITORY & "\" lang=\"en\">" & NAMES_ABOVE[0] &
-      "</a>" & STEP_LINKS & NAMES_ABOVE[1] & STEP_LINKS & "<a href=\"" & ADDRESS_HOME & "\">" &
-      NAMES_ABOVE[2] & "</a></nav>"
-    ## Hold path above heading, whose steps are links where page stands behind them.
-    ##   Domain has no page, so it is word alone.
+      "</a>" & STEP_LINKS & "<a href=\"" & ADDRESS_DOMAIN & "\">" & NAMES_ABOVE[1] & "</a>" &
+      STEP_LINKS & "<a href=\"" & ADDRESS_HOME & "\">" & NAMES_ABOVE[2] & "</a></nav>"
+    ## Hold path above heading, whose steps are links.
   STYLE_PATH* = """
 nav { font-size: 0.875rem; color: var(--dim); margin-bottom: 0.5rem; }
 nav a { color: inherit; }
