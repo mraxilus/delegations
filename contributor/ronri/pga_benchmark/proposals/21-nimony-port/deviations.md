@@ -210,7 +210,7 @@ many tokens as it has itself, or 1 000 where it has fewer. After that, each furt
   then took 4.4 times as long as JavaScript, and 2.3 times as WebAssembly. The plugin reads by
   position now (L7), and a long routine of an importer does not.
 - **`^∙` and `^∘`.** Their bodies spell the set of bases of their type, which passes 200 tokens. A
-  call then copies the result once more, and at 6D `^m` took 78 ns in C in place of 48.
+  call then copies the result once more, and at 6D `^m` takes 78 ns in C with it, and 56 without.
 
 The operators keep `inline`. Forced inlining makes them faster alone and not in a whole frame, as
 `report.md` shows.

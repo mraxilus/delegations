@@ -69,8 +69,9 @@ the port needs no such thing:
   long as under Nim 2. This port replaces it. It keeps the regression program, and the names of the
   tables.
 - **A plugin that builds trees.** It gave the same code in more lines, and it reads worse.
-- **A bit mask in `Bases`.** It builds 1 to 6% faster. But a message about a missing basis then
-  gives a number, and a walk over the bases of a type takes 23 times as long in C (S9).
+- **A bit mask in `Bases`.** It builds as fast, within 1% at rga4d and rga6d. But a message about a
+  missing basis then gives a number, and a walk over the bases of a type takes 23 times as long in C
+  (S9).
 - **One `[]` that returns `var`.** `m[b] += x` then works, as the library allows. But in a browser a
   read by a constant basis then takes twice as long (L7).
 - **Nim 2 to WebAssembly, through C.** `clang` compiles the library as it is, and a page takes less
