@@ -10,12 +10,14 @@ This is P19 written on P21 and P04. Each selection gives the type and the values
 ### Evidence
 
 The program of `comparison.md` selects each grade and antigrade from seven types, at build time and
-at run time, and through both aliases. It prints the same sizes and bits as P19 for Nim 2, at all
-nine algebras. A type with the bases of every grade shows in this program.
+at run time, and through both aliases. It prints the same bits as P19 for Nim 2 at all nine
+algebras, and the same sizes but for the type of no bases. A type with the bases of every grade
+shows in this program.
 
-The two programs of P04 agree with P19 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
-multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
+The program of P04 agrees with P19 for Nim 2 too, over each named type, at all nine algebras and at
+cga3d with 32-bit floats. So does the program of P21, over whole multivectors, at rga3d, rga4d,
+cga3d and cga5d. The size of the type of no bases alone differs, as P04 says. The suites of the
+library pass at all nine.
 
 ## Edit `pga.nim`
 

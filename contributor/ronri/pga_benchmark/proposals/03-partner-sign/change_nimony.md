@@ -14,13 +14,14 @@ This is P03 written on P21, P04, P01 and P08. The two tables are those of `chang
 ### Evidence
 
 The program of `comparison.md` prints the partner of 20 samples of each grade, whole, typed and
-through its alias. The bits are those of P03 for Nim 2, at each conformal algebra. An operand of two
-grades stops under both compilers, with the message of `change.md`, at each conformal algebra. A
-sign planted wrong shows in this program.
+through its alias. The bits are those of P03 for Nim 2, at each conformal algebra. With `-d:mixed`,
+an operand of two grades stops it under both compilers, with the message of `change.md`, at each
+conformal algebra. A sign planted wrong shows in this program.
 
-The two programs of P04 agree with P03 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
-multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
+The program of P04 agrees with P03 for Nim 2 too, over each named type, at all nine algebras and at
+cga3d with 32-bit floats. So does the program of P21, over whole multivectors, at rga3d, rga4d,
+cga3d and cga5d. The size of the type of no bases alone differs, as P04 says. The suites of the
+library pass at all nine.
 
 ## Edit `pga.nim`
 

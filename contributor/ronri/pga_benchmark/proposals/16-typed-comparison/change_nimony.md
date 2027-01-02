@@ -14,9 +14,10 @@ far from them, with NaN and infinities. It compares each pair both ways, and wit
 equals that of P16 for Nim 2, at each of the nine algebras. A walk over the bases of one type alone
 shows in this program.
 
-The two programs of P04 agree with P16 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
-multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
+The program of P04 agrees with P16 for Nim 2 too, over each named type, at all nine algebras and at
+cga3d with 32-bit floats. So does the program of P21, over whole multivectors, at rga3d, rga4d,
+cga3d and cga5d. The size of the type of no bases alone differs, as P04 says. The suites of the
+library pass at all nine.
 
 ## Edit `pga/multivectors.nim`
 

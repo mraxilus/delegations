@@ -11,10 +11,10 @@ This is P08 written on P21, P04 and P01. Each of the five chains reads the table
 
 ### Evidence
 
-Each operator and alias over each named type gives the same bits as P08 for Nim 2, at all nine
-algebras, and at cga3d with 32-bit floats. The program is that of `comparison.md` of P04. Each
-operator over whole multivectors gives the same bits too, at rga3d, rga4d, cga3d and cga5d. The
-suites pass at all nine algebras. An origin planted on the wrong side shows in this comparison.
+The program of P04 gives the same bits over this text as over P08 for Nim 2, over each named type,
+at all nine algebras and at cga3d with 32-bit floats. Each operator over whole multivectors gives
+the same bits too, at rga3d, rga4d, cga3d and cga5d. The suites pass at all nine algebras. An origin
+planted on the wrong side shows in this comparison.
 
 Each chain now has the check of a map, so its type holds the bases that its samples reach, and no
 other.

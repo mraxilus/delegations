@@ -31,15 +31,16 @@ proposals above P04 still build on the form for Nim 2.
 The programs of `comparison.md`, and of `regress.md` of P21, run over P04 for Nim 2 and over this
 text:
 
-- **Each operator and alias over each named type.** All nine algebras give the same bits, in 272 to
-  452 lines each. Only the size of the type of no bases differs, as above. At rga4d, each pair of
-  named types gives the same bits too, in 1 068 lines.
+- **Each operator and alias over each named type,** with a vector on the right of each operator of
+  two operands. All nine algebras give the same bits, in 467 to 912 lines each. Only the size of the
+  type of no bases differs, as above. At rga4d, each pair of named types gives the same bits too, in
+  1 453 lines.
 - **Each operator over whole multivectors.** All nine algebras give the same bits. So do a release
   build and a build with no checks at rga4d, and a build of 32-bit floats at cga3d. JavaScript,
   WebAssembly and native code with no C library give the same bits at rga4d, cga3d and cga5d.
 
-The suites of the library pass at all nine algebras, with the seven tests of the suite `Typed
-operators`. Each of three planted faults fails one test: a sign of the partner, a sign of the
+The suites of the library pass at all nine algebras, with the seven tests of the suite
+`Typed operators`. Each of three planted faults fails one test: a sign of the partner, a sign of the
 horizon, and a support that is too wide.
 
 **Run time.** Each time below is in ns for one call, on an Intel Xeon at 2.10 GHz, on 2027-01-01. It

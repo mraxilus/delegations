@@ -16,9 +16,10 @@ from four types to seven. The samples hold noise of three sizes, NaN and infinit
 refuses the same samples, and the kept ones have the same bits. That holds at all nine algebras, and
 at cga3d with 32-bit floats. A narrowing that leaves rounding out shows in this program.
 
-The two programs of P04 agree with P15 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
-multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine.
+The program of P04 agrees with P15 for Nim 2 too, over each named type, at all nine algebras and at
+cga3d with 32-bit floats. So does the program of P21, over whole multivectors, at rga3d, rga4d,
+cga3d and cga5d. The size of the type of no bases alone differs, as P04 says. The suites of the
+library pass at all nine.
 
 ## Edit `pga/multivectors.nim`
 
