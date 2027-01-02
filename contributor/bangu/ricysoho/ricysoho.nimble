@@ -9,7 +9,7 @@
 #   .i pa selgu'a poi nitcu le genturfa'i po'o cu cpedu no `feature` gi'e cpacu no bakfu
 #   .i pa cpedu cu ciska le judri be `delegations` noi vasru le re bakfu to `PROVENANCE.md` toi
 
-version = "0.9.11"
+version = "0.10.0"
 author = "Emmanuel M. Smith"
 description = "Parse lojban words, as CLL defines them."
 license = "Prosperity-3.0.0"
