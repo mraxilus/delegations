@@ -208,7 +208,13 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     loss. Cost: a person who hides several settings on purpose is told too.
   - Rejected: the comment of a shell, since other readers of NIF would then read another file.
   - A line gets one notice of a kind, however many words of a comment it leaves bare. The problems
-    come in the order of their lines.
+    come in the order of their lines, also where the file holds no list of the program. Each reader
+    of this project keeps that order, and its suite holds it.
+  - **A program that reads its nodes itself names the same parts**, by `strays`, beside `roots` and
+    `nodes`. `curator/teacher` asked for it, since the node of a view there holds several values.
+    Each part comes with its node, so a page can also take it out of the text. `readActions` names
+    them by the same routine. Verified by `test_settings.nim`, over 1,500 random texts. Cost: three
+    more routines on the surface.
   - A setting that stands more than once keeps its last value that counts, and the notice stands
     there. Only a table of settings names it, since another program can repeat an action, as the
     desk does.
@@ -728,6 +734,10 @@ row:
 - **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
   them at each change. The dearest line is a word that leads by its tag alone, at 1.8 million
   instructions. Each such line builds the index of settings anew.
+- **A page copies each problem of a file that goes through a routine.** So the desk sorts its
+  problems again only where it added some. To sort them always made `readBroken` 4.3% dearer in
+  words of script, and no dearer in instructions. Measured on 2027-01-02 in Chromium
+  159.0.8154.112.
 - **A page shows a cost that a compiled program hides.** To look for the marks around the words of a
   note made `sayWords` 0.5% dearer in instructions, and 2.1% in words of script. A page fills a
   table of 256 numbers before each search for a mark of more than one byte. A compiled program calls
@@ -753,3 +763,8 @@ row:
 - **Does the module take tags out of descriptions itself?** The page of settings reads the plain
   description of each setting by `rictadni`. That stays in a program here, until a second project
   wants it.
+- **How does a stored text take a key that a later version of its program brings?** A text lacks a
+  key where it is older, and also where the person took that key out. Nothing in the text tells the
+  two apart. So a routine that adds the key would bring back what somebody removed, at each start.
+  The file would need the number of the version that wrote it. `contributor/bangu/rictaigau` asked,
+  and no program has such a key yet.

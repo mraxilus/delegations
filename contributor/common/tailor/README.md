@@ -56,6 +56,12 @@ if Setting.Shade notin settings.chosen: settings.values[Setting.Shade] = "glass"
 
 `withSettings` then writes what the person chose, and leaves that value out.
 
+**Where one node of your file holds several values, read it yourself**, as
+`(view lace 0.25 copied)`. `text.readSpans(problems)` gives each node, and `spans.nodes("views")`
+those of your list. `spans.strays("views")` then gives each part that counts for nothing, with the
+reason to show. Add one problem for each, and put them in order by `inOrder`, so no line of a person
+is lost in silence.
+
 **For any other program, write an enum of actions, a type for the state, and a few routines.** The
 headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
 one that uses every kind of parameter.
@@ -120,5 +126,6 @@ this table. Each other page takes the path in its title from it too (`tools/page
 
 ## Status
 
-The module and its two test pages are here. `curator/teacher` imports it, for the settings, the keys
-and the lines of its page.
+The module and its two test pages are here. Three projects import it for the settings, the keys and
+the lines of their pages: `curator/teacher`, `contributor/bangu/rictaigau` and
+`contributor/bangu/rictadni`.
