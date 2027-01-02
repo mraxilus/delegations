@@ -355,7 +355,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("libxext-dev", "X extensions that backend also needs, and without which build refuses"),
     ("libxfixes-dev", "X extension that tells window of text that another program copied"),
     ("libxi-dev", "X extension that brings fingers to window, and that one above needs"),
-    ("libgl-dev", "OpenGL headers and loader `src/desktop/opengl.nim` binds"),
+    ("libgl-dev", "OpenGL headers and loader that `glazier` binds"),
     ("zlib1g-dev", "deflate and CRC that PNG files of `glazier` are packed with"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("libgl1-mesa-dri", "software GL those headless runs render through"),
@@ -1585,18 +1585,8 @@ proc wine() =
 
 #[ Big-Endian Host ]#
 
-const  #  Pin zlib of s390x, and name where big-endian products land.
-  URL_ZLIB_BIG_ENDIAN = "https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/"
-    ## Name pool of Ubuntu ports that carries zlib built for s390x.
-  PACKAGES_ZLIB_BIG_ENDIAN = [
-    ("zlib1g-dev_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
-      "30f56b104808839b435e777c9a0adccdbdbb8e6428dd28d84368ea08ac77c7d3"),
-  ]
-    ## Pin zlib C suite links on big-endian host, by file and SHA-256 that ports index gives.
-    ##   Development package alone: it holds headers and `libz.a`, all static link reads.
-    ##   Unpacked under `build/` and never installed, so apt adds no architecture to machine.
+const  #  Name what big-endian run needs, and where its products land.
   PACKAGES_SYSTEM_BIG_ENDIAN = [
-    ("dpkg", "dpkg-deb", "unpack zlib of s390x that suite links against"),
     ("gcc-s390x-linux-gnu", "s390x-linux-gnu-gcc", "cross-compile C suite for big-endian s390x"),
     ("qemu-user", "qemu-s390x", "run that suite on big-endian host it emulates"),
   ]
@@ -1610,27 +1600,16 @@ proc endian() =
   ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
-  ##   Fetches zlib itself, not through shared store.
-  ##     Store serves rows of `curator/overseer/src/assets.nim` alone, which no contributor writes.
-  ##     Cost: second fetch path, which checks its own pins.
   ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
   ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
   checkPrograms(PACKAGES_SYSTEM_BIG_ENDIAN)
-  let root = BUILD_BIG_ENDIAN / "root"
-  createDir root
+  createDir BUILD_BIG_ENDIAN
 
-  # Fetch each package once, and refuse any byte its pin does not name.
-  for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
-    fetch(URL_ZLIB_BIG_ENDIAN & name, BUILD_BIG_ENDIAN / name, digest_pinned)
-    run("dpkg-deb", ["-x", BUILD_BIG_ENDIAN / name, root])
-
-  # Cross-compile whole C suite for s390x, against zlib just unpacked.
+  # Cross-compile whole C suite for s390x.
   run("nim", [
     "c", "--hints:off", "-d:testing", "--cpu:s390x", "--os:linux",
     "--gcc.exe:s390x-linux-gnu-gcc", "--gcc.linkerexe:s390x-linux-gnu-gcc", "--passL:-static",
-    "--passC:-I" & root / "usr" / "include",
-    "--passL:-L" & root / "usr" / "lib" / "s390x-linux-gnu",
     "--nimcache:" & BUILD_BIG_ENDIAN / "nimcache", "-o:" & BUILD_BIG_ENDIAN / "test_4d",
     "tests" / "test_4d.nim",
   ])
