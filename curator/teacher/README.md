@@ -30,7 +30,8 @@ and the frame costs more. The faults stack, so many together can cost more than 
 takes it:
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
-  says what its stage copied, built or read. So a fault shows by name.
+  says what its stage copied, built or read. So a fault shows by name. The curve of the same picture
+  without a fault stays behind it, as a faint line.
 - The window of the system shows one picture with no browser (`app/window.nim`). Its title gives the
   time of a frame.
 - The terminal program prints the same figures as a table. `app/options.nim` holds each of its
