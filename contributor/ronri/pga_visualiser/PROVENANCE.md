@@ -784,7 +784,7 @@ Five rules go with it:
 - a press beside each control leaves the place of Tab where it was, on a control or on the view.
   A link is such a control;
 - the right and the middle button take the keyboard from a control as the left one does, and press
-  nothing. On Windows the page refuses the middle one;
+  nothing;
 - a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
 - the name of an object stands between its box and its buttons, though Tab does not stop there;
 - a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
@@ -1064,7 +1064,8 @@ A paste of `1,000` leaves `1000`, and one of `abc` leaves nothing. The two state
 **A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
 gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
 1.8% wider than those that are drawn at this size. That put the caret 5 pixels off at the end of the
-longest name. Above the letters a press takes the start of the text, and under them the end.
+longest name. Above the letters a press takes the start of the text, and under them the end. On
+Windows the place along the line counts there too.
 
 **Marks begin where the field says that they do, read again at each move.** Keys can change the text
 while the button is down. A place kept from the press could then cut a letter of three bytes. Where
@@ -1142,9 +1143,11 @@ each field says its line height of 14 pixels on both front-ends. So no letter ma
 taller. A cell of the grid says none, since it holds numbers alone.
 
 **Windows ends words in another place**, and the program for Windows does so too. A step to the
-right goes to the start of the next word, and a second press marks the blanks behind the word. That
-is read in the source of Chromium (`editing_behavior.h`, `settings.json5`, 2026-12-28), and no run
-here shows it. On macOS other keys step over words, and Dear ImGui answers those.
+right goes to the start of the next word, and a second press marks the blanks behind the word. A
+drag past the top or the foot of a field keeps its place along the line. Chromium takes each of
+these by a switch, also on Linux. `wine` walks the page with those switches, and holds each state to
+the window for Windows (Window for Windows). On macOS other keys step over words, and Dear ImGui
+answers those.
 
 These differences stay:
 
@@ -2606,9 +2609,22 @@ Nim show a failure in a box. Nobody clicks it in such a run, so the run would ne
 Glazier also makes the system of Wine for each scale of the screen, and handles what can spoil a run
 there. Wine 9.0 aborts where `/run/user/<id>` is missing, and then `wine` names that folder.
 
-*Checked.* Verified by `wine` on 2026-12-27, on 4 cores, from an empty `build/windows`, in 9 m 42 s.
-All 33 scripted runs passed. All 139 states of the script equalled the page, in logs and in
-pictures: 115 at scale 1, and 12 each at 1.25 and 1.5. Wine drew through Mesa 25.2.8.
+**`wine` compares the window with the page as a browser on Windows shows it.** That browser scrolls
+100 px for one notch of the wheel, ends words in another place, and pastes nothing by the middle
+button. Its switches give Chromium on Linux those habits (`SYSTEMS` of `tools/drive/alike.ts`).
+Rejected: a list of states that may differ, since it would hide each other fault in those states.
+
+**The windows go one by one under Wine.** Programs of one system of Wine share its clipboard, so one
+pastes what another copied. They share the screen of the first one too, so a window that closes can
+stop another. Rejected: a system of Wine for each, since one takes 690 MB. Cost: `wine` takes 8 min
+on 4 cores, and took 4 min with one window for each core.
+
+*Checked.* Verified by `wine` on 2027-01-02. All 36 scripted runs passed. All 402 states of the
+scripts equalled the page, in logs and in pictures: 368 at scale 1, and 17 each at 1.25 and 1.5.
+Wine drew through Mesa 25.2.8.
+
+Verified by two breaks. With the rule of Linux for a drag past a field, `text-dragged-below` and
+`text-dragged-above` differ. Where Tab ignores the middle button, `tab-after-aside` does.
 
 A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
 purpose: with paths cut at 255 bytes, `--drive-load` fails.
@@ -2637,8 +2653,6 @@ as the run begins, so the first click comes from outside, as from another progra
   frames, so no script can say in which one it arrives.
 - It shows its window on top of each other one, 900 by 640 pixels, because Windows gives the mouse
   to no hidden window. So nobody can work on a machine beside it.
-- Under Wine it runs alone, before all others. Wine ties the programs of one system to the screen of
-  the first one, and stops a second one as its window closes.
 - Rejected: the same run on Linux, by `XTest` of X11. It asks for one more library, and X11 has no
   setting of lines for one notch, which Windows has.
 
@@ -2657,7 +2671,8 @@ for one notch in the registry it gave 167 px, and the run failed. At three lines
 
 *Limits.* No runner runs `wine`, because Wine and the compiler take 1.1 GB of its disk. The job on
 Windows runs the program alone, with no page beside it. So only a person who runs `wine` compares
-the look of this program with the page.
+the look of this program with the page. A change to a state, or to what Windows does otherwise, asks
+for that run before its push.
 
 ## Desktop driven checks
 
