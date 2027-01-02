@@ -6,7 +6,7 @@
 | Author  | Claude |
 | Date    | 2026-09-06 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
-| Rules   | f739a32b545dfbee |
+| Rules   | 40ec078b78074b5d |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 | Pruned  | 49360aebef674d8a04ed951bbd4dccd1d75bd76e |
 
@@ -2510,9 +2510,10 @@ beside the section that each title comes from.
 - **Issues alone, and not pull requests.** A pull request title takes the commit form by rule,
   because the merge commit takes the title as its subject. An issue is no change, and its label
   and its template already say whose it is and what kind.
-- **The shape is read, and not the list of commit types.** `^[a-z]+(\([^)]*\))?!?: ` names
-  `bug:` and `koch:` as well as `feat(audit):`. Each one takes the commit form, and the
-  convention asks for none.
+- **The shape is read, and not the list of commit types.** `^[a-z0-9_]+(\([^)]*\))?!?: ` names
+  `bug:` and `pga_visualiser:` as well as `feat(audit):`. Each one takes the commit form, and the
+  convention asks for none. The hooks `body` and `bash` read the same shape as an issue opens
+  (`isTitledCommit`), so the ledger finds only a title that came another way.
 - **Case is kept.** A title in sentence case that holds a colon passes, such as
   `Rework the camera: free flight with no selection`. Cost: `Feat(audit): …` passes too, and
   holds by reading, as the positive half of the convention does.
@@ -3172,6 +3173,22 @@ nothing. A test of shown words still runs the parser of their language (Article 
   another need passes, and a person who reads the diff finds it.
 - Cost: a module of the project itself that has the name of such a package is a finding too.
 - Verified by `suites/test_imports.nim`, for each form of the name, in a program and in a suite.
+
+**`GUIDE.md` names the shared projects in one table, and no check asks a project to import one.**
+Article II.8 sends a project there where the standard library gives no answer. A check of the source
+cannot tell a part that somebody wrote twice from a part that only looks like it.
+
+- The Architect ruled so on #2210D1, option a, with a check later.
+- Rejected: a gate on settings and input now. `tailor` still changes what an importer sees, and one
+  other project alone runs on it, read on 2027-01-01.
+- Cost: a project that reads past the table writes its own part, and nothing turns red.
+- The check that follows tries each control of a page by each way of input (#2263). It also refuses
+  a page that takes keys or keeps settings without `tailor`.
+- Verified by `suites/test_domains.nim`: each project of `contributor/common/` has a row with its
+  need. Reading alone holds the rows of the other projects, and what each row says.
+- Cost: the plan does not run that suite for a new project of `contributor/common/`. So the next
+  change that selects overseer fails, unless somebody asked for the row. `GUIDE.md` says so below
+  the table.
 
 **A build script imports no package, itself or through a module of its project.**
 `koch list-packages` runs the subcommand `system` of each build script before the runner restores
@@ -4504,13 +4521,14 @@ that holds it. The events, each one a subcommand argument:
   That tree breaks a rule of each check that reads other files.
 - `bash` refuses a commit or a push on `main` or outside the grammar, and a rewrite of pushed
   history. It holds a post made through `gh api` as `body` holds the post of a tool.
-- `bash` also refuses three installers of skills by name, as `npx skills add`, through each runner
-  and manager of packages (row 38 of #1525). Cost: an installer of another name passes. So does a
-  skill that a plugin, `git clone` or `curl` brings (section Outside code).
+- `bash` also refuses a download that no lock names and nobody read about first (#1525D38). It
+  refuses three installers of skills by name, as `npx skills add` (row 38 of #1525). Section Outside
+  code gives both, with what passes them.
 - `body` refuses a post that lacks the role line, or breaks the three English counts. It also
-  refuses an issue titled as a commit, or one with no role label or with the label `coordinator`. It
-  refuses a pull request body out of the form of the template, on each create and each update (Body
-  of a pull request). It refuses a closing keyword before an issue outside a line of its own.
+  refuses an issue titled as a commit, as `fix(pga):` or `pga:`. It refuses one with no role label,
+  or with the label `coordinator`. It refuses a pull request body out of the form of the template,
+  on each create and each update (Body of a pull request). It refuses a closing keyword before an
+  issue outside a line of its own.
 - `stop` refuses the end of a turn that pushed or posted and closes with neither the sign-off nor
   the working line. It logs a sign-off out of shape in any turn, or one whose group holds fewer
   items than the last that passed. It logs `#N` outside a link, and an article or a duty cited with
@@ -6713,11 +6731,47 @@ action of this tree, and an action of `actions`, which is GitHub itself.
 - Verified by `suites/test_workflows.nim`, for each form of a target, and by
   `suites/test_overseer.nim` for a workflow and an action of this tree.
 
+**The `bash` hook refuses a download that nobody read about first (#1525D38).** The Architect ruled
+it on 2027-01-01, for each download and in a trial too. A delegate had installed a package of PyPI
+in the same command that read who publishes it. `downloads.nim` names what each command downloads: a
+package, an `owner/repository`, or the host of an address. It passes a name that a lock of this tree
+holds. It also passes one that an earlier call of the delegate asked about, where its answer came
+back.
+
+- Each manager is one row of `DOWNLOADERS`, so a new one costs one row. `checkInstallers` reads the
+  same names, so each spelling of an install is read in one place.
+- Rejected: a list of packages by hand. Each trial would then wait for a pull request on that list,
+  and the list could name a package that nobody read about. The locks and the transcript hold the
+  same facts, and nobody keeps them by hand.
+- Rejected: a refusal where one command reads and installs, and no more. A delegate that reads
+  nothing at all then passes.
+- Measured over 14,340 commands that one delegate and its subagents ran from 2026-12-19 to
+  2027-01-01. It names a download in 33 of them, and by a reading of each name, each one is a
+  download. The first form also named eight commands where a delegate only read a page.
+- Cost: 0.2 ms for each command. A download that no lock names reads the whole transcript. At 343
+  MB, that took 0.3 s for a rare name, and 2.5 s for `git`, which stands in thousands of its lines.
+  Each is a time of a debug build on the container, 2027-01-01.
+- A call asks where a tool that reaches outside names the download in its own words. Of git, only
+  `ls-remote` asks. The first form took any command that held the name beside a `git commit`, and
+  the first try of the real hook showed it.
+- Cost: a download inside a script or behind a variable passes unread. So does one by a way that no
+  row names, as `docker run`, `npm create`, `uv run --with`, `git fetch <address>` or `gh release
+  download`. Reading holds those.
+- Cost: a file counts by its ending, or by the `chmod` after it. So a program of another ending that
+  a later command runs passes unread.
+- Cost: one question about a host serves each file of that host, as `registry.npmjs.org` has for
+  each of its packages. Only the hosts of `HOSTS_SHARED` name their publishers.
+- Cost: the hook knows that a call asked about the name, and not what the delegate read there.
+- Assumed: inside a subagent, Claude Code gives `agent_id` beside the transcript of its delegate.
+  The text of its program says so, and no run of this hook showed it. Without it, a subagent has its
+  question refused as unread, and its delegate asks for it.
+- Verified by `suites/test_downloads.nim`, over each form of a command, a question and a lock.
+
 **Each skill is written here, and none is installed from outside (row 38 of #1525).** A skill is
 text that a delegate obeys, with scripts that it can run. In December 2026, attackers filled a
 public directory with false skills that install a password stealer. Their names copy those of
 popular skills, so a name proves nothing. The `bash` hook refuses three installers by name,
-through each runner of packages. The layout refuses the files that one leaves at the root, as
+through each manager of packages. The layout refuses the files that one leaves at the root, as
 `skills-lock.json` and `.agents/`.
 
 - Cost: an installer of another name passes. So does a skill that a plugin, `git clone` or `curl`
@@ -6725,7 +6779,7 @@ through each runner of packages. The layout refuses the files that one leaves at
 - The skills that Anthropic gives with the account and with Claude Code stand outside this rule.
 - Rejected: a check that no skill holds a `node_modules` folder. Git ignores that folder, so no
   commit brings one.
-- Verified by `suites/test_hooks.nim` and `suites/test_layout.nim`.
+- Verified by `suites/test_downloads.nim` and `suites/test_layout.nim`.
 
 ## Runner caches
 

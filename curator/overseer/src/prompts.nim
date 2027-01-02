@@ -51,7 +51,7 @@ const  #  Name files that open delegates, limits each is held to, and inputs of 
     ## Name words that, followed by number, name one incident rather than rule.
   PATH_CONSTITUTION* = "CONSTITUTION.md"
     ## Name constitution, which `CLAUDE.md` imports into start of each delegate and subagent.
-  BYTES_CONSTITUTION* = 61_000
+  BYTES_CONSTITUTION* = 61_500
     ## Bound bytes constitution may hold, as ratchet that pull request growing it raises.
     ##   Number is Architect's.
   TOKENS_WINDOW = 200_000

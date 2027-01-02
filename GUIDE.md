@@ -566,6 +566,33 @@ its pages. Take such code as a copy that names its original (Article II.9).
   XIII.10 asks for such a suite, where the project shows words of a language that a parser reads.
   `koch check` refuses the import in each other file of the project (#2153D1 a).
 
+**Look in this table before you write a part of your own** (#2210D1 a). Article II.8 asks you to
+import the shared project that has it.
+
+- A project of `contributor/common/` exists so that others import it, so your need is reason enough.
+- So is a rule that asks for the part, as `STYLE.md` §3 asks for crier and §4 for bouncer.
+- Import each other one only where it is fundamental to your work.
+- Name the need in the header of the module that imports it, as step 4 says.
+
+| Your program needs | Import |
+| --- | --- |
+| The time or the work of some code | `contributor/common/tallier` |
+| Settings in a file, or actions by key, touch, typed line or voice | `contributor/common/tailor` |
+| A window, letters and shapes, a picture, a film or a saved file | `contributor/common/glazier` |
+| How a part scrolls, or what keys do in a text field | `contributor/common/glazier` |
+| A test that longer words fit, or that finds words in a source | `contributor/common/glazier` |
+| To print the findings of a check, for a person and for a log | `curator/crier` |
+| An identifier that the build checks against its type | `curator/bouncer` |
+| To run independent jobs, one for each core | `curator/knoller` |
+| To parse Lojban | `contributor/bangu/ricysoho` |
+
+Where a shared project lacks a part, open an issue that asks for it. Give that issue the role of the
+project as its label. Until the project has the part, you can write it yourself, with the number of
+the issue beside it. Take yours out once the project has it.
+
+Where you start a project in `contributor/common/`, ask for its row here, on an issue with the label
+`curator`.
+
 A project of this repository is a package too, and never a path (`CONTRIBUTOR.md`,
 Dependencies). A requirement reads no folder, so Atlas finds the project through
 `atlas.config`. Do these steps in place of step 2, as `curator/assayer` requires knoller and
@@ -590,9 +617,25 @@ and the start hook name each such commit that lags `main`. The notice counts eac
 `main` that changed the folder outside its records. That notice fails nothing, since the lock builds
 as it did.
 
+**Read about each download from outside this repository before you take it.** It can run code as it
+arrives, and that code can read all that you can. So read who publishes it, where its source is and
+how old it is, in a command of its own. Take it, install it and run it in later commands, once you
+have read the answer. The Architect ruled it for each project, and for a trial outside each one
+(#1525D38).
+
+- A download is a package of any manager, a program, a script, an archive, the weights of a network,
+  or a clone. Some forms of weights run code as a program loads them.
+- A page or a document that you only read is no download, since nothing of it runs.
+- What a lock of this repository names was read as it came in. So `npm ci` and `atlas install` need
+  no read.
+- The `bash` hook refuses a download that no lock names, where no earlier call of yours asked
+  about its name. A call asks through the manager, `gh`, `curl`, `WebFetch` or `WebSearch`.
+- The hook sees no download inside a script, and none whose name stands behind a variable. Nor does
+  it know what you read. You hold both.
+
 **Keep each outside dependency maintained, at one version, and off its first days.** A release or
-an account can be hijacked, so the Architect ruled each point. They hold for a package of npm or
-of Atlas from outside this repository, for an action of a workflow, and for Nim.
+an account can be hijacked, so the Architect ruled each point. They hold for each download that runs
+here, for an action of a workflow, and for Nim.
 
 - An older version is fine while it is maintained and has the latest security fixes. To lag the
   newest release is no fault alone. A version that gets no more security fixes is one. Nim alone
@@ -1515,7 +1558,8 @@ Architect asked for this (#1291), since a question costs a ruling even where its
 - An option is clearly better where you would recommend it, and you give it 60% or more as the pick
   of the Architect (#1720). The number of options does not move that limit. Choose it, and record
   the choice and its reason in the home where the decision would have gone. That the present form
-  is good enough is no such reason (`CONSTITUTION.md`, Precedence).
+  is good enough is no such reason, and that the gain is minimal is one (`CONSTITUTION.md`,
+  Precedence).
 - Put a decision to the Architect where no option meets both. Put it at any chance where the choice
   does one of these:
   - binds another role or a rule of the charter

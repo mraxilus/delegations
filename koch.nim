@@ -103,6 +103,7 @@ import ./curator/overseer/src/[
   commits,
   costs,
   domains,
+  downloads,
   findings,
   findings_log,
   fixes,
@@ -314,6 +315,7 @@ proc runHook(root, event, input: string): int =
       found.add checkPosts(branch_root, command, directory, terms)
       if is_coordinator: found.add checkPostsCoordinator(command, directory, terms)
       found.add checkInstallers(command)
+      found.add checkDownloads(root, data)
       if found.len == 0 and not is_coordinator:
         addContext("PreToolUse", contextReady(tool, data{"tool_input"}))
       refuse(found, 2)

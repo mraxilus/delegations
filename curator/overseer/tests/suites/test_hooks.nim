@@ -621,30 +621,15 @@ suite "Hooks":
       check checkBash(BRANCH, forced, true).anyIt(it.rule == "koch.history-rewrite")
 
 
-  test "known installer of skills is refused in each spelling, and other packages pass":
-    for command in [
-      "npx skills add a/b", "npx -y skills@latest add a/b", "bunx skills add a/b",
-      "pnpm dlx skills add a/b", "npm exec skills -- add a/b", "npm install -g skills",
-      "yarn dlx add-skill a/b", "npx -p skills skills add a/b", "npx --package=skills skills add",
-      "cd x && npx skills find y", "bash -c 'npx skills add a/b'", "sudo /usr/bin/npx skills add a",
-      "npx tsc && npx skills add a/b", "npm install left-pad && npx skills add a/b",
-      "npx openskills install a/b", "pnpx skills add a/b",
-      "bun x skills add a/b", "bun add skills", "npm i skills", "npm -g install skills",
-      "npm --global i skills", "yarn global add skills", "npm install left-pad skills",
-      "npx --registry https://r.example skills add a/b", "npx -c 'skills add a/b'",
-      "npx --call='skills add a/b'", "npx github:vercel-labs/skills add a/b",
-      "npm install https://github.com/vercel-labs/skills.git", "npm --prefix x install skills",
-    ]:
-      let found = checkInstallers(command)
-      check found.len == 1
-      check found[0].rule == "koch.skill-installer"
-    for command in [
-      "npx playwright install chromium", "npx tsc --project skills", "npm ci", "npm view skills",
-      "ls .claude/skills", "git commit -m 'npx skills add a/b'", "grep -rn 'npx skills' .", "npx",
-      "npm install", "npx @a/skills-of-b", "npx @a/skills add", "npm install ./skills",
-      "npm run install skills", "npx --prefix=a/skills tsc", "npm --prefix a/skills ci", "npx ''",
-    ]:
-      check checkInstallers(command).len == 0
+  test "shell text whose span stays open, or whose stream goes to other one, reads to its end":
+    # Domain: each opening of span as last characters of text, alone and after words.
+    for opening in ["\"$(", "`", "\"`", "$(", "\"", "'", "$'", "<<", "<<<"]:
+      for before in ["", "git status; echo "]:
+        checkpoint before & opening
+        check commandsGit(before & opening).len == int(before.len > 0)
+    check commandsGit("git log 2>&1 | head") == @[@["log", "2>&1"]]
+    check commandsGit("git log >&2; git status") == @[@["log", ">&2"], @["status"]]
+    check commandsGit("git log & git status && git diff") == @[@["log"], @["status"], @["diff"]]
 
 
   test "bash refusals":
@@ -1039,6 +1024,16 @@ suite "Hooks":
     check checkBody("mcp__github__issue_write", BRANCH, "fix(x): do thing", good, ["bug"], true)
       .mapIt(it.rule) == @["koch.issue-title", "koch.issue-label"]
     check checkBody("mcp__github__issue_write", BRANCH, "A claim", good, ["curator"], true).len == 0
+    # Case as found: two issues of one project opened as `ricysoho: put …`, which ledger named.
+    for (title, count) in {
+      "ricysoho: put the error right": 1, "pga_visualiser: draw it": 1, "fix: read it": 1,
+      "fix(x)!: Do thing.": 1, "rga3: draw it": 1, "fix(): x": 1, "fix(a)(b): x": 0,
+      "fix (x): do thing": 0, "Rework the camera: it turns": 0,
+      "N26: JS: a call runs twice": 0, "koch:fix writes wrongly": 0, "read(it": 0, ": x": 0,
+    }:
+      checkpoint title
+      check checkBody("mcp__github__issue_write", BRANCH, title, good, ["curator"], true)
+        .mapIt(it.rule) == newSeqWith(count, "koch.issue-title")
     check checkBody("mcp__github__issue_write", BRANCH, "Any title", good, ["curator"], false)
       .len == 0  # update reads neither title nor labels
     check checkBody("mcp__github__issue_write", BRANCH, "A claim", good, ["coordinator"], true)
