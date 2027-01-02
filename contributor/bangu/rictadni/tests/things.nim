@@ -20,6 +20,7 @@ const  #  Fix size of index, and words that probes read and write.
   GISMU* = "cukta"  ## Hold tag that `tag` adds, and that no thing keeps before.
   LUJVO* = "datnyvreji"  ## Hold tag of two gismu that `THING` keeps beside its own.
   ENGLISH_BROAD* = "than"  ## Hold English word that leads to most meanings of lists, i.e. 107.
+  ENGLISH_FORMED* = "files"  ## Hold plural that finds nothing, and whose base form finds `THING`.
 
 
 func initTextIndex*(): string =

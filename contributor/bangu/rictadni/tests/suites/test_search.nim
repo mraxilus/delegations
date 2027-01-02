@@ -518,8 +518,9 @@ suite "Internal: Search":
         # Ask plural beside other terms, and compare each with term that oracle reads in its place.
         let asked = @[readTerm(word & "s")] & sample.terms
         var terms = asked
-        let found = index.findAnyForm(terms).names
-        let expected = asked.mapIt(index.formed(it))
+        let
+          found = index.findAnyForm(terms).names
+          expected = asked.mapIt(index.formed(it))
         check terms.mapIt((it.text, it.alternatives)) == expected.mapIt((it.text, it.alternatives))
         check terms.mapIt(it.reading.text) == asked.mapIt(it.reading.text)  # as typed
         check found == index.find(expected).names  # as if person typed base form

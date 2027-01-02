@@ -125,6 +125,9 @@ proc findTag() {.apart.} = answer(["find", LUJVO])
 proc findEnglish() {.apart.} = answer(["find", ENGLISH_BROAD])
   ## Find things by English word of most meanings.
 
+proc findForm() {.apart.} = answer(["find", ENGLISH_FORMED])
+  ## Find things by plural, whose base form alone finds some, so index is walked again.
+
 proc readWord() {.apart.} = answer(["read", LUJVO])
   ## Explain one lujvo.
 
@@ -178,6 +181,7 @@ proc main() =
   test untagThing
   test findTag
   test findEnglish
+  test findForm
   test readWord
   test readLong
   test answerGiven

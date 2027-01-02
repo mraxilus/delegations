@@ -294,8 +294,9 @@ suite "Internal: Commands":
     let pool = poolQueries()
     for terms in served(pool):
       let found = run(@["find"] & terms, index)
-      var lines = ""
-      var read = terms.mapIt(it.readTerm)
+      var
+        lines = ""
+        read = terms.mapIt(it.readTerm)
       for resource in index.findAnyForm(read):
         lines.add run(["show", resource.name], index).output
       check found.output == lines  # each resource `find` gives, in its order, as `show` prints it
