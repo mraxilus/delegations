@@ -83,6 +83,18 @@ suite "Internal: Page":
     check compiles((var window = Window(); discard window))  # So routines alone refuse.
 
 
+  test "a page cannot take events for controls, and the build says so":
+    var
+      controls: Controls
+      (window, event) = (Window(), 0)
+    check declared(takeEvent)  # `test_act_page_refusal.nim` holds words of refusal.
+    check not compiles(controls.takeEvent(window, event))
+    check not compiles(controls.awaitEvent(window, event, 20))
+    check not compiles(controls.take(window, event))
+    check not compiles(controls.begin(window))
+    check compiles(controls.begin(400.0, 0.0))  # Rules open no window, so they stay.
+
+
   test "a page cannot make a texture, and the build says so":
     check declared(initTexture)  # `test_texture_page_refusal.nim` holds words of refusal.
     check not compiles(initTexture())

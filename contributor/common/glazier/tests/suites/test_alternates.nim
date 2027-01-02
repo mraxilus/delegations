@@ -16,57 +16,10 @@ const  #  Name kinds of lookup.
 var ALTERNATES: Alternates  ## Hold rules; each test reads own font face into it.
 
 
-func chain(before, letters, after: openArray[seq[uint8]]; form = -1; place = 0): seq[uint8] =
-  ## Write rule: letters, those before them with nearest first, those after, and lookup of form.
-  ##   Form is that of letter at place among them.
-  var cells = @[n(3), n(before.len)]
-  for list in before: cells.add to(list)
-  cells.add n(letters.len)
-  for list in letters: cells.add to(list)
-  cells.add n(after.len)
-  for list in after: cells.add to(list)
-  if form < 0: cells.add n(0) else: cells.add [n(1), n(place), n(form)]
-  cells.build
-
-
-func shifted(by: int, glyphs: varargs[int]): seq[uint8] =
-  ## Write form that stands so many glyphs further on, i.e. SingleSubstFormat1.
-  build([n(1), to(listed(glyphs)), n(by)])
-
-
-func swapped(list: seq[uint8], forms: varargs[int]): seq[uint8] =
-  ## Write form of each glyph in list by its name, i.e. SingleSubstFormat2.
-  var cells = @[n(2), to(list), n(forms.len)]
-  for form in forms: cells.add n(form)
-  cells.build
-
-func swapped(glyph, form: int): seq[uint8] = swapped(listed(glyph), form)
-  ## Write form of one glyph so.
-
-
-func joined(pairs: varargs[tuple[first, second, mark: int]]): seq[uint8] =
-  ## Write mark that each two glyphs join into, i.e. LigatureSubstFormat1.
-  let firsts = pairs.mapIt(it.first).deduplicate
-  var cells = @[n(1), to(listed(firsts)), n(firsts.len)]
-  for first in firsts:
-    let own = pairs.filterIt(it.first == first)
-    var marks = @[n(own.len)]
-    for (_, second, mark) in own: marks.add to(words(mark, 2, second))
-    cells.add to(marks.build)
-  cells.build
-
-
-func roomed(blank: int, marks: varargs[int]): seq[uint8] =
-  ## Write blank that stands after each mark, i.e. MultipleSubstFormat1.
-  var cells = @[n(1), to(listed(marks)), n(marks.len)]
-  for mark in marks: cells.add to(words(2, mark, blank))
-  cells.build
-
-
-proc shaped(line: openArray[int], is_joining = true): seq[int] =
+proc shaped(line: openArray[int], is_joining = true, is_spaced = false): seq[int] =
   ## Change line of glyphs.
   var glyphs = line.mapIt(uint16(it))
-  ALTERNATES.shape(glyphs, is_joining)
+  ALTERNATES.shape(glyphs, is_joining, is_spaced)
   glyphs.mapIt int(it)
 
 
@@ -203,6 +156,23 @@ suite "GSUB — Glyph Substitution Table":
     ALTERNATES.read(file, ["ss02"])
     check shaped([5, 6]) == @[15, 16]
     check shaped([5, 6], is_joining = false) == @[15, 6]
+
+
+  test "room between letters leaves `calt` out, unless the program names it":
+    # Page of Chromium said so: `letter-spacing` beside `font-feature-settings`.
+    let lookups = [
+      lookup(CHAIN, chain([], [listed(5)], [], form = 2)),
+      lookup(CHAIN, chain([], [listed(6)], [], form = 2)), lookup(SINGLE, shifted(10, 5, 6)),
+    ]
+    let file = fontFace({"GSUB": layout([("calt", @[0]), ("ss02", @[1])], lookups)})
+    for (features, is_joining, glyphs) in [
+      (newSeq[string](), true, @[5, 6]), (@["ss02"], true, @[5, 16]), (@["ss02"], false, @[5, 6]),
+      (@["calt"], true, @[15, 6]), (@["calt"], false, @[5, 6]),
+      (@["calt", "ss02"], true, @[15, 16]),
+    ]:
+      ALTERNATES.read(file, features)
+      checkpoint $features & " " & $is_joining
+      check shaped([5, 6], is_joining, is_spaced = true) == glyphs
 
 
   test "an extension stands for the subtable that it points at":

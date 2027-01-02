@@ -15,7 +15,7 @@ when not defined(windows):
   import std/[osproc, strformat, tempfiles]
   from std/posix import kill, Pid, SIGHUP
 
-import ../../src/glazier/[extents, opengl, sdl3, windows]
+import ../../src/glazier/[extents, opengl, sdl3, windows {.all.}]
 import ./hands
 
 
@@ -63,6 +63,13 @@ when not defined(windows):
     DENSITY_TOLD = 1'f32  ## Hold pixels for each unit of SDL3; 2 plays system that counts points.
     FLAGS_TOLD = 0'u64  ## Hold flags that window has on top of its own.
     FRAMES_WAITED = cint(-1)  ## Hold how many frames of screen window asked to wait for.
+    HAS_SCREEN = true  ## Say whether driver waits for screen, as one in software does not.
+    RATE_TOLD = 0'f32  ## Hold frames that screen shows in second; 0 tells none.
+    SCREEN_TOLD = 0'u32  ## Name screen under window, which alone has that rate; 0 leaves own one.
+    CLOCK = 1_000_000_000'u64  ## Hold nanoseconds of test, which no test waits for.
+    FRAMES_SWAPPED = 0  ## Count frames that window gave to screen.
+    PAUSES: seq[tuple[frame: int, nanoseconds: uint64]]
+      ## Hold each pause that window made, and after which frame.
 
   proc symbolOf(library: pointer, name: cstring): pointer {.header: "<dlfcn.h>", importc: "dlsym".}
     ## Find routine that library after this program holds under name.
@@ -90,10 +97,42 @@ when not defined(windows):
   proc intervalSet(interval: cint): bool {.cdecl, exportc: "SDL_GL_SetSwapInterval".} =
     ## Keep what window asks, since driver in software has no screen to wait for.
     FRAMES_WAITED = interval
-    true
+    HAS_SCREEN
 
   proc framesWaited(): cint = FRAMES_WAITED
     ## Read how many frames of screen each frame of window waits for.
+
+  proc clock(): uint64 {.cdecl, exportc: "SDL_GetTicksNS".} = CLOCK
+    ## Give time of test in place of true one.
+
+
+  proc pause(nanoseconds: uint64) {.cdecl, exportc: "SDL_DelayNS".} =
+    ## Let time of test pass at once, and keep how much window waited.
+    PAUSES.add (FRAMES_SWAPPED, nanoseconds)
+    CLOCK += nanoseconds
+
+
+  proc swapWindow(window: HandleWindow): bool {.cdecl, exportc: "SDL_GL_SwapWindow".} =
+    ## Count frame, and give it to SDL3.
+    inc FRAMES_SWAPPED
+    let own = NEXT.symbolOf("SDL_GL_SwapWindow")
+    cast[proc (window: HandleWindow): bool {.cdecl.}](own)(window)
+
+
+  proc screenOfWindow(window: HandleWindow): uint32 {.cdecl, exportc: "SDL_GetDisplayForWindow".} =
+    ## Answer in place of SDL3, since machine of test has one screen.
+    if SCREEN_TOLD != 0: return SCREEN_TOLD
+    let own = NEXT.symbolOf("SDL_GetDisplayForWindow")
+    cast[proc (window: HandleWindow): uint32 {.cdecl.}](own)(window)
+
+
+  proc modeOfScreen(display: uint32): ptr DisplayMode
+    {.cdecl, codegenDecl: "const $# $#$#", exportc: "SDL_GetCurrentDisplayMode".} =
+    ## Give mode of screen that test names, or none; header says that nobody may write it.
+    ##   Each other screen has one frame in second, so window that asks wrong one waits too long.
+    var mode {.global.}: DisplayMode
+    mode.refresh_rate = if display == SCREEN_TOLD: RATE_TOLD else: 1
+    if RATE_TOLD < 0: nil else: addr mode
 
 
   proc sizeInPixels(window: HandleWindow; width, height: ptr cint): bool
@@ -113,7 +152,8 @@ proc open(is_scaled = true): Window =
 
 
 proc openShown(): Window =
-  ## Open window, show it whole on its screen, and give it keyboard.
+  ## Open window away from pointer, show it whole on its screen, and give it keyboard.
+  restPointer()
   result = open()
   result.show
   result.fit(SIZE)
@@ -272,6 +312,113 @@ proc hold() =
       check framesWaited() == 0
       window.waitScreen(true)
       check framesWaited() == 1
+
+
+    test "the title of a window changes while it stands open":
+      proc titleOf(
+        window: HandleWindow
+      ): cstring {.header: "<SDL3/SDL.h>", importc: "SDL_GetWindowTitle".}
+        ## Read title that system has.
+      let window = openShown()
+      check $titleOf(window.handle) == TITLE
+      for title in ["Scene 𝐦 ∧ 𝐧", "", TITLE]:
+        window.rename(title)
+        check $titleOf(window.handle) == title
+
+
+    test "a window says whether a person can see it":
+      let window = open()
+      check not window.isSeen
+      window.show
+      var event: Event
+      while window.takeEvent(event): discard
+      check window.isSeen
+      when not defined(windows):  # No screen here has manager that hides window or covers it.
+        for flag in [WINDOW_MINIMIZED, WINDOW_OCCLUDED, WINDOW_HIDDEN]:
+          FLAGS_TOLD = flag
+          check not window.isSeen
+        FLAGS_TOLD = 0
+        check window.isSeen
+
+
+    when not defined(windows):
+      const screen = 7'u32  #  Name screen that suite gives window to stand on.
+
+
+      test "a loop keeps the pace of the screen, also where no driver waits for it":
+        defer: (HAS_SCREEN, FLAGS_TOLD, RATE_TOLD, SCREEN_TOLD) = (true, 0'u64, 0'f32, 0'u32)
+        SCREEN_TOLD = screen
+        for has_screen in [false, true]:
+          for (is_shown, is_waiting, flag) in [
+            (true, true, 0'u64), (true, false, 0'u64), (false, true, 0'u64),
+            (true, true, WINDOW_MINIMIZED), (true, false, WINDOW_MINIMIZED),
+          ]:
+            # Windows tells 0 or 1 where driver keeps rate to itself, and dummy screen few frames.
+            for (rate, frame) in [(0'f32, 16_666_666'u64), (-1'f32, 16_666_666'u64),
+                (1'f32, 16_666_666'u64), (19'f32, 16_666_666'u64), (24'f32, 41_666_666'u64),
+                (59.94'f32, 16_683_350'u64), (144'f32, 6_944_444'u64)]:
+              (HAS_SCREEN, FLAGS_TOLD, RATE_TOLD) = (has_screen, 0'u64, rate)
+              let window = open()
+              if is_shown: window.show
+              window.waitScreen(is_waiting)
+              window.present
+              FLAGS_TOLD = flag
+              PAUSES.setLen(0)
+              FRAMES_SWAPPED = 0
+              for drawn in [
+                0'u64, 4_000_000, frame, frame - 900_000, 90_000_000, frame - 1_100_000
+              ]:
+                CLOCK += drawn  # Program draws for so long.
+                window.present
+              # Window waits for rest of frame where screen does not, or where nobody sees it.
+              #   It waits once frame is out, and lets rest of under millisecond go.
+              let paced = is_shown and is_waiting and (not has_screen or flag != 0)
+              checkpoint $(has_screen, is_shown, is_waiting, flag, rate, PAUSES)
+              check PAUSES == (
+                if paced: @[(1, frame), (2, frame - 4_000_000), (6, 1_100_000)] else: @[]
+              )
+
+
+      test "a driver that says it waits for the screen, and does not, is found out":
+        defer: (RATE_TOLD, SCREEN_TOLD) = (0'f32, 0'u32)
+        (RATE_TOLD, SCREEN_TOLD) = (60'f32, screen)
+        let window = open()
+        window.show
+
+        proc pausesAfter(window: Window, frames: int, drawn: openArray[uint64]): int =
+          ## Draw frames that take so long in turn, and count pauses that window made.
+          ##   Window comes as parameter, since routine that reaches it would hold it open.
+          PAUSES.setLen(0)
+          for i in 0..<frames:
+            CLOCK += drawn[i mod drawn.len]
+            window.present
+          PAUSES.len
+
+        # Trust one that queues three frames and then waits, and one of faster screen beside it.
+        check window.pausesAfter(600, [0'u64, 0, 0, 66_000_000]) == 0
+        check window.pausesAfter(600, [4_166_666'u64]) == 0  # That screen shows 240 in second.
+        # Count time itself once thirty frames in row came far too early.
+        check window.pausesAfter(1, [90_000_000'u64]) == 0
+        check window.pausesAfter(30, [500_000'u64]) == 0
+        check window.pausesAfter(60, [500_000'u64]) == 60
+        # Ask driver anew where program does.
+        window.waitScreen(true)
+        check window.pausesAfter(29, [500_000'u64]) == 0
+
+
+    test "a window that another one took OpenGL from counts no frame, and keeps no pace":
+      let
+        first = openShown()
+        second = open()
+        before = WINDOW_STANDING
+      check not before.pace.has_shown  # It begins anew, though one before it was shown.
+      check not first.waitScreen(false)
+      check framesWaited() == 1  # Driver waits for window that stands, whatever other one asks.
+      first.show
+      for _ in 1..3: first.present
+      check WINDOW_STANDING == before
+      second.present
+      check WINDOW_STANDING.frame == before.frame + 1
 
 
     test "a window that its owner let go is closed, and another one opens":
@@ -494,7 +641,7 @@ proc hold() =
             SCALE_TOLD = told
             let is_new = told != window.scale
             check window.followScale == is_new
-            check window.scale == told
+            check window.scale == told and WINDOW_STANDING.scale == told  # Pane asks latter.
             check window.sizeLaid == size
             check window.sizeDrawn == size.sizeScaled(told)
             check abs(window.frame.middle.x - middle_before.x) <= 1

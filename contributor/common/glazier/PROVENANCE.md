@@ -4,7 +4,7 @@
 |---------|-------|
 | Harness | Claude Code |
 | Author  | Claude |
-| Date    | 2026-12-31 |
+| Date    | 2027-01-01 |
 | Style   | CONSTITUTION.md and STYLE.md, followed. |
 | Rules   | f739a32b545dfbee |
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
@@ -17,17 +17,19 @@ first. There is no vendored source. The modules that draw are ports of source of
 The name is that of a person who cuts glass and fits it into windows, as each project of `common`
 takes a trade.
 
-Each figure below comes from one container, with 4 cores, on 2026-12-28. Those of Ink and Text come
-from the same one on 2026-12-31. The builds are `-d:release` with Nim 2.4.4, gcc 13.3.0, zlib 1.3
-and Chromium 159.0.8154.112.
+Each figure below comes from one container, with 4 cores, on 2026-12-28. Those of Ink come from the
+same one on 2026-12-31, and those of Text on 2027-01-01. The builds are `-d:release` with Nim 2.4.4,
+gcc 13.3.0, zlib 1.3 and Chromium 159.0.8154.112.
 
 ## Purpose and limits
 
 **Glazier is meant to give the parts that let one core serve a browser page and a desktop window.**
-Nobody can then tell the two apart. Intended, and five groups of parts are here. They open a window,
-write files, draw letters and shapes, scroll and type, and test shown words.
-A browser gives a page its letters, its controls, its files and its words for a screen reader. A
-window has none of these, so its program has to bring them.
+Nobody can then tell the two apart. Intended. A browser gives a page its letters, its controls, its
+files and its words for a screen reader. A window has none of these, so its program has to bring
+them.
+
+Eight groups of parts are here. They open a window, draw over its scene, and answer its controls.
+They write files, set text, draw letters and shapes, scroll and type, and test shown words.
 
 - **A user brings its own looks, colours and words**, and glazier holds none of them. Presentation
   stays with each user, as repository issue 1986 asks. A default look was rejected, because two
@@ -56,11 +58,21 @@ with any version.
   packs rows.
 - `areas.nim` is for `letters.nim` and `shapes.nim`, and stands on `outlines.nim`, `strokes.nim`
   and `walks.nim`. They hold an outline, draw a line around it, and fill it.
-- `tables.nim` is for `kerning.nim` and `alternates.nim`. It reads the tables of a font face.
+- `tables.nim` is for `glyphs.nim`, `programs.nim`, `kerning.nim` and `alternates.nim`. It reads the
+  tables of a font face.
+- `programs.nim` is for `glyphs.nim`. It reads the outlines of a font face whose curves are cubic.
+- `scripts.nim` is for `lines.nim`. It tells the script of a letter.
+- `entries.nim` is for `lists.nim`. It says which entry a key or a letter leads to.
 - `markup.nim` and `roles.nim` are for `literals.nim`. They read HTML, and code.
-- `extents.nim` is for `windows.nim` and `textures.nim`. It holds the arithmetic of sizes.
+- `extents.nim` is for `windows.nim`, `textures.nim`, `panes.nim`, `views.nim` and `controls.nim`.
+  It holds the arithmetic of sizes.
+- `cards.nim` is for `textures.nim`, `panes.nim` and `views.nim`. It compiles shaders, and puts back
+  each setting of OpenGL.
+- `plans.nim` and `stores.nim` are for `panes.nim`. They say what the card draws in one frame, and
+  keep what was inked.
 - `faces.nim` is for `builds.nim`. It unpacks a font face of a page.
-- `texts.nim` is for `typing.nim`. It reads the letters of a text that can hold any byte.
+- `texts.nim` is for `lines.nim` and `typing.nim`. It reads the letters of a text that can hold any
+  byte.
 
 **The umbrella also leaves out five modules that a user takes by name.** Cost: their names stand in
 no umbrella, so the header of `src/glazier.nim` says where they are.
@@ -105,6 +117,37 @@ a type of its own in `sdl3.nim`.
   anything closes, because the end of a window that is half open makes an error of its own.
 - **Its frame buffer has depth and no samples.** A program can draw solid things straight into it.
   One that smooths edges draws on a canvas of its own, as `contributor/ronri/pga_visualiser` does.
+
+**`present` keeps the pace of the screen, also where no driver does.** A driver in software waits
+for none, as that of a machine with no card. A loop then drew 3,500 frames in a second under Xvfb,
+with Mesa 25.2.8. Now it draws 60, and the processor rests for the other time (2027-01-01).
+
+- It waits for the rest of one frame, by the rate that the screen tells, or by 60 in a second. A
+  rate below 20 counts as none. Windows gives 0 or 1 where its driver keeps the rate to itself
+  (recalled), and SDL3 passes both on (`SDL_windowsmodes.c`, 3.4.22).
+- **It stops to believe a driver that says it waits, and does not.** Under Xvfb, Mesa through EGL
+  says so, and 60 frames then took 39 ms. After 30 frames in a row that each came within a fifth of
+  their time, `present` counts the time itself. A driver that queues frames gives a few at once and
+  then waits, so it stays trusted.
+  - Cost: a loop that runs free, and draws for longer than that fifth, is not found out.
+  - Cost: each frame reads the clock twice, and the flags, the screen and its rate once. That took
+    under 0.3 µs on the machine of a delegate (2027-01-01).
+- **It lets a rest of under 1 ms go.** A driver can wait and deny it. Each pause ends a little late,
+  so the frames would slip until one missed its screen. On a simulated screen of 60 in a second, 28
+  of 900 frames came late without this, and none with it (2027-01-01). No such driver was at hand.
+- It waits so too where nobody sees a window that was shown before. SDL3 does not promise that a
+  driver waits there, and nobody here tried a minimised window on a real screen.
+- A window that was never shown waits for none, since its run reads its pictures back.
+- Rejected: a line in `README.md` that each loop has to read the answer of `waitScreen`. The loop of
+  that file itself did not.
+- Cost: a program that shows its window on such a machine, and wants more frames than the screen
+  has, calls `waitScreen(false)`.
+
+**`isSeen` says what the system tells of a window, and no more.** SDL3 marks one that is covered
+whole on Wayland and macOS. On X11 and Windows it marks a minimised one alone (read in the source of
+3.4.22). On Wayland the compositor decides whether it tells either, and it tells of no window that
+the person minimises. A screen with no manager of windows minimises none, so the suite stands in for
+that answer.
 
 **Fingers and pens come as themselves.** SDL3 would send the first finger as a mouse too, so two
 hints turn that off. A finger comes as a share of the window, so no scale touches it.
@@ -224,6 +267,159 @@ nothing. One sets a filter that the shader never asks for. The other lets rows b
 where a row of whole pixels does so at each fourth. **Unverified:** a real graphics card, whose
 smoothing can round in another way.
 
+## Pane over the scene
+
+**`panes.nim` draws text, boxes, lines and pictures over the scene of a window, in the pixels that a
+page shows for the same style sheet.** A program adds them in each frame, in the order that they lie
+over each other.
+
+- **It gives the looks of an element, and no control.** `StyleBox` holds what a class of a style
+  sheet holds. Rejected: a button or a list here, since each user has its own looks and its own
+  ways.
+- **`plans.nim` says what to draw, and `panes.nim` gives it to the card.** The first asks neither
+  window nor card, so a probe counts it. `stores.nim` keeps what was inked.
+- **A program adds all of it in each frame.** Rejected: a tree of things that stay, as a page has.
+  It would hold the state of the program a second time, and each change would go into both.
+
+### By what rules it draws
+
+- **Each edge of a box ends on a whole pixel of the screen** (`extents.nim`), and so does its
+  border. A border is at least one pixel thick, and its thickness is cut down to whole ones.
+- **A round background keeps half the border's thickness off its edge**, under a border that lets
+  nothing through. Both soft edges would show through each other else.
+- **A border that lets its background through shares one layer with it.** The page cuts that layer
+  by the outer edge, and fills all that lies outside of the inner one. `inkOutside` does the same.
+- **A shadow leaves out what lies under its box**, and one pixel less on each side under an opaque
+  one. A corner of a shadow grows with its spread by the formula of the style sheets.
+- **A corner that ends between two pixels leaves a trace of up to 10 of 255 past its edge.** The
+  page shows it too, so each such patch is one pixel larger on each side.
+- **A thin line of a clear colour gets darker where it meets itself, and so does a thin round
+  border.** The page lays each part of a line of one pixel or less over the part before it. So the
+  ink of both holds the alpha of its colour. Without that, up to 42 of 255 were missing where a line
+  turns back, and up to 18 at a round corner.
+- **A number that is none draws nothing at a place, and counts as zero in a style.** A canvas leaves
+  out such a point, and a style sheet drops such a value. It comes at run time, as where a part has
+  no size yet and a program divides by it.
+
+### What is far larger than the window
+
+**A page draws a box, a shadow and a line of any size, so a pane does too.** A spread of 9,999 px is
+the usual way to dim all around a part. A long list has a ground of its whole height, and the line
+of a graph runs far outside once a person magnifies it. Rejected: to stop the program at a page of a
+store, which held such a shape to some 1,000 pixels.
+
+- **A corner that fills more than a page of a store is inked in blocks of 512 pixels.** Only the
+  blocks that show are inked, and each has a key of its own. So a large box that moves inks no more
+  than what comes into sight. A block that is full or empty takes no room.
+- **A side of more than 16,384 pixels leaves its middle out of the ink**, and the card stretches one
+  pixel there. So both ends stand where numbers of 32 bits still tell a part of a pixel.
+- **A line is cut 4,096 pixels past the window.** Each place outside of that box goes to the nearest
+  one of it. So each side inside stays as it is, and an outline runs around each place as often as
+  before.
+  - Skia puts both ends of a side at a quarter of a pixel, and gives its slope 16 bits. A side that
+    is cut close turns by the first rule, and one that is cut far off by the second. Ink of a line
+    with its end at 500 to 1,000,000 px stood as far from the true area each time.
+  - The page cuts each side at its own tiles. So a side that runs far parts from it by up to 38 of
+    255, mostly by less than 7.
+- Cost: a circle of more than 32,000 pixels still stops the program, and so does a shadow so far
+  from its box. No window shows one whole.
+
+`plans.nim` alone took these times on a window of 2,880 by 1,800 pixels (`-d:release`, 2027-01-01).
+Each is a median, of 5 first frames and of 41 others:
+
+| Shape | First frame | Same again | Moved by 7 px |
+| --- | ---: | ---: | ---: |
+| Shadow that spreads by 9,999 px | 36 ms | under 0.1 ms | under 0.1 ms |
+| Circle of 2,200 px with a border | 46 ms | under 0.1 ms | under 0.1 ms |
+| Panel of 900 by 40,000 px with border and shadow | 3 ms | under 0.1 ms | under 0.1 ms |
+| Line of 5,000 points over 250,000 px | 18 ms | 0.3 ms | 16 ms |
+
+### Where the page and the pane still part
+
+Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01-01 (Chromium
+159.0.8154.112, Mesa 25.2.8). Three sets of six scenes stand behind each row.
+
+| Scenes | Pixels | Apart by 1 of 255 | By 2 | By 3 to 6 | By more |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Boxes, borders and shadows | 61.5 M | 689,061 | 15,694 | 159 | 3 |
+| Boxes and borders | 65.9 M | 448,782 | 4,520 | 136 | 15 |
+| Text | 82.1 M | 1,074,176 | 218,882 | 1,841 | 0 |
+| Lines and filled outlines | 66.0 M | 263,225 | 19,947 | 117 | 0 |
+| All of them, in cuts and groups | 61.0 M | 686,712 | 184,698 | 2,114 | 32 |
+
+- **Of the 50 pixels that part by more, 31 make up one letter**, which stands a quarter of a pixel
+  off (Text). The other 19 stand at round corners of six boxes, 13 of them at one box, by up to 38.
+  A round box has other pixels at some places of the page, which Ink names.
+- **The table leaves out each box, shadow and line that crosses a seam of the page.** A page is
+  drawn in tiles of 254 pixels, and an outline that crosses an edge of one is walked anew in each.
+  Such an outline comes out otherwise there, by up to 82 of 255 in a few pixels. A window has no
+  such tiles.
+- **Each layer over another one is rounded**, by the page and by the card, and not by one rule.
+  Cost: one step of 255 for each clear layer.
+- Cost: a round corner that an edge of `cut` runs through parts in a few pixels too.
+- Cost: no cut with round corners, no dashes, and no colour that changes across a box. No user asked
+  for one (repository issue 1986).
+
+### How the card draws it
+
+- **Each patch is coverage alone, in one byte for each pixel**, so one letter serves every colour.
+  Letters depend on the level of their colour too, as on the page (Ink).
+- **A box is inked as four corners and one pixel of each side**, which the card stretches. The
+  corners are those of the whole box, because a smaller box has other ones.
+- **Patches are cut into tiles of 128 pixels, and empty ones are left out.** So a thin line across
+  the window takes the room of its own pixels.
+- **Two stores keep them: letters in one, boxes and lines in the other.** So a line that somebody
+  drags pushes no letter out. Cost: 4 MB for each page of a store, and as much on the card.
+  - **A store keeps as many pages as one frame needs, and up to one more.** Six curves across 2,880
+    by 1,800 pixels fill three pages. A store of one page would ink them anew in each frame, for
+    62 ms.
+  - Once more pages than that are in use, it forgets all of them after the frame. The next frame
+    inks what still shows. At least half a page of new ink lies between two such frames.
+  - A frame ends where the window shows it, so several draws of a pane in one frame count as one.
+    Where a program shows none and reads each picture back, 16 draws count as a frame.
+- **A group is drawn on a canvas of its own, as large as the window**, with one more for each depth.
+- **A pane puts each setting back**, as a texture does. Cost: some 60 calls of OpenGL for each pane
+  and frame, and 10 for each step.
+
+In software on 4 cores, of 1,280 by 720 pixels (`-d:release`, 2027-01-01). The frame held a panel
+with 12 rows, 1,000 letters, a group and a curve:
+
+| Frame | Median | Slowest |
+| --- | ---: | ---: |
+| First one, which inks everything | 12.7 ms | 23.4 ms |
+| One that shows the same | 4.0 ms | 6.8 ms |
+| One whose curve moved | 6.8 ms | 7.6 ms |
+
+Of the second one, 0.1 ms is the work of `plans.nim`, and the software in place of a card takes the
+rest.
+
+*Checked.* `suite_panes.nim` of `tests/window` runs at each scale (Suites of the window). It holds
+38 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
+also holds that a frame that shows the same inks nothing and takes no memory, and that a program
+loses no setting. The scripts that drew the pages stand on repository issue 2025.
+
+400 faults were planted one at a time on 2027-01-01, in the five modules named `plans`, `stores`,
+`panes`, `views` and `cards`. 16 did not build and 251 failed a test. Later tests catch 49 more, and
+4 stood in lines that are gone. The last 80 show nowhere. They widen a margin, pack tiles in another
+way, round a share by one step, or ask the card for a name that nobody uses.
+
+45 more were planted on the same day in what a review changed, and a reviewer had named 11 of them.
+Tests catch 42. One of the others takes a pixel more of a margin, and one asks later for a blur that
+is refused anyway. The third lets a text stand at a place that is no number. Such a number turns to
+the lowest whole one on x86, and to zero on ARM, where that text would show.
+
+**Unverified:** a real graphics card, whose blending can round in another way.
+
+## View of a scene
+
+**`views.nim` lets OpenGL draw in one box of the window**, since a program shows several views of
+one scene. It sets the canvas and the cut, and puts both back.
+
+- **A view within a view is cut to both**, and so is one under a scissor of the program.
+- **`within` of `extents.nim` says where in a box a pointer stands.** An edge that two boxes share
+  belongs to the right or the lower one. A page can ask it too.
+- Rejected: a canvas of its own for each view, as a page has. Each would cost a copy in each frame.
+
 ## Dialog for a file
 
 **`ask` opens the dialog of the system, and `answer` gives what the person said, some frames
@@ -289,9 +485,8 @@ folder. Right after the set-up 3 of 3 failed, and after the wait none of 3.
 ### Font faces
 
 **`fetchFaces` gives page and window one file for each font face.** The store of the repository
-names each one with its digest, and `koch fetch-assets` checks it. A window reads its outlines by
-`stb_truetype`, which opens no `.woff2`. So `faces.nim` unpacks that form, and the letters stay the
-same.
+names each one with its digest, and `koch fetch-assets` checks it. Neither `glyphs.nim` nor
+`stb_truetype` opens a `.woff2`. So `faces.nim` unpacks that form, and the letters stay the same.
 
 - **Rejected: the `.otf` that the author of Commit Mono publishes.** It is of another version, and
   its figure 1 has another shape (`contributor/ronri/pga_visualiser/PROVENANCE.md`, Font faces).
@@ -372,34 +567,509 @@ read off SDL3.
   SDL3.
 - **A script stands in for Zenity.** It keeps what it was asked, and answers in each way that SDL3
   names. On Windows the suite types into the real dialog.
-- **The suite answers five calls in place of SDL3.** Three are of the screen: its scale, the
-  density of its pixels, and the wait for it. Two are of the window: its size in pixels and its
-  flags. No screen here changes its scale while a program runs, counts in points, or lets a window
-  fill it. The driver here has no screen to wait for.
+- **The suite answers ten calls in place of SDL3.** Four are of the screen: its scale, the density
+  of its pixels, its frames in a second, and the wait for it. Four are of the window: its size in
+  pixels, its flags, the screen under it, and the frame that it gives to that screen. Two are the
+  clock and a pause, so no test of the pace waits itself. No
+  screen here changes its scale while a program runs, counts in points, or lets a window fill it.
+  The driver here has no screen to wait for.
   - The linker takes the routine of the suite first. Windows has no such stand-in, since the program
     holds the library whole.
 - **The suite of dialogs stands in for the queue in the same way.** It takes the answer in the
   moment that wakes the program. So an answer that stands only after the wake fails, though a slow
   program would never notice.
+- **One suite there opens no window.** `suite_lines.nim` holds text in the font faces of the store,
+  which no suite of `koch test` can fetch (Text). It takes 3 s, on Linux alone.
 - **A round of waiting takes 20 ms.** A wait of 1 ms is cut to none on Windows, so rounds of it end
   before a dialog has drawn itself.
 - **`koch test` opens no window**, so it needs no SDL3. Its suites import one module each, and
   `suite_dialogs.nim` imports the umbrella, so that one builds and links too.
-- **No probe counts a drawn frame yet**, because the window draws nothing itself.
+- **Probes count the plan of a drawn frame** (Probes), and nothing counts what the card does then.
 - **Verified by 107 faults planted one at a time on 2026-12-31**, of which 104 failed a test or the
   build. Two of the others leave out what the end of SDL3 does as well: the end of the context, and
   of the window. The third is the copy of the words (Dialog for a file).
   - The faults of sizes and of the steps of the build fail in `koch test`, where no window opens.
+  - 35 more were planted on 2027-01-01, in the title, the pace and what `isSeen` says. Each of them
+    fails a test.
 - **The runner starts the same suites on Windows Server 2025 at each change**, as one program that
   the subcommand `windows` builds. The suites move one pointer, so they go one after the other. Each
   one passed there on 2026-12-31, with OpenGL of Mesa 26.3.3.
-  - That dialog lost the first `Escape` while it still opened. So the suite presses it again until
-    the dialog goes, as a person does. Wine never showed that.
+  - The dialog of Windows lost the first `Escape` while it still opened, and once the last twelve
+    letters of a path. So the suite presses and writes again until the dialog has it, as a person
+    does. Wine never showed that.
+  - So each suite closes every window that it opened, and opens each one away from the pointer. A
+    window under the pointer hears of it at a moment that no suite knows. One that stays open keeps
+    SDL3 from its end, which the next suite looks for.
   - Cost: its screen has scale 1. The other scales run under Wine, by hand.
 - Verified by hand on 2026-12-31, on Linux and under Wine 9.0: each suite passes at each scale.
 - Cost: no runner runs `wine`, because its compiler and Wine take 1.1 GB of its disk.
 - **Unverified:** a real graphics card, a real dense screen, two screens, the portal of a Linux
   desktop, macOS and Wayland.
+
+## Controls
+
+**`controls.nim` answers a button, a tick or a row as Chromium answers it on a page.** It says what
+is pressed, held, under the pointer and in focus. It draws nothing, because each user has looks of
+its own. The header of the module maps its names to those of a page.
+
+- **Glazier answers controls itself, without Dear ImGui.** `contributor/ronri/pga_visualiser` draws
+  each control itself already. 2,978 lines of C++ there bend that library to what a page does.
+  - Cost: the input of languages that compose their letters has to be written here.
+- **The program declares each control in each frame**, and keeps no object for one. A panel then
+  shows what its data says, and nothing has to be told that a row left.
+  - Cost: a row out of view is declared too, so that `Tab` finds it. A frame of 3,000 controls takes
+    0.15 ms on the machine of a delegate, and the time grows with their count (2027-01-01).
+  - 3,000 groups of one choice each take 0.31 ms there.
+- **An act is answered by the boxes of the last frame.** A person acted on what that frame showed.
+  So the order of layers needs no second pass.
+- **One frame answers one press, and later acts wait for it.** Two controls are answered in the
+  order of the code, and not in the order of the presses. A program could then save a text before
+  the letter that came first. With one press for each frame, no order is lost.
+  - SDL3 ends a round of `SDL_PollEvent` with a mark in its queue, and a round that stops at a press
+    leaves that mark there. So `takeEvent` goes past it. Else the next acts come one frame late.
+  - Cost: sixty presses in a second at most, on a screen of so many frames.
+- **The program sees each event before the controls do.** So a key that a person set can win over
+  the button in focus, as on a page that listens first. The controls then hear that key lift alone,
+  and press nothing by it.
+- **A window that rests asks `isMoving` after each event.** It holds what the last frame showed of
+  the controls against what the next one would. So a pointer that moves within one button costs no
+  frame.
+  - The frame that answers a press asks for one more. A row that was drawn as chosen can stand
+    before the row whose press then chooses another.
+  - A pointer that holds a control asks for a frame at each move, since a bar follows it.
+- **A frame answers a press once, also where an error ends that frame.** The press would come back
+  with each later frame else, and no event with it.
+- **The program owns how far a part went**, as a number that it hands over. So it can keep it, and a
+  bar that it draws needs no call.
+  - A part whose size is no number yet stands at its top, as while a program divides by zero. Each
+    frame goes on from the place before, so it would never recover else.
+- **A key stays with who had it first**, and so does a button or a finger. A scene that turns while
+  a key is down never misses its way up.
+- **The program owns the value of a slider too.** It hands the value over, and gets back the one to
+  go on with. So undo sets it as any other number.
+  - It hears of each change, and apart from that of the end of each act. So a drag is one step of
+    undo, and its colours follow the handle meanwhile.
+  - The mouse and each finger drag a slider of their own.
+  - An end is told only where the person moved the slider since the last one. So a slider that shows
+    how far a film went keeps no step, where a person holds its handle and lets it go.
+  - A slider that leaves in mid of its drag has nobody left to tell its end. So the window says it
+    (`isDragCut`). A page sends the end to the slider itself as it goes.
+  - A value is a float, where a page counts in decimals. So a value that differs from a step by less
+    than a millionth of that step counts as that step. Else the key for `End` at 0.9 would tell a
+    change, since three times 0.3 is one bit less.
+- **A group recalls which one of it had the keyboard last.** One that no frame declares recalls
+  nothing, as one that left a page.
+
+### Where the page and the window part
+
+The suite leaves these out of the comparison, each by name.
+
+- **`Tab` after the last control goes to the first one.** A page hands it to the bar of its browser,
+  and a window has none.
+- **A key with Control, Alt or Command is for the program.** On a page, `Space` with one of them
+  presses the button in focus too. A program that binds such a key would then do both.
+- **A scene under the controls gets its clicks itself**, so a `View` is never pressed or held.
+- **A grey control and a link look held on a page where they do not here.** Chromium shows a grey
+  button as held, and a link as held past the loss of its focus. A control that answers nothing
+  should not look as if it did.
+- **A finger leaves no hover behind.** Chromium takes its place for that of the pointer.
+- **The finger has a width of 25 px.** Chromium takes 20 to 32 px by the real width, and gives a
+  finger near a control to that control. SDL3 tells no width. The page of the recording took 25.
+- **A finger on the scene takes the keyboard from a control as it lands.** A page waits until it
+  lifts.
+- **A finger beside a control is for the scene, where nothing else stands under it.** A page presses
+  the control up to some 12 px away. Here the scene has to know as the finger lands, since a drag
+  can begin there.
+- **A finger on the scene does not stop the press of another one on a control.** A page presses
+  nothing by two fingers.
+- **A key that goes on presses nothing once `Tab` took the keyboard elsewhere.** On a page, a
+  `Space` that is still down goes on to press the next button.
+- **One part moves at once** (What scrolls). So a finger loses its part where the wheel turns over
+  another one.
+- **A group whose last one in focus turned grey still takes `Tab`, at the others.** On a page `Tab`
+  then goes past the whole group, so the keyboard reaches none of it.
+- **A finger that the system takes back from a slider ends its drag.** A page says nothing then,
+  though the value stays changed. A program would keep no step for undo.
+- **A second finger on one slider does nothing.** On a page it stops the first one too.
+- **Each finger ends the act of its own slider.** On a page, one finger that lifts ends that of the
+  slider under the other one.
+- **A slider no wider than its handle stays where it is under the pointer.** On a page each press
+  sends it to its least value.
+- **The handle takes the whole height of its slider.** A page gives it a height of its own, above
+  and below which a press moves the value at once.
+- **A tap right after a finger went across a slider presses.** Chromium drops about half of such
+  taps, also after a rest of 0.6 s. Why it does so is not known here.
+- **`blur` gives the scene the arrows too.** On a page they go on scrolling the part that was
+  pressed last.
+- **`Space` that lifts while a button of the mouse holds another control presses nothing.** Chromium
+  presses what the mouse holds.
+- **A click between the controls of a sheet has `Tab` set out from the start of that sheet.** A page
+  knows the text that was clicked, and sets out from there. Glazier knows the boxes alone.
+- **`Control` with Home or End scrolls no part**, since that key is for the program.
+- **The ring after a `focus` by the program can differ.** It did in 5 of 675 recorded ones, where
+  the pointer had pressed beside each control before. The rule of Chromium for them is not known
+  here.
+
+### What holds the controls
+
+- **The suite plays 1,360 random acts that a page of Chromium 159 was driven through.** After each
+  one it compares what is held, under the pointer, in focus and ringed, the press, and how far two
+  parts went. None differs but for the list above.
+  - It also holds 400 taps beside nine small controls that stand close, and what each one pressed.
+    111 of them were picked, since each tells one rule from a near one.
+  - It holds where `Tab` leaves a part, for 180 places, heights and starts of one control.
+  - It holds 200 taps at the edges of a part that cuts its rows. A page weighs such a row whole, and
+    a hidden one too.
+  - 11,120 more acts and 6,800 more taps were played so once and are not kept. None of them
+    differed.
+  - `choices_page.nim` holds 1,320 more acts, on two groups and two sliders. Each one compares the
+    chosen ones, both values, and how often an act ended.
+    - 8,042 acts in 272 runs were compared so once, and the suite keeps 44 of those runs. Nine of
+      the 272 parted from the page, each at one act.
+    - In five of them the page dropped a tap after a finger had gone across a slider. In two, the
+      first drag in a new browser did nothing there. In one, `Tab` went past a group (above).
+    - In the last one, a key moved a row under the pointer, and the page showed no hover. It did
+      show that in the other runs.
+  - It holds rules that nobody would guess. Any button that goes down sets what a lift presses. A
+    page key goes down by whole pixels. A control that a finger tapped looks held for 150 ms.
+  - The scripts stand on repository issue 2025.
+- **The suite of the window holds that real acts arrive**, by pointer, wheel and keys of the system
+  (Suites of the window). It runs at each scale and on Windows, and posts its fingers itself. It
+  compares each kind of event with the act that it means.
+- **Verified by 430 faults planted one at a time on 2027-01-01**, of which 413 fail a test and 3 do
+  not build. 389 were made by a script, as each `<` turned to `<=` and each line left out. None of
+  the 14 that pass can show, as -2 in place of -1 where a search finds nothing.
+  - One of them fails on Windows alone, which is the only system that says how far a wheel goes.
+- **Verified by 246 more in the lines of groups and sliders, on the same day.** The script made 222
+  of them, and 24 were planted by hand, as a group that ends at a part inside it. Tests catch 231,
+  and one does not build. Of the 14 that pass, one only makes `Tab` slower, and one counts for a
+  finger that went exactly 15.05 px. The others can change nothing.
+- **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
+
+## Fields
+
+**`fields.nim` gives a window fields of text that answer as `<input>` answers on a page of Chromium
+159.** It holds what a person types and says where to draw it. The program draws it, as it draws
+each control.
+
+- **Four modules share the work.** `controls.nim` says whose the keyboard is, and keeps each act
+  until the next frame. `carets.nim` says what an act does to a text. `typing.nim` knows words and
+  undo. `fields.nim` lays out the text and reads the clipboard.
+  - So the rules stand apart from the system. Three of the four build as a script too.
+- **Acts wait for the frame, and the frame does them in order.** A press needs the places of the
+  letters that the act before it left. Those come from the font faces, which only the frame has.
+  - So each letter that comes between two frames counts, and none waits for a frame of its own.
+  - Enter, Escape, undo and an act that leaves the field end the round. A program can act on each of
+    them, and a later act must not come first.
+- **The program owns the text.** It hands the text over and gets it back where the person changed
+  it. So a file that it loads, or a cross that empties the field, needs no call.
+  - Text of the program forgets the steps of undo of that field. Chromium keeps them, and its undo
+    then puts old text into the new one. `Escape` gives nothing back from before it either. That can
+    be the text of another object by now, or of another item under the same index.
+- **The program hears of each change, and apart from that of the end.** The end comes at Enter or as
+  the person leaves the field, where the text differs from the one before the first edit. So a
+  search runs at each letter, and a step of undo of the program is one edit.
+  - `curator/teacher` asked for `is_entered` too, for a field that runs what it holds.
+- **`Fields` keeps the line of each field**, and hands it out by `line`. A line holds its letters on
+  the heap, so a copy in each answer would take memory in each frame.
+- **A key that moves the caret or changes the text brings its line into view**, by the nearer edge
+  of each part around it. `Tab` brings the whole control, and to the middle where it was out of
+  view.
+- **A program that gives a field the keyboard brings a lone caret to the middle of the field**,
+  where it was out of view. A key brings it to the edge. Marks slide nothing then. The page was
+  asked at 191 places of four texts, and every one of them stands so here.
+- **A pointer over the line of a text counts as at its start, and one under it as at its end.** So
+  does one on the room that a high field has over and under its line. A finger counts by its place
+  across alone. The page was asked in seven pairs of size and height, and for a finger in one.
+- **A text slides under the pointer only once that marked something**, and then until its button
+  lifts. So a click near the edge of a long text moves nothing, however long it lasts.
+  - 260 random presses at both edges were compared with the page. One slides by a pixel less, which
+    is a matter of time.
+- **The right Alt key writes signs, so a field takes each key that prints with it.** In a German
+  layout it writes `@`. SDL3 names that key apart on X11 alone, so on Windows a program would get a
+  plain letter with Alt.
+  - Cost: where a layout gives that key no sign, it writes nothing, and the program does not hear
+    it.
+- **A field that no frame declares is forgotten**, with its caret and its steps, as an element that
+  left a page. Where somebody was editing it, `fields.isEditCut` tells the program once, as
+  `isDragCut` does for a slider.
+- **A frame that an error ends half way loses nothing that a person typed.** Each act waits until
+  its field answered it, and only a frame that reached `finish` has a field forgotten.
+- **No event is taken between `controls.focus` and the next frame**, which hands the keyboard on. A
+  letter would go to the old field, or to the program as a key of its own. A control that the frame
+  before could not give the keyboard holds up nothing, so a program can name one in each round.
+- **A text is no longer than `glazier.bytes_typed`** (What is typed). A longer one of the program is
+  shown cut, and stays whole until somebody edits it.
+  - Rejected: to stop the program. A name in a file of a person can be longer than its window knew.
+- **The window asks the system for text only while a field has the keyboard.** With text on, an
+  input method takes the keys of a program for letters.
+  - Cost: a letter that comes in the same instant as the press before it is lost. SDL3 makes text of
+    the keys that it reads after the call.
+- **The system shows letters under way in a window of its own**, beside the caret. They reach the
+  field once they are whole.
+  - Cost: a person who writes Chinese or Japanese reads them there, and not in the field.
+- **Cost: a field lays out its text anew after each act that changes it.** A letter typed into 30
+  bytes takes 11 µs so, and the time grows with the length. With room for 4,096 bytes, one typed
+  into 4,000 takes 1.2 ms. At rest, one field and its frame take 0.5 µs. All of it was measured on
+  the machine of a delegate at rest (2027-01-01).
+
+### Where a field and a page part
+
+The suite leaves these out of the comparison, each by name.
+
+- **`Escape` gives back the old text and leaves the field.** A page does nothing.
+  `contributor/ronri/pga_visualiser` answers it so on both its front-ends. A program that means
+  something else by it takes that key itself, before the controls do.
+- **A press inside what is marked drops the marks.** A page waits, since the person could carry the
+  text away. Here nobody can.
+- **An undo during a drag ends the drag where it leads to another field.** On a page the pointer
+  then marks on in that one.
+- **`Shift` and a press in another field go to that field**, and mark from its own caret. A page
+  leaves the keyboard where it is, and marks there to the start or to the end.
+- **A finger or a wheel that goes along a field slides nothing.** A page slides the text by both.
+  The arrows and a drag of the mouse reach all of a text here.
+- **A drag whose first move already leaves the field slides its text.** On a page it slides nothing
+  then, and does where the pointer moved inside first, as a person's pointer does.
+- **`Tab` in the last field goes to the first control**, as for each control (Controls).
+- **A key that marks before the pointer ever moved leaves the button working.** On a page that press
+  then marks nothing more, wherever the pointer goes.
+- **The first key that marks on to the end after `Control` and `a` slides nothing.** On a page the
+  text then slides to its end, though the same text stays marked.
+- **A blank typed over marks can leave the text one blank further on.** A page lays out the text
+  once without the marks then, and not for any other letter.
+- **Text that slides under the pointer goes by the time since the last frame.** A page goes by its
+  own timer, which the recording does not hold. The suite holds the speed of nine places apart.
+- **Marks are drawn only while the field has the keyboard**, as on a page. One case parts: a script
+  takes the keyboard away, and another button than the left one goes down on the marks. A page keeps
+  them.
+- **A letter of an input method joins the run of typing around it.** A page ends the run after each
+  one, so its undo takes back less. SDL3 does not tell which letters came that way.
+- **A tone goes with any picture before it**, as with a heart, which takes none. Chromium knows by a
+  table which ones do.
+- **A mark of Hebrew, Arabic, Thai or an Indian script stands alone.** So the caret stops before it
+  too. `std/unicode` names none of them, and no user here types them.
+
+### What holds the fields
+
+- **The suite plays 1,104 random acts that a page of Chromium 159 was driven through**, on two
+  fields. After each one it compares both texts, the field in focus, its marks and its caret. It
+  also compares how far each text slid, and which field told of its end.
+  - 17,102 acts in 1,810 runs were compared so once, and the suite keeps 54 of those runs. 20 of the
+    1,810 part from the page. Each does so by a difference that stands above, or because the page
+    had text marked outside its fields.
+- **It holds the pixels where text and caret stand**, for 60 pairs of size and height at five
+  scales. 100 such pairs were compared once, and none parted where the room of the field cuts both.
+- **Real keys go through a real window**, on Linux and under Wine: letters, marks, the clipboard,
+  undo, and the middle button. The suite also holds that the window wakes as its caret blinks.
+- **The letters that the caret goes by were compared over 1,848 random texts.** The rules part from
+  the page at a tone on a picture that takes none, and at a form sign after U+200C. They also part
+  at a sign after a flag, where the keys of Chromium stand still.
+- **Single acts stand in tables**, each with what the page did. They hold what ends a run of typing,
+  how far a text slides, and what the middle and the right button do to marks.
+- **60 drags of several stops stand there too**, of 1,400 that were recorded. In 61 of those the
+  pointer stood where the text slides, which goes by time. The other 1,339 all end as on the page.
+- **A script planted 801 faults in the new lines, one at a time** (2027-01-01). Tests catch 715 of
+  them, and 45 do not build. After the last repairs, 35 stand. Of seven more in the rule of a slide
+  under the pointer and of a second press, none does.
+  - Ten of those change which of two equal numbers wins. Nine cost time alone. In the other 16,
+    another piece of the code gives the same answer.
+- **Unverified:** an input method, a layout of keys other than that of the United States on a real
+  keyboard, and a screen keyboard.
+
+## Fields of numbers
+
+**`fields.number` gives a window the number field of a page: letters, steps and a drag.** It holds a
+number of the program, and shows the text of it. Everything that a field of text does, it does too
+(Fields).
+
+A browser gives a page half of it: which letters count, and the arrows.
+`contributor/ronri/pga_visualiser` wrote the other half for its page, and did it again for its
+window. That half is the drag, the press that opens, the wheel that ends its step at once, and the
+bounds of the program. Glazier takes both halves, and its suite compares with that page.
+
+- **`numbers.nim` holds the rules alone**, so a page can take those that its field lacks. It says
+  which letter a field takes, which number a text says, and where a step leads.
+- **The program owns the number, and the field keeps its text.** A text stays while it stands for
+  the number of the program. So 1234.56 reads so, though the program would write 1235.
+  - Two numbers count as one where they part by one part in ten million at most. A program that
+    keeps its number in single precision parts them by less. Cost: a number that changes by less
+    keeps its old text.
+- **While a person is in the field, its text is theirs.** The program hears each number at once.
+  What it made of one shows once the edits end, at `Enter`, at a step, or as the person leaves. So a
+  least number of 10 lets somebody type the 5 of 50.
+  - Cost: a number that the program sets by itself meanwhile shows only once the person leaves. Both
+    front-ends above do so too. Else a camera that still moves would write over what somebody types.
+  - During a drag it shows at once, and the drag goes on from there. So no way is lost past a bound.
+- **The program gets a number as it is typed, and never again as the edits end.** By then it can
+  show another object under the same name, whose number that would be.
+  - The answer holds it all the same, as `field.number`. The camera of
+    `contributor/ronri/pga_visualiser` follows a drag at once, and a typed number only once it is
+    done. Else the first letter of `120` would throw its view about. So `is_dragged` stands apart
+    from the letters too.
+- **A point is read in every language, and the text stays until the number moves.**
+  `curator/teacher` asked for both to be said. A browser reads a comma where its own language writes
+  one. The first user whose language does so decides whether the field shall too (Open questions).
+- **The number before the edits is the one that the text stood for**, and no later one of the
+  program. So what the field shows and what the program holds agree once the edits end.
+- **Where the text of the program says no number, its number stands.** A unit in the text, or a
+  comma for the point, would else make a step count from 0. Rejected: to stop the program there. A
+  group of thousands shows only in a large number, so a person would meet that first.
+- **A step that is not over zero stops the program at its first frame.** A field whose arrows and
+  drag do nothing tells nobody why.
+- **The field knows no bounds**, because those belong to the meaning of the number. Cost: a step
+  past a bound ends as an act, though the program then holds the number that it had.
+- **Text that says no number changes nothing.** The number that stood shows again once the edits
+  end. An empty field is no zero, so a person who only looked loses nothing.
+- **Each step is an act of its own, which ends at once**, and one step of undo in the field. A
+  browser tells its page of a turn of the wheel only as the field is left, and the page above
+  repairs that.
+- **A number is counted in whole steps, and written in the figures that a multiple can have.** No
+  float holds a tenth, so 3 × 0.1 would read as 0.30000000000000004. The last figure of the step
+  says where the text ends.
+- **A press on a field without the keyboard waits for its button.** A move of 6 pixels across makes
+  it a drag, with one step for 10 pixels. Else the field opens as the button lifts, all marked. Both
+  numbers are those of the page above.
+  - The control that had the keyboard loses it at the press, as there. So its edits end before the
+    number moves.
+  - Cost: a field that is open marks letters under a drag, and moves no number. A person who wants
+    that leaves it first.
+- **A drag gives the program each number that shows, and no figure that the text hides.** Back at
+  its start, the number has all of its figures again, and the field its text.
+- **The wheel steps a number only where its run began on that field, and the field has the
+  keyboard.** So nobody changes a number by scrolling past it (What scrolls).
+- **A drag drops what undo of the field kept**, and so does a number that the program writes over.
+  Each step there leads to a text that stood before.
+
+### Where a number field and its page part
+
+What parts a field of text from its page stands above (Fields), and counts here too.
+
+- **An undo after a step gives back the text before it.** On the page, each step writes the field by
+  script. The undo of the browser then leaves the text as it is, and its redo doubles that.
+- **A number of 10¹⁵ steps stays where it is.** A browser goes on there. The page above takes the
+  key away, because fifteen figures no longer tell two steps apart.
+- **A step keeps figures past the fifteenth.** A browser rounds them off where the text has a point.
+  So 771,876,000,000,000 less 12.5 is no multiple of 12.5 there.
+- **`+3e7` says a number.** A browser takes `+3` and `3e7`, and not both together.
+- **A third press in a row marks the whole number, and a drag from there marks nothing more.** Where
+  the first press opened the field, the page then marks by letters.
+- **A second tap of a finger, more than half a second after the one that opened the field, puts the
+  caret.** On the page that tap does nothing, and the third one puts it.
+- **A number that the program set while somebody was in the field stays where they give none.** The
+  page above writes back the one from before they came.
+- **A number is not given again at `Enter`, or as the person leaves.** The page above does so, also
+  to another object that stands there by then.
+- **A drag goes on from a number that the program sets meanwhile.** On the page the next move writes
+  over it.
+- **Another button that goes down ends a drag.** On the page the drag goes on.
+
+### What holds the number fields
+
+- **The suite plays 702 random acts that the page was driven through**, on two fields of which one
+  has bounds. After each act it compares both texts, the field in focus, its marks and its caret. It
+  also compares how far each text slid, and the number that each program holds.
+  - 4,951 acts in 550 runs were compared so once. A run stops at an act that a page is known to
+    answer otherwise, as a press inside what is marked.
+  - Eight of the 550 runs part. Three do so by `+3e7`, and one by a number that the program changed
+    meanwhile. Three do so by marks of a field that lost the keyboard, or by a press beside them
+    (Fields). In the last one, the script moved the pointer to where it stood.
+- **1,300 random steps and 260 random pastes were compared with the field of the browser.** 12 steps
+  and 2 pastes part, by two of the differences above.
+- **Tables hold what no run shows**: the drag and its bound, its end, the wheel and its run, and
+  undo. Real keys, a real pointer and a real wheel go through a real window.
+- **A script planted 370 faults in the new lines, one at a time** (2027-01-01). After the last
+  tests, 332 of them fail a test, 21 do not build, and 17 stand.
+  - Nine of those meet a value that never comes there, as a power of ten that is none. In the other
+    eight, another piece of the code gives the same answer.
+  - A reviewer with no part in the code planted faults of meaning besides. Twelve failed a test, and
+    a test holds each of the seven others now.
+- **Cost: a letter takes 4.8 µs, a step 3.4 µs, and a move of a drag 3.1 µs**, each with its frame.
+  At rest, one field and its frame take 0.6 µs, and it writes no text then. Measured on the machine
+  of a delegate, 2027-01-01. A number that is none is written in each frame.
+- **Unverified:** what the record of Fields names so, and a touchpad over a number.
+
+## Lists that open
+
+**`lists.nim` gives a window the `<select>` of a page: a field that is shut, and a list that opens
+from it.** It says what the keys, the pointer and a finger do to both. The program draws both, and
+keeps the place of the chosen entry.
+
+- **The open list is declared last in each frame, apart from its field.** So it stands over every
+  control, whatever order those stand in. Rejected: a list that opens where its field is declared. A
+  later control would then stand over it, and take its clicks.
+  - Cost: a program has to make a second call. One that forgets it stops at the next frame, since
+    its keys would go to a list that nobody sees.
+- **A veil over the whole window takes each press beside the open list.** On a page, the system
+  swallows that press too. So the list shuts, and nothing under the press gets it.
+- **Two entries count while the list stands open.** The lit one is where the pointer or a key went
+  last, and `Enter` takes it. The set one is where a key went last. The field shows that one, and
+  `Escape` takes it, as a press beside the list does.
+  - This is what the browser does, though few would guess it. Somebody who walks with the arrows and
+    presses `Escape` has chosen.
+  - It also takes the set one where the keyboard goes elsewhere, and where the list turns grey. So a
+    program that calls `blur` loses no choice of a person.
+- **An entry that scrolls under a resting pointer is not lit.** Only a pointer that moves lights
+  one. Else each page key would lose its entry to the pointer.
+- **Letters on the open list and those on the shut one are two words.** The browser keeps them
+  apart. Four of the first 60 runs parted from the page before this was so.
+- **`Space` is no letter where it opens the list.** The system sends its text after the key, and
+  that text would begin a word with a blank. So the text is dropped where the key did all.
+  - A blank also comes without its key, as from a keyboard on the screen. It then does what the key
+    does. Windows under Wine showed that, since the hand of its suite enters text so.
+- **The list stays inside the window.** On a page it is a window of the system, and can stand past
+  the edge of its own. Here it goes over its field where it fits only there. Where it fits on
+  neither side, the larger one holds as many whole entries as fit.
+- **The program may hand over a routine in place of the names.** The list asks it for a name only
+  as letters seek one. So a list of 5,040 objects costs nothing at rest.
+  `contributor/ronri/pga_visualiser` has such a list.
+  - For the same reason, a row gives the place of its entry and no name.
+- **The bar that scrolls the list is the program's own.** A press that it declares after `open`
+  stands over the list, and takes no keyboard. `scrollTo` then moves the list.
+  - No other control may come after `open`. A slider there would hear a finger and no pointer. So
+    the program stops at its first frame, whether a list is open or not.
+  - Cost: each program has to write the arithmetic of its bar, as for any other part.
+- **All entries have one height.** A browser makes a row higher where its font face is. That user
+  has 11 rows of 27 px and 3 of 30 px in one list, and gives 30 px to all.
+- **A list opens also for a program**, by `unfold`, and `takeEntry` takes an entry. A reader of the
+  screen asks for both, and can do so in one round.
+
+### Where a list and its page part
+
+- **A name with `ß` is found by `s`.** Chromium finds it so in one text and not in another, by how
+  it keeps the letters of that text.
+- **The ring stays on the field while its list stands open.** Chromium paints none of its own then.
+  A program that wants that asks `is_open`.
+- **A finger takes the entry under its middle, and shuts the list from each other place.** Not
+  compared, since no tool here moves a finger over a window of the system. A control that stands
+  alone also gets a finger that lands near it (Controls).
+- **An entry that goes while it is lit is forgotten, and the chosen one is lit in its place.** In
+  Chromium, `Escape` then leaves nothing chosen, where a key had lit that entry.
+
+### What holds the lists
+
+- **The suite plays 642 random acts that Chromium 159 was driven through**, by a real pointer and
+  real keys on a real window. After each act it compares the chosen entry, and whether the list
+  stands open.
+  - 4,767 acts in 600 runs were compared so once, and none parted. The lists have 1 to 40 entries,
+    of which one in five is grey. In 150 of the runs, the list opens over its field.
+  - 900 random keys and letters on 150 shut lists were compared apart from those, and none parted.
+  - Nine pictures of the screen showed which entry the field shows while its list stands open.
+- **A script planted 372 faults in the new lines, one at a time** (2027-01-01). After the last
+  tests, 322 of them fail a test, 15 do not build, and 35 stand.
+  - Most that stand turn a step of 1 into one of 2, of which only the sign counts. The others move a
+    bound to a value that no act comes to, or another line gives the same answer.
+  - A reviewer with no part in the code planted faults of meaning besides, and a test holds each one
+    that stood then.
+- **Random places of a field hold where its list stands.** 4,000 were tried in windows of random
+  size, and no key opens the half that is out of sight. Each other list stays inside its window, and
+  covers its field only where neither side has room.
+- **Real keys and a real pointer go through a real window**, at each scale and on Windows. So does a
+  real loss of the keyboard, on Linux alone.
+- **Cost: a frame with one shut list takes 0.5 µs, and with an open one 2.4 µs.** A letter that no
+  name begins with asks each of them, and takes 0.7 µs in 60 names and 58 µs in 5,040. Measured on
+  the machine of a delegate, 2027-01-01.
+  - Rejected: to fold each name whole before it is compared. That took 2.3 ms in 5,040 names.
+- **Unverified:** a finger on a real screen, and a list in a language that composes its letters.
 
 ## What scrolls
 
@@ -470,7 +1140,13 @@ page this, and a window has none of it. The header of the module maps each rule 
 
 **`typing.nim` says what is one word in a text field, and what one undo takes back.** It came from
 `contributor/ronri/pga_visualiser` with its tables, which hold what fields of Chromium 161 did.
-Nothing here ran them again.
+`fields.nim` takes it for a window (Fields).
+
+- **Words were compared again over 1,300 random texts on Chromium 159**, and each one stops at the
+  same places. Before that, an underscore after a sign and a small digit after one parted in 55 of
+  the first 400.
+- **Keys that go by one letter go by what a person sees as one.** An accent, a flag and a joined
+  picture each count once, and Backspace takes an accent alone. The table of 47 texts holds it.
 
 - **The program keeps the text and draws it.** It hands over the keys that jump by a word or erase
   one, and tells of each change.
@@ -559,6 +1235,8 @@ to, and a link stays a link.
 
 - Its parts are joined as text. The library takes `..` away with the name before it, and that is
   wrong where the name is a link.
+- A program can stand in a folder that is gone. A path through `..` still leads on from there, and
+  so does a link at its end.
 - A file that its writer may not write is refused at once, since a rename passes over that right.
   Nobody asks to read it, since a person can be let write a file that they may not read.
 - A device or a pipe takes the bytes as they come, since a rename would put a file in its place. It
@@ -695,6 +1373,57 @@ the temporary files, and a killed program would leave it so.
   still follow, where the old file is gone by then, and the new one is then private.
 
 *Checked.* As Saves gives, by the acts of somebody else in `test_each_call.nim`.
+
+## Private files
+
+**The writer of a private file alone may read it and write it, from its first byte.**
+`contributor/bangu/rictadni` asked for it on repository issue 1986, for a paid answer and the text
+of a person. Each other save gives a new file the rights of any new file, and keeps those of an old
+one.
+
+- **A private save always renames, and never copies.** A copy would keep the rights of the old file,
+  and a program that held it open would read the new bytes. So the second file always stands beside
+  the path. A folder that takes no new file refuses the save.
+- **It replaces a plain file or a link, and nothing else.** A link is never followed, since somebody
+  else could lead it to a file of theirs. A pipe, a device and a folder are refused, and so is a
+  file that its writer may not write. The path is asked at the start, and once more at the end.
+- **Rights are given by number, and then read back with the owner.** The mask of a person can take
+  the right to write from a new file too. A disk can also say that it gave rights which it does not
+  have. Or it gives each file to one owner, as a disk of Windows mounted on Linux does, and that
+  owner would read it. The save is refused there.
+  - Cost: a network disk that maps the writer to another number refuses each private save. It does
+    so too where that number is only shown.
+- **On Linux, a folder can give each new file a list of more people who may read.** The file keeps
+  that list, but its rights leave those people none. Another user was refused such a file on
+  2027-01-01, and read a common file beside it.
+- **A folder that all share refuses a save over a name of somebody else, before its first byte.**
+  The system lets nobody take such a name away, as in the folder of temporary files. Else the save
+  would fail at its end, and the new bytes would be gone.
+- **A link to a device is replaced too.** So root can turn `/dev/stdout` into a file by this.
+- Cost: the new file loses the owner, the attributes and the second names of the old one. An old
+  file with a second name keeps its bytes under that one, with the rights that it had.
+- Cost: on Windows, `is_private` changes nothing. A new file there takes the rights of its folder,
+  and this writes no list of them. Rejected for now: such a list, since no user asks for it.
+- Cost: a file that is a mount of its own refuses the rename at the end, where a common save copies
+  over it.
+- The administrator of a machine reads each file all the same, and so does a program that the writer
+  starts.
+
+*Checked.* **Verified by tests over each place, on Linux.** One saves under five masks over seven
+kinds of place. In `test_each_call.nim`, each call is refused in turn, and the program is killed
+before each. Somebody else also acts before each call. Under Wine, random files are saved so,
+and nothing reads their rights.
+
+Verified by 26 faults planted one at a time on 2027-01-01. Tests catch 24 of them. One other leaves
+out the bits that name an owner to each run, and no new file had them. The last one stood in a line
+that is gone. 12 more were planted after a review, in what it changed, and tests catch 11. The other
+one asks about the path after an earlier refusal, which no save here meets.
+
+A disk that gives each file to somebody else was mounted by `bindfs` on 2027-01-01. Root and another
+writer were refused there, and no file stayed. Their saves on a disk of their own went through.
+
+**Unverified:** macOS, where a list of a folder can name a person whom the rights do not bind
+(recalled). So is a disk of Windows or of a network, mounted for real.
 
 ## Pictures
 
@@ -863,6 +1592,10 @@ pixel. The program blends its own colours with them, so glazier holds none.
 Tables in the headers of the modules map each name to its source. The port takes the rounding along:
 heights go to a quarter of a pixel, and slopes to a table of inverses.
 
+**A point of a letter is rounded as FreeType rounds it, since Chromium reads font faces by it.** The
+size of one unit goes to 1/65,536 of 1/64 of a pixel first, and the point then to 1/64. The two
+steps part from one step in one letter of 200. `Y` of Noto Sans at 18 px is one of them.
+
 - Rejected: the exact area of each pixel, which `src/desktop/ink.nim` of `pga_visualiser` computes.
   It is half as long. In letters of 24 px and more, 0.6% to 0.8% of its pixels stand more than 16 of
   255 from those of the page. Some stand 130 away.
@@ -880,9 +1613,15 @@ In each other place that was tried, every pixel is equal.
 - **A round box, or a line, that stands elsewhere on the page.** Chromium rounds numbers by their
   size, so it draws one box in two ways at two places. Glazier gives the pixels of one place, so a
   program can keep them. A shadow has its own picture on the page, so its place changes nothing.
-  - Of 300 random round boxes and borders at whole pixels, 17 part. Each does so in 41 pixels at
-    most, by up to 8 of 255. Larger ones part by up to 13. A copy that drew each box at its place on
-    the page had all 300 equal.
+  - 2,006 random round boxes and borders of 12 to 110 pixels stood off each seam, at whole pixels of
+    scale 1 (2027-01-01). 153 of them part by more than 6 of 255, and 7 by more than 13. The worst
+    is a border of 22 px, by 89 in 39 pixels. None of 994 borders of one pixel parts by more than 6.
+  - One box of 70 by 110 px with a border stood at 210 places. The page drew it as here at 196. At
+    the other 14, all in one row, it parts by up to 58 in 14 pixels. So the place is the cause.
+  - A copy that drew each of 300 boxes at its place on the page had all of them equal.
+  - Shapes are inked for the place 16 px from the corner of a tile. At 48 px, 89 of the 2,006 would
+    part. That change waits in the queue, since each digest of `test_shapes.nim` has to be drawn
+    anew for it.
   - Of 300 random lines and outlines, 4 part, by up to 6.
   - Rejected: to draw each shape at its place in the window. It would then change as it moves, and
     the page would be met only where both stand at the same place.
@@ -891,13 +1630,15 @@ In each other place that was tried, every pixel is equal.
   - Of 744 cards, buttons, menus and the like, at densities 1 to 2, the worst was a ring of 3 px
     around a field. It parts in 520 pixels, by up to 78. A circle parts in 66, by up to 83.
   - The same shapes in tiles of 4,096 px lose that difference. Blurred shadows never have it.
-- **A letter of quadratic curves whose font face states a point midway between its neighbours.**
-  `stbtt_vertex` cannot tell that point from one that the font face leaves out. Up to 0.4% of the
-  pixels of a size part, by up to 48 of 255. Those are the figures of DejaVu Sans and DejaVu Sans
-  Mono.
-  - Noto Sans has such a point in 21 of its printed letters of ASCII, and Noto Serif in 26. Letters
-    of cubic curves, as those of Commit Mono, have none.
-  - A reader of the table `glyf` that marks these points would end this (Open questions).
+- **A letter whose outline comes from `stb_truetype`.** Its `stbtt_vertex` cannot tell a point that
+  the font face states midway from one that it leaves out. It also adds the place of a part before
+  anything is rounded. Up to 0.4% of the pixels of a size part, by up to 48 of 255. An outline of
+  `glyphs.nim` has neither fault.
+- **Nine letters of Noto Sans: `ǹ`, `ḿ`, `ṃ`, `ṅ`, `ṣ`, `ẹ`, `ị`, `ọ` and `ụ`.** The feature `ccmp`
+  takes each of them apart, and the browser then places the mark by an anchor of the font face. The
+  mark stands a fraction of a pixel from there. HarfBuzz named the nine, and no letter of the
+  other five Noto font faces of the store. It was asked for each letter that is no mark and goes
+  from left to right.
 - **A letter over 256 px.** Skia draws it as a shape, and gives it no contrast. In one letter of 257
   to 400 px, 719 to 1,390 pixels part, by up to 66. A letter of 256 px has each pixel.
 - **A letter that the desktop has its browser fit to the pixels, or give coloured edges.** The pages
@@ -983,7 +1724,8 @@ around the shape can reach.
 
 - Rejected: to cut such a shape at the edge of the patch, as Skia does at the edge of its page. The
   program knows better where a line ends that passes behind the eye.
-- Cost: a program that throws points far off its window has to cut its lines first.
+- Cost: a program that throws points far off its window has to cut its lines first. A pane does that
+  for its user (Pane over the scene).
 
 *Checked.* These authorities hold it, each in `test_letters.nim` or `test_shapes.nim`. The last
 three are digests of all pixels, whose shapes come from a generator that the suite and a script
@@ -1023,31 +1765,165 @@ ink.
 
 ## Text
 
-**`kerning.nim` and `alternates.nim` read what a browser reads of a font face to set a line.** Dear
-ImGui reads neither table. The authority is the OpenType Specification 1.9.1, and the header of
-each module gives the parts that it reads.
+**`glyphs.nim` reads a font face, and `lines.nim` lays out a line as a page of Chromium does.** So a
+window knows which glyph draws each letter, where each one stands, and where a text breaks. Nothing
+here draws: a program inks each glyph by `letters.nim`, and keeps its pixels.
+
+**A page has to ask for `text-rendering: geometricPrecision`.** Chromium on Linux bends letters to
+the pixels of a coarse screen otherwise, and rounds how far each one moves the line on. Glazier does
+not replicate that, because the same text then has another width on each screen. Cost: each page
+sets that rule.
+
+### The font face
+
+- **Glazier reads the outlines itself, and needs no `stb_truetype`.** The pixels of a letter depend
+  on points that its `stbtt_vertex` cannot tell apart (Ink, Where the page and the window still
+  part). The authority is the OpenType Specification 1.9.1. It leaves open an outline that begins
+  with a bend, and a glyph that begins elsewhere than its outline. FreeType decides both here.
+  - Rejected: FreeType itself. Each user would build or ship a library whose hints and rasteriser
+    nobody uses here.
+- **Outlines of both kinds are read**: quadratic ones of the table `glyf`, and cubic ones of the
+  table `CFF `, which Commit Mono has.
+- **A part of a letter keeps its place apart, as a step `Part`.** The browser rounds the place of
+  `´` in `é` by itself. Cost: a reader of the steps has to know a step that `stbtt_vertex` lacks.
+- **`FontFace` keeps the bytes of its file**, and reads each answer from there. It takes 0.06 ms to
+  read Noto Sans of 610 KB, and 0.3 ms to read Commit Mono of 275 KB. Cost: 86 KB more for each, for
+  the rules of `alternates.nim`. So a program keeps one of each as a global, and never copies it.
+- **The heights of a line come from `hhea`, or from `OS/2` where the font face asks for that.**
+  FreeType chooses so, and it asks `OS/2` too where `hhea` holds zeros. Liberation Sans and
+  Liberation Serif ask for a gap between lines, and FreeSans asks for `OS/2`. The font faces of the
+  store do neither.
+- **A font face that is variable, packed or made of bitmaps is refused**, and so is one of several
+  in its file. One that lacks a table that letters need is refused too. It ships with the program,
+  so the program stops at once.
+  - So is each one whose `calt` holds a rule that `alternates.nim` does not read. Inter and
+    JetBrains Mono are such font faces.
+  - Cost: in 4,500 files that were broken on purpose, a few stopped at the bounds of a list, with no
+    words of glazier. None was read past its end, and none looped.
+
+### The line
+
+- **The first font face that has a letter draws it**, as `font-family` of a style sheet has it. A
+  letter that none has shows as the box of the first one. So does a letter that is cut.
+  - Cost: a browser draws `Ž` by `Z` and a mark, where the first font face has both and no `Ž`. Here
+    the next font face draws it, and the line then takes the height of both. Noto Sans and Noto
+    Serif lack no such letter up to U+1FFF. Commit Mono lacks 58, and Noto Sans Math 500.
+- **Blanks count as one, and as none at both ends of a line**, as `white-space: nowrap` has it. The
+  end of a line and a tab are blanks too. A text field keeps each of them, which `is_typed` asks
+  for.
+- **A sign that a page hides takes no room**, as U+2060 or the selector after `✔`. Letters join and
+  move across it. U+200C alone keeps the letters beside it apart. Cost: between two capitals of
+  Commit Mono, a page gives U+00AD the room of one letter, and glazier gives it none.
+- **A space that the font face lacks is as wide as its name says**, by the rules of HarfBuzz.
+- **A text of Latin, Greek or Cyrillic takes the rules of its own script.** A sign that each script
+  uses takes those of the letter before it, or of the first letter at the start. A closing bracket
+  takes those of its opening one. Chromium never takes that one off its list, so a further closing
+  bracket takes them again.
+- **`fi` joins by the feature `liga`, and letters lean or join by `calt`**, as a browser does
+  unasked. Room between letters turns both off, and a feature that the program names stays. Sources
+  of Chromium 159 say so too: `font_features.cc`, and `script_run_iterator.cc` for the brackets.
+- **Places are sums of whole parts of 1/65,536 px**, one for each advance and each pair, as
+  HarfBuzz gives them to the browser. The browser cuts the size to 1/100 px first, and to 1/64 px
+  after that. Kerning takes the size before the second cut.
+- **A height counts in 32 bits**, since 900 units at 75 px are 67.5 px and go down to 67 there. The
+  room under the line goes up where it was rounded down, and takes that pixel from above.
+  - The browser turns a multiple into percents first. It halves the room between lines toward zero
+    in 1/64 px, and then down to a whole pixel. `line_utils.cc` and `length_functions.cc` say so.
+  - A height in pixels goes to the nearest 1/64 px, where a multiple is cut down to it.
+- Cost: a line of no letters is as high as any other. A page gives a box with no text no height.
+- **A line keeps its lists**, so a program lays it out anew with no new room from the heap. 88 bytes
+  take 22 µs.
+- **The script of a letter comes from `Scripts.txt` of Unicode 18.0.0.** Cost: Unicode gives some
+  signs to a list of scripts, as `·`, and the browser heeds that list. Glazier does not, so 3 of
+  6,000 texts that mix such signs with four scripts part from the page.
+- Cost: no script whose letters join, as Arabic, no text from right to left, and no mark that is
+  placed over a letter.
+- Cost: a run of more than 512 letters keeps its plain forms, as `alternates.nim` bounds them.
+- Rejected: HarfBuzz. It is far more than these tables, and each user would have to build it.
+
+### The breaks
+
+- **A line breaks between two signs by one table of 29 groups**, which pages gave. Chromium has a
+  table of its own for ASCII, and takes ICU for the rest. So the two part in rules that neither
+  states alone, as for a number and its unit.
+  - A page was asked about each code point of Latin, Greek, Cyrillic, Chinese, Japanese and Korean,
+    and of signs and emoji, in eight texts each. Ten kinds of answer came back, and each code point
+    takes the group of its own, but for those that the costs below name.
+  - Rejected: the Unicode Line Breaking Algorithm as it stands. It breaks `and/or` after the stroke,
+    and Chromium does not.
+- **A part of a text keeps what the text before it says**: the script of its signs, and the brackets
+  that stand open. So a second line that begins with signs stands as on the page.
+- **A line that ends at a soft hyphen shows one**, by U+2010 where the first font face has it.
+- **`breakLines` lays a line out some four times, whatever it holds.** It lays out more than fits,
+  takes the last break that the letters show, and asks the breaks beside that one. A text of 1,056
+  bytes takes 1.0 ms at any width. To lay it out once for each word took 1.9 ms at 280 px, and 32 ms
+  in one line. A window that a person resizes breaks each text anew in each frame.
+  - A word that is longer than its line is cut where the line ends, and never read to its own end.
+    One of 50,000 bytes takes 81 ms in a box of 300 px.
+- Cost: a flag beside `%`, `°` or a sign of money breaks otherwise than on the page. So does a tone
+  of skin on what is no person. So do the signs of U+2E00 to U+2E5D and U+FE10 to U+FE6B, and marks
+  over two letters. So do the letters that syllables of Korean are built of, where they stand alone.
+- Cost: a mark on a sign of ASCII that is no letter, as U+0301 on `/`, can change where a line
+  breaks. The page asks another table there. 12 of 56 such texts part.
+- Cost: a box narrower than one letter takes `ffi` apart as `f`, `f`, `i`, and a page as `ff`, `i`.
+- Cost: Thai, Lao and Khmer break nowhere within words, where Chromium asks a dictionary.
+
+### What holds the lines
+
+*Checked.* `suite_lines.nim` holds the font faces of the store in `drive`:
+
+- every glyph of 11 font faces, with its outline, its advance and its letters, is the one that
+  fontTools 4 reads;
+- 5,054 letters in eight font faces, six sizes and four quarters have each pixel of the page;
+- 46 texts stand as on the page, 24 break as there, and 40 lines are as tall.
+
+`test_lines.nim` holds each two of 212 signs, 44,944 pairs, and 221 texts that a rule names.
+`test_glyphs.nim` builds its font faces by the text of the specifications, and `test_scripts.nim`
+holds every code of Unicode by one digest.
+
+**Verified by hand on 2027-01-01 against Chromium 159.0.8154.112:**
+
+- 78,667 letters alone: each pixel of each one is that of the page, but for the nine letters of Ink.
+- 371,154 letters in 5,459 lines, at five scales: 27 stand at the next quarter of a pixel, and the
+  reason is not known. Sums in 32 bits put 17 off in one set, where these put one.
+  - Each other pixel is that of the page, or parts by 1 of 255. That holds for 3,484 of 43.8 million
+    pixels, where two letters touch and the comparison blended them by its own sum.
+- 35,411 texts at five scales: 10 have a letter 1/64 px from its place, which the page tells in such
+  steps.
+- 17,699 heights of lines: five part, each of letters over 256 px (Ink). 7,296 more, of plain sizes
+  and multiples in three font faces, all agree.
+- 576 lines in 48 font faces of the container: three part, by 0.12 px, in FreeSerif. Its `ccmp`
+  takes `éà` apart.
+- 41,796 lines of 6,000 texts in boxes: one breaks elsewhere. 3,000 texts with soft hyphens: one
+  does.
+- 60,000 random texts of the signs, and 5,344 of numbers and units: none breaks elsewhere. 28,400 of
+  Chinese, Japanese and emoji: 603 do, for the costs that The breaks names.
+- 400 faults, planted one at a time in `lines.nim`, `glyphs.nim`, `programs.nim`, `texts.nim` and
+  `tables.nim`. 42 did not build, and the suites caught 321. Later tests catch 24 more, and the last
+  13 change nothing that a line shows.
+
+The scripts that drew the pages stand on repository issue 2025.
+
+### Kerning and forms for a program that sets text itself
+
+**`kerning.nim` and `alternates.nim` also serve a program that lays out its text in each frame**, as
+one with Dear ImGui does. Dear ImGui reads neither table.
 
 - **`read` of kerning takes the moves of all pairs of printed ASCII at once.** A line then costs one
-  lookup for each letter. It takes 0.1 to 0.3 ms for a whole font face of 600 to 780 KB.
+  lookup for each letter. It takes 0.7 ms for Noto Sans, once as the program starts.
+  - A reader of its own took 0.2 ms, by walking each part once. It was a second copy of the rules of
+    `glyphs.nim`, so both ask `tables.nim` now (Article II.9).
 - **`move` gives 0 for a pair with a letter past ASCII.** The teacher and `dance_ontology` answered
   on repository issue 1986 that this serves them. A word such as `café` then stands a fraction of a
   pixel wider than on a page.
 - **`read` of alternates takes `calt` always, as a browser does unasked.** The program names other
   features, as `ss01` and `ss02` of Commit Mono, which join `->` into one mark. `is_joining = false`
-  leaves those out, as a browser does in a field.
+  leaves those out, as a browser does in a field. `is_spaced = true` leaves `calt` out.
 - **A rule of another kind in a feature that is read stops the program as the font face is read.**
   Inter does, since its `calt` joins letters outright. Rejected: to leave such a rule out, because
   the window would part from the page with no word of it.
-- **A browser takes `liga` and `ccmp` unasked too, and glazier reads neither.** Most faces for text
-  join `fi` by `liga`. In Noto Sans, Noto Serif and DejaVu Sans, "office file" has other pixels for
-  it. A page stands alike with `font-variant-ligatures: no-common-ligatures`.
-  - A mark of `liga` is as wide as it likes, and not as wide as the letters that it takes. `shape`
-    puts a blank in place of each letter that a mark took, so a line would come out too wide.
-  - Rejected: to stop at such a font face. Its kerning and its other features serve as they are.
 - **Three rare moves of kerning are passed over**, as the header of `kerning.nim` says. 240 font
   faces of the container were read, and none stopped the program.
-- Rejected: HarfBuzz. It is far more than these two tables, and each user would have to build it.
-- Cost: no script whose letters join, as Arabic, and no mark that is placed over a letter.
 
 *Checked.* `test_kerning.nim` and `test_alternates.nim` build font faces by the text of the
 specification, and hold each form that the modules read. Verified by hand against HarfBuzz on
@@ -1162,8 +2038,15 @@ finds 40 words with one convention.
 **`tests/probes.nim` does once what a person waits on glazier for, so `koch check-costs` holds its
 cost** (`curator/overseer/PROVENANCE.md`, Costs of probes). The probes write a picture from each
 form of pixel, begin a film, add a frame to it and end it. They also save a text over an old file.
-They draw a word, its halo, a panel, the top of a tall border and a curve. They read a font face,
-and shape one line of figures. They read three sources for shown words, and make labels longer.
+They draw a word, its halo, a panel, the top of a tall border and a curve.
+
+They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
+They declare the 120 controls of a list, and move the pointer over them. They lay out a list of 60
+names that stands open, and type a letter that only the last name begins with.
+
+They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
+out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
+make labels longer.
 
 - **A build waits for the check of shown words, so each of its kinds of source has a probe.** Each
   one reads one short part 60 times over, as long as a real file. The parts hold comments, quotes
@@ -1171,6 +2054,8 @@ and shape one line of figures. They read three sources for shown words, and make
   - `readScriptLong` holds one long text, and many comments inside one write. A search that starts
     anew at each place takes time by the square of either one. Two such forms were planted. One made
     ten times the instructions, and one read 95 MB more.
+- **`readOutlines` holds that no outline copies its font face.** A nested routine once captured the
+  font face, and each call then copied 255 KB. The count of bytes showed it, and no test could.
 - **The slow cases that a person meets most have a probe each.** One frame changed in each row, one
   in a few rows and one not at all. One save takes the place of the old file by a rename, and one
   by a copy.
@@ -1189,6 +2074,7 @@ and shape one line of figures. They read three sources for shown words, and make
   - a row compared byte by byte, an equal frame written whole, and the count of frames written
     twice;
   - a flush after each piece of a save, and a copy that goes over the old file in small pieces.
+- Cost: no probe holds what the card does for a pane, since a probe opens no window.
 - Cost: a wait for the disk stays unseen, since a probe counts the work of the program alone.
 - Cost: no probe holds the slowest content. A picture of four random levels took 2 to 2.5 times
   as long as this one, at the same size. Zlib then searches longer, and the check holds none of its
@@ -1252,17 +2138,13 @@ that requires glazier clones nothing more, and names no second package.
 
 ## Open questions
 
-- **Should glazier read the outlines of a font face itself?** The points that `stbtt_vertex` cannot
-  tell apart then go, and with them the last pixels of a letter that part from the page on Linux.
-  It costs a reader of the table `glyf`, where each window of today brings `stb_truetype` with Dear
-  ImGui. The part that opens a window decides it.
-- **Should `shape` join letters by `liga`, as `fi`?** Text in Noto Sans then stands alike with no
-  word in the style sheet. It costs a line that grows shorter as letters join, where each user of
-  today counts one glyph for each letter.
-  - A second way is to swap `f` and `i` for the character U+FB01 before the glyphs are looked up.
-    The window of `pga_visualiser` does so for its help. It reaches the five characters U+FB00 to
-    U+FB04 alone, and a face of fixed width must keep its letters apart.
-  - A second window that sets running text decides whether one of the two ways comes here.
+- **Should a line place marks over their letters?** It takes the features `ccmp` and `mark`, and
+  would end the nine letters of Noto Sans that part from the page (Ink). It would also show a letter
+  that has no glyph of its own with its mark. The first user whose text holds such a letter decides
+  it.
+- **Should `kerning.nim` stay, and the surface of `alternates.nim`?** A program that takes
+  `lines.nim` needs neither. Each user that sets its own text in each frame does. The last such user
+  that changes over decides it.
 - **Should a letter over 256 px be drawn as a browser draws it?** It takes a second way to ink an
   outline, without contrast. The first program that shows so large a letter decides it.
 - **Should somebody remove what a killed program leaves?** A second file then stays as
@@ -1283,6 +2165,9 @@ that requires glazier clones nothing more, and names no second package.
 - **Should a program open two windows?** The events of all windows come on one queue, and the window
   that takes an event carries it by its own scale. The first program that needs a second window
   decides it.
+- **Should a program name its own order of `Tab`?** Controls stand over each other in the order in
+  which they are declared, and `Tab` follows that order too. The first program whose layers stand
+  otherwise decides it. A sheet could then name its layer.
 - **Should SDL3 be built with D-Bus?** A Linux desktop can then show its own dialog, where Zenity is
   not installed, and SDL3 can hear of its settings. It costs one more package for each machine that
   builds. A person whose Linux desktop shows no dialog would decide it.
@@ -1291,6 +2176,10 @@ that requires glazier clones nothing more, and names no second package.
   description would remove most of that comparison. It would also replace the page of
   `pga_visualiser`. The small pattern of `curator/teacher` is the place to try it, once a window
   can be opened from here.
+- **Should a field of numbers read a comma for the point?** Chromium 159 does so once its own
+  language is German, whatever that of the page is (2027-01-01). This field drops the comma, so
+  `0,5` becomes 5. It takes the sign from the program, and a rule for text that came from elsewhere.
+  The first user whose language writes a comma decides it.
 - **Should a picture name its colour space?** The specification encourages an encoder that knows
   its samples are sRGB to say so (12.2). The canvas of Chromium does not, and the page and the
   window now agree. A person who sees other colours in a saved picture than on the screen would

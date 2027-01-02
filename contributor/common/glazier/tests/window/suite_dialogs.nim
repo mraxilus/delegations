@@ -203,12 +203,12 @@ exit "$(cat "$folder/code.txt")"
 
       removeDir(FOLDER)
 else:
-  proc await(window: Window, condition: proc (): bool): bool =
+  proc await(window: Window, condition: proc (): bool, rounds_most = ROUNDS_MOST): bool =
     ## Wait until condition holds, and tell whether it came to that.
     var
       event: Event
       rounds = 0
-    while rounds < ROUNDS_MOST:
+    while rounds < rounds_most:
       if not window.awaitEvent(event, MILLISECONDS_ROUND): inc rounds
       if condition(): return true
 
@@ -223,10 +223,14 @@ else:
         let path = getTempDir() / "glazier films" / "a.png"
         createDir path.parentDir
         check window.ask(Asked.Save, "Picture", "png")
-        # Wait for field, then for its text, since dialog that still opens drops what comes early.
         check window.await(proc (): bool = textOfField().isSome)
-        write(path)
-        check window.await(proc (): bool = textOfField() == some(path))
+        # Write until field holds it, as person does, since dialog that still opens drops letters.
+        #   Windows Server 2025 lost last twelve of them once.
+        for _ in 1..PRESSES_MOST:
+          selectField()
+          write(path)
+          if window.await(proc (): bool = textOfField() == some(path), ROUNDS_PRESS): break
+        check textOfField() == some(path)
         press(Hand.Enter)
         let given = window.await
         check given.isSome and given.get.ending == Ending.Chosen

@@ -526,6 +526,33 @@ suite "Internal: Shapes":
       check count > 10_000
 
 
+  test "the outside of a box holds what the box leaves, out to each side of the patch":
+    var
+      pixels = newSeq[uint8](SIDE * SIDE)
+      sum, count, count_far = 0.0
+    for _ in 1..SAMPLES_AREA:
+      let
+        box = draw(KindShape.Box).box
+        taken = ROOM.ink(Drawn(kind: KindShape.Box, box: box), WHOLE)
+      ROOM.inkOutside(WHOLE, box, pixels)
+      for j, share in pixels:
+        if share == 255 and taken[j] == 0: continue
+        let apart = abs(255 - int(share) - int(taken[j])) / 255
+        sum += apart
+        count += 1
+        if apart > 0.25: count_far += 1
+    check sum <= STRAY_MEAN * count
+    check count_far <= SHARE_FAR * count
+    check count > 10_000
+    for (left, light) in [(-400, 255'u8), (40, 0'u8), (500, 255'u8)]:
+      ROOM.inkOutside(
+        Patch(left: left, top: 40, width: SIDE, height: SIDE),
+        Box(right: 180, foot: 180, radius: 20),
+        pixels,
+      )
+      check pixels.allIt(it == light)
+
+
   test "a line covers what stands within half its thickness, and nothing far from it":
     for _ in 1..SAMPLES:
       var one = draw(KindShape.Line)
@@ -570,6 +597,68 @@ suite "Internal: Shapes":
         check ROOM.ink(one, WHOLE).allIt(it == 0)
 
 
+  test "a thin line of a clear colour covers more where it goes back over itself":
+    # Page lays each part over one before it, so each covers its share of what is left to see.
+    var there, back, both: array[SIDE*SIDE, uint8]
+    for alpha in [1.0, 0.85, 0.5, 0.3, 0.1]:
+      for thickness in [1.0, 0.6]:
+        for _ in 1..SAMPLES_AREA:
+          let (a, b) = (
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+          )
+          ROOM.inkLine(WHOLE, [a, b], thickness, MITER, false, there, alpha)
+          ROOM.inkLine(WHOLE, [b, a], thickness, MITER, false, back, alpha)
+          ROOM.inkLine(WHOLE, [a, b], thickness, MITER, true, both, alpha)
+          var apart = 0.0
+          for i, share in both:
+            let left = (255 - float(there[i])) * (255 - float(back[i])) / 255
+            apart = max(apart, abs(255 - left - float(share)))
+          check apart < 2
+
+
+  test "a line of a clear colour covers its share of what one of a full colour does":
+    var full, clear: array[SIDE*SIDE, uint8]
+    for thickness in [0.4, 1.0, 1.5, 6.0]:
+      for _ in 1..SAMPLES_AREA:
+        let
+          points = [
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+            Place(x: rand(5.0..95.0), y: rand(5.0..95.0)),
+          ]
+          alpha = rand(0.0..1.0)
+        ROOM.inkLine(WHOLE, points, thickness, MITER, false, full)
+        ROOM.inkLine(WHOLE, points, thickness, MITER, false, clear, alpha)
+        var apart = 0.0
+        for i, share in clear: apart = max(apart, abs(float(share) - alpha * float(full[i])))
+        check apart < 2
+
+
+  test "a border of a clear colour covers its share, and more where parts of a thin one meet":
+    # Page lays each part of border of one pixel over one before it, as it does for thin line.
+    var full, clear: array[SIDE*SIDE, uint8]
+    for thickness in [1.0, 2.5]:
+      for _ in 1..SAMPLES_AREA:
+        let
+          box = Box(
+            left: rand(5.0..20.0),
+            top: rand(5.0..20.0),
+            right: rand(60.0..95.0),
+            foot: rand(60.0..95.0),
+            radius: rand(4.0..15.0),
+          )
+          alpha = rand(0.2..0.8)
+        ROOM.inkBorder(WHOLE, box, thickness, full)
+        ROOM.inkBorder(WHOLE, box, thickness, clear, alpha)
+        var (apart, count_more) = (0.0, 0)
+        for i, share in clear:
+          let more = float(share) - alpha * float(full[i])
+          apart = max(apart, if thickness > 1: abs(more) else: -more)
+          count_more += int(more > 2)
+        check apart < 2
+        check (count_more > 0) == (thickness == 1)
+
+
   test "a shadow keeps the ink of its box, and a box with no blur is itself":
     for _ in 1..SAMPLES:
       var one = draw(KindShape.Shadow)
@@ -582,10 +671,14 @@ suite "Internal: Shapes":
         foot: float(rand(top + 4 .. 70)),
         radius: float(rand(0..2)),
       )
-      let soft = ROOM.ink(one, WHOLE).mapIt(float(it)).sum
+      let
+        soft = ROOM.ink(one, WHOLE).mapIt(float(it)).sum
+        sides = 2 * (one.box.right - one.box.left + one.box.foot - one.box.top)
+        # Under blur of 1 px at most, formula of sharp box adds edge outside, and takes none inside.
+        edge = if one.box.radius == 0 and one.amount <= 1: 44 * sides else: 0.0
       one.amount = 0
       let sharp = ROOM.ink(one, WHOLE)
-      check abs(soft - sharp.mapIt(float(it)).sum) <= 0.03 * soft + 400
+      check abs(soft - sharp.mapIt(float(it)).sum) <= 0.01 * soft + 120 + edge
       one.kind = KindShape.Box
       check sharp == ROOM.ink(one, WHOLE)
 

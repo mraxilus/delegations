@@ -32,11 +32,24 @@ const  #  Fix usage, and which suite runs where.
   HANDED = "build" / "windows"  ## Name folder that runner takes program from, as its job asks.
   SCALES = ["1", "1.25", "1.5", "2", "3"]
   RUNS = [
+    ("suite_lines", {Host.Linux}, @["1"]),
     ("suite_refusals", {Host.Linux}, @["1"]),
+    ("suite_controls", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_dialogs", {Host.Linux, Host.Windows}, @["1"]),
+    ("suite_fields", {Host.Linux, Host.Windows}, @SCALES),
+    ("suite_lists", {Host.Linux, Host.Windows}, @SCALES),
+    ("suite_numbers", {Host.Linux, Host.Windows}, @SCALES),
+    ("suite_panes", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_textures", {Host.Linux, Host.Windows}, @SCALES),
     ("suite_window", {Host.Linux, Host.Windows}, @SCALES),
   ]  ## List suites, each with systems and scales that it runs at.
+  FACES = [
+    "commit-mono-latin-400-normal.woff2", "commit-mono-latin-700-normal.woff2",
+    "CommitMonoV142-400Regular.otf", "NotoSans-Bold.ttf", "NotoSans-Regular.ttf",
+    "NotoSans-SemiBold.ttf", "NotoSansMath-Regular.ttf", "NotoSansSymbols2-Regular.ttf",
+    "NotoSerif-Italic.ttf", "NotoSerif-Regular.ttf", "NotoSerif-SemiBold.ttf",
+  ]  ## List font faces of store, which `suite_fields`, `suite_lines`,
+    ##     `suite_numbers` and `suite_panes` read.
 
 
 proc build(host: Host; suite, program: string) =
@@ -52,7 +65,7 @@ proc handOver() =
   let (program, fonts) = (FOLDER / "suites_windows.exe", FOLDER / "fonts")
   prepareSdl3(Host.Windows)
   build(Host.Windows, "suites_windows", program)
-  fetchFaces(fonts, ["commit-mono-latin-400-normal.woff2"])
+  fetchFaces(fonts, ["commit-mono-latin-400-normal.woff2", "NotoSans-Regular.ttf"])
   handWindows(Handed(
     name: "glazier",
     program: program,
@@ -65,6 +78,7 @@ proc handOver() =
 proc drive(host: Host): int =
   ## Build each suite for system and run it at each of its scales; count runs that failed.
   prepareSdl3(host)
+  fetchFaces(FOLDER / "fonts", FACES)
   for (suite, hosts, scales) in RUNS:
     if host notin hosts: continue
     let program = FOLDER / suite & (if host == Host.Windows: ".exe" else: "")
