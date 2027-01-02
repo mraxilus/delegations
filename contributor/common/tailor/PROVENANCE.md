@@ -215,6 +215,9 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     Each part comes with its node, so a page can also take it out of the text. `readActions` names
     them by the same routine. Verified by `test_settings.nim`, over 1,500 random texts. Cost: three
     more routines on the surface.
+  - **A node around the list of a program is no such part**, as `(copied (desk 1 …))`, since the
+    list would go out of the text with it. Each part beside the list in that node is named in its
+    place. A node without end keeps its one problem.
   - A setting that stands more than once keeps its last value that counts, and the notice stands
     there. Only a table of settings names it, since another program can repeat an action, as the
     desk does.
@@ -734,10 +737,12 @@ row:
 - **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
   them at each change. The dearest line is a word that leads by its tag alone, at 1.8 million
   instructions. Each such line builds the index of settings anew.
-- **A page copies each problem of a file that goes through a routine.** So the desk sorts its
-  problems again only where it added some. To sort them always made `readBroken` 4.3% dearer in
-  words of script, and no dearer in instructions. Measured on 2027-01-02 in Chromium
-  159.0.8154.112.
+- **A page copies each problem of a file that goes through a routine.** So `sortByLine` sorts them
+  in place. `readBroken` takes 2.4% fewer words of script by it, and 7% fewer copies. Measured on
+  2027-01-02 in Chromium 159.0.8154.112.
+- **A file full of parts that count for nothing is read more slowly than by line alone.** With 3,000
+  such parts, it takes 30% more instructions, and 3 ms in place of 2 ms. That buys the node of each
+  part. `readStrays` counts it. Taken on 2027-01-02 in Node 22, as the median of 300 reads, twice.
 - **A page shows a cost that a compiled program hides.** To look for the marks around the words of a
   note made `sayWords` 0.5% dearer in instructions, and 2.1% in words of script. A page fills a
   table of 256 numbers before each search for a mark of more than one byte. A compiled program calls

@@ -57,10 +57,22 @@ if Setting.Shade notin settings.chosen: settings.values[Setting.Shade] = "glass"
 `withSettings` then writes what the person chose, and leaves that value out.
 
 **Where one node of your file holds several values, read it yourself**, as
-`(view lace 0.25 copied)`. `text.readSpans(problems)` gives each node, and `spans.nodes("views")`
-those of your list. `spans.strays("views")` then gives each part that counts for nothing, with the
-reason to show. Add one problem for each, and put them in order by `inOrder`, so no line of a person
-is lost in silence.
+`(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,
+with the reason to show:
+
+```nim
+var problems: seq[Problem]
+let spans = text.readSpans(problems)
+if spans.roots("views").len == 0: problems.add Problem(line: 1, words: "views".rootMissing)
+for node in spans.nodes("views"): discard spans.words(node)  # read each one here
+for stray in spans.strays("views"):
+  let problem = Problem(line: spans[stray.node].line, words: stray.words)
+  if problems.len == 0 or problems[^1] != problem: problems.add problem  # once for each line
+problems.sortByLine
+```
+
+A page can take each such part out of the text by `first` and `stop` of its span, and the list
+stays.
 
 **For any other program, write an enum of actions, a type for the state, and a few routines.** The
 headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
