@@ -20,6 +20,7 @@
 ##
 ##   Import `tailor` for whole surface; `dialogues` and `lines` say which routines program gives.
 ##     Program of settings alone gives table in their place (`settings`).
+##   Page imports `tailor/pages` too, for key, file and text that browser keeps.
 
 {.experimental: "strictFuncs".}
 
