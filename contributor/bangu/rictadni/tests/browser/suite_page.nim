@@ -114,6 +114,11 @@ const  #  Fix modes of run, stub of mode `runtime`, outcome of mode `served`, an
   NAME_TAGGED = "notes/timetable.md"
     ## Hold thing suite tags through page; it sorts after `NAME_STORED`, so order of `find` shows.
   NAME_BESIDE = "notes/beside.md"  ## Hold thing suite tags and drops while it reads sidebar.
+  WORDS_ROW = [
+    "gerku", "mlatu", "cipni", "danlu", "xirma", "bakni", "jipci", "remna", "nanmu", "ninmu",
+    "verba", "prenu", "ckule", "tcadu", "zdani", "vorme", "canko", "kumfa", "stizu", "jubme",
+  ]
+    ## Hold gismu suite tags that thing with in turn, until tag of next one fills one row more.
   NAME_THIRD = "notes/zoo.md"  ## Hold third thing, so each arrow of search leads to its own row.
   WORDS_TAGGED = ["notci", "datnyvreji"]  ## Hold words suite tags it with: gismu, lujvo as written.
   WORD_WRITTEN = "datnyvreji"  ## Hold lujvo as person writes it, in form `$` of tag does not give.
@@ -981,6 +986,22 @@ proc checkFaces() {.async.} =
   ended "Page asks for each font face once it is painted, so no act waits for one"
 
 
+proc checkBar() {.async.} =
+  ## Check page that scrolls to something leaves it clear of bar, before any card opens.
+  ##   Bar of phone takes more rows once notice stands in it.
+  let (bar, notice) = (all(".bar")[0], byId("notice"))
+  for told in ["", "datni vreji cmene ".repeat(4)]:
+    notice.textContent = cstring(told)
+    await painted()
+    await painted()
+    let depth = ($WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop.to(cstring))
+        .lengthRead
+    expectThat depth > bar.offsetHeight.to(float), "page keeps room for bar; got `" & $depth &
+        "` px for `" & $bar.offsetHeight.to(int) & "`"
+  notice.textContent = cstring""
+  ended "Page scrolls nothing behind bar, however many rows its notice takes, before first card"
+
+
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
   ##   Links of path over name of page stand outside list, since koch gives them (`placePage`).
@@ -1029,7 +1050,7 @@ proc checkTags(name: string) =
   expectThat storageText() == INDEX_EXPECTED.toNif, "storage keeps index as index file holds it"
 
 
-proc checkTagging() =
+proc checkTagging() {.async.} =
   ## Tag thing through page, then words `tag` refuses, then thing of no name.
 
   # Read words over field of tags: they show while it is empty alone.
@@ -1134,6 +1155,8 @@ proc checkTagging() =
 
   # Fail in each field while page is scrolled past it: line stands under its own field, in view.
   #   Text comes last here, though its field is lowest, since worked example fills it.
+  #   Gismu opens card too, and text wraps beside it one frame later: no card stands open before, and
+  #     suite reads line after that frame.
   let
     problem_entry = ("entry",
       run(["tag", NAME_TAGGED, WORDS_REFUSED[1]], INDEX_EXPECTED).report.unmarked)
@@ -1145,6 +1168,8 @@ proc checkTagging() =
       ("text", Message.ProblemText.words(LANGUAGE_PAGE))])]:
     if id == "name": typeInto("name", "")
     if id == "text": typeInto("text", "")
+    if isShown("card"): closeCardSuite()
+    await painted()
     discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
     expectThat byId(id).getBoundingClientRect().bottom.to(float) < 0, "law covers `" & id &
         "` out of view"
@@ -1153,11 +1178,13 @@ proc checkTagging() =
     of "name": discard tile(TAG_STORED).click()
     else: DOCUMENT.body.press("Enter", Held.Control)
     checkProblems(problems)
+    await painted()
     let
       line = byId(id & "-problem")
       box = line.getBoundingClientRect()
     expectThat line.contains(DOCUMENT.elementFromPoint(box.left.to(float) + 1,
-        box.top.to(float) + 1)).to(bool), "line of `" & id & "` comes into view"
+        box.top.to(float) + 1)).to(bool), "line of `" & id & "` comes into view; got `" &
+        $box.top.to(float) & "` under bar of `" & $all(".bar")[0].offsetHeight.to(int) & "`"
   look("with three fields wrong")
   DOCUMENT.body.style.minHeight = cstring("")
   discard WINDOW.scrollTo(0, 0)
@@ -1377,8 +1404,14 @@ proc checkSide() {.async.} =
 
   # Open card from menu, where nothing of text was pressed: first thing under bar stays.
   #   Gismu is that thing here, since page scrolls it to just under depth that style keeps for bar.
-  let reading = 8 + ($WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
+  #   Bar of phone takes second row beside sidebar: thing that it covers then stands at that depth.
+  let bar = all(".bar")[0]
+  proc depthBar(): float = ($WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
       .to(cstring)).lengthRead
+    ## Read depth under top of window that style keeps for bar, as it is now.
+  proc underBar(place: float): float = (if place < bar.box.bottom: depthBar() else: place)
+    ## Say where thing at place stands once bar grew: thing that bar covers goes to that depth.
+  let reading = depthBar() + 8
   DOCUMENT.body.style.minHeight = cstring("300vh")
   discard WINDOW.scrollBy(0, pressed.box.top - reading)
   await painted()
@@ -1388,10 +1421,11 @@ proc checkSide() {.async.} =
   await changed
   await painted()
   expectThat side.isDrawn and abs(text.box.right - whole.right) > 1, "card of command opens"
-  pressed.checkPlace(reading, "what person reads stays as card opens from menu")
+  let held = reading.underBar
+  pressed.checkPlace(held, "what person reads stays as card opens from menu")
   closeCardSuite()
   await painted()
-  pressed.checkPlace(reading, "what person reads stays as that card closes")
+  pressed.checkPlace(held, "what person reads stays as that card closes")
 
   # Open card from tag and read on, then drop that tag on card: opener is out of view, then gone.
   for is_dropped in [false, true]:
@@ -1399,6 +1433,8 @@ proc checkSide() {.async.} =
     press(all("#tags .chip")[0])
     await painted()
     if is_dropped: press(all("#card .actions button")[0])
+    await painted()
+    let reading = depthBar() + 8
     discard WINDOW.scrollBy(0, pressed.box.top - reading)
     await painted()
     expectThat is_dropped or all("#tags .chip")[0].box.bottom < 0, "law covers opener out of view"
@@ -1408,14 +1444,14 @@ proc checkSide() {.async.} =
   ended "Text stays in place as card opens from menu, and as card closes far from its opener"
 
   # Press gismu right under bar: bar that grows beside sidebar pushes it down, and never hides it.
-  let bar = all(".bar")[0]
+  #   Sidebar then leaves gap under bar, so person sees gismu whole.
   for _ in 1..2:
     discard WINDOW.scrollBy(0, pressed.box.top - bar.box.bottom - 2)
     await painted()
     let place_high = pressed.box.top
     press(pressed)
     await painted()
-    pressed.checkPlace(max(place_high, bar.box.bottom), "gismu stands under bar")
+    pressed.checkPlace(place_high.underBar, "gismu stands under bar")
     closeCardSuite()
     await painted()
   DOCUMENT.body.style.minHeight = cstring("")
@@ -1435,9 +1471,33 @@ proc checkSide() {.async.} =
   await painted()
   last.checkPlace(place_last, "gismu at foot of page stays as first card closes")
   checkTags(NAME_BESIDE)
+  ended "First card that closes at foot of page moves no gismu"
+
+  # Press that gismu as its tag fills one row more, at foot of page, which has no room to scroll.
+  #   Each gismu before it takes part of row, so one of them leaves too little for that tag.
+  var (is_grown, added) = (false, newSeq[string]())
+  for word in WORDS_ROW:
+    if is_grown: break
+    added.add word
+    tagTyped(word)
+    if isShown("card"): closeCardSuite()
+    await painted()
+    discard WINDOW.scrollTo(0, DOCUMENT.body.scrollHeight)
+    await painted()
+    let (height_before, place_row) = (byId("tags").offsetHeight.to(int), last.box.top)
+    press(last)
+    is_grown = byId("tags").offsetHeight.to(int) > height_before
+    await painted()
+    last.checkPlace(place_row, "gismu stays as its tag fills row `" & $added.len & "`")
+    press(last)
+    closeCardSuite()
+    await painted()
+  expectThat is_grown, "law covers tag that fills one row more"
+  for _ in added: discard all("#tags .remove")[0].click()
+  checkTags(NAME_BESIDE)
   typeInto("name", NAME_TAGGED)
   discard WINDOW.scrollTo(0, 0)
-  ended "First card that closes at foot of page moves no gismu"
+  ended "Gismu at foot of page stays as its tag fills one row more"
 
 
 proc say(text: string) = hear(cstring(text), is_whole = true)
@@ -3379,9 +3439,10 @@ proc runSuite(mode: string) {.async.} =
     INDEX_EXPECTED = indexStored()
     checkExample()
     await checkFaces()
+    await checkBar()
     checkFront()
     checkSettingsFirst()
-    checkTagging()
+    await checkTagging()
     checkCard()
     await checkSide()
     checkVoice()
