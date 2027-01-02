@@ -44,7 +44,7 @@ import std/[hashes, math, options, sequtils, strformat]
 
 import pga
 import tallier
-import ./[anchoring, controls, dialog, gui, sampler, speech, texts]
+import ./[anchoring, controls, gui, sampler, speech, texts]
 import ../pga_visualiser/[
   boundary, camera, exceedance, format, framing, help, history, interaction, look, marking, mesh,
   message, orrery, picking, ramp, scene, selection, share, tessellate, timings, typing, wording,
@@ -216,7 +216,14 @@ static:
   doAssert LABEL_MAX <= BYTES_TYPED,
     &"Undo must hold whole name; got `{LABEL_MAX}` bytes over `{BYTES_TYPED}`."
 
-type  #  Define staged edit session, resolved object row, and panel's state between frames.
+const PATH_MAX = 4096
+  ## Bound path that file is written to or read from, in bytes: that of Linux.
+  ##   Windows bounds path at 260 characters, which take 780 bytes at most.
+
+type  #  Define file to ask for, staged edit session, resolved row, and state between frames.
+  FileAsked* {.pure.} = enum  ## Define what file menu asks for.
+    SaveImage, SaveScene, LoadScene,
+
   Section* {.pure.} = enum  ## Define sections of drawer, in order they stand in.
     Apply, Diagnostics, Objects, View,
 
@@ -418,8 +425,9 @@ type  #  Define staged edit session, resolved object row, and panel's state betw
     is_grid_shown*: bool  ## Tell whether each picked plane is ruled with lattice.
     is_axes_shown*: bool  ## Tell whether world axes are drawn.
     is_export_requested*: bool  ## Tell whether frame should be written out after drawing.
-    file_asked*: Option[Asked]  ## Name file that menu asks for, until frame loop opens dialog.
+    file_asked*: Option[FileAsked]  ## Name file that menu asks for, until frame loop opens dialog.
       ##   Dialog hangs from window, which panel does not hold.
+    file_awaited*: Option[FileAsked]  ## Name file that open dialog asks for.
     is_undo_requested*, is_redo_requested*: bool  ## Tell whether key or button asked for step.
       ##   Set by key handler and consumed right after layout.
       ##     `handleEvent` has no `History`, and routing button and key through one call
@@ -3242,15 +3250,15 @@ proc layoutMenu(
   block:
     var x = x_inside
     if act(NameMenuSaveScene, TipMenuSaveScene, SayMenuSaveScene, x, widths_save[0]):
-      panel.file_asked = some(Asked.SaveScene)
+      panel.file_asked = some(FileAsked.SaveScene)
     if act(NameMenuSaveImage, TipMenuSaveImage, SayMenuSaveImage, x, widths_save[1]):
-      panel.file_asked = some(Asked.SaveImage)
+      panel.file_asked = some(FileAsked.SaveImage)
   y += height_act
   title(NameMenuLoad)
   block:
     var x = x_inside
     if act(NameMenuLoadScene, TipMenuLoadScene, SayMenuLoadScene, x, widths_load[0]):
-      panel.file_asked = some(Asked.LoadScene)
+      panel.file_asked = some(FileAsked.LoadScene)
   y += height_act
   title(NameMenuDemo)
   Spoken.Group.say(x_inside, y, width_inside, height_act, words(SayMenuDemo))

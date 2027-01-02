@@ -18,10 +18,11 @@
 ##     Both stay as they are for some time, so film that sees limb at many moments tells them.
 ##     Fit is exact in one angle: best lay on limb follows from heading, so heading alone is tried.
 ##     Cost: heading drifts on, by some 9 degrees each minute, so fit is done again as dance goes.
-##   Over 56 forearms through dances of CoMPAS3D, way of limb came out 3.3 degrees off at median.
-##     Nine in ten were under 8.6 degrees, and one in hundred passed 38.
-##     Fit ran over 20 s, with film that got each fifth way wrong, and rest off by 22 on average.
-##     Measured 2026-12-27 on sensors made up with noise, drift, and scale off by hundredth.
+##   Read both ways over 12 forearms of Harmony4D, limb pointed 1.6 degrees off at median.
+##     Nine in ten were under 3.1 degrees, and 99 in hundred under 4.9.
+##     Film got each fifth way wrong, and rest off by 20 at median.
+##     Measured 2027-01-02 on sensors made up with noise, drift, and scale off by hundredth.
+##     Cost: those are ballroom dances, and arm is flung round faster in salsa.
 
 {.experimental: "strictFuncs".}
 
@@ -68,19 +69,23 @@ const  #  Set how fast sensor leans on its pull, and how film is matched.
     ## Ask fit to gain so much by heading, as share of all ways, or leave heading open.
 
 const  #  Set how dance that is over is read.
-  LAG = 0.7
+  LAG = 1.0
     ## Let mean of pull lag by so many seconds, twice forth and twice back.
-    ##   Forearms of `WANDER` came out worse at 0.5, and alike at 1.0, which says less at ends.
+    ##   Way of limb came out 2.05 degrees off at 0.5, 1.62 at 1.0, and 1.56 at 1.4 and at 2.0.
+    ##     Measured 2027-01-02 on forearms of `WANDER`.
+    ##   Cost: each start of mean reads first second whole, 0.3 in 100 of work over lag of 0.7.
+    ##   At 1.4, bend of limb that swings once each second misses by more than 1 mm.
   DRIFT* = 0.052
     ## Take drift as off by so much, in radians per second: 3 degrees, which maker of `LSM6DS3TR-C`
     ##     gives as typical.
-  WANDER = 0.13
+  WANDER = 0.1
     ## Let mean of pull wander off weight so far, though no drift is there.
-    ##   It is square of angle, times seconds for which angle stays.
-    ##   Set on 28 forearms of CoMPAS3D, and held on 28 others (`PROVENANCE.md`).
+    ##   It is square of angle, times seconds for which angle stays: 6 degrees for 10 s.
+    ##   Forearms of free couples came out alike from 0.03 to 2, so any number there serves.
+    ##     At nought they came out 0.1 degree worse. Measured 2027-01-02 (`PROVENANCE.md`).
   WINDOW = 20.0
     ## Ask weight to stay where it is for so many seconds, and no longer.
-    ##   Forearms of `WANDER` came out alike at 10, and worse at 40 and at 120.
+    ##   Forearms of `WANDER` came out alike from 10 to 40, and worse at 120.
   ROUNDS_DRIFT = 2  ## Find drift so many times: third one changed nothing.
   REST_LEAST = 3.0
     ## Ask limb to rest for so many seconds, before its chip tells drift by that.

@@ -285,6 +285,23 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
   await page.keyboard.up('F3');
   report('key that takes does so once while it stays down', !await page.isVisible('#control-theme'),
     'it opened first setting');
+
+  // Key goes by sign that it types, where German keyboard has it on 7 and with Shift.
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Alt+J" (bars', '"Ctrl+Slash" (bars'));
+  const turnedSign = await seat.value('bars');
+  await german.send('Input.dispatchKeyEvent',
+    { type: 'rawKeyDown', modifiers: 2 | 8, key: '/', code: 'Digit7', windowsVirtualKeyCode: 55 });
+  report('key is named by its sign, and its row names it to person and to screen reader',
+    await seat.value('bars') !== turnedSign &&
+    await page.getAttribute(row('bars'), 'aria-keyshortcuts') === 'Control+/' &&
+    (await page.getAttribute(row('bars'), 'title'))?.endsWith(' · Ctrl+/') === true,
+    `${await seat.value('bars')} ${await page.getAttribute(row('bars'), 'title')}`);
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Ctrl+Slash" (bars', '"ctrl+/" (bars'));
+  report('text says that no key goes by name, and gives one that is near',
+    (await seat.texts('#file-problems li')).join().includes('Write `Ctrl+Slash`.'),
+    (await seat.texts('#file-problems li')).join('; '));
 }
 
 /** Quick steps of one field, which are one action to undo, and nothing of action before them. */
@@ -604,6 +621,8 @@ async function driveEditorFile(browser: Browser): Promise<void> {
     /mine/.test(document.querySelector('#told')?.textContent ?? ''));
   report('opened file counts', await page.getAttribute('html', 'data-look') === 'dark',
     await seat.file());
+  report('field forgets file, so person can open same one again',
+    await page.inputValue('#pick') === '', await page.inputValue('#pick'));
 
   // File that opens right after letter is step of its own.
   const own = await seat.file();
@@ -695,6 +714,8 @@ async function driveEditorEyes(browser: Browser): Promise<void> {
     download.suggestedFilename());
   const saved = await seat.told();
   await rest('#copy');
+  await page.waitForFunction((words) =>  // Browser answers clipboard later than page is asked.
+    document.querySelector('#told')?.textContent !== words, saved);
   report('eyes copy text', await seat.told() !== saved, await seat.told());
   await rest('#reset');
   report('eyes start over', await seat.value('theme') === 'auto', await seat.file());
@@ -1061,8 +1082,231 @@ export async function openEditor(browser: Browser): Promise<Page> {
   return seat.page;
 }
 
+/** Key of browser under which page keeps text of person. */
+const KEPT = 'tailor-proof-file';
+
+/** Text that browser keeps: later key comes once, other tab joins, and refusal is said. */
+async function driveEditorKept(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  const older = '(.nif27)\n(tailor 1\n  (size 20)\n  (spacing 1)\n  (key "Alt+B" (bars flip))\n)\n';
+  const kept = (): Promise<string | null> =>
+    page.evaluate((key) => localStorage.getItem(key), KEPT);
+  await page.evaluate(([key, text]) => { localStorage.setItem(key, text); },
+    [KEPT, older] as const);
+  await page.reload();
+  report('kept text takes each later key at once, and no older one',
+    /"Alt\+Comma" \(spacing -=/.test(await seat.file()) && !(await seat.file()).includes('Alt+T') &&
+    await kept() === await seat.file() && await seat.value('size') === '20', await seat.file());
+  await seat.keys('Alt+.');
+  report('later key acts', await seat.value('spacing') === '1.25', await seat.file());
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace(/ *\(key "Alt\+Comma".*\n/, ''));
+  await page.reload();
+  report('later key that person took out stays out', !(await seat.file()).includes('Alt+Comma') &&
+    (await seat.file()).includes('Alt+Period'), await seat.file());
+
+  // Other tab of same browser shows what this one does, and one undo there takes it back.
+  await page.click('#tab-editor');
+  const other = new Desk(await page.context().newPage());
+  await other.page.goto(page.url());
+  await seat.line('size 33');
+  await other.page.waitForFunction(() =>
+    (document.querySelector('#file') as HTMLTextAreaElement).value.includes('(size 33)'));
+  report('grid gives no way of input to what other tab did',
+    await other.page.locator('#marks .alone').count() === 0, await other.text('#marks-count'));
+  await other.page.click('#undo');
+  await page.waitForFunction(() =>
+    (document.querySelector('#file') as HTMLTextAreaElement).value.includes('(size 20)'));
+  report('two tabs show one text, and undo in one reaches other',
+    await seat.value('size') === '20' && await other.value('size') === '20',
+    `${await seat.value('size')} ${await other.value('size')}`);
+  const heard = page.evaluate(() => new Promise<void>((done) => {
+    window.addEventListener('storage', () => { done(); });  // Page listens first, so it is done.
+  }));
+  await other.page.evaluate(() => { localStorage.setItem('other', '(tailor 1 (size 44))'); });
+  await heard;
+  report('text of other program changes nothing', await seat.value('size') === '20',
+    await seat.value('size'));
+  report('page that keeps its text says nothing of it', await page.isHidden('#unkept'), 'it does');
+
+  // Tab that hears text sends none back, and caret stays at words of person who writes.
+  const shows = (each: Page, words: string): Promise<unknown> => each.waitForFunction((words) =>
+    (document.querySelector('#file') as HTMLTextAreaElement).value.includes(words), words);
+  await page.click('#tab-text');
+  await page.evaluate((key) => {
+    Reflect.set(window, 'heard', 0);
+    window.addEventListener('storage', (event) => {
+      if (event.key === key) Reflect.set(window, 'heard', Number(Reflect.get(window, 'heard')) + 1);
+    });
+    const field = document.querySelector('#file') as HTMLTextAreaElement;
+    field.focus();
+    field.setSelectionRange(field.value.indexOf('(tailor'), field.value.indexOf('(tailor'));
+  }, KEPT);
+  await page.keyboard.type('my no');
+  await shows(other.page, 'my no(tailor');
+  await other.line('size 31');
+  await shows(page, '(size 31)');
+  await page.keyboard.type('te ');
+  await shows(other.page, 'my note (tailor');
+  const echoes = await page.evaluate(() => Number(Reflect.get(window, 'heard')));
+  report('tab that takes text sends none back, and caret stays in words', echoes === 1,
+    `${echoes} ${await seat.file()}`);
+  await page.keyboard.type('#mine ');
+  await other.line('size 32');
+  await page.waitForFunction(() => Reflect.get(window, 'heard') === 2);
+  report('comment that is not whole stays while other tab changes setting',
+    (await seat.file()).includes('#mine (tailor'), await seat.file());
+  await page.keyboard.type('# ');
+
+  // Tab whose own text browser refuses takes none, since that text stands nowhere else.
+  await page.evaluate(() => {
+    Reflect.set(window, 'setItem', Storage.prototype.setItem);
+    Storage.prototype.setItem = () => { throw new Error('full'); };
+  });
+  await page.click('#tab-editor');
+  await seat.line('size 29');
+  await other.line('size 28');
+  await page.waitForFunction(() => Reflect.get(window, 'heard') === 3);
+  report('tab whose text is not kept holds on to it, and says so',
+    await seat.value('size') === '29' && await page.isVisible('#unkept'), await seat.value('size'));
+  await page.evaluate(() => {
+    Storage.prototype.setItem = Reflect.get(window, 'setItem') as Storage['setItem'];
+  });
+  await seat.line('size 27');
+  await shows(other.page, '(size 27)');
+  report('notice goes once browser keeps text again', await page.isHidden('#unkept'), 'it stands');
+
+  // Text of project goes along too.
+  await other.page.click('#tab-project');
+  await other.page.locator('[data-without]').first().click();
+  const places = await other.page.inputValue('#places');
+  await page.waitForFunction((text) =>
+    (document.querySelector('#places') as HTMLTextAreaElement).value === text, places);
+  report('two tabs show one text of project', await page.inputValue('#places') === places, places);
+  await other.page.evaluate(() => { localStorage.clear(); });
+  await page.waitForFunction(() =>
+    (document.querySelector('#file') as HTMLTextAreaElement).value.includes('(size 26)'));
+  report('tab shows first text once other one emptied storage',
+    (await seat.file()).includes('"Alt+Comma"'), await seat.file());
+  await other.page.close();
+
+  // Browser that refuses to keep anything, on computer whose keyboard has Command.
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('refused'); } });
+    Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' });
+  });
+  await page.reload();
+  await page.click('#tab-editor');
+  report('page that keeps nothing says so where person changes settings',
+    await page.isVisible('#unkept') && await page.isVisible('#menu'), await seat.text('#unkept'));
+  await page.click('#tab-text');
+  await page.fill('#file', (await seat.file()).replace('"Alt+G" (glosses', '"Ctrl+G" (glosses'));
+  await seat.keys('Meta+g');
+  report('page of Apple names Command, and takes it as Control',
+    await seat.value('glosses') === 'off' &&
+    await page.getAttribute(row('glosses'), 'aria-keyshortcuts') === 'Meta+G' &&
+    (await page.getAttribute(row('glosses'), 'title'))?.endsWith(' · Cmd+G') === true,
+    `${await seat.value('glosses')} ${await page.getAttribute(row('glosses'), 'title')}`);
+}
+
+/** File that page gives by its host, where it stands in frame of one, and file that gives none. */
+async function driveEditorHost(browser: Browser): Promise<void> {
+  const seat = await Desk.start(browser);
+  const { page } = seat;
+  await page.addInitScript(() => {
+    const given: string[] = [];
+    const save = (file: { filename: string; data: Blob }): Promise<void> => {
+      const answer = Reflect.get(window, 'answerHost') as string | undefined;
+      const error = Object.assign(new Error(answer), { code: answer });
+      if (answer === 'unavailable') throw error;  // Host can refuse at once, or later.
+      if (answer !== undefined) return Promise.reject(error);
+      return file.data.text().then((text) => { given.push(`${file.filename} ${text}`); });
+    };
+    Reflect.set(window, 'givenHost', given);
+    Reflect.set(window, 'claude', { use: async (name: string) => {
+      if (name !== 'downloads' || Reflect.has(window, 'refusing')) throw new Error('refused');
+      return { save };
+    } });
+  });
+  await page.reload();
+  await page.click('#tab-text');
+  await page.click('#save');
+  await page.waitForFunction(() => document.querySelector('#told')?.textContent?.includes('saved'));
+  const given = await page.evaluate(() => Reflect.get(window, 'givenHost') as string[]);
+  report('host gets whole text with its name',
+    given.join() === `editor-settings.nif.txt ${await seat.file()}`, given.join());
+  for (const [answer, told] of [['declined', 'Not saved.'], ['rate_limited', 'no more files'],
+    ['unavailable', 'cannot save']] as const) {
+    await page.evaluate((code) => { Reflect.set(window, 'answerHost', code); }, answer);
+    await page.click('#save');
+    await page.waitForFunction((words) =>
+      document.querySelector('#told')?.textContent?.includes(words), told);
+    report(`page says what host answered: ${answer}`, (await seat.told()).includes(told),
+      await seat.told());
+  }
+
+  // Words that person drags into text go where browser puts them, and file that they drop opens.
+  const drops = (is_file: boolean): Promise<boolean> => page.evaluate((is_file) => {
+    const data = new DataTransfer();
+    if (is_file) data.items.add(new File(['(tailor 1 (size 21))'], 'dropped.nif'));
+    else data.items.add('words', 'text/plain');
+    const event = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data });
+    document.querySelector('#file')?.dispatchEvent(event);
+    return event.defaultPrevented;
+  }, is_file);
+  report('page leaves words that person drags to browser', !await drops(false), 'it took them');
+  const is_taken = await drops(true);
+  await page.waitForFunction(() =>
+    document.querySelector('#told')?.textContent?.includes('dropped.nif'));
+  report('page opens file that person drops, with each later key', is_taken &&
+    await seat.value('size') === '21' && (await seat.file()).includes('"Alt+Comma"'),
+    await seat.file());
+
+  // File that cannot be read, as folder that person drops, changes nothing and is named.
+  const before = await seat.file();
+  await page.evaluate(() => {
+    File.prototype.text = async () => { throw new Error('refused'); };
+  });
+  await page.setInputFiles('#pick',
+    { name: 'mine', mimeType: 'text/plain', buffer: Buffer.from('(tailor 1)') });
+  await page.waitForFunction(() => document.querySelector('#told')?.textContent?.includes('mine'));
+  report('file that gives no text is named, and changes nothing',
+    /Cannot read mine/.test(await seat.told()) && await seat.file() === before, await seat.told());
+
+  // Host that lends no downloads leaves link of browser, and frame then shows no button for file.
+  //   Host that throws at once counts alike.
+  await page.addInitScript(() => {
+    Reflect.set(window, 'claude', { use: () => { throw new Error('at once'); } });
+  });
+  await page.reload();
+  await page.click('#tab-text');
+  await page.evaluate(() => {
+    Reflect.set(window, 'freed', 0);
+    URL.revokeObjectURL = () => { Reflect.set(window, 'freed', 1); };
+  });
+  const [alone] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+  report('page alone gives file itself where host gives none',
+    alone.suggestedFilename() === 'editor-settings.nif.txt', alone.suggestedFilename());
+  await seat.pass(59_000);
+  const freed = await page.evaluate(() => Reflect.get(window, 'freed') as number);
+  await seat.pass(1_000);
+  report('address of file stays for minute, and no longer', freed === 0 &&
+    await page.evaluate(() => Reflect.get(window, 'freed') === 1), freed);
+  await page.evaluate((address) => {
+    const frame = document.createElement('iframe');
+    frame.src = address; frame.width = '900'; frame.height = '700';
+    document.body.replaceChildren(frame);
+  }, page.url());
+  const framed = page.frameLocator('iframe');
+  await framed.locator('#tab-text').click();
+  report('page in frame shows no button for file where host gives none',
+    await framed.locator('#copy').isVisible() && !await framed.locator('#save').isVisible(),
+    'it does');
+}
+
 /** Drives of this page, each on page of its own. */
 export const DRIVES_EDITOR = [driveEditorTouch, driveEditorKeys, driveEditorUndo, driveEditorSteps,
   driveEditorText, driveEditorVoice, driveEditorFile, driveEditorEyes, driveEditorSwipes,
   driveEditorButton, driveEditorMeeting, driveEditorLost, driveEditorProject, driveEditorViews,
-  driveEditorPhone, driveEditorWords];
+  driveEditorPhone, driveEditorWords, driveEditorKept, driveEditorHost];

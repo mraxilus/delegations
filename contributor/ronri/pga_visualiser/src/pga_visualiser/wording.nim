@@ -307,8 +307,7 @@ const LUT_TEXT_BY_WORDING: array[Wording, array[Language, string]] = [
   TipDiagnosticsProgram: [
     Language.English:
       "Never freed until the process exits: the pixel-export buffer, sized for the largest " &
-          "frame this build allows, every frame of a storyboard's own GIF, and the scratch " &
-          "that each export overwrites.",
+          "frame this build allows, and one frame of a storyboard's own film.",
   ],
   TipDiagnosticsFrameArena: [
     Language.English:

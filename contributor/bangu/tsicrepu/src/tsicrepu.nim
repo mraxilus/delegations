@@ -18,6 +18,7 @@
 ##   | nif         | leaves in NIF of parser, and as text it reads       |               |
 ##   | listening   | each stage above, run while audio arrives           |               |
 ##   |             | recording of any length heard, in windows           |               |
+##   | matches     | syllables heard, as nearest of few known lines      |               |
 ##   |-------------|-----------------------------------------------------|---------------|
 ##
 ##   Recorded speech is `wave.toSpectrum.hearWhole(hear).toHeards(wave).toLeaves`
@@ -43,8 +44,10 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import ./tsicrepu/[hearing, leaves, listening, nif, phones, recognisers, sounds, spectra, waves]
+import ./tsicrepu/[
+  hearing, leaves, listening, matches, nif, phones, recognisers, sounds, spectra, waves
+]
 
-export leaves, listening, nif, phones, recognisers, sounds, waves
+export leaves, listening, matches, nif, phones, recognisers, sounds, waves
 export hearing except Judge, Loudness, add, finish, gather
 export spectra except transform

@@ -13,6 +13,28 @@
 ##   Cost: page runs JavaScript of these calls, and nothing here counts that.
 ##     Drive counts what page does in frame (`tools/drive/counted.ts`).
 ##   Scene file is left out, since probe reads no path.
+##   Routines of `glazier` are left out, since each asks OpenGL or window, and no probe opens one.
+##     `--timings` times whole frame of window, system and driver among it.
+##     Unprobed: attachShader, bindAttribLocation, bindBuffer, bindFramebuffer: call of OpenGL.
+##     Unprobed: bindRenderbuffer, bindVertexArray, blendFunc, blitFramebuffer: call of OpenGL.
+##     Unprobed: bufferData, checkFramebufferStatus, clear, clearColor: call of OpenGL.
+##     Unprobed: clientWaitSync, compileShader, createProgram, createShader: call of OpenGL.
+##     Unprobed: deleteShader, deleteSync, depthFunc, depthMask, disable: call of OpenGL.
+##     Unprobed: drawArraysInstanced, enable, enableVertexAttribArray, fenceSync: call of OpenGL.
+##     Unprobed: framebufferRenderbuffer, genBuffers, genFramebuffers: call of OpenGL.
+##     Unprobed: genRenderbuffers, genVertexArrays, getAttribLocation: call of OpenGL.
+##     Unprobed: getProgramInfoLog, getProgramiv, getShaderInfoLog, getShaderiv: call of OpenGL.
+##     Unprobed: getUniformLocation, isEnabled, linkProgram, pixelStorei: call of OpenGL.
+##     Unprobed: readPixels, renderbufferStorageMultisample, shaderSource: call of OpenGL.
+##     Unprobed: uniform1f, uniform3f, uniformMatrix4fv, useProgram: call of OpenGL.
+##     Unprobed: vertexAttribDivisor, vertexAttribPointer, viewport: call of OpenGL.
+##     Unprobed: followScale, handle, present, scale, sizeDrawn, sizeLaid: window, each frame.
+##     Unprobed: takeEvent: window, each frame.
+##     Unprobed: context, fit, openWindow, setHint, show, waitScreen: window, once as it opens.
+##     Unprobed: answer, ask, getModState, setClipboardText, setMarkedText: act of person.
+##     Unprobed: touchDevice: act of person.
+##     Unprobed: add, finish, initFilm, initSave, writePng: file, once for each save.
+##     Unprobed: getWindowSize, postEvent, pushEvent, resize, setModState, windowId: scripted run.
 
 {.experimental: "strictFuncs".}
 

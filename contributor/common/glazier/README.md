@@ -276,8 +276,14 @@ proc saveScene(path: string, scene: Scene) =
     same costs little.
   - `StyleBox` holds the background, the border, the corners and the shadow of an element. The
     border stands inside the box, as `box-sizing: border-box` has it.
-  - `addHalo` draws a ring under text, as `stroke` with `stroke-linejoin: round` does. Add the text
-    after it. Where the style sheet has `text-shadow`, a ring is the nearest part here.
+  - `addHalo` draws a ring under text, as `stroke` with `stroke-linejoin: round` does, and
+    `addShade` its soft shadow, as `text-shadow` does. Add the text after either one.
+  - `moved` takes a box or a text on from where it stands, as `transform: translate` does. So a tip
+    can glide, and can end between two pixels. Give a box, its text and its shadow the same way.
+  - `addTextTurned` turns a line about a place in the window, as `rotate` does, by so many degrees
+    clockwise. Letters are inked anew for each other turn, so it is for a mark or a few words.
+  - `addRectangle` draws what `rect` of an `svg` draws: its edges stay between two pixels, and its
+    border stands astride them. So it is for what you measure in your scene.
   - `cut` shows what you add inside a box alone, and `fade` makes one picture of it that lets
     through what is below. One can stand inside the other.
   - Lay a line out again where `followScale` changes the scale. The pane refuses one of another
@@ -483,6 +489,16 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
   - Ask `answerPart` for the ring of a part. It takes the keyboard where no control in it does.
   - Declare a `sheet` inside a part, after its rows, for a heading that stays at its top. The rows
     under it then get neither the pointer nor a finger, and the wheel over it still moves them.
+  - Where `Tab` has to reach that heading before its rows, declare it first, and the rows inside
+    `controls.cut(frame)`. It cuts them for the pointer, as `pane.cut` cuts what you draw.
+  - Call `controls.shift("rows", top_rows, by)` where rows above what shows grew by so many pixels.
+    What shows then stays in place, and a turn of the wheel under way goes on. Your own write to
+    `top` ends it.
+- **Give a `radius` to a press, a sheet, a field or a list whose corners are round.** The pointer
+  then meets what stands under each corner, as on a page.
+- **Give a sheet a `rank` where `Tab` goes in another order than the sheets stand in**, as
+  `controls.sheet("drawer", frame, rank = 2)`. Declare the lowest sheet first. `Tab` comes to lower
+  ranks first, and what stands on no sheet has rank 0. A page has this by `z-index`.
 - **Draw the next frame while `isMoving` says so.** A window that rests asks it after each event. It
   says `true` where any control would look otherwise, as where the pointer comes over one. It says
   so once more after a press, since your answer can change what the same frame drew before.
@@ -493,7 +509,48 @@ A window that rests takes the first event of each round by `controls.awaitEvent`
 - **Call `blur` after a press by the pointer where the keys belong to your scene.** A browser leaves
   the keyboard on the pressed button, and then `Space` presses it again.
 - **Ask `isPointerTaken` before your scene shows what is under the pointer.**
+- **Ask `controls.presses` right after `take` of a press on words that you draw.** It counts one,
+  two, three and then one again. So the second press can mark a word, and the third one all.
 - **This says which control was pressed, and never what that does.**
+
+### Screen readers, and scripts that drive a window
+
+A browser tells a screen reader what stands on a page. `controls.standing` lists the same for a
+window, in the order of `Tab`.
+
+```nim
+if speech.isHeard:  # It makes a new list at each call, so call it where somebody listens.
+  for one in controls.standing:
+    speech.add(one.name, one.index, one.form, one.shown, one.holder)  # Words of it are yours.
+```
+
+- **Each row has the name and the `index` that you gave**, its box, and what holds it. It also says
+  whether it is grey, chosen, in focus or under the pointer. Sheets, parts and groups have rows too.
+  - It holds no words for a person. You say what each control is called, in the language of your
+    window.
+  - An open list has a row for each `Entry` that shows, after all others. Its `index` is its place,
+    its `name` is that of its list, and `is_lit` tells which one Enter takes.
+- **`controls.focused` is the one that has the keyboard, and `controls.under` the one under the
+  pointer.** Each is none where nothing is. `under` names a sheet or a part where no control stands.
+- **Answer what a reader asks by these five calls.** The next frames answer each one as if a hand
+  had done it, and a test of your window can use them too.
+
+| A reader | You call | What comes of it |
+| --- | --- | --- |
+| presses a control | `controls.click("save")` | `is_pressed`, and the keyboard goes there |
+| gives the keyboard | `controls.focus("save")` | `is_focused`, and it comes into view |
+| writes a text or number | `controls.write("name", "Point a")` | `is_changed` and `is_ended` |
+| moves a slider or a number | `controls.stepBy("speed", 1)` | the same, all steps as one act |
+| takes an entry of an open list | `controls.takeEntry(2)` | the `index` of that list |
+
+- **`click` opens a list, and shuts one that is open.** A field, a slider and a scene get the
+  keyboard alone.
+- **A click waits until your answers to the acts before it show.** So two clicks in one round are
+  two presses, each in a frame of its own.
+- **Ask between two frames, or in one.** Between `takeEvent` and `take`, an ask stops the program,
+  since a frame has to answer it before the next event.
+- **A field says `start` and `until`**, the bytes between which its text is marked. The caret stands
+  at `until`. `fields.shown(field)` is the text that it shows, also for a number.
 
 ### The shape of the pointer
 

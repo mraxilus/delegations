@@ -30,6 +30,7 @@ type  #  Define words of page by message and language.
     PageTitle  ## Name tab of browser, and page itself, as its row in `README.md` does.
     PageSearch  ## Describe page to who looks for it on claude.ai.
     BarTimes  ## Offer times, on button that shows them.
+    BarSettings  ## Offer settings and list of actions, on button that shows them.
 
     # Take speech, and give what was heard away.
     SpeechListen  ## Offer to hear microphone, on button.
@@ -46,10 +47,25 @@ type  #  Define words of page by message and language.
     StateReading  ## Say that browser reads file of recording.
     StateReady  ## Say that page can hear.
     StateListening  ## Say that microphone is heard.
+    StateResting  ## Say that microphone is open, and that nothing it hears is written.
     StateDone  ## Say that recording is heard to its end.
     StateNoMicrophone  ## Say that browser gives no microphone, and what works instead.
     StateNoAudio  ## Say that file holds no audio that browser can read.
     StateNoModel  ## Say that model did not load or stopped, and what to do.
+
+    # Take line that person types, and say why it did nothing.
+    LineLabel  ## Name field for line: in field while it is empty, and in list of actions.
+    LineNothing  ## Say that page heard nothing yet, so action has nothing to take.
+    LineNoCard  ## Say that action needs syllable whose card is open.
+    LineNoSyllable  ## Say that text holds no such syllable.
+    LineListening  ## Say that microphone is heard already.
+    LineNotListening  ## Say that no microphone is open, so nothing stops.
+    LinePress  ## Say that browser lists files only once person presses key or button.
+    LinePressCopy  ## Say that browser copies only once person presses key or button.
+
+    # Take command that person speaks.
+    VoiceWake  ## Open what to say so that page writes again.
+    VoiceHint  ## Say what list of spoken lines is for, in settings.
 
     # Show syllables, and sidebar with card of one that person chose.
     HeardRegion  ## Name place of syllables to screen reader.
@@ -60,6 +76,25 @@ type  #  Define words of page by message and language.
     CardSyllable  ## Name kind of leaf under its letters, where it is clear.
     CardMissing  ## Name kind of leaf there, where part of it was not clear.
     CardReasons  ## Show heading over likely reasons.
+
+    # Show settings, in sidebar too.
+    SettingsClose  ## Name button `×` that closes settings, to screen reader.
+    SettingsHint  ## Say what list and text under it are for.
+    SettingsEntry  ## Name text of file, to screen reader.
+    SettingsSave  ## Offer that text as file, on button.
+    SettingsOpen  ## Offer to open such file, on button.
+    SettingsReset  ## Offer first text, on button.
+    SettingsBefore  ## Offer text that other one took place of, on button.
+    SettingsFirst  ## Say that no text came before this one.
+    SettingsGiven  ## Say that browser has file.
+    SettingsFailed  ## Say that browser refused file, and what works instead.
+    SettingsForeign  ## Say that file held no settings of page.
+    SettingsLost  ## Say that browser does not keep text.
+    ActionListen  ## Say what action `listen` does.
+    ActionHear  ## Say what action `hear` does.
+    ActionStop  ## Say what action `stop` does.
+    ActionSyllable  ## Say what action `syllable` takes.
+    ActionTimes  ## Say what action `times` takes.
 
     # Show times.
     TimesTitle  ## Name times, over them.
@@ -93,6 +128,7 @@ const  #  Fix words of each message.
         "marks with its likely reasons. A sidebar shows how long each step takes. The page is a " &
         "speech recogniser and transcriber that runs inside the browser."],
     Message.BarTimes: ["Times"],
+    Message.BarSettings: ["Settings"],
     Message.SpeechListen: ["Listen"],
     Message.SpeechStop: ["Stop"],
     Message.SpeechOpen: ["Open a recording"],
@@ -105,10 +141,22 @@ const  #  Fix words of each message.
     Message.StateReading: ["Reading the recording."],
     Message.StateReady: ["Ready."],
     Message.StateListening: ["Listening."],
+    Message.StateResting: ["Resting."],
     Message.StateDone: ["Heard to the end."],
     Message.StateNoMicrophone: ["No microphone is available here. Open a recording instead."],
     Message.StateNoAudio: ["This file holds no audio that the browser can read."],
     Message.StateNoModel: ["The model does not work here. Reload the page to try again."],
+    Message.LineLabel: ["Type what to do"],
+    Message.LineNothing: ["Nothing is heard yet."],
+    Message.LineNoCard: ["Choose a syllable first."],
+    Message.LineNoSyllable: ["No syllable stands there."],
+    Message.LineListening: ["The page listens already."],
+    Message.LineNotListening: ["The microphone is off already."],
+    Message.LinePress: ["Press Enter to choose the file."],
+    Message.LinePressCopy: ["Press Enter to copy."],
+    Message.VoiceWake: ["To write again, say:"],
+    Message.VoiceHint: ["While the page listens, say one of these lines between two pauses. It " &
+        "then leaves the text."],
     Message.HeardRegion: ["Syllables heard"],
     Message.HeardBlank: ["Press Listen and speak Lojban, or open a recording. Your voice stays " &
         "on this device. The page first loads a model of 146 MB."],
@@ -118,6 +166,25 @@ const  #  Fix words of each message.
     Message.CardSyllable: ["Clear syllable"],
     Message.CardMissing: ["Not clear"],
     Message.CardReasons: ["Likely reason"],
+    Message.SettingsClose: ["Close the settings"],
+    Message.SettingsHint: ["Type a line in the field above the text, or press its key. The file " &
+        "below holds each setting and each key. A change there counts at once."],
+    Message.SettingsEntry: ["File of settings"],
+    Message.SettingsSave: ["Save as file"],
+    Message.SettingsOpen: ["Open a file"],
+    Message.SettingsReset: ["Start over"],
+    Message.SettingsBefore: ["Bring back the text before"],
+    Message.SettingsFirst: ["No text came before this one."],
+    Message.SettingsGiven: ["Your browser has the file."],
+    Message.SettingsFailed: ["The file was not saved. Copy the text instead."],
+    Message.SettingsForeign: ["That file holds no settings of this page, so nothing changed."],
+    Message.SettingsLost: ["This browser does not keep this text, so it holds for this visit " &
+        "alone. Save it as a file."],
+    Message.ActionListen: ["Start to listen, or stop"],
+    Message.ActionHear: ["Listen, if the page does not yet"],
+    Message.ActionStop: ["Stop, if the page listens"],
+    Message.ActionSyllable: ["Show a syllable: its number, next, previous, first or last"],
+    Message.ActionTimes: ["Show how long each step takes: on or off"],
     Message.TimesTitle: ["Times"],
     Message.TimesClose: ["Close the times"],
     Message.TimesBlank: ["Times appear once the page hears speech."],
@@ -182,6 +249,24 @@ func hearing*(language: Language; seconds, whole: int): string =
   ## Say how much is heard of recording, or of live speech once microphone stopped.
   case language
   of Language.English: given(&"Hearing it: {seconds} of {whole} s.")
+
+
+func told*(language: Language, answer: string): string =
+  ## Say what `tailor` answers to line of person; its words are in `language` already.
+  case language
+  of Language.English: given(answer)
+
+
+func asked*(language: Language, line: string): string =
+  ## Ask whether person meant that line; what to say by voice follows in same row of page.
+  case language
+  of Language.English: given(&"{line}: yes or no?")
+
+
+func problem*(language: Language, line: int, answer: string): string =
+  ## Say what `tailor` finds wrong with line of file of settings.
+  case language
+  of Language.English: given(&"Line {line}: {answer}")
 
 
 func stress*(language: Language, percent: int): string =

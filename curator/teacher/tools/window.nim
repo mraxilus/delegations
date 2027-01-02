@@ -37,12 +37,18 @@ const  #  Fix usage, paths, options and scales.
   PATH_SUITE_BUILT = "build" / "window" / "suite_window"
   PATH_PROGRAM_WINDOWS = "build" / "window" / "works_window.exe"
     ## Hold program for Windows, which folder of person then takes.
+  FOLDER_FACES = "build" / "window" / "faces"  ## Hold font faces that program takes into itself.
+  FACES = [
+    "NotoSans-Regular.ttf", "NotoSans-SemiBold.ttf", "NotoSerif-SemiBold.ttf",
+    "commit-mono-latin-400-normal.woff2",
+  ]
   PATH_RUNS = "build" / "windows" / "runs.txt"  ## Hold runs that runner starts there, one to line.
   README_WINDOWS = """
 This program shows one of three pictures that it computes anew in every frame.
-Its title says what one frame costs.
+The panel beside it lists where the time of a frame goes.
 
-Start teacher.exe. Keys 1, 2 and 3 pick a picture, and the wheel turns its colours.
+Start teacher.exe. The panel picks a picture, turns its colours and plants faults in its frame.
+Keys 1, 2 and 3 pick a picture too, and the wheel turns its colours.
 P pauses, U undoes, and Ctrl+O opens a file of settings that the page saved.
 
 Source and page: https://github.com/mraxilus/delegations, curator/teacher
@@ -60,15 +66,22 @@ Source and page: https://github.com/mraxilus/delegations, curator/teacher
 proc compile(source, program: string; options: openArray[string] = []; host = Host.Linux) =
   ## Compile program with window for system, once SDL3 stands.
   prepareSdl3(host)
+  fetchFaces(FOLDER_FACES, FACES)
   createDir program.parentDir
-  run("nim", @["c", "-o:" & program] & @OPTIONS & @options & flagsWindow(host) & source)
+  let faces = "-d:works.faces=" & FOLDER_FACES.absolutePath
+  run("nim", @["c", "-o:" & program, faces] & @OPTIONS & @options & flagsWindow(host) & source)
   echo program
 
 
 proc handOver() =
   ## Lay out what person on Windows gets, and say how runner tries it there.
   compile(PATH_ENTRY, PATH_PROGRAM_WINDOWS, host = Host.Windows)
-  handWindows(Handed(name: "teacher", program: PATH_PROGRAM_WINDOWS, readme: README_WINDOWS))
+  handWindows(Handed(
+    name: "teacher",
+    program: PATH_PROGRAM_WINDOWS,
+    readme: README_WINDOWS,
+    licences: @[("font_faces", FOLDER_FACES / "LICENSE.txt")]
+  ))
   writeFile(PATH_RUNS, "--try\n")
 
 

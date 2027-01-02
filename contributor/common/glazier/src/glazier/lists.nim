@@ -200,13 +200,14 @@ proc declare[N: Names](
   count, chosen: int;
   greys: openArray[bool];
   index: int;
-  is_enabled: bool
+  is_enabled: bool;
+  radius: float
 ): List =
   ## Declare list in this frame, and say which entry person chose.
   doAssert chosen in -1..<count,
     "List must have chosen entry among its names, or -1 for none; got `" & $chosen & "`."
   let id = name.toId(index)
-  result.press = controls.list(name, frame, index, is_enabled)
+  result.press = controls.list(name, frame, index, is_enabled, radius)
   result.index = chosen
   if controls.opened == some(id) and lists.frame_declared == controls.framed.last:
     doAssert lists.frame_shown == controls.framed.last,
@@ -244,14 +245,16 @@ proc choose*(
   chosen: int,
   greys: openArray[bool] = [],
   index = 0,
-  is_enabled = true
+  is_enabled = true,
+  radius = 0.0
 ): List =
   ## Declare list in this frame, and say which of its names person chose.
   ##   `name` stands for it from frame to frame, and `index` tells those of one name apart.
+  ##   `radius` is that of its corners, outside which pointer meets what stands under it.
   ##   `chosen` is place among `names` of entry that program has, or -1 where it has none.
   ##   `greys` names entries that nobody can choose; each one past its end can be chosen.
   ##   It draws nothing: program draws field, and entries where `open` says.
-  lists.declare(controls, name, frame, names, names.len, chosen, greys, index, is_enabled)
+  lists.declare(controls, name, frame, names, names.len, chosen, greys, index, is_enabled, radius)
 
 
 proc choose*(
@@ -264,11 +267,12 @@ proc choose*(
   chosen: int,
   greys: openArray[bool] = [],
   index = 0,
-  is_enabled = true
+  is_enabled = true,
+  radius = 0.0
 ): List =
   ## Declare list of so many entries, whose names program makes as they are asked for.
   ##   `names` is asked only as person types letters, so list of thousands costs nothing at rest.
-  lists.declare(controls, name, frame, names, count, chosen, greys, index, is_enabled)
+  lists.declare(controls, name, frame, names, count, chosen, greys, index, is_enabled, radius)
 
 
 func open*(
@@ -313,7 +317,14 @@ func open*(
         )
       for i in open.first..open.last:
         let is_enabled = not lists.greys.isGrey(i)
-        discard controls.press(NAME_ENTRY, open.rowFrame(i), KindControl.Name, i, is_enabled)
+        discard controls.press(
+          NAME_ENTRY,
+          open.rowFrame(i),
+          KindControl.Name,
+          i,
+          is_enabled,
+          is_chosen = i == lists.chosen
+        )
       result = some(open)
   controls.keepLit lists.lit
   controls.endControls

@@ -171,10 +171,10 @@ type  # lo klesi pe le prosa
       ## le gerna pe `CLL 21.1` to'e curmi le genvla
       ##   .i `rule` cmene le javni poi sisti bu'u le stuzi
     Depth
-      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` .a `NESTS_MOST` pe
+      ## lo gensu'a poi lo gensu'a cu vasru ke'a cu dukse to `DEPTH_MOST` .a `LEVELS_MOST` pe
       ##     `grammar.nim` toi
-      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse ku'o .a le pamoi kravla poi
-      ##       dukse
+      ##   .i `start` dunda le pamoi valsi pe le pamoi gensu'a poi dukse ku'o .a le valsi poi
+      ##       bavla'i pa kravla be lo nenri selci'a poi le tricu be ke'a cu dukse
     Su
       ## no nu to'e curmi
       ##   .i zo su fanmo le selci'a poi lidne ri

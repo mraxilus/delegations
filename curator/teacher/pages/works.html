@@ -7,7 +7,7 @@
        `app/shown.nim`, and `data-label` gives it name for person who hears page. Both stand last in
        their tag, and script changes their words with language. `@WORD:<Message>@` takes words that
        no element shows, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font face of
-       store, `@ADDRESS@` address of page that link names, and `@SCRIPT@` script.
+       store, and `@SCRIPT@` script.
        Title stays empty here, since build asks koch for it.
        Build replaces each before page ships (`tools/page.nim`).
        List of faults stays empty here, since script makes row for each fault of `faults.nim`.
@@ -30,25 +30,28 @@
 @font-face { font-family: "Commit Mono"; font-weight: 400;
   src: url(@EMBED:commit-mono-latin-400-normal.woff2@) format("woff2"); }
 
-/* Colours of each work: its ground, ink of its brightest level, and one accent between. */
+/* Colours of each work: its ground, ink of its brightest level, and one accent between.
+   Ghost of curve takes colour half way from that of curve to ground, which is still 3 to 1. */
 :root {
   color-scheme: dark;
   font-variant-ligatures: common-ligatures contextual;
   --ground: #0d1020; --raised: #181b33; --line: #34365a; --ink: #fff3d6; --soft: #c0afc6;
-  --accent: #f5b98a; --on-accent: #0d1020;
+  --accent: #f5b98a; --on-accent: #0d1020; --ghost-ink: #86827b; --ghost-accent: #816455;
   --serif: "Noto Serif", serif;
   --sans: "Noto Sans", sans-serif;
   --math: "Noto Sans Math", math;
   --mono: "Commit Mono", monospace;
 }
 :root[data-work="Julia"] { --ground: #0b1026; --raised: #13213f; --line: #234a6b; --ink: #f3e9c6;
-  --soft: #a3c3c9; --accent: #6cc3b0; --on-accent: #0b1026; }
+  --soft: #a3c3c9; --accent: #6cc3b0; --on-accent: #0b1026; --ghost-ink: #7f7c76;
+  --ghost-accent: #3c6a6b; }
 :root[data-work="Lace"] { --ground: #171126; --raised: #241b38; --line: #463a5f; --ink: #f7efe0;
-  --soft: #c0b3cc; --accent: #d9b56e; --on-accent: #171126; }
+  --soft: #c0b3cc; --accent: #d9b56e; --on-accent: #171126; --ghost-ink: #878083;
+  --ghost-accent: #78634a; }
 
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
-html { scroll-padding: 220px 0 24px; }  /* Focus moves page past curve that stays at its top. */
+html { scroll-padding: 244px 0 24px; }  /* Focus moves page past curve that stays at its top. */
 body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.5 var(--sans);
   overflow-x: clip; overflow-wrap: anywhere; }  /* Longer word of other language breaks in box. */
 button, input { font: inherit; color: inherit; }
@@ -69,17 +72,10 @@ h1, h2, p, dl, dd { margin: 0; }
 .veil.on { display: block; backdrop-filter: blur(24px) opacity(0); }
 
 .side { display: grid; gap: 28px; align-content: start; }
-h1 { clear: both; font: 600 40px/1.05 var(--serif); text-wrap: balance; }
-.lead { margin-top: 12px; color: var(--soft); max-width: 38em; }
+h1 { display: flow-root; width: max-content; max-width: 100%; font: 600 40px/1.05 var(--serif);
+  text-wrap: balance; }  /* It stands beside languages where both find room, and else under them. */
+.lead { clear: both; margin-top: 12px; color: var(--soft); max-width: 38em; }
 h2 { font: 600 17px/1.3 var(--serif); }
-
-/* Path of page: heading names works and no project, so path ends with its name. Who hears page
-   skips mark between names, and mark stands outside link, so no line runs under it. Browser that
-   knows no text for them keeps first `content`. */
-.path { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; margin-bottom: 10px;
-  color: var(--soft); font-size: 15px; }
-.path a { color: inherit; text-underline-offset: 3px; }
-.path span::before { content: "›"; content: "›" / ""; margin-inline: 8px; }
 
 /* Choices: each is radio that looks as button. */
 .choices label { display: flex; align-items: center; min-height: 44px; padding: 8px 18px;
@@ -97,7 +93,7 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .about { margin-top: 14px; color: var(--soft); max-width: 38em; }
 .notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
 
-/* Languages: one small choice for each, on right of path, or above it where both find no room. */
+/* Languages: one small choice for each, on right of heading, or above it where room is short. */
 .languages { display: flex; flex-wrap: wrap; gap: 6px; float: right; margin: 0 0 10px 16px; }
 .languages label { min-height: 32px; padding: 2px 12px; font-size: 14px; }
 
@@ -121,6 +117,8 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
   vector-effect: non-scaling-stroke; }
 #curve-frame { stroke: var(--ink); }
 #curve-code { stroke: var(--accent); }
+#ghost-frame { stroke: var(--ghost-ink); }
+#ghost-code { stroke: var(--ghost-accent); }
 .mark { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column;
   justify-content: space-between; padding-left: 3px; border-left: 1px dashed var(--line);
   color: var(--soft); font: 400 11px/1.35 var(--mono);
@@ -136,6 +134,10 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .keys dt::before { content: ""; display: inline-block; width: 16px; margin-right: 8px;
   border-top: 2px solid var(--ink); vertical-align: middle; }
 .keys .code dt::before { border-color: var(--accent); }
+.keys .ghosts dt::before { height: 7px; border-color: var(--ghost-accent);
+  border-bottom: 2px solid var(--ghost-ink); }
+.keys .ghosts dd { color: var(--soft); }
+.absent { visibility: hidden; }  /* Place stays, so nothing moves as person plants fault. */
 .keys dd { flex: none; max-width: 60%; font: 400 16px/1.4 var(--mono); text-align: right; }
 .waits { margin-top: 8px; color: var(--soft); font-size: 15px; }
 .notes { margin-top: -16px; color: var(--soft); font-size: 14px; line-height: 1.4; }
@@ -239,7 +241,7 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
   .page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
     align-content: start; padding-inline: 32px; }
   .view { display: grid; gap: 16px; align-self: start; position: sticky; top: 24px; }
-  .stage { width: min(100%, max(240px, calc(100vh - 372px))); margin: 0; }
+  .stage { width: min(100%, max(240px, calc(100vh - 396px))); margin: 0; }
   .cost { display: grid; grid-template: auto 1fr / 1fr 1.12fr; gap: 6px 32px; }
   .times { position: static; padding: 0; }
   .notes { grid-column: 1; margin: 0; }
@@ -271,12 +273,15 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
         <div class="curve" role="img" aria-labelledby="axis slow">
           <div id="levels"></div>
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+            <path id="ghost-frame"/><path id="ghost-code"/>
             <path id="curve-frame"/><path id="curve-code"/></svg>
           <div id="marks"></div>
         </div>
         <dl class="keys">
           <div class="code"><dt id="budget"></dt><dd id="script"></dd></div>
           <div><dt data-word="NameInterval"></dt><dd id="interval"></dd></div>
+          <div id="ghosts" class="ghosts absent"><dt data-word="NameGhost"></dt>
+            <dd id="ghost"></dd></div>
         </dl>
         <p id="waits" class="waits" hidden data-word="LineWaits"></p>
         <p id="status" class="heard" role="status"></p>
@@ -307,11 +312,6 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
   <div class="side">
     <header>
-      <nav class="path" lang="en">
-        <a href="@ADDRESS@" data-word="NameRepository"></a>
-        <span><a href="@ADDRESS@" data-word="NameDomain"></a></span>
-        <span data-word="NameProject"></span>
-      </nav>
       <h1 data-word="HeadPage"></h1>
       <p class="lead" data-word="Lead"></p>
     </header>

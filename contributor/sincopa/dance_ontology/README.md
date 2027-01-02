@@ -113,9 +113,12 @@ URL it already has, listed below.
 ## Published pages
 
 The project stands behind each page that it publishes. The title of each one is its whole path, and
-the same path stands as links above its short heading. `tools/title.nim` gives both to the Explorer,
-the Reference and the Simulation. The home page gets them from koch, and the page of turns from the
-probe that builds it. The pictures of the cards stand in `pages/pictures/`.
+its heading is short. A page to read shows the same path as links above that heading. The Explorer
+and the Simulation show no such links, since a person uses them as programs.
+
+`tools/title.nim` gives the title to both and to the Reference, and the links to the Reference
+alone. The home page gets them from koch, and the page of turns from the probe that builds it. The
+pictures of the cards stand in `pages/pictures/`.
 
 The home page links each other page. At the repository root,
 `nim r koch build-home contributor/sincopa/dance_ontology` builds it from this table (`GUIDE.md`,

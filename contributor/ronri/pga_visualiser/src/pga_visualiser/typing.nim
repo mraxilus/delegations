@@ -17,9 +17,9 @@
 ##   | `joinLines`     | `TextFieldInputType::HandleBeforeTextInsertedEvent`    |
 ##
 ## Windows parts two of these otherwise, and `as_windows` says which.
-##   Read in source of Chromium on 2026-12-28, and never run here, since each run was on Linux:
-##     `ShouldSkipSpaceWhenMovingRight` of `editing_behavior.h`;
-##     `selectTrailingWhitespaceEnabled` of `settings.json5`.
+##   They are `ShouldSkipSpaceWhenMovingRight` of `editing_behavior.h` of Chromium, and
+##     `selectTrailingWhitespaceEnabled` of its `settings.json5`.
+##   `wine` of build script holds both to browser that has those habits (`SYSTEMS` of `alike.ts`).
 ## Browser parts Chinese, Japanese and Thai by dictionary, and letters of two scripts from another.
 ##   Here run of any letters is one word. Cost: those names step in longer strides than on page.
 ##   Space of no width is sign here, and one letter of equations takes blank before it there.

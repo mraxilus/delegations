@@ -5,6 +5,7 @@
 ##   Cost: change that means to change answers changes digest too, and its writer puts it here.
 ##     Digest names call and not text, so suite of that call shows what changed.
 ##   Cost: text that no list here holds can still part both backends.
+##   Page copies object deep where native code hands over pointer, so this suite counts that too.
 
 {.experimental: "strictFuncs".}
 
@@ -37,6 +38,8 @@ const  #  Fix digests, and texts beside shared ones.
     "lo mlatu cu blabi .i ri xi pa no no no no no no no no no no no no no no cu klama",
   ]
     ## List texts with pronoun of each kind, one with subscript past 32 bits.
+  TEXT_HELD = "lo gerku .e lo mlatu cu blabi to ri klama toi .i lo ri tricu goi cy. ku cu barda"
+    ## Hold sumti that `.e` joins, parenthesis and possessor, whose nodes other texts lack.
   TEXTS_BROKEN = [
     "mi klma le zarci", "mi nelci le do", "mi klama .i do nelci le .i la .djan. cu klama",
     "zoi gy. sun .gy mi klama", "mi cusku lu do klama .i mi nelci le .i do sipna li'u",
@@ -61,6 +64,22 @@ const  #  Fix digests, and texts beside shared ones.
     "(slaka 14 17 \"pei\" 1970 2240 (basna 45))", "(denpa 17 18 \".\" 2240 2240)",
   ].join("\n")
     ## Write syllables of `mi na jimpe` as `tsicrepu` does, with one unclear sound.
+
+
+
+#[ Copies ]#
+
+when defined(js):
+  proc watchCopies() {.importjs: "(function() { const copy = nimCopy; " &
+    "globalThis.nodesCopied = 0; globalThis.copyUnwatched = copy; " &
+    "nimCopy = function(target, source, type) { " &
+    "if (source?.is_terminal !== undefined) globalThis.nodesCopied += 1; " &
+    "return copy(target, source, type); }; })()".}
+    ## Count each node of tree that script copies from here on, with nodes that it holds.
+    ##   Node is object that names itself leaf or none, which no other object of script does.
+
+  proc countCopied(): int {.importjs: "(nimCopy = copyUnwatched, nodesCopied)@".}
+    ## Give that count, and stop.
 
 
 
@@ -126,3 +145,19 @@ suite "Internal: Backends":
       let digest = part.answers.digest
       checkpoint $part
       check digest == DIGESTS[part]
+
+
+  test "Search for pronouns copies no node of tree in page":
+    when defined(js):
+      for text in SAMPLES.mapIt(it[1]) & @TEXTS_PRONOUN & TEXT_HELD:
+        checkpoint text
+        let reading = text.readTextMarked
+        watchCopies()
+        var tree = reading.tree
+        tree.children.setLen 0  # Change makes script copy tree, so count shows that it counts.
+        check countCopied() > 1
+        for nif in [reading.toNif, text.readTextParts.reading.toNifParts]:
+          watchCopies()
+          discard nif.references({low(KindPronoun)..high(KindPronoun)})
+          check countCopied() == 0
+    else: skip()  # Native code hands over pointer, and `tests/probes.nim` counts its work.

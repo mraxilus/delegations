@@ -315,7 +315,7 @@ proc scaleScreen*(): float = SCALE_SCREEN
 
 
 proc setScaleScreen*(scale: float) = SCALE_SCREEN = scale
-  ## Set that scale; `screen.followScale` alone does, before frame is laid out.
+  ## Set that scale; entry of window alone does, from that window, before frame is laid out.
 
 
 proc roundScreen*(length: float): float = floor(length * SCALE_SCREEN + 0.5 + HAIR) / SCALE_SCREEN

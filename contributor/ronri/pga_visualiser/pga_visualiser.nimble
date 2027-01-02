@@ -1,6 +1,6 @@
 # Package description read by Atlas and nimble; requirements live here (Article II.8).
 
-version = "0.1.41"
+version = "0.1.43"
 author = "Emmanuel M. Smith"
 description = "Interactive visualiser of rigid geometric algebra objects and operations."
 license = "Prosperity-3.0.0"
@@ -16,6 +16,8 @@ srcDir = "src"
 #     That series first lexes seven operator characters (Nim pull request 26074).
 #     Library's head spells its operators with them.
 #   See PROVENANCE.md, Dependencies and vendoring.
+# Tallier stands in this repository, and its clone holds glazier too, which opens window.
+#   So one requirement serves both, and `nim.cfg` names folder of each.
 requires "nim == 2.4.4"
 requires "https://gitlab.com/mraxilus/replications#681633c"
-requires "tallier#d4dcaa89ee0332675a9e368fb5102632f1dca326"
+requires "tallier#9d8d4635b3d73061a8aee0ff0bdd8a04ac8838f8"

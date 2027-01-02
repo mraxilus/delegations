@@ -19,8 +19,10 @@ import ../../src/tsicrepu
 const  #  Locate each file that names messages, and fix samples.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir  ## Hold directory of project.
   TEXTS_NAMING = [
+    staticRead(ROOT / "app" / "page" / "actions.nim"),
     staticRead(ROOT / "app" / "page" / "shown.nim"),
     staticRead(ROOT / "app" / "page" / "speech.nim"),
+    staticRead(ROOT / "app" / "page" / "ways.nim"),
     staticRead(ROOT / "pages" / "speech.html"),
   ]
     ## Hold text of each file of page that names messages.

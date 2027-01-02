@@ -154,6 +154,10 @@ that answer.
 **Fingers and pens come as themselves.** SDL3 would send the first finger as a mouse too, so two
 hints turn that off. A finger comes as a share of the window, so no scale touches it.
 
+**The click that brings a window forward acts in it at once**, as in a browser on Linux and Windows
+(recalled). SDL3 drops that click by its own default, and a hint turns that off. The suite holds it
+on X11. Wine hands the click over with or without the hint, so nobody saw it on Windows.
+
 **`postEvent` puts an act of a script on the queue that acts of a person come from.** So a scripted
 run goes the whole way. It writes the number of the window into the event, because Dear ImGui drops
 an event that names no window.
@@ -299,6 +303,22 @@ over each other.
   border.** The page lays each part of a line of one pixel or less over the part before it. So the
   ink of both holds the alpha of its colour. Without that, up to 42 of 255 were missing where a line
   turns back, and up to 18 at a round corner.
+- **What a page moves goes from whole pixels to between two.** Chromium sets a box on whole pixels
+  first, and `translate` takes it on from there. So `moved` stands beside the box. Rejected: a box
+  whose edges fall anywhere. Its size would then be a part of a pixel, which no page gives it.
+  - Each sharp edge covers a pixel by 1/256, and a round one goes through the walk of outlines.
+  - A sharp box is cut out of its own shadow by whole pixels even so, and a round one by its curve.
+  - Under a clear border, the page fills a sharp box, lays the border over it, and cuts both by the
+    round edge. Two inks do that here, and the lower one holds how clear the border is.
+- **Text that turns is turned after its points are rounded.** Skia rounds the turn to 1/1,024, and
+  takes out of the size by how much that stretches a letter. Each step stands in `toPlacing`.
+  - A line that goes along an axis stands on whole pixels across it. Any other one stands at
+    quarters both ways.
+  - The page sets the corner of what it turns on a whole pixel first, but not where the turn is
+    none. So the mark of a shut section stands where `addText` puts it, and jumps by half a pixel at
+    most as it begins to turn.
+- **The shadow of text is placed from where the text stands on the screen**, which is rounded first.
+  Each letter casts its own, so they add up where letters stand close.
 - **A number that is none draws nothing at a place, and counts as zero in a style.** A canvas leaves
   out such a point, and a style sheet drops such a value. It comes at run time, as where a part has
   no size yet and a program divides by it.
@@ -379,10 +399,31 @@ Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01
 | Lines and filled outlines | 66.0 M | 263,225 | 19,947 | 117 | 0 |
 | All of them, in cuts and groups | 61.0 M | 686,712 | 184,698 | 2,114 | 32 |
 
-- **Of the 50 pixels that part by more, 31 make up one letter**, which stands a quarter of a pixel
-  off (Text). The other 19 stand at round corners of six boxes, 13 of them at one box, by up to 38.
-  A round box has other pixels at some places of the page, which Ink names.
-- **The table leaves out each box, shadow and line that crosses a seam of the page.** A page is
+**What moves and what turns was drawn so on 2027-01-02.** Each row holds 216 things, at five scales.
+Those that cross a seam are left out again, but for text, which no seam changes.
+
+| Things | Pixels | Apart by 1 of 255 | By 2 | By 3 to 6 | By more |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Boxes that moved | 2.5 M | 787,239 | 30,122 | 1,548 | 8 |
+| Boxes that moved with their shadows | 3.5 M | 1,028,847 | 39,257 | 3,912 | 2 |
+| Rectangles of a drawing | 2.4 M | 664,610 | 41,538 | 2,294 | 466 |
+| Tips with their text | 1.9 M | 167,088 | 42,824 | 232 | 38 |
+| Text that turned | 80.4 M | 312,725 | 71,042 | 25 | 0 |
+| Text over its soft shadow | 20.3 M | 1,468,565 | 647,893 | 144,886 | 279 |
+
+- **The 466 pixels of rectangles stand at the round corners of six.** A round box has other pixels
+  at some places of the page, which Ink names.
+  - A round rectangle under a border that is thicker than the rectangle fills up, and the page
+    leaves a hole. One of 30 by 20 px under a border of 40 px parts in 191 pixels, by 255.
+  - A border of less than a pixel around a rectangle of one pixel parts at both ends, by up to 110.
+- **Shadows of letters part by up to 7 where many lie over each other**, since each layer is
+  rounded. At a blur of 12 px that is 10. Of the 279 pixels past that, 262 stand in six words, each
+  at one letter or its shadow. That letter stands a quarter of a pixel off (inferred), as in one
+  tip.
+- **In the first table, 50 pixels part by more, and 31 of them make up one letter.** It stands a
+  quarter of a pixel off (Text). The other 19 stand at round corners of six boxes, 13 of them at one
+  box, by up to 38.
+- **Both tables leave out each box, shadow and line that crosses a seam of the page.** A page is
   drawn in tiles of 254 pixels, and an outline that crosses an edge of one is walked anew in each.
   Such an outline comes out otherwise there, by up to 82 of 255 in a few pixels. A window has no
   such tiles.
@@ -392,7 +433,7 @@ Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01
 - Cost: no cut with round corners, no dashes, and no colour that changes across a box. No user asked
   for one (repository issue 1986).
 
-### How the card draws it
+## How the card draws a pane
 
 - **Each patch is coverage alone, in one byte for each pixel**, so one letter serves every colour.
   Letters depend on the level of their colour too, as on the page (Ink).
@@ -426,7 +467,7 @@ Of the second one, 0.1 ms is the work of `plans.nim`, and the software in place 
 rest.
 
 *Checked.* `suite_panes.nim` of `tests/window` runs at each scale (Suites of the window). It holds
-38 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
+58 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
 also holds that a frame that shows the same inks nothing and takes no memory, and that a program
 loses no setting. The scripts that drew the pages stand on repository issue 2025.
 
@@ -439,6 +480,10 @@ way, round a share by one step, or ask the card for a name that nobody uses.
 Tests catch 42. One of the others takes a pixel more of a margin, and one asks later for a blur that
 is refused anyway. The third lets a text stand at a place that is no number. Such a number turns to
 the lowest whole one on x86, and to zero on ARM, where that text would show.
+
+282 more were planted on 2027-01-02 in the lines that move, turn and shade. Tests caught 234, and
+tests that came of the others catch 11 more. The last 37 widen a margin, or move a bound that no
+window comes near. A review named ten rules that could go unnoticed, and tests hold each one now.
 
 **Unverified:** a real graphics card, whose blending can round in another way.
 
@@ -646,7 +691,7 @@ its own. The header of the module maps its names to those of a page.
 
 - **Glazier answers controls itself, without Dear ImGui.** `contributor/ronri/pga_visualiser` draws
   each control itself already. 2,978 lines of C++ there bend that library to what a page does.
-  - Cost: the input of languages that compose their letters has to be written here.
+  - Letters that a person composes, as in Japanese, come whole from the system (Fields).
 - **The program declares each control in each frame**, and keeps no object for one. A panel then
   shows what its data says, and nothing has to be told that a row left.
   - Cost: a row out of view is declared too, so that `Tab` finds it. A frame of 3,000 controls takes
@@ -715,6 +760,31 @@ its own. The header of the module maps its names to those of a page.
     each program. So a second window leaves the shape over the first one alone.
   - 15 faults were planted by hand, and 13 fail a test. The other two keep a picture until SDL3
     ends, or count for a system that lacks one.
+
+### What stands over what
+
+**What is declared later stands over what came before, and a sheet can have a rank that `Tab` goes
+by.** A page parts both orders too: its document gives that of `Tab`, and `z-index` the other.
+
+- **`Tab` goes by rank first, and by the order of the frame within one rank.** So a program draws
+  from the lowest sheet up, and its drawer under all others can still come last.
+  - Rejected: a level for what stands on top. The program would then draw in one order and declare
+    in another, or the pane would sort what it gets.
+- **The pointer meets a round corner by whole pixels of the screen, as Chromium has it.** The
+  browser asks for the pixel whose upper left corner is the place of the pointer. So a corner is met
+  up to one pixel before its curve at the left and the top, and exactly at the other two.
+  - The rule was held against 304,000 places of six boxes (2027-01-02). At scales 1, 1.5 and 2 it
+    parts at 411, 393 and 216 of them, and at scale 1.25 at 4,054. The first three are boxes that
+    stand between two pixels. At 1.25 the browser cuts each number to 64ths (inferred).
+  - A page also meets such a box within one pixel outside its left and upper edge. Glazier keeps to
+    the edge, as for each other box.
+  - Chromium lets no corner of `<input type=range>` through, so a slider takes no `radius`.
+  - Cost: a move of the pointer over 120 controls reads 81 bytes more, of 13,232. The corners of the
+    boxes under it make 73 of these, since the probe `moveOver` reads so much less without them.
+- **`cut` scrolls nothing for `Tab`**, as `overflow: clip` of a page does not. `overflow: hidden`
+  does.
+- **`shift` moves a part together with its glide**, and a write to `top` ends the glide. A bar needs
+  the second, and rows that grow above what shows need the first.
 
 ### Where the page and the window part
 
@@ -802,7 +872,54 @@ The suite leaves these out of the comparison, each by name.
   of them, and 24 were planted by hand, as a group that ends at a part inside it. Tests catch 231,
   and one does not build. Of the 14 that pass, one only makes `Tab` slower, and one counts for a
   finger that went exactly 15.05 px. The others can change nothing.
+- **Verified by 125 more in what stands over what, and in what a screen reader asks** (2027-01-02).
+  A script made them, and tests catch 112. Of the other 13, three cost time alone. None of the
+  others shows, as a corner of one pixel in place of none. 50 more were planted by hand, and each
+  one fails.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
+
+## What a screen reader hears and asks
+
+**`standing` lists what stands in the last frame, and `click`, `write` and `stepBy` act on it by
+name.** A browser keeps a tree of its page for the screen reader, and a window has none. AccessKit
+is to carry both to the system (repository issue 2025), and nothing of it stands here yet.
+
+- **Glazier knows where a control stands and what it can do, and the program knows its words.** So a
+  row holds the name of the program, its box, its holder and its state. Value and role come from the
+  program too, since it hands the one over and chooses the other.
+- **The names of a frame stand in one text, one after the other.** A frame that nobody asks then
+  allocates none of them.
+  - Cost: a frame of 120 controls runs 24% more instructions, 123,000 in place of 100,000. 11,000 of
+    these copy the names, and the rest move a larger box. That is some microseconds of a frame.
+  - Rejected: a name for each box. Each name that the program puts together, as `row 7`, would take
+    memory in each frame.
+- **A click waits for a frame that had no act to answer.** A press can enable the button that the
+  reader presses next, and only the frame after the answer shows that.
+  - Cost: a click that comes right after a letter is answered in the fifth frame. That is 83 ms, at
+    60 frames in a second.
+- **`write` and `stepBy` are done at once**, so each one tells its end, and the keyboard stays.
+  Later acts wait for the frame that answers them. A button that saves would else come before the
+  text.
+- **The text that a number shows already changes nothing.** It can hide figures, and the reader
+  cannot tell. Rejected: to take it, which made 1,234,567.891 into 1,235,000.
+- **Several steps are one act**, and one undo takes them back. Rejected: an act for each, since a
+  million of them took 6.7 s.
+
+**Chromium 159 was asked 500 times over the bus of the system (AT-SPI), with keys of a person among
+the asks.** The suite plays the same acts, and no state parts but for the list here (2027-01-02).
+
+- **A click of the reader on a button on which `Space` is down presses it once.** A button of the
+  mouse that is down presses again as it lifts. Both are as on the page, which was asked so by hand.
+- **A press of a slider gives it the keyboard alone.** Chromium sends its handle to the middle then,
+  as if a hand had pressed there. Nobody chose that place.
+- **A slider without a step moves by a hundredth of its way**, as by an arrow. Chromium moves it by
+  1, which is the whole way of a slider from 0 to 1.
+- **`Tab` after the last control goes to the first one**, as for a person (Controls).
+- **Text of a reader lands in a field of text too.** Chromium on Linux refuses that, and takes a
+  number alone. On Windows it takes text (recalled).
+- **A text that says no number changes none.** The bus gives numbers alone, so the page was not
+  asked.
+- **Unverified:** a screen reader at work. Nothing here speaks to one yet.
 
 ## Fields
 
@@ -839,6 +956,9 @@ each control.
 - **A pointer over the line of a text counts as at its start, and one under it as at its end.** So
   does one on the room that a high field has over and under its line. A finger counts by its place
   across alone. The page was asked in seven pairs of size and height, and for a finger in one.
+  - On Windows, a mouse counts by its place across alone too. Chromium on Linux showed that by the
+    switch `editingBehaviorType=1`, which gives it the habits of Windows (2027-01-02). No browser on
+    Windows was asked.
 - **A text slides under the pointer only once that marked something**, and then until its button
   lifts. So a click near the edge of a long text moves nothing, however long it lasts.
   - 260 random presses at both edges were compared with the page. One slides by a pixel less, which
@@ -1786,13 +1906,15 @@ around the shape can reach.
   for its user (Pane over the scene).
 
 *Checked.* These authorities hold it, each in `test_letters.nim` or `test_shapes.nim`. The last
-three are digests of all pixels, whose shapes come from a generator that the suite and a script
+four are digests of all pixels, whose shapes come from a generator that the suite and a script
 share.
 
 - **The area of each shape**, by samples of each pixel. The mean pixel stands at most 0.02 from it,
   where a full one is 1.
 - **Pictures of Chromium**, in `pictures_page.nim`: letters of a font face that is ours, their halos
   and shadows, turned letters, boxes, borders and lines.
+- **400 random letters that Chromium turned**, each eighth one by a quarter of a circle
+  (2027-01-02). Each pixel is that of the page.
 - **1,600 random letters and halos of Chromium, and 1,068 shadows.** The generator doubles points,
   lays curves on one line, and draws ovals and cusps.
 - **1,500 random boxes, borders and shadows of a style sheet**, circles among them.
@@ -2101,8 +2223,8 @@ They draw a word, its halo, a panel, the top of a tall border and a curve.
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
 They draw four more of a graph of 5,000 points. The first one inks it. In the next ones it begins to
 slide, slides within the blocks that were inked, and brings a new block into sight. They declare the
-120 controls of a list, and move the pointer over them. They lay out a list of 60 names that stands
-open, and type a letter that only the last name begins with.
+120 controls of a list, list them for a screen reader, and move the pointer over them. They lay out
+a list of 60 names that stands open, and type a letter that only the last name begins with.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and

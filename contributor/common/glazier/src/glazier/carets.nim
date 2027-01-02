@@ -34,6 +34,8 @@ type  #  Define acts of person on field, and what they leave.
     Copy, Cut, Paste,
     PasteMarked,  # Put in what person marked last in any window, as middle button lifts on Linux.
     Raise, Lower,  # Move number by one step.
+    StepByProgram,  # Move number by so many steps, which `by` counts.
+    WriteByProgram,  # Put text in place of all, as act that is done.
     Carry,  # Move number along with pointer.
     CarryEnd,
     Undo, Redo,
@@ -393,9 +395,9 @@ func take*(
   of Act.Paste: caret.put(steps, field, pasted, bytes_most, Edit.Whole)
   of Act.Undo: result = steps.stepBack
   of Act.Redo: result = steps.stepOn
-  of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.Carry, Act.CarryEnd, Act.Open,
-      Act.OpenByProgram, Act.Blank, Act.Light, Act.Take, Act.TakeByProgram, Act.Step, Act.Page,
-      Act.End:
+  of Act.Copy, Act.Enter, Act.Escape, Act.Raise, Act.Lower, Act.StepByProgram,
+      Act.WriteByProgram, Act.Carry, Act.CarryEnd, Act.Open, Act.OpenByProgram, Act.Blank,
+      Act.Light, Act.Take, Act.TakeByProgram, Act.Step, Act.Page, Act.End:
     discard
   # End run of typing where caret or marks moved by themselves; press at same place ends none.
   const acts_changing = {Act.Letters, Act.Cut, Act.Paste, Act.PasteMarked}

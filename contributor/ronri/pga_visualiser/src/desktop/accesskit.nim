@@ -149,7 +149,7 @@ proc `==`*(a, b: Tag): bool {.borrow.}
 
 #[ Nodes ]#
 
-# Mark every binding `sideEffect`, as `opengl` does and for its reason.
+# Mark every binding `sideEffect`, since compiler takes imported body for pure.
 {.push header: HEADER, sideEffect.}
 
 proc initNode*(role: Role): ptr Node {.importc: "accesskit_node_new".}

@@ -652,13 +652,14 @@ rule that the parser holds already (II.9). The cost is that a build of this libr
 parser.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `9be6d84bcbe49c20b6f1a77aad546751ea3bd26c`, version
-  0.9.7, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `contributor/common/tallier`, version 0.6.1, and
-  `contributor/common/glazier`, version 0.9.0, under the same licence. So one pin moves all three.
+  `contributor/bangu/ricysoho`. The commit is `3bf6ab6792327ac7b9a133a7ad94b51859a1c684`, version
+  0.9.11, under Prosperity 3.0.0, the licence of this repository.
+- The same clone gives `contributor/common/tallier`, version 0.8.1,
+  `contributor/common/glazier`, version 0.18.0, and `contributor/common/tailor`, version 0.6.4,
+  under the same licence. So one pin moves all four.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
-- The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-01, a trial outside
+- The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-02, a trial outside
   the repository ran that parser and this one over the texts of the recordings. Each read as many
   words, in the three ways of `drive`. The reading of the Architect ran so on version 0.6.0 alone,
   on 2026-12-27. Nobody ran the counts by loudness again.
@@ -677,13 +678,11 @@ tree stands there, since other projects own them.
 - `tallier` measures the times that the sidebar shows, and only while it shows them.
 - `tools/page.nim`, `tools/drive.nim`, the collector and the reporter of the suite copy those of
   `rictadni` (II.9). Each file names its original.
-- The build asks `koch name-pages` for the path above the heading, so no file here copies an
-  address of it. Koch reads each one from the `README.md` of the repository, of `bangu` or of this
-  project. A copy in the shell would go stale each time that koch links one more page.
-- It finds the page by its title, so `Message.PageTitle` and the row in `README.md` say the same
-  words. `test_page.nim` holds that.
-- Each page that a build writes runs koch once more. That took 0.5 s on 2026-12-31, on the machine
-  of this delegate, with koch compiled before.
+- No path stands over its name, since a person uses it as a program, as the Architect ruled (#2008).
+  The row of the page in `README.md` has the state `tool` for that. The title of its tab still names
+  the whole path, and the home page of the project links it.
+- Koch finds that row by the title, so `Message.PageTitle` and the row say the same words.
+  `test_page.nim` holds that, and that the shell holds no path.
 
 **The model runs inside the browser, so the voice never leaves the device.** A page on claude.ai can
 fetch only its own files, and the recordings of the Architect are private for now (#919D13). The
@@ -745,8 +744,9 @@ stands behind the text of the page, on a line of its own. The browser suite hold
   gone, and the page holds two states of it.
 - Rejected: the name `Listen anew`. It says what happens, and still leaves no way to go on after a
   stop.
-- `Escape` closes the card first and then the times, or the times first where the key is in them.
-  The page of `rictadni` does the same with its panel.
+- `Escape` closes the part of the sidebar that holds the key. Elsewhere it closes the card first,
+  then the times, and then the settings. The page of `rictadni` does the same with its panel. A file
+  of settings can give `Escape` to another action, and the page then closes nothing with it.
 
 **The page never leaves the microphone on.** It gives it back where the person stops, where the
 model fails, and where the browser breaks the tap or ends the device. That holds also where one of
@@ -818,7 +818,7 @@ to 16 of 18 came right.
 **The drive gives each text the width that a person sees.** The Chromium of the store rounds each
 glyph to whole pixels, unless the flag `--font-render-hinting=none` stands in `FLAGS_CHROMIUM`. So a
 text that leaves its box for a person could pass there. In each mode, the suite reads the texts of
-the path, the heading and the buttons. It fails where each one is a whole number of pixels wide.
+the heading and the buttons. It fails where each one is a whole number of pixels wide.
 Measured by hand on 2026-12-31: `Open a recording` is 121 px wide without the flag, and 123.02 px
 with it.
 
@@ -873,15 +873,142 @@ one, so the page goes on to follow live speech. Elsewhere it is the first one be
   the lines changed. So the text would move by one line each time that the sidebar opens and closes.
 - A page at its end can stop to follow live speech once a card opens there. The chosen syllable
   stays, and the longer text below it puts the end further away.
-- **The cost: a text shorter than the window can move, since nothing can scroll there.** On a phone,
-  the last of seven syllables goes down by 54 pixels, since the bar takes a second line beside the
-  sidebar. With four such phrases it goes down by 236, as the lines above it wrap (2027-01-01).
-- The buttons stay in one line beside the sidebar, and scroll there. On a phone they would take five
-  lines, and move that text by 200 pixels more.
+- **A text shorter than the window stays too**, as the shared sidebar lengthens such a page until it
+  can scroll. Without that, the last syllable of one phrase went down by 54 pixels on a phone, and
+  that of four phrases by 172 (2027-01-02). The mode `short` of `browser/suite_speech.nim` holds it.
+- **The cost: the first line below the bar of a phone can move once, and then stays there.** The bar
+  takes a second line beside the sidebar. Where that line would hide the syllable, the shared
+  sidebar shows it 28 pixels below the bar. In a window of 390 pixels, that came at 63 of 84 places
+  of a long text. The text went down by 28 to 60 pixels, and no text moved as the times closed
+  (2027-01-02).
+- So the page reads the place of its syllable once the sidebar has moved it. It would else take the
+  first syllable of a short line for it. That one starts no line once the lines are long again, and
+  the text then moves by one line. The suite holds that at eight lines.
+- Where the bar takes no new line, a pressed syllable that it hides in part stays so, since the
+  person pressed what they saw.
+- **The buttons take as many lines beside the sidebar as without it, and scroll there.** One line in
+  place of two moves a short text up, and the page cannot scroll above its start to undo that. A
+  card on its first syllable then left the page 52 pixels further down, with `Listen` behind the
+  bar. Five lines in place of two would move the text down by 200 pixels.
+- A window under 331 pixels gives the buttons three lines, and two beside the sidebar. So that fault
+  stays there.
 
 **A key that moves to a button scrolls nothing.** `×` of the times gives the key back to the button
 `Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
 browser scrolled by 388 pixels at that act, although the button was in sight (2027-01-01).
+
+## Ways of input
+
+**One table names each action of the page, and button, key, typed line and file all read it.** The
+Architect asked that each way of input alone reach every action (#1935D4). `app/page/actions.nim`
+holds the table, and `contributor/common/tailor` derives the readers of lines and files from it. One
+dialogue of that module takes them all in `app/page/ways.nim`. So each action runs in one place.
+
+- **A person types the name of an action, or the words of its button**, as `clear` or `copy text`. A
+  word that is one letter off waits for a yes, so a slip of the finger empties no page.
+- **A syllable goes by its number, or as `next`, `previous`, `first` or `last`.** The page shows no
+  number, since a test page stays light. So a person types `last`, and steps from there.
+- **The field stands under the buttons, and `/` leads to it.** Rejected: the menu of `rictadni`,
+  which opens over the page. It lists things that a person searches, and this page has none.
+
+**The file of settings is the source of each setting and each key.** It is a text of NIF, which the
+browser keeps, and a card shows it in the sidebar. The page has one setting, `times`, and three
+first keys. A change of a setting rewrites its value alone, so a comment of a person stays.
+
+- A line that the page cannot read loses itself alone, and the card names it.
+- A text that a whole other one replaced stays behind the button `Bring back the text before`. The
+  page forgets those at its end.
+- A key goes by what it types, so `/` leads to the field on a German keyboard too. Where a key types
+  no letter, digit or sign of the list, it goes by its own name or its place.
+- A file can come from another person, so the name of a key opens no element of the page.
+- **Cost:** two pages in one browser share the text, and the last one that writes it wins.
+- **Cost:** the page shows nothing where a file names a key that no keyboard has.
+
+**A browser lists files only after a press, so a voice alone opens none.** The page then leads to
+the button, and says to press `Enter`. The drive meets this too, since an event of a script is no
+press either. A voice cannot open the microphone either, since nothing hears it before that. These
+are the two exceptions to #1935D4 here.
+
+**`listen` is one button that turns, and `hear` and `stop` are its two halves.** So `stop` never
+opens a microphone, and `hear` never closes one. Each says so where there is nothing to do.
+
+**The mode `typed` of the drive reaches each action by lines alone, and then by keys alone.** It
+judges each one by what the page shows after it. It also loads, breaks, swaps and keeps the file.
+The native suite `test_actions.nim` holds the table, the places of syllables and the first file.
+
+**The module doubles the script of the page**, from 0.66 to 1.35 MB, and the voice adds 0.09 MB. So
+the page opens 30 ms later, 90 ms after its bytes came. A typed line takes 0.6 ms, and 14 ms the
+first time. These are medians of 12 openings and 41 lines, on the machine of this delegate on
+2027-01-02. The lines were timed before the voice came.
+
+**Three parts are copies, since no version of `tailor` on `main` gives them (II.9).** They name a
+pressed key, save a file, and bring a text back. `curator/teacher` and `rictadni` hold the
+originals. Version 0.7.0 of `tailor` is to give all three (#2384), and the copies go with the pin to
+it.
+
+## Lines by voice
+
+**A phrase between two pauses is a command where it is one of 23 known lines, and is text
+otherwise.** The page cannot know what speech is for, so the whole phrase decides alone. `ko vimcu`
+is a command, and `ko vimcu fa do` is text. A command leaves the text once its pause is heard.
+
+- `src/tsicrepu/matches.nim` finds the known line that stands nearest to what was heard, by the
+  letters that must change. A sound that is not clear counts half.
+- `app/page/commands.nim` parts commands from text. Its suite says 400 speeches of text, commands
+  and answers, and holds the text that is left against a plain rule.
+- `SAYINGS` of `app/page/actions.nim` pairs each line with the one that a person types. So voice
+  runs through the same dialogue as each other way of input.
+- **Rejected:** a word that opens each command, as `ko` alone. It would cut lojban text, which holds
+  `ko` too.
+- **Cost:** nobody can write such a line alone as text by voice. They say it with one more word.
+
+**The page obeys, asks or writes, by how far the phrase stands from the line.** One clear letter and
+one unclear one can go wrong before it asks. Past three eighths of the line, the phrase is text.
+
+- **The first bound counts letters, and no share of the line.** Two letters make other words also
+  where the line is long, as in `ko jarco lo lisri`, which asks for a story.
+- **A phrase that is other words is text**, as `ko citka`, which says to eat. One letter parts it
+  from `ko ciska`. The build finds such phrases in the list of root words, and adds each line with
+  `do` in place of `ko`. Cost: other words one letter away still run the line.
+- **Where the page doubts, the phrase stays in the text until a yes.** So a wrong doubt loses
+  nothing. Cost: a yes that the person types leaves the phrase there.
+- **The page always asks before a voice empties it**, since somebody else can speak too. A yes or
+  a no takes at most one unclear letter, because `ko'i` and `co'i` stand one letter from `go'i`.
+- It also asks where a second line stands less than one letter further.
+- A question lapses as the person goes on with other words, so a later `go'i` of their text answers
+  nothing. A phrase with no clear syllable does not count as going on.
+
+| Each line three times, 2027-01-02 | Lines | Heard | With doubt | As text | As other line |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Eight voices that the first trial used too | 552 | 504 | 35 | 13 | 0 |
+| Five other voices | 345 | 283 | 56 | 6 | 0 |
+
+- `Heard` counts `ko vimcu` too, which the page asks about in any case. One doubt named another
+  line, where two lines stood alike.
+- The bounds were set with both groups in view, so the second group is no fresh test.
+- None of 410 phrases of plain speech and noise was taken for a line. The nearest stood at 0.43 of
+  a line.
+- **These figures are likely better than those of a person.** All 13 voices are of Kokoro, and the
+  model learned from its speech. Nobody has said a line to the page yet.
+- No subcommand repeats this trial, since the voices of Kokoro stay out of the repository.
+
+**A voice stops the writing and leaves the microphone open, because it could else never start it
+again.** The page then rests: it writes nothing, and only `ko tirna` or a typed `hear` wakes it. The
+button `Stop` closes the microphone as before. So rest is a state of the voice alone.
+
+- **Each speech holds its own rest.** The model still owes the end of a speech after the microphone
+  stops, and the page promised to write none of it.
+- The page obeys one phrase before it writes the next one, also where the model gives both at once.
+- Some browsers copy only after a press. The page then leads to the button, as it does for files.
+
+**The mode `spoken` of the drive reaches each action by voice alone, at the width of a phone.** The
+suite answers in place of the model, since no recording that is free to take says these lines. It
+also holds that the text stays in its place as the page asks. By hand on 2027-01-02, one voice of
+Kokoro spoke six lines into the false microphone of Chromium, and each one ran.
+
+**A model wrote the 23 lines, and no skilled reader checked them yet (XIII.10).** The parser of
+`ricysoho` reads each one, and `suites/test_commands.nim` holds that. It also holds that no two
+lines differ by less than three letters, save `go'i` and `na go'i`.
 
 ## Pace of the page
 
@@ -960,38 +1087,39 @@ one is a window of live speech. A count takes about 1 min on the machine of this
   were timed on the machine of this delegate on 2027-01-01.
 
 **`tests/probes_page.nim` works the built page as a person does, and the guard of `tallier` counts
-each act.** Ten acts stand there. The page opens, draws a whole text, and draws one more piece of
-speech below it. A card opens, moves to an unclear syllable and closes, and the times open and
-close. The last two acts copy the NIF and clear the text. `tests/costs_page.nim` holds the counts,
-and the drive compares them by `tests/browser/guard_page.nim`.
+each act.** Thirteen acts stand there. The page opens, draws a whole text, and draws one more piece
+of speech below it. A card opens, moves to an unclear syllable and closes. The times and the
+settings each open and close, and a typed line opens the times. The last two acts copy the NIF and
+clear the text.
+
+`tests/costs_page.nim` holds the counts, and the drive compares them by
+`tests/browser/guard_page.nim`.
 
 - **The text has 930 syllables**, and the passage has 926. To draw or to copy a longer text costs
   more. A press costs about the same number of steps there, since the page searches by halves.
 - **A stand-in takes the place of the worker.** So no model is loaded, and no clock of a machine
   decides a count. The guard counts nothing inside a worker, and `tests/probes.nim` counts the
   listener as compiled.
-- **Each count is exact, so the guard takes no band.** Six runs on 2027-01-01 gave the same counts,
-  three of them beside six busy programs. One run takes 6 to 15 s.
+- **Each count is exact, so the guard takes no band.** Six runs on 2027-01-02 gave the same counts,
+  three of them beside six busy programs. One run took 5 to 8 s.
+- **The guard counts the page as it ships**, since each part of it is pinned. So no change outside
+  this project moves a count.
 - **Where a change of cost is meant, `recount` writes the counts again.** The commit that holds them
   says what the cost buys. A new Chromium in the store asks for a `recount` too. Where
   `LOJBAN_CHROMIUM` names another one, the guard says that it did not run.
 - **Each act must leave its mark on the page**, or the guard stops. Else an act that broke would
   only look cheaper, and the next `recount` would keep it so.
-- **Five faults were planted by hand on 2027-01-01, and the guard failed on each one.** The sidebar
+- **Five faults were planted by hand on 2027-01-02, and the guard failed on each one.** The sidebar
   was laid out twice. A style of each syllable hung on the open sidebar. Each piece of speech drew
   the whole text again. A card closed, and left the sidebar open. The page sought the first syllable
   in sight one by one.
-- **Most of what the times cost there is a search for the step of the clock.** The clock of a
-  guarded page stands still, so `tallier` reads it 200,000 times before it gives up. The clock of a
-  real page moves, so that search should end sooner, and nobody timed it here. Version 0.8.1 of
-  `tallier` should leave it out under the guard (#1698).
 - **It counts how often the browser lays the page out, and never how long that takes.** So a style
   that makes each layout of a long text slower passes. The time to paint counts nowhere either.
 - **What a handler leaves to a promise counts nowhere**, as what the page does once the clipboard
   answers, or once the browser decoded a recording.
 - **No act reaches the sound of a card, the microphone or a window as narrow as that of a phone.**
-  Nor does one reach the keys `Escape` and `Alt+P`, or the copy of the text. An answer of the worker
-  while the times are open has no act either.
+  Nor does one reach a key, a change of the file by hand, or the copy of the text. An answer of the
+  worker while the times are open has no act either.
 
 **`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
 way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of

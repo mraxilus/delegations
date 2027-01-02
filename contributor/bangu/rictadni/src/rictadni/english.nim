@@ -8,6 +8,8 @@
 ##   | MEANINGS                 | every meaning lists give                                |
 ##   | toTokens(english)        | lowercase content words of English                      |
 ##   | isHolding(english, t)    | whether English holds each token of `t`                 |
+##   | bases(token)             | base forms token can have, as `file` of `files`         |
+##   | isHoldingForm(english, b)| whether English holds `b`, or word of that base form    |
 ##   | meanings(english)        | every meaning whose English holds each word given       |
 ##   |--------------------------|---------------------------------------------------------|
 ##
@@ -29,7 +31,8 @@
 ##   Tokens of one letter, and function words of `WORDS_FUNCTION`, are dropped.
 ##   So article or preposition of gloss leads nowhere and never narrows phrase.
 ##     Cost: list is judgement, not standard; word it holds cannot be searched alone.
-##     Cost: no stemming, so `files` finds nothing `file` finds (open question in PROVENANCE).
+##     Cost: lists are never stemmed, so `files` and `file` lead apart, and search asks for base
+##         form where word finds nothing (`search.nim`).
 ##   Cost: every module importing this one compiles longer (PROVENANCE.md, Figures).
 ##     Reading every word of English notation, and both sorted tables, add that time.
 
@@ -58,6 +61,24 @@ const WORDS_FUNCTION* = [
   "or", "so", "someone", "something", "the", "to", "with",
 ]
   ## Hold English function words glosses use as glue, never as content; sorted for search.
+
+const ENDINGS = [
+  ("ches", "ch"), ("shes", "sh"), ("ies", "y"), ("men", "man"), ("ses", "s"), ("ves", "f"),
+  ("xes", "x"), ("zes", "z"), ("ing", "e"), ("ing", ""), ("est", "e"), ("est", ""), ("es", "e"),
+  ("es", ""), ("ed", "e"), ("ed", ""), ("er", "e"), ("er", ""), ("s", ""),
+]
+  ## Hold endings that Morphy of WordNet detaches, each with what it puts there, longest first.
+  ##   Table is that of `wordnet.py` of NLTK, which joins nouns, verbs and adjectives here.
+  ##     It adds `ves` to rules of WordNet itself.
+  ##     Order is of this project: Morphy gives every form that its words hold.
+  ##   Cost: `er` and `est` are endings of adjectives there, and noun loses them here too, so `beer`
+  ##       has base form `bee`.
+  ##   Cost: word that doubles its last letter, as `running`, or changes inside, as `mice`, never
+  ##       has its base form, since WordNet lists such words one by one.
+  ##     So do `studied`, `happiest` and `knives`, which have none of `study`, `happy` and `knife`.
+
+const LETTERS_REPLACED = ENDINGS.mapIt(it[1].len).max
+  ## Count letters of base form at most that its word can lack at same place, as `an` of `men`.
 
 static:
   doAssert WORDS_FUNCTION.isSorted,
@@ -108,6 +129,35 @@ func isHolding*(english: string, tokens: openArray[string]): bool =
   for token in tokens:
     if not english.isHolding(token): return false
   true
+
+
+func bases*(token: string): seq[string] =
+  ## List base forms token can have, each once, that of longest ending first.
+  ##   No list is asked, so form can be no word: caller takes first one that finds something.
+  for (ending, replacement) in ENDINGS:
+    if not token.endsWith(ending): continue
+    let base = token[0..^ending.len+1] & replacement
+    if base.toTokens == @[base] and base notin result: result.add base
+
+
+func isHoldingForm*(english, base: string): bool =
+  ## Test English holds base form as whole word, or word that has it among its base forms.
+  ##   Case is ignored, as `isHolding` does.
+  ##   Base forms are listed only for word that begins as `base` does, since search asks this of
+  ##       each gloss of index.
+  let count_alike = max(1, base.len - LETTERS_REPLACED)
+  var at = 0
+  while at < english.len:
+    let first = at
+    while at < english.len and english[at] in strutils.Letters: inc at
+    var count = 0  # Letters that word and base form begin with alike.
+    while count < count_alike and first + count < at and
+        english[first+count].toLowerAscii == base[count]: inc count
+    if count == count_alike:
+      let word = english[first..<at].toLowerAscii
+      if word == base or base in word.bases: return true
+    while at < english.len and english[at] notin strutils.Letters: inc at
+  false
 
 
 func textEnglish*(meaning: Meaning): string =

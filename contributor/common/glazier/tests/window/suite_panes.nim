@@ -28,8 +28,8 @@ const  #  Fix random scenes, and how far window may stand from both references.
   SIZE_MOST = 60.0  ## Bound size of letters in them.
   LIGHT_APART_PAGE = 3  ## Bound how far light stands from that of page, of 255.
     ##   Browser rounds light otherwise than card, once for each thing that lies over other one.
-    ##   One pixel of 36,960 stands that far, 52 stand 2 away, and others 1 at most.
-  (SCENE_FAR, LIGHT_APART_FAR) = (14, 20)
+    ##   One pixel of 63,360 stands that far, 248 stand 2 away, and others 1 at most.
+  (SCENES_FAR, LIGHT_APART_FAR) = (14..18, 20)
     ## Name first scene whose shapes run far past window, and bound how far light stands then.
     ##   Page draws in tiles, and cuts sides of such shape at edge of each.
     ##     It then puts both ends at quarter of pixel, so whole side can stand eighth of pixel off.
@@ -164,13 +164,66 @@ proc addScene(pane: var Pane, rank: int) =
   of 17:
     pane.addLine([place(-90_000, -45_000), place(60, 34), place(40, 60_000)], gray(0), 3)
     pane.addLine([place(-50_000, 30_000), place(50_000, -29_900)], gray(255, 0.6), 0.7)
-  else: pane.addInside(
+  of 18: pane.addInside(
     [
       place(-50_000, -50_000), place(50_000, -50_000), place(50_000, 50_000),
       place(-50_000, 50_000), place(-50_000, -50_000), place(16, 14), place(20, 40), place(60, 30),
     ],
     gray(20, 0.7)
   )
+  of 19: pane.addBox(
+    (12.0, 10.0, 50.0, 34.0),
+    StyleBox(radius: 8, ground: gray(40), border: gray(250), thickness: 1),
+    moved = place(0.3, 0.65)
+  )
+  of 20: pane.addBox(
+    (12.4, 10.0, 50.0, 34.0),
+    StyleBox(radius: 9, ground: gray(20, 0.9), border: gray(255, 0.4), thickness: 2),
+    moved = place(0.5, -0.3)
+  )
+  of 21: pane.addBox(
+    (14.0, 12.0, 46.0, 32.0),
+    StyleBox(
+      ground: gray(230, 0.5),
+      border: gray(20, 0.7),
+      thickness: 1,
+      shadow: Shadow(colour: gray(0, 0.6), x: 1, y: 3, blur: 5, spread: 1)
+    ),
+    moved = place(-0.4, 0.35)
+  )
+  of 22: pane.addBox(
+    (14.0, 12.0, 46.0, 32.0),
+    StyleBox(radius: 7, ground: gray(230), shadow: Shadow(colour: gray(0, 0.6), y: 4, blur: 8)),
+    moved = place(0.45, 0.2)
+  )
+  of 23: pane.addRectangle(
+    (14.3, 12.6, 44.0, 30.0),
+    StyleBox(radius: 5, ground: gray(20, 0.6), border: gray(250), thickness: 1.5)
+  )
+  of 24: pane.addRectangle(
+    (14.3, 12.6, 44.5, 30.0), StyleBox(ground: gray(250, 0.5), border: gray(20, 0.8), thickness: 3)
+  )
+  of 25:
+    let
+      line = lay("Point p", 14)
+      edge = floor(SCALE) / SCALE  # Border of one pixel, which page cuts to whole ones of screen.
+      (wide, high) = (line.width + 2 * (8 + edge), line.height + 2 * (5 + edge))
+      moved = place(0.35, 0.6)
+    pane.addBox(
+      (12.0, 10.0, wide, high),
+      StyleBox(radius: 6, ground: gray(30), border: gray(200), thickness: 1), moved
+    )
+    pane.addText(FACE, line, 20 + edge, 15 + edge, gray(250), moved)
+  of 26:
+    let line = lay("Angle q", 16)
+    pane.addShade(FACE, line, 12.3, 10.4, Shadow(colour: gray(0), x: 1, y: 1.5, blur: 2))
+    pane.addText(FACE, line, 12.3, 10.4, gray(250))
+  of 27:
+    pane.addTextTurned(
+      FACE, lay("Line q", 15), 20, 16.3, gray(10), turn = 33, about = place(30, 24.8)
+    )
+  else:
+    pane.addTextTurned(FACE, lay("Ag.", 17.3), 24, 14, gray(250), turn = 90, about = place(33, 23))
 
 
 
@@ -488,7 +541,7 @@ proc hold() =
           for shift in [0, 8, 16]:
             apart = max(apart, abs(int(light shr shift and 0xff) - light_page))
         checkpoint &"scene {scene}"
-        check apart <= (if scene < SCENE_FAR: LIGHT_APART_PAGE else: LIGHT_APART_FAR)
+        check apart <= (if scene in SCENES_FAR: LIGHT_APART_FAR else: LIGHT_APART_PAGE)
         inc count
       check count > 2  # Each scale has few of them.
 

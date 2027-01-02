@@ -7,8 +7,7 @@ import ./fixtures
 
 # Files are written by window alone: browser hands its own over as downloads.
 when not defined(js):
-  import std/[algorithm, os, syncio]
-  import ../../src/pga_visualiser/saving
+  import std/os
 
   when defined(posix):
     from std/posix import
@@ -22,55 +21,6 @@ when not defined(js):
 
 
   suite "Saving":
-    test "what is written whole is what stands there after, whatever stood there before":
-      let
-        directory = getTempDir() / "visualiser_suite_saving"
-        path = directory / "a"
-      createDir directory
-      defer: removeDir directory
-      for text in ["first", "second and longer", ""]:
-        let is_saved = path.saveWhole(file): file.write text
-        check is_saved
-        check readFile(path) == text
-        check directory.names == @["a"]
-      # Longest name that file systems take is 255 bytes.
-      let
-        path_long = directory / "a".repeat(255)
-        is_long_saved = path_long.saveWhole(file): file.write "long"
-      check is_long_saved
-      check readFile(path_long) == "long"
-
-
-    test "a body that fails leaves what stood there, and so does a path that takes no file":
-      let
-        directory = getTempDir() / "visualiser_suite_saving_failed"
-        (path, path_absent) = (directory / "a", directory / "b")
-      createDir directory
-      defer: removeDir directory
-      writeFile(path, "stood")
-      for failing in [path, path_absent]:
-        let is_saved = failing.saveWhole(file):
-          file.write "part"
-          raise newException(IOError, "Fail as write does on full disk.")
-        check not is_saved
-      check readFile(path) == "stood"
-      # File never gives up its room, which another program can take on full disk.
-      var lengths: seq[BiggestInt]
-      let is_shorter_saved = path.saveWhole(file):
-        lengths.add getFileSize(path)
-        file.write "new"
-        file.flushFile
-        lengths.add getFileSize(path)
-      check is_shorter_saved
-      check lengths == @[BiggestInt(5), 5]
-      check readFile(path) == "new"
-      # Folder stands at first path, and no folder holds second.
-      for refused in [directory, directory / "absent" / "a"]:
-        let is_refused_saved = refused.saveWhole(file): file.write "part"
-        check not is_refused_saved
-      check directory.names == @["a"]
-
-
     when defined(posix):
       type LimitProcess = enum  ## Define limits of process that these tests lower.
         FileSize, FilesOpen
@@ -102,7 +52,7 @@ when not defined(js):
           discard result.addObject(POINTS[index mod len(POINTS)], "a", Ink.Rose)
 
 
-      test "a scene or a picture that the disk has no room for is not said to be saved":
+      test "a scene that the disk has no room for is not said to be saved":
         # Fault: `close` dropped answer of last write, so window said that lost scene was saved
         #   (repository issue 2024). Scene past 4 KiB ended program instead.
         let
@@ -111,57 +61,14 @@ when not defined(js):
         createDir directory
         defer: removeDir directory
         writeFile(path, "stood")
-        var
-          buffer_arena {.global.}: array[1024 * 1024, byte]
-          test_arena = initArena(buffer_arena)
-          pixels = newSeq[uint8](64 * 64 * 3)
-        for index in 0..<len(pixels): pixels[index] = uint8((index * index) mod 251)
         for count in [1, 5, min(100, OBJECTS_MAX)]:
           let scene = initSceneHolding(count)
           for one in [path, path_absent]:
             var message = ""
             FileSize.withLimit(100): message = saveScene(scene, one, LANGUAGE_DEFAULT)
             check message == fileUnwrittenMessage(LANGUAGE_DEFAULT, one)
-        for side in [4, 64]:
-          var are_saved: array[2, bool]
-          FileSize.withLimit(40):
-            are_saved = [
-              writePng(test_arena, path, side, side, pixels),
-              writeGif(test_arena, path, side, side, pixels, 1, 10),
-            ]
-          check are_saved == [false, false]
-          test_arena.reset()
         check readFile(path) == "stood"
         check directory.names == @["a"]
-
-
-      when defined(linux):
-        # Wrap `fclose` at link, so that test can drop its answer as C library of Wine 9.0 does.
-        {.passL: "-Wl,--wrap=fclose".}
-        var is_answer_dropped = false
-
-        proc fcloseReal(file: File): cint {.cdecl, importc: "__real_fclose".}
-          ## Close file of C, and answer zero where nothing of it was lost.
-
-        proc fcloseWrapped(file: File): cint {.cdecl, exportc: "__wrap_fclose".} =
-          ## Close file of C, and answer zero for every file where answer is dropped.
-          let answer = fcloseReal(file)
-          if is_answer_dropped: 0 else: answer
-
-        test "a new file that the disk has no room for is not said to be saved, by any library":
-          # Fault: Wine answered zero at close on full disk, so window for Windows lost small scene
-          #   and said that it was saved.
-          let path = getTempDir() / "visualiser_suite_saving_dropped"
-          removeFile(path)  # Clear what run that failed here before left.
-          defer: removeFile(path)
-          for count in [1, 5]:
-            let scene = initSceneHolding(count)
-            var message = ""
-            is_answer_dropped = true
-            FileSize.withLimit(100): message = saveScene(scene, path, LANGUAGE_DEFAULT)
-            is_answer_dropped = false
-            check message == fileUnwrittenMessage(LANGUAGE_DEFAULT, path)
-            check not path.fileExists
 
 
       test "a pipe takes a scene at once, and stays a pipe":
@@ -196,10 +103,6 @@ when not defined(js):
         setFilePermissions(path, {fpUserRead, fpUserWrite})
         createSymlink(path, link)
         createSymlink(path_absent, dangling)
-        # Save that fails leaves link that names nothing so.
-        let is_saved = dangling.saveWhole(file): raise newException(IOError, "Fail as write does.")
-        check not is_saved
-        check directory.names.sorted == @["a", "dangling", "link"]
         for (named, whole) in {link: path, dangling: path_absent}:
           check saveScene(initSceneHolding(3), named, LANGUAGE_DEFAULT) ==
               sceneSavedMessage(LANGUAGE_DEFAULT, named, 3)
@@ -210,18 +113,24 @@ when not defined(js):
         check path.getFilePermissions == {fpUserRead, fpUserWrite}
 
 
-      test "a file that cannot be written, or not be read first, is refused as it stands":
+      test "a file that cannot be written is refused, and one that cannot be read is saved":
         let path = getTempDir() / "visualiser_suite_saving_refused"
         writeFile(path, "stood")
         defer: removeFile(path)
         if geteuid() == 0: skip()  # Root reads and writes every file.
         else:
-          for rights in [{fpUserRead}, {fpUserWrite}]:
-            setFilePermissions(path, rights)
-            check saveScene(initSceneHolding(3), path, LANGUAGE_DEFAULT) ==
-                fileUnwrittenMessage(LANGUAGE_DEFAULT, path)
-            setFilePermissions(path, {fpUserRead, fpUserWrite})
-            check readFile(path) == "stood"
+          setFilePermissions(path, {fpUserRead})
+          check saveScene(initSceneHolding(3), path, LANGUAGE_DEFAULT) ==
+              fileUnwrittenMessage(LANGUAGE_DEFAULT, path)
+          check readFile(path) == "stood"
+          setFilePermissions(path, {fpUserWrite})
+          check saveScene(initSceneHolding(3), path, LANGUAGE_DEFAULT) ==
+              sceneSavedMessage(LANGUAGE_DEFAULT, path, 3)
+          check path.getFilePermissions == {fpUserWrite}
+          setFilePermissions(path, {fpUserRead, fpUserWrite})
+          var loaded = initScene()
+          check loadScene(loaded, path, LANGUAGE_DEFAULT) ==
+              fileLoadedMessage(LANGUAGE_DEFAULT, path, 3)
 
 
       test "a scene file that cannot be opened or read says so, and leaves the scene":

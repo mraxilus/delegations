@@ -15,6 +15,11 @@
 ##   | `refused`    | browser has no microphone, and file holds no audio                        |
 ##   | `missing`    | server lacks model, while microphone works                                |
 ##   | `asked`      | server lacks model, which page learns while browser asks for microphone   |
+##   | `typed`      | suite runs each action by typed line alone, then by key alone, and works  |
+##   |              | file of settings                                                          |
+##   | `spoken`     | suite runs each action by voice alone; it answers in place of worker,     |
+##   |              | since no recording that is free to take says those lines                  |
+##   | `short`      | text is shorter than window of phone, in words of page as they ship       |
 ##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
 ##   |--------------|---------------------------------------------------------------------------|
 ##
@@ -33,10 +38,10 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, math, sequtils, strutils]
 
-import ../../app/page/[exchanges, files, words]
+import ../../app/page/[actions, exchanges, files, words]
 from ../../app/page/browser import countBelow, firstBelow, scrollToEnd, topOf
-import ../../src/tsicrepu/[listening, waves]
-import ../suites/scorer
+import ../../src/tsicrepu/[leaves, listening, waves]
+import ../suites/[scorer, speaker]
 import ./[probes, report]
 
 
@@ -76,13 +81,25 @@ const  #  Fix what each mode reads, and what it expects.
     ## Fix level of recording that stands for quiet microphone.
     ##   Loudest sample of `gli` in `SPOKEN` is then 0.009 of 1, beside 0.033 of `BAU`.
   PIXELS_HIDDEN = 10.0  ## Fix how much of chosen syllable bar hides, of 42 that line takes.
+  PIXELS_LINE = 42  ## Fix step from one line of syllables to next.
   PIXELS_NEAR = 84
     ## Hold how near its end page follows new syllables, as `app/page/speech.nim` has it.
   PIXELS_RING = 4.0  ## Hold room that `pages/speech.html` gives ring of button that key is at.
+  PIXELS_UNDER = 28.0
+    ## Hold how far below bar shared sidebar shows syllable that bar would hide as it opens.
+    ##   It is `GAP_BAR` of `ricysoho/sidebar`, which exports it to nobody.
+    ##   Bar takes second line on phone then.
+  LINES_WALKED = 8  ## Fix lines that suite opens and closes times at.
   ASKS_SILENT = 3  ## Count pieces of microphone that suite reads while card plays.
   LEAVES_LIVE = 6
     ## Fix syllables that suite waits for, up to next pause, before it stops microphone.
     ##   `SPOKEN` has 7, of which 5 stand before its second pause, and model can join last two.
+
+
+type TurnMicrophone = object  ## Define action that opens or stops microphone.
+  action: Action
+  is_done: proc (): bool  ## Tell whether page shows it.
+
 
 proc waitFor(is_done: proc (): bool) {.async.} =
   ## Wait until page shows what suite asks for.
@@ -108,6 +125,12 @@ proc hear(file: string) {.async.} =
   await giveFile(cstring(ADDRESS_RECORDINGS & file), cstring(file))
   await waitFor(proc (): bool = Message.StateDone.isSaid)
 
+
+
+proc typeLine(line: string) =
+  ## Write line into field and press Enter.
+  writeIn("line", cstring(line))
+  submit("line-form")
 
 
 proc checkCard() =
@@ -191,7 +214,7 @@ proc checkGlyphs() =
   ##   Text can come to whole width by chance, so one with part of pixel is enough.
   ##   Siblings: `curator/knower/tests/browser/suite_page.nim` (#2133), and suite of page of
   ##       `rictadni` (#2142), which hold same (II.9).
-  let widths = widthsText(".place a, .brand, .row .chip")
+  let widths = widthsText(".brand, .row .chip")
   expectThat widths.anyIt(abs(it - round(it)) >= STEP_LAYOUT), "text has part of pixel; got `" &
       $widths & "`"
 
@@ -200,10 +223,10 @@ proc checkWidth() =
   ## Hold that each part is as wide as bar of page, and that line breaks at its edge alone.
   ##   Fault that it pins: text stopped at 828 pixels in every wider window (#1920).
   let heard = byId("heard").getBoundingClientRect()
-  for selector in [".place a", ".brand", ".row", "#status", ".about", ".about summary"]:
+  for selector in [".brand", ".row", "#status", ".about", ".about summary"]:
     let left = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().left.to(float)
     expectThat abs(left - heard.left.to(float)) < 1, "`" & selector & "` starts where text does"
-  for selector in [".tools", ".row", "#status", ".about"]:
+  for selector in [".tools", ".row", ".state", ".about"]:
     let right = DOCUMENT.querySelector(cstring(selector)).getBoundingClientRect().right.to(float)
     expectThat abs(right - heard.right.to(float)) < 1, "`" & selector & "` ends where text does"
 
@@ -230,6 +253,24 @@ proc expectStill(place: JsObject, top: float, act: string) =
       "` pixels"
 
 
+proc checkShort() {.async.} =
+  ## Hold that text shorter than window stays where it is as sidebar opens.
+  ##   Fault that it pins: last syllable moved by 54 pixels on phone, where bar takes second line
+  ##       then, since such page could not scroll.
+  DOCUMENT.querySelector(cstring("details")).open = false  # Open sources would let page scroll.
+  expectThat countBelow() == 0, "short text ends inside window"
+  for selector in [".leaf", ".leaf:last-of-type"]:
+    let
+      leaf = DOCUMENT.querySelector(cstring(selector))
+      top = leaf.topOf
+    discard leaf.click()
+    await waitFor(proc (): bool = isSettled(true))
+    leaf.expectStill(top, "card of `" & selector & "` in short text")
+    discard byId("card-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    leaf.expectStill(top, "closed card of `" & selector & "` in short text")
+
+
 proc checkSide() {.async.} =
   ## Hold that sidebar hides no syllable, and that text stays where person reads it.
   ##   Faults that it pins: card stood over 45 syllables (#1920). Times opened above text on phone,
@@ -251,13 +292,14 @@ proc checkSide() {.async.} =
       top = place.topOf
     discard opener.click()
     await waitFor(proc (): bool = isSettled(true))
-    place.expectStill(top, "sidebar that opens")
+    let top_open = if top < bar.bottomOf: bar.bottomOf + PIXELS_UNDER else: top
+    place.expectStill(top_open, "sidebar that opens")
     expectThat isApart("side", "heard"), "text ends beside sidebar"
     expectThat DOCUMENT.querySelector(cstring(".row")).getBoundingClientRect().height.to(float) <=
         height_row + 2 * PIXELS_RING, "buttons take no more lines beside sidebar"
     discard closer.click()
     await waitFor(proc (): bool = isSettled(false))
-    place.expectStill(top, "sidebar that closes")
+    place.expectStill(top_open, "sidebar that closes")
     expectThat not "side".isShown, "sidebar goes once it holds nothing"
 
   # Open times beside card, then close card alone.
@@ -285,13 +327,38 @@ proc checkSide() {.async.} =
     await waitFor(proc (): bool = isSettled(false))
     read.expectStill(top_read, "card of syllable that bar hides")
 
-  # Choose syllable that stands right below bar, which takes more lines on phone as sidebar opens.
-  WINDOW.scrollBy(0, leaf.topOf - bar.bottomOf)
-  discard leaf.click()
-  await waitFor(proc (): bool = isSettled(true))
-  expectThat leaf.topOf - bar.bottomOf >= -1, "bar hides nothing of syllable that person chose"
-  discard byId("card-close").click()
-  await waitFor(proc (): bool = isSettled(false))
+  # Choose syllable right below bar, then one that bar hides in part, and close its card.
+  #   Bar takes more lines on phone as sidebar opens, and would hide both there.
+  for pixels in [0.0, PIXELS_HIDDEN]:
+    WINDOW.scrollBy(0, leaf.topOf - bar.bottomOf + pixels)
+    let (top, bottom) = (leaf.topOf, bar.bottomOf)
+    discard leaf.click()
+    await waitFor(proc (): bool = isSettled(true))
+    let top_open = if bar.bottomOf > bottom: bar.bottomOf + PIXELS_UNDER else: top
+    leaf.expectStill(top_open, "card of syllable of which bar hid `" & $pixels & "` pixels")
+    discard byId("card-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    leaf.expectStill(top_open, "closed card of syllable of which bar hid `" & $pixels & "` pixels")
+
+  # Open and close times at each of several lines.
+  #   First syllable of wide line can follow others in short one, which page must not take for it.
+  #   Each line starts from same scroll, since text that moved would else bring last line back.
+  let start = WINDOW.scrollY.to(int)
+  var place_last: JsObject
+  for turn in 1..LINES_WALKED:
+    WINDOW.scrollTo(0, start + turn * PIXELS_LINE)
+    let
+      place = firstBelow(".leaf", bar)
+      top = place.topOf
+    expectThat place != place_last, "line " & $turn & " is next one"
+    place_last = place
+    discard byId("times-open").click()
+    await waitFor(proc (): bool = isSettled(true))
+    let top_open = if top < bar.bottomOf: bar.bottomOf + PIXELS_UNDER else: top
+    place.expectStill(top_open, "line " & $turn & " as times open")
+    discard byId("times-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    place.expectStill(top_open, "line " & $turn & " as times close")
 
   # Stand at end of page, which then follows new syllables; open sources would lengthen that end.
   DOCUMENT.querySelector(cstring("details")).open = false
@@ -419,7 +486,7 @@ proc runRecordings() {.async.} =
   expectThat isFocused("#times-open"), "key goes on from button that opens times"
   checkCard()
   checkEscape()
-  for selector in [".place a", ".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
+  for selector in [".leaf", ".leaf.gap", ".break", ".stop", "#status", "#blank"]:
     let contrast = readContrast(cstring(selector))
     expectThat contrast >= CONTRAST_LEAST,
         "text `" & selector & "` stands out; got `" & $contrast & "`"
@@ -679,6 +746,12 @@ proc runMissing() {.async.} =
     await giveFile(ADDRESS_RECORDINGS & SPOKEN, SPOKEN)
     await waitFor(proc (): bool = Message.StateNoModel.isSaid)
 
+  # Work what needs no model, whose words stand until next act.
+  typeLine("fly")
+  expectThat "“fly”" in text("status"), "page answers line; got `" & text("status") & "`"
+  typeLine("")
+  expectThat Message.StateNoModel.isSaid, "next act says again that model does not work"
+
 
 proc runAsked() {.async.} =
   ## Hold that page keeps no microphone that person allows once model failed.
@@ -693,11 +766,332 @@ proc runAsked() {.async.} =
   expectThat Message.StateNoModel.isSaid, "page still says that model does not work"
 
 
+proc expectEach(
+  way: string; ask: proc (action: Action); turns: varargs[TurnMicrophone]
+) {.async.} =
+  ## Hold that one way of input alone reaches each action, by what page shows after it.
+  ##   Caller orders `turns`, and holds `reset` and `before`, which take other text of settings.
+  ##   Text holds syllables and nothing is open, as before first action; last one clears page.
+  ##   Two actions ask browser for file, which it lists only after press of person.
+  ##     Event of script is no press, and nor is voice, so page says what to press (#1935).
+  template expectIs(is_done: bool, action: Action) =
+    ## Hold that action left its mark.
+    expectThat is_done, way & " runs `" & $action & "`"
+  let count_played = countPlayed()
+  ask(Action.Syllable)
+  expectIs "card".isShown and count("[data-leaf='0'][aria-pressed=true]") == 1, Action.Syllable
+  ask(Action.Play)
+  await waitFor(proc (): bool = countPlayed() > count_played)
+  ask(Action.Close)
+  expectIs not "card".isShown, Action.Close
+  for is_open in [true, false]:
+    ask(Action.Times)
+    expectIs "times".isShown == is_open and not Message.ActionTimes.isSaid, Action.Times
+    ask(Action.Change)
+    expectIs "settings".isShown == is_open, Action.Change
+  ask(Action.Line)
+  expectIs isFocused("#line"), Action.Line
+  ask(Action.Text)
+  await waitFor(proc (): bool = Message.SpeechCopied.isSaid)
+  expectIs $textCopied() == text("heard").replace(" ", ""), Action.Text
+  ask(Action.Nif)
+  await nextFrame()
+  expectIs ($textCopied()).startsWith("(.nif"), Action.Nif
+  ask(Action.Save)
+  await waitFor(proc (): bool = Message.SettingsGiven.isSaid)
+  for (action, button) in {Action.Open: "#open", Action.Load: "#settings-open-file"}:
+    ask(action)
+    expectIs Message.LinePress.isSaid and isFocused(cstring(button)), action
+  ask(Action.Change)
+  for turn in turns:
+    ask(turn.action)
+    await waitFor(turn.is_done)
+  ask(Action.Clear)
+  expectIs count(".leaf") == 0, Action.Clear
+
+
+proc isMicrophoneOpen(): bool = text("listen") == Message.SpeechStop.words
+  ## Tell whether button offers to stop microphone.
+proc isMicrophoneClosed(): bool = text("listen") == Message.SpeechListen.words
+  ## Tell whether button offers to open it.
+let TURNS = [
+  TurnMicrophone(action: Action.Listen, is_done: isMicrophoneOpen),
+  TurnMicrophone(action: Action.Listen, is_done: isMicrophoneClosed),
+  TurnMicrophone(action: Action.Hear, is_done: isMicrophoneOpen),
+  TurnMicrophone(action: Action.Stop, is_done: isMicrophoneClosed),
+]
+  ## Hold actions of microphone in order that lines and keys run them.
+
+
+func toLine(action: Action): string =
+  ## Write line that runs action, and that turns switch.
+  case action
+  of Action.Syllable: $action & " 1"
+  of Action.Times: $action & " " & FLIP
+  else: $action
+
+
+proc runTyped() {.async.} =
+  ## Reach each action by typed line alone, then by key alone, and change, lose and bring back file.
+  watchPage()
+  watchPlayed()
+
+  # Ask empty page, type what nobody knows, and let slip of finger wait for yes.
+  for (line, message) in {
+    "text": Message.LineNothing, "play": Message.LineNoCard, "syllable 1": Message.LineNoSyllable
+  }:
+    typeLine(line)
+    expectThat message.isSaid, "`" & line & "` has nothing to take; got `" & text("status") & "`"
+  typeLine("stop")
+  expectThat Message.LineNotListening.isSaid and isMicrophoneClosed(), "`stop` opens no microphone"
+  typeLine("syllable")
+  expectThat Message.ActionSyllable.isSaid, "`syllable` says what it lacks"
+  typeLine("fly")
+  expectThat "“fly”" in text("status"), "page knows no `fly`; got `" & text("status") & "`"
+  typeLine("")
+  typeLine("before")
+  expectThat Message.SettingsFirst.isSaid, "no text came before first one"
+  await hear(SPOKEN)
+  typeLine("cleer")
+  expectThat count(".leaf") > 0 and "clear" in text("status"), "near miss empties nothing, but asks"
+  typeLine("yes")
+  expectThat count(".leaf") == 0, "`yes` lets it run"
+
+  # Reach each action by lines, then by keys that file gives.
+  await hear(SPOKEN)
+  await expectEach("line", proc (action: Action) = typeLine(action.toLine), TURNS)
+  await hear(SPOKEN)
+  var keys: seq[Key[Action]]
+  for action in Action:
+    let chord = "Alt+" & chr(ord('A') + ord(action))
+    keys.add initKey(chord, action, (
+      case action
+      of Action.Syllable: @[initText("1")]
+      of Action.Times: @[initThing(FLIP)]
+      else: @[]))
+  let given = initSettings[Action]().toFile(ROOT, [Action.Times], keys)
+  proc pressAlt(action: Action) =
+    ## Press key that file gives to action.
+    let letter = $chr(ord('A') + ord(action))
+    press(cstring(letter.toLowerAscii), cstring("Key" & letter), has_alt = true)
+  await giveText("settings-file", cstring(given))
+  await expectEach("key", pressAlt, TURNS)
+
+  # Take text of new person by key and by line, and bring back each one that stood there.
+  for action in [Action.Before, Action.Reset]:
+    pressAlt(action)
+    expectThat $textStored() == TEXT_FIRST, "key runs `" & $action & "`"
+    await giveText("settings-file", cstring(given))
+  typeLine("reset")
+  expectThat $textStored() == TEXT_FIRST, "line runs `reset`"
+  typeLine("before")
+  expectThat $textStored() == given, "line runs `before`"
+  typeLine("reset")
+
+  # Change file by hand and by line, and read what browser keeps.
+  typeLine("settings")
+  typeLine("times on")
+  expectThat "(times on)" in "settings-text".written and "times".isShown, "line writes into file"
+  expectThat $textStored() == "settings-text".written, "browser keeps file"
+  writeIn("settings-text", cstring(TEXT_FIRST.replace("Alt+P", "F2") & "(oops"))
+  expectThat not "times".isShown, "file closes times"
+  expectThat text("times-key") == "F2", "button shows key of file; got `" & text("times-key") & "`"
+  expectThat text("settings-problems").len > 0, "page names line that it cannot read"
+  press("F2", "F2")
+  expectThat "times".isShown, "key of file opens times"
+  let own = "settings-text".written
+  await giveText("settings-file", "ni'o")
+  expectThat Message.SettingsForeign.isSaid and "settings-text".written == own,
+      "file with no settings changes nothing"
+  typeLine("reset")
+  for text in [own, given, TEXT_FIRST, own]:
+    discard byId("settings-before").click()
+    expectThat "settings-text".written == text, "button goes round over each text of before"
+
+  # Give key that page uses itself to other action.
+  discard byId("times-close").click()
+  writeIn("settings-text", cstring(TEXT_FIRST.replace("Alt+P", "Escape")))
+  press("Escape", "Escape")
+  expectThat "times".isShown and "settings".isShown, "file gives Escape to other action"
+
+  # Type into field, where letter calls no action, and let browser refuse to keep text.
+  pressIn("line", "/", "Slash")
+  expectThat not isFocused("#line"), "key that types something stays with field"
+  press("/", "Slash")
+  expectThat isFocused("#line"), "it reaches field from elsewhere"
+  breakStorage()
+  writeIn("settings-text", cstring(TEXT_FIRST))
+  expectThat text("settings-problems") == Message.SettingsLost.words, "page says that text is lost"
+
+
+var BYTES_SAID = 0
+  ## Count bytes of all that listener heard in turn, as worker does; mutable, since each line that
+  ##   `say` says adds to them.
+
+
+func said(words: string): seq[Leaf] =
+  ## Give leaves of words, with pause after them.
+  toHeards(words & ".").toLeaves
+
+
+proc tell(leaves: seq[Leaf]) =
+  ## Give page leaves behind those before, as worker gives ones that it heard.
+  ##   Leaves of one speech come in order, so their bytes start at 0 in `said`.
+  var leaves = leaves
+  for leaf in leaves.mitems:
+    inc leaf.start, BYTES_SAID
+    inc leaf.finish, BYTES_SAID
+  answerAs(Answer(turn: turnFed(), kind: AnswerKind.Heard, leaves: leaves).toJs)
+
+
+proc say(words: string) =
+  ## Say words into microphone, and have page hear them at once.
+  let leaves = words.said
+  tell leaves
+  inc BYTES_SAID, leaves[^1].finish
+
+
+proc sayAction(action: Action) =
+  ## Say line that runs action; page asks before it empties itself.
+  let line =
+    case action
+    of Action.Syllable: "ko jarco lo krasi"
+    of Action.Times: (if "times".isShown: "ko mipri lo temci" else: "ko jarco lo temci")
+    else: SAYINGS.filterIt(it.line == $action)[0].said
+  let count_before = count(".leaf")
+  say(line)
+  if action != Action.Clear: return
+  expectThat count(".leaf") == count_before, "page asks before voice empties it"
+  say("go'i")
+
+
+proc hearSpoken(file: string) {.async.} =
+  ## Say recording into microphone, and wait until page heard all of it.
+  await sayLive(cstring(ADDRESS_RECORDINGS & file))
+  await waitFor(proc (): bool = countWaiting() == 0)
+
+
+proc runSpoken() {.async.} =
+  ## Reach each action by voice alone, and hold that text loses nothing else.
+  watchPage()
+  watchPlayed()
+  feedMicrophone(ord(AskKind.Samples), ord(AskKind.Finish), ord(AnswerKind.Heard))
+  discard byId("listen").click()
+  await waitFor(isMicrophoneOpen)
+  await hearSpoken(SPOKEN)
+  proc readText(): string = text("heard").replace(" ")
+    ## Read text of page as it goes to parser.
+  BYTES_SAID = readText().len
+  say("")
+  var before = readText()
+  let
+    first = DOCUMENT.querySelector(cstring(".leaf"))
+    top = first.topOf
+  template expectText(words: string) =
+    ## Hold whole text of page, and that it did not move.
+    expectThat readText() == before, words & "; got `" & readText() & "`"
+    expectThat abs(first.topOf - top) < 1, words & ", and text stays in its place"
+
+  # Say line among more words, which is text, then let question lapse.
+  say("ko vimcu fa do")
+  before.add "ko,vim,cu,fa,do."
+  expectText "line among more words is text"
+  say("ko vimcu")
+  expectText "line leaves text as page asks"
+  expectThat "voice".isShown and "clear" in text("status"), "page names what it asks about"
+  say("mi klama.go'i")
+  before.add "mi,kla,ma.go'i."
+  expectThat not "voice".isShown, "question lapses as person goes on"
+  expectText "answer without question is text"
+
+  # Say line with doubt, which stays in text until yes.
+  say("ko sosta")
+  before.add "ko,so,sta."
+  expectText "line that page half heard stays in text"
+  say("na go'i")
+  expectThat not "voice".isShown, "no ends question"
+  expectText "no changes nothing"
+  say("ko mapra")
+  say("go'i")
+  expectText "yes takes line that page half heard out of text"
+
+  # Change setting and take it back, then close card of syllable that leaves.
+  say("ko jarco lo temci")
+  expectThat "times".isShown, "voice opens times"
+  say("ko xruti")
+  expectThat not "times".isShown, "voice takes change back"
+  let leaves = "ko jarco lo temci".said
+  tell leaves[0..1]
+  discard DOCUMENT.querySelector(cstring(".leaf:last-of-type")).click()
+  expectThat "card".isShown, "syllable of command has its card until pause"
+  tell leaves[2..^1]
+  inc BYTES_SAID, leaves[^1].finish
+  expectThat not "card".isShown and "times".isShown, "card goes with its syllable"
+  say("ko mipri lo temci")
+
+  # Let page rest, which writes nothing and waits for its word, also inside one answer.
+  say("ko sisti")
+  expectThat Message.StateResting.isSaid and "voice".isShown, "page rests, and says what wakes it"
+  for words in ["mi klama", "ko jarco lo temci", "ko sisti"]: say(words)
+  expectThat not "times".isShown, "page that rests takes nothing else"
+  expectText "page that rests writes nothing"
+  say("ko tirna.coi.ko sisti.mi klama.ko tirna.ua nai")
+  before.add "coi.ua,nai."
+  expectThat Message.StateListening.isSaid and not "voice".isShown, "its word wakes page"
+  expectText "page writes what stands between its words alone"
+
+  # Reach each action, and take text of new person and one before.
+  typeLine("settings")
+  writeIn("settings-text", cstring(TEXT_FIRST & "#mine#"))
+  let own = $textStored()
+  for (action, text) in {Action.Reset: TEXT_FIRST, Action.Before: own}:
+    sayAction(action)
+    expectThat $textStored() == text, "voice runs `" & $action & "`"
+  typeLine("settings")
+  await expectEach("voice", sayAction, [
+    TurnMicrophone(
+      action: Action.Stop, is_done: proc (): bool = Message.StateResting.isSaid),
+    TurnMicrophone(
+      action: Action.Hear, is_done: proc (): bool = Message.StateListening.isSaid),
+  ])
+  expectThat isMicrophoneOpen(), "voice leaves microphone open throughout"
+
+  # Clear page and stop microphone while page rests, whose last words come after that.
+  BYTES_SAID = 0
+  await hearSpoken(SHORT)
+  BYTES_SAID = readText().len
+  say("")
+  say("ko sisti")
+  discard byId("clear").click()
+  await hearSpoken(SPOKEN)
+  expectThat Message.StateResting.isSaid and count(".leaf") == 0, "page rests on once it is clear"
+  discard byId("listen").click()
+  tell "mi klama".said
+  expectThat isMicrophoneClosed() and count(".leaf") == 0, "rest holds for words that come late"
+  await waitFor(proc (): bool = Message.StateDone.isSaid)
+  expectThat count(".leaf") == 0, "rest holds to end of its speech"
+  discard byId("listen").click()
+  await waitFor(isMicrophoneOpen)
+  expectThat Message.StateListening.isSaid, "next speech is written again"
+
+
+proc runShort() {.async.} =
+  ## Hold that text of one phrase, and of four, stays in place beside sidebar on phone.
+  ##   Fault that it pins: buttons took one line in place of two there, and text went up by 37
+  ##       pixels as card closed. Stretched words take more lines, and hide it.
+  await hear(SPOKEN)
+  await checkShort()
+  repeatHeard(4)
+  await checkShort()
+
+
 proc runStretched() {.async.} =
   ## Hold that each word shown comes from table, and that none leaves its box or window.
   let width = $DOCUMENT.body.getAttribute(cstring("data-width")).to(cstring)
   expectThat $WINDOW.innerWidth.to(int) == width, "window is `" & width & "` wide"
   discard byId("times-open").click()
+  discard byId("settings-open").click()
+  writeIn("settings-text", "(oops")  # Page then says what is wrong with it.
   await hear(SPOKEN)
   discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
   DOCUMENT.querySelector(cstring("details")).open = true
@@ -709,7 +1103,9 @@ proc runStretched() {.async.} =
   # Read long text with sidebar closed, then with each part of it open.
   discard byId("card-close").click()
   discard byId("times-close").click()
+  discard byId("settings-close").click()
   await waitFor(proc (): bool = isSettled(false))
+  await checkShort()
   repeatHeard(COPIES_HEARD)
   checkWidth()
   await checkSide()
@@ -729,6 +1125,9 @@ proc run() {.async.} =
   of "refused": await runRefused()
   of "missing": await runMissing()
   of "asked": await runAsked()
+  of "typed": await runTyped()
+  of "spoken": await runSpoken()
+  of "short": await runShort()
   of "stretched": await runStretched()
   else: expectThat false, "mode has suite; got `" & mode & "`"
   report "Mode `" & mode & "` ended with `" & $countFailures() & "` failures."

@@ -320,10 +320,16 @@ proc nameKeys() =
 
 proc placeRead(): JsObject =
   ## Find what person reads in text: what opened card, else first thing under bar; nil where none.
+  ##   Line that asks for name of thing goes first where it is in view.
+  ##     Gismu pressed brought it there, and it would leave window as text wraps beside card.
   ##   Card opened from menu has button of bar as its opener.
   ##   Opener of older card can be gone, or above window once person read on.
   ##   Style says how far bar reaches beside sidebar, where that of small window has two rows.
-  let (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
+  let
+    (text, opener) = (DOCUMENT.querySelector(cstring(".text")), TAGGING_PAGE.opener)
+    asked = field("name").problem
+  if not asked.hidden.to(bool) and asked.topDrawn >= 0 and
+      asked.topDrawn < WINDOW.innerHeight.to(float): return asked
   if opener.isTruthy and text.contains(opener).to(bool) and opener.topDrawn >= 0: return opener
   let depth = WINDOW.getComputedStyle(DOCUMENT.documentElement).scrollPaddingTop
   for element in text.querySelectorAll(cstring(SELECTOR_READ)).toArray.to(seq[JsObject]):
@@ -339,8 +345,13 @@ proc placeSide() =
     is_shown = not byId("card").hidden.to(bool)
     place = placeRead()
   page.toggleSide(is_shown, is_behind = CHOSEN.isBehind, place = place)
-  if is_shown: discard page.classList.add(cstring("met"))
-  if not place.isNil: place.holdAt(place.topDrawn)
+
+
+proc measureBar() {.async.} =
+  ## Start measure of bar by sidebar once browser painted page, so page scrolls nothing behind it.
+  ##   Sidebar starts that with its first request, and notice can fill bar of phone before any card.
+  await nextFrame()
+  placeSide()
 
 
 proc message(action: Action): Message =
@@ -1194,6 +1205,7 @@ proc load() =
     if DOCUMENT.hidden.to(bool) and isListening(): turnVoice())
   prepareVoice(proc() = byId("voice").hidden = false, say, hear)
   focusPressed()
+  discard measureBar()
   discard loadFaces()
 
 

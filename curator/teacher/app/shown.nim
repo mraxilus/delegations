@@ -33,8 +33,8 @@ type  #  Define words of page by message and language.
     Lojban = "jbo"
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
-    # Path above heading of page, its head, and text that search of claude.ai reads.
-    NameRepository, NameDomain, NameProject, HeadPage, Lead, Search
+    # Head of page, and text that search of claude.ai reads.
+    HeadPage, Lead, Search
     # Control of languages: name that person hears.
     HeadLanguages
     # Pictures: name on button, and line under picture.
@@ -42,7 +42,7 @@ type  #  Define words of page by message and language.
     NameAttractor, NameJulia, NameLace
     LineAttractor, LineJulia, LineLace
     # Cost of frame: curve of frame times, and two lines of it.
-    HeadCost, NameInterval, NameLogarithmic, NameScale, LineWaits
+    HeadCost, NameInterval, NameGhost, NameLogarithmic, NameScale, LineWaits
     # List of what takes time in frame: its two bars, its columns and its rows.
     HeadSpent, NameEvery, NameSlowest
     ColumnStage, ColumnMean, ColumnLongest, ColumnSteps
@@ -83,26 +83,12 @@ type  #  Define words of page by message and language.
 const  #  Hold first language, words of each message, and message of each picture and fault.
   LANGUAGE_FIRST* = Language.English
     ## Hold language that build fills page with, and that page shows where no better one is known.
-  MESSAGES_NAMES = {Message.NameRepository, Message.NameDomain, Message.NameProject}
-    ## Hold names of pages, which each language writes alike; no other row repeats cell.
   LUT_NAME_BY_LANGUAGE: array[Language, string] = [
     Language.English: "English",
     Language.Lojban: "la .lojban.",
   ]
     ## Hold name of each language in that language, by which person finds their own (XIII.7).
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.NameRepository: [
-      Language.English: "Delegations",
-      Language.Lojban: "Delegations",
-    ],
-    Message.NameDomain: [
-      Language.English: "Curator",
-      Language.Lojban: "Curator",
-    ],
-    Message.NameProject: [
-      Language.English: "Teacher",
-      Language.Lojban: "Teacher",
-    ],
     Message.HeadPage: [
       Language.English: "Planted faults",
       Language.Lojban: "le cfila poi do punji",
@@ -167,6 +153,10 @@ const  #  Hold first language, words of each message, and message of each pictur
     Message.NameInterval: [
       Language.English: "Code, browser, wait",
       Language.Lojban: "mulno nu pixra",
+    ],
+    Message.NameGhost: [
+      Language.English: "Without a fault",
+      Language.Lojban: "secau lo cfila",
     ],
     Message.NameLogarithmic: [
       Language.English: "log",
@@ -706,7 +696,7 @@ static:
     for language, text in words:
       doAssert text.len > 0, &"Message holds words; got none for `{message}` in `{language}`."
       for other, text_other in words:
-        doAssert other >= language or text != text_other or message in MESSAGES_NAMES,
+        doAssert other >= language or text != text_other,
           &"`{message}` should differ in `{language}` and in `{other}`; got `{text}` in both."
 
 
@@ -869,6 +859,12 @@ func budgetShown*(language: Language, budget: float): string =
   case language
   of Language.English: dressed(&"Code, {time} at most", IS_FALSE)
   of Language.Lojban: dressed(&"samselpla · jimte: {time}", IS_FALSE)
+
+
+func ghostShown*(language: Language; code, interval: float): string =
+  ## Say both times of frame without fault, in order of lines above it: code, then whole frame.
+  dressed(
+    &"{language.numberShown(code)}, {language.numberShown(interval)}{SPACE_UNIT}ms", IS_FALSE)
 
 
 func axisShown*(language: Language, milliseconds: float): string =

@@ -10,8 +10,7 @@ when compileOption("profiler"):
 import std/[os, strutils, unittest]
 
 import ../../app/page/[files {.all.}, words]
-from ../../tools/page {.all.} import escapeMarkup, filledWords, pathPrinted, TOKEN_PATH,
-  TOKEN_SCRIPT, TOKEN_STYLE
+from ../../tools/page {.all.} import escapeMarkup, filledWords, TOKEN_SCRIPT, TOKEN_STYLE
 
 
 const  #  Locate shell, and fix bounds of host that serves page.
@@ -37,6 +36,8 @@ suite "Internal: Build of page":
       discard "<p data-word=\"NoMessage\"></p>".filledWords(Language.English)  # Names no message.
     expect ValueError:
       discard "<p data-word=\"BarTimes\">x</p>".filledWords(Language.English)  # Not empty.
+    expect ValueError:
+      discard "<p data-word-title=\"BarTimes\"></p>".filledWords(Language.English)  # Not in list.
 
 
   test "page shows each message that shell names, in language that page names":
@@ -52,38 +53,16 @@ suite "Internal: Build of page":
 
 
   test "shell holds each token of build once":
-    for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]: check SHELL.count(token) == 1
+    for token in [TOKEN_SCRIPT, TOKEN_STYLE]: check SHELL.count(token) == 1
 
 
-  test "build takes path of its own page from what koch prints, and none for other title":
-    # Fault that it pins: page takes path of home page, which koch prints first.
-    const printed = """
-Notice of compiler
-Delegations › Bangu › tsicrepu
-  https://claude.ai/artifact/a
-  <nav>home</nav>
-Delegations › Bangu › tsicrepu › Lojban speech to text
-  https://claude.ai/artifact/b
-  <nav>speech</nav>
-Delegations › Bangu › tsicrepu › Tale
-  https://claude.ai/artifact/c
-  <nav>tale</nav>
-"""
-    check printed.pathPrinted("Lojban speech to text") == "<nav>speech</nav>"
-    check printed.pathPrinted("Tale") == "<nav>tale</nav>"
-    for title in ["speech to text", "Lojban speech", ""]: check printed.pathPrinted(title) == ""
-    check "".pathPrinted("Tale") == ""
-    check "a › Tale".pathPrinted("Tale") == ""  # Print stops before path.
-    check "a › Tale\n  b\n  \n".pathPrinted("Tale") == ""  # Koch knows no page above it.
-
-
-  test "table of `README.md` names page by its title, by which build finds its path":
+  test "table of `README.md` names page by its title, by which koch finds its row":
     check ("| [" & Message.PageTitle.words(LANGUAGE_PAGE) & "][speech]") in README
 
 
-  test "shell holds no address of page, since koch gives each":
-    # Fault that it pins: shell held copy of path, which lacked page of domain once that stood.
-    check "claude.ai/" notin SHELL
+  test "shell shows no path over name of page, since person uses it as program":
+    # Title alone names whole path (GUIDE.md, pages of project; #2327).
+    for text in ["class=\"place\"", "<nav", "claude.ai/"]: check text notin SHELL
 
 
   test "shell links text of licence that build writes beside page":

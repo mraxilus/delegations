@@ -413,6 +413,9 @@ proc layControls() {.apart.} =
 proc moveOver() {.apart.} = CONTROLS.takeMotion(240, 70, 0)
   ## Move pointer onto button of first row, which each box above it is asked about first.
 
+proc listStanding() {.apart.} = OVER += CONTROLS.standing.countIt(it.is_over)
+  ## List what stands in frame, as each frame does while screen reader listens.
+
 
 proc layList() {.apart.} =
   ## Declare list whose entries show, as each frame does while it stands open.
@@ -544,7 +547,8 @@ proc main() =
   layControls()
   moveOver()
   layControls()
-  doAssert OVER == 1, "Pointer must stand over one button; got `" & $OVER & "`."
+  listStanding()
+  doAssert OVER == 2, "Pointer must stand over one button, twice; got `" & $OVER & "`."
   CONTROLS_LIST.unfold "list"
   for _ in 1..2: layList()
   doAssert ROWS_SHOWN == 2 * (ROWS_MOST + 1), "Entries must show; got `" & $ROWS_SHOWN & "`."

@@ -168,6 +168,15 @@ suite "Internal: File of project":
       check readCuration[Setting](text).problems.len == count
 
 
+  test "problems of text of project come in order of its lines":
+    for (text, lines) in [
+      ("(places 1\n (fan \"how wide\")\n (topics\n  chunky)\n (word)\n)", @[2, 4, 5]),
+      ("\n(copied on)\n# note\n", @[1, 3])
+    ]:
+      checkpoint text
+      check readCuration[Setting](text).problems.mapIt(it.line) == lines
+
+
   test "slip in text of project leaves search and lines at work":
     let places = TEXT_PLACES.replace("(topics", "(word rots \"chunky\" tarmi)\n  (topics")
     var dialogue = initDialogue[Editor, Setting](initEditor(places))
@@ -298,7 +307,7 @@ suite "Internal: Lines of editor":
 suite "Internal: State of editor":
   test "file of new person holds each setting of menu and each key":
     let read = FIRST.toFile.readSettings(ROOT, FIRST.settings)
-    check read.problems.len == 0 and read.keys.len == 10
+    check read.problems.len == 0 and read.keys.len == KEYS_FIRST.len
     check read.settings.values == FIRST.settings.values
     for setting in Setting:
       check ("(" & $setting & " ") in FIRST.toFile == (setting in FIRST.listed)

@@ -30,7 +30,7 @@ import tailor/[files, parameters, texts]
 import tailor/settings as tailored
 from tailor/words as spoken import nil
 
-import ./editor
+import ./[editor, fonts]
 
 export tailored.FLIP
 
@@ -55,6 +55,7 @@ type  # lo tarmi be lo se cuxna
 
 const  # lo stodi be le vreji
   ROOT* = "rictaigau"  ## le cmene be le liste ne'i le vreji
+  LATIN* = "latin"  ## le valsi be lo latmo lerfu ne'i le vreji
   (OFF*, ON*) = ("off", "on")  ## le re valsi be pa batke poi mipri ja jarco to `VALUES_SWITCH` toi
   ACTIONS_HELD* = {Action.Names .. Action.Scale}  ## ro se cuxna poi le vreji cu ralte ke'a
   ACTIONS_SWITCH* = {Action.Bars .. Action.Structure, Action.Fresh .. Action.Scale}
@@ -91,9 +92,14 @@ func constructRows(): array[Action, Row] {.compileTime.} =
     Action.Quotes: flat(Caption.Quotes, Caption.ShowQuotes, ON),
     Action.Glosses: flat(Caption.Glosses, Caption.ShowGlosses, OFF),
     Action.Classes: flat(Caption.Classes, Caption.ShowClasses, OFF),
+    Action.Colours: flat(Caption.Colours, Caption.ShowColours, ON),
     Action.Structure: flat(Caption.Structure, Caption.ShowSentence, OFF),
     Action.Lines: Row(caption: Caption.Lines, help: Caption.Lines, first: "wrap",
         values: @[("wrap", Caption.Wraps), ("behind", Caption.Behind)]),
+    Action.Letters: Row(caption: Caption.Letters, help: Caption.ShowLetters, first: LATIN,
+        values: @[(LATIN, Caption.Latin), ("zbalermorna", Caption.Zbalermorna)]),
+    Action.Font: Row(caption: Caption.Font, help: Caption.ShowFont, first: $FONT_FIRST,
+        values: Font.mapIt(($it, parseEnum[Caption](($it).capitalizeAscii)))),
     Action.Speech: flat(Caption.Labels, Caption.Labels, $Language.low),
     Action.View: Row(caption: Caption.View, help: Caption.View, first: "boxes",
         values: @[("boxes", Caption.Boxes), ("tree", Caption.Tree), ("nif", Caption.Nif)]),
@@ -229,9 +235,11 @@ const
     initKey("Alt+Q", Action.Quotes, [initThing(FLIP)]),
     initKey("Alt+G", Action.Glosses, [initThing(FLIP)]),
     initKey("Alt+C", Action.Classes, [initThing(FLIP)]),
+    initKey("Alt+K", Action.Colours, [initThing(FLIP)]),
     initKey("Alt+U", Action.Structure, [initThing(FLIP)]),
     initKey("Alt+M", Action.Names, [initThing(FLIP)]),
     initKey("Alt+W", Action.Lines, [initThing(FLIP)]),
+    initKey("Alt+Z", Action.Letters, [initThing(FLIP)]),
     initKey("Alt+L", Action.Speech, [initThing(FLIP)]),
     initKey("Alt+P", Action.Times, [initThing(FLIP)]),
     initKey("Alt+Up", Action.Wider, []),

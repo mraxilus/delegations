@@ -49,7 +49,7 @@ proc problem(path, text: string, is_private = false): string =
 
 
 template inside(folder: string, body: untyped) =
-  ## Run body in folder, as user that is not root, who may not pass each folder above it.
+  ## Run body in folder, as user that is not root.
   ##   Suite of other user than root runs body as that user.
   block:
     let
@@ -75,6 +75,11 @@ suite "Internal: Saves":
   let directory = getTempDir() / ("rictadni_suite_saves_" & $getCurrentProcessId())
   removeDir(directory)
   createDir(directory)
+
+  let directory_open = "/tmp" / directory.extractFilename & "_open"
+    # `koch` gives suite folder that root alone may pass, and some tests act as other user.
+  removeDir(directory_open)
+  createDir(directory_open)
 
   template names(): seq[string] = walkDir(directory, relative = true).toSeq.mapIt(it.path)
     ## Name each file that stands in folder.
@@ -107,9 +112,13 @@ suite "Internal: Saves":
   test "save keeps rights of old file, and new one gets those that person gives new files":
     let path = directory / "rights"
     for mode in RIGHTS:
+      # File that its owner may not write is refused; root may write each one.
+      let is_refused = (mode and 0o200) == 0 and geteuid() != 0
+      checkpoint mode.toOct(3)
       writeFile(path, "old")
       check chmod(cstring(path), Mode(mode)) == 0
-      check path.problem("new") == "" and readFile(path) == "new"
+      check path.problem("new") == (if is_refused: "Permission denied" else: "")
+      check readFile(path) == (if is_refused: "old" else: "new")
       check path.rights == mode
       removeFile(path)
     let mask = umask(Mode(0o022))
@@ -128,12 +137,12 @@ suite "Internal: Saves":
     check names().len == 0
 
 
-  test "save keeps owner and group of old file, and gives no right to other group":
+  test "save keeps owner and group of old file, and refuses file that writer may not write":
     # Found in review of #2178, 2026-12-31: file of other group gave rights of that group to group
     #   of writer. Only root can give file to other group, so other user skips.
     if geteuid() != 0: skip()
     else:
-      let folder = directory / "shared"
+      let folder = directory_open / "shared"
       createDir(folder)
       check chmod(cstring(folder), Mode(0o777)) == 0  # other user writes there too
       let path = folder / "group"
@@ -150,13 +159,28 @@ suite "Internal: Saves":
       check path.problem("new") == "" and readFile(path) == "new"
       check path.owned == (ID_OTHER, GROUP_OTHER, 0o660)  # root gives file back
 
-      # Save as user who may give file neither to root nor to that group.
+      # Save as user who may write folder, and file of root only where its rights say so.
       check chown(cstring(path), Uid(0), GROUP_OTHER) == 0
-      var said: string
-      inside(folder): said = path.extractFilename.problem("newer")
-      check said == "" and readFile(path) == "newer"
-      check path.owned == (ID_OTHER, getegid(), 0o600)  # no right for group of writer
+      for (mode, expected) in [(0o660, "Permission denied"), (0o666, "")]:
+        check chmod(cstring(path), Mode(mode)) == 0
+        var said: string
+        inside(folder): said = path.extractFilename.problem("newer")
+        check said == expected and readFile(path) == (if said == "": "newer" else: "new")
+        check path.owned == (Uid(0), GROUP_OTHER, mode)  # nobody gains right, and nobody loses one
+      check folder.walkDir.toSeq.len == 1  # nothing beside it
       removeDir(folder)
+
+
+  test "save keeps each other name of file, and private one leaves it with its old text":
+    let (path, other) = (directory / "one", directory / "other")
+    writeFile(path, "old")
+    createHardlink(path, other)
+    check path.problem("new") == "" and readFile(other) == "new"
+    check path.problem("private", is_private = true) == ""
+    check readFile(path) == "private" and readFile(other) == "new"
+    removeFile(path)
+    removeFile(other)
+    check names().len == 0
 
 
   test "save goes through link to file that it names, and private one takes place of link":
@@ -232,6 +256,16 @@ suite "Internal: Saves":
     removeFile(pipe)
     removeDir(folder)
 
+    # Link leads save to device, which would take text and keep none, or to folder.
+    let link = directory / "link"
+    for named in ["/dev/null", directory]:
+      createSymlink(named, link)
+      for is_private in [false, true]:
+        check link.problem("new", is_private) == "Not a plain file"
+      check link.symlinkExists  # private save takes place of link to plain file alone
+      removeFile(link)
+    check names().len == 0
+
 
   test "save writes where system leads path, past link and `..` behind it":
     # Text alone names `folder/three`, which stands nowhere, and system `folder/one/three`.
@@ -275,7 +309,7 @@ suite "Internal: Saves":
 
   test "folder that nobody may read gives no turn, and save there holds":
     # Root reads each folder, so root takes part of other user here.
-    let folder = directory / "closed"
+    let folder = directory_open / "closed"
     createDir(folder)
     if geteuid() == 0: check chown(cstring(folder), ID_OTHER, GROUP_OTHER) == 0
     check chmod(cstring(folder), Mode(0o300)) == 0
@@ -291,6 +325,26 @@ suite "Internal: Saves":
     removeDir(folder)
 
 
+  test "save under folder that writer may not pass is refused, and leaves old file":
+    # Shared save resolves whole path first, so name with no folder is refused there too.
+    if geteuid() != 0: skip()  # Other user cannot stand in folder that it may not pass.
+    else:
+      let
+        above = directory_open / "above"
+        folder = above / "folder"
+      createDir(folder)
+      check chown(cstring(folder), ID_OTHER, GROUP_OTHER) == 0
+      writeFile(folder / "file", "old")
+      check chown(cstring(folder / "file"), ID_OTHER, GROUP_OTHER) == 0
+      for (mode, expected) in [(0o700, "Permission denied"), (0o711, "")]:
+        check chmod(cstring(above), Mode(mode)) == 0
+        var said: string
+        inside(folder): said = "file".problem("new")
+        check said == expected and readFile(folder / "file") == (if said == "": "new" else: "old")
+        check folder.walkDir.toSeq.len == 1  # nothing beside it
+      removeDir(above)
+
+
   test "save takes name with no folder, which stands in folder that program runs in":
     let before = getCurrentDir()
     setCurrentDir(directory)
@@ -300,3 +354,4 @@ suite "Internal: Saves":
     removeFile("bare")
 
   removeDir(directory)
+  removeDir(directory_open)

@@ -295,6 +295,32 @@ suite "Internal: Dialogue":
     check dialogue.state == after and dialogue.told == some(Message.NothingToRedo.words)
 
 
+  test "state of other tab is step of undo, and action in making goes on over it":
+    var dialogue = initDialogue[Desk, Action](DESK_FIRST)
+    let
+      first = dialogue.state
+      other = first.ran(Action.Move, [initThing("clock"), initPlace("52".toPoint.get)]).state
+    dialogue.begin(Action.Write, Modality.Keys)
+    dialogue.give(initPlace("15".toPoint.get), Modality.Keys)
+    dialogue.typed = "tea and mi"
+    dialogue.join(other)
+    check dialogue.state == other and dialogue.typed == "tea and mi"
+    check dialogue.action == some(Action.Write) and dialogue.given.len == 1
+    dialogue.give(initText("tea and milk"), Modality.Keys)
+    check "(move clock 52)" in dialogue.state.toFile and "tea and milk" in dialogue.state.toFile
+    dialogue.turnBack
+    check dialogue.state == other
+    dialogue.turnBack
+    check dialogue.state == first
+
+    # Thing that other tab took away is refused as action runs.
+    dialogue.begin(Action.Move, Modality.Keys)
+    dialogue.give(initThing("clock"), Modality.Keys)
+    dialogue.join(first.ran(Action.Remove, [initThing("clock")]).state)
+    dialogue.give(initPlace("52".toPoint.get), Modality.Keys)
+    check dialogue.told.isSome and "clock" notin dialogue.state.toFile
+
+
   test "states for undo stay within their bound, by action and by whole state":
     var dialogue = initDialogue[Desk, Action](DESK_FIRST)
     for i in 0 ..< UNDO_MOST + 5:

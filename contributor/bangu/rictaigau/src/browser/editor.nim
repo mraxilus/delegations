@@ -88,10 +88,20 @@ type  # lo klesi pe lo cmene .e lo batke
     Lines  ## cmene le re batke poi cuxna le stuzi be le se ciska va'o lo nu le mlana cu kalri
     Wraps  ## cmene le batke poi rinka lo nu le se ciska cu se katna bu'u le mlana
     Behind  ## cmene le batke poi rinka lo nu le se ciska cu cnita le mlana
+    Letters  ## cmene le re batke poi cuxna le lerfu be le se ciska to `#2342` toi
+    Latin  ## cmene le batke poi jarco lo latmo lerfu
+    Zbalermorna  ## cmene le batke poi jarco lo lerfu pe `zbalermorna`
+    Font  ## cmene ro batke poi cuxna le lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
+    Balvi  ## cmene le batke poi cuxna le lertai po'u la'o gy. Balvi .gy.
+    Crisa  ## cmene le batke poi cuxna le lertai po'u la'o gy. Crisa .gy.
+    Manri  ## cmene le batke poi cuxna le lertai po'u la'o gy. Manri .gy.
+    Dunda  ## cmene le batke poi cuxna le lertai po'u la'o gy. Dunda .gy.
+    Drakono  ## cmene le batke poi cuxna le lertai po'u la'o gy. Drakono .gy.
     Bars  ## le batke poi jarco lo linji
     Quotes  ## le batke poi jarco lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
+    Colours  ## le batke poi jarco lo skari be lo valsi .e lo linji to `#2368` toi
     Labels  ## le batke poi cuxna le bangu pe lo cmene
     Start  ## le selci'a pe le ctuca pu lo nu le prenu cu cuxna da
     StartKey  ## cusku le batke poi rinka le mintu
@@ -123,10 +133,13 @@ type  # lo klesi pe lo cmene .e lo batke
     Search  ## le cmene be le stuzi be lo nu sisku
     WordGroup  ## le cmene be le girzu be lo valsi poi se sisku
     ShowMeaning  ## cmene le se zukte poi cuxna lo smuni .a lo klesi be ro linji
+    ShowLetters  ## cmene le se zukte poi cuxna le lerfu be le se ciska
+    ShowFont  ## cmene le se zukte poi cuxna le lertai be lo lerfu pe la zbalermorna
     ShowBars  ## le se zukte poi jarco ja mipri lo linji
     ShowQuotes  ## le se zukte poi jarco ja mipri lo linji ne'a le zunle be lo clani se sitna
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
+    ShowColours  ## le se zukte poi jarco ja mipri lo skari
     ShowSentence  ## le se zukte poi jarco ja mipri le tricu
     NewText  ## le se zukte poi kunti le tanxe
     OnlyNew  ## le se zukte poi jarco lo glico valsi be lo valsi poi le prenu na pu kalri po'o
@@ -204,8 +217,11 @@ type  # lo klesi pe lo cmene .e lo batke
       ## jarco ja mipri lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses = "glosses"  ## jarco ja mipri lo glico valsi
     Classes = "classes"  ## jarco ja mipri lo selma'o
+    Colours = "colours"  ## jarco ja mipri lo skari be lo valsi .e lo linji to `#2368` toi
     Structure = "structure"  ## jarco ja mipri le tricu
     Lines = "lines"  ## cuxna le stuzi be le se ciska ne'a le mlana to `#1920` toi
+    Letters = "letters"  ## cuxna le lerfu be le se ciska to `#2342` toi
+    Font = "font"  ## cuxna le lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
     Speech = "language"  ## cuxna le bangu be ro cmene
     View = "view"  ## cuxna le tarmi be le tricu
     Fresh = "fresh"
@@ -260,10 +276,20 @@ const  # ro cmene .e ro batke
     ["Text beside the card", "le selci'a ne'a le karda"],
     ["Wraps", "jarco le mulno"],
     ["Runs on behind", "cnita le karda"],
+    ["Letters", "lerfu"],
+    ["Latin", "latmo"],
+    ["Zbalermorna", "zbalermorna"],
+    ["Font of zbalermorna", "le lertai be la zbalermorna"],
+    ["Balvi", "balvi"],
+    ["Crisa", "crisa"],
+    ["Manri", "manri"],
+    ["Dunda", "dunda"],
+    ["Drakono", "drakono"],
     ["Bars", "linji"],
     ["Quotations", "se sitna"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
+    ["Colours", "skari"],
     ["Language", "bangu"],
     ["Click a word or a bar to see what it means here.", "ko cuxna pa valsi .a pa linji"],
     ["does it for the word at the cursor", "cuxna le valsi pe le korbi"],
@@ -299,10 +325,13 @@ const  # ro cmene .e ro batke
     ["Search words and commands", "sisku lo valsi .e lo se zukte"],
     ["Word", "valsi"],
     ["Meaning or role on each bar", "lo smuni .a lo klesi be ro linji"],
+    ["Letters of the text", "le lerfu be le se ciska"],
+    ["Font of the text in zbalermorna", "le lertai be le se ciska va'o lo nu pilno la zbalermorna"],
     ["Bars under each phrase", "lo linji ni'a ro pagbu"],
     ["Lines beside each long quotation", "lo linji ne'a ro clani se sitna"],
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
     ["Word classes", "lo selma'o be ro valsi"],
+    ["Colours of words and bars", "lo skari be lo valsi .e lo linji"],
     ["Structure of this sentence", "le tricu be le vi jufra"],
     ["New text", "cnino selci'a"],
     ["Gloss only the words I have not opened",

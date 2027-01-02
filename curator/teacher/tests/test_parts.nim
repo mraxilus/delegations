@@ -45,6 +45,7 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
       "--processing:filenames"
     ## Ask compiler for name of each module that it reads, and for nothing else beside errors.
   OPTIONS_INSPECTED = "-d:teacher.modulus=5"  ## Hold options of program that is inspected.
+  OPTIONS_WINDOW = "-d:teacher.modulus=5 -d:testing"  ## Hold options of `suite_window.nim`.
   MARK_MODULE = " [Processing]"  ## Close each line by which compiler names module.
   PROGRAMS = [
     (path: "app/page.nim", backend: "js", options: ""),
@@ -56,7 +57,7 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
     (path: "tests/probes.nim", backend: "c", options: ""),
     (path: "tests/probes_page.nim", backend: "js", options: "-d:tallier.is_page_guarded=true"),
     (path: "tests/programs/frame.nim", backend: "c", options: OPTIONS_INSPECTED),
-    (path: "tests/window/suite_window.nim", backend: "c", options: "-d:teacher.modulus=5"),
+    (path: "tests/window/suite_window.nim", backend: "c", options: OPTIONS_WINDOW),
     (path: "tools/build.nim", backend: "c", options: ""),
     (path: "tools/drive/collector.nim", backend: "js", options: ""),
     (path: "tools/page.nim", backend: "c", options: ""),

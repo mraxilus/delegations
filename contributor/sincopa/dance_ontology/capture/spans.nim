@@ -1,8 +1,7 @@
 ## Hold what lasts from one moment to other: hands that are joined, foot on floor, name of move.
 ##
-##   Marks of salsa changed their hold 31 times each minute, and hold lasted 2.1 s at median.
-##     Measured 2026-12-26 over 69 dances of CoMPAS3D.
-##     So camera at 30 frames each second would say same thing 60 times over.
+##   Hold is expected to last as long as basic step of salsa, 2.5 s at 190 beats each minute.
+##     So camera at 30 frames each second would say same thing 75 times over.
 ##   Each thing that can last has lane of its own, and spans of one lane never overlap.
 ##     So two hands that are joined at once are two lanes, and state of couple is read across them.
 ##   Span keeps moment that it was last seen, and not only its start.

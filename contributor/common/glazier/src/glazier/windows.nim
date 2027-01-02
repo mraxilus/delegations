@@ -248,6 +248,8 @@ when not defined(js):
     if not initSubSystem(INIT_VIDEO): return refuse()
     for (attribute, value) in ATTRIBUTES: glSetAttribute(attribute, value)
     for hint in [HINT_TOUCH_MOUSE, HINT_PEN_MOUSE]: setHint(cstring(hint), "0")
+    # Person who comes from other program clicks once, as in browser.
+    setHint(HINT_CLICK_FOCUS, "1")
     var flags = WINDOW_OPENGL or WINDOW_RESIZABLE or WINDOW_HIDDEN
     if is_scaled: flags = flags or WINDOW_HIGH_PIXEL_DENSITY
     let handle = createWindow(cstring(title), cint(size.width), cint(size.height), flags)

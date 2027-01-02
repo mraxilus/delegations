@@ -36,9 +36,10 @@ type  #  Define tables of one button, whose name alone differs.
   Parted {.pure.} = enum Reset = "reset view"
   Keyed {.pure.} = enum Reset = "key"
   Worded {.pure.} = enum Find = "find"
+  Versioned {.pure.} = enum Version = "version"
 
 
-func described(button: Whole | Parted | Keyed): Described =
+func described(button: Whole | Parted | Keyed | Versioned): Described =
   ## Give button that sets lamp back.
   Described(shown: ["set back", "krefu"], has_value: false)
 
@@ -717,11 +718,197 @@ suite "Internal: File of settings":
       check read.problems.mapIt((it.line, it.words)) == problems
 
 
+  test "node around list of program is no stray, and what stands beside that list in it is":
+    for (text, words) in [
+      ("(copied (lamp 1 (light 35)))", @["copied"]), ("((lamp 1 (light 35)))", newSeq[string]()),
+      ("(a (b c (lamp 1 (light 35)) (d e)) f)", @["a", "b", "c", "", "f"]),
+      ("(copied\n (fan 3)\n (lamp 1 (light 35) low)", @["low"]),  # no end, which is its problem
+      ("(copied (fan 3)) (lamp 1 (light 35))", @[""])
+    ]:
+      checkpoint text
+      var problems: seq[Problem]
+      let spans = text.readSpans(problems)
+      check spans.strays("lamp").mapIt(spans[it.node].word) == words
+      check text.read.settings.values[Setting.Light] == "35"
+
+
   test "problems of file come in order of its lines":
     let read = ("(lamp 1\n (light 30)\n (light 35)\n (glow maybe)\n word\n (light 99)\n" &
         " # mine\n (glow on)\n # low\n)\n(fan)").read
     let lines = read.problems.mapIt(it.line)
     check lines == @[3, 4, 5, 6, 7, 9, 11]
+
+
+  test "problems stay in order of their lines where text holds no list of program":
+    for (text, lines) in [
+      ("\n(copied on)\n# note\n", @[1, 3]), ("\n)\n\n(copied \"on\n)", @[1, 2, 4]),
+      ("", @[1])
+    ]:
+      checkpoint text
+      check text.readActions[:Setting]("lamp").problems.mapIt(it.line) == lines
+      check text.read.problems.mapIt(it.line) == lines
+
+
+  test "each node of random text counts or is stray, and text without its strays says same":
+    const pieces = [
+      "(lamp 1", "(lamp", "(lamp 9", "(light 35)", "(glow off)", "(key \"F2\" (next))",
+      "(key \"F2\" (", "(fan 3)", ")", ")", ")", "(", "light", "\"two words\"", "1", "(.nif27)",
+      "( .nif27 )", "(\".nif27\")", "# mine #", "#", "\"", "\n", "\n", "\n",
+      "(copied", "(copied (lamp 1 (light 35)", "( (lamp 1 (light 35) ) )"
+    ]
+    var
+      generator = initRand(0)
+      (count_strays, count_texts) = (0, 0)
+    for _ in 1..SAMPLES:
+      let text = newSeqWith(1 + generator.rand(14), generator.sample(pieces)).join(" ")
+      var problems: seq[Problem]
+      let
+        spans = text.readSpans(problems)
+        roots = spans.roots("lamp")
+        strays = spans.strays("lamp")
+        nodes = spans.nodes("lamp")
+      checkpoint text
+      if roots.len == 0:
+        check strays.len == 0
+        continue
+      inc count_texts
+      count_strays += strays.len
+
+      # Node around list of program is no stray, since person would lose that list with it.
+      #   Each other one at level of text or right inside such node is, save first line of file.
+      template isAround(node: int): bool =
+        ## Tell whether node holds list of program, at any depth.
+        roots.anyIt(it > node and spans[it].first < spans[node].stop)
+      var holders = newSeqWith(spans.len, -1)
+      for node, span in spans:
+        for child in span.children: holders[child] = node
+      for node, span in spans:
+        if node in roots or holders[node] in roots: continue
+        let
+          is_free = holders[node] < 0 or
+            (holders[node].isAround and not spans[holders[node]].is_open)
+          is_first = text[span.first..<span.stop] in ["(.nif27)", "( .nif27 )"]
+          is_stray = is_free and not (span.is_open or is_first or node.isAround)
+        check strays.anyIt(it.node == node) == is_stray
+      check strays.allIt(it.node notin nodes)
+
+      # Reader names each stray once for its line, and nothing else of its kind.
+      let
+        kinds = [Message.WordBare.words, "lamp".nodeOutside]
+        read = text.readActions[:Setting]("lamp")
+      check read.problems.filterIt(it.words in kinds).len ==
+          strays.mapIt((spans[it.node].line, it.words)).deduplicate.len
+
+      # Text without them keeps each action and each key, and holds none more.
+      var without = text
+      for stray in strays:
+        for at in spans[stray.node].first ..< spans[stray.node].stop:
+          if without[at] != '\n': without[at] = ' '
+      var problems_without: seq[Problem]
+      check without.readSpans(problems_without).strays("lamp").len == 0
+      let read_without = without.readActions[:Setting]("lamp")
+      check read_without.actions == read.actions and read_without.keys == read.keys
+    check count_texts > SAMPLES div 4 and count_strays > count_texts
+
+
+  test "text takes each key that came after it, and none that person took out":
+    const keys = [
+      initKey("Alt+G", Setting.Glow, [initThing("flip")]),
+      initKey("Alt+L", Setting.Light, [initAmount(5, is_step = true)], since = 1),
+      initKey[Setting]("F2", Signal.Next, since = 2)
+    ]
+    for newest in 0..keys.high:
+      for version in -1..3:  # Text names none below zero.
+        for held in 0..7:  # Each bit tells whether text holds that key.
+          let
+            first = keys[0..newest]
+            own = keys.toSeq.filterIt((held shr keys.find(it) and 1) == 1).mapIt(it.toText)
+            named = if version < 0: newSeq[string]() else: @["(version " & $version & ")"]
+            text = "lamp".toFile(@["(light 35)  # mine #"] & own & named)
+            after = text.withKeys("lamp", first)
+            read = after.read
+            later = first.filterIt(it.since > max(version, 0)).mapIt(it.toText)
+          checkpoint text & after
+          check read.problems.len == 0 and read.settings == initLamp((Setting.Light, "35"))
+          check read.keys.mapIt(it.toText) == own & later.filterIt(it notin own)
+          check (after == text) == (newest <= max(version, 0))
+          check after.withKeys("lamp", first) == after
+          if later.len > 0: check after.count("(version " & $newest & ")") == 1
+
+
+  test "file of new person names version of its keys, so one that they take out stays out":
+    let
+      later = initKey("Alt+G", Setting.Glow, [initThing("flip")], since = 3)
+      first = initLamp().toFile("lamp", [Setting.Light], [later])
+      without = first.replace("  " & later.toText & "\n", "")
+    check first.read.problems.len == 0 and first.read.keys.mapIt(it.toText) == @[later.toText]
+    check without != first and without.withKeys("lamp", [later]) == without
+    check "version" notin initLamp().toFile("lamp", [Setting.Light], [initKey[Setting]("F2",
+        Signal.Next)])
+
+
+  test "key that came later leaves chord to person, and each other byte as it is":
+    const keys = [initKey("Alt+G", Setting.Glow, [initThing("flip")], since = 1)]
+    for (text, after) in [
+      # Person binds chord already, also by key that is broken.
+      ("(lamp 1 (key \"Alt+G\" (light +5)))",
+        "(lamp 1 (key \"Alt+G\" (light +5))\n  (version 1))"),
+      ("(lamp 1 (key \"Alt+G\" (fan 3)))", "(lamp 1 (key \"Alt+G\" (fan 3))\n  (version 1))"),
+      # Key stands past last whole node and its comment, in last list.
+      ("(lamp 1)\n(lamp 1\n  (light 35)  # mine #\n)\n",
+        "(lamp 1)\n(lamp 1\n  (light 35)  # mine #\n  (key \"Alt+G\" (glow flip))\n" &
+        "  (version 1)\n)\n")
+    ]:
+      checkpoint text
+      check text.withKeys("lamp", keys) == after
+
+    # Text that is no file of program stays, and so does one whose version nobody can read.
+    #   Highest version counts, so no older line of it brings key back.
+    for text in ["", "(fan 1)", "(lamp 1 (version))", "(lamp 1 (version two))",
+        "(lamp 1 (version 1 2))", "(lamp 1 (version 99999999999999999999))",
+        "(lamp 1 (\"version\" \"mine\"))", "(lamp 1 (version 0) (\"version\" \"mine\"))",
+        "(lamp 1 (version 1) (version 0))"]:
+      checkpoint text
+      check text.withKeys("lamp", keys) == text
+
+
+  test "version that nobody can read is named, and program hides it by action of that name":
+    for (text, count) in [("(lamp 1 (version 2))", 0), ("(lamp 1 (version 0))", 0),
+        ("(lamp 1 (version two))", 1), ("(lamp 1 (version))", 1), ("(lamp 1 (version \"2\"))", 1),
+        ("(lamp 1 (version 999999999))", 0), ("(lamp 1 (version 1000000000))", 1)]:
+      checkpoint text
+      check text.read.problems.len == count
+
+    # Each version that program can give reads back; build refuses one past it, which `compiles`
+    #     does not see.
+    for version in [1, 1_000_000, 20270102, 999_999_999]:
+      let
+        key = initKey[Setting]("F2", Signal.Next, since = version)
+        after = "(lamp 1)".withKeys("lamp", [key])
+      checkpoint after
+      check after.read.problems.len == 0 and "(version " & $version & ")" in after
+
+    check readActions[Versioned]("(lamp 1 (version))", "lamp").actions.len == 1
+    check not compiles("".withKeys("lamp", [initKey("F2", Versioned.Version, [])]))
+    check compiles(initSettings[Versioned]().toFile("lamp", [Versioned.Version], [initKey("F2",
+        Versioned.Version, [])]))
+    check compiles("".withKeys("lamp", [initKey("F2", Whole.Reset, [])]))
+
+
+  test "text of random bytes takes its keys once":
+    const keys = [initKey("Alt+G", Setting.Glow, [initThing("flip")], since = 1)]
+    var
+      generator = initRand(0)
+      count_changed = 0
+    for _ in 1..SAMPLES:
+      var text = TEXT_KEPT
+      for _ in 1..3: text[generator.rand(text.high)] = generator.sample("() \"#\n19az")
+      let after = text.withKeys("lamp", keys)
+      checkpoint text & after
+      check after.withKeys("lamp", keys) == after
+      check after.read.settings == text.read.settings
+      count_changed += int(after != text)
+    check count_changed > SAMPLES div 2
 
 
   test "table with row of words and no button builds with no `pressed`":

@@ -28,9 +28,9 @@ It holds no copy of a module of the parser. `contributor/bangu/rictadni/PROVENAN
 through ricysoho, gives the reasons for that route, and this project takes it unchanged.
 
 - Origin: this repository on GitHub, in the folder `contributor/bangu/ricysoho`. The commit is
-  `ff17b99967952e08fd57c6c6b984c56596f919bc`, the newest one of `main` that changed that folder at
-  02:50 UTC on 2027-01-01. It holds version 0.9.6. The licence is the Prosperity Public License
-  3.0.0, as `ricysoho.nimble` gives it.
+  `d7a4152cfa12a24e8363d8c96a48d68312568bff`, the newest one of `main` that changed more there than
+  the record, at 01:20 UTC on 2027-01-02. It holds version 0.9.11. The licence is the Prosperity
+  Public License 3.0.0, as `ricysoho.nimble` gives it.
 - `crier` comes from `curator/crier` in the same clone, at the same commit and under the same
   licence. The reader of records of the parser imports it, and `suites/test_laws.nim` imports that
   reader. So `nim.cfg` names a second folder of the clone, and no module of `src/` needs it.
@@ -63,7 +63,7 @@ Each walk imports the parser without `rule`, so one that reads it directly does 
 - `isRule` compares the numbers that the parser gives its rules. A constant takes each number from
   the parser by the name of the rule, so a wrong name does not build. The probe `findPronouns` ran
   1.24 M instructions so. With an `isRule` that compares names and is not `inline`, it ran 1.51 M.
-  Both counts are of 2026-12-31 with the pin before, by `koch count-costs` (Tests).
+  Both counts are of 2026-12-31 with version 0.7.0 of the parser, by `koch count-costs` (Tests).
 - Cost: a walk that compares `number` of a node by hand still builds. The law then has to find it.
 
 ## What a ri counts
@@ -740,24 +740,6 @@ quotation can close, and each later word at the place where it can open. Verifie
 - Cost: the list for a sentence with a quotation is longer, and the search takes longer there.
   Figures gives the time over the corpora.
 
-**The search stops one word past the word where the grammar stops.** The parser reads from left to
-right, and stops at the first word that no reading takes. A change past that word leaves it in its
-place, so the sentence still fails there. `bu` and `zei` join the word before them, and so reach
-back one word. Where some word has no reading, the search tries each place. Verified by
-`suites/test_repairs.nim`, against a search that tries each place.
-
-- **The search finds that word by itself, in `reach`, since the parser can name an earlier one.** In
-  `le nu lu do klama cu melbi noi`, the parser names `cu`, where the words of the quotation break.
-  But the quotation can end before `cu`, and only `noi` breaks the text. So `reach` ends each open
-  quotation after each part of it that reads, and keeps the word that it reaches last.
-- Without `reach`, the list lost repairs in 150 of 245 short texts with open quotations. With it,
-  each list over 413 such texts is that of the pin before, where the parser named the right word.
-  Both counts are of 2027-01-01.
-- Cost: `reach` ends three quotations at most, one after other, and a fourth keeps the word of the
-  parser. Each one more can take three times as long. No text tried needed a fourth one.
-- [The parser knows of it (#2284)](https://github.com/mraxilus/delegations/pull/2284). `reach` goes
-  once the parser names that word.
-
 **The unit of repair is the sentence, as the parser cuts it.** The parser cuts a text at `.i` and at
 `ni'o`, and marks each broken part alone. So the time of a search follows the sentence, and not the
 text. The parser cuts after `tu'e` too. The search undoes that cut, since the `tu'e` can be the
@@ -865,6 +847,52 @@ text, since the quotation would then hold other sentences.
   place once more. Most texts skip that, since letters alone hold no mark, and Figures gives the
   rest.
 
+## What keeps the search for repairs short
+
+**The search stops one word past the word where the grammar stops.** The parser reads from left to
+right, and stops at the first word that no reading takes. A change past that word leaves it in its
+place, so the sentence still fails there. `bu` and `zei` join the word before them, and so reach
+back one word. Where some word has no reading, the search tries each place. Verified by
+`suites/test_repairs.nim`, against a search that tries each place.
+
+- **`reach` of the parser names that word, and the error of a plain reading can name an earlier
+  one.** In `le nu lu do klama cu melbi noi`, the quotation can end before `cu`, and only `noi`
+  breaks the text. A plain reading names `noi` too, but `cu` where 80 sentences stand in the
+  quotation. It also names an earlier word in short texts, as `cu` in `lu re cu nanmu li'u prami do
+  soi vo'a`, where `reach` names `li'u` (2027-01-02).
+- `reach` has no limit of depth. So a sentence that nests too deep takes the word where the plain
+  reading stops. Verified by `suites/test_repairs.nim`.
+- Cost: a sentence with a fault is read twice, once for its depth and once for that word.
+
+**A misspelled word is repaired at its own place.** A word as `klma` is none of lojban, whatever
+stands beside it. So the search tries each class of word there. At each other place, it tries only
+`zoi` and `la'o`, which can turn the word into foreign text. Verified by `suites/test_repairs.nim`,
+against a search that tries each class at each place.
+
+- Where the sentence holds `zoi`, `la'o` or `fa'o` already, the search tries each class at each
+  place. A change can wake one that another word quotes, as in `zo zoi gy klma gy`. A `fa'o` that
+  wakes ends the text before `klma`.
+- The search looks for the letters of those three, since a writer can join one to the word before
+  it, as in `zozoi`. Cost: it takes longer beside a word such as `klazoi`.
+- Without this rule, each try reads the misspelled word again, since the parser keeps no word that
+  it refuses. That takes two thirds of the instructions of a run over 18 broken texts, by a profile
+  of 2027-01-02.
+- Cost: the leaf of the tree must say that the letters are at fault. So the code names the reasons
+  of the parser that do, and a new reason would need its name there.
+
+**Two tries share what the parser read.** Two texts that one search tries differ in a few words. So
+each call of `faults` and of `guesses` keeps the words and the sentences that the parser read, in
+`TextsKept` of the parser. Cost: the memory for them, which the parser bounds at 20,000 words.
+
+**A repair is judged by the plain reading of the text around it first.** Where that text reads, no
+sentence in it has a fault. Only where it does not, `isWhole` finds which sentence fails, which is
+much slower. With the rules above but not this one, `isWhole` takes 42% of a run over the same 18
+texts. Over 700 broken texts, the plain reading said yes 8,501 times, and `isWhole` said the same
+each time (2027-01-02).
+
+- A text that holds `su` always takes `isWhole`. There, a `bu` with no word before it stays a
+  fault, since `su` erases only words (19.13). A plain reading accepts `bu su gy` all the same.
+
 ## The pick of a model
 
 **A large model of a service picks first, and a local model can replace it.** The Architect ruled so
@@ -924,14 +952,14 @@ Verified by `suites/test_picks.nim`. Cost: where a word that no stage reads stan
 **A pick is a guess, so it holds the chance that the model gives it.** The rule for that stood on
 [#1975](https://github.com/mraxilus/delegations/issues/1975#issuecomment-8139409520) before the run.
 
-The large model picked at medium effort. The first column holds the 765 sentences of Figures, with
-12 sentences on each side, on 2027-01-01. Half of them were asked twice.
+The large model picked at medium effort. The first column holds the 765 sentences of Figures of the
+pick, with 12 sentences on each side, on 2027-01-01. Half of them were asked twice.
 
 The second column holds 46 marks of A whole book, with one sentence on each side, on 2026-12-28.
 There, the pick is the one that a reader judged. Nine other marks got a new pick, which nobody
 judged. A pick that stays the same is likely an easier one, so that column can flatter:
 
-| Chance stated | Right, sentences of Figures | Right, Alice |
+| Chance stated | Right, 765 sentences | Right, Alice |
 |---|---|---|
 | Below 50 | 18 of 65 | 2 of 4 |
 | 50 to 79 | 188 of 326 | 18 of 25 |
@@ -1011,7 +1039,7 @@ were asked twice at each of the two, with one sentence on each side:
   3 points, so `low` passed it. But it named no gain that `low` has to bring. At `low`,
   each right word that is lost saves about 5 cents.
 - Limit: nobody asked `low` with 15 sentences on each side.
-- `high` gains nothing, as Figures shows.
+- `high` gains nothing, as Figures of the pick shows.
 
 **`-d:rickuhi.effort` sets another level, and the build refuses `max`.** On 2026-12-28, the large
 model got 40 sentences at each other level. It also got 23 passages for `slips` and 7
@@ -1578,22 +1606,23 @@ keep a project from getting slower).
 
 | Probe | What it does | Instructions, in millions |
 |---|---|---|
-| `repairMisspelled` | finds repairs of a sentence of one misspelled word | 28.8 |
-| `repairQuoted` | finds them inside a quotation, which is the slow search | 74.2 |
+| `repairMisspelled` | finds repairs of a sentence of one misspelled word | 14.0 |
+| `repairQuoted` | finds them inside a quotation, which is the slow search | 22.7 |
 | `pickRepair` | writes the question on a pick, and reads the answer | 1.0 |
-| `findPronouns` | finds what a pronoun of each kind repeats | 1.3 |
+| `findPronouns` | finds what a pronoun of each kind repeats | 1.0 |
 | `judgeReferent` | writes the question on one of them, and reads the answer | 0.04 |
 | `findSlips` | does so for the slips of one passage | 8.2 |
-| `countHabits` | counts the words of four short texts | 28.5 |
+| `countHabits` | counts the words of four short texts | 28.3 |
 | `guessWords` | guesses the word of `TAV,?a` | 29.2 |
+| `guessQuoted` | guesses the words of `lu.?b?.lo`, whose likely ones break the grammar | 74.8 |
 
 - A probe fails where its search finds nothing, so an empty one never passes as cheap.
 - The counts are those of one build. `koch check-costs` compares two commits by one build, so read a
   change there and not from two versions of this table.
 - Cost: the texts are as short as they can be, since the count takes a second for each million. Work
   that grows faster than its text shows less in them.
-- Cost: no probe reads the parser alone, the model of the service, or a page. Figures gives those
-  times, by hand.
+- Cost: no probe reads the parser alone, the model of the service, or a page. Figures gives the
+  times of the first and the last, and Figures of the pick those of the model, by hand.
 
 **`suites/test_shared.nim` holds what this project needs from the shared texts.** A sibling writes
 those texts, so a change of one can take a need away, and the suite then fails at the next pin. Each
@@ -1638,137 +1667,157 @@ service, verified by hand on 2026-12-22.
 
 The search for each pronoun of Oz takes at most 0.4 s for one kind, over its 53,180 words:
 
-| Pronoun                        | Count | Time           | Time with the pin before |
-|--------------------------------|-------|----------------|--------------------------|
-| `ri`                           | 125   | 0.13 to 0.18 s | 0.12 to 0.14 s           |
-| Letter words                   | 1,322 | 0.31 to 0.41 s | 0.23 to 0.34 s           |
-| `vo'a` and `vo'e`              | 46    | 0.31 to 0.38 s | 0.27 to 0.38 s           |
-| `di'u`                         | 104   | 0.17 to 0.23 s | 0.17 to 0.19 s           |
-| `ke'a`                         | 131   | 0.18 to 0.23 s | 0.17 to 0.20 s           |
-| All five kinds at once         | 1,728 | 0.53 to 0.67 s | 0.42 to 0.61 s           |
+| Pronoun                        | Count | Time           | Time with copies of the tree |
+|--------------------------------|-------|----------------|------------------------------|
+| `ri`                           | 125   | 0.12 to 0.17 s | 0.12 to 0.17 s               |
+| Letter words                   | 1,322 | 0.15 to 0.20 s | 0.29 to 0.48 s               |
+| `vo'a` and `vo'e`              | 46    | 0.23 to 0.34 s | 0.28 to 0.40 s               |
+| `di'u`                         | 104   | 0.14 to 0.23 s | 0.14 to 0.21 s               |
+| `ke'a`                         | 131   | 0.16 to 0.27 s | 0.17 to 0.23 s               |
+| All five kinds at once         | 1,728 | 0.27 to 0.58 s | 0.50 to 0.79 s               |
 
 That is the time of the processor for `references` alone, which reads the NIF too, in a release
-build. Each row is of nine runs with each pin, on 2027-01-01 on a cloud container. The two programs
-took turns, three runs at a time. The parser itself reads that text in 0.8 to 1.1 s, and in 3.2 to
-4.4 s with the pin before. So both together take less.
+build. Each row is of nine runs with each form, on 2027-01-02 on a cloud container. The two programs
+took turns, three runs at a time. All five kinds at once take a median of 0.35 s, and took 0.60 s.
+The parser itself reads that text in 0.7 to 1.0 s.
 
-The search takes longer, likely because the trees are deeper. An open quotation now goes on past an
-error, so more of the text stands inside one. The mean depth of a node of Oz is 66, and was 43. The
-walk copies its lists at each node, so its time grows with the depth. No profile checked that cause.
+**The search for pronouns copies no node of the tree.** A node holds all that stands under it, and
+the parser puts all that follows an open quotation under one sumti. So a copy of a sumti can be a
+copy of a part of the book. The search looked at the first word of each sumti through such a copy.
+That took 619 of its 3,277 million instructions over Oz, and the search now takes 2,279 million.
+
+- In JavaScript, each item of a loop over children is a copy too. Over the article of 1,735 words,
+  one search copied 174,315 nodes of a tree of 13,848. Now it copies none.
+  `suites/test_backends.nim` counts them in JavaScript, and asks for none.
+- So each walk reads a child in its place, through `walkChildren` of the parser, and `core` lends
+  its node.
+- Cost: the search for pronouns of a bridi takes the trees from its caller, so it runs last. The
+  parser reads places from a tree that it holds, and an assignment in JavaScript copies the tree.
 
 `uses` reads the text again, and each quotation in it once more. In a quotation of 900 sentences, it
-takes 0.04 to 0.06 s, with a fault in the last one and without. The parser takes 0.01 s there before
-that. With the pin before, a fault in the last one took the parser 8 to 12 s, and `uses` 16 to
-21 s. That is of two runs or more for each figure, on that machine and the day before.
+takes 0.05 to 0.08 s, with a fault in the last one and without. The parser takes 0.01 to 0.02 s
+there before that. Each figure is of three runs on that machine and date.
 
-The walk over the tree reads each child in its place, through `walkChildren` of the parser. A loop
-of `pairs` copies each child with all that it holds. With that loop, the search for each `ri` of Oz
-took 1.0 to 2.9 s. Without it, the search took 0.10 to 0.15 s. Each is of 27 runs on 2026-12-27.
-
-The search for repairs takes a median of 0.05 s, over the 103 texts of the corpora with one fault.
-Nine of ten take at most 0.5 s, and the longest takes 1.8 s. That is the time of the
+The search for repairs takes a median of 0.02 to 0.03 s, over the 103 texts of the corpora with one
+fault. Nine of ten take at most 0.2 s, and the longest takes 0.7 to 1.4 s. That is the time of the
 processor for `faults` alone, in a release build, over six runs. The machine was a cloud container
-with a Xeon at 2.1 GHz, on 2027-01-01. The pin before took as long on the day before.
+with a Xeon at 2.1 GHz, on 2027-01-02. The longest is a list of word parts, and no sentence.
 
-**With the parser of today, each answer over the corpora is that of the pin before it,
-`0318f022`.** The comparison took each of 277 pronouns and the repairs of each of 107 faults, over
-the 1,944 texts, on 2027-01-01. Longer texts and nested quotations can differ:
+**With the parser of today, no pronoun tried has another answer than with version 0.9.6, and one
+repair in 97,000 is lost.** The comparison ran on 2027-01-02, with the code of that day on one side
+and the code before it on the other:
 
-| Text                                                | Compared        | Differ |
-|-----------------------------------------------------|-----------------|--------|
-| Oz, Alice, the records of two projects              | 3,939 pronouns  | 16     |
-| 72 texts of other writers                           | 3,151 pronouns  | 8      |
-| 580 sentences and quotations, damaged at random     | 44,242 repairs  | none   |
-| Short sentences with open quotations                | 413 lists       | none   |
-| Quotations inside one another, damaged at random    | 1,500 lists     | 33     |
+| Text                                                       | Compared        | Differ     |
+|------------------------------------------------------------|-----------------|------------|
+| The corpora, damaged too, both books and two records       | 15,486 pronouns | none       |
+| The same corpora, and texts of other writers               | 12,390 pronouns | none       |
+| 100 broken texts of the corpora, and 600 damaged at random | 23,939 repairs  | none       |
+| Alice and Oz                                               | 26,105 repairs  | 1 lost     |
+| Quotations inside one another, damaged at random           | 47,300 repairs  | 218 gained |
 
-- One reader, who is a model, read each of the 24 pronouns. The new answer is right in 20 of them.
-  In 3 both are wrong, and in one the older answer was right by luck.
-- Of the 33 lists, 12 differ since the parser now cuts the text into other sentences. Two texts have
-  no repair left, and one has its first. Each was drawn by a program, and no person wrote one.
-- In the 580 texts, the list holds 19 more repairs, and the word of the writer for 551 with each
-  pin. All repairs of them take 159 to 161 s together, and 122 to 126 s with the pin before. The
-  parser needs longer to refuse a text inside an open quotation, and
-  [#2217](https://github.com/mraxilus/delegations/issues/2217) asks for that time back.
+- **The one lost repair stands in Oz, and the parser marks a sentence too many there.** In
+  `lu la lu do klama li'u .i cu`, only the last sentence is wrong, and the parser stops at its `.i`.
+  So the search sees a fault in the first sentence too, which reads. The issue
+  [#2305](https://github.com/mraxilus/delegations/issues/2305) holds that case.
+- The gained ones stand in 3 of 1,500 texts, since `reach` finds a later word that breaks the text.
+  One more text has the same repairs in another order, and one has a fault less.
+- **The search for the repairs of the 700 texts took 58 s before, and takes 22 to 26 s.** The newer
+  parser, with texts kept between two tries, gives 34 s. The rule on misspelled words gives 27 s,
+  and the plain reading around each repair gives the rest.
+- The 1,500 nested quotations took 498 s before, and take 167 to 185 s.
+- Over 9,000 random texts with words that quote, hide or erase, the lists are those of a search with
+  none of the short ways. They differ in 88, and each of those holds `su`. There, the list now lacks
+  repairs that leave a fault before it.
 
 Marks that touch each other with no space take longer, since the parser reads all that touches a
-place. The search on `mi klma` and 80 times `(mi)` takes 0.9 to 1.0 s, and 0.6 to 0.7 s with words
-in place of the brackets.
+place. The search on `mi klma` and 80 times `(mi)` takes 0.13 s, and 0.05 to 0.06 s with words in
+place of the brackets.
 
 The parser reads on after an open quotation. It takes 0.01 s at most for a `lu` and 320 sentences
-after it, and `faults` takes 0.01 s there.
+after it, and `faults` takes 0.01 to 0.02 s there.
 
 The time for a fault in the last sentence of a quotation follows that sentence, not the quotation:
 
 | Sentences in the quotation | Quotation as one unit  | Sentence as unit    |
 |----------------------------|------------------------|---------------------|
-| 3                          | 0.8 to 1.0 s           | 0.2 to 0.3 s        |
-| 11                         | 5.8 to 6.3 s           | 0.2 s               |
-| 21                         | 19 to 23 s             | 0.2 s               |
-| 41                         | 68 to 78 s             | 0.2 s               |
-| 1,700, i.e. a whole book   | not run                | 76 to 79 s          |
+| 3                          | 0.8 to 1.0 s           | 0.03 to 0.04 s      |
+| 11                         | 5.8 to 6.3 s           | 0.03 to 0.04 s      |
+| 21                         | 19 to 23 s             | 0.03 to 0.04 s      |
+| 41                         | 68 to 78 s             | 0.04 s              |
+| 1,700, i.e. a whole book   | not run                | 22 s                |
 
-Each figure is of two runs or more, on the same kind of machine. The last column is of 2027-01-01.
+Each figure is of two runs or more, on the same kind of machine. The last column is of 2027-01-02.
 The other one is of 2026-12-26, by a search that the code no longer holds and an older parser. The
-book stands after one open `lu`, and the search finds 54 faults in it, so each takes about 1.4 s.
+book stands after one open `lu`, and the search finds 54 faults in it.
 
 Two kinds of fault take time that grows faster than the length. One is a fault that only two
 sentences together show, and no figure here times it. The other is a `li'u` that closes nothing
-inside another quotation, since the lost `lu` can stand anywhere before it. Each figure is of four
-runs on 2027-01-01, on short sentences of four words:
+inside another quotation, since the lost `lu` can stand anywhere before it. Each figure is of five
+runs on 2027-01-02, on short sentences of four words:
 
 | Sentences in the quotation | A `li'u` that closes nothing |
 |----------------------------|------------------------------|
-| 10                         | 2.7 to 2.9 s                 |
-| 20                         | 6.3 to 6.9 s                 |
-| 40                         | 17 to 21 s                   |
+| 10                         | 0.8 to 0.9 s                 |
+| 20                         | 2.8 to 2.9 s                 |
+| 40                         | 11 to 15 s                   |
 
 The parser itself reads such a text before the search. In a quotation of 900 sentences with a fault
-in its last one, it takes 0.01 s, and `faults` 0.3 to 0.4 s. That is of five runs on that date, with
-a closing word and without. The pin before took 8 to 12 s for each of the two, on the day before.
+in its last one, it takes 0.01 to 0.02 s, and `faults` 0.2 s. That is of three runs on that date,
+with a closing word and without.
 
-In the whole Oz text, the search finds 376 faults, and 352 of them have a repair. It takes 10
-minutes, or 1.6 s for each fault. That is one run on 2027-01-01. The faults stand in the same
-sentences as with the pin before, where one run took 7 minutes, with other programs beside it.
+In the whole Oz text, the search finds 376 faults, and 352 of them have a repair. It takes 4.1 to
+4.2 minutes, or 0.7 s for each fault. In Alice, it finds 54 faults in 22 to 23 s, and 51 have a
+repair. With the code before, one run took 8.7 minutes for Oz and 62 s for Alice. Each figure is the
+time of the processor on 2027-01-02, over two runs now, with other programs beside them.
 
-In Alice, the search finds 54 faults, and 55 with the pin before. In `zo biryrka toi`, no word is
-`biryrka`, so `zo` quotes the `toi` and the parenthesis stays open. The grammar can then end it
-inside a later sentence with a fault, and that sentence reads. So its fault shows only once a person
-changes the earlier word to a known one, and both pins show it then.
+A fault of Alice stays hidden behind another one. In `zo biryrka toi`, no word is `biryrka`, so `zo`
+quotes the `toi` and the parenthesis stays open. The grammar can then end it inside a later sentence
+with a fault, and that sentence reads. So its fault shows only once a person changes the earlier
+word to a known one.
 
-The search for the words of speech takes a median of 0.09 s for a passage, over the 112 passages.
-Nine of ten take at most 0.32 s, and the longest takes 1.5 to 1.6 s. That is the time of the
-processor on the same kind of machine, on 2027-01-01. The longest passage opens with `lu` and breaks
-the grammar inside it, and takes 0.6 to 0.8 s with the pin before. All passages together take 16.8
-to 17.2 s, and 14.5 to 14.6 s with that pin. The slowest of the 93 texts of Tatoeba took 2.4 s, on
-2026-12-25 with an older parser.
+The search for the words of speech takes a median of 0.08 to 0.09 s for a passage, over the 112
+passages. Nine of ten take at most 0.17 s, and the longest takes 0.3 s. That is the time of the
+processor on the same kind of machine, on 2027-01-02, over four runs. All passages together take 11
+to 12 s. The slowest of the 93 texts of Tatoeba took 2.4 s, on 2026-12-25 with an older parser.
 
-The time and the memory grow with the length of the speech. A speech of 4,300 words takes 19 s and
-720 MB, so give a long one in parts. To count the 21,700 words of texts takes 0.26 to 0.32 s, once.
+**A passage whose likely words break the grammar after an open `lu` is the slow case of speech.**
+The search then asks the parser about row after row of words. In one of the 112 passages it asks
+3,771 times, so a small cost for each row is a long wait.
 
-In a browser, each call takes 10 to 40 times as long. The table gives six runs of one page in
-Chromium 159, and three of the same program natively, on 2027-01-01 on a cloud container:
+- That passage took 1.5 s with version 0.9.6 of the parser, which ran its grammar 5.5 times for each
+  row. With version 0.7.0, which ran it 1.5 times, it took 0.4 to 0.5 s, and 0.6 to 0.8 s in runs of
+  the day before. It takes 0.3 s now.
+- `guessQuoted` of `tests/probes.nim` counts such a case. It rose by 43% between those two versions,
+  and no other probe of speech moved.
+
+The time and the memory grow with the length of the speech. A speech of 4,300 words takes 16 s and
+810 MB, so give a long one in parts. To count the 21,700 words of texts takes 0.26 to 0.32 s, once.
+
+In a browser, each call takes 15 to 50 times as long. The table gives six runs of one page in
+Chromium 159, and three of the same program natively, on 2027-01-02 on a cloud container:
 
 | Call                                        | Browser        | Native           |
 |---------------------------------------------|----------------|------------------|
-| The parser reads the tale, 574 words        | 0.12 to 0.15 s | 0.006 to 0.009 s |
-| All five kinds of pronoun in it, first time | 0.12 to 0.13 s | 0.004 to 0.006 s |
-| The same again                              | 0.07 to 0.08 s | 0.003 to 0.006 s |
-| Repairs of `mi klma le zarci`               | 0.29 to 0.31 s | 0.013 to 0.022 s |
-| Counts of the words of the tale             | 0.17 to 0.19 s | 0.010 to 0.017 s |
-| Speech of 13 words, first time              | 0.7 to 0.8 s   | 0.04 to 0.05 s   |
-| The same again                              | 0.5 to 0.6 s   | 0.03 to 0.05 s   |
+| The parser reads the tale, 574 words        | 0.12 to 0.14 s | 0.005 to 0.008 s |
+| All five kinds of pronoun in it, first time | 0.10 to 0.13 s | 0.002 to 0.004 s |
+| The same again                              | 0.04 to 0.06 s | 0.002 s          |
+| Repairs of `mi klma le zarci`               | 0.08 to 0.10 s | 0.003 s          |
+| Counts of the words of the tale             | 0.19 to 0.24 s | 0.008 to 0.009 s |
+| Speech of 13 words, first time              | 0.7 to 0.9 s   | 0.03 to 0.04 s   |
+| The same again                              | 0.4 to 0.8 s   | 0.03 s           |
 
-With the pin before, by turns on that date, each row overlaps that of the table. Repairs there take
-0.25 to 0.32 s, with a median of 0.27 s in place of 0.29 s.
+With the code before, by turns on that date, the repairs take 0.26 to 0.29 s. The pronouns take 0.06
+to 0.08 s from the second time on. Each other row overlaps that of the table.
 
-The script holds the parser too. It has 2.6 MB, and 0.31 MB once `gzip` packs it.
+The script holds the parser too. It has 2.7 MB, and 0.32 MB once `gzip` packs it.
 
 For repairs, the time grows faster than the sentence. `mi klama`, then `le zarci` repeated, then `le
-do`, takes 0.2 s at 14 words, 0.4 s at 24 and 1.2 s at 44. For each change, the parser reads the
-start of the sentence again. A reader that keeps that start saves half to two thirds of the time, by
-a trial in a copy of an older parser. The saving matters once live text is repaired, and the parser
-gives no such reader yet.
+do`, takes 0.1 s at 14 words, 0.2 to 0.3 s at 24 and 0.4 to 0.7 s at 44. For each change, the
+grammar of the parser reads the start of the sentence again, since it keeps whole sentences alone.
+A reader that keeps that start saved half to two thirds of the time, by a trial in a copy of an
+older parser. That matters once live text is repaired, and the parser gives no such reader yet.
+
+## Figures of the pick
 
 **The large model gives back the word of the writer in 84% of damaged sentences, at medium effort.**
 The same class of word comes back in 91%. That is with 12 sentences on each side, on 2027-01-01.

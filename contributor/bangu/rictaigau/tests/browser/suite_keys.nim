@@ -49,8 +49,6 @@ const  # lo batke poi le cipra cu danre ke'a
   FIND: Press = ("k", "KeyK", false, true, false)
 
 
-proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
-  ## vimcu ro da poi le papri pu ralte ke'a
 proc clicksWatched() {.importjs: "(function() { window.CLICKED = []; " &
   "var was = EventTarget.prototype.addEventListener; " &
   "EventTarget.prototype.addEventListener = function(name) { " &
@@ -533,7 +531,8 @@ proc runSuite() {.async.} =
   press("/")
   for (selector, key) in [("label:has(#set-bars)", "Alt+R"),
       ("label:has(#set-quotations)", "Alt+Q"), ("label:has(#set-glosses)", "Alt+G"),
-      ("label:has(#set-classes)", "Alt+C"), ("label:has(#set-structure)", "Alt+U"),
+      ("label:has(#set-classes)", "Alt+C"), ("label:has(#set-colours)", "Alt+K"),
+      ("label:has(#set-structure)", "Alt+U"),
       ("[data-keyed=names]", "Alt+M"), ("[data-keyed=lines]", "Alt+W"),
       ("[data-keyed=language]", "Alt+L")]:
     expectThat keysShown(cstring(selector)) == cstring(key), "menu shows key of " & selector &

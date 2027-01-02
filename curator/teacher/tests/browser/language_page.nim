@@ -83,11 +83,11 @@ proc expectLojban*(line: proc (): string, words: string) =
 
 proc textsShown(): seq[tuple[element: JsObject, text: string]] =
   ## Read each text that person sees or hears, with element that holds it.
-  ##   Path of page and names of languages stand in language of their own, and notation in none.
-  ##   Title repeats path, so it changes with no language either.
+  ##   Names of languages stand in language of their own, and notation in none.
+  ##   Title names pages, so it changes with no language either.
   ##   Line of settings that nobody can read goes once choice of person mends it.
   for element in all("body *:not(script):not(style):not([data-notation])"):
-    if not element.closest(cstring(".path, .languages span, .settings li")).isNull: continue
+    if not element.closest(cstring(".languages span, .settings li")).isNull: continue
     let label = element.getAttribute("aria-label")
     if not label.isNull: result.add (element, $label.to(cstring))
     let text = $element.ownText

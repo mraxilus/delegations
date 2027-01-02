@@ -56,6 +56,86 @@ if Setting.Shade notin settings.chosen: settings.values[Setting.Shade] = "glass"
 
 `withSettings` then writes what the person chose, and leaves that value out.
 
+**Where a later version of your program brings a new key, give that key its version.** Count the
+versions from 1, and only where a key comes. Each text that a browser or a file already holds then
+takes the key once:
+
+```nim
+const KEYS_FIRST = [
+  initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
+  initKey("Alt+L", Setting.Light, [initAmount(5, is_step = true)], since = 1)
+]
+text = text.withKeys("lamp", KEYS_FIRST)  # at each file that somebody opens
+```
+
+The text then names its version, as `(version 1)`, and a key that the person takes out stays out.
+
+- **A page reads its kept text by `openText`**, which keeps the result at once. A page that reads
+  that text again would else lose the key.
+- **Never call it while a person types the text**, since a version that they take out letter by
+  letter brings keys back.
+- **Give the key its version in the release that brings it.** A key that was live before comes back
+  once to a person who took it out.
+- **Never use a number twice**, also once its key is gone.
+
+**Find the key of the file that a person pressed by `keyPressed`.** A page fills `Press` from its
+event, and a window from what its system gives:
+
+```nim
+let
+  keys = text.readSettings("lamp", initSettings[Setting]()).keys
+  press = Press(key: "/", code: "Digit7", modifiers: {Modifier.Shift})  # German keyboard
+  pressed = keys.keyPressed(press)  # finds `Slash`, `Shift+Slash` or `Shift+7`
+```
+
+- `chord.toShown` is the name for a menu, as `Alt+↑`. `chord.toShortcut` is the one for
+  `aria-keyshortcuts`, and it is empty where that attribute has no name for the key.
+- `chord.isTyping` tells that a field of words takes the key itself.
+- `key.chord.problem` says that no key goes by that name, and which name is near.
+- `press.toChord` names a key for a file that your program writes.
+
+**In a page, import `tailor/pages` too.** It gives the pressed key, the file and the text that the
+browser keeps:
+
+```nim
+import std/jsffi
+import tailor, tailor/pages
+
+var text = openText("lamp-settings", "lamp", TEXT_FIRST, KEYS_FIRST)
+if not keep("lamp-settings", cstring(text)): say("This view keeps nothing. Save the file.")
+whenOther("lamp-settings", proc (text: string) = show(text))      # second tab changed it
+whenGiving(proc () = save.hidden = false)                         # only where page can give one
+cstring(text).toBlob.give("lamp.nif.txt", proc (giving: Giving) = answer(giving))  # at press
+pick.whenChosen(opened, refused)                                  # field of kind `file`
+if not pick.chooseFile(open): say("Press the marked button yourself.")  # voice lists no files
+let pressed = keys.keyPressed(event.toPress)
+```
+
+The names `say`, `show`, `answer`, `opened` and `refused` are yours, since the module shows nothing.
+
+- **Keep nothing in `show`.** A page that keeps what it takes there sends it back, and two tabs then
+  go on in a circle. An empty text says that the other tab emptied the storage.
+- **Put the state of the other tab in by `dialogue.join`**, and not by `replace`, which drops the
+  action that a person is making.
+
+**Where one node of your file holds several values, read it yourself**, as
+`(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,
+with the reason to show:
+
+```nim
+var problems: seq[Problem]
+let spans = text.readSpans(problems)
+if spans.roots("views").len == 0: problems.add Problem(line: 1, words: "views".rootMissing)
+for node in spans.nodes("views"): discard spans.words(node)  # read each one here
+for stray in spans.strays("views"):
+  let problem = Problem(line: spans[stray.node].line, words: stray.words)
+  if problems.len == 0 or problems[^1] != problem: problems.add problem  # once for each line
+problems.sortByLine
+```
+
+A page can take each such part out of the text by `first` and `stop` of its span, and the list
+stays.
+
 **For any other program, write an enum of actions, a type for the state, and a few routines.** The
 headers of `src/tailor/dialogues.nim` and `src/tailor/lines.nim` list them. `programs/desks.nim` is
 one that uses every kind of parameter.
@@ -120,5 +200,6 @@ this table. Each other page takes the path in its title from it too (`tools/page
 
 ## Status
 
-The module and its two test pages are here. `curator/teacher` imports it, for the settings, the keys
-and the lines of its page.
+The module and its two test pages are here. Three projects import it for the settings, the keys and
+the lines of their pages: `curator/teacher`, `contributor/bangu/rictaigau` and
+`contributor/bangu/rictadni`.

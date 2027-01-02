@@ -29,23 +29,8 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 /* le linji poi gapru le selci'a: le cmene .e le se tcidu .e le batke poi kalri le liste
    .i ri cu cpana le selci'a gi'e mipri vo'a ca lo nu le prenu cu ciska to `#1561` toi
    .i lo nu mipri cu cenba le ka se viska po'o .i se ki'u bo no da cu muvdu */
-.bar, .path-page { transition: opacity .2s; }
-.page.quiet :is(.bar, .path-page) { opacity: 0; }
-
-/* le pluta fi le papri pe le sorcu to `#2008` toi
-   .i ri zvati le gapru be le cmene be le papri gi'e muvdu fa'a le gapru ca lo nu le papri cu muvdu
-   .i se ki'u bo le linji poi stali cu cpacu no drata canlu
-   .i pa degji poi pencu le pluta ca lo nu ri se mipri cu jarco le pluta gi'e cliva no papri */
-.path-page { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0
-    max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; line-height: 1.4;
-  color: var(--muted); }
-.path-page a { color: inherit; }
-.page.quiet .path-page { pointer-events: none; }
-@media (min-width: 761px) { .path-page { padding-inline: 32px; } }
-/* le pluta cu fanmo bu'u `139.6 px` ne'i pa fonxa
-   .i va'o `335 px` le mlana cu cfari bu'u `139 px` gi'e gapru le fanmo be le pluta
-   .i se ki'u bo pa cmalu fonxa cu mipri le mulno pluta ze'a lo nu le mlana cu kalri */
-@media (max-width: 340px) { .page.sided .path-page { visibility: hidden; } }
+.bar { transition: opacity .2s; }
+.page.quiet .bar { opacity: 0; }
 
 /* le se ciska cu ganra le mulno se viska to `#1431` toi
    .i pa linji cu se katna bu'u le korbi be le papri po'o */
@@ -98,6 +83,44 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .no-gloss .ann, .no-english .ann { top: calc(1.3em + 17px); bottom: -17px; }
 .no-gloss.no-english .ann { top: 1.3em; bottom: 0; }
 .no-bars .cell i { display: none; }
+
+/* no skari cu sinxa pa klesi va'o lo nu le prenu cu mipri lo skari to `#2368` toi
+   .i ro valsi cu se skari le skari be le se ciska
+   .i ro linji .e ro cmene be ri cu se skari pa grusi
+   .i pa srera cu stali lo ka xunre
+   .i ki'u bo no drata sinxa cu cusku la'e di'u */
+.no-colours { --c-pred: var(--muted); --c-sumti: var(--muted); --c-num: var(--muted);
+  --c-tag: var(--muted); --c-link: var(--muted); --c-bridi: var(--muted); }
+.no-colours .w:not(.stop, .g-bad), .no-colours .filler { color: var(--ink); }
+
+/* lo lerfu pe la zbalermorna cu basti lo latmo lerfu ne'i le se ciska po'o to `#2342` toi
+   .i le selci'a cu stali lo latmo lerfu
+   .i se ki'u bo lo nu fukpi .e lo nu sisku cu na cenba
+   .i pa cmene .e pa fu'ivla cu ponse lo mulno karsna to `tools/letters.nim` toi
+   .i pa selci'a poi na lojbo cu stali lo latmo lerfu ji'a ne'i le pixra
+   .i ku'i ri cu ponse lo drata lerfu pu lo nu le samtci cu tcidu ri to `opening.nim` toi
+   .i pa denpa sinxa poi lidne pa karsna cu se mipri ki'u lo nu le lertai cu pixra ri ne'i le valsi
+   .i ri na ganra .ije ku'i ro kunti stuzi poi lidne ri cu ganra
+   .i ro lertai cu klama `tools/page.nim` to `letters` toi
+   .i ku'i ro cmene be ri cu se ciska ti ji'a
+   .i ki'u bo `koch` cu cipra lo cmene poi se ciska po'o
+   .i lo lerfu cu barda `29 px` .i je lo latmo lerfu cu barda `23 px`
+   .i ki'u bo lo karsna cu cmalu to `#2342D4` toi */
+.editor .no-latin { font-size: calc(29em / 23); }
+.editor .font-balvi :is(.w, .tx):not(.latin), .editor .font-balvi.early {
+  font-family: "Zbalermorna Balvi", var(--sans); }
+.editor .font-crisa :is(.w, .tx):not(.latin), .editor .font-crisa.early {
+  font-family: "Zbalermorna Crisa", var(--sans); }
+.editor .font-manri :is(.w, .tx):not(.latin), .editor .font-manri.early {
+  font-family: "Zbalermorna Manri", var(--sans); }
+.editor .font-dunda :is(.w, .tx):not(.latin), .editor .font-dunda.early {
+  font-family: "Zbalermorna Dunda", var(--sans); }
+.editor .font-drakono :is(.w, .tx):not(.latin), .editor .font-drakono.early {
+  font-family: "Zbalermorna Drakono", var(--sans); }
+.editor .no-latin .latin { font-size: calc(23em / 29); }
+.editor .no-latin .full { font-feature-settings: "ss01", "calt" 0; }
+.editor .no-latin .tx.dotted { color: transparent; letter-spacing: calc(-1 * var(--letters-dot));
+  word-spacing: var(--letters-dot); }
 
 /* le selma'o .e le glico valsi be pa valsi cu lerpoi po'o gi'e ponse no dacti to `#1489` toi */
 .flow .ann::before, .flow .ann::after { display: block; box-sizing: border-box; height: 17px;
@@ -218,23 +241,26 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor .unit:not(.off) { transform: translate(0, 0); }
 /* le papri cu pixra ro canlu poi lidne pa linji to `indented` pe `text_layers.nim` .e `#2311` toi
    .i `--step` cu du le ni pa kunti stuzi cu ganra ne'i ri to `stepped` pe `text_layers.nim` toi
+   .i pa pagbu cu cpacu le namcu pe le lertai be vo'a to `#2342` toi
    .i `--typed` cu du le klani be lo kunti stuzi poi le prenu cu ciska ke'a
-   .i pa kunti stuzi pe le lerfu cu ganra `.26em`
+   .i `--space` cu du le ni pa kunti stuzi pe le lertai cu ganra
    .i le se jdima cu du lo nu pa linji cu vasru lo mleca valsi */
 @property --typed { syntax: "*"; inherits: false; }
 /* no valsi cu cpacu le stuzi be le pagbu be vo'a .i ki'u bo pa nu cenba ri cu galfi le pagbu po'o
    .i pa linji fanmo po'o cu cpacu `--later` to `.col:not(.cell)` toi */
 @property --later { syntax: "*"; inherits: false; }
 @property --inset { syntax: "*"; inherits: false; }
-.editor .unit { --later: 0; --inset: 0px;
+.editor .unit { --later: 0; --inset: 0px; --step: var(--step-latin); --space: .26em;
   padding-left: calc((var(--later) + var(--steps-wrapped)) * var(--step) + var(--inset));
   text-indent: calc(-1 * var(--steps-wrapped) * var(--step) -
-    min(var(--typed, 0), var(--later)) * .26em); }
+    min(var(--typed, 0), var(--later)) * var(--space)); }
 /* le selci'a poi na pu se tcidu cu stali le stuzi be vo'a pe le pamoi pixra to `opening.nim` toi */
 .editor .unit.unread { --steps-wrapped: 0; }
+.editor .unit.no-latin { --step: var(--step-zbalermorna); --space: .5em; }
 .editor .unit .col { text-indent: 0; }
 .editor .unit > .col:not(.cell) { --later: inherit;
-  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) * .26em); }
+  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) *
+    var(--space)); }
 /* ro linji poi vasru le mulno se sitna cu jibni le zunle be ri to `railed` .e `#2311D1` toi
    .i ri carna le dizlo bu'u zo lu gi'e carna le pritu bu'u zo li'u to `railsPlaced` toi
    .i pa linji poi cfari pu zo lu cu cfari ci sferi to `.resumed` .e `.more` toi
@@ -403,10 +429,6 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 
 </style>
 <div class="page opening" lang="en">
-  <!-- le minde po'u `koch name-pages` cu ciska le pluta .e le cmene be le papri to `#2008` toi -->
-  <div class="path-page" lang="en"><nav><a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
-    lang="en">Delegations</a><span aria-hidden="true"> › </span><a
-    href="https://claude.ai/artifact/Anf9yuA6LAu1i3SzETepbg">Bangu</a></nav></div>
   <header class="bar">
     <h1 class="brand"><span lang="jbo" aria-hidden="true">rictaigau</span> <span
       class="sub hidden-text" data-caption="Heading">rictaigau: Lojban editor</span></h1>

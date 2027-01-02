@@ -13,8 +13,7 @@ _Who made this, from what, and how far it has been checked._
 | Review  | **Unreviewed.** Nothing here has been read line by line by a human. |
 
 An interactive visualiser of rigid geometric algebra objects, built as a testbed for the `pga`
-library. It holds geometry and a scene model shared by two front-ends, and the encoders that a
-scripted storyboard writes its frames through.
+library. It holds geometry and a scene model shared by two front-ends.
 
 This file records the **current** design by subsystem: what was chosen, what was rejected, and what
 the choice costs. A rejected alternative appears only where it is still a live trap. A figure stays
@@ -23,8 +22,8 @@ VII.5). The `Pruned` row names the last commit that carried the pruned text.
 
 **What is here.** The render-path-independent core sits under `src/pga_visualiser`. The browser
 front-end sits under `src/browser`, its page under `pages/`, and its harness under `tools/drive/`.
-The desktop front-end sits under `src/desktop`, with the PNG and GIF encoders and the arena they
-write through. The suite runs in the configurations that Testing lists.
+The desktop front-end sits under `src/desktop`, and `glazier` of this repository opens its window.
+The suite runs in the configurations that Testing lists.
 
 **The two front-ends are one to one.** The same input does the same thing on the page and on the
 desktop. A value that decides what an input does lives once, in the core, and both front-ends read
@@ -424,7 +423,7 @@ there just now, and the words came back. So the page goes on with the same contr
 
 **The window starts with its drawer shut, as the page does.** The drawer slides over the view on
 both, and the chips stay over it. A session of the window asks the system for the path of a file
-(`dialog.nim`), as the browser does for the page. A hidden run takes the default path.
+(`glazier/dialogs`), as the browser does for the page. A hidden run takes the default path.
 
 **A list that stands open leaves its field ringed, on both**, and the tooltip of the field stays
 away meanwhile. Dear ImGui stops the order of the sheets while a list is open. So the window asks
@@ -549,6 +548,15 @@ switch of OpenGL on the page would leave the browser to put the whole page toget
 
 The other scripted runs of the window draw so too. `capturePixels` refuses a frame that was not
 drawn, so no check can read one by mistake.
+
+**A walk begins again in a new browser where the old one stops giving pictures.** Chromium 161 did
+that twice in some hundred walks on the page, at `finger-scrolled` and at `phone-shut`. The check
+then waited for good. Looked at on 2027-01-02, the page of such a walk still ran its frames and drew
+through WebGL. A second request, a new size and a hidden canvas brought no picture, and another page
+of that browser gave one at once.
+
+So each picture gets 30 s (`MILLISECONDS_PICTURE_MOST`), and the script is walked whole once more. A
+second stop fails the walk, with the name of the state. What stops Chromium is unknown.
 
 Measured on 2027-01-01 on 4 cores and software GL, for one walk of 40 states, each side alone. The
 figures of now hold two other changes of the same day too. Those are the frames of the browser
@@ -776,7 +784,7 @@ Five rules go with it:
 - a press beside each control leaves the place of Tab where it was, on a control or on the view.
   A link is such a control;
 - the right and the middle button take the keyboard from a control as the left one does, and press
-  nothing. On Windows the page refuses the middle one;
+  nothing. On Windows a field that a person types in keeps it from the middle one, as on the page;
 - a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
 - the name of an object stands between its box and its buttons, though Tab does not stop there;
 - a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
@@ -804,8 +812,9 @@ figures, so 1000.1 would read as 1000 and the arrow would stand still there. The
 field leaves the view.
 
 `isStanding` takes the text for the number where the two part by one part in ten million at most.
-The camera holds its field of view in single precision, and derives its distance again. The cost: a
-number that changes by less keeps its old text.
+The camera derives its distance again, so 0.1 comes back as 0.09999999999999999. Of 2,000 distances
+from 0.1 to 200, 558 came back with other last bits (run on 2027-01-01). The cost: a number that
+changes by less than that part keeps its old text.
 
 **Each step of an arrow is a number that is done**, so the camera moves at once. `stepped` finds the
 multiple by the text of the number, because no double holds a tenth. A number of 10¹⁵ steps or more
@@ -935,8 +944,11 @@ in the source of Chromium, and tried in its full build under real keys and mouse
 - the field shows the entry that keys reached. Escape and a press beside the list keep that one;
 - a press or a turn of the wheel beside the list shuts it, and does nothing else;
 - `F4`, and alt with an arrow, open the list, and alt with an arrow shuts it;
-- a letter goes to the next entry that begins with it, in a list that is open or shut;
-- a list that the pointer opened lets go of the keyboard once another entry is taken.
+- a letter goes to the next entry that begins with it, in a list that is open or shut.
+
+One rule is of the page, and not of Chromium. A list that the pointer opened lets go of the keyboard
+once another entry is taken (`keyboard.ts`). So the keys of the view work at once. Chromium keeps
+the keyboard on the field, as `contributor/common/glazier` measured on 2027-01-01.
 
 `choosing.nim` holds the choice and the place of the list, without a window, and `gui_shim.cpp`
 draws it. An entry is as high as its line, with 4 pixels over and under it, and 24 at least. Its
@@ -1052,7 +1064,8 @@ A paste of `1,000` leaves `1000`, and one of `abc` leaves nothing. The two state
 **A second press marks the word, and a drag goes on by words.** `pieceAround` finds the piece at the
 gap between letters that is nearest to the pointer. Dear ImGui finds the letter by its own widths,
 1.8% wider than those that are drawn at this size. That put the caret 5 pixels off at the end of the
-longest name. Above the letters a press takes the start of the text, and under them the end.
+longest name. Above the letters a press takes the start of the text, and under them the end. On
+Windows the place along the line counts there too.
 
 **Marks begin where the field says that they do, read again at each move.** Keys can change the text
 while the button is down. A place kept from the press could then cut a letter of three bytes. Where
@@ -1130,9 +1143,11 @@ each field says its line height of 14 pixels on both front-ends. So no letter ma
 taller. A cell of the grid says none, since it holds numbers alone.
 
 **Windows ends words in another place**, and the program for Windows does so too. A step to the
-right goes to the start of the next word, and a second press marks the blanks behind the word. That
-is read in the source of Chromium (`editing_behavior.h`, `settings.json5`, 2026-12-28), and no run
-here shows it. On macOS other keys step over words, and Dear ImGui answers those.
+right goes to the start of the next word, and a second press marks the blanks behind the word. A
+drag past the top or the foot of a field keeps its place along the line. Chromium takes each of
+these by a switch, also on Linux. `wine` walks the page with those switches, and holds each state to
+the window for Windows (Window for Windows). On macOS other keys step over words, and Dear ImGui
+answers those.
 
 These differences stay:
 
@@ -1146,7 +1161,7 @@ These differences stay:
 - a press of the middle button with `ctrl` held pastes on the page. In the window Dear ImGui drops
   each letter that comes under `ctrl`;
 - text that another program copied before the window opened stays out of its fields on Linux, until
-  some program copies again. SDL3 3.2.30 offers only what it saw copied, and a browser asks at each
+  some program copies again. SDL3 offers only what it saw copied, and a browser asks at each
   paste.
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
@@ -1250,8 +1265,8 @@ from the smallest window of the library either.
 
 **Both front-ends lay out in pixels of layout, and draw in the pixels of the screen.** A person sets
 a scale in the system, as 150% on a dense laptop. A browser applies it by itself. SDL only tells it,
-so `screen.nim` reads it before each frame. That module gives the window its size, and carries each
-place of the mouse. Everything above it counts in pixels of layout.
+so `glazier/windows` reads it before each frame. That module gives the window its size, and carries
+each place of the mouse. The entry point hands the scale on to `look`, which rounds by it.
 
 **The scene is drawn, aimed and framed in pixels of the screen, on both.** Its lines are as wide in
 those pixels at each scale. Picks, outlines and the ruler count in pixels of layout.
@@ -1348,8 +1363,8 @@ The panel takes 0.185 ms of a frame at the median, against 0.167 before it follo
 is the middle one of five runs in turn, over 400 frames of the opening scene (2026-12-27).
 
 The suite `Look` holds the heights that the browser gave to 14 sizes of letters, and the sizes that
-it cut at 1.25. `Extent` holds how the window stands on its screen. **Unverified**: a real dense
-screen, two screens of unlike scale, and macOS.
+it cut at 1.25. The suite of glazier holds how the window stands on its screen. **Unverified**: a
+real dense screen, two screens of unlike scale, and macOS.
 
 
 ## Ink of the window
@@ -2275,17 +2290,19 @@ the layer ends the late frames of a drag on that phone.
 **Font faces come from the store of the repository, and which font faces is this project's.** `koch
 fetch-assets` holds any file fetched at build time: the names, the digests and the fetch, in
 `curator/overseer/src/assets.nim`. The `assets` subcommand of this project copies the font faces of
-both front-ends out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one
+the page out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one
 line for each font face, naming the store entry it was copied from. `web` compares its input against
 that entry before it embeds. Verified by a break of it, twice: `store.list` moved away, and one byte
 appended to a copied font face.
 
 The page takes Commit Mono as the Latin `woff2` of `@fontsource`. It takes Noto Sans at 400 and 600,
-Noto Sans Math, Noto Sans Symbols 2 and Noto Serif, as TrueType from their own releases. The desktop
-takes its own list, `FONT_FACES_DESKTOP`, and the two lists share files. `stb_truetype` reads no
-`woff2`, so `assets` unpacks that of Commit Mono into `otf` (`woff2.nim`). Rejected: the `otf` that
-its author publishes, which is of another version, and whose figure 1 has another shape. All are
+Noto Sans Math, Noto Sans Symbols 2 and Noto Serif, as TrueType from their own releases. All are
 under the SIL Open Font License 1.1.
+
+The window takes the same files of the store, by `fetchFaces` of glazier, into `build/window/fonts`.
+`stb_truetype` reads no `woff2`, so that step unpacks the one of Commit Mono into `otf`. Rejected:
+the `otf` that its author publishes, which is of another version, and whose figure 1 has another
+shape.
 
 **Three font faces, three roles, and nothing else picks between them.** The standard of the
 Architect is Noto Serif for titles, Noto Sans for body, and Commit Mono for code and monospace. The
@@ -2433,18 +2450,25 @@ window).
 
 ## Desktop front-end
 
-**Three libraries are bound rather than wrapped, and only where they are called.** SDL3 owns the
-window, the input and the OpenGL context, libGL owns the driver, and AccessKit owns what a screen
-reader asks. All are external concerns that this project exists to look past (Article II.8). So
-`sdl3.nim`, `opengl.nim` and `accesskit.nim` of `src/desktop/` declare only the symbols called, each
-through the header of the library itself. The library flag sits in the module that needs it, and
-never in configuration.
+**Glazier opens the window, and binds SDL3 and OpenGL for this project.** `glazier` is the
+project of this repository for a program with a window. It gives the window, its events, its scale
+and the dialog of a file. It also writes each picture, film and scene. Its record holds why each
+part is as it is. Dear ImGui and AccessKit take the handles of that window, `window.handle` and
+`window.context`.
 
-**Mirrored constants are checked against the header's own, by a generated assertion.** The event
-kinds, scancodes, modifier masks and window flags of SDL3 are mirrored as Nim constants, so that
-`case` can bind them. One table pairs each with the name of the header, and `CHECKS_MIRROR` emits
-one C++ `static_assert` for each pair. Verified by a break on purpose: `Scancode.Home` moved by one
-fails with `SDL3 binding is stale`. OpenGL enumerants are literals, and are never renumbered.
+**AccessKit is bound here**, since it owns what a screen reader asks. `accesskit.nim` declares
+only the symbols called, each through the header of the library. The library flag sits in the module
+that needs it, and never in configuration.
+
+Two things of SDL3 that glazier has not stand here:
+
+- the hint `HINT_CLICK_FOCUS`, which lets a click from another program act at once (Window for
+  Windows). It stands here until glazier sets it;
+- the call under `outside.stayOnTop`, for the one run that moves the mouse of the system.
+
+**A frame that no screen waits for waits by the clock.** `window.present` does so where the driver
+waits for none, and where the window is minimised. Else the loop takes a whole core for nobody. A
+run with `--hidden` never shows its window, so none of its frames waits.
 
 **Dear ImGui is reached through C entry points, because there is no symbol to bind.** Its interface
 is C++ with overloads, default arguments and namespaces, and the `cpp` backend of Nim imports none
@@ -2457,56 +2481,22 @@ to add an entry touches two files. The kind is registered *gated* (repository is
 `fd13a1e8923a0a7077b404fc36fd063b25a0c0b5` of the `docking` branch of `ocornut/imgui`, MIT licence,
 cloned into `dependencies/imgui` and never committed. A compiler flag sets `IMGUI_USE_WCHAR32`,
 because the notation carries bold operands past a 16-bit `ImWchar`. An edit to `imconfig.h` would
-not survive a reclone. `checkImgui` reads the `HEAD` of the checkout, and refuses by name.
+not survive a reclone. `checkImgui` reads the `HEAD` of the checkout, and refuses by name. A shallow
+clone cannot serve, because the pin sits behind the head of a branch.
 
-**Neither SDL3 nor Dear ImGui arrives as a package, so `desktop` fetches both at their pins.**
-Ubuntu 24.04 carries no SDL3 at all. SDL3 is cloned at its tag, and built into `build/sdl3`, a
-prefix inside the tree, so no step needs root, and `clean` removes it. `checkSdl3` reads what
-`pkg-config` reports there, and the commit that the clone stands at, before anything is compiled:
-`3.2.30`, zlib licence. Neither library is in `PACKAGES_SYSTEM`, and `cmake`, `pkg-config` and `git`
-stay there for their sake.
+**`tools/window.nim` builds the window, by the steps of `glazier/builds`.** The build script imports
+no package, since it runs before any package stands. So its `desktop` and `windows` start that
+program. It also prints the command that runs a window on a screen of its own, under Xvfb or Wine.
+The build script adds the flags of each run behind it, and holds no setting of either.
 
-**The pin is a release tag, and the commit that the tag resolves to binds the bytes.** `release-`
-prefixed to `VERSION_SDL3` is the ref that fetches. `COMMIT_SDL3`,
-`f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc`, is what has to arrive, read through `checkCommit` on the
-warm tree too, before cmake (repository issue 126). A moved tag fetches other sources while
-`pkg-config` still answers `3.2.30`. The tag stays because `--depth 1 --branch` needs a ref. That is
-also why a shallow clone is safe here, and not for Dear ImGui, whose pin sits behind a branch head.
+**SDL3 is release 3.4.22, from the archive of its publisher, and its SHA-256 binds each byte.** The
+pin is that of glazier, whose record says why, and which part of SDL3 each package serves. It lands
+in `build/sdl3`, a prefix inside the tree, so no step needs root. Rejected: SDL3 3.2, whose series
+got no fix since 2026-01-01. Cost: an SDL3 that the machine holds already serves nobody, also where
+it is of that version.
 
-**An odd patch number names no tag**, because the series releases on even numbers alone (repository
-issue 90). 3.2.30 is the newest of a series still maintained (repository issue 111).
-
-**The build dependencies of SDL3 itself are declared too.** `libxext-dev` arrives under nothing
-else, and without it cmake reports `SDL_X11 (Wanted: ON): OFF` and exits 1. The cost of the prefix
-is `-rpath`, derived from the checkout through `getCurrentDir()`, because a committed `/opt/...`
-builds on one machine. Rejected: `/usr/local`, which needs a root that CI is not granted.
-
-**An SDL3 that lacks a part of the window is refused before its build.** Where the headers of a part
-are missing, cmake exits 0 and leaves that part out. So `sdl3` reads the build config that cmake
-wrote, through `findingParts` of `tools/sdl3.nim`, and names the package to install. It asks for one
-define of each part, because cmake probes one header for each:
-
-- **OpenGL and GLX, from `libgl-dev`.** Without them each window fails to open;
-- **XFixes, from `libxfixes-dev`.** Without it SDL3 never hears that another program copied text, so
-  `ctrl+v` pastes nothing of it. Measured on 2026-12-31: the same paste brought `copied` with it,
-  and nothing without it;
-- **XInput2 with its fingers, from `libxi-dev`.** Without it no touch screen of X11 reaches the
-  window, by the source of SDL3 (read). No touch screen was at hand to try.
-
-**A kept SDL3 is judged by the same read.** `sdl3` copies the build config into the prefix after the
-install, and `isKept` reads that copy. A prefix without the copy is built again, once. The limit is
-an SDL3 of the machine, which states no config, so its version alone decides. Rejected: a search of
-`libSDL3.so` for the text of a missing part, since SDL3 promises no such text.
-
-**cmake configures SDL3 fresh.** Its cache keeps each probe that failed, so a second configure
-leaves OpenGL out after the headers arrive. Costs: `--fresh` needs cmake 3.24, and Ubuntu 24.04
-carries 3.28. It also drops the objects of a build that stopped, 259 of 259 on 2026-12-24. The
-configure and its refusal took 17 s that day, on a container of 4 cores.
-
-Verified by `test_sdl3.nim`, over the lines that cmake wrote with the headers and without them.
-Verified by runs of `desktop` on 2026-12-24, with `/usr/include/GL` hidden: exit 1 before the build,
-with the package named. With the headers back, the same command built SDL3 and the binary, and the
-next run kept it. A prefix without the copy, and one whose copy lacks GLX, were built again.
+`system` prints the packages that all of this needs. That list copies the one of glazier, and
+`test_windows.nim` refuses it where it lacks one.
 
 **The renderer owns the OpenGL names, and draws the records of `mesh` through them, one program for
 each record kind.** Each program has a vertex shader that widens compact records over static corner
@@ -2567,9 +2557,9 @@ their text anew, so the scroll moves by what they gain or lose. Rejected: the sc
 browser keeps it, because the list then runs away under the reader. Verified by the walk: 60
 objects, scrolled at 390 pixels, then at 600, 390, 560 and 1440.
 
-*Checked.* Verified by a run. Both bindings compile and link against SDL3 3.2.30 and libGL
-through `nim cpp`, and their assertions run against real headers. Dear ImGui starts over a hidden
-SDL3 window, with a real OpenGL 3.3 core context under Xvfb, and draws through both its backends.
+*Checked.* Verified by a run. The program compiles and links against SDL3 3.4.22 and libGL through
+`nim cpp`. Dear ImGui starts over a hidden window of glazier, with a real OpenGL 3.3 core context
+under Xvfb, and draws through both its backends.
 
 Verified by looking, 2026-10-02, at the PNG that `binaries/pga_visualiser --hidden --frames:300
 --screenshot:desktop.png` writes under `xvfb-run -a -s "-screen 0 1440x900x24"`. The PNG carries the
@@ -2585,33 +2575,23 @@ extracts the folder and starts the program. `wine` builds it, runs each scripted
 it, and compares it with the page at each scale of the screen. Both share the runs, the script and
 the comparison with the window for Linux, so neither can fall behind it.
 
-**The compiler is GCC 13 of `mingw-w64`, through the setting `-d:mingw` of Nim.** SDL3 is built from
-the sources that `desktop` pins, with the toolchain file that SDL3 ships. Everything links static,
-so the program needs no library beside it. Rejected: the library files of SDL3 and of the compiler
-beside the program, since a person can move the program without them.
+**Glazier gives the compiler, the flags and the folder for a person** (its record, Folder for a
+person on Windows). The compiler is GCC 13 of `mingw-w64`. Everything links static, so the program
+needs no library beside it.
 
 The zip holds the font faces, the licence of this project, and the licence of each part whose terms
-ask for it. Each font face in the folder `fonts` names its own licence. A text for the person says
-how to start the program, and which commit it comes from.
+ask for it. Glazier names those of the parts that it brings, as SDL3 and zlib. `LICENCES` of
+`tools/window.nim` names the others. A text for the person says how to start the program, and which
+commit it comes from. Cost: glazier lists the parts of SDL3 by hand, and no check reads its archive
+for another. So a new SDL3 could bring a part whose text the zip lacks.
 
 Dear ImGui holds two more font faces inside its source, ProggyClean and ProggyForever. The build
 composes their licence from the notices in that source. The library of PGA has its own copy of the
 licence of this project, which names another address of its source. So the zip holds that copy too.
 
-Two parts of SDL3 stand in a folder with a licence file of its own, HIDAPI and `yuv2rgb`. The zip
-holds the text of both. The build reads each file named `LICENSE` in the sources of SDL3, and
-refuses one whose folder `LICENCES_WINDOWS` does not name. So a new pin of SDL3 cannot add such a
-part without its text in the zip.
-
-Cost: the build reads SDL3 alone, and a licence that stands only in a source file passes unseen.
-Three parts of SDL3 have such a one. The terms of `libm` and of `stb_image` ask nothing of a binary,
-and SDL3 leaves OpenVR out by default.
-
 **Windows gives a program the calls of OpenGL 1.1 alone, and the driver holds the rest.** So
-`opengl.nim` declares each call once, by one pragma, `entry`. On Linux the linker binds it, and the
-C compiler checks it against the header. On Windows it is a pointer, and `loadEntries` asks the
-driver for each once the context stands. A driver that lacks one stops the program with the name of
-that call. Rejected: pointers on Linux too, which lose the check of the header.
+`openWindow` of glazier asks the driver for each other call once the context stands. A driver that
+lacks one stops the program with the name of that call.
 
 **The program asks for a stack of 8 MiB, as much as Linux gives.** It keeps its scene there. The
 linker gives 2 MiB where nothing is told. Under Wine, a full scene then stops the program, and with
@@ -2625,15 +2605,27 @@ Linux alone, so the check of the diagnostics asks that no stage shows a count he
 **A run that nobody attends writes its failure, and shows no box.** A program without a console has
 Nim show a failure in a box. Nobody clicks it in such a run, so the run would never end.
 
-Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the build script handles each:
+Glazier also makes the system of Wine for each scale of the screen, and handles what can spoil a run
+there. Wine 9.0 aborts where `/run/user/<id>` is missing, and then `wine` names that folder.
 
-- it aborts where `/run/user/<id>` is missing, so `wine` names that folder;
-- it cannot name a file in letters past ASCII unless its locale is of UTF-8;
-- it mixes lines of its own into what the program prints.
+**`wine` compares the window with the page as a browser on Windows shows it.** That browser scrolls
+100 px for one notch of the wheel, ends words in another place, and pastes nothing by the middle
+button. Its switches give Chromium on Linux those habits (`SYSTEMS` of `tools/drive/alike.ts`).
+Rejected: a list of states that may differ, since it would hide each other fault in those states.
 
-*Checked.* Verified by `wine` on 2026-12-27, on 4 cores, from an empty `build/windows`, in 9 m 42 s.
-All 33 scripted runs passed. All 139 states of the script equalled the page, in logs and in
-pictures: 115 at scale 1, and 12 each at 1.25 and 1.5. Wine drew through Mesa 25.2.8.
+**The windows go one by one under Wine.** Programs of one system of Wine share its clipboard, so one
+pastes what another copied. They share the screen of the first one too, so a window that closes can
+stop another. Rejected: a system of Wine for each, since one takes 690 MB. Cost: `wine` takes 8 min
+on 4 cores, and took 4 min with one window for each core. Nothing waits for Wine to end between two
+windows, as `prepareWine` of glazier asks, and none of 90 stopped for it.
+
+*Checked.* Verified by `wine` on 2027-01-02. All 36 scripted runs passed. All 403 states of the
+scripts equalled the page, in logs and in pictures: 369 at scale 1, and 17 each at 1.25 and 1.5.
+Wine drew through Mesa 25.2.8.
+
+Verified by two breaks. With the rule of Linux for a drag past a field, `text-dragged-below` and
+`text-dragged-above` differ. Where Tab ignores the middle button, `tab-after-aside` does. Where that
+button takes the keyboard from a field, `typed-after-aside` does.
 
 A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
 purpose: with paths cut at 255 bytes, `--drive-load` fails.
@@ -2680,7 +2672,8 @@ for one notch in the registry it gave 167 px, and the run failed. At three lines
 
 *Limits.* No runner runs `wine`, because Wine and the compiler take 1.1 GB of its disk. The job on
 Windows runs the program alone, with no page beside it. So only a person who runs `wine` compares
-the look of this program with the page.
+the look of this program with the page. A change to a state, or to what Windows does otherwise, asks
+for that run before its push.
 
 ## Desktop driven checks
 
@@ -2747,7 +2740,8 @@ layout of any machine. The font faces come from the release repository of the No
 and a digest pin each family, because the families move on their own: `NotoSans-v2.013`,
 `NotoSansMath-v2.539` and `NotoSansSymbols2-v2.006`. A read of each `cmap` against the ranges that
 `gui_shim.cpp` declares gives the coverage: math holds 1,773 of the 1,952 wanted. The font faces
-cost about 2.5 MB fetched into `build/fonts`, because `stb_truetype` reads uncompressed font faces.
+cost about 2.5 MB fetched into `build/window/fonts`, because `stb_truetype` reads uncompressed font
+faces.
 
 **Every codepoint that the build writes is asked of the font face that sets it** (Article X.8).
 `shown.codepointsShown` gathers the text from where it is composed, for `--drive-font-faces` and for
@@ -3032,11 +3026,11 @@ window stood in such a sum with no name. They were a sort in each frame, and thr
 of each object (Scene storage, Render paths).
 
 `timings.Stage` names the stages, and `timings.TALLY_FRAME` holds them in a `Tally` of
-`curator/tallier`. That project times each stage, counts what it copies, and keeps the last 480
-frames. This one draws the rows and holds their words. The enum stands in the core, and `parent`
-gives the tree, whose rows stand in the order of the enum. `Flatten` runs on the page alone, because
-the GPU of the window takes records as `mesh` lays them. `Events` and `Swap` run in the window
-alone, because a browser does both outside every script of the page.
+`contributor/common/tallier`. That project times each stage, counts what it copies, and keeps the
+last 480 frames. This one draws the rows and holds their words. The enum stands in the core, and
+`parent` gives the tree, whose rows stand in the order of the enum. `Flatten` runs on the page
+alone, because the GPU of the window takes records as `mesh` lays them. `Events` and `Swap` run in
+the window alone, because a browser does both outside every script of the page.
 
 **The rows read as the rows of the page do** (repository issue 1760):
 
@@ -3319,24 +3313,25 @@ row. Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --hidden --n
 |  |  | `scene`, `selection`, `picking`, `outline`, `framing`, `interaction`, |
 |  |  | `storyboard`, `orrery`, `neighbourhood`, `starfield`, `history`, |
 |  |  | `format`, `help`, `message`, `wording`, `timings`, `ramp`, |
-|  |  | `motors`, `saving` on native alone, `shaders`, `share`, `shown` |
+|  |  | `motors`, `shaders`, `share`, `shown` |
 | `src/desktop` | `main.nim` alone | `main`, `panel`, `controls`, `gui`, `gui_shim.cpp`, |
 |  |  | `ink`, `ink_letters`, `ink_shapes`, `kerning`, `alternates`, |
-|  |  | `font_tables`, `renderer`, `sampler`, `opengl`, `sdl3`, |
-|  |  | `dialog`, `image`, `gif`, `arena` |
+|  |  | `font_tables`, `renderer`, `sampler`, `speech`, `accesskit`, |
+|  |  | `texts`, `touch`, `glide`, `anchoring`, `choosing`, `outside`, `arena` |
 | `src/browser` | `bridge.nim` alone | `bridge.nim` and the page's own scripts |
 
-`pga` is the dependency above all three. The shared core imports nothing outside itself, `pga` and
-`tallier`. `src/desktop` and `src/browser` each import that core, and never each other, which the
+`pga` is the dependency above all three. The shared core imports nothing outside itself but `pga`,
+`tallier`, and on native `glazier/saves`, which writes a scene to its file. `src/desktop` and
+`src/browser` each import that core, and never each other, which the
 import paths show (`../pga_visualiser/`). One build script builds both: `web` assembles the page,
 and `desktop` compiles the binary, and neither entry point carries a configuration file of its own.
-`arena` sits in `src/desktop` although it is general-purpose, because only the encoders and the draw
+`arena` sits in `src/desktop` although it is general-purpose, because only the readback and the draw
 loop of the desktop reach it. The JS backend cannot carve typed slices from a byte array at all.
 
 A shared module that reaches for something which only one path has is a **compile error, and not a
 comment**. `toCstring`, `buildChars`, `appendInt`, `appendFixed`, `saveScene` and `loadScene`, with
 their `std/os` and `std/syncio` imports, carry the guard `when not defined(js)`. Every binding into
-C, SDL, Dear ImGui, zlib and JavaScript carries `sideEffect`, so a `func` that reaches one fails to
+C, Dear ImGui, AccessKit and JavaScript carries `sideEffect`, so a `func` that reaches one fails to
 compile. `format.snprintf` alone keeps `noSideEffect`, because it writes only the buffer that it is
 handed, on the stack of its caller. Without the mark the compiler holds an imported body to be pure.
 
@@ -3585,7 +3580,7 @@ holds its memory in three regions, which the Architect set on pull request 565:
 
 | Region | Capacity | Backs | Reclaimed |
 |---|---|---|---|
-| program arena | `CAPACITY_ARENA_PROGRAM` 271 MiB | readback, GIF frames, export scratch | never |
+| program arena | `CAPACITY_ARENA_PROGRAM` 43.1 MiB | readback, one frame of film | never |
 | frame arenas | `CAPACITY_ARENA_FRAME` 886 KiB × 2 | placements, then `DrawScratch` | in turn |
 | object pool | `sizeof(Scene)` 1.15 MiB | each object, by its handle | by handle |
 
@@ -3595,21 +3590,15 @@ for the heap row of the page. A `KB` or `MB` there reads as thousands, which the
 pool line puts its figure for each handle on a line of its own. The longer unit then stays inside
 the panel at a full pool.
 
-The storyboard run sizes the program capacity from its own `arena.used + bytes_needed`, and not from
-a round number. The **frame arenas** reclaim on the way *in*. What one frame assembled stays
+The **program arena** is as large as what it holds: 42.2 MiB for the readback, and 0.9 MiB for one
+frame of the film. The **frame arenas** reclaim on the way *in*. What one frame assembled stays
 readable through the next, while the block that it moves to starts empty.
 
-**The scratch of an export is one stretch of the program arena.** It is carved once, and each export
-overwrites it from its start. At most one export runs in a frame, and each one finishes inside its
-own call. Rejected: an arena for exports alone, which adds a fourth region for no gain. Rejected:
-the scratch in the frame arenas, where each of the two would reserve it for a turn that an export
-never uses.
+**An export takes no room here past the pixels that it reads back.** Glazier packs a picture or a
+film piece by piece on its way to the file, so neither stands in memory whole.
 
-Cost: 92 MiB that the program arena reserves for the whole run. The system hands out a page of it
-only once an export writes there.
-
-**An image holds as many pixels as 5120 by 2880 at most**, and the readback and that scratch derive
-from the two bounds. That covers a screen of 5K, upright or not. A larger window gets a refusal in
+**An image holds as many pixels as 5120 by 2880 at most**, and the readback derives from the two
+bounds. That covers a screen of 5K, upright or not. A larger window gets a refusal in
 words. Rejected: an assertion, which stopped the program and took the scene with it.
 
 A frame carves 666,728 bytes sixty times a second: 645,120 of placements and 21,608 of
@@ -3627,7 +3616,8 @@ blocks sit inside the frame arenas, and `BYTES_MEMORY_TOTAL` counts them there.
 **The object pool is the arena of `Scene`, with a free list** (Scene storage). Cost: the whole pool,
 1.15 MiB, at any count of objects, and a copy of it in each step of the undo timeline.
 
-**The undo timeline is the largest reservation that the binary makes.** A `Scene` at 5040 handles is
+**The undo timeline is the largest reservation that each run uses.** The readback is larger, and the
+system hands out a page of it only once an export writes there. A `Scene` at 5040 handles is
 1.15 MiB as a C struct, which `sizeof` reports as 1,204,616 bytes on the release compiler. A `Step`
 is a `Scene` beside a `Camera` of twelve floats, eight of them the motor, and `CAPACITY_HISTORY` is
 32 of them. They reserve 36.8 MiB, which is 38,549,528 bytes, against 3.1 MiB for both mesh sets.
@@ -3644,16 +3634,9 @@ the cost of each such collection. A collection that runs as its own task of 50 m
 `tasks` without `script` on the slowest frame (Diagnostics). One inside a callback of the page reads
 as the time of the page.
 
-The LZW dictionary of GIF is a fixed open-addressed hash table, with `CAPACITY_DICTIONARY` at 8192
-and multiplicative hashing after Knuth. It is not an arena, because it probes at random within a
-frame rather than appends by bump alone. **LZW early change**: the format widens the code size one
-symbol earlier on a decode than on an encode. A decoder written from scratch in the suite
-round-trips a real frame past the point of growth.
-
-*Checked.* Verified on 2026-10-06 by `xvfb-run -a binaries/pga_visualiser --storyboard:<dir>`: 12
-PNG frames and a GIF go through the export scratch in one process. With its overwrite taken out, a
-later PNG asks for more than that scratch holds, and the arena stops it. Verified by `suites.nim`:
-the frame arenas keep the bytes of the last frame, and the GIF round-trip holds. Verified by
+*Checked.* Verified on 2027-01-02 by `xvfb-run -a binaries/pga_visualiser --storyboard:<dir>`: 12
+pictures and a film of 120 frames go through the program arena in one process. Verified by
+`suites.nim`: the frame arenas keep the bytes of the last frame. Verified by
 `sizeof`: the sizes of the struct and of the timeline, and on 2026-10-06, 128 bytes for a placement
 and 21,608 for `DrawScratch`.
 
@@ -6226,9 +6209,13 @@ but not focal muted rather than hidden. Horizon steps aim the capture through
 `azimuthElevationFor(heading)`, a closed-form inverse of the forward direction of the orbit camera.
 
 `addSeeds` does not stagger the arrivals, because `runStoryboard` sweeps the animation of each
-step on a clock of its own. The startup paths call `replayFrom` after it. The GIF is
-`FRAMES_GIF_GROW` 6 plus `FRAMES_GIF_HOLD` 4 frames for each step, at `STRIDE_GIF` 2 downsampling
-and `CENTISECONDS_GIF_DELAY` 8.
+step on a clock of its own. The startup paths call `replayFrom` after it.
+
+**The film of the storyboard is an animated PNG, `storyboard.png`.** It has `FRAMES_FILM_GROW` 6
+plus `FRAMES_FILM_HOLD` 4 frames for each step, each 80 ms long (`DURATION_FILM_FRAME`). It keeps
+every second pixel (`STRIDE_FILM`). Rejected: GIF, whose 256 colours turn the dark grey of the
+window into navy (record of glazier, Films). Cost: 1.22 MB against 1.07 MB for the GIF, and a viewer
+without films shows the first frame.
 
 *Checked.* Verified by a regeneration: the storyboard is byte-identical across changes that should
 not touch it. Nothing assumed.
@@ -6314,24 +6301,19 @@ and replaces the caller's only on complete success. It is native-only. A file th
 or read says so, and the scene stands.
 
 **The window says that a file is saved only once the system has each byte of it.**
-`saving.saveWhole` writes each scene, picture and film that the window saves. It reads the answer of
-`fflush` and then of `fclose`, since the last 4 KiB of a file reach the system only there. The
-`close` of the standard library drops that answer. The `fclose` of Wine 9.0 answers zero on a full
-disk, and nobody tried the one of Windows. So with either alone, a small scene is lost on a full
-disk while the window says that it is saved.
+`glazier/saves` writes each scene, picture and film that the window saves. It writes a second file
+beside the path, and a rename puts that one in the place of the old file. So the old file stands
+whole until then, also where the disk refuses the new one or the program is killed.
 
-The file is written over the old one, whose bytes are held in memory until then. It is cut to its
-new length last. So a save that fails puts the old bytes back where they stood, and no other program
-can take their room. Where nothing stood, it leaves nothing.
+A rename would lose a second name, another owner or an attribute of the old file. There the second
+file is copied over the old one, and a program killed during that copy leaves the two mixed. The
+record of glazier, Saves, gives each case. It costs:
 
-The cost is memory for the old file, so one over 1 GiB is refused. A program killed during a save
-leaves the two mixed. A disk that copies on write or compresses can refuse the old bytes too. A file
-that cannot be read is refused, since nothing could be put back.
+- room on the disk for both files at once;
+- a wait for the disk itself (`fsync`), inside the frame of the save;
+- a file `glazier_1.part` beside the path, where the program is killed.
 
-Rejected: a file beside the path that is renamed over it. It replaced a file that is read-only, a
-link that names nothing yet, and a file of a person that had that other name. It also refused a
-name past 250 bytes. Not done: `fsync`, so a loss of power right after a save can still cost it. The
-page needs none of this: the browser saves a download, and answers for it.
+The page needs none of this: the browser saves a download, and answers for it.
 
 **A load raises the revision of the scene, and a refused file does not.** The load goes through
 `restoreFrom`, as each replacement does. An assignment would give the scene the revision of the
@@ -6346,20 +6328,16 @@ comparisons. The desktop saves the browser-written file again byte-identical, al
 parsers read hand-built files of versions 1 and 2 alike, and refuse a file one version ahead and
 ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
 
-Each of twelve faults put into a save or a load on purpose fails `test_saving`. The suite lowers the
-limit on the size of a file, which fails a write at the same calls as a full disk. One case wraps
-`fclose` at link time, so that it answers zero as that of Wine does. One needs an ordinary user, and
-skips for root. `--drive-load` saves a scene and a picture into a folder that does not stand.
-
-Verified by runs on 2026-12-28, on a disk of 8 KiB. A file that does not fit leaves what stood
-there, or nothing where nothing stood, on Linux and under Wine. On Linux, it does so while another
-file takes room.
+`Saving` holds what the window says of a save in four places. They are a full disk, a pipe, a link,
+and a file that cannot be written or read. The last one needs an ordinary user, and skips for root.
+It passes as an ordinary user too (2027-01-02). `--drive-load` saves a scene and a picture into a
+folder that does not stand.
 
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene
 read. Verified by `koch drive`: the page loads a scene of `RGAS`. Verified by a run on 2026-11-20:
 the reader at `89576aa5` refuses a file of `PGAS`. Verified by `nim r tools/build.nim endian`,
-2026-12-10, at `9de9a244`: those cases pass on s390x, a big-endian host.
+2027-01-02, at `e8ec79fb3`: those cases pass on s390x, a big-endian host.
 
 ## Demo: the solar neighbourhood
 
@@ -7171,21 +7149,18 @@ holds that register mechanically over every authored language.
 
 **Foreign bindings are marked `sideEffect`, and that is what makes `func` mean anything here.** Nim
 assumes that an imported body is pure, so without the mark every GL draw and every Dear ImGui layout
-compiles as a `func`. The mark is on every binding in `gui`, `opengl`, `sdl3`, `image` and
-`timings`, and on the `importjs` lines of the bridge. `format.snprintf` alone keeps `noSideEffect`
+compiles as a `func`. The mark is on every binding in `gui`, `accesskit`, `outside` and `timings`,
+and on the `importjs` lines of the bridge. `format.snprintf` alone keeps `noSideEffect`
 (Render paths). A `func` in this tree means the compiler checked that it reaches no effect.
 
-**A layman knows these acronyms, so they stay in names (V.9).** They are UI, RGB and RGBA, GIF and
-PNG, FOV, GL, GUI, DOM and fps, which the root glossary lists. The unit symbols that the root
-glossary names under `## Standards`, such as `ms`, `px` and `mib`, stay as well (V.6). Every other
-acronym that a field or a library coined is spelled out in its name. So are the astronomical unit,
-the cyclic redundancy check, Lempel–Ziv–Welch and model-view-projection.
+**A layman knows these acronyms, so they stay in names (V.9).** They are UI, RGB and RGBA, PNG, FOV,
+GL, GUI, DOM and fps, which the root glossary lists. The unit symbols that the root glossary names
+under `## Standards`, such as `ms`, `px` and `mib`, stay as well (V.6). Every other acronym that a
+field or a library coined is spelled out in its name. So are the astronomical unit and
+model-view-projection.
 
 **Left as they are on purpose**, each against a rule that the reader might expect to see applied:
 
-- the binding names in `opengl.nim` and `sdl3.nim` keep the own verbs of the foreign API. A reader
-  greps the SDL and GL references by those names, and the bare-noun rule of V.3 is for this
-  project's own properties;
 - `nimCameraPivot`, `nimOverlayMetrics`, `nimInkColor` and the scene-listing exports return
   sequences, because something asks them on the UI tick or once, rather than for each frame;
 - the FFI-boundary cases of the bridge translate through one `SLOT_NONE` at the return of each proc;
@@ -7246,7 +7221,7 @@ subcommand in `check.yml`, where each merge would wait on a library that moves w
 here.
 
 **AccessKit arrives as archives that its own project built** (Words said aloud). `accesskit` of
-`tools/build.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
+`tools/window.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
 each byte that its SHA-256 does not name. It takes the header, one archive for Linux and one for
 Windows, and two licences, into `build/accesskit`. The licence is MIT or Apache 2.0, and a part from
 Chromium has a BSD licence. The zip for Windows holds the text of both.
@@ -7264,10 +7239,16 @@ from memory of each. It also brings a part of musl under MIT. The linker keeps n
 - Rejected: an answer to each system by hand, which is two protocols that this project exists to
   look past.
 
-**The profiler is a package of this repository.** `curator/tallier` times and counts the stages of
-the window (Stages of a frame). `atlas.config` maps its name to its folder, and the requirement
-names one commit of `main`. `nim.cfg` holds the path by hand, as `curator/assayer` does for
-knoller. It is under the licence of the repository, Prosperity 3.0.0.
+**Two packages of this repository serve this project.** `contributor/common/tallier` times and
+counts the stages of the window (Stages of a frame). `contributor/common/glazier` opens the window,
+asks for files and writes them, as it does for the other projects that have a window. Both stand in
+one clone, since Atlas clones the repository whole. `atlas.config` maps the name of the first to
+its folder, and the requirement names one commit of `main`. `nim.cfg` holds both paths by hand, as
+`curator/teacher` does.
+
+Both are under the licence of the repository, Prosperity 3.0.0.
+
+- Rejected: a requirement for each of the two. Atlas would clone the repository twice, at 120 MB.
 
 `atlas install` finds no release that fits, because the PGA library carries no nimble file. So a
 new pin is a checkout by hand in `dependencies/tallier`, then `atlas pin`. Verified by `atlas rep`
@@ -7389,7 +7370,7 @@ held together only where both run. It keeps 4 history steps, because the History
 the backend. Measured on Node 22 on 2026-09-24, its run took 48 s against 162 s at the default, and
 the orrery still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX`
 at 12 is under several labels that the suite constructs. Cases that need C, such as `snprintf`, the
-encoders, the arena, and save and load, guard themselves with `when not defined(js)`.
+arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
 suite gathers the joiners once instead. Each JS entry point declares `targets: "js"` and no command
@@ -7416,8 +7397,7 @@ drives (Article IX.6). A check that leaves state behind taxes every check after 
 
 *Checked.* Verified on the pinned commit through `koch test`: every suite on the C backend, on JS
 and at reduced capacities. The JS count is lower because the C-only cases skip themselves. Verified
-on the runner as well as locally: the C suites bind zlib for the PNG encoder. Their passing proves
-that the runner carries that library. Assumed: nothing about the suite itself.
+on the runner as well as locally. Assumed: nothing about the suite itself.
 
 ## Known limitations
 

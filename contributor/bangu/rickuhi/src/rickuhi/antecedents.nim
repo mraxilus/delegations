@@ -197,13 +197,13 @@ func initials(node: Node, terminals: openArray[TerminalNif]): string =
     return
   if node.isRule(RULES_BARE): return
   if node.isRule(RULE_UNIT_INNER):
-    for child in node.children:
+    node.walkChildren(k, child):
       if child.is_terminal and SELMAHOS_BARE.anyIt(terminals[child.at].isSelmaho(it)):
         return $LETTER_BARE
   if node.isRule(RULE_UNIT): return node.children[0].initials(terminals)
   if node.isRule(RULE_INVERTED) and node.children.len > 1:
     return node.children[^1].initials(terminals) & node.children[0].initials(terminals)
-  for child in node.children: result.add child.initials(terminals)
+  node.walkChildren(k, child): result.add child.initials(terminals)
 
 
 func isLetters(node: Node): bool =
@@ -238,7 +238,8 @@ func lettersWritten(node: Node, terminals: openArray[TerminalNif]): string =
 func initialsSpelled(node: Node, terminals: openArray[TerminalNif]): string =
   ## Write initials that letter words spell, i.e. consonant of `dy` and vowel of `.abu`.
   ##   Empty where one of them spells none, as digit, `ga'e` or subscript.
-  if node.children.anyIt(it.isSubscript(terminals)): return
+  node.walkChildren(k, child):
+    if child.isSubscript(terminals): return
   for leaf in node.children[0].leaves:
     let
       words = terminals[leaf].wordsBare
@@ -253,11 +254,11 @@ func initialsSpelled(node: Node, terminals: openArray[TerminalNif]): string =
 
 #[ Walk over Tree ]#
 
-func core(node: Node): Node =
+func core(node: Node): lent Node =
   ## Get simple sumti where node adds no word to it, else node that adds one.
-  result = node
-  while not result.is_terminal and not result.isRule(RULE_SIMPLE) and result.children.len == 1:
-    result = result.children[0]
+  ##   `lent` saves copy of all that node holds, which can be whole quotation.
+  if node.is_terminal or node.isRule(RULE_SIMPLE) or node.children.len != 1: return node
+  node.children[0].core
 
 
 func read(search: Search, node: Node, name: var Name) =
@@ -304,11 +305,12 @@ func referentPronoun(search: Search, node: Node): Option[Slice[int]] =
 func assign(search: var Search, node: Node, at: int) =
   ## Keep what `goi` in child `at` of node assigns, to letter words on either side of it.
   ##   Pronoun on one side gives sumti that it repeats, and never itself.
-  let
-    left = node.children[0].core
-    leaves = node.children[0..<at].filterIt(
-      not it.is_terminal or not search.terminals[it.at].isSelmaho(Selmaho.Vuho)
-    ).mapIt(it.leaves).concat
+  template left: untyped = node.children[0].core  ## Alias sumti, which `let` can copy.
+  var leaves: seq[int]
+  for k in 0..<at:
+    let is_joining = node.children[k].is_terminal and
+      search.terminals[node.children[k].at].isSelmaho(Selmaho.Vuho)
+    if not is_joining: leaves.add node.children[k].leaves
   var owner = some((leaves[0]..leaves[^1]).bytes(search.terminals))
   if node.isRule(RULE_TAIL_INNER):  # Gadri stands outside node, so find name that ends here.
     let ending = search.names.filterIt(it.finish == leaves[^1] + 1)
@@ -317,14 +319,16 @@ func assign(search: var Search, node: Node, at: int) =
   if left.isPronoun(search.terminals): owner = search.referentPronoun(left)
 
   # Read each clause, since `zi'e` can put other ones before that of `goi`.
-  for clause in node.children[at].children:
+  node.children[at].walkChildren(i, clause):
     if not clause.isRule(RULE_CLAUSE): continue
+    let opener = search.terminals[clause.children[0].leaves[0]]
+    if opener.wordsBare[0].letters != WORD_ASSIGN: continue
+    var term = none(int)
+    clause.walkChildren(k, child):
+      if term.isNone and not child.is_terminal and not child.isRule(RULE_FREE): term = some(k)
+    if term.isNone: continue
+    template right: untyped = clause.children[term.get].core  ## Alias sumti, as `left` does.
     let
-      opener = search.terminals[clause.children[0].leaves[0]]
-      terms = clause.children.filterIt(not it.is_terminal and not it.isRule(RULE_FREE))
-    if opener.wordsBare[0].letters != WORD_ASSIGN or terms.len == 0: continue
-    let
-      right = terms[0].core
       inside = right.leaves
       other =
         if right.isPronoun(search.terminals): search.referentPronoun(right)
@@ -477,12 +481,14 @@ func references*(nif: string, kinds = {KindPronoun.Ri}): seq[Reference] =
   # Tell speech from writing by whole text, since one `ni'o` can stand before first syllable.
   let is_spoken = search.terminals.anyIt(it.words.anyIt(it.leaves.len > 0))
   search.topics_cancel = if is_spoken: TOPICS_CANCEL_SPOKEN else: TOPICS_CANCEL_WRITTEN
-  for tree in trees: search.walk(tree)
+  for k in 0..trees.high: search.walk(trees[k])  # Item of `for` would copy each tree.
 
   # Join pronouns of bridi and sentence to those of count, save where `su` erases them.
+  #   Search of bridi takes trees, so it comes last.
   var start = 0
   for terminal in search.terminals:
     if terminal.terminal == TERMINAL_ERASED: start = terminal.words[^1].finish
-  var others = trees.referencesBridi(search.terminals, kinds)
-  if KindPronoun.Utterance in kinds: others.add trees.referencesUtterance(search.terminals)
+  var others: seq[Reference]
+  if KindPronoun.Utterance in kinds: others = trees.referencesUtterance(search.terminals)
+  others.add trees.referencesBridi(search.terminals, kinds)
   (search.references & others.filterIt(it.pronoun.a >= start)).sortedByIt(it.pronoun.a)

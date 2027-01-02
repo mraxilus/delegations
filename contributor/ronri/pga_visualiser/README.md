@@ -59,18 +59,17 @@ Three of its dependencies arrive as no package. So the build fetches each itself
 whose pin misses.
 
 **SDL3** has no `libsdl3-dev` on Ubuntu 24.04, because that release carries SDL2 only. So `desktop`
-clones `release-3.2.30` into `dependencies/sdl3`, and holds it at the commit that the tag names. It
-builds it into `build/sdl3`, which is a prefix inside the tree that needs no root.
+builds release 3.4.22 from the archive of its publisher into `build/sdl3`, which is a prefix inside
+the tree that needs no root. `glazier` holds that pin and those steps.
 
 **Dear ImGui** is compiled from source into the binary, rather than linked. It is cloned to
-`dependencies/imgui` at its pinned commit. Both are held at a commit rather than at a name that
-could move. Both are kept locally and never committed, as the Atlas checkouts are.
+`dependencies/imgui` at its pinned commit, rather than at a name that could move. It is kept locally
+and never committed, as the Atlas checkouts are.
 
 **AccessKit** tells the screen reader of the system what each control is. It arrives as archives
 that its own project built, held by SHA-256, and serves x86-64 alone.
 
-Nothing has to be run by hand for any of them. Where a machine already carries SDL3 at the pinned
-version, that one is used and nothing is built:
+Nothing has to be run by hand for any of them:
 
 ```sh
 nim r tools/build.nim desktop
@@ -97,11 +96,10 @@ self-contained `build/pga_visualiser.html` that opens from `file://`.
 That needs Node and npm alongside Nim. `npm ci` restores the pinned dev dependencies into
 `node_modules/`, which is never committed.
 
-`assets` copies every font face that the two front-ends draw with out of the shared asset store of
-the repository. Those are the font faces the page embeds, and the font faces the desktop binary
-loads. `koch fetch-assets` fills that store, and checks it against
-`curator/overseer/src/assets.nim`. Which font faces this project wants is in `tools/build.nim`, and
-what bytes each one is belongs to the store.
+`assets` copies every font face that the page embeds out of the shared asset store of the
+repository. `desktop` copies those that the window loads. `koch fetch-assets` fills that store, and
+checks it against `curator/overseer/src/assets.nim`. Which font faces this project wants is in
+`tools/build.nim` and `tools/window.nim`. What bytes each one is belongs to the store.
 
 Both front-ends draw three roles from three families. **Noto Serif** takes titles, **Noto Sans**
 takes body and controls, and **Commit Mono** takes code and any text whose columns carry meaning.
@@ -204,9 +202,7 @@ src/pga_visualiser/           geometry and model, reachable from either front-en
                               format, help, message, wording, look, timings,
                               exceedance, ramp, typing, marking
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
-src/desktop/main.nim          desktop entry point: window, event loop, headless runs
-src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
-src/desktop/screen.nim extent.nim  the scale of the screen, and sizes and places carried by it
+src/desktop/main.nim          desktop entry point: window of `glazier`, event loop, headless runs
 src/desktop/gui.nim gui_shim.cpp  facade over Dear ImGui, and the C++ it needs
 src/desktop/renderer.nim      the GL renderer: one program per record kind
 src/desktop/panel.nim         every part over the 3D view, laid out at the page's places
@@ -221,11 +217,9 @@ src/desktop/anchoring.nim     how far it scrolls, so that what shows stays as ro
 src/desktop/choosing.nim      what is lit in list that field opens, by keys and by pointer
 src/desktop/speech.nim        what each control says, to a screen reader and to the log
 src/desktop/accesskit.nim     bindings to the library that answers a screen reader
-src/desktop/dialog.nim        the system's own dialog for the path of a file
-src/desktop/arena.nim         scratch arena the exporters write through
+src/desktop/arena.nim         fixed room for what one frame places, and for pixels read back
 src/desktop/texts.nim         each text that a panel writes, and what the mouse marks of it
 src/desktop/outside.nim       the mouse of Windows, for the one run that moves it
-src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend
 src/browser/mockup.nim        the open comparison, which `-d:mockup` alone includes
 src/browser/exports_mockup.nim  the four calls of the comparison panel
@@ -243,9 +237,8 @@ tools/wander.nim              a walk of both that chance writes from a seed
 tools/literals.nim            each word that a front-end writes itself, read pure
 tools/stretch.nim             words made longer than the catalogue holds them, pure
 tools/head.nim                the pin of the library against its head, read pure
-tools/sdl3.nim                whether SDL3 configured itself with OpenGL, read pure
-tools/windows.nim             the text beside the window for Windows, its scales and its runs, pure
-tools/woff2.nim               a font face of the page unpacked for the window
+tools/window.nim              the window built by the steps of `glazier`, for Linux and for Windows
+tools/windows.nim             the text beside the window for Windows, and its runs, pure
 tools/drive/                  the Playwright harness the drive subcommand runs
 tests/suites.nim              every law, over one seeded pool of objects
 tests/suites/                 one module for each suite, and the pool they share

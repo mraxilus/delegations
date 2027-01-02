@@ -37,6 +37,15 @@ proc toCount*(value: JsObject): int {.importjs: "Number(#)".}
 proc countBelow*(): int {.importjs:
   "(document.documentElement.scrollHeight - innerHeight - Math.round(scrollY))".}
   ## Count pixels of page below window.
+proc dropFrom*(node: JsObject): bool {.importjs: """((node) => {
+  const before = node.previousSibling, is_opening = before?.nodeName === 'BR';
+  while (node.nextSibling) node.nextSibling.remove();
+  node.remove();
+  if (is_opening) before.remove();
+  return is_opening;
+})(#)""".}
+  ## Take node out of page, and each one behind it in same element.
+  ##   Tell whether node opened new line, whose break then goes too.
 proc scrollToEnd*() {.importjs: "scrollTo(0, document.documentElement.scrollHeight)".}
   ## Show end of page.
 proc takeKey*(element: JsObject) {.importjs: "#.focus({preventScroll: true})".}
@@ -61,13 +70,16 @@ proc firstBelow*(selector: cstring, bar: JsObject): JsObject {.importjs: """((se
   ##   Elements stand in order of lines, so search halves them, and long text costs no more.
 proc topOf*(element: JsObject): float {.importjs: "(#.getBoundingClientRect().top)".}
   ## Measure from top of window to top of element, in pixels.
-proc showBelow*(element, bar: JsObject) {.importjs: """((element, bar) => {
-  const top = element.getBoundingClientRect().top, foot = bar.getBoundingClientRect().bottom;
-  if (top < foot) scrollBy({top: top - foot, behavior: 'instant'});
-})(#, #)""".}
-  ## Scroll page until bar hides nothing of element, where it does.
 proc isByKey*(event: JsObject): bool {.importjs: "(#.detail === 0)".}
   ## Tell whether key made click, which browser then counts as none.
+proc isControlled*(event: JsObject): bool {.importjs:
+  "((event) => event.ctrlKey || event.metaKey)(#)".}
+  ## Tell whether person holds Ctrl, or key that Mac has in its place.
+proc isInField*(event: JsObject): bool {.importjs:
+  "((event) => !!event.target.closest?.('input, textarea'))(#)".}
+  ## Tell whether person types into field, where each key is letter of theirs.
+proc isActive*(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)@".}
+  ## Tell whether person pressed key or button just now; browser that cannot tell says so.
 proc logError*(message: cstring) {.importjs: "console.error(#)".}
   ## Write message for person who works on page.
 proc soon*(handler: proc ()) {.importjs: "setTimeout(#, 0)".}

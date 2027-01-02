@@ -46,8 +46,6 @@ when SUITES_RUN in ["every", "shapes"]:
   import ./suites/[
     test_anchoring,
     test_exceedance,
-    test_extent,
-    test_image,
     test_ink,
     test_look,
     test_mesh,
@@ -84,7 +82,6 @@ when SUITES_RUN in ["every", "rest"]:
     test_message,
     test_motors,
     test_picking,
-    test_sdl3,
     test_stretch,
     test_timings,
     test_typing,

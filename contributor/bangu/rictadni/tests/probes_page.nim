@@ -199,6 +199,48 @@ proc keepSuggested() {.apart.} = act("#tiles .tile")
   ## Keep first gismu suggested as tag of thing in front, and read it.
 
 
+proc keepAll() {.apart.} = act("#keep")
+  ## Keep each gismu suggested, by button that then goes.
+
+
+proc closeMenu() {.apart.} = act("#palette-back")
+  ## Close menu by press beside it.
+
+
+proc openThing() {.apart.} = act(ROWS)
+  ## Put thing of first row in front, which closes menu.
+
+
+proc openSample() {.apart.} = act("#samples .chip")
+  ## Put first sample into field of text, which closes menu.
+
+
+proc closeCard() {.apart.} = act("#card .close")
+  ## Close card by its button.
+
+
+proc openSettings() {.apart.} = act("#found [data-act=settings]")
+  ## Open card of settings from menu.
+
+
+proc runLine() {.apart.} =
+  ## Run line of act that field of menu holds.
+  "#query".find.press("Enter")
+  passTime(MS_FRAME)
+
+
+proc openBoard() {.apart.} =
+  ## Open letters for field of tags, by key of settings.
+  "#entry".find.press("F7")
+  passTime(MS_FRAME)
+
+
+proc takeLetter() {.apart.} =
+  ## Take first letter of board, by same key.
+  for _ in 1..2: document.activeElement.press("F7")  # Group, then letter of it.
+  passTime(MS_FRAME)
+
+
 
 #[ Run ]#
 
@@ -254,8 +296,7 @@ proc bringBack() {.async.} =
 
 proc main() {.async.} =
   ## Run each act as often, and bring page back before each round.
-  ##   Acts that hide element with focus go into `probePage`, which counts no styles.
-  ##     Browser takes one empty pass of styles more in some runs there (#2221).
+  ##   Act that waits for answer goes into `probePage`, which counts no styles.
   let
     text_index = cstring(initTextIndex())
     text_example = document.getElementById("example-text").textContent
@@ -290,7 +331,7 @@ proc main() {.async.} =
     findEnglish()
     require(count("#terms li") > 0 and count(ROWS) != COUNT_THINGS, "findEnglish")
     await point("#palette-back")
-    probePage closeMenu: act("#palette-back")
+    closeMenu()
     require(isHidden("#palette-back"), "closeMenu")
 
     # Find thing by its tag, put it in front, and name other one there.
@@ -299,7 +340,7 @@ proc main() {.async.} =
     findTag()
     require(count(ROWS) == 1, "findTag")
     await point(ROWS)
-    probePage openThing: act(ROWS)
+    openThing()
     require("#name".find.value == cstring(THING) and isHidden("#palette-back"), "openThing")
     await point("#name")
     typeName(THING & "0")
@@ -311,7 +352,7 @@ proc main() {.async.} =
     tagThing()
     require(isTagged(), "tagThing")
     await point("#card .close")
-    probePage closeCard: act("#card .close")
+    closeCard()
     require(isHidden("#card"), "closeCard")
     await point("#tags .chip")
     readTag()
@@ -342,7 +383,7 @@ proc main() {.async.} =
     # Open sample, whose chip stands in menu, then give text of worked example in place of none.
     write("#query", "")
     await point("#samples .chip")
-    probePage openSample: act("#samples .chip")
+    openSample()
     require("#text".find.value != text_example and count("#tiles .tile") == 0 and
         isHidden("#palette-back"), "openSample")
     write("#text", "")
@@ -362,7 +403,7 @@ proc main() {.async.} =
     keepSuggested()
     require(count("#tiles [aria-pressed=true]") == 1, "keepSuggested")
     await point("#keep")
-    probePage keepAll: act("#keep")
+    keepAll()
     require(isHidden("#keep"), "keepAll")
 
     # Say act as line, then open settings and change their text; page keeps none of it after.
@@ -371,13 +412,11 @@ proc main() {.async.} =
     typeLine()
     require(count("#found [data-line]") == 1 and count("#found .row") == 1, "typeLine")
     await drawn()
-    probePage runLine:
-      "#query".find.press("Enter")
-      passTime(MS_FRAME)
+    runLine()
     require(not isHidden("#card") and isHidden("#palette-back"), "runLine")
     act("#menu-open")
     await point("#found [data-act=settings]")
-    probePage openSettings: act("#found [data-act=settings]")
+    openSettings()
     let text_settings = "#card .settings".find.value
     await point("#card .settings")
     typeSettings(text_settings & "(")
@@ -392,14 +431,10 @@ proc main() {.async.} =
     require(document.activeElement != "#name".find, "stepWalk")
     write("#entry", "")
     await point("#entry")
-    probePage openBoard:
-      "#entry".find.press("F7")
-      passTime(MS_FRAME)
+    openBoard()
     require(not isHidden("#board"), "openBoard")
     await drawn()
-    probePage takeLetter:
-      for _ in 1..2: document.activeElement.press("F7")  # Group, then letter of it.
-      passTime(MS_FRAME)
+    takeLetter()
     require("#entry".find.value == "a", "takeLetter")
     document.activeElement.press("Escape")
     write("#entry", "")

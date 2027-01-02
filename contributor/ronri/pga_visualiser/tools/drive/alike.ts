@@ -44,6 +44,12 @@ const MILLISECONDS_SEEN = 2 * MILLISECONDS_FRAME;
  *  Two taps that stand nearer than act of script count as pair there, so those wait for whole act.
  */
 const MILLISECONDS_PRESS_LEAST = 160;
+/** Real milliseconds that browser gets for one picture, which takes it few of them.
+ *
+ *  Chromium 161 stopped to give pictures of page twice in some hundred walks, at other state each
+ *    time. Page still ran and drew there, so walk would have waited for good.
+ */
+const MILLISECONDS_PICTURE_MOST = 30_000;
 /** Real frames that hastened transitions are given to end in, before walk fails. */
 const FRAMES_SETTLE_MOST = 100;
 /** Attribute of page that keeps moment of its last frame, for `alignFrame`. */
@@ -52,8 +58,28 @@ const ATTRIBUTE_FRAME = 'frameAligned';
 const ATTRIBUTE_NOTICE = 'noticeTurned';
 /** Keys that turn or slow view while they are held, unless control takes them. */
 const KEYS_TURNING = /^(Arrow|Control|Shift\+(Arrow|Home))/;
-/** Pixels that browser gives page for one turn of real wheel on Linux (`glide.PIXELS_TURN`). */
-const PIXELS_TURN = 120;
+
+/** Habits of browser on one system: pixels that it scrolls for one notch of wheel, and switches
+ *    that give browser of this machine those that `SYSTEMS` names. */
+type System = { readonly pixels_turn: number; readonly switches: readonly string[] };
+/** Habits of browser on each system that window is built for.
+ *
+ *  On Windows, step by word and press twice take blank behind word too, drag past field keeps its
+ *    place along line, and middle button pastes nothing. Page reads name of system by itself.
+ *  Pan that middle button starts there is left out, so no state shows that page refuses it.
+ *  Window counts wheel so too, by `glazier/scrolls`: `PIXELS_TURN`, and three lines on Windows.
+ */
+export const SYSTEMS: ReadonlyMap<string, System> = new Map([
+  ['linux', { pixels_turn: 120, switches: [] }],
+  ['windows', {
+    pixels_turn: 100,
+    switches: [
+      '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      '--blink-settings=editingBehaviorType=1,selectTrailingWhitespaceEnabled=true,' +
+        'middleClickPasteAllowed=false',
+    ],
+  }],
+]);
 
 /** States of control that browser tells screen reader of, and that window tells of too. */
 const STATES_SAID: readonly string[] = ['checked', 'disabled', 'expanded', 'pressed', 'selected'];
@@ -561,13 +587,36 @@ function isReadNext(lines: readonly string[], at: number): boolean {
   return next?.startsWith('state\t') ?? false;
 }
 
+/** Mark walk whose browser gives no picture of its page any more; only new browser helps then. */
+export class PictureMissing extends Error {}
+
+/** Take picture of page as browser shows it, and give up on browser that gives none.
+ *
+ *  Asks browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
+ */
+async function takePicture(devtools: CDPSession, state: string): Promise<Buffer> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, refuse) => {
+    timer = setTimeout(() => {
+      refuse(new PictureMissing(
+        `browser gave no picture of state \`${state}\` in ${MILLISECONDS_PICTURE_MOST} ms`));
+    }, MILLISECONDS_PICTURE_MOST);
+  });
+  const { data } = await Promise.race([
+    devtools.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true }), late,
+  ]);
+  clearTimeout(timer);
+  return Buffer.from(data, 'base64');
+}
+
 /** Walk script that stands in `directory`, and write log and picture of each state under it.
  *
  *  Page's clock keeps step with window's, so what ends by itself ends in same state on both:
  *    notice goes, and light round picked object stands at one place.
+ *  Wheel turns as browser turns it on system of window.
  */
 export async function driveAlike(
-  browser: Browser, url: string, directory: string,
+  browser: Browser, url: string, directory: string, system: System,
 ): Promise<void> {
   const directory_page = join(directory, 'page');
   rmSync(directory_page, { recursive: true, force: true });
@@ -664,10 +713,7 @@ export async function driveAlike(
         await page.evaluate(logPointer, pointer) + await page.evaluate(logKeys) +
         await page.evaluate(logMarked);
       writeFileSync(join(directory_page, `${text}.txt`), log + stops.splice(0).join(''));
-      // Ask browser itself, whose coder can be told to hurry: Playwright's way takes 250 ms.
-      const { data } = await metrics.send(
-        'Page.captureScreenshot', { format: 'png', optimizeForSpeed: true });
-      writeFileSync(join(directory_page, `${text}.png`), Buffer.from(data, 'base64'));
+      writeFileSync(join(directory_page, `${text}.png`), await takePicture(metrics, text));
       count_states += 1;
       // Browser marks and completes words on machines of people, and never in this one.
       for (const field of await page.evaluate(() =>
@@ -755,7 +801,7 @@ export async function driveAlike(
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
     } else if (act === 'wheel') {
-      await page.mouse.wheel(0, -PIXELS_TURN * Number(text));
+      await page.mouse.wheel(0, -system.pixels_turn * Number(text));
     } else if (act === 'size') {
       const [width = 0, height = 0] = text.split(' ').map(Number);
       await sizeView(width, height);

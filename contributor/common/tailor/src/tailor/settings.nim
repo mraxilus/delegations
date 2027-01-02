@@ -312,12 +312,15 @@ func toFile*[A: enum](
   settings: Settings[A], root: string, listed: openArray[A], keys: openArray[Key[A]] = []
 ): string =
   ## Write whole file of person who has none: each setting that menu lists, and then each key.
+  ##   It names version of program where keys do, so no key that person takes out comes back.
+  ##     Program whose own action is named `version` writes none, since build refuses `withKeys`.
   mixin described
   var lines: seq[string]
   for action in listed:
     if action.described.has_value: lines.add toText($action, [settings.parameter(action)])
   for key in keys: lines.add key.toText
-  root.toFile(lines)
+  result = root.toFile(lines)
+  when compiles(result.withKeys(root, keys)): result = result.withKeys(root, keys)
 
 
 func readSettings*[A: enum](
@@ -360,7 +363,7 @@ func readSettings*[A: enum](
   for action in A:
     if counts[action] > 1:
       result.problems.add Problem(line: lines[action], words: ($action).settingTwice)
-  result.problems = result.problems.inOrder
+  result.problems.sortByLine
 
 
 func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =

@@ -7,6 +7,7 @@
 ##   Here axis doubles from 48 ms on, where both panels glide to slowest frame.
 ##     Glide asks for frame of its own each time, and this page counts what its frames cost.
 ##     Cost: curve can take only half of its box.
+##     Two curves of unlike axes stand on longer one, since that holds each point of both.
 ##   Places run from 0 to 1, so page may give box any size and reads none.
 
 {.experimental: "strictFuncs".}
@@ -50,13 +51,17 @@ func height*(share_over: float, is_logarithmic: bool): float =
   if share_over <= 0: 1.0 else: clamp(-log10(share_over) / DECADES, 0, 1)
 
 
-func toPath*(shares: Shares, is_logarithmic: bool): string =
+func toPath*(shares: Shares; is_logarithmic: bool; times_wider = 1): string =
   ## Render curve as path of box that is 1,000 units wide and high, whose origin is at top.
+  ##   Box can be some doublings wider than axis of curve. Each of its times is then one of curve,
+  ##       or lies past each value; so nothing is guessed.
   result = "M0 1000"
   for i in 0..<POINTS_CURVE:
     let
+      point = (i + 1) * times_wider - 1
+      share = (if point < POINTS_CURVE: shares[point] else: 0.0)
       x = 1000 * (i + 1) div POINTS_CURVE
-      y = int(1000 * (1 - shares[i].height(is_logarithmic)) + 0.5)
+      y = int(1000 * (1 - share.height(is_logarithmic)) + 0.5)
     result.add "L" & $x & " " & $y
 
 

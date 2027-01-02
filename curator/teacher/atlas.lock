@@ -3,7 +3,7 @@
     "tallier": {
       "dir": "$deps/tallier",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fcommon%2Ftallier",
-      "commit": "f6560169cd2a285cd2d35590d42c9709dbb74f94",
+      "commit": "d2da854aa0c573730f8992ae40d275c766d92784",
       "version": ""
     }
   },
@@ -55,14 +55,14 @@
       "#     So `nim.cfg` names folder of each project that clone of tallier serves.",
       "#   Library in `src/` imports none of it, so project that copies `teacher.nim` needs no package.",
       "",
-      "version = \"0.5.3\"",
+      "version = \"0.5.6\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Domain-neutral worked example of every mechanism audit enforces.\"",
       "license = \"Prosperity-3.0.0\"",
       "srcDir = \"src\"",
       "",
       "requires \"nim == 2.4.4\"",
-      "requires \"tallier#f6560169cd2a285cd2d35590d42c9709dbb74f94\"",
+      "requires \"tallier#d2da854aa0c573730f8992ae40d275c766d92784\"",
       ""
     ]
   },

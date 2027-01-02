@@ -6958,31 +6958,41 @@ runner, recorded 2026-09-07.
   restores. Verified by hand on 2026-10-02, by the step run under `bash -e` for each project.
 
 **The install directory of SDL3 is cached, and its build tree is not.** No package carries
-SDL3, so `sdl3` clones, configures and builds it from source. That is 55.8 s of a 357 s
-`drive` job, the largest step that nothing else caches (runner, recorded 2026-09-10).
+SDL3, so each project that opens a window fetches, configures and builds it from source. In
+`pga_visualiser`, with SDL3 3.2.30, that was 55.8 s of a 357 s `drive` job, the largest step that
+nothing else caches (runner, recorded 2026-09-10).
 
-- The install directory makes the subcommand return early, because `versionSdl3` reads
-  `build/sdl3/lib/pkgconfig`. So a cache of the product is enough, with no cache of the cmake tree.
+- The install directory makes the step return early, because it says which version it holds. In a
+  project on `glazier`, `made.txt` gives the version, the digest and the parts. So a cache of the
+  product is enough, with no cache of the cmake tree.
+- Cost: `made.txt` gives no option of cmake. So a change of an option alone keeps the old build on
+  the runner, until the version moves too.
 - The product is also what makes it safe. A cmake build tree carried over from a configure
   that found no X11 goes on reporting `SDL not configured with OpenGL/GLX support` after the
   headers arrive. Verified by hand on a container, recorded 2026-09-10.
-- The key holds the project directory and the hash of the `tools/build.nim` of the project,
-  with `restore-keys: sdl3-<os>-<project>-`. That file carries `COMMIT_SDL3` and `SYSTEM`, so
-  a moved pin or a changed package list misses the exact key. The partial key then restores
-  an older entry, and `versionSdl3` reads the restored `.pc` and returns early.
-- Rejected: the exact key alone. The file carries everything else that a build script
-  carries, so it changes often, and the exact key misses on each change. A key has to be
+- The key holds the project directory, and the hash of each file that can name the version. Those
+  are `tools/build.nim`, `atlas.lock`, which pins `glazier`, and `src/glazier/builds.nim` in
+  `glazier` itself. A file that a project lacks adds nothing to the hash (#2380).
+- So a moved pin misses the exact key. `restore-keys: sdl3-<os>-<project>-` then restores an older
+  entry, and the project keeps it or builds anew. A job that passes saves what stands then.
+- The lock counts because a hit of the exact key saves nothing. With `tools/build.nim` alone, a
+  pin of `glazier` that brings another SDL3 would build it in each job until that script changed.
+- Cost: each change of the lock saves an entry, a new version number of the project too. The entry
+  of `pga_visualiser` with SDL3 3.4.22 holds 2,214,603 B (runner, 2027-01-02).
+- Rejected: the exact key alone. These files carry everything else that a build script and a lock
+  carry, so they change often, and the exact key misses on each change. A key has to be
   specific enough to be correct and stable enough to hit.
 - Rejected: a key without the project directory. Its restore key then matched the prefix of another
   project. So a driven project that builds no SDL3 restored one, and saved it again under its own
   key. The path is made before the step, so such a project saves an empty entry rather than a
-  warning about an absent path. Unverified on the runner until a `drive` job runs with this key.
+  warning about an absent path. `dance_ontology` restored its own, of 229 B (runner, 2027-01-02).
 - Verified on the runner, 2026-09-12. The job restored from a key other than the one it saved
   under, and printed `Kept SDL3 3.2.30, already reported by pkg-config`. The SDL3 phase ran in
   about 20 ms, against 55.8 s built, at a restore cost of about 1 s.
 - No whole-job pair is quoted, since the jobs on either side ran different driven checks.
 - Cost: most runs stop exercising the SDL3 build. Every cache here trades that. The pin is a commit
-  rather than a mutable tag, so what the cache hides is a rebuild, and not an upstream that moved.
+  or a digest, and no mutable tag. So what the cache hides is a rebuild, and not an upstream that
+  moved.
 
 **`nimcache` is not cached on the runner.** A cache of it can skip Nim compilation alone: at
 most about 16 s of a 357 s `drive` job. The steps that dominate such a job are the ones it

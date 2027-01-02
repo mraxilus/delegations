@@ -20,8 +20,7 @@
 ##   | mockup    | web, with bridge under `-d:mockup` and comparison panel appended, into |
 ##   |           | its own page; see README, Comparison mockups                           |
 ##   | drive     | fetch font faces and browser, build page, drive it, report every check |
-##   | desktop   | fetch SDL3, Dear ImGui and AccessKit, compile desktop front-end into   |
-##   |           | `binaries/`                                                            |
+##   | desktop   | compile desktop front-end into `binaries/` (`tools/window.nim`)        |
 ##   | driven    | build desktop front-end, drive it through every scripted run, report   |
 ##   | windows   | cross-compile window for Windows, zip it with all that it needs, and   |
 ##   |           | list its scripted runs for runner of Windows                           |
@@ -54,8 +53,8 @@
 ##   Cost: `assets` and `web` need `sha256sum`, for reason `digestOf` gives.
 ##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree.
-##     It fetches SDL3, Dear ImGui and AccessKit itself, and refuses wrong version of each.
-##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
+##     `tools/window.nim` imports `glazier`, so that package must stand first.
+##   Each run draws on screen of its own, under Xvfb, and never on that of person.
 ##   Cost: `windows` needs cross compiler, and `wine` needs Wine too, as `system` does not name.
 
 {.experimental: "strictFuncs".}
@@ -69,7 +68,7 @@ import std/[os, osproc, sequtils, strutils, tables]
 #   Type check runs this build script on koch's compiler, which must compile no project code (#385).
 #   Suite holds both readings.
 import ./[
-  alike, catalogue, declarations, front_ends, head, literals, sdl3, stretch, wander, windows, woff2
+  alike, catalogue, declarations, front_ends, head, literals, stretch, wander, windows
 ]
 
 
@@ -153,102 +152,17 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   FRAMES_ALIKE = 40000  ## Bound window's walk of one, which ends by itself once script does.
   PATH_DESKTOP_NIM = "src" / "desktop" / "main.nim"
     ## Name desktop entry point `desktop` compiles, which shows one piece of text: window's caption.
-  PATH_DESKTOP_BINARY = BINARIES / "pga_visualiser"
-    ## Name desktop binary; never committed, since `.gitignore` covers `binaries/`.
+  PATH_WINDOW_NIM = "tools" / "window.nim"
+    ## Name program that builds window and says how to run it; it imports `glazier`, this one none.
   ENV_FONT = "PGA_FONT"
     ## Name environment variable overriding font face front-end sets its interface in.
     ##   Declared by `src/desktop/main.nim`, which says what all four are for.
     ##   Named again here rather than imported, since build script compiles no project code.
-  ENV_SCALE = "SDL_VIDEO_X11_SCALING_FACTOR"
-    ## Name environment variable that SDL takes scale of screen from, before it asks display.
   PATH_FONT_ABSENT = "/nonexistent/no-such-font-face.ttf"
     ## Name path no machine carries, so run with no font face asks same question everywhere.
-  DIRECTORY_IMGUI = "dependencies" / "imgui"
-    ## Name Dear ImGui checkout desktop front-end compiles into itself; see `gui.PATH_IMGUI`.
-  URL_IMGUI = "https://github.com/ocornut/imgui.git"
-    ## Name origin `imgui` clones from; PROVENANCE.md records it with licence.
-  BRANCH_IMGUI = "docking"  ## Name branch with `COMMIT_IMGUI`; master lacks docking `gui` asks for.
-  DIRECTORY_SDL3 = "dependencies" / "sdl3"
-    ## Name SDL3 checkout `sdl3` builds, beside Dear ImGui's and never committed (Article XI.3).
-  DIRECTORY_SDL3_BUILD = BUILD / "sdl3-build"  ## Name directory cmake configures SDL3 into.
-  PATH_SDL3_CONFIG =
-      DIRECTORY_SDL3_BUILD / "include-config-release" / "build_config" / "SDL_build_config.h"
-    ## Name header where cmake writes what SDL3 compiles in, which `sdl3.nim` reads.
-  DIRECTORY_SDL3_PREFIX = BUILD / "sdl3"
-    ## Name prefix SDL3 installs into, so build needs no root and writes nothing outside tree.
-  PATH_SDL3_CONFIG_KEPT = DIRECTORY_SDL3_PREFIX / "SDL_build_config.h"
-    ## Name copy of that header beside SDL3 it describes, since SDL3 installs no such file.
-  URL_SDL3 = "https://github.com/libsdl-org/SDL.git"
-    ## Name origin `sdl3` clones from; PROVENANCE.md records it with licence.
-  VERSION_SDL3 = "3.2.30"
-    ## Release SDL3 must report through `pkg-config`, zlib licence.
-    ##   Names tag rather than version alone: `release-` & this is `release-3.2.30`, which
-    ##       `git clone --branch` resolves.
-    ##   That series releases on even patch numbers alone, so odd one names no tag and no bytes.
-    ##     Version 3.2.31 did that, which was repository issue 90.
-    ##   Built from source rather than installed: Ubuntu 24.04 packages SDL2 alone.
-    ##     `apt-get install libsdl3-dev` fails on it outright.
-    ##     Distributions carrying package exist, but build cannot depend on which one runs it.
-    ##   Pinned exactly rather than as floor.
-    ##     This is what desktop front-end was compiled and drawn against.
-    ##     Floor would claim reach across releases nothing here has tried.
-  COMMIT_SDL3 = "f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc"
-    ## Commit `release-3.2.30` resolved to when it was read, and what checkout must stand at.
-    ##   Neither of two things beside it binds bytes.
-    ##     Tag is mutable, and version is what SDL says of itself.
-    ##     So tag moved upstream would fetch other sources.
-    ##     `pkg-config` would then answer `3.2.30` still.
-    ##   Commit cannot move, for reason `COMMIT_IMGUI` gives.
-    ##     This is what `checkSdl3` holds clone against (repository issue 126).
-    ##   Tag stays beside it rather than giving way to it.
-    ##     `--depth 1 --branch` needs ref to fetch, and one it fetches is this commit.
-    ##     Tag says where to look, commit says what must arrive.
-  BUILD_ACCESSKIT = BUILD / "accesskit"
-    ## Name directory that AccessKit's header, archives and licences land in.
-  VERSION_ACCESSKIT = "0.24.0"
-    ## Release of AccessKit's C library that window links, so screen reader of system reads it.
-    ##   Prebuilt archives rather than source: source is Rust, whose toolchain nothing else needs.
-    ##     Cost: 72 MB once for each cold tree, for 60 MB of archives that build reads.
-  DIGEST_ACCESSKIT = "648da01c966ad94aef91d15b3af3ffb1f988c137368608b441e3ca4e949cc186"
-    ## Pin its zip by SHA-256, as GitHub states it beside release.
-  URL_ACCESSKIT = "https://github.com/AccessKit/accesskit-c/releases/download/"
-  FILES_ACCESSKIT = [
-    ("include/accesskit.h", "include"),
-    ("lib/linux/x86_64/static/libaccesskit.a", "linux"),
-    ("lib/windows/x86_64/mingw/static/libaccesskit.a", "windows"),
-    ("LICENSE-APACHE", "licences"),
-    ("LICENSE.chromium", "licences"),
-  ]
-    ## List files that build takes from that zip, by directory of `BUILD_ACCESSKIT` each lands in.
   BUILD_WINDOWS = BUILD / "windows"  ## Name directory that products for Windows land in.
-  PATH_WINDOWS_BINARY = BUILD_WINDOWS / "pga_visualiser" / "pga_visualiser.exe"
-    ## Name window for Windows, in folder that zip holds whole.
-  BYTES_STACK_WINDOWS = 8 * 1024 * 1024
-    ## Give window as much stack on Windows as Linux gives it, so runs there speak for both.
-    ##   Linker gives 2 MiB where none is told, which full scene overruns.
   PATH_RUNS_WINDOWS = BUILD_WINDOWS / "runs.txt"
     ## Name list of scripted runs that job `drive-windows` of repository takes, one on each line.
-  PATH_LICENCE = ".." / ".." / ".." / "LICENSE.md"
-    ## Name licence of repository, whose terms want its text beside each copy of program.
-  LICENCES_WINDOWS = [
-    ("accesskit", BUILD_ACCESSKIT / "licences" / "LICENSE-APACHE"),
-    ("accesskit_chromium", BUILD_ACCESSKIT / "licences" / "LICENSE.chromium"),
-    ("dear_imgui", DIRECTORY_IMGUI / "LICENSE.txt"),
-    ("gcc", "/usr/share/doc/gcc-mingw-w64-base/copyright"),
-    ("mingw_w64", "/usr/share/doc/mingw-w64-common/copyright"),
-    ("pga", DIRECTORY_REPLICATIONS / "LICENSE.md"),
-    ("sdl3", DIRECTORY_SDL3 / "LICENSE.txt"),
-    ("sdl3_hidapi", DIRECTORY_SDL3 / "src" / "hidapi" / "LICENSE-orig.txt"),
-    ("sdl3_yuv2rgb", DIRECTORY_SDL3 / "src" / "video" / "yuv2rgb" / "LICENSE"),
-    ("zlib", "/usr/share/doc/libz-mingw-w64-dev/copyright"),
-  ]
-    ## List licences of parts that others wrote and that window for Windows holds, by part.
-    ##   Nim's stands beside its compiler, and each font face that folder holds names its own.
-    ##     Two more stand inside Dear ImGui, whose licence `licenceFaces` composes.
-    ##   AccessKit's covers Rust that program takes from its archive, which offers same licence.
-    ##     One part is under zlib's instead, which asks nothing of binary.
-    ##   HIDAPI of SDL3 gives choice of three, and this one asks least.
-    ##   `checkLicences` refuses folder of SDL3 whose own licence no row names.
   PACKAGES_SYSTEM_WINDOWS = [
     ("g++-mingw-w64-x86-64-posix", "x86_64-w64-mingw32-g++", "compile the window for Windows"),
     ("libz-mingw-w64-dev", "/usr/x86_64-w64-mingw32/lib/libz.a", "deflate pictures it writes"),
@@ -256,12 +170,6 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
   ]
     ## List system packages `windows` and `wine` alone need, with file each gives and what for.
     ##   Kept out of `PACKAGES_SYSTEM`, for reason `PACKAGES_SYSTEM_BIG_ENDIAN` is.
-  COMMIT_IMGUI = "fd13a1e8923a0a7077b404fc36fd063b25a0c0b5"
-    ## Commit that checkout must stand at, i.e. `v1.92.9b-docking-35-gfd13a1e`, MIT licence.
-    ##   Pinned for reason `FONT_FACES` are.
-    ##     This is fetched at build time and compiled into binary reader runs.
-    ##     So which commit it is has to be stated rather than taken.
-    ##   Docking branch rather than master: `gui` asks for docking, which master lacks.
   PATH_SHELL = "pages" / "shell.html"
     ## Name committed markup, carrying `@EMBED:<font face>@` and `@SCRIPT@` tokens.
   PATH_PAGE = BUILD / "pga_visualiser.html"  ## Name assembled page.
@@ -307,7 +215,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     "NotoSansSymbols2-Regular.ttf",
     "NotoSerif-SemiBold.ttf",
   ]
-    ## List font faces page embeds.
+    ## List font faces page embeds; window loads same ones (`tools/window.nim`).
     ##   Names alone: what bytes each name is, and where they come from, is
     ##       `curator/overseer/src/assets.nim`.
     ##   `koch fetch-assets` fetches and checks them.
@@ -323,42 +231,26 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   Each Noto font face ships whole, as TrueType of its own release (Article X.8).
     ##     Subset drew any character past its range from viewer's system (repository issue 411).
     ##   Commit Mono is no Noto, and stays Latin `woff2`.
-  FONT_FACES_DESKTOP = [
-    "NotoSans-Regular.ttf",
-    "NotoSans-SemiBold.ttf",
-    "NotoSerif-SemiBold.ttf",
-    "NotoSansMath-Regular.ttf",
-    "NotoSansSymbols2-Regular.ttf",
-  ]
-    ## List font faces desktop front-end loads, named same way and from same store.
-    ##   `FONT_FACE_UNPACKED` stands beside them.
-    ##   Five of them, and that one, set three roles that page draws too.
-    ##     `NotoSans` regular and bold for interface and for name labels.
-    ##     `NotoSerif` semibold for headings.
-    ##     `CommitMono` for notation and figures.
-    ##     Two supplementary Noto font faces merged into whichever carries notation.
-    ##   Lists overlap where both draw one file, and `assets` asks once.
-  FONT_FACE_UNPACKED = (
-    "commit-mono-latin-400-normal.woff2", "commit-mono-latin-400-normal.otf"
-  )
-    ## Name font face that window cannot read as page ships it, and file `assets` unpacks it to.
-    ##   Its author's own `otf` is of another version, whose figure 1 has other shape.
   PACKAGES_SYSTEM = [
-    ("curl", "fetch AccessKit, and font faces of shared store, down through `koch fetch-assets`"),
-    ("coreutils", "`base64` inlining those font faces, and `sha256sum` that holds both to pins"),
-    ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
+    ("cmake", "configure and build SDL3, and unpack its archive and that of AccessKit"),
+    ("coreutils", "`base64` inlining font faces, and `sha256sum` that holds each download to pin"),
+    ("curl", "fetch SDL3 and AccessKit, and font faces of store, through `koch fetch-assets`"),
+    ("gcc", "compile SDL3, and core that suites run"),
+    ("git", "clone Dear ImGui, read commit `desktop` holds it at, and library head"),
     ("libbrotli1", "decode `woff2` font face page ships, for window and for `koch drive`"),
-    ("git", "clone Dear ImGui and SDL3, read commits `desktop` holds them at, and library head"),
-    ("cmake", "build SDL3 from source, since Ubuntu 24.04 lacks it, and unpack AccessKit"),
-    ("pkg-config", "read version of that SDL3, which `desktop` checks before compiling"),
-    ("libx11-dev", "X11 headers SDL3 builds its video backend from; window is X11 one"),
-    ("libxext-dev", "X extensions that backend also needs, and without which build refuses"),
-    ("libxfixes-dev", "X extension that tells window of text that another program copied"),
-    ("libxi-dev", "X extension that brings fingers to window, and that one above needs"),
-    ("libgl-dev", "OpenGL headers and loader `src/desktop/opengl.nim` binds"),
-    ("zlib1g-dev", "deflate and CRC PNG export in `src/desktop/image.nim` writes"),
+    ("libc6-dev", "headers of C, which compiler only recommends"),
+    ("libgl-dev", "headers of OpenGL, and library that window links"),
+    ("libgl1-mesa-dri", "software GL that headless runs render through"),
+    ("libx11-dev", "headers of X11, from which SDL3 opens its window"),
+    ("libxcursor-dev", "headers by which window takes pointer of theme that person chose"),
+    ("libxext-dev", "headers of extensions that this part of SDL3 asks for"),
+    ("libxfixes-dev", "headers by which window hears of text that other program copied"),
+    ("libxi-dev", "headers by which window takes fingers"),
+    ("libxrandr-dev", "headers by which window tells one screen from next one"),
+    ("make", "run build of SDL3 that `cmake` configured"),
+    ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
-    ("libgl1-mesa-dri", "software GL those headless runs render through"),
+    ("zlib1g-dev", "deflate and CRC that PNG files of `glazier` are packed with"),
   ]
     ## List system packages build needs present before it runs, with what each is for.
     ##   See CONTRIBUTOR.md, "System dependencies".
@@ -368,14 +260,10 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##   No version is pinned and none is invented: package's version is whatever machine carries.
     ##     That is honest limit rather than omission.
     ##   What *is* pinned is every byte fetched at build time.
-    ##     See `FONT_FACES`, `COMMIT_IMGUI`, `COMMIT_SDL3` and `DIGEST_ACCESSKIT`.
     ##     That is what keeps unpinned download out of merge process.
-    ##   Dear ImGui and SDL3 are absent deliberately: neither arrives as package.
-    ##     Dear ImGui is compiled from source into binary.
-    ##     Ubuntu 24.04 carries no `libsdl3-dev` at all -- only SDL2.
-    ##     So SDL3 is built and installed from source too.
-    ##   Both are pinned to commit rather than to package manager.
-    ##     See `COMMIT_IMGUI` and `COMMIT_SDL3`.
+    ##   Those of SDL3 and of program with window are copied from `PACKAGES` of `glazier/builds`.
+    ##     This build script imports no package, since it runs before any stands.
+    ##     `test_windows.nim` holds that it lacks none of them.
   USAGE = "Usage: nim r tools/build.nim " &
       "<declare|types|web|stretched|mockup|drive|desktop|driven|windows|wine|alike|assets|head|" &
       "system|system-windows|endian|clean|wander <seed>>\n"
@@ -393,7 +281,7 @@ proc run(command: string, arguments: openArray[string]) =
 
 
 
-#[ Pinned Archives ]#
+#[ Digests ]#
 
 proc digest(path: string): string =
   ## Read SHA-256 of file, as `sha256sum` prints it; empty where file is absent or unread.
@@ -401,57 +289,6 @@ proc digest(path: string): string =
   let (output, code) = execCmdEx("sha256sum " & quoteShell(path))
   if code != 0: return ""
   output.split(' ')[0]
-
-
-proc fetch(url, path, digest_pinned: string) =
-  ## Fetch file once, and refuse any byte that its pin does not name.
-  if digest(path) == digest_pinned: return
-  createDir path.parentDir
-  run("curl", ["--fail", "--silent", "--show-error", "--location", "--output", path, url])
-  if digest(path) != digest_pinned:
-    raise newException(
-      OSError, "File `" & url & "` is not what its pin names; got `" & digest(path) & "`."
-    )
-
-
-proc accesskit() =
-  ## Lay out what window links of AccessKit, from zip of its release, unless it stands already.
-  ##   Zip goes once it is unpacked, since it holds each system that library serves.
-  ##   Mark is written last, so unpacking that stopped halfway leaves none, and is redone.
-  ##     It names each file taken too, so list that grows is taken anew.
-  let
-    path_mark = BUILD_ACCESSKIT / "taken.txt"
-    mark = DIGEST_ACCESSKIT & "\n" & FILES_ACCESSKIT.mapIt(it[0]).join("\n") & "\n"
-  if fileExists(path_mark) and readFile(path_mark) == mark:
-    echo "Kept AccessKit ", VERSION_ACCESSKIT, ", already unpacked"
-    return
-  let
-    name = "accesskit-c-" & VERSION_ACCESSKIT
-    path_zip = BUILD_ACCESSKIT / "release.zip"
-  removeDir BUILD_ACCESSKIT
-  fetch(URL_ACCESSKIT & VERSION_ACCESSKIT & "/" & name & ".zip", path_zip, DIGEST_ACCESSKIT)
-  run("cmake", @[
-    "-E", "chdir", BUILD_ACCESSKIT, "cmake", "-E", "tar", "xf", path_zip.extractFilename, "--",
-  ] & FILES_ACCESSKIT.mapIt(name & "/" & it[0]))
-  for (path, directory) in FILES_ACCESSKIT:
-    createDir BUILD_ACCESSKIT / directory
-    moveFile(
-      BUILD_ACCESSKIT / name / path, BUILD_ACCESSKIT / directory / path.extractFilename
-    )
-  removeDir BUILD_ACCESSKIT / name
-  removeFile path_zip
-  writeFile(path_mark, mark)
-  echo "Unpacked AccessKit ", VERSION_ACCESSKIT, " into ", BUILD_ACCESSKIT
-
-
-proc flagsSpeaking(directory: string): seq[string] =
-  ## Fetch AccessKit, and give flags that let window tell screen reader of system what it shows.
-  accesskit()
-  let folder = getCurrentDir() / BUILD_ACCESSKIT
-  @[
-    "-d:visualiser.is_speaking", "--passC:-I" & folder / "include",
-    "--passL:-L" & folder / directory,
-  ]
 
 
 
@@ -695,25 +532,23 @@ proc fontFacesFromStore(names: openArray[string]): seq[string] =
 
 
 proc assets() =
-  ## Copy every font face both front-ends draw with out of shared store into `build/fonts`.
+  ## Copy every font face that page embeds out of shared store into `build/fonts`.
   ##   Font faces are binary, which audit cannot read, so they are never committed.
   ##     This subcommand is how contributor gets them (CONTRIBUTOR.md, "Pages and assets").
   ##   Fetching and checking is `koch fetch-assets`, not this.
   ##     Digest belongs to repository, since two projects draw same files.
   ##     This one names which font faces, and not their bytes (repository issues 116 and 124).
   ##   Copied rather than read from store where they sit.
-  ##     Desktop binary finds its font faces beside itself.
   ##     Page's build reads them from one directory whether store is warm or cold.
+  ##     Window has folder of its own, which `tools/window.nim` fills.
   ##   Font face already identical to its store entry is left alone.
   ##     So subcommand stays idempotent and second run copies nothing.
   createDir DIRECTORY_FONTS
-  let
-    names = deduplicate(@FONT_FACES & @FONT_FACES_DESKTOP)
-    paths = fontFacesFromStore(names)
+  let paths = fontFacesFromStore(FONT_FACES)
   var
     manifest: seq[string]
     copied = 0
-  for i, font_face in names:
+  for i, font_face in FONT_FACES:
     let (source, destination) = (paths[i], DIRECTORY_FONTS / font_face)
     manifest.add font_face & " " & source
     if fileExists(destination) and sameFileContent(source, destination):
@@ -724,11 +559,7 @@ proc assets() =
     echo "Copied ", font_face, " from store"
   writeFile(PATH_FONT_FACES_FROM, manifest.join("\n") & "\n")
 
-  # Unpack font face that window reads in other form, from bytes just copied.
-  let (packed, unpacked) = FONT_FACE_UNPACKED
-  writeFile(DIRECTORY_FONTS / unpacked, readFile(DIRECTORY_FONTS / packed).unpackWoff2)
-  echo "Unpacked ", packed, " for window"
-  echo "Wrote ", DIRECTORY_FONTS, " (", names.len, " font faces, ", copied, " copied)."
+  echo "Wrote ", DIRECTORY_FONTS, " (", FONT_FACES.len, " font faces, ", copied, " copied)."
 
 
 proc storePathsCopied(): Table[string, string] =
@@ -949,187 +780,13 @@ proc mockup() =
   echo "Wrote ", PATH_PAGE_MOCKUP, " (", page.len, " bytes)."
 
 
-proc checkCommit(directory, commit, what: string) =
-  ## Raise unless checkout in directory stands at commit pinned for it.
-  ##   Shared by both sources build fetches.
-  ##     Each is compiled into binary reader runs, so wrong commit is wrong binary.
-  ##     One reading holds both rather than two that could part (Article II.9).
-  let (written, code) = execCmdEx("git -C " & quoteShell(directory) & " rev-parse HEAD")
-  if code != 0:
-    raise newException(OSError,
-      "Cannot read commit of `" & directory & "`; got exit `" & $code & "`.")
-  let got = written.strip
-  if got != commit:
-    raise newException(OSError,
-      what & " is not at commit pinned for it; wanted `" & commit & "`, got `" & got & "`.")
+proc window(arguments: varargs[string]) =
+  ## Run program that builds window, whose package this build script cannot import.
+  run("nim", @["r", "--hints:off", "--warnings:off", PATH_WINDOW_NIM] & @arguments)
 
 
-proc imgui() =
-  ## Clone Dear ImGui at pinned commit, unless checkout already stands somewhere.
-  ##   Subcommand fetches what it compiles rather than asking caller to.
-  ##     `drive` fetches font faces for same reason.
-  ##     Check that first wants command run by hand is check runner will not run.
-  ##       See CONTRIBUTOR.md, TypeScript and Node.
-  ##   Leaves existing checkout alone rather than resetting it.
-  ##     `checkImgui` reads what is there next and refuses wrong commit by name.
-  ##     So contributor pointing this at their own clone is told rather than overwritten.
-  ##   `--filter=blob:none` rather than `--depth`: pinned commit is not branch head, and
-  ##   shallow clone cannot reach it. Partial clone fetches blobs that checkout needs alone.
-  if dirExists(DIRECTORY_IMGUI): return
-  run("git", ["clone", "--filter=blob:none", "--branch", BRANCH_IMGUI, URL_IMGUI, DIRECTORY_IMGUI])
-  run("git", ["-C", DIRECTORY_IMGUI, "checkout", "--detach", COMMIT_IMGUI])
-
-
-proc checkImgui() =
-  ## Raise unless Dear ImGui checkout stands at commit pinned for it.
-  ##   Refuses by name rather than compiling whatever is there, for reason `checkFontFace` gives.
-  ##     These sources are compiled into binary reader runs, so wrong commit is wrong binary.
-  ##     C++ differing by one release fails far from here with no word of why.
-  if not dirExists(DIRECTORY_IMGUI):
-    raise newException(OSError,
-      "Missing Dear ImGui at `" & DIRECTORY_IMGUI & "`; clone it with `git clone --branch docking" &
-      " https://github.com/ocornut/imgui.git " & DIRECTORY_IMGUI & " && git -C " & DIRECTORY_IMGUI &
-      " checkout " & COMMIT_IMGUI & "`.")
-  checkCommit(DIRECTORY_IMGUI, COMMIT_IMGUI, "Dear ImGui")
-
-
-proc fetchSdl3() =
-  ## Clone SDL3 at pinned tag, unless checkout already stands, and hold it to its commit.
-  ##   `--depth 1` is safe here where it is not for Dear ImGui.
-  ##     Commit pinned is one tag names, which is exactly what shallow clone fetches.
-  ##     Dear ImGui's sits behind branch head, where no shallow clone reaches it.
-  if not dirExists(DIRECTORY_SDL3):
-    run(
-      "git",
-      [
-        "clone", "--depth", "1", "--branch", "release-" & VERSION_SDL3, URL_SDL3, DIRECTORY_SDL3,
-      ],
-    )
-  checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
-
-
-proc versionSdl3(): string =
-  ## Read version `pkg-config` reports for SDL3, workspace prefix first; empty where none.
-  ##   `pkg-config` rather than header read: SDL3 installs its own `.pc`.
-  ##     That is where version it was built as is stated rather than inferred.
-  ##   Prefix leads search path so build this drove wins over one machine happens to carry.
-  ##   Machine already carrying pinned version is served by it.
-  ##     That is what keeps `sdl3` from rebuilding what contributor installed.
-  let
-    path_config = getCurrentDir() / DIRECTORY_SDL3_PREFIX / "lib" / "pkgconfig"
-    (written, code) = execCmdEx(
-      "PKG_CONFIG_PATH=" & quoteShell(path_config) &
-      ":$PKG_CONFIG_PATH pkg-config --modversion sdl3",
-    )
-  if code != 0: "" else: written.strip
-
-
-proc sdl3() =
-  ## Build SDL3 at pinned tag into `build/`, unless machine already reports that version.
-  ##   No package carries it (see `VERSION_SDL3`), so this is how machine gets one.
-  ##     Subcommand fetching what it compiles is same rule `assets` follows for font faces.
-  ##   Installs into tree rather than over `/usr/local`.
-  ##     Build needing root is build CI cannot run unattended without granting it.
-  ##     Prefix under `build/` is removed by `clean` like any other product.
-  ##     Cost is `-rpath` below, since loader would not find library there otherwise.
-  ##   Costs nothing warm: already-built prefix reports pinned version, holds each part by copy of
-  ##       its build config, and is left alone.
-  let
-    is_built_here = dirExists(DIRECTORY_SDL3_PREFIX / "lib")
-    config_kept =
-      if fileExists(PATH_SDL3_CONFIG_KEPT): readFile(PATH_SDL3_CONFIG_KEPT)
-      else: ""
-  if isKept(versionSdl3(), VERSION_SDL3, is_built_here, config_kept):
-    echo "Kept SDL3 ", VERSION_SDL3, ", already reported by pkg-config"
-    return
-  # Held before cmake rather than after: build is minutes.
-  #   Sources this refuses are sources none of those minutes should be spent on.
-  fetchSdl3()
-  # Configured fresh, since cmake keeps each probe that failed after its header arrives.
-  #   Flag needs cmake 3.24, and Ubuntu 24.04 carries 3.28.
-  run(
-    "cmake",
-    [
-      "--fresh", "-S", DIRECTORY_SDL3, "-B", DIRECTORY_SDL3_BUILD, "-DCMAKE_BUILD_TYPE=Release",
-    ],
-  )
-  # Refused before build and install, so nothing that lacks part reaches prefix.
-  let finding = findingParts(readFile(PATH_SDL3_CONFIG))
-  if finding.len > 0: raise newException(OSError, finding)
-  run("cmake", ["--build", DIRECTORY_SDL3_BUILD, "-j", $countProcessors()])
-  # Removed first and copied last, so install that stopped halfway leaves none, and is redone.
-  removeFile(PATH_SDL3_CONFIG_KEPT)
-  run(
-    "cmake",
-    [
-      "--install", DIRECTORY_SDL3_BUILD, "--prefix", getCurrentDir() / DIRECTORY_SDL3_PREFIX,
-    ],
-  )
-  copyFile(PATH_SDL3_CONFIG, PATH_SDL3_CONFIG_KEPT)
-  echo "Built SDL3 ", VERSION_SDL3, " into ", DIRECTORY_SDL3_PREFIX
-
-
-proc checkSdl3() =
-  ## Raise unless SDL3 this build reaches reports version pinned for it.
-  ##   Raise also unless clone it was built from stands at commit pinned for it.
-  ##   Runs after `sdl3`, so it reads what that built or what machine already carried.
-  ##     It refuses either where version misses.
-  ##     Wrong SDL3 is wrong binary, for reason `checkImgui` gives about wrong commit.
-  ##   Commit is read here as well as in `sdl3`, so warm tree is held too.
-  ##     `sdl3` returns on version alone where prefix already reports it.
-  ##     Clone it once built from is then never looked at again.
-  ##   Machine carrying its own SDL3 has no clone to read, and version is all there is of it.
-  ##   That is limit of this check rather than case it waves through.
-  ##     It says aloud which of two it held.
-  let got = versionSdl3()
-  if got.len == 0:
-    raise newException(OSError,
-      "No SDL3 found by `pkg-config`, and `sdl3` did not build one; needs `cmake`, `git` and " &
-      "network, all of which `system` declares.")
-  if got != VERSION_SDL3:
-    raise newException(OSError,
-      "SDL3 is not version pinned for it; wanted `" & VERSION_SDL3 & "`, got `" & got & "`.")
-  if not dirExists(DIRECTORY_SDL3):
-    echo "Kept SDL3 ", VERSION_SDL3, " from machine; no clone here to read commit of"
-    return
-  checkCommit(DIRECTORY_SDL3, COMMIT_SDL3, "SDL3")
-
-
-proc desktop() =
-  ## Compile desktop front-end into `binaries/`, through backend Dear ImGui needs.
-  ##   `cpp` rather than `c`: shim over Dear ImGui is C++, for reason its own header gives.
-  ##   Flags live here rather than in `.nim.cfg` beside entry point.
-  ##     This build script owns every compiler invocation.
-  ##     So reader finds them where builds are run rather than in file they must know to look for.
-  ##   Algebra and library path stay in `nim.cfg`.
-  ##     Every target, test and front-end wants same two.
-  ##   Library flags (`-lSDL3`, `-lGL`, `-lz`) stay in modules needing them.
-  ##     So test binary importing one links without repeating anything here.
-  ##   Where `sdl3` built into tree, header, library and run-time paths are added here.
-  ##     They are not added in those modules, since which prefix holds SDL3 is this build's answer.
-  ##     That answer changes with checkout, while `-lSDL3` is module's and does not.
-  ##   `-rpath` is absolute and derived, never written down.
-  ##     Loader takes no relative path it can trust.
-  ##     Committing one machine's layout is what CONTRIBUTOR.md forbids.
-  ##   Binary is build product beside prefix it names, so pair moves or is rebuilt together.
-  ##   No `-d:release`, unlike `web` and `windows`: sampler reads stack that release drops.
-  ##   Machine that AccessKit has no archive for gets window that tells screen reader nothing.
-  sdl3()
-  checkSdl3()
-  imgui()
-  checkImgui()
-  createDir BINARIES
-  var arguments = @["cpp", "--hints:off", "-o:" & PATH_DESKTOP_BINARY]
-  if dirExists(DIRECTORY_SDL3_PREFIX):
-    let prefix = getCurrentDir() / DIRECTORY_SDL3_PREFIX
-    arguments.add "--passC:-I" & prefix / "include"
-    arguments.add "--passL:-L" & prefix / "lib"
-    arguments.add "--passL:-Wl,-rpath," & prefix / "lib"
-  if (hostOS, hostCPU) == ("linux", "amd64"): arguments.add flagsSpeaking("linux")
-  else: echo "Left out what tells screen reader, since AccessKit has no archive for this machine"
-  arguments.add PATH_DESKTOP_NIM
-  run("nim", arguments)
-  echo "Wrote ", PATH_DESKTOP_BINARY, "."
+proc desktop() = window("desktop")
+  ## Compile desktop front-end into `binaries/`.
 
 
 
@@ -1137,8 +794,8 @@ proc desktop() =
 
 type
   Host {.pure.} = enum  ## Define system that window is built for, and driven on here.
-    Linux,
-    Windows,  ## Run it under Wine.
+    Linux = "linux",
+    Windows = "windows",  ## Run it under Wine.
 
   Work = tuple  ## Define programs that run at once, and name of each.
     names: seq[string]
@@ -1146,51 +803,38 @@ type
 
 
 proc under(program: string; flags: openArray[string]): seq[string] =
-  ## Compose command that runs program, borrowing display where none is set.
-  ##   Checks are headless by nature, and machine running them may have no screen at all.
+  ## Compose command that runs program on screen of its own, which no person sees.
+  ##   Also where machine has screen, since window of walk draws on borrowed one too. Page on
+  ##       graphics card of machine would part from it (PROVENANCE.md, One look of both front-ends).
   ##   `xvfb-run -a` picks free display number rather than colliding with one in use.
-  result = @[program] & @flags
-  if getEnv("DISPLAY").len == 0: result = @["xvfb-run", "-a"] & result
+  @["xvfb-run", "-a", program] & @flags
 
 
-proc directoryWine(scale: string): string =
-  ## Name folder where Wine keeps system whose screen has this scale, whole, as Wine asks.
-  getCurrentDir() / BUILD_WINDOWS / "wine_" & scale
-
-
-proc settingsWine(scale: string): seq[string] =
-  ## Give environment that Wine runs in, on screen of this scale.
-  ##   Letters past ASCII can then name files, as on Windows.
-  ##   Wine says nothing of itself, and asks for neither .NET nor browser as it starts.
-  @[
-    "WINEPREFIX=" & directoryWine(scale), "LC_ALL=C.UTF-8", "WINEDEBUG=-all",
-    "WINEDLLOVERRIDES=mscoree,mshtml=",
-  ]
-
-
-proc commandWindow(
-  host: Host; scale: string; flags: openArray[string]; settings: seq[string] = @[]
-): string =
-  ## Compose command that runs window of host on screen of this scale, with settings in its
-  ##     environment.
+proc commandScreen(host: Host, scale: string): string =
+  ## Read command that runs window of host on screen of this scale, which flags then follow.
   ##   Scale is always told, so verdict is same on machine whose own screen is denser.
-  let words =
-    case host
-    of Host.Linux:
-      @["env", ENV_SCALE & "=" & scale] & settings & under(PATH_DESKTOP_BINARY, flags)
-    of Host.Windows:
-      # Wine cuts window to its screen, so screen holds largest window that any run asks for.
-      @["env"] & settingsWine(scale) & settings &
-          @["xvfb-run", "-a", "-s", "-screen 0 3000x1900x24", "wine", PATH_WINDOWS_BINARY] & @flags
-  words.quoteShellCommand
+  ##   Cost: one start of compiler for each scale, and so callers keep what it gives.
+  let (written, code) = execCmdEx(
+    "nim r --hints:off --warnings:off " & PATH_WINDOW_NIM & " command " & $host & " " & scale
+  )
+  if code != 0: raise newException(OSError, "Window must name its command; got `" & written & "`.")
+  written.strip.splitLines[^1]
+
+
+func commandWindow(
+  screen: string; flags: openArray[string]; settings: seq[string] = @[]
+): string =
+  ## Compose command that runs window with these flags, and with settings in its environment.
+  (if settings.len > 0: (@["env"] & settings).quoteShellCommand & " " else: "") & screen & " " &
+    flags.quoteShellCommand
 
 
 func pathLog(index: int): string = DIRECTORY_LOGS / "run_" & $index & ".txt"
   ## Name log that run at this place of its list writes.
 
 
-proc runAtOnce(work: Work): seq[string] =
-  ## Run programs, as many at once as machine has cores, and give names of those that failed.
+proc runAtOnce(work: Work; most = countProcessors()): seq[string] =
+  ## Run programs, one for each core unless told, and give names of those that failed.
   ##   Prints whole log of each as it ends, since lines of several would mix.
   createDir DIRECTORY_LOGS
   var
@@ -1203,7 +847,7 @@ proc runAtOnce(work: Work): seq[string] =
     echo "== ", work.names[index]
     stdout.write readFile(pathLog(index))
     if process.peekExitCode != 0: failed.add work.names[index]
-  discard execProcesses(commands_logged, options = {}, afterRunEvent = report)
+  discard execProcesses(commands_logged, options = {}, n = most, afterRunEvent = report)
   failed
 
 
@@ -1249,12 +893,15 @@ proc runsDriven(): seq[RunDriven] =
   )
 
 
+proc composeWork(host: Host; runs: seq[RunDriven]): Work =
+  ## Compose these scripted runs of window of host, each on screen of its own.
+  let screen = commandScreen(host, "1")
+  (runs.mapIt(it.name), runs.mapIt(commandWindow(screen, it.flags, it.settings)))
+
+
 proc composeRuns(host: Host; is_full: bool): Work =
-  ## Compose scripted runs of window of host whose scene is filled to capacity, or all others.
-  let
-    runs_host = if host == Host.Windows: runsDriven().runsWindows else: runsDriven()
-    runs = runs_host.filterIt(("--fill" in it.flags) == is_full)
-  (runs.mapIt(it.name), runs.mapIt(commandWindow(host, "1", it.flags, it.settings)))
+  ## Compose unseen runs of window of host whose scene is filled to capacity, or all others.
+  composeWork(host, runsDriven().filterIt(("--fill" in it.flags) == is_full))
 
 
 func join(works: varargs[Work]): Work =
@@ -1264,11 +911,11 @@ func join(works: varargs[Work]): Work =
     result.commands.add work.commands
 
 
-proc runWork(work: Work) =
-  ## Run all programs of work at once, and report every check that each runs.
+proc runWork(work: Work; most = countProcessors()) =
+  ## Run programs of work, one for each core unless told, and report every check that each runs.
   ##   Every failure is reported before exit rather than first one raising.
   ##     Run takes seconds, and knowing which three broke beats knowing that one did.
-  let failed = runAtOnce(work)
+  let failed = runAtOnce(work, most)
   if failed.len > 0:
     raise newException(OSError,
       "Driven programs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
@@ -1292,21 +939,26 @@ func directoryAlike(name: string): string = DIRECTORY_ALIKE / name
   ## Name directory that both sides log this walk into.
 
 
-proc prepareWalks(host: Host, walks: openArray[WalkAlike]): Work =
+proc prepareWalks(
+  host: Host, walks: openArray[WalkAlike]
+): tuple[pages, windows: Work] =
   ## Lay out script of each walk, and compose page and window of host that walk it at its scale.
   ##   All walks run at once: both sides keep simulated clock, so no verdict moves with load.
   ##   Page borrows display too, since it draws its scene on driver of machine, as window does.
   ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
+  ##   It takes system too, whose habits window of that system follows (`SYSTEMS` of `alike.ts`).
   removeDir DIRECTORY_ALIKE
+  var screens: Table[string, string]  # By scale.
   for (name, scale, script) in walks:
+    if scale notin screens: screens[scale] = commandScreen(host, scale)
     createDir directoryAlike(name) / "window"
     writeFile(directoryAlike(name) / "script.txt", script)
-    result.names.add "page in walk `" & name & "`"
-    result.commands.add(
-      under("node", [BUILD / "drive" / "main.js", "alike", name, scale]).quoteShellCommand
-    )
-    result.names.add "--drive-alike in walk `" & name & "`"
-    result.commands.add commandWindow(host, scale, [
+    result.pages.names.add "page in walk `" & name & "`"
+    result.pages.commands.add(under("node", [
+      BUILD / "drive" / "main.js", "alike", name, scale, $host,
+    ]).quoteShellCommand)
+    result.windows.names.add "--drive-alike in walk `" & name & "`"
+    result.windows.commands.add commandWindow(screens[scale], [
       "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
       "--drive-alike:" & directoryAlike(name),
     ])
@@ -1359,14 +1011,21 @@ proc composePage(parts: openArray[string]): Work =
 
 proc driveWindow(host: Host; beside = default(Work)) =
   ## Drive window of host through every scripted run and every walk, then compare it with page.
-  ##   One pool holds them all, longest first, so that none is left to run alone at end:
+  ##   On Linux, one pool holds them all, longest first, so that none is left to run alone at end:
   ##       work that runs beside them, runs over full scene, walks, and then every short run.
-  runWork(join(
-    beside,
-    composeRuns(host, is_full = true),
-    prepareWalks(host, WALKS_ALIKE),
-    composeRuns(host, is_full = false),
-  ))
+  ##   Under Wine, windows go one by one, since programs of one system there share clipboard and
+  ##       screen of first one. So one pastes what other copied, or stops as other closes.
+  let
+    walks = prepareWalks(host, WALKS_ALIKE)
+    (full, short) = (composeRuns(host, is_full = true), composeRuns(host, is_full = false))
+  case host
+  of Host.Linux: runWork(join(beside, full, walks.pages, walks.windows, short))
+  of Host.Windows:
+    runWork(join(beside, walks.pages))
+    runWork(
+      join(full, walks.windows, short, composeWork(host, default(seq[RunDriven]).runsWindows)),
+      most = 1,
+    )
   compareWalks(WALKS_ALIKE)
 
 
@@ -1376,7 +1035,8 @@ proc alikeAlone(walks: openArray[WalkAlike]) =
   web()
   browser()
   desktop()
-  runWork(prepareWalks(Host.Linux, walks))
+  let (pages, windows) = prepareWalks(Host.Linux, walks)
+  runWork(join(pages, windows))
   compareWalks(walks)
 
 
@@ -1452,116 +1112,11 @@ proc checkPrograms(packages: openArray[tuple[package, program, purpose: string]]
         "`.")
 
 
-proc flagPathsCut(): string = "-ffile-prefix-map=" & getCurrentDir() & "=."
-  ## Give flag that starts each path in program at project, so it names no folder of this machine.
-
-
-proc sdl3Windows(): string =
-  ## Build SDL3 for Windows as static library, unless prefix holds it, and give flags to link it.
-  ##   Flags are those that SDL3 states of itself, since it calls libraries of Windows by dozen.
-  ##   Prefix is told to `pkg-config`, since SDL3 states one that it was configured with.
-  let
-    prefix = getCurrentDir() / BUILD_WINDOWS / "sdl3"
-    pkg_config = "PKG_CONFIG_LIBDIR=" & quoteShell(prefix / "lib" / "pkgconfig") &
-        " pkg-config --define-variable=" & quoteShell("prefix=" & prefix) & " "
-  if execCmdEx(pkg_config & "--modversion sdl3")[0].strip != VERSION_SDL3:
-    fetchSdl3()
-    let build = BUILD_WINDOWS / "sdl3-build"
-    run("cmake", [
-      "--fresh", "-S", DIRECTORY_SDL3, "-B", build, "-DCMAKE_BUILD_TYPE=Release",
-      "-DCMAKE_TOOLCHAIN_FILE=" & getCurrentDir() / DIRECTORY_SDL3 / "build-scripts" /
-          "cmake-toolchain-mingw64-x86_64.cmake",
-      "-DCMAKE_C_FLAGS=" & flagPathsCut(),
-      "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TEST_LIBRARY=OFF",
-    ])
-    run("cmake", ["--build", build, "-j", $countProcessors()])
-    run("cmake", ["--install", build, "--prefix", prefix])
-  let (flags, code) = execCmdEx(pkg_config & "--static --libs sdl3")
-  if code != 0:
-    raise newException(OSError, "SDL3 must stand in `" & prefix & "`; got `" & flags.strip & "`.")
-  flags.strip
-
-
-proc sourceBuilt(): string =
-  ## Name commit that tree stands at, and say where tree holds more than it.
-  let (commit, code) = execCmdEx("git rev-parse HEAD")
-  if code != 0: raise newException(OSError, "Git must name the commit; got `" & commit & "`.")
-  "https://github.com/mraxilus/delegations, commit " & commit.strip[0..8] &
-      (if execCmdEx("git status --porcelain")[0].len > 0: ", changed since" else: "")
-
-
-proc checkLicences() =
-  ## Refuse part of SDL3 that holds licence of its own where `LICENCES_WINDOWS` names none.
-  ##   So pin that moves brings its new part to person who builds, and not to one who gets zip.
-  let folders = toSeq(walkDirRec(DIRECTORY_SDL3 / "src"))
-    .foldersUnnamed(LICENCES_WINDOWS.mapIt(it[1]))
-  doAssert folders.len == 0,
-    "`LICENCES_WINDOWS` names no licence of `" & folders.join("`, `") & "`."
-
-
 proc windows() =
-  ## Compile window for Windows on this machine, and zip folder of it with font faces and licences.
-  ##   Release, unlike `desktop`: this one ships, and Windows has no sampler that reads stack.
-  ##     Release of Nim keeps each check of ranges and each assertion, and `danger` drops them.
-  ##   Linked static, so folder holds no library: that of compiler, zlib and SDL3 are inside.
-  ##   Stack is told, since program keeps its scene there; see `BYTES_STACK_WINDOWS`.
-  ##   Program is not signed, which needs certificate that this project does not have.
+  ## Lay out window for Windows as person there gets it, and list its runs for runner of Windows.
   checkPrograms(PACKAGES_SYSTEM_WINDOWS.filterIt(it[1] != "wine"))
-  assets()
-  imgui()
-  checkImgui()
-  let
-    folder = PATH_WINDOWS_BINARY.parentDir
-    flags_sdl3 = sdl3Windows()
-    version = versionPackage(readFile("pga_visualiser.nimble"))
-  checkLicences()
-  removeDir folder
-  createDir folder / "fonts"
-  run("nim", @[
-    "cpp", "--hints:off", "-d:mingw", "-d:release", "-d:strip", "--app:gui",
-    "-d:visualiser.directory_font_faces=fonts",
-    "--passC:" & flagPathsCut(),
-    "--passC:-I" & getCurrentDir() / BUILD_WINDOWS / "sdl3" / "include",
-    "--passL:-static -Wl,--stack," & $BYTES_STACK_WINDOWS & " " & flags_sdl3,
-    "--nimcache:" & BUILD_WINDOWS / "nimcache", "-o:" & PATH_WINDOWS_BINARY,
-  ] & flagsSpeaking("windows") & PATH_DESKTOP_NIM)
-
-  # Lay beside it what it reads, what person reads, and licence of each part.
-  for font_face in @FONT_FACES_DESKTOP & FONT_FACE_UNPACKED[1]:
-    copyFile(DIRECTORY_FONTS / font_face, folder / "fonts" / font_face)
-  writeFile(folder / "README.txt", readme(version, sourceBuilt()))
-  copyFile(PATH_LICENCE, folder / "LICENSE.md")
-  createDir folder / "licences"
-  let path_nim = findExe("nim").expandFilename.parentDir.parentDir / "copying.txt"
-  for (part, path) in @LICENCES_WINDOWS & ("nim", path_nim):
-    copyFile(path, folder / "licences" / part & ".txt")
-  writeFile(folder / "licences" / "dear_imgui_font_faces.txt", licenceFaces(
-    readFile(DIRECTORY_IMGUI / "imgui_draw.cpp"), readFile(DIRECTORY_IMGUI / "LICENSE.txt")
-  ))
-
-  # Zip by cmake, which this build needs anyway.
-  let zip = "pga_visualiser_windows_" & version & ".zip"
-  removeFile BUILD_WINDOWS / zip
-  run("cmake", [
-    "-E", "chdir", BUILD_WINDOWS,
-    "cmake", "-E", "tar", "cf", zip, "--format=zip", folder.lastPathPart,
-  ])
-  echo "Wrote ", BUILD_WINDOWS / zip, "."
+  window("windows")
   writeFile(PATH_RUNS_WINDOWS, runsDriven().runsWindows.toLines)
-
-
-proc prepareWine(scale: string) =
-  ## Make system for Wine whose screen has this scale, unless its folder stands whole.
-  ##   Last act leaves file that says so, since act before it can stop halfway.
-  let path_whole = directoryWine(scale) / "whole.txt"
-  if fileExists(path_whole): return
-  let command = settingsWine(scale) & @["xvfb-run", "-a", "wine"]
-  run("env", command & @["wineboot", "--init"])
-  run("env", command & @[
-    "reg", "add", "HKCU\\Control Panel\\Desktop", "/v", "LogPixels",
-    "/t", "REG_DWORD", "/d", $densityScreen(scale), "/f",
-  ])
-  writeFile(path_whole, scale & "\n")
 
 
 proc wine() =
@@ -1570,33 +1125,17 @@ proc wine() =
   ##   Cost: no runner holds it, since its packages weigh more than all others that build needs.
   ##   Cost: Wine draws through Mesa of this machine, so graphics driver of Windows is untested.
   checkPrograms(PACKAGES_SYSTEM_WINDOWS)
-  let folder_server = "/run/user/" & execCmdEx("id -u")[0].strip
-  if not dirExists(folder_server):
-    raise newException(OSError,
-      "Folder `" & folder_server & "` is missing, where Wine of Ubuntu keeps its server; make it " &
-      "with `mkdir -p -m 700 " & folder_server & "`.")
   windows()
   web()
   browser()
-  for (_, scale, _) in WALKS_ALIKE: prepareWine(scale)
   driveWindow(Host.Windows)
 
 
 
 #[ Big-Endian Host ]#
 
-const  #  Pin zlib of s390x, and name where big-endian products land.
-  URL_ZLIB_BIG_ENDIAN = "https://ports.ubuntu.com/ubuntu-ports/pool/main/z/zlib/"
-    ## Name pool of Ubuntu ports that carries zlib built for s390x.
-  PACKAGES_ZLIB_BIG_ENDIAN = [
-    ("zlib1g-dev_1.3.dfsg-3.1ubuntu2.3_s390x.deb",
-      "30f56b104808839b435e777c9a0adccdbdbb8e6428dd28d84368ea08ac77c7d3"),
-  ]
-    ## Pin zlib C suite links on big-endian host, by file and SHA-256 that ports index gives.
-    ##   Development package alone: it holds headers and `libz.a`, all static link reads.
-    ##   Unpacked under `build/` and never installed, so apt adds no architecture to machine.
+const  #  Name what big-endian run needs, and where its products land.
   PACKAGES_SYSTEM_BIG_ENDIAN = [
-    ("dpkg", "dpkg-deb", "unpack zlib of s390x that suite links against"),
     ("gcc-s390x-linux-gnu", "s390x-linux-gnu-gcc", "cross-compile C suite for big-endian s390x"),
     ("qemu-user", "qemu-s390x", "run that suite on big-endian host it emulates"),
   ]
@@ -1608,30 +1147,18 @@ const  #  Pin zlib of s390x, and name where big-endian products land.
 proc endian() =
   ## Run C suite on big-endian host: cross-compile it for s390x, then run it under QEMU.
   ##   Scene file is little-endian by rule, so only big-endian host reaches its byte swap.
-  ##     PNG and GIF encoders write fixed byte orders too, and whole suite holds them alike.
   ##   Target is `s390x`: Ubuntu carries cross compiler and QEMU for it, and it is big-endian.
   ##   Linked static, so QEMU needs no loader and no library of s390x beside binary.
-  ##   Fetches zlib itself, not through shared store.
-  ##     Store serves rows of `curator/overseer/src/assets.nim` alone, which no contributor writes.
-  ##     Cost: second fetch path, which checks its own pins.
   ##   Cost: measured once, 2026-12-10, on 4-core Intel Xeon at 2.10 GHz.
   ##     Compile 36 s, then 2 min 45 s under QEMU 8.2.2.
   ##   Cost: `drive` does not run it, so no runner holds it (`PROVENANCE.md`, Known limitations).
   checkPrograms(PACKAGES_SYSTEM_BIG_ENDIAN)
-  let root = BUILD_BIG_ENDIAN / "root"
-  createDir root
+  createDir BUILD_BIG_ENDIAN
 
-  # Fetch each package once, and refuse any byte its pin does not name.
-  for (name, digest_pinned) in PACKAGES_ZLIB_BIG_ENDIAN:
-    fetch(URL_ZLIB_BIG_ENDIAN & name, BUILD_BIG_ENDIAN / name, digest_pinned)
-    run("dpkg-deb", ["-x", BUILD_BIG_ENDIAN / name, root])
-
-  # Cross-compile whole C suite for s390x, against zlib just unpacked.
+  # Cross-compile whole C suite for s390x.
   run("nim", [
     "c", "--hints:off", "-d:testing", "--cpu:s390x", "--os:linux",
     "--gcc.exe:s390x-linux-gnu-gcc", "--gcc.linkerexe:s390x-linux-gnu-gcc", "--passL:-static",
-    "--passC:-I" & root / "usr" / "include",
-    "--passL:-L" & root / "usr" / "lib" / "s390x-linux-gnu",
     "--nimcache:" & BUILD_BIG_ENDIAN / "nimcache", "-o:" & BUILD_BIG_ENDIAN / "test_4d",
     "tests" / "test_4d.nim",
   ])
