@@ -20,7 +20,7 @@ const  #  Name repository, project and addresses that tests read.
   TEXT_ESCAPED = "&lt;b&gt;&quot;&amp;"  ## Spell `TEXT_MARKUP` as page writes it.
   TABLE = "# viewer\n\n| Page | State | What it shows | Built from |\n| --- | --- | --- | --- |\n" &
     "| [Viewer](" & HOME & ") | home | points, and `lines` | x.html |\n" &
-    "| [Old *form*][old] | tool | a & b < c |\n\n[old]: " & OLD & "\n"
+    "| [Old *form*][old] | view | a & b < c |\n\n[old]: " & OLD & "\n"
   ABOVE_OLD = Above(repository: OLD)  ## Name page of repository alone, before domain has page.
 
 
@@ -48,7 +48,7 @@ suite "Reading":
     let found = TABLE.pages(README)
     check found.mapIt(it.title) == @["Viewer", "Old *form*"]
     check found.mapIt(it.address) == @[HOME, OLD]
-    check found.mapIt(it.state) == @["home", "tool"]
+    check found.mapIt(it.state) == @["home", "view"]
     check found.mapIt(it.shows) == @["points, and `lines`", "a & b < c"]
     check found.mapIt(it.line) == @[5, 6] and found.allIt(it.path == README)
 
@@ -283,6 +283,45 @@ suite "Naming":
       "<title>Delegations › Ronri › Viewer › This &amp; that</title><a href=\"" & HOME & "\">",
     ).len == 0
     check "Artifact".rules(%*{"action": "open"}).len == 0
+
+
+  test "page that person uses as program takes its path as title, and is asked for no link":
+    let
+      more = @[
+        entry("README.md", "See [all](https://claude.ai/artifact/7yhPDdmoCd8m2VXqmVgMsN)."),
+        entry("contributor/ronri/README.md", "[Ronri](" & HOME & "4)"),
+      ]
+      title_home = "Delegations › Ronri › Viewer"
+      title_old = title_home & " › Old *form*"
+
+    proc counts(readme: string): seq[int] =
+      ## Count findings for home page, then for other page, where neither links any page.
+      for (address, title) in {HOME: title_home, OLD: title_old}:
+        result.add treeWith(readme, more).checkPublished(
+          "mcp__a__publish_files", %*{"slug": address, "title": title}, "<h1>x</h1>").len
+
+    # Domain: each row by turn, both, mark of code, and words that only hold that state.
+    for (home, old, count) in [
+      ("home", "view", @[2, 3]), ("home", "tool", @[2, 0]), ("tool", "view", @[0, 3]),
+      ("tool", "tool", @[0, 0]), ("`tool`", "view", @[0, 3]), ("tools", "a tool", @[2, 3]),
+    ]:
+      checkpoint home & ", " & old
+      check TABLE.replace("| home |", "| " & home & " |").replace("| view |", "| " & old & " |")
+        .counts == count
+    # Case: word in other cell is no state, and row of one cell has none.
+    check TABLE.replace("| a & b < c |", "| tool |").counts == @[2, 3]
+    check ("| [Viewer](" & HOME & ") |").counts == @[2, 0]  # no row names other page
+    # Refusal names state, since delegate of program would else put links back.
+    check treeWith(TABLE, more).checkPublished(
+      "mcp__a__publish_files", %*{"slug": HOME, "title": title_home}, "<h1>x</h1>",
+    ).allIt("state `tool`" in it.help)
+    # Title still holds, so that of other page is refused, and page that shows its path passes.
+    let program = treeWith(TABLE.replace("| view |", "| tool |"), more)
+    for (title, page, count) in [
+      (title_home, "<h1>x</h1>", 1), (title_old, "<a href=\"" & HOME & "\">x</a>", 0),
+    ]:
+      check program.checkPublished(
+        "mcp__a__publish_files", %*{"slug": OLD, "title": title}, page).len == count
 
 
   test "call names file that it publishes as page itself":

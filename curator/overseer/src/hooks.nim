@@ -12,6 +12,8 @@
 ##       It refuses rewrite of pushed history, and push past pre-push hook, too.
 ##         It refuses that push since `koch check` holds what each project clears on its own
 ##             branch (duty 3).
+##       It refuses download that no lock names and nobody read about before (#1525D38), and known
+##           installer of skills. `downloads.nim` holds both.
 ##       For coordinator, it refuses each git command that writes, but fetch and fast-forward to
 ##           `origin/main`.
 ##         Its commit and push name `/refresh`, since coordinator that tries either did not follow
@@ -190,10 +192,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, json, math, options, os, sequtils, strutils, tables, times, uri]
+import std/[algorithm, json, math, options, os, parseutils, sequtils, strutils, tables, times, uri]
 from ../../crier/src/crier import counted
 from ../../knoller/src/knoller/chain import FILE_LOCK
-import ../../knower/src/knower/blocks
+import ../../knower/src/knower/[blocks, usages]
 from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
@@ -352,10 +354,11 @@ type  #  Define parts of sign-off and of turn, as hooks read them.
     day: int  ## Hold day of month; 0 where cell gives no date.
     minute: int  ## Count minutes since midnight; 0 where cell gives no time.
 
-  Word = object  ## Define one word of shell text, as shell passes it to command.
-    text: string  ## Hold word with quotes and escapes taken out.
-    is_expanded: bool
+  Word* = object  ## Define one word of shell text, as shell passes it to command.
+    text*: string  ## Hold word with quotes and escapes taken out.
+    is_expanded*: bool
       ## Tell whether word holds `$` or backtick outside single quotes, which shell expands.
+    is_piped*: bool  ## Tell whether word opens command that pipe feeds with output of one before.
 
   CommandGit* = object  ## Define one `git` command that shell text runs.
     arguments*: seq[string]  ## List its words, subcommand first; empty where it has none.
@@ -444,7 +447,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   COORDINATOR* = "coordinator"
     ## Name role string of coordinator, and branch its clone rests on with no commit or push.
     ##   Coordinator opens issues and comments, and no pull request.
-  SHELLS = ["bash", "dash", "ksh", "sh", "zsh"]
+  SHELLS* = ["bash", "dash", "ksh", "sh", "zsh"]
     ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
   FLAGS_LABEL_GH = ["--add-label", "--remove-label"]
     ## List flags of `gh pr edit` that coordinator runs, since each other one changes pull request.
@@ -764,17 +767,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   MARK_CHECK* = "koch-check"
     ## Name file in git dir where `koch check` writes tree hash it passed on.
     ##   `pre-push` reads it, and `pathMark` places it.
-  RUNNERS_PACKAGE = ["bunx", "npx", "pnpx"]
-    ## List commands that fetch package and run it, package their first plain word.
-  MANAGERS_PACKAGE = ["bun", "npm", "pnpm", "yarn"]
-    ## List package managers, which fetch package after subcommand of `SUBCOMMANDS_PACKAGE`.
-  SUBCOMMANDS_PACKAGE = ["add", "dlx", "exec", "i", "install", "x"]
-    ## List subcommands that install package or run it.
-  WORD_GLOBAL = "global"  ## Spell word yarn takes before subcommand that installs for user.
-  FLAGS_PACKAGE = ["--call", "--package"]
-    ## List flags whose value after `=` names package, or command that opens with one.
-  INSTALLERS_SKILL = ["add-skill", "openskills", "skills"]
-    ## List packages that install skills from outside into repository or home.
   SUBCOMMANDS_COMMIT = ["am", "cherry-pick", "commit", "merge", "pull", "rebase", "revert"]
     ## List git subcommands that make commit, so stop reads checkout they act in.
   SUBCOMMANDS_JUDGED = ["commit", "push", "rebase"]
@@ -1106,7 +1098,7 @@ func endSubstitution(command: string; first: int): int =
   command.high
 
 
-func wordsShell(command: string): seq[seq[Word]] =
+func wordsShell*(command: string): seq[seq[Word]] =
   ## Read words of each command of shell text, quotes honoured, as shell splits them.
   ##   Operator or newline ends command only outside quotes, so quoted body spanning lines stays
   ##       one word.
@@ -1136,6 +1128,7 @@ func wordsShell(command: string): seq[seq[Word]] =
     strings_here: seq[string]  # Here-strings of command, run where shell reads them.
     is_here_next = false  # Next word closed is here-string.
     is_shell_line = false  # Word of `SHELLS` stands on line, so its heredocs run.
+    is_pipe = false  # Next command reads output of one before it.
     i = 0
 
   template script(source: string) =
@@ -1143,6 +1136,7 @@ func wordsShell(command: string): seq[seq[Word]] =
 
   template close() =
     if is_open:
+      if words.len == 0: (word.is_piped, is_pipe) = (is_pipe, false)
       words.add word
       if is_here_next: strings_here.add word.text
       is_here_next = false
@@ -1166,7 +1160,7 @@ func wordsShell(command: string): seq[seq[Word]] =
         if command[k] == '\\': inc k
         inc k
       min(k, command.high)
-    scripts.add command[i + 1 ..< stop]
+    scripts.add command[i + 1 ..< max(stop, i + 1)]  # Span left open can end at once.
     word.text.add command[i .. stop]
     (word.is_expanded, is_open, i) = (true, true, stop)
 
@@ -1187,7 +1181,7 @@ func wordsShell(command: string): seq[seq[Word]] =
         if command[i] != '\n': word.text.add command[i]
       elif command.continuesWith("$(", i):
         let stop = command.endSubstitution(i + 2)
-        scripts.add command[i + 2 ..< stop]
+        scripts.add command[i + 2 ..< max(stop, i + 2)]  # Span left open can end at once.
         word.text.add command[i .. stop]
         (word.is_expanded, i) = (true, stop)
       elif c == '`':
@@ -1229,7 +1223,13 @@ func wordsShell(command: string): seq[seq[Word]] =
         for body in skipped.bodies: script(body)
       heredocs.setLen 0
       (i, is_shell_line) = (skipped.last, false)
-    elif c in {';', '&', '|', '(', ')'}: finish()
+    elif c == '&' and word.text.len > 0 and word.text[^1] in {'<', '>'}:
+      word.text.add c  # Redirection to stream, as `2>&1`, ends no command.
+    elif c in {';', '&', '|', '(', ')'}:
+      finish()
+      # Read `|` and `|&` as pipe, and `||` as none.
+      if c == '|': is_pipe = '|' notin [command[max(i - 1, 0)], command[min(i + 1, command.high)]]
+      elif command[max(i - 1, 0)] != '|': is_pipe = false
     elif c in {' ', '\t', '\r'}: close()
     else:
       if c == '$': word.is_expanded = true
@@ -1244,7 +1244,7 @@ func isNameGit(text: string): bool =
   text == "git" or text.endsWith("/git")
 
 
-func scriptShell(words: openArray[Word]): Option[string] =
+func scriptShell*(words: openArray[Word]): Option[string] =
   ## Read script that shell runs where words open with it, as `sh -c 'git push'`.
   ##   Shell is word of `SHELLS`, by name or path; short flag holding `c`, as `-c` or `-lc`,
   ##       takes it.
@@ -1437,65 +1437,6 @@ proc checkBashCheckouts*(root, directory, command: string): seq[Finding] =
     for f in checkCommand(branch, c.arguments, is_head_pushed):
       result.add f
       result[^1].help.add (if f.help.len > 0: "; " else: "") & "checkout is `" & checkout.get & "`"
-
-
-func packageNamed(text: string): string =
-  ## Read bare name of package that argument names, without its version, account or address.
-  ##   So `skills@latest` and `github:a/skills` name `skills`.
-  ##   Scoped package and local path name package of their own, so either stays whole.
-  ##   Argument that holds command, as after `npx -c`, names its first word.
-  let words = text.splitWhitespace
-  if words.len == 0: return ""
-  if words[0][0] in {'@', '.', '/'}: return words[0]
-  words[0].lastPathPart.split({'@', '#'})[0].replace(".git", "")
-
-
-func checkInstallers*(command: string): seq[Finding] =
-  ## Report command that runs or installs known installer of skills.
-  ##   Each skill here is written here: skill is text delegate obeys, with scripts it can run
-  ##       (row 38 of #1525).
-  ##   Runner names its package in first plain word, and manager in each word after subcommand.
-  ##     Word after flag can be its value, so it is read, and next word is read too.
-  ##   Cost: installer of other name passes, and so do plugin that holds skill, and skill copied by
-  ##       `git clone` or `curl`. Reading holds those.
-  ##   Cost: `npx skills` outside quotes after `echo` or `grep` is refused, though it runs nothing.
-  for words in command.wordsShell:
-    block reading:
-      for k, word in words:
-        let script = words.toOpenArray(k, words.high).scriptShell
-        if script.isSome:
-          result.add script.get.checkInstallers
-          break reading
-        let name = word.text.lastPathPart
-        if name notin RUNNERS_PACKAGE and name notin MANAGERS_PACKAGE: continue
-
-        # Skip words that name no package, up to subcommand of manager.
-        var
-          is_open = name in RUNNERS_PACKAGE  # Words from here on can name package.
-          is_after_flag = false  # Word can be value of flag before it.
-        for i in k + 1 ..< words.len:
-          let
-            text = words[i].text
-            is_flag = text.startsWith("-")
-            value = if is_flag: text.split('=', maxsplit = 1) else: @[text]
-            is_package = is_open and (not is_flag or value[0] in FLAGS_PACKAGE and value.len == 2)
-          if is_package and value[^1].packageNamed in INSTALLERS_SKILL:
-            result.add finding(
-              "",
-              0,
-              Check.InstallerSkill,
-              "Each skill is written in this repository, and none is installed from outside " &
-                "(CURATOR.md, Repository map); got `" & value[^1] & "`.",
-              help = "ask for what skill does on issue labelled `curator`",
-            )
-            break reading
-          if not is_flag and not is_after_flag:
-            if name in RUNNERS_PACKAGE: break reading  # Package read, so rest are its arguments.
-            if text in SUBCOMMANDS_PACKAGE: is_open = true
-            elif not is_open and text != WORD_GLOBAL: break reading  # As `npm view skills`.
-          elif not is_flag and text in SUBCOMMANDS_PACKAGE: is_open = true
-          is_after_flag = is_flag
-        break reading
 
 
 func nameToolBare(tool: string): string =
@@ -1824,6 +1765,20 @@ func toRequestGh(words: openArray[Word], directory: string): Request =
     if holder.is_expanded and result.expansion.len == 0: result.expansion = flag & "=" & value
 
 
+func isTitledCommit(title: string): bool =
+  ## Decide whether title of issue opens as commit does, as `fix(pga):`, or as `pga:` alone.
+  ##   Ledger reads same shape (`.github/workflows/ledger.yml`).
+  ##     It alone reads title of rename, and of issue that opens with no body.
+  const chars = {'a' .. 'z', '0' .. '9', '_'}  # As name of project reads.
+  var at = title.skipWhile(chars)
+  if at == 0: return false
+  if title.continuesWith("(", at):
+    at = title.find(')', at) + 1
+    if at == 0: return false
+  if title.continuesWith("!", at): inc at
+  title.continuesWith(": ", at)
+
+
 func checkTitlePull*(tool, title: string): seq[Finding] =
   ## Report title that call gives pull request, where merge commit cannot take it as subject.
   ##   Scope goes unread, since only create names branch it needs, and `check-role` reads it.
@@ -1854,12 +1809,13 @@ func checkBody*(
   if tool in TOOLS_PULL or tool == "mcp__github__issue_write": result.add checkClosing(body)
   result.add findingsEnglish("post", body, terms)
   if tool == "mcp__github__issue_write" and is_create:
-    if title.parseSubject.isSome:
+    if title.isTitledCommit:
       result.add finding(
         "",
         0,
         Check.TitleIssue,
-        "Issue title is claim, never `type(scope):` subject; got `" & title & "`.",
+        "Issue title is claim, with no prefix as `type(scope):` or `project:`; got `" & title &
+          "`.",
       )
     if COORDINATOR in labels or not labels.anyIt(it.isStringRole):
       result.add finding(
@@ -6162,7 +6118,7 @@ func dayEntry(e: JsonNode): string =
   if timestamp.len < LENGTH_DAY: "" else: timestamp[0 ..< LENGTH_DAY]
 
 
-func linesHolding(text: string; marks: openArray[string]): seq[string] =
+func linesHolding*(text: string; marks: openArray[string]): seq[string] =
   ## Read each line of text that holds one of marks, in order, and each one once.
   var found: seq[(int, int)]  # First and last index of each line.
   for mark in marks:
@@ -6539,7 +6495,8 @@ proc verdictStop*(
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
   roles: openArray[string] = [];
-  landed: openArray[int] = [],
+  landed: openArray[int] = [];
+  usages = initTable[string, Usage](),
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6568,7 +6525,7 @@ proc verdictStop*(
     unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
     untested = turn.checkMergesTested(is_coordinator)
-    blocks = turn.subagents.checkBlocks(kinds)
+    blocks = turn.subagents.checkBlocks(kinds, usages)
   if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
       unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0:
     return ""

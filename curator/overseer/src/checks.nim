@@ -92,7 +92,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that table of project names each published page that its records link (#2008).
   RowPage = "page row"  ## Ask that row of page gives its title, its state and what it shows.
   PathPage = "page path"
-    ## Ask that title of published page is its whole path, which stands above its heading too.
+    ## Ask that title of published page is its whole path, which page to read links too.
   JustificationLanguage = "language justification"
     ## Ask that gated language carries justification.
   IndexEntry = "entry index"  ## Ask that index folder holds README and its member folders alone.
@@ -126,6 +126,9 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   CostCount = "cost count"  ## Ask that probes of project build and run, so they can be counted.
   CostRise = "cost rise"
     ## Ask that probe costs no more than at base, or that commit says what rise buys (#1949).
+  CostUnprobed = "cost unprobed"
+    ## Ask that some probe reaches each routine imported from other project, or that file of probes
+    ##     says why nobody waits for it (#2310).
   SubcommandProject = "project subcommand"  ## Ask that subcommand of project runs green.
   PackagesSystem = "system packages"  ## Ask that build script names system packages of project.
   PackageListed = "listed package"
@@ -195,6 +198,7 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   RewriteHistory = "history rewrite"  ## Ask that no push rewrites history remote holds.
   VerifyPush = "push verify"  ## Ask that no push skips pre-push hook.
   InstallerSkill = "skill installer"  ## Ask that no command installs skill from outside.
+  DownloadUnread = "unread download"  ## Ask that delegate reads who publishes each download first.
   KeywordClosing = "closing keyword"
     ## Ask that closing keyword stands before issue on line of its own.
   RolePost = "post role"  ## Ask that post opens with its role line.
