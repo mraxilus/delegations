@@ -154,6 +154,10 @@ that answer.
 **Fingers and pens come as themselves.** SDL3 would send the first finger as a mouse too, so two
 hints turn that off. A finger comes as a share of the window, so no scale touches it.
 
+**The click that brings a window forward acts in it at once**, as in a browser on Linux and Windows
+(recalled). SDL3 drops that click by its own default, and a hint turns that off. The suite holds it
+on X11. Wine hands the click over with or without the hint, so nobody saw it on Windows.
+
 **`postEvent` puts an act of a script on the queue that acts of a person come from.** So a scripted
 run goes the whole way. It writes the number of the window into the event, because Dear ImGui drops
 an event that names no window.
@@ -646,7 +650,7 @@ its own. The header of the module maps its names to those of a page.
 
 - **Glazier answers controls itself, without Dear ImGui.** `contributor/ronri/pga_visualiser` draws
   each control itself already. 2,978 lines of C++ there bend that library to what a page does.
-  - Cost: the input of languages that compose their letters has to be written here.
+  - Letters that a person composes, as in Japanese, come whole from the system (Fields).
 - **The program declares each control in each frame**, and keeps no object for one. A panel then
   shows what its data says, and nothing has to be told that a row left.
   - Cost: a row out of view is declared too, so that `Tab` finds it. A frame of 3,000 controls takes
@@ -715,6 +719,29 @@ its own. The header of the module maps its names to those of a page.
     each program. So a second window leaves the shape over the first one alone.
   - 15 faults were planted by hand, and 13 fail a test. The other two keep a picture until SDL3
     ends, or count for a system that lacks one.
+
+### What stands over what
+
+**What is declared later stands over what came before, and a sheet can have a rank that `Tab` goes
+by.** A page parts both orders too: its document gives that of `Tab`, and `z-index` the other.
+
+- **`Tab` goes by rank first, and by the order of the frame within one rank.** So a program draws
+  from the lowest sheet up, and its drawer under all others can still come last.
+  - Rejected: a level for what stands on top. The program would then draw in one order and declare
+    in another, or the pane would sort what it gets.
+- **The pointer meets a round corner by whole pixels of the screen, as Chromium has it.** The
+  browser asks for the pixel whose upper left corner is the place of the pointer. So a corner is met
+  up to one pixel before its curve at the left and the top, and exactly at the other two.
+  - The rule was held against 304,000 places of six boxes (2027-01-02). At scales 1, 1.5 and 2 it
+    parts at 411, 393 and 216 of them, and at scale 1.25 at 4,054. The first three are boxes that
+    stand between two pixels. At 1.25 the browser cuts each number to 64ths (inferred).
+  - A page also meets such a box within one pixel outside its left and upper edge. Glazier keeps to
+    the edge, as for each other box.
+  - Chromium lets no corner of `<input type=range>` through, so a slider takes no `radius`.
+- **`cut` scrolls nothing for `Tab`**, as `overflow: clip` of a page does not. `overflow: hidden`
+  does.
+- **`shift` moves a part together with its glide**, and a write to `top` ends the glide. A bar needs
+  the second, and rows that grow above what shows need the first.
 
 ### Where the page and the window part
 
@@ -803,6 +830,45 @@ The suite leaves these out of the comparison, each by name.
   and one does not build. Of the 14 that pass, one only makes `Tab` slower, and one counts for a
   finger that went exactly 15.05 px. The others can change nothing.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
+
+## What a screen reader hears and asks
+
+**`standing` lists what stands in the last frame, and `click`, `write` and `stepBy` act on it by
+name.** A browser keeps a tree of its page for the screen reader, and a window has none. AccessKit
+is to carry both to the system (repository issue 2025), and nothing of it stands here yet.
+
+- **Glazier knows where a control stands and what it can do, and the program knows its words.** So a
+  row holds the name of the program, its box, its holder and its state. Value and role come from the
+  program too, since it hands the one over and chooses the other.
+- **The names of a frame stand in one text, one after the other.** A frame that nobody asks then
+  allocates none of them.
+  - Cost: a frame of 120 controls runs 24% more instructions, 123,000 in place of 100,000. 11,000 of
+    these copy the names, and the rest move a larger box. That is some microseconds of a frame.
+  - Rejected: a name for each box. Each name that the program puts together, as `row 7`, would take
+    memory in each frame.
+- **A click waits for a frame that had no act to answer.** A press can enable the button that the
+  reader presses next, and only the frame after the answer shows that.
+  - Cost: a click that comes right after a letter is answered in the fifth frame. That is 83 ms, at
+    60 frames in a second.
+- **`write` and `stepBy` are done at once**, so each one tells its end, and the keyboard stays.
+  Later acts wait for the frame that answers them. A button that saves would else come before the
+  text.
+
+**Chromium 159 was asked 500 times over the bus of the system (AT-SPI), with keys of a person among
+the asks.** The suite plays the same acts, and no state parts but for the list here (2027-01-02).
+
+- **A press of a slider gives it the keyboard alone.** Chromium sends its handle to the middle then,
+  as if a hand had pressed there. Nobody chose that place.
+- **A slider without a step moves by a hundredth of its way**, as by an arrow. Chromium moves it by
+  1, which is the whole way of a slider from 0 to 1.
+- **`Tab` after the last control goes to the first one**, as for a person (Controls).
+- **Text of a reader lands in a field of text too.** Chromium on Linux refuses that, and takes a
+  number alone. On Windows it takes text (recalled).
+- **A text that says no number changes none.** The bus gives numbers alone, so the page was not
+  asked.
+- **22 faults were planted in these lines by hand, and each one fails a test.** Nine more in the
+  list of what stands do too.
+- **Unverified:** a screen reader at work. Nothing here speaks to one yet.
 
 ## Fields
 
@@ -2101,8 +2167,8 @@ They draw a word, its halo, a panel, the top of a tall border and a curve.
 They draw three frames of a pane: the first one, one that shows the same, and one whose curve moved.
 They draw four more of a graph of 5,000 points. The first one inks it. In the next ones it begins to
 slide, slides within the blocks that were inked, and brings a new block into sight. They declare the
-120 controls of a list, and move the pointer over them. They lay out a list of 60 names that stands
-open, and type a letter that only the last name begins with.
+120 controls of a list, list them for a screen reader, and move the pointer over them. They lay out
+a list of 60 names that stands open, and type a letter that only the last name begins with.
 
 They also read a font face in two ways, read its outlines, and shape one line of figures. They lay
 out one line of text, and break one text of 498 bytes. They read three sources for shown words, and
