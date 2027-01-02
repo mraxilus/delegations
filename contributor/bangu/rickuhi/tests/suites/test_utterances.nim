@@ -302,7 +302,11 @@ suite "Internal: Sentences Before":
       "mi cusku lu do cliva": @["mi cusku lu do cliva", "do cliva"],
       "mi klama to do cliva": @["mi klama", "do cliva"],
       "mi cusku lu do cliva je ti melbi .i sei mi cusku se'u li'u":
-        @["mi cusku lu do cliva je ti melbi", "do cliva"],
+        @["mi cusku lu do cliva je ti melbi .i sei mi cusku se'u li'u", "do cliva je ti melbi"],
+      # Fault of one sentence ends neither quotation nor sentence around it.
+      "mi cusku lu do cliva .i mi nelci le do .i ti melbi li'u .i do sipna":
+        @["mi cusku lu do cliva .i mi nelci le do .i ti melbi li'u", "do cliva", "mi nelci le do",
+          "ti melbi", "do sipna"],
       "mi klama .i ba bo do cliva sei mi se'u .i ti melbi":
         @["mi klama", "do cliva sei mi se'u", "ti melbi"],
       # Words that grammar joins to nothing are sentence too, and `li'u` alone is none.
