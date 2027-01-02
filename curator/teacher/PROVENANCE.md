@@ -936,15 +936,15 @@ by the suite of the window, which the drive runs at the scales 1 and 1.5 of the 
 
 - **`contributor/common/glazier` opens the window,** tells its events and shows the pixels. SDL3
   stands under it, and the drive builds that once from the archive of its publisher.
-- **The picture takes the largest square of the window,** on its own ground. The suite compares it
-  with a second studio that draws the same acts. At the scale 1, a window of 512 pixels shows each
-  pixel of the picture. In other sizes the window smooths it, and glazier holds how. The suite
-  smooths its own picture too, and allows 2 of 255.
+- **The picture takes the largest square that leaves the panel its room,** on its own ground. The
+  panel stands beside the picture or under it, whichever leaves the picture larger. The suite
+  compares it with a second studio that draws the same acts. At the scale 1, a picture of 512 pixels
+  shows each pixel of the studio. In other sizes the window smooths it, and glazier holds how. The
+  suite smooths its own picture too, and allows 2 of 255.
 - **The title says what the page says beside the picture:** its name, its faults and the time of its
-  frame. Glazier draws no words in a window yet ([the list of parts (#2025)][parts]). So the list of
-  stages, the curve and the buttons wait for that.
+  frame.
 - **A window that is paused, hidden or minimised draws nothing until the next event,** and waits for
-  that event at no cost. A move of the pointer asks for no frame, since nothing here follows it.
+  that event at no cost. A move of the pointer asks for a frame only where a control shows it.
 - **A window that plays draws at the pace of the screen.** A driver in software can have no screen
   to wait for, and glazier then keeps the time of one frame. Without that wait, the program drew 136
   to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
@@ -960,14 +960,37 @@ the system, and takes it as a step that undo takes back.
   next key.
 - **The title also answers where nobody can read a chosen file, and where no dialog opens.** A
   person who starts the program from a desktop sees no error stream.
-- **Two keys of a new person do nothing here:** the scale of the curve and the census. Both belong
-  to the panel of the page.
+- **Two keys of a new person do nothing here:** the scale of the curve and the census. The panel of
+  the window has neither.
 - **The four faults of a browser cost nothing here,** since no browser draws the window. The title
   counts them all the same, because the file plants them.
 - **The wheel turns the colours,** by as much at each notch as the key of a new person. The system
   tells no end of such an act. So all turns up to the next act are one step of undo.
-- **Cost:** a person with a mouse or a finger alone can turn the colours, and nothing else. The
-  buttons that they need come with text in a window.
+
+**A panel beside the picture holds the list of stages and the controls of the page.**
+`app/panel_window.nim` shows them, in the order, the words and the colours of the page. So a person
+who knows one of both knows the other. `glazier/controls` says what the pointer, a finger and each
+key do to a control, as a browser does for a page.
+
+- **The list stands at the top, and the controls scroll under it.** So the cost stays in view while
+  a person picks a fault. A panel of less than 560 pixels in height has no room for that, so there
+  the list scrolls too.
+- **The list has a row for each stage that the window can run,** filled or not. So no control moves
+  under the pointer. The page hides a row instead, since its list stands beside its controls.
+- **The panel changes nothing itself.** It says what a person asked for, and the window does that
+  once the frame is drawn. A pick begins a new tally, and no stage of the old one may outlive it.
+- **One whole drag of the slider is one step of undo.** Glazier tells the end of a drag, and the
+  system tells none for the wheel.
+- **The colours come from the style sheet of the page,** as the compiler reads it
+  (`app/looks_window.nim`). Rejected: a second list of them, since one list could change alone.
+- **The sizes of the text and of the boxes stand here again,** since a window has no style sheet and
+  no flow of a browser. Cost: a size that changes on the page has to change here too, and no check
+  says so.
+- **The program carries its font faces,** 2.3 MB of them, so a person who moves it takes them along.
+  The folder for Windows holds their licence.
+- **Left out, with what each would cost:** the curve, the census, the text of the settings, a typed
+  line, and words that a screen reader says aloud. Glazier offers a field for text, and no way to
+  speak to a screen reader yet. So a person who hears the page gets nothing from the window.
 
 **A person on Windows gets the same program as one folder, and the runner starts it there.** The
 subcommand `windows` builds it on Linux, and `handWindows` of glazier lays the folder out with each
@@ -1298,7 +1321,6 @@ here (Article XI.2).
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
 [lent]: https://github.com/mraxilus/delegations/issues/1998
-[parts]: https://github.com/mraxilus/delegations/issues/2025
 [list-w]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8064407645
 [list-c]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8062372235
 [list-k]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8050088682

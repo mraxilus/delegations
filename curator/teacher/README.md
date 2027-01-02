@@ -31,8 +31,8 @@ takes it:
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
-- The window of the system shows one picture with no browser (`app/window.nim`). Its title gives the
-  time of a frame.
+- The window of the system shows the same pictures with no browser (`app/window.nim`). A panel
+  beside them has the list of stages and the controls of the page.
 - The terminal program prints the same figures as a table. `app/options.nim` holds each of its
   options, and `app/refusals.nim` prints each wrong one as a finding, through `curator/crier`.
 - Inspect counts what each routine calls and writes, where those figures stand still. The test
@@ -156,9 +156,10 @@ for each part, by steps 1 and 2 of this list.
 
 ### Window
 
-- **It shows** one picture of the works in a window of the system, and no page. It draws by the same
-  works, and answers the keys of the same settings file. `contributor/common/glazier` opens the
-  window, tells its events, and shows the pixels. The runner tries the program on Windows too.
+- **It shows** the pictures of the works in a window of the system, and no page. It draws by the same
+  works, with the controls of the page beside them, and answers the keys of the same settings file.
+  `contributor/common/glazier` opens the window, tells its events, and shows the pixels. The runner
+  tries the program on Windows too.
 - **Files:** `app/*window.nim`, `tests/window/`, `tools/window.nim`.
 - **Words:** `windowShown`, `sdl3`, `app/window`, `tools/window`, `window|`, `suite_window`,
   `windows|`, `system_windows`, `system-windows`, `LineFileUnread`, `LineDialogAbsent`.
@@ -206,7 +207,7 @@ nim r tools/build.nim measure    # time of frame for each picture and fault, in 
 nim r tools/build.nim recount    # tests/costs_page.nim, which holds what each act of page costs
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
-nim r tools/build.nim window     # binaries/works_window, one picture in a window of its own
+nim r tools/build.nim window     # binaries/works_window, the pictures and their controls in a window
 nim r tools/build.nim windows    # build/windows/teacher, as a person on Windows gets it
 binaries/works --help
 binaries/works --work:lace --picture
