@@ -1933,6 +1933,23 @@ template part*(
   finally: controls.endSheet
 
 
+func shift*(controls: var Controls, name: string, top: var float, by: float, index = 0) =
+  ## Move part by so many pixels, as rows above what shows grew by as much, so that stays in place.
+  ##   What moves part goes on: glide of wheel or key, finger, and its run. Program that writes
+  ##       `top` by itself ends each of them.
+  ##   Call it once rows are laid out, or between two frames. Next frame stands by it.
+  let id = name.toId(index)
+  top += by
+  for sent in controls.sent.mitems:
+    if sent.part == id: sent.top += by
+  let (shown, laid) = (controls.shown.find(some(id)), controls.laid.find(some(id)))
+  if shown >= 0: controls.shown[shown].top += by
+  if laid >= 0: controls.laid[laid].top += by
+  if controls.part == some(id):
+    controls.scroll.shift(by)
+    controls.top_last += by
+
+
 func finish*(controls: var Controls) =
   ## End frame, whose boxes answer acts from here on.
   doAssert controls.is_laying and controls.around < 0, "Each sheet and part must be closed."

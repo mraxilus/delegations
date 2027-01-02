@@ -16,6 +16,8 @@ const  #  Fix window of test.
   SCENES = 300  ## Try so many random windows.
   ACTS = 20  ## Do so many acts on each.
   COUNT_MOVED_LEAST = 3000  ## Expect control with keyboard after so many of them.
+  COUNT_GROWN_LEAST = 4000  ## Expect rows to grow in so many frames.
+  COUNT_MOVING_LEAST = 2000  ## Expect part to move in so many of those.
 
 const CORNERS_PAGE = [  #  Give place where each row of pixels of round box begins, from top down.
   (scale: 1.0, radius: 8.0, rows: "4 2 1 1 0"),
@@ -302,3 +304,72 @@ suite "Internal: What Stands over What":
       controls.finish
     check controls.takeKeyDown(KeyControl.Tab)
     check controls.answer("after".toId(0)).is_focused
+
+
+  test "a part whose rows above grow goes on as if they had not, whatever moves it":
+    # Both windows do each act alike. Rows of one grow, and its program says so.
+    type Rows = object  #  Define window with part, and how much its rows grew.
+      controls: Controls
+      top, grown: float
+
+    proc draw(rows: var Rows; now, growing: float) =
+      ## Lay out part, and say once its rows are laid out that so much stands above them now.
+      rows.controls.begin(HEIGHT, now)
+      rows.grown += growing
+      rows.controls.part("part", (0.0, 0.0, 100.0, 100.0), 1e6 + rows.grown, rows.top): discard
+      if growing != 0: rows.controls.shift("part", rows.top, growing)
+      rows.controls.finish
+
+    # Scroll both windows through same acts, and compare each frame.
+    var
+      random = initRand(20270103)
+      (count_grown, count_moving) = (0, 0)
+    for _ in 1..SCENES:
+      var
+        (still, growing) = (Rows(top: 5e5), Rows(top: 5e5))
+        now = 0.0
+        finger = 0
+        y = 50.0
+      for _ in 1..ACTS:
+        # Do one act in both.
+        let (act, notches) = (random.rand(5), float(random.rand(1)) - 2)
+        for rows in [addr still, addr growing]:
+          case act
+          of 0: discard rows.controls.takeTurn(50, 50, notches, now, {})
+          of 1: discard rows.controls.takeTurn(50, 50, 0.3, now, {})
+          of 2:
+            if rows.controls.takeButtonDown(ButtonMouse.Left, 50, 50, now):
+              discard rows.controls.takeButtonUp(ButtonMouse.Left, 50, 50, now)
+            discard rows.controls.takeKeyDown(KeyControl.PageDown)
+            discard rows.controls.takeKeyUp(KeyControl.PageDown)
+          of 3: discard rows.controls.takeFingerDown(finger, 50, y, now)
+          of 4: discard rows.controls.takeFingerMotion(finger, 50, y - 40, now)
+          else: discard rows.controls.takeFingerUp(finger, 50, y - 60, now)
+        # Draw some frames, in some of which rows grow or shrink.
+        for _ in 1..random.rand(1..4):
+          now += SECONDS_FRAME
+          let by = if random.rand(2) == 0: float(random.rand(-90..90)) else: 0.0
+          still.draw(now, 0)
+          growing.draw(now, by)
+          count_grown += int(by != 0)
+          count_moving += int(by != 0 and growing.controls.isMoving)
+          check abs(growing.top - growing.grown - still.top) < 1e-6
+          check still.controls.isMoving == growing.controls.isMoving
+        # Program can say so between two frames too.
+        growing.controls.shift("part", growing.top, 25)
+        growing.grown += 25
+    check count_grown >= COUNT_GROWN_LEAST and count_moving >= COUNT_MOVING_LEAST
+
+    # Tab sent part to its control since last frame, which has not stood there yet.
+    var
+      controls: Controls
+      top = 0.0
+    for is_first in [true, false]:
+      controls.begin(HEIGHT, 1)
+      controls.part("part", (0.0, 0.0, 100.0, 100.0), 900, top):
+        discard controls.press("far", (0.0, 400 - top, 100.0, 20.0))
+      controls.finish
+      if not is_first: break
+      check controls.takeKeyDown(KeyControl.Tab)
+      controls.shift("part", top, 30)
+    check top == 390  # It came to middle of part, at 360, and rows grew by 30.
