@@ -193,10 +193,10 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
     "1fac0-1fac2 1fad0-1fad6 1fb00-1fb92 1fb94-1fbca 1fbf0-1fbf9"
     ## List codepoints Noto Sans Symbols 2 maps: shapes, dingbats, game pieces and pictographs.
   RANGES_ZBALERMORNA = "20 ed80-edbf"
-    ## List codepoints two older fonts of zbalermorna map: space and letters of script alone.
+    ## List codepoints older fonts of zbalermorna map: space and letters of script alone.
   RANGES_ZBALERMORNA_MARKS =
     "20-26 28-29 3a-3c 3e-3f 5b 5d 7b 7d a0 ab bb 3004 3046 304b 3057 306e 3093 ed80-edbf"
-    ## List codepoints two later fonts of zbalermorna map, which draw marks beside letters.
+    ## List codepoints later fonts of zbalermorna map, which draw marks beside letters.
   ASSETS* = [
     # Subset font faces: `woff2` through `@fontsource`, version pinned in address, bytes by digest.
     #   Commit Mono alone: it is no Noto, and pages draw its Latin subset. Article X.8 ships
@@ -247,7 +247,9 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
       COMMIT_MONO & "@1.143/src/fonts/fontlab/",
       "0283fa3bbdb5cb2cb695946a60ea4aa2a0ceb872079304fe548188ab82ee58b2",
       RANGES_COMMIT_MONO),
-    # Script for Lojban that no Noto font draws, in four fonts person picks from (#2342D1).
+    # Script for Lojban that no Noto font draws, in fonts person picks from (#2342D1).
+    #   Dunda changes font whose readme lets others pass on unmodified copies alone.
+    #     So its row can leave again (#2342D3).
     ("balvi-regular.otf",
       ZBALERMORNA,
       "f33c8a2d549e4f826c533ef94d81858adcd360467279947d419d5bf77f52b781",
@@ -255,6 +257,10 @@ const  #  Locate store and hosts, and list each asset with codepoints that it ma
     ("crisa-regular.otf",
       ZBALERMORNA,
       "ef36e1fb84c82f0902ccca282204bb2e7476dd20bd1490775a519750cebb41b9",
+      RANGES_ZBALERMORNA_MARKS),
+    ("dunda-regular.otf",
+      ZBALERMORNA,
+      "9c16886ad8b34508da3955dad3d35a1341339a85c5273afae8f39e015629f9aa",
       RANGES_ZBALERMORNA_MARKS),
     ("unicode-drakono.otf",
       ZBALERMORNA,
