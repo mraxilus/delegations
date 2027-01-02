@@ -3,7 +3,7 @@
 ## `tallier` times each stage, counts what it copies, and keeps last readings.
 ##   This module holds names alone, order that panels list them in, and spans both panels share.
 ##   Import of `tallier` is justified by what it reaches: it counts copies that no line here can.
-##     It is folder `curator/tallier` of this repository, pinned by `atlas.lock`.
+##     It is folder `contributor/common/tallier` of this repository, pinned by `atlas.lock`.
 ##
 ## Stages say where frame went; they cannot say how much went on geometric algebra against turning
 ##     its answers into triangles, which is question project exists to ask.
