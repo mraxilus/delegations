@@ -3211,7 +3211,8 @@ const
   CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin"]
     ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
   CLASS_FONT = toScript([Font.Balvi: Font.Balvi.classed, Font.Crisa: Font.Crisa.classed,
-      Font.Manri: Font.Manri.classed, Font.Drakono: Font.Drakono.classed])
+      Font.Manri: Font.Manri.classed, Font.Dunda: Font.Dunda.classed,
+      Font.Drakono: Font.Drakono.classed])
     ## le klesi pe `CSS` poi cuxna ro lertai be lo lerfu pe la zbalermorna
 
 

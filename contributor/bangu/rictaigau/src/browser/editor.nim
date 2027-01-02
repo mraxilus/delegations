@@ -95,6 +95,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Balvi  ## cmene le batke poi cuxna le lertai po'u la'o gy. Balvi .gy.
     Crisa  ## cmene le batke poi cuxna le lertai po'u la'o gy. Crisa .gy.
     Manri  ## cmene le batke poi cuxna le lertai po'u la'o gy. Manri .gy.
+    Dunda  ## cmene le batke poi cuxna le lertai po'u la'o gy. Dunda .gy.
     Drakono  ## cmene le batke poi cuxna le lertai po'u la'o gy. Drakono .gy.
     Bars  ## le batke poi jarco lo linji
     Quotes  ## le batke poi jarco lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
@@ -279,6 +280,7 @@ const  # ro cmene .e ro batke
     ["Balvi", "balvi"],
     ["Crisa", "crisa"],
     ["Manri", "manri"],
+    ["Dunda", "dunda"],
     ["Drakono", "drakono"],
     ["Bars", "linji"],
     ["Quotations", "se sitna"],

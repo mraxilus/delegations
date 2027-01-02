@@ -9,7 +9,7 @@
 
 
 type Font* {.pure.} = enum  ## le lertai .e le cmene be ri ne'i le vreji
-  Balvi = "balvi", Crisa = "crisa", Manri = "manri", Drakono = "drakono"
+  Balvi = "balvi", Crisa = "crisa", Manri = "manri", Dunda = "dunda", Drakono = "drakono"
 
 
 const FONT_FIRST* = Font.Balvi  ## le lertai poi le prenu na cuxna da poi drata ke'a
