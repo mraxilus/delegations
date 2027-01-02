@@ -575,7 +575,8 @@ func toHtml(count = COUNT_WORDS): string =
   for k in 0..<count: result.add "<span class=\"word\">klama</span> "
   result.add "</p><p class=\"start\">Select a word<span class=\"hint\"> with Enter</span>.</p>" &
     "</div>" & CARD % WORD_LONG &
-    "<aside class=\"frames\">Speed</aside></main><div class=\"floating\"></div></body></html>"
+    "<aside class=\"frames\">Speed</aside></main><div class=\"floating\"></div>" &
+    "<div class=\"palette\" hidden></div></body></html>"
 
 
 func toInset(html: string): string =
@@ -1140,14 +1141,16 @@ suite "Internal: Sidebar of what is selected":
         check frame.styleAt(selector, "--side-room") == cstring("0px")  # `inherits`
 
 
-  test "Words of the sidebar stay clear of the camera and of the round corners of a phone":
+  test "Words of bar, menu and sidebar stay clear of the camera and round corners of a phone":
     for frame, width, height in frames(COUNT_SHORT, is_cut = true):
       let least = if width > 760: 32.0 else: 16.0
       frame.classed("page met sided")
-      for (name, room) in [
-        (cstring("padding-left"), INSETS[0][1]), ("padding-right", INSETS[1][1]),
-      ]:
-        check frame.styleAt("#side-body", name) == cstring($int(max(least, room)) & "px")  # `env`
+      for selector in [cstring("#side-body"), ".bar"]:
+        for (name, room) in [
+          (cstring("padding-left"), INSETS[0][1]), ("padding-right", INSETS[1][1]),
+        ]:
+          check frame.styleAt(selector, name) == cstring($int(max(least, room)) & "px")  # `env`
+      check frame.styleAt(".palette", "right") == cstring($int(max(least, INSETS[1][1])) & "px")
       # pa jbobatke cu gapru le katna poi zvati le dizlo
       for (foot, room) in [(0.0, INSETS[2][1]), (height.footAt, 0.0)]:
         frame.fitted(0, foot)
