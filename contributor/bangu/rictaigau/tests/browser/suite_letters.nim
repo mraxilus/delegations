@@ -318,10 +318,13 @@ proc runSuite() {.async.} =
     openedAgain()
     expectThat ($node("#editor .early").family).contains(($font).capitalizeAscii),
         "text before script takes font that person chose: " & $font
-  storedTo(KEY_SETTINGS, cstring("(letters latin)\n# " & LINE_LETTERS))
-  editor.innerHTML = cstring(plain("mi tavla"))
-  openedAgain()
-  expectThat "Zbalermorna" notin $node("#editor .early").family, "line in comment chooses nothing"
+  for (written, is_chosen) in [("(letters latin)\n# " & LINE_LETTERS, false),
+      ("(letters latin) # or " & LINE_LETTERS, false), ("  " & LINE_LETTERS & "  # mine", true)]:
+    storedTo(KEY_SETTINGS, cstring(written))
+    editor.innerHTML = cstring(plain("mi tavla"))
+    openedAgain()
+    expectThat ("Zbalermorna" in $node("#editor .early").family) == is_chosen,
+        "line that person wrote by hand chooses letters, and comment does not: `" & written & "`"
   forgotten()
   editor.innerHTML = cstring(plain("mi tavla"))
   openedAgain()
