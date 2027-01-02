@@ -3690,7 +3690,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   for (action, selector) in [(Action.Names, "[data-value=\"meaning\"]"),
       (Action.Names, "[data-value=\"role\"]"), (Action.Bars, "#set-bars"),
       (Action.Quotes, "#set-quotations"), (Action.Glosses, "#set-glosses"),
-      (Action.Classes, "#set-classes"), (Action.Speech, "[data-value=\"en\"]"),
+      (Action.Classes, "#set-classes"), (Action.Colours, "#set-colours"),
+      (Action.Speech, "[data-value=\"en\"]"),
       (Action.Speech, "[data-value=\"jbo\"]")]:
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaFirst(action),
         "control that takes focus names key for assistive technology: " & selector
@@ -3822,7 +3823,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "Alt+M gives meaning back"
   for (action, id, class_name) in [(Action.Bars, "set-bars", "no-bars"),
       (Action.Glosses, "set-glosses", "no-english"),
-      (Action.Classes, "set-classes", "no-gloss")]:
+      (Action.Classes, "set-classes", "no-gloss"), (Action.Colours, "set-colours", "no-colours")]:
     let
       toggle = DOCUMENT.getElementById(cstring(id))
       code = cstring(codeFirst(action))
@@ -3836,7 +3837,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
           "key shows or hides layer: " & id
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
-  ended "Alt+M, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
+  ended "Alt+M, Alt+R, Alt+G, Alt+C and Alt+K each flip their switch, and Ctrl with key flips none"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
   for (selector, code) in [("span", "jbo"), ("span:nth-child(2)", "en")]:

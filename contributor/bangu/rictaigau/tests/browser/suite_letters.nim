@@ -1,7 +1,8 @@
-## cipra lo lerfu pe la zbalermorna ne'i `Chromium` to `tools/letters.nim` .e `#2342` toi
+## cipra lo lerfu pe la zbalermorna .e lo skari ne'i `Chromium` to `#2342` .e `#2368` toi
 ##   .i `tests/suites/test_letters.nim` cu cipra ro javni sepi'o pa cmalu lertai
 ##   .i ti cu cipra le jetnu lertai .e le papri
 ##   .i re pixra cu mintu va'o lo nu ro lerfu pe le kevna cu basti ro latmo lerfu
+##   .i lo skari ji'a cu se cuxna gi'e galfi lo se ciska po'o
 
 {.experimental: "strictFuncs".}
 
@@ -28,6 +29,10 @@ const  # lo stodi pe le cipra
   WORDS_LATIN = ["hello world", "weekend"]  ## ro selci'a pe `TEXT_LETTERS` poi stali lo latmo
   WORDS_DOTTED = 5  ## le klani be lo denpa sinxa pe `TEXT_LETTERS` poi pa valsi cu pixra ke'a
   CONSONANTS_PAIR = "ptkflscmxbdgvrzjn"  ## ro zunsna poi le cipra cu merli le jbini be ke'a
+  TEXT_COLOURED = "mi noi nelci do cu klama re zarci pu lo nu do cadzu .i la .djan. cusku lu .ui " &
+      "ko'a melbi .i mi'o klama le zarci li'u\n\nmi klama le cu"
+    ## pa selci'a poi vasru pa linji be ro skari .e pa clani se sitna .e pa srera
+  KEYS_TYPED = [cstring("m"), "i", " "]  ## ro lerfu poi zbasu pa cnino pagbu
   SIZE_SCRIPT = 29.0  ## le ni lo lerfu pe la zbalermorna cu barda ta'i `px` to `#2342D4` toi
   (SPREAD_MOST, WHITE_LEAST) = (0.06, 0.18)
     ## le traji nu frica be lo blabi pe le jbini be lo lerfu pe la'o gy. Manri .gy. be'o .e le traji
@@ -83,6 +88,18 @@ proc chosen(setting, value: cstring) {.importjs:
   ## danre pa batke be pa se cuxna
 proc colour(node: JsObject): cstring {.importjs: "getComputedStyle(#).color".}
   ## le skari be lo lerfu pe pa dacti
+proc hued(selector: cstring): seq[int] {.importjs: "(function(q) { " &
+  "var root = getComputedStyle(document.documentElement), probe = document.createElement('i'); " &
+  "document.body.append(probe); var hues = ['pred', 'sumti', 'num', 'tag', 'link'].map(" &
+  "function(n) { probe.style.color = root.getPropertyValue('--c-' + n); " &
+  "return getComputedStyle(probe).color; }); probe.remove(); " &
+  "var counts = hues.map(function() { return 0; }); " &
+  "document.querySelectorAll(q + ', ' + q + ' *').forEach(function(e) { " &
+  "if (!e.getClientRects().length) return; [null, '::before', '::after'].forEach(function(p) { " &
+  "var s = getComputedStyle(e, p), t = [s.color, s.backgroundColor, s.backgroundImage, " &
+  "s.borderTopColor, s.borderLeftColor].join(' '); hues.forEach(function(h, k) { " &
+  "if (t.includes(h)) counts[k] += 1; }); }); }); return counts; })(#)".}
+  ## le klani be lo dacti poi se viska gi'e se skari pa skari be pa klesi be'o ta'i ro skari
 proc width(node: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
 proc top(node: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
@@ -128,7 +145,7 @@ proc settled() {.async.} =
 
 proc runSuite() {.async.} =
   ## cipra le lertai .e le se cuxna
-  report "[Suite] Internal: Letters of editor page"
+  report "[Suite] Internal: Letters and colours of editor page"
   var failures = countFailures()
 
   template ended(name: string) =
@@ -247,6 +264,57 @@ proc runSuite() {.async.} =
   expectThat wordNamed("tavla").family == font_latin and
       queryAll("#editor .w").mapIt(it.top) == tops, "font changes no Latin letter"
   ended "Latin letters come back at their height, and no choice of font changes them"
+
+  # no skari cu sinxa pa klesi ba lo nu le prenu cu mipri lo skari
+  #   .i ro se viska cu cenba ca le nu danre gi'e muvdu no da
+  #   .i pa srera cu stali lo ka xunre
+  editor.focused
+  selected(0, current().text.len)
+  editor.inputted("insertText", TEXT_COLOURED)
+  await settled()
+  await nextFrame()
+  discard wordNamed("nelci").click()
+  await settled()
+  await nextFrame()
+  let
+    (hues, hues_side) = (cstring("#editor").hued, cstring("#side").hued)
+    places = queryAll("#editor .w, #editor .cell i").mapIt((it.top, it.width))
+    red = node("#editor .w.stop").colour
+  expectThat hues.allIt(it > 0), "text shows colour of each kind at first; got `" & $hues & "`"
+  expectThat hues_side.foldl(a + b) > 0, "card shows colour of its word; got `" & $hues_side & "`"
+  editor.keyed("KeyK")
+  expectThat cstring("#editor").hued.foldl(a + b) == 0 and cstring("#side").hued.foldl(a + b) == 0,
+      "key takes each colour off text and card in its own task; got `" &
+      $cstring("#editor").hued & "` and `" & $cstring("#side").hued & "`"
+  expectThat node("#editor .w.stop").colour == red, "mistake stays red"
+  await settled()
+  await nextFrame()
+  expectThat queryAll("#editor .w, #editor .cell i").mapIt((it.top, it.width)) == places,
+      "no word and no bar moves as colours go"
+  selected(0, 0)
+  for key in KEYS_TYPED: editor.inputted("insertText", key)
+  await settled()
+  await nextFrame()
+  expectThat cstring("#editor").hued.foldl(a + b) == 0, "new words show no colour of kind either"
+  for k in KEYS_TYPED: editor.inputted("deleteContentBackward", "")
+  await settled()
+  discard node("#palette-open").click()
+  expectThat cstring("#about").hued.foldl(a + b) == 0, "list of colours is shut at first"
+  discard node("#about summary").click()
+  await nextTask()
+  await nextFrame()
+  expectThat cstring("#about").hued.allIt(it > 0), "list that explains colours keeps them"
+  discard node("#about summary").click()
+  node("#palette-input").typed("klama")
+  soughtNow()
+  expectThat queryAll("#palette-list .title").len > 0 and
+      cstring("#palette-list").hued.foldl(a + b) == 0, "words that search finds show none"
+  discard node("#palette-open").click()
+  editor.keyed("KeyK")
+  await settled()
+  await nextFrame()
+  expectThat cstring("#editor").hued.allIt(it > 0), "second press brings colours back"
+  ended "Colours of kinds go and come with one key, and nothing else changes"
 
   # le selci'a poi le papri cu jarco ke'a pu lo nu le samtci cu cfari cu ponse le mintu lerfu
   for font in Font:

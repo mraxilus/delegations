@@ -1279,7 +1279,7 @@ proc later(work: Work, handler: proc(), milliseconds: int): int =
 type Copy {.pure.} = enum  ## le selci'a poi pa nu fukpi cu denpa ke'a to `copied` toi
   None, Gloss, Nif
 type Layer {.pure.} = enum  ## pa klesi poi le prenu cu ka'e mipri ke'a ne'i le se ciska
-  Bars, Glosses, Classes, Latin
+  Bars, Glosses, Classes, Latin, Colours
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
 type Line = tuple[offset: int, is_early: bool, top: float]
   ## pa linji poi le prenu cu catlu ke'a gi'e zvati `top` ne'i le se viska to `lineWatched` toi
@@ -3208,7 +3208,8 @@ proc indented(view: View, u: int, element: JsObject) =
 
 
 const
-  CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin"]
+  CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin",
+      "no-colours"]
     ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
   CLASS_FONT = toScript([Font.Balvi: Font.Balvi.classed, Font.Crisa: Font.Crisa.classed,
       Font.Manri: Font.Manri.classed, Font.Dunda: Font.Dunda.classed,
@@ -8352,6 +8353,28 @@ proc switched(flow: Flow, layer: Layer, is_shown: bool) =
   if not flow.isNil: flow.lookedAnew
 
 
+proc coloured(flow: Flow, is_shown: bool) =
+  ## jarco ja mipri lo skari be lo valsi .e lo linji to `#2368` toi
+  ##   .i pa skari cu galfi le stuzi be no da
+  ##   .i se ki'u bo ro pagbu poi se pixra cu cenba ca le nu danre gi'e na denpa `relooked`
+  ##   .i ji'a le mlana .e le liste be lo valsi poi se sisku cu cenba
+  ##   .i le liste be ro skari cu stali ki'u lo nu ri ctuca lo nu pa skari cu sinxa ma kau
+  let was = lookNow()
+  HIDDEN = if is_shown: HIDDEN and not Layer.Colours.bit else: HIDDEN or Layer.Colours.bit
+  for id in [cstring("side"), "palette-list"]:
+    byId(id).toggled(CLASS_HIDDEN[Layer.Colours], not is_shown)
+  if flow.isNil or was == lookNow(): return
+  proc recoloured(element: JsObject) =
+    ## galfi le skari be pa pagbu poi ro drata se jarco be ke'a cu du le ca se jarco
+    if element.lookOf != was: return
+    element.toggled(CLASS_HIDDEN[Layer.Colours], not is_shown)
+    element.lookSet(lookNow())
+  for view in flow.views:
+    for u, element in view.elements:
+      if view.is_loaded[u] or element.isStale: element.recoloured
+  if flow.ahead.isSome: flow.ahead.get.element.recoloured
+
+
 proc lettered(flow: Flow, font: Font) =
   ## cuxna le lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
   ##   .i no pagbu cu cenba va'o lo nu le papri cu jarco lo latmo lerfu
@@ -10734,6 +10757,7 @@ proc applied(action: Action) =
   of Action.Quotes: quoted(is_on)
   of Action.Glosses: DRAWING.switched(Layer.Glosses, is_on or IS_GLOSS_LENT)
   of Action.Classes: DRAWING.switched(Layer.Classes, is_on)
+  of Action.Colours: DRAWING.coloured(is_on)
   of Action.Structure: structureShown(is_on)
   of Action.Names: meant(value == "meaning")
   of Action.Lines: lined(value == "behind")

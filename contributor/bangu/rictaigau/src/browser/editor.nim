@@ -101,6 +101,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Quotes  ## le batke poi jarco lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
     Classes  ## le batke poi jarco lo selma'o
+    Colours  ## le batke poi jarco lo skari be lo valsi .e lo linji to `#2368` toi
     Labels  ## le batke poi cuxna le bangu pe lo cmene
     Start  ## le selci'a pe le ctuca pu lo nu le prenu cu cuxna da
     StartKey  ## cusku le batke poi rinka le mintu
@@ -138,6 +139,7 @@ type  # lo klesi pe lo cmene .e lo batke
     ShowQuotes  ## le se zukte poi jarco ja mipri lo linji ne'a le zunle be lo clani se sitna
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
     ShowClasses  ## le se zukte poi jarco ja mipri lo selma'o
+    ShowColours  ## le se zukte poi jarco ja mipri lo skari
     ShowSentence  ## le se zukte poi jarco ja mipri le tricu
     NewText  ## le se zukte poi kunti le tanxe
     OnlyNew  ## le se zukte poi jarco lo glico valsi be lo valsi poi le prenu na pu kalri po'o
@@ -215,6 +217,7 @@ type  # lo klesi pe lo cmene .e lo batke
       ## jarco ja mipri lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses = "glosses"  ## jarco ja mipri lo glico valsi
     Classes = "classes"  ## jarco ja mipri lo selma'o
+    Colours = "colours"  ## jarco ja mipri lo skari be lo valsi .e lo linji to `#2368` toi
     Structure = "structure"  ## jarco ja mipri le tricu
     Lines = "lines"  ## cuxna le stuzi be le se ciska ne'a le mlana to `#1920` toi
     Letters = "letters"  ## cuxna le lerfu be le se ciska to `#2342` toi
@@ -286,6 +289,7 @@ const  # ro cmene .e ro batke
     ["Quotations", "se sitna"],
     ["Glosses", "glico valsi"],
     ["Classes", "selma'o"],
+    ["Colours", "skari"],
     ["Language", "bangu"],
     ["Click a word or a bar to see what it means here.", "ko cuxna pa valsi .a pa linji"],
     ["does it for the word at the cursor", "cuxna le valsi pe le korbi"],
@@ -327,6 +331,7 @@ const  # ro cmene .e ro batke
     ["Lines beside each long quotation", "lo linji ne'a ro clani se sitna"],
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],
     ["Word classes", "lo selma'o be ro valsi"],
+    ["Colours of words and bars", "lo skari be lo valsi .e lo linji"],
     ["Structure of this sentence", "le tricu be le vi jufra"],
     ["New text", "cnino selci'a"],
     ["Gloss only the words I have not opened",

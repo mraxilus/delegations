@@ -84,6 +84,15 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .no-gloss.no-english .ann { top: 1.3em; bottom: 0; }
 .no-bars .cell i { display: none; }
 
+/* no skari cu sinxa pa klesi va'o lo nu le prenu cu mipri lo skari to `#2368` toi
+   .i ro valsi cu se skari le skari be le se ciska
+   .i ro linji .e ro cmene be ri cu se skari pa grusi
+   .i pa srera cu stali lo ka xunre
+   .i ki'u bo no drata sinxa cu cusku la'e di'u */
+.no-colours { --c-pred: var(--muted); --c-sumti: var(--muted); --c-num: var(--muted);
+  --c-tag: var(--muted); --c-link: var(--muted); --c-bridi: var(--muted); }
+.no-colours .w:not(.stop, .g-bad), .no-colours .filler { color: var(--ink); }
+
 /* lo lerfu pe la zbalermorna cu basti lo latmo lerfu ne'i le se ciska po'o to `#2342` toi
    .i le selci'a cu stali lo latmo lerfu
    .i se ki'u bo lo nu fukpi .e lo nu sisku cu na cenba
