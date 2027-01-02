@@ -325,6 +325,17 @@ when defined(js):
     page.footed(max(page.cover, page.footNeeded - bare))
 
 
+  proc placed(page: JsObject, at: float) =
+    ## muvdu le papri le stuzi po'u `at` ba lo nu jmina le kunti stuzi poi ri claxu
+    let
+      side = page.querySelector(cstring(".side"))
+      height = side.heightWindow
+    page.kept(height, foot = at + height)
+    page.fitFoot
+    let window = page.ownerDocument.defaultView
+    if at != window.scrollY.to(float): window.scrolled(at)
+
+
   proc fitPage(page: JsObject, at: float, cause: Cause) =
     ## sepli le selci'a le mlana ba lo nu le mlana .a le canko cu cenba
     ##   .i `at` cu du le stuzi be le papri pu lo nu cenba
@@ -364,11 +375,7 @@ when defined(js):
       #   .i ki'u bo no da cusku le stuzi be le linji pe le korbi ne'i ri
       if foot > height - room and is_seen and not (is_field and lowest < highest):
         wanted = max(at, at + top - max(lowest, highest))
-
-    # jmina ja vimcu le kunti stuzi pu lo nu muvdu
-    page.kept(height, foot = wanted + height)
-    page.fitFoot
-    if wanted != window.scrollY.to(float): window.scrolled(wanted)
+    page.placed(wanted)
 
 
   proc fitSide*(side: JsObject) =
@@ -507,6 +514,22 @@ when defined(js):
       ))
 
 
+  proc watchOnce(page: JsObject) =
+    ## gunka `watchBar` .e `watchSide` pa roi
+    if page.isWatched: return
+    page.watchBar
+    page.watchSide
+
+
+  proc scrollPage*(page: JsObject, at: float) =
+    ## muvdu le papri pe `page` le stuzi po'u `at` ca pa nu gunka
+    ##   .i va'o lo nu le papri cu tordu kei pa kunti stuzi cu se jmina le fanmo be ri
+    ##   .i le kunti stuzi cu cliva ca lo nu no da ca nitcu ri to `watchSide` toi
+    ##   .i la rictadni cu pilno ti ki'u lo nu le linji cu cenba pu lo nu le mlana cu kalri
+    page.watchOnce
+    page.placed(at)
+
+
   proc toggleSide*(page: JsObject, is_shown: bool, place: JsObject = nil) =
     ## kalri ja ganlo le mlana pe `page` noi ponse le klesi po'u `.page`
     ##   .i `place` cu du le dacti poi le prenu cu tcidu ke'a mu'u le se danre
@@ -522,9 +545,7 @@ when defined(js):
     let
       is_changed = page.hasClass("sided") != is_shown
       is_new = page.pressed(place)
-    if not page.isWatched:
-      page.watchBar
-      page.watchSide
+    page.watchOnce
     if not is_changed and not (is_shown and is_new): return
     let at = page.ownerDocument.defaultView.scrollY.to(float)
     page.toggled("sided", is_shown)

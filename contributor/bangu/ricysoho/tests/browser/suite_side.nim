@@ -524,6 +524,12 @@ proc hasClass(frame: JsObject, name: cstring): bool {.importjs:
   ## jdice lo du'u xu kau le papri cu ponse pa klesi
 
 
+proc roomNow(frame: JsObject): float =
+  ## le ni clani be le kunti stuzi
+  let text = $frame.roomAt
+  if text == "": 0.0 else: text.strip(chars = {'p', 'x'}).parseFloat
+
+
 proc toRect(rect: JsObject): Rect =
   ## le korbi ta'i `Nim`
   Rect(left: rect.left.to(float), top: rect.top.to(float), right: rect.right.to(float),
@@ -1159,6 +1165,27 @@ suite "Internal: Sidebar of what is selected":
         check abs(gap - (12 + room)) <= SLACK  # `--view-foot`
 
 
+  test "Page can scroll past its end, and its next scroll takes back the room that this needed":
+    for frame, width, height in frames(COUNT_SHORT):
+      frame.work.style.paddingBottom = cstring("0")
+      frame.classed("page")
+      let
+        root = frame.contentDocument.documentElement
+        most = root.scrollHeight.to(float) - float(root.clientHeight.to(int))
+      frame.observed
+      for (at, lacking) in [(most + 120, 120.0), (most + 40, 40.0), (most, 0.0), (-10.0, 0.0)]:
+        checkpoint $(width, at)
+        frame.pageAt.scrollPage(at)
+        check abs(frame.scrollAt - max(0.0, at)) <= 1  # `placed`
+        check abs(frame.roomNow - lacking) <= 1  # `fitFoot`
+      check frame.countObserved == 4  # `watchOnce`
+      # le mlana cu pilno le mintu kunti stuzi
+      frame.pageAt.scrollPage(most + 120)
+      let top = frame.lastAt.topAt
+      for is_shown in [true, false]: frame.toggled(is_shown = is_shown)
+      check frame.lastAt.topAt == top and frame.scrollAt == most + 120  # `footNeeded`
+
+
   test "Page without a bar opens its sidebar too, and each part is measured once":
     for frame, _, _ in frames(COUNT_SHORT):
       frame.observed
@@ -1476,33 +1503,29 @@ proc runPainted() {.async.} =
     # le kunti stuzi cu cmalu binxo ca lo nu le selci'a cu banro .a lo nu le prenu cu muvdu
     frame.work.style.paddingBottom = cstring("0.4px")  # pa pagbu be `px` cu rinka no nu muvdu
     frame.contentDocument.querySelector(cstring(".start")).remove()
-    proc roomNow(): float =
-      ## le ni clani be le kunti stuzi
-      let text = $frame.roomAt
-      if text == "": 0.0 else: text.strip(chars = {'p', 'x'}).parseFloat
     proc highNow(): float = frame.contentDocument.documentElement.scrollHeight.to(float)
       ## le ni clani be le papri
     for is_grown in [true, false]:
       discard frame.scrolled(1)
       for is_shown in [true, false]: frame.toggled(is_shown = is_shown, place = frame.lastAt)
       for _ in 1 .. 2: await frame.painted
-      let (room, whole, at) = (roomNow(), highNow(), frame.scrollAt)
+      let (room, whole, at) = (frame.roomNow, highNow(), frame.scrollAt)
       rooms.add ($(width, is_grown, "kept"), float(ord(room > 100)), 1.0)
       if is_grown:
         frame.wordsAdded(width div 20)
         let line = highNow() - whole  # le pagbu poi se jmina
         frame.contentWindow.scrollTo(0, highNow())
         for _ in 1 .. 2: await frame.painted
-        rooms.add ($(width, "grown"), roomNow(), room - line)
+        rooms.add ($(width, "grown"), frame.roomNow, room - line)
         rooms.add ($(width, "grown still"), frame.scrollAt, at)
         frame.wordsAdded(COUNT_WORDS)
       else:
         frame.contentWindow.scrollBy(0, -60)
         for _ in 1 .. 2: await frame.painted
-        rooms.add ($(width, "scrolled"), roomNow(), room - 60)
+        rooms.add ($(width, "scrolled"), frame.roomNow, room - 60)
         frame.contentWindow.scrollBy(0, -float(height))
       for _ in 1 .. 2: await frame.painted
-      rooms.add ($(width, is_grown, "gone"), roomNow(), 0.0)
+      rooms.add ($(width, is_grown, "gone"), frame.roomNow, 0.0)
   for count in [COUNT_SHORT, COUNT_WORDS]:
     for frame, width, height in frames(count):
       discard frame.scrolled(1)
