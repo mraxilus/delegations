@@ -1004,17 +1004,14 @@ proc checkBar() {.async.} =
 
 proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
-  ##   Links of path over name of page stand outside list, since koch gives them (`placePage`).
-  ##     Title gives each page above, so new page above this one changes no test here.
-  let above = ($DOCUMENT.title.to(cstring)).split(" › ")[0..^2]
-  expectThat texts(".bar a") == @above,
-    "path links each page above this one, in order; got `" & $texts(".bar a") & "`"
-  let whole = texts(".bar .place")[0] & " › " & texts(".bar .brand > :first-child")[0]
-  expectThat $DOCUMENT.title.to(cstring) == whole, "tab shows whole path; got `" & whole & "`"
+  ##   Title gives whole path of page, as koch names it, and page itself shows none.
+  let title = $DOCUMENT.title.to(cstring)
+  expectThat title.endsWith(" › " & texts(".bar .brand > :first-child")[0]),
+    "tab shows whole path, with name of page last; got `" & title & "`"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
     if not element.isDrawn: continue
-    if element.closest(cstring("#tags, #tiles, .bar nav")).isNull:
+    if element.closest(cstring("#tags, #tiles")).isNull:
       controls.add $element.id.to(cstring)
   expectThat controls == @CONTROLS_FRONT, "front holds its controls alone; got `" & $controls & "`"
   expectThat byId("start").isDrawn, "line under text says what click does"
@@ -1603,9 +1600,13 @@ proc checkVoice() =
   INDEX_EXPECTED = run(["untag", NAME_BESIDE, "purdi"], INDEX_EXPECTED).index.get
   checkTags(NAME_BESIDE)
   say("close")
-  let link = all(".bar a")[^1]
+  say("open the menu")
+  byId("about").open = true
+  let link = byId("article-history")
   say(link.text)
   expectThat link.isFocused, "page leads person to link, and leaves for none"
+  byId("about").open = false
+  say("close")
   ended "Voice names each button that person sees, by its words or by its place"
 
   # Walk menu, take row, and leave line that is none of act as query.
@@ -1972,45 +1973,6 @@ proc checkMenu() =
   expectThat byId("entry").isFocused, "field of tags takes focus, so person tags thing at once"
   checkTags(NAME_STORED)
   ended "Arrows walk rows of menu, and Enter puts thing of row in front"
-
-  # Find path of page over its name, on one line, both in height that bar has with no path.
-  #   Notice can make bar higher by itself, so it is empty while suite reads that height.
-  #   Beside sidebar, bar of small window has two rows, so card is closed.
-  if isShown("card"): closeCardSuite()
-  let
-    (bar, notice) = (all(".bar")[0], byId("notice"))
-    (path, name) = (all(".bar nav")[0], all(".bar h1")[0])
-    size = ($WINDOW.getComputedStyle(path).fontSize.to(cstring)).lengthRead
-  expectThat path.offsetHeight.to(float) < 2 * size, "path stays on one line beside notice"
-  expectThat path.getBoundingClientRect().bottom.to(float) <=
-      name.getBoundingClientRect().top.to(float) + 0.5, "path stands over name of page"
-  let said = notice.textContent
-  notice.textContent = cstring""
-  let height = bar.offsetHeight.to(int)
-  path.hidden = true
-  let height_bare = bar.offsetHeight.to(int)
-  path.hidden = false
-  expectThat height == height_bare,
-    "path makes bar no higher; got `" & $height & "` px in place of `" & $height_bare & "`"
-
-  # Reach each link of path by finger from edge of page, and by key with whole ring in window.
-  for link in all(".bar nav a"):
-    let (box, shown) = (link.getBoundingClientRect(), $link.textContent.to(cstring))
-    expectThat DOCUMENT.elementFromPoint(box.left.to(float) + box.width.to(float) / 2, 1) == link,
-      "finger hits link `" & shown & "` of path from edge of page on"
-    discard link.focus()
-    let
-      ring = WINDOW.getComputedStyle(link)
-      reach = ($ring.outlineWidth.to(cstring)).lengthRead +
-          ($ring.outlineOffset.to(cstring)).lengthRead
-      top = link.getBoundingClientRect().top.to(float) - reach
-    expectThat link.matches(cstring(":focus-visible")).to(bool),
-      "link `" & shown & "` that has focus shows ring"
-    expectThat top >= 0,
-      "ring of link `" & shown & "` stays in window; got top of `" & $top & "` px"
-    discard link.blur()
-  notice.textContent = said
-  ended "Path of page stands over its name on one line, and finger and key reach each link"
 
   # Open thing of row by click, from button of bar.
   discard byId("menu-open").click()
@@ -3418,7 +3380,7 @@ proc runSuite(mode: string) {.async.} =
   # Find true width of glyphs on texts of bar, whose boxes add whole pixels alone to them.
   #   One text can come to whole width by chance, so one of them with part of pixel is enough.
   #   Sibling: `curator/knower/tests/browser/suite_page.nim` (#2133), which holds same (II.9).
-  let widths = all(".bar nav a, .bar h1 [lang], .bar button")
+  let widths = all(".bar h1 [lang], .bar button")
       .mapIt(it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) >= STEP_LAYOUT),
     "browser rounds no glyph to whole pixels; got widths `" & $widths & "`"

@@ -17,7 +17,7 @@ import ../../tools/examples
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations import
   TRANSLATIONS, readTranslation
 from ../../tools/page {.all.} import
-  filledTokens, filledWords, NAMES_WORKS, Place, refused, STYLE_PAGE, toJson, Work, works
+  filledTokens, filledWords, NAMES_WORKS, refused, STYLE_PAGE, toJson, Work, works
 import ../../app/words
 import ../../src/rictadni/tags
 
@@ -27,8 +27,8 @@ const  #  Locate shell, and name example page shows.
     ## Hold directory of project, two above `tests/suites/`.
   PATH_SHELL = ROOT / "pages" / "tagger.html"  ## Hold source of page.
   NAME_SHOWN = "alice"  ## Hold example shell names in its note, and page must show.
-  PLACE_SAMPLE = Place(title: "<a> › b", path: "<nav><a href=\"c\">a</a> › </nav>")
-    ## Hold place that koch prints for no page; drive holds that of this page (`suite_page.nim`).
+  TITLE_SAMPLE = "<a> › b"
+    ## Hold title that koch prints for no page; drive holds that of this page (`suite_page.nim`).
   GISMU_SAMPLE_LEAST = 10  ## Count fewest gismu that each sample holds, each once.
   SENTENCES_LEAST = 1000  ## Count fewest sentences that start line inside paragraph of each work.
   RULES_SHARED_LEAST = 100  ## Count fewest rules that reader finds in shared style.
@@ -97,7 +97,7 @@ suite "Internal: Build of tag page":
     check indices.len == 1  # one example of that name
     let
       shell = readFile(PATH_SHELL)
-      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("", "[]", PLACE_SAMPLE)
+      page = shell.filledWords(LANGUAGE_PAGE).filledTokens("", "[]", TITLE_SAMPLE)
     check ("<code>" & NAME_SHOWN & "</code>") in page  # note of page names example shown
     check "@EXAMPLE_" notin page.split("-->", maxsplit = 1)[^1]  # no token left in body
     for k in indices:
@@ -119,7 +119,7 @@ suite "Internal: Build of tag page":
 
   test "page takes style that lojban pages share, whole and once, before rules of its own":
     let
-      page = readFile(PATH_SHELL).filledTokens("", "[]", PLACE_SAMPLE)
+      page = readFile(PATH_SHELL).filledTokens("", "[]", TITLE_SAMPLE)
       own = page[page.rfind("<style>")..<page.rfind("</style>")]
     check page.count(STYLE_PAGE) == 1
     check page.find(STYLE_PAGE) < page.rfind("<style>")  # so its own rule wins where both stand
@@ -135,7 +135,7 @@ suite "Internal: Build of tag page":
   test "build fills works as JSON, which page reads back whole":
     let
       works = [Work(name: "la .cipras.", text: "<b>&amp;</b></pre> \"a\"\nb", source: "c, d")]
-      page = readFile(PATH_SHELL).filledTokens("", works.toJson, PLACE_SAMPLE)
+      page = readFile(PATH_SHELL).filledTokens("", works.toJson, TITLE_SAMPLE)
       content = page.toContent("works")
       nodes = content.multiReplace(("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&amp;", "&"))
           .parseJson
@@ -143,7 +143,7 @@ suite "Internal: Build of tag page":
     check nodes == %*[{"name": works[0].name, "text": works[0].text, "source": works[0].source}]
     let
       none: seq[Work] = @[]
-      empty = readFile(PATH_SHELL).filledTokens("", none.toJson, PLACE_SAMPLE)
+      empty = readFile(PATH_SHELL).filledTokens("", none.toJson, TITLE_SAMPLE)
     check empty.toContent("works") == "[]"
 
 
@@ -195,14 +195,11 @@ suite "Internal: Build of tag page":
     check "href=\"https://www.lojban.org/\"" in readFile(PATH_SHELL)
 
 
-  test "build writes title of page, and its path above its heading, marked as names":
-    let
-      page = readFile(PATH_SHELL).filledTokens("", "[]", PLACE_SAMPLE)
-      path = "<div class=\"place\" translate=\"no\">" & PLACE_SAMPLE.path & "</div>"
-        # Names stand in no table of words.
-    check page.count("<title>" & PLACE_SAMPLE.title.escapedSuite & "</title>") == 1
-    check page.count(path) == 1
-    check page.find(path) < page.find("<h1 ")
+  test "build writes title of page, and shows no path over its name, since page is program":
+    let page = readFile(PATH_SHELL).filledTokens("", "[]", TITLE_SAMPLE)
+    check page.count("<title>" & TITLE_SAMPLE.escapedSuite & "</title>") == 1
+    check page.count(TITLE_SAMPLE.escapedSuite) == 1
+    check "class=\"place\"" notin page
 
 
   test "shell holds each mark that server fills once, so server writes text and run once":
