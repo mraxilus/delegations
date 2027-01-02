@@ -59,6 +59,9 @@
 ##     So change past that word repairs nothing, but where `bu` or `zei` joins word right after it.
 ##     Search tries one word past it, and each word where no stage reads some word.
 ##     `reach` of parser names it, and `at` names earlier one where words inside quotation break.
+##   Word that is none of lojban, as `klma`, stays so whatever stands beside it, but inside `zoi`.
+##     So search tries each change of that word, and elsewhere only words that open such quotation.
+##       Each try reads that word again, so time of other tries would be most of search.
 ##   Words that `si`, `sa` and `su` erase, and those after `fa'o`, are no fault (19.13, 19.15).
 ##     So no repair adds one of those four, which would hide fault and not repair it.
 ##     Cost: no repair touches erased word, but where it touches other word.
@@ -168,6 +171,10 @@ const  #  Name words that repair tries, and marks that are no fault.
     TAG_UNREAD & " Stream " & $Selmaho.Faho,
   ]
     ## List leaves whose words CLL takes out of text, so none is fault.
+  TERMINALS_MISSPELLED = {Refusal.Letter .. Refusal.Slinkuhi}.mapIt(
+    &"{TAG_UNREAD} {Refusal.Stream} {it}"
+  )
+    ## List leaves of words that are none of lojban, for their letters alone.
 
 
 
@@ -747,6 +754,11 @@ func repairs(
     pieces = text.pieces(start..finish)
     words_held = pieces.mapIt(text[it].toLowerAscii)
     openings = (1..pieces.high).toSeq.filterIt(words_held[it-1].isQuoting)
+    misspelled =
+      if words_held.anyIt(it.isQuoting): @[]
+      else: sentences[k].leaves.filterIt(it.terminal in TERMINALS_MISSPELLED).mapIt(
+        it.words[0].start ..< it.words[^1].finish
+      )
     before = sentences[k].before_near & " "
     before_window = (if k > 0: sentences[k-1].before else: "") & " "
     after = " " & sentences[k].after_near
@@ -782,9 +794,11 @@ func repairs(
       is_opening = openings.anyIt(pieces[it].a == place.a or
           text.isSamePlace(pieces[it].a ..< pieces[it].a, place))
       ends = if is_opening: words_held else: openings.mapIt(words_held[it])
-    if place.len > 0 and Repair(span: place).isMended(texts, "", finish, edges):
+      is_stuck = misspelled.anyIt(place.len == 0 or not it.isTouching(place))
+    if place.len > 0 and not is_stuck and Repair(span: place).isMended(texts, "", finish, edges):
       result.add Repair(span: place)
     for (terminal, words) in WORDS_BY_CLASS:
+      if is_stuck and terminal != Selmaho.Zoi.toTerminal: continue
       let
         free = words.filterIt(it.strip(chars = ENDS_PIECE) notin ends)
         (word, named) = if free.len > 0: (free[0], "") else: (words[0], words[0])

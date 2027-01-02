@@ -362,7 +362,8 @@ suite "Internal: Repairs of Examples":
         "mi cusku zoi by hello", "mi cusku zoi zoi hello", "mi viska la'o gy", "la'o gy A gy le",
         "le mlatu uc viska le mi cu", "le mlatu uc viska la'o cu A cu", "zo zoi le cu do",
         "mi cusku zoi alis hello do", "mi cusku zoi 5 hello do", "mi cusku zoi si do",
-        "mi cusku zoi fa'o do", "mi cusku zoi gy hello si do"]:
+        "mi cusku zoi fa'o do", "mi cusku zoi gy hello si do", "mi cusku gy klma gy",
+        "mi cusku zo zoi gy klma gy", "mi cusku zo la'o klma do klma"]:
       checkpoint text
       check text.textsRepaired.deduplicate.sorted == text.textsRepairedSlow.sorted
 
