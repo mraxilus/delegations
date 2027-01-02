@@ -1022,9 +1022,10 @@ key do to a control, as a browser does for a page.
   says so.
 - **The program carries its font faces,** 2.3 MB of them, so a person who moves it takes them along.
   The folder for Windows holds their licence.
-- **Left out, with what each would cost:** the curve, the census, the text of the settings, a typed
-  line, and words that a screen reader says aloud. Glazier offers a field for text, and no way to
-  speak to a screen reader yet. So a person who hears the page gets nothing from the window.
+- **Left out:** the curve, the census, the text of the settings and a typed line. Glazier offers a
+  field for text, so each of them can come where somebody needs it here.
+- **Cost:** glazier has no way to speak to a screen reader yet. So a person who hears the page gets
+  nothing from the window.
 
 **A person on Windows gets the same program as one folder, and the runner starts it there.** The
 subcommand `windows` builds it on Linux, and `handWindows` of glazier lays the folder out with each
@@ -1048,6 +1049,18 @@ Verified by hand, 2027-01-01: 40 errors were planted one at a time in the module
 suite fails for 39 of them. It passes where a screen of another scale asks for no new frame, because
 Xvfb has one scale. A picture that stood one pixel aside made `--try` end with 1. The trial passed
 under Wine 9.0 too, at the scales 1 and 1.5.
+
+Verified by hand, 2027-01-02: 40 more errors were planted one at a time. They stood in the panel,
+its texts, its colours and what the window does with them. The suite fails for 39 of them. It passes
+where the panel asks for no second frame after its rows grew. The next act draws that frame anyway.
+
+- **The suite acts as a person does.** It clicks, drags, turns the wheel and presses keys at the
+  place where the last frame showed a control.
+- **It reads each text that the panel draws,** with its box, in seven sizes of the window and in
+  both languages. It makes each text longer once and twice. No text may leave the panel or stand
+  over another one.
+- **The panel takes 0.4 ms of a frame of 4.2 ms,** in a window of 1092 by 720 pixels. Measured with
+  Mesa in software under Xvfb on 4 cores, one run, 2027-01-02.
 
 Not verified: a real screen, a real card and a screen reader. No window manager runs beside the
 suite, so the suite hides the window and never minimises it.

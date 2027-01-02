@@ -157,8 +157,9 @@ for each part, by steps 1 and 2 of this list.
 
 ### Window
 
-- **It shows** the pictures of the works in a window of the system, and no page. It draws by the same
-  works, with the controls of the page beside them, and answers the keys of the same settings file.
+- **It shows** the pictures of the works in a window of the system, and no page. It draws by the
+  same works, with the controls of the page beside them. It also answers the keys of the same
+  settings file.
   `contributor/common/glazier` opens the window, tells its events, and shows the pixels. The runner
   tries the program on Windows too.
 - **Files:** `app/*window.nim`, `tests/window/`, `tools/window.nim`.
@@ -208,7 +209,7 @@ nim r tools/build.nim measure    # time of frame for each picture and fault, in 
 nim r tools/build.nim recount    # tests/costs_page.nim, which holds what each act of page costs
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
-nim r tools/build.nim window     # binaries/works_window, the pictures and their controls in a window
+nim r tools/build.nim window     # binaries/works_window, the pictures and controls in a window
 nim r tools/build.nim windows    # build/windows/teacher, as a person on Windows gets it
 binaries/works --help
 binaries/works --work:lace --picture
