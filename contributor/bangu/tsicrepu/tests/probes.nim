@@ -8,15 +8,21 @@
 ##     Unprobed: isConsonant, isVowel: they make sentences of synthetic voice, before teaching.
 ##     Unprobed: readWord: one run reads each word of passage three times at most.
 ##     Unprobed: add, finish, initSave: one run saves its file once, at its end.
-##     Unprobed: toggleSide: page alone calls it, and `probes_page.nim` counts five acts that do.
+##     Unprobed: toggleSide: page alone calls it, and `probes_page.nim` counts seven acts that do.
+##     Unprobed: begin, give, initThing, leave: acts of `probes_page.nim` count them, as its button.
+##     Unprobed: initDialogue, replace: page opens one dialogue, and file takes place of its state.
+##     Unprobed: toLine: press of key names its line once, and `sayLine` holds what line then does.
+##     Unprobed: rootMissing: page asks it once for file that person opens.
+##     Unprobed: faults, initKey, initSettings, toFile: build works them out.
 
 {.experimental: "strictFuncs".}
 
 import std/[math, sequtils]
 
+import tailor/[dialogues, lines, texts]  # For `sayLine` and `writeSettings`.
 import tallier/probes
 
-import ../app/page/[excerpts, shown, words]
+import ../app/page/[actions, excerpts, shown, words]
 import ../app/teaching/[phrases, repeats, texts]
 import ../src/tsicrepu
 import ../src/tsicrepu/recognisers
@@ -38,6 +44,7 @@ const  #  Fix speech that probes hear.
   HEIGHT_NOISE = 0.0001  ## Fix height of quiet under it.
   TEXT = "lo cicyractu"  ## Hold words that speaker says, which last longer than those pieces.
   WORD_AGAIN = 1  ## Name word that speaker says twice in reading that is judged.
+  LINE = "times on"  ## Hold line that changes setting, so its text changes too.
 
 type Audio = object  ## Define speech that listener hears.
   frames: seq[Shares]  ## Give chances of each frame.
@@ -65,6 +72,11 @@ let  #  Make speech of probes once, so no probe counts its making.
   FRAMES_ALL = Wave(samples: VOICE.wave.samples[0..<(PIECES_BEFORE+1)*SAMPLES_PIECE])
     .toSpectrum.countFrames
     ## Count frames of audio that listener gets in all, where its speech ends.
+
+
+var  #  Hold settings of person who works page by lines, which `main` fills; probes write them.
+  DIALOGUE: Dialogue[Chosen, Action]
+  TEXT_SETTINGS: string
 
 
 proc hearOpening(spectrum: Spectrum): seq[Shares] = VOICE.frames[0..<spectrum.countFrames]
@@ -160,6 +172,22 @@ proc judgeSentence() {.apart.} =
   ANSWERED += AGAIN.toTake(@[SAID]).sentences[0].slips.len
 
 
+
+#[ Ways of Input ]#
+
+proc sayLine() {.apart.} =
+  ## Do line that person typed or said, as page does before it shows what came of it.
+  DIALOGUE.say(LINE.toLine, Modality.Text)
+  ANSWERED += DIALOGUE.runs
+
+
+proc writeSettings() {.apart.} =
+  ## Read whole text of settings and write changed value into it, as page does after that line.
+  let before = TEXT_SETTINGS.readSettings(ROOT, initSettings[Action]()).settings
+  TEXT_SETTINGS = TEXT_SETTINGS.withSettings(ROOT, before, DIALOGUE.state)
+  ANSWERED += TEXT_SETTINGS.len
+
+
 template test(probe: untyped) =
   ## Run probe once, and leave by failure where it adds nothing, since it did not do its work.
   let before = ANSWERED
@@ -180,6 +208,14 @@ proc main() =
   test playCard
   test cutRepeats
   test judgeSentence
+
+  # Open page of new person last, so memory that it takes moves no count above.
+  (DIALOGUE, TEXT_SETTINGS) =
+    (initDialogue[Chosen, Action](initSettings[Action]()), TEXT_FIRST)
+  test sayLine
+  test writeSettings
+  if not TEXT_SETTINGS.readSettings(ROOT, initSettings[Action]()).settings.isOn(Action.Times):
+    quit "Text must hold what line `" & LINE & "` changed."
 
 
 main()

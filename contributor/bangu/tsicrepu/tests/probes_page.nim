@@ -75,6 +75,14 @@ proc hasFaces(): bool {.importjs:
   ##     again.
 
 
+proc write(selector, text: cstring) {.importjs: """((selector, text) => {
+  const field = document.querySelector(selector);
+  field.value = text;
+  field.form.requestSubmit();
+})(#, #)""".}
+  ## Write text into field, and send its form as Enter does.
+
+
 proc leaf(at: int): JsObject = find(cstring("[data-leaf='" & $at & "']"))
   ## Find button of syllable.
 
@@ -169,6 +177,24 @@ proc closeTimes() {.apart.} =
   drawFrames()
 
 
+proc openSettings() {.apart.} =
+  ## Open settings, so page writes each action, its keys and file.
+  "#settings-open".find.click
+  drawFrames()
+
+
+proc closeSettings() {.apart.} =
+  ## Close settings.
+  "#settings-close".find.click
+  drawFrames()
+
+
+proc typeLine(line: cstring) {.apart.} =
+  ## Write line into field and press Enter, so page reads it and changes file.
+  write("#line", line)
+  drawFrames()
+
+
 proc copyNif() {.apart.} =
   ## Write NIF of whole text for clipboard; page says later whether browser took it.
   "#copy-nif".find.click
@@ -217,6 +243,18 @@ proc main() {.async.} =
     await drawn()
     closeTimes()
     require(isHidden("#times") and not isCut(), "closeTimes")
+    await drawn()
+    openSettings()
+    require(count("#settings-actions li") > 0 and isCut(), "openSettings")
+    await drawn()
+    closeSettings()
+    require(isHidden("#settings") and not isCut(), "closeSettings")
+    await drawn()
+    typeLine("times on")
+    require(not isHidden("#times") and isCut(), "typeLine")
+    await drawn()
+    "#times-close".find.click
+    drawFrames()
     await drawn()
 
   # Speak on at end of text, then copy it, and forget it.

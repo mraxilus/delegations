@@ -63,6 +63,14 @@ proc topOf*(element: JsObject): float {.importjs: "(#.getBoundingClientRect().to
   ## Measure from top of window to top of element, in pixels.
 proc isByKey*(event: JsObject): bool {.importjs: "(#.detail === 0)".}
   ## Tell whether key made click, which browser then counts as none.
+proc isControlled*(event: JsObject): bool {.importjs:
+  "((event) => event.ctrlKey || event.metaKey)(#)".}
+  ## Tell whether person holds Ctrl, or key that Mac has in its place.
+proc isInField*(event: JsObject): bool {.importjs:
+  "((event) => !!event.target.closest?.('input, textarea'))(#)".}
+  ## Tell whether person types into field, where each key is letter of theirs.
+proc isActive*(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)@".}
+  ## Tell whether person pressed key or button just now; browser that cannot tell says so.
 proc logError*(message: cstring) {.importjs: "console.error(#)".}
   ## Write message for person who works on page.
 proc soon*(handler: proc ()) {.importjs: "setTimeout(#, 0)".}

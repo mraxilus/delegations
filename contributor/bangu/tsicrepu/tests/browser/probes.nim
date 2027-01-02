@@ -33,6 +33,34 @@ proc count*(selector: cstring): int {.importjs: "document.querySelectorAll(#).le
 proc press*(key, code: cstring, has_alt = false) {.importjs:
   "document.dispatchEvent(new KeyboardEvent('keydown', {key: #, code: #, altKey: #}))".}
   ## Press key as person does.
+proc pressIn*(id, key, code: cstring) {.importjs: """((id, key, code) => {
+  const event = new KeyboardEvent('keydown', {key, code, bubbles: true});
+  document.getElementById(id).dispatchEvent(event);
+})(#, #, #)""".}
+  ## Press key as person does whose focus is on element.
+proc writeIn*(id, text: cstring) {.importjs: """((id, text) => {
+  const field = document.getElementById(id);
+  field.value = text;
+  field.dispatchEvent(new Event('input', {bubbles: true}));
+})(#, #)""".}
+  ## Write text into field as person does, with none of its letters apart.
+proc written*(id: cstring): string = $byId(id).value.to(cstring)
+  ## Read what field holds.
+proc submit*(id: cstring) {.importjs: "document.getElementById(#).requestSubmit()".}
+  ## Send form as Enter in its field does.
+proc giveText*(id, text: cstring): Future[void] {.importjs: """(async (id, text) => {
+  const files = new DataTransfer(), input = document.getElementById(id);
+  files.items.add(new File([text], 'settings.nif.txt'));
+  input.files = files.files;
+  input.dispatchEvent(new Event('change', {bubbles: true}));
+  await new Promise(done => setTimeout(done, 20));
+})(#, #)""".}
+  ## Give page file of that text, as person who chooses it does.
+proc textStored*(): cstring {.importjs: "Object.values(localStorage).join('')@".}
+  ## Read all that page keeps in browser.
+proc breakStorage*() {.importjs:
+  "(Storage.prototype.setItem = () => { throw new Error('full'); })@".}
+  ## Let browser refuse to keep anything, as private window can.
 proc clickAt*(selector: cstring) {.importjs:
   "document.querySelector(#).dispatchEvent(new MouseEvent('click', {detail: 1, bubbles: true}))".}
   ## Click element as pointer does; plain `click()` comes as key does, with no count of clicks.
@@ -171,6 +199,8 @@ proc watchPlayed*() {.importjs: """(() => {
   };
 })()""".}
   ## Remember each sound that page plays from now on.
+proc countPlayed*(): int {.importjs: "window.sounds_played.length@".}
+  ## Count sounds that page played.
 proc countPlaying*(): int {.importjs:
   "window.sounds_played.filter(sound => sound.is_playing).length@".}
   ## Count sounds that page plays now, and did not stop.

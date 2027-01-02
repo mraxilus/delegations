@@ -15,6 +15,8 @@
 ##   | `refused`    | browser has no microphone, and file holds no audio                        |
 ##   | `missing`    | server lacks model, while microphone works                                |
 ##   | `asked`      | server lacks model, which page learns while browser asks for microphone   |
+##   | `typed`      | suite runs each action by typed line alone, then by key alone, and works  |
+##   |              | file of settings                                                          |
 ##   | `short`      | text is shorter than window of phone, in words of page as they ship       |
 ##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
 ##   |--------------|---------------------------------------------------------------------------|
@@ -34,7 +36,7 @@ when compileOption("profiler"):
 
 import std/[asyncjs, jsffi, math, sequtils, strutils]
 
-import ../../app/page/[exchanges, files, words]
+import ../../app/page/[actions, exchanges, files, words]
 from ../../app/page/browser import countBelow, firstBelow, scrollToEnd, topOf
 import ../../src/tsicrepu/[listening, waves]
 import ../suites/scorer
@@ -744,6 +746,144 @@ proc runAsked() {.async.} =
   expectThat Message.StateNoModel.isSaid, "page still says that model does not work"
 
 
+proc expectEach(way: string, ask: proc (action: Action)) {.async.} =
+  ## Hold that one way of input alone reaches each action, by what page shows after it.
+  ##   Text holds syllables and nothing is open, as before first action; last one clears page.
+  ##   Two actions ask browser for file, which it lists only after press of person.
+  ##     Event of script is no press, and nor is voice, so page says what to press (#1935).
+  template expectIs(is_done: bool, action: Action) =
+    ## Hold that action left its mark.
+    expectThat is_done, way & " runs `" & $action & "`"
+  let count_played = countPlayed()
+  ask(Action.Syllable)
+  expectIs "card".isShown and count("[data-leaf='0'][aria-pressed=true]") == 1, Action.Syllable
+  ask(Action.Play)
+  await waitFor(proc (): bool = countPlayed() > count_played)
+  ask(Action.Close)
+  expectIs not "card".isShown, Action.Close
+  for is_open in [true, false]:
+    ask(Action.Times)
+    expectIs "times".isShown == is_open, Action.Times
+    ask(Action.Change)
+    expectIs "settings".isShown == is_open, Action.Change
+  ask(Action.Line)
+  expectIs isFocused("#line"), Action.Line
+  ask(Action.Text)
+  await waitFor(proc (): bool = Message.SpeechCopied.isSaid)
+  expectIs $textCopied() == text("heard").replace(" ", ""), Action.Text
+  ask(Action.Nif)
+  await nextFrame()
+  expectIs ($textCopied()).startsWith("(.nif"), Action.Nif
+  ask(Action.Save)
+  await waitFor(proc (): bool = Message.SettingsGiven.isSaid)
+  for (action, button) in {Action.Open: "#open", Action.Load: "#settings-open-file"}:
+    ask(action)
+    expectIs Message.LinePress.isSaid and isFocused(cstring(button)), action
+  ask(Action.Change)
+  for message in [Message.SpeechStop, Message.SpeechListen]:
+    ask(Action.Listen)
+    await waitFor(proc (): bool = text("listen") == message.words)
+  ask(Action.Clear)
+  expectIs count(".leaf") == 0, Action.Clear
+
+
+proc typeLine(line: string) =
+  ## Write line into field and press Enter.
+  writeIn("line", cstring(line))
+  submit("line-form")
+
+
+func toLine(action: Action): string =
+  ## Write line that runs action, and that turns switch.
+  case action
+  of Action.Syllable: $action & " 1"
+  of Action.Times: $action & " " & FLIP
+  else: $action
+
+
+proc runTyped() {.async.} =
+  ## Reach each action by typed line alone, then by key alone, and change, lose and bring back file.
+  watchPage()
+  watchPlayed()
+
+  # Ask empty page, type what nobody knows, and let slip of finger wait for yes.
+  for (line, message) in {
+    "text": Message.LineNothing, "play": Message.LineNoCard, "syllable 1": Message.LineNoSyllable
+  }:
+    typeLine(line)
+    expectThat message.isSaid, "`" & line & "` has nothing to take; got `" & text("status") & "`"
+  typeLine("fly")
+  expectThat "“fly”" in text("status"), "page knows no `fly`; got `" & text("status") & "`"
+  typeLine("")
+  typeLine("before")
+  expectThat Message.SettingsFirst.isSaid, "no text came before first one"
+  await hear(SPOKEN)
+  typeLine("cleer")
+  expectThat count(".leaf") > 0 and not Message.StateDone.isSaid, "near miss empties nothing"
+  typeLine("yes")
+  expectThat count(".leaf") == 0, "`yes` lets it run"
+
+  # Reach each action by lines, then by keys that file gives.
+  await hear(SPOKEN)
+  await expectEach("line", proc (action: Action) = typeLine(action.toLine))
+  await hear(SPOKEN)
+  var keys: seq[Key[Action]]
+  for action in Action:
+    let chord = "Alt+" & chr(ord('A') + ord(action))
+    keys.add initKey(chord, action, (
+      case action
+      of Action.Syllable: @[initText("1")]
+      of Action.Times: @[initThing(FLIP)]
+      else: @[]))
+  let given = initSettings[Action]().toFile(ROOT, [Action.Times], keys)
+  proc pressAlt(action: Action) =
+    ## Press key that file gives to action.
+    let letter = $chr(ord('A') + ord(action))
+    press(cstring(letter.toLowerAscii), cstring("Key" & letter), has_alt = true)
+  await giveText("settings-file", cstring(given))
+  await expectEach("key", pressAlt)
+
+  # Take text of new person by key and by line, and bring back each one that stood there.
+  for action in [Action.Before, Action.Reset]:
+    pressAlt(action)
+    expectThat $textStored() == TEXT_FIRST, "key runs `" & $action & "`"
+    await giveText("settings-file", cstring(given))
+  typeLine("reset")
+  expectThat $textStored() == TEXT_FIRST, "line runs `reset`"
+  typeLine("before")
+  expectThat $textStored() == given, "line runs `before`"
+  typeLine("reset")
+
+  # Change file by hand and by line, and read what browser keeps.
+  typeLine("settings")
+  typeLine("times on")
+  expectThat "(times on)" in "settings-text".written and "times".isShown, "line writes into file"
+  expectThat $textStored() == "settings-text".written, "browser keeps file"
+  writeIn("settings-text", cstring(TEXT_FIRST.replace("Alt+P", "F2") & "(oops"))
+  expectThat not "times".isShown, "file closes times"
+  expectThat text("times-key") == "F2", "button shows key of file; got `" & text("times-key") & "`"
+  expectThat text("settings-problems").len > 0, "page names line that it cannot read"
+  press("F2", "F2")
+  expectThat "times".isShown, "key of file opens times"
+  let own = "settings-text".written
+  await giveText("settings-file", "ni'o")
+  expectThat Message.SettingsForeign.isSaid and "settings-text".written == own,
+      "file with no settings changes nothing"
+  typeLine("reset")
+  for text in [own, given, TEXT_FIRST, own]:
+    discard byId("settings-before").click()
+    expectThat "settings-text".written == text, "button goes round over each text of before"
+
+  # Type into field, where letter calls no action, and let browser refuse to keep text.
+  pressIn("line", "/", "Slash")
+  expectThat not isFocused("#line"), "key that types something stays with field"
+  press("/", "Slash")
+  expectThat isFocused("#line"), "it reaches field from elsewhere"
+  breakStorage()
+  writeIn("settings-text", cstring(TEXT_FIRST))
+  expectThat text("settings-problems") == Message.SettingsLost.words, "page says that text is lost"
+
+
 proc runShort() {.async.} =
   ## Hold that text of one phrase, and of four, stays in place beside sidebar on phone.
   ##   Fault that it pins: buttons took one line in place of two there, and text went up by 37
@@ -759,6 +899,8 @@ proc runStretched() {.async.} =
   let width = $DOCUMENT.body.getAttribute(cstring("data-width")).to(cstring)
   expectThat $WINDOW.innerWidth.to(int) == width, "window is `" & width & "` wide"
   discard byId("times-open").click()
+  discard byId("settings-open").click()
+  writeIn("settings-text", "(oops")  # Page then says what is wrong with it.
   await hear(SPOKEN)
   discard DOCUMENT.querySelector(cstring(".leaf.gap")).click()
   DOCUMENT.querySelector(cstring("details")).open = true
@@ -770,6 +912,7 @@ proc runStretched() {.async.} =
   # Read long text with sidebar closed, then with each part of it open.
   discard byId("card-close").click()
   discard byId("times-close").click()
+  discard byId("settings-close").click()
   await waitFor(proc (): bool = isSettled(false))
   await checkShort()
   repeatHeard(COPIES_HEARD)
@@ -791,6 +934,7 @@ proc run() {.async.} =
   of "refused": await runRefused()
   of "missing": await runMissing()
   of "asked": await runAsked()
+  of "typed": await runTyped()
   of "short": await runShort()
   of "stretched": await runStretched()
   else: expectThat false, "mode has suite; got `" & mode & "`"

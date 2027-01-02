@@ -36,6 +36,8 @@ suite "Internal: Build of page":
       discard "<p data-word=\"NoMessage\"></p>".filledWords(Language.English)  # Names no message.
     expect ValueError:
       discard "<p data-word=\"BarTimes\">x</p>".filledWords(Language.English)  # Not empty.
+    expect ValueError:
+      discard "<p data-word-title=\"BarTimes\"></p>".filledWords(Language.English)  # Not in list.
 
 
   test "page shows each message that shell names, in language that page names":

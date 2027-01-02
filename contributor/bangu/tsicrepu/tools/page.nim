@@ -96,7 +96,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in style: `@EMBED:<file>@`.
   TOKEN_STYLE* = "@STYLE@"  ## Hold token of shared style in shell.
   TOKEN_SCRIPT* = "@SCRIPT@"  ## Hold token of script in shell.
-  ATTRIBUTES_WORDS* = ["aria-label", "content"]
+  ATTRIBUTES_WORDS* = ["aria-label", "content", "placeholder"]
     ## Hold each attribute that shows words; mark `data-word-<attribute>` names its message.
 
 
@@ -166,11 +166,17 @@ func escapeMarkup(text: string): string =
 func filledWords*(shell: string, language: Language, as_stretched = false): string =
   ## Write words of message that each mark of shell names: in its attribute, or in its element.
   ##   Drive asks for them stretched, since this program is built once, for page as it ships.
-  ##   Refuse mark that names no message, and marked element that is not empty.
+  ##   Refuse mark that names no message or other attribute, and marked element that is not empty.
   func given(message: Message): string =
     let words = message.words(language)
     escapeMarkup(if as_stretched: words.stretched else: words)
 
+  const mark_any = " data-word-"
+  var count = 0
+  for attribute in ATTRIBUTES_WORDS: count += shell.count(mark_any & attribute & "=\"")
+  if count != shell.count(mark_any):
+    raise newException(ValueError, "Each mark should name attribute of `" &
+        ATTRIBUTES_WORDS.join("`, `") & "`, since build would leave other one empty.")
   result = shell
   for attribute in ATTRIBUTES_WORDS:
     let mark = " data-word-" & attribute & "=\""
@@ -398,7 +404,7 @@ proc runDrive(): int =
   var is_passed = true
   for (mode, width) in {"recordings": WIDTH_WINDOW, "refused": WIDTH_WINDOW, "short": WIDTH_PHONE}:
     if not chromium.passesSuite(page, suite, mode, width, [FLAG_SOUND]): is_passed = false
-  for mode in ["microphone", "first", "cleared", "paced", "lost", "missing", "asked"]:
+  for mode in ["microphone", "first", "cleared", "paced", "lost", "missing", "asked", "typed"]:
     let
       root = if mode in ["missing", "asked"]: DIRECTORY_MISSING else: DIRECTORY_PAGE
       ending = if mode == "cleared": "" else: "%noloop"  # Microphone goes on while suite clears.
