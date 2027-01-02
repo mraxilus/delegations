@@ -1191,6 +1191,11 @@ travel | 1
 state | tab-after-aside
 key | /
 type | o
+over | axes | 0
+press | middle
+lift | middle
+type | z
+state | typed-after-aside
 click | axes | 0
 key | /
 key | Backspace
