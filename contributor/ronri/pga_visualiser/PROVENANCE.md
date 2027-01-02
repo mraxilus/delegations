@@ -784,7 +784,7 @@ Five rules go with it:
 - a press beside each control leaves the place of Tab where it was, on a control or on the view.
   A link is such a control;
 - the right and the middle button take the keyboard from a control as the left one does, and press
-  nothing;
+  nothing. On Windows a field that a person types in keeps it from the middle one, as on the page;
 - a button whose word turns, as `edit` to `save`, is one button (`LUT_ID_BY_WORDING`);
 - the name of an object stands between its box and its buttons, though Tab does not stop there;
 - a sheet that shuts gives the keyboard to nobody. Dear ImGui gives it to another window.
@@ -2481,7 +2481,8 @@ to add an entry touches two files. The kind is registered *gated* (repository is
 `fd13a1e8923a0a7077b404fc36fd063b25a0c0b5` of the `docking` branch of `ocornut/imgui`, MIT licence,
 cloned into `dependencies/imgui` and never committed. A compiler flag sets `IMGUI_USE_WCHAR32`,
 because the notation carries bold operands past a 16-bit `ImWchar`. An edit to `imconfig.h` would
-not survive a reclone. `checkImgui` reads the `HEAD` of the checkout, and refuses by name.
+not survive a reclone. `checkImgui` reads the `HEAD` of the checkout, and refuses by name. A shallow
+clone cannot serve, because the pin sits behind the head of a branch.
 
 **`tools/window.nim` builds the window, by the steps of `glazier/builds`.** The build script imports
 no package, since it runs before any package stands. So its `desktop` and `windows` start that
@@ -2491,14 +2492,11 @@ The build script adds the flags of each run behind it, and holds no setting of e
 **SDL3 is release 3.4.22, from the archive of its publisher, and its SHA-256 binds each byte.** The
 pin is that of glazier, whose record says why, and which part of SDL3 each package serves. It lands
 in `build/sdl3`, a prefix inside the tree, so no step needs root. Rejected: SDL3 3.2, whose series
-got no fix since 2026-01-01.
+got no fix since 2026-01-01. Cost: an SDL3 that the machine holds already serves nobody, also where
+it is of that version.
 
-**Dear ImGui arrives as no package either, so the same program clones it at its pin**, and refuses a
-checkout at another commit. A shallow clone cannot serve, because the pin sits behind the head of a
-branch.
-
-`system` prints the packages that all of this needs. Cost: that list copies the one of glazier by
-hand. A package that glazier adds then fails the build here, by its name, until somebody adds it.
+`system` prints the packages that all of this needs. That list copies the one of glazier, and
+`test_windows.nim` refuses it where it lacks one.
 
 **The renderer owns the OpenGL names, and draws the records of `mesh` through them, one program for
 each record kind.** Each program has a vertex shader that widens compact records over static corner
@@ -2584,7 +2582,8 @@ needs no library beside it.
 The zip holds the font faces, the licence of this project, and the licence of each part whose terms
 ask for it. Glazier names those of the parts that it brings, as SDL3 and zlib. `LICENCES` of
 `tools/window.nim` names the others. A text for the person says how to start the program, and which
-commit it comes from.
+commit it comes from. Cost: glazier lists the parts of SDL3 by hand, and no check reads its archive
+for another. So a new SDL3 could bring a part whose text the zip lacks.
 
 Dear ImGui holds two more font faces inside its source, ProggyClean and ProggyForever. The build
 composes their licence from the notices in that source. The library of PGA has its own copy of the
@@ -2617,14 +2616,16 @@ Rejected: a list of states that may differ, since it would hide each other fault
 **The windows go one by one under Wine.** Programs of one system of Wine share its clipboard, so one
 pastes what another copied. They share the screen of the first one too, so a window that closes can
 stop another. Rejected: a system of Wine for each, since one takes 690 MB. Cost: `wine` takes 8 min
-on 4 cores, and took 4 min with one window for each core.
+on 4 cores, and took 4 min with one window for each core. Nothing waits for Wine to end between two
+windows, as `prepareWine` of glazier asks, and none of 90 stopped for it.
 
-*Checked.* Verified by `wine` on 2027-01-02. All 36 scripted runs passed. All 402 states of the
-scripts equalled the page, in logs and in pictures: 368 at scale 1, and 17 each at 1.25 and 1.5.
+*Checked.* Verified by `wine` on 2027-01-02. All 36 scripted runs passed. All 403 states of the
+scripts equalled the page, in logs and in pictures: 369 at scale 1, and 17 each at 1.25 and 1.5.
 Wine drew through Mesa 25.2.8.
 
 Verified by two breaks. With the rule of Linux for a drag past a field, `text-dragged-below` and
-`text-dragged-above` differ. Where Tab ignores the middle button, `tab-after-aside` does.
+`text-dragged-above` differ. Where Tab ignores the middle button, `tab-after-aside` does. Where that
+button takes the keyboard from a field, `typed-after-aside` does.
 
 A saved scene loads from a path of 258 bytes with letters past ASCII. Verified by a break on
 purpose: with paths cut at 255 bytes, `--drive-load` fails.
