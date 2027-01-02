@@ -200,6 +200,8 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
   ##   It stands as word of editor does: word, bar of its colour, and small label under both.
   ##   It keeps its height in window as tags over it fill one row more, or one row less: before card
   ##       opens, since sidebar then holds it where it stands.
+  ##     Page at its top cannot scroll up for row that goes, so it is held again once card is open.
+  ##       Bar of phone grew by then, and gives that room.
   ##     Line that asks for name of thing comes into view instead, where thing has none.
   ##     Cost: where row of gismu itself breaks, it stands further left or right than before.
   ##   Bar is filled as far as confidence goes, and label names it.
@@ -211,8 +213,10 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
       timed(Work.Tag, event, proc() =
         let top = event.currentTarget.topDrawn
         toggle(gismu)
-        if TAGGING_PAGE.hosts.name.problem.hidden.to(bool): event.currentTarget.holdAt(top)
-        read(gismu)))
+        let is_named = TAGGING_PAGE.hosts.name.problem.hidden.to(bool)
+        if is_named: event.currentTarget.holdAt(top)
+        read(gismu)
+        if is_named: event.currentTarget.holdAt(top, slack = 1)))
   let (line, fill, label) = (make("span", "line"), make("i"), make("span", "label"))
   fill.style.width = cstring($suggestion.confidence.get(0) & "%")
   discard line.append(fill)

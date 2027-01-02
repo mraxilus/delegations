@@ -170,19 +170,21 @@ proc topDrawn*(element: JsObject): float = element.getBoundingClientRect().top.t
   ## Read how far element stands under top of window.
 
 
-proc holdAt*(element: JsObject, top: float) =
+proc holdAt*(element: JsObject; top: float; slack = 0.0) =
   ## Scroll page until element stands so far under top of window again, as before act moved it.
   ##   Bar of phone takes second row beside sidebar, so element goes under bar where that reaches.
   ##   Browser scrolls by whole pixels, so part of pixel can stay.
+  ##     Sidebar remembers part that it owes, so after it, slack of one pixel counts none twice.
+  ##   Element that bar would hide, and that sidebar put lower, stays there (#1920D4).
   ##   Page with no room left to scroll gets what it lacks at its foot, as sidebar gives it for its
   ##       own change, and next change of sidebar takes that back.
   ##   Sibling: `held` and `moved` of `ricysoho/sidebar`, which hold element only while sidebar
   ##       changes, and which other projects cannot reach (II.9).
   let
     (page, root) = (DOCUMENT.querySelector(cstring(".page")), DOCUMENT.documentElement)
-    bar = DOCUMENT.querySelector(cstring(".bar")).getBoundingClientRect()
-    shift = round(element.topDrawn - max(top, bar.bottom.to(float)))
-  if shift == 0: return
+    foot = DOCUMENT.querySelector(cstring(".bar")).getBoundingClientRect().bottom.to(float)
+    shift = round(element.topDrawn - max(top, foot))
+  if abs(shift) <= slack or (top < foot and shift > 0): return
   let
     wanted = WINDOW.scrollY.to(float) + shift
     lacking = wanted + root.clientHeight.to(float) - root.scrollHeight.to(float)
