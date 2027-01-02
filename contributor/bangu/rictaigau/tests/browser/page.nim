@@ -74,5 +74,8 @@ proc scrolledTo*(top: float) {.importjs: "window.scrollTo(0, #)".}
   ## muvdu le papri lo nu le gapru be le se viska cu zvati `top`
 proc storedTo*(key, value: cstring) {.importjs: "localStorage.setItem(#, #)".}
   ## le samtci cu ralte `value`
+proc typed*(node: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
+  "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
+  ## basti le selci'a ne'i pa stuzi be lo nu ciska
 proc unfocused*(node: JsObject) {.importjs: "#.blur()".}
   ## vimcu le cuxna le dacti gi'e mulno le valsi poi ca'o se ciska to `#1489D7` toi
