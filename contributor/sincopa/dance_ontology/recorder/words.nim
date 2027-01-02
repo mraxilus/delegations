@@ -219,6 +219,12 @@ func stripShown*(language: Language, limb: string): string =
 
 #[ Words of App ]#
 
+func versionShown*(language: Language; app, program: int): string =
+  ## Say which app this is, and which program it brings for bands.
+  case language
+  of Language.English: &"App {app}, with band program {program}"
+
+
 func nightShown*(language: Language, seconds: int): string =
   ## Write time that night takes so far, with its hours.
   case language

@@ -4,6 +4,7 @@
 ##   So is one line that is laid out, and one text that breaks anew as person resizes window.
 ##   So is one frame of pane, which window draws some sixty times in each second.
 ##   So is one frame of controls, which goes with it, and one motion of pointer over them.
+##   So is one frame whose long graph slid, as in timeline that person drags.
 ##   So is one letter that seeks entry of open list, with its frame.
 ##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
@@ -53,6 +54,9 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
   STRIP = Box(left: 10, top: 10, right: 60, foot: 30_000, radius: 8)
     ## Set panel of which patch shows top alone.
   POINTS_CURVE = 200  ## Count points of curve that goes over panel.
+  POINTS_GRAPH = 5_000  ## Count points of graph, as record of three minutes has them in timeline.
+  (WAY_BEGUN, WAY_SLID, WAY_BROUGHT) = (-7.0, -14.0, -270.0)
+    ## Set how far graph slides: at first, within block that was inked then, and on to next one.
   LINE_FIGURES = 80  ## Count letters of line.
   (LOOKUPS, RULES) = (30, 5)
     ## Count lookups that look at neighbours, and rules of each; Commit Mono states 149 rules.
@@ -237,7 +241,7 @@ var  #  Hold rooms that program keeps, since they are too large for stack.
   STEPS: seq[StepOutline]
   GLYPHS: Glyphs
   FIGURES: array[LINE_FIGURES, uint16]
-  PLAN: Plan
+  PLAN, PLAN_GRAPH: Plan
   PIXELS: array[PATCH_PANEL.width*PATCH_PANEL.height, uint8]
 
 
@@ -370,6 +374,29 @@ proc addFrameSame() {.apart.} = addFrame(0)
 
 proc addFrameDragged() {.apart.} = addFrame(0.3)
   ## Draw frame whose curve alone changed, as while person drags it.
+
+
+proc addGraph(across: float) =
+  ## Add graph that runs past window on both sides, slid so far, as one frame.
+  PLAN_GRAPH.begin(1, (1440, 900))
+  PLAN_GRAPH.addLine(
+    (0..<POINTS_GRAPH).mapIt(Place(x: float(it) - 1_000 + across, y: 60 + float(it * it mod 90))),
+    Colour(blue: 1, alpha: 0.9),
+    1.5
+  )
+  PLAN_GRAPH.clean
+
+proc addGraphFirst() {.apart.} = addGraph(0)
+  ## Draw first frame of graph, which inks as much of it as shows.
+
+proc addGraphBegun() {.apart.} = addGraph(WAY_BEGUN)
+  ## Draw frame whose graph slides for first time, which inks it in blocks.
+
+proc addGraphSlid() {.apart.} = addGraph(WAY_SLID)
+  ## Draw frame whose graph slid and shows nothing new, as most frames of drag do.
+
+proc addGraphBrought() {.apart.} = addGraph(WAY_BROUGHT)
+  ## Draw frame that brings new block of graph into sight, which is slowest one later in drag.
 
 
 proc layControls() {.apart.} =
@@ -508,6 +535,12 @@ proc main() =
   doAssert PLAN.stores.mapIt(it.rank) == ranks and ranks[0] > 10, "Same frame must ink nothing."
   addFrameDragged()
   doAssert PLAN.stores[Stay.Moving].rank > ranks[1], "Curve that moves must be inked anew."
+  for probe in [addGraphFirst, addGraphBegun]: probe()
+  let rank = PLAN_GRAPH.stores[Stay.Moving].rank
+  addGraphSlid()
+  doAssert rank > 0 and PLAN_GRAPH.stores[Stay.Moving].rank == rank, "Graph must keep its ink."
+  addGraphBrought()
+  doAssert PLAN_GRAPH.stores[Stay.Moving].rank > rank, "New part of graph must be inked."
   layControls()
   moveOver()
   layControls()

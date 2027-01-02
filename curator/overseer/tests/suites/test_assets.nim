@@ -202,9 +202,16 @@ suite "Assets":
 
     func isPinned(whole: string): bool =
       ## Judge whether any folder of address is whole commit, or ends with version.
+      ##   Address of jsDelivr can name commit after repository, as `gh/<owner>/<name>@<commit>`.
+      func isCommit(part: string): bool = part.len == 40 and part.allCharsInSet(HexDigits)
+        ## Judge whether part is whole commit.
+
       if whole.isPackageAndroid: return true
       let folders = whole.split('/')[3..^2]  # past scheme and host, short of file name
-      folders.anyIt(it.isVersion or (it.len == 40 and it.allCharsInSet(HexDigits)))
+      if whole.startsWith("https://cdn.jsdelivr.net/gh/") and folders.len > 2:
+        let parts = folders[2].split('@')
+        if parts.len == 2 and parts[1].isCommit: return true
+      folders.anyIt(it.isVersion or it.isCommit)
 
     # Judge every row of both tables.
     for (_, prefix, _, _) in ASSETS: check prefix.isPinned
@@ -233,6 +240,15 @@ suite "Assets":
     # Take folder of source named as branch is, where commit stands before it.
     check ("https://raw.githubusercontent.com/o/r/" & commit & "/src/main/font.ttf").isPinned
     check not ("https://huggingface.co/o/r/resolve/" & commit[0..^2] & "/model.onnx").isPinned
+
+    # Take commit after name of repository, and never short one, whose bytes host can move.
+    check ("https://cdn.jsdelivr.net/gh/o/r@" & commit & "/fonts/font.otf").isPinned
+    for moving in [
+      "https://cdn.jsdelivr.net/gh/o/r@" & commit[0..^2] & "/fonts/font.otf",
+      "https://cdn.jsdelivr.net/gh/o/r@main/icons@" & commit & "/font.otf",
+      "https://raw.githubusercontent.com/o/r/feature@" & commit & "/font.otf",
+    ]:
+      check not moving.isPinned
 
 
   test "asset nobody declared is finding naming what was asked for":
