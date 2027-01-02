@@ -211,10 +211,12 @@ when not defined(js):
     ## Say how far along its text pointer stands, from start of room.
     ##   Over line of text it stands before its start, and under it past its end, as on page. Field
     ##       is higher than that line, so its own edges count so too.
-    let top = room.y + 0.5 * (room.height - line.height)
-    if y < top: -Inf
-    elif y >= top + line.height: Inf
-    else: x - room.x
+    ##   Browser on Windows goes by its place along line alone.
+    when not defined(windows):
+      let top = room.y + 0.5 * (room.height - line.height)
+      if y < top: return -Inf
+      if y >= top + line.height: return Inf
+    x - room.x
 
 
   func textMarked(caret: Caret): string =
