@@ -3242,6 +3242,16 @@ proc looked(element: JsObject) =
   element.lookSet(lookNow())
 
 
+proc isColourless(element: JsObject): bool =
+  ## jdice lo du'u lo skari po'o cu frica fi le se jarco be pa pagbu .e le ca se jarco
+  let was = element.lookOf
+  was >= 0 and (was xor lookNow()) == Layer.Colours.bit
+proc recoloured(element: JsObject) =
+  ## pa pagbu cu cpacu lo skari po'o gi'e ba'o denpa to `coloured` toi
+  element.toggled(CLASS_HIDDEN[Layer.Colours], (HIDDEN and Layer.Colours.bit) != 0)
+  element.lookSet(lookNow())
+
+
 proc columns(view: View, u: int): JsObject =
   ## pixra ro valsi pe le pagbu `u` ta'i pa stuzi be lo selci'a be'o .e lo cmene be le selma'o
   ##     .e lo linji
@@ -5740,6 +5750,9 @@ proc relooked(flow: Flow, slots: seq[Slot], limit: float) =
       discard prior.elements[last].rect
       if isOver: break
     count += weight
+    if view.is_loaded[u] and view.elements[u].isColourless:
+      view.elements[u].recoloured
+      continue
     view.elements[u].woken
     if not view.is_loaded[u]:
       # pa pagbu be pa se sitna cu jarco le pu tarmi ze'a lo nu denpa ti
@@ -8356,23 +8369,28 @@ proc switched(flow: Flow, layer: Layer, is_shown: bool) =
 proc coloured(flow: Flow, is_shown: bool) =
   ## jarco ja mipri lo skari be lo valsi .e lo linji to `#2368` toi
   ##   .i pa skari cu galfi le stuzi be no da
-  ##   .i se ki'u bo ro pagbu poi se pixra cu cenba ca le nu danre gi'e na denpa `relooked`
+  ##   .i se ki'u bo ro pagbu poi se viska cu cenba ca le gunka be le nu danre
+  ##   .i ro drata pagbu cu cenba ba le bavla'i pixra to `relooked` toi
+  ##   .i ki'u bo le skami da'i cu pixra ro pagbu ze'a `18–20 ms` ca pa pixra to `#1489` toi
   ##   .i ji'a le mlana .e le liste be lo valsi poi se sisku cu cenba
   ##   .i le liste be ro skari cu stali ki'u lo nu ri ctuca lo nu pa skari cu sinxa ma kau
-  let was = lookNow()
+  let was = HIDDEN
   HIDDEN = if is_shown: HIDDEN and not Layer.Colours.bit else: HIDDEN or Layer.Colours.bit
   for id in [cstring("side"), "palette-list"]:
     byId(id).toggled(CLASS_HIDDEN[Layer.Colours], not is_shown)
-  if flow.isNil or was == lookNow(): return
-  proc recoloured(element: JsObject) =
-    ## galfi le skari be pa pagbu poi ro drata se jarco be ke'a cu du le ca se jarco
-    if element.lookOf != was: return
-    element.toggled(CLASS_HIDDEN[Layer.Colours], not is_shown)
-    element.lookSet(lookNow())
-  for view in flow.views:
-    for u, element in view.elements:
-      if view.is_loaded[u] or element.isStale: element.recoloured
-  if flow.ahead.isSome: flow.ahead.get.element.recoloured
+  if flow.isNil or was == HIDDEN: return
+  let height = heightView()
+  var seen: seq[Slot]  # ro stuzi cu se tcidu pu lo nu ciska ki'u lo nu le skami na ganra
+  for c, chunk in flow.chunks:
+    if not flow.is_chunk_near[c]: continue
+    for (view, u) in chunk.slotsChunk:
+      if not view.is_loaded[u]: continue
+      let r = view.elements[u].rect
+      if r.bottom.to(float) > 0 and r.top.to(float) < height: seen.add (view, u)
+  for (view, u) in seen:
+    if view.elements[u].isColourless: view.elements[u].recoloured
+  flow.place_drawn = none((float, float, float))
+  flow.loadLater
 
 
 proc lettered(flow: Flow, font: Font) =

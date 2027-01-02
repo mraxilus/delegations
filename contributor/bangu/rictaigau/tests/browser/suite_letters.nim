@@ -32,6 +32,9 @@ const  # lo stodi pe le cipra
   TEXT_COLOURED = "mi noi nelci do cu klama re zarci pu lo nu do cadzu .i la .djan. cusku lu .ui " &
       "ko'a melbi .i mi'o klama le zarci li'u\n\nmi klama le cu"
     ## pa selci'a poi vasru pa linji be ro skari .e pa clani se sitna .e pa srera
+  TEXT_PLAIN = "mi klama le zarci"  ## pa selci'a poi cmalu gi'e vasru lo valsi be re skari
+  COUNT_PLAIN = 40  ## le klani be lo ju'agri poi zmadu le se viska
+  SHARES_PAGE = [0.3, 0.6, 1.0]  ## ro stuzi poi le cipra cu muvdu fi ke'a ta'i le pagbu be le papri
   KEYS_TYPED = [cstring("m"), "i", " "]  ## ro lerfu poi zbasu pa cnino pagbu
   SIZE_SCRIPT = 29.0  ## le ni lo lerfu pe la zbalermorna cu barda ta'i `px` to `#2342D4` toi
   (SPREAD_MOST, WHITE_LEAST) = (0.06, 0.18)
@@ -88,18 +91,21 @@ proc chosen(setting, value: cstring) {.importjs:
   ## danre pa batke be pa se cuxna
 proc colour(node: JsObject): cstring {.importjs: "getComputedStyle(#).color".}
   ## le skari be lo lerfu pe pa dacti
-proc hued(selector: cstring): seq[int] {.importjs: "(function(q) { " &
+proc hued(selector: cstring, is_seen = false): seq[int] {.importjs: "(function(q, y) { " &
   "var root = getComputedStyle(document.documentElement), probe = document.createElement('i'); " &
   "document.body.append(probe); var hues = ['pred', 'sumti', 'num', 'tag', 'link'].map(" &
   "function(n) { probe.style.color = root.getPropertyValue('--c-' + n); " &
   "return getComputedStyle(probe).color; }); probe.remove(); " &
   "var counts = hues.map(function() { return 0; }); " &
   "document.querySelectorAll(q + ', ' + q + ' *').forEach(function(e) { " &
-  "if (!e.getClientRects().length) return; [null, '::before', '::after'].forEach(function(p) { " &
+  "if (!e.getClientRects().length) return; var r = e.getBoundingClientRect(); " &
+  "if (y && (r.bottom <= 0 || r.top >= innerHeight)) return; " &
+  "[null, '::before', '::after'].forEach(function(p) { " &
   "var s = getComputedStyle(e, p), t = [s.color, s.backgroundColor, s.backgroundImage, " &
   "s.borderTopColor, s.borderLeftColor].join(' '); hues.forEach(function(h, k) { " &
-  "if (t.includes(h)) counts[k] += 1; }); }); }); return counts; })(#)".}
-  ## le klani be lo dacti poi se viska gi'e se skari pa skari be pa klesi be'o ta'i ro skari
+  "if (t.includes(h)) counts[k] += 1; }); }); }); return counts; })(#, #)".}
+  ## le klani be lo dacti poi se pixra gi'e se skari pa skari be pa klesi be'o ta'i ro skari
+  ##   .i va'o lo nu `is_seen` cu jetnu kei lo dacti poi se viska po'o cu se kancu
 proc width(node: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
 proc top(node: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
@@ -283,14 +289,16 @@ proc runSuite() {.async.} =
   expectThat hues.allIt(it > 0), "text shows colour of each kind at first; got `" & $hues & "`"
   expectThat hues_side.foldl(a + b) > 0, "card shows colour of its word; got `" & $hues_side & "`"
   editor.keyed("KeyK")
-  expectThat cstring("#editor").hued.foldl(a + b) == 0 and cstring("#side").hued.foldl(a + b) == 0,
-      "key takes each colour off text and card in its own task; got `" &
-      $cstring("#editor").hued & "` and `" & $cstring("#side").hued & "`"
+  expectThat cstring("#editor").hued(is_seen = true).foldl(a + b) == 0 and
+      cstring("#side").hued.foldl(a + b) == 0, "key takes each colour off text in view and card " &
+      "in its own task; got `" & $cstring("#editor").hued(is_seen = true) & "` and `" &
+      $cstring("#side").hued & "`"
   expectThat node("#editor .w.stop").colour == red, "mistake stays red"
   await settled()
   await nextFrame()
   expectThat queryAll("#editor .w, #editor .cell i").mapIt((it.top, it.width)) == places,
       "no word and no bar moves as colours go"
+  expectThat cstring("#editor").hued.foldl(a + b) == 0, "parts near view follow with no key"
   selected(0, 0)
   for key in KEYS_TYPED: editor.inputted("insertText", key)
   await settled()
@@ -315,6 +323,37 @@ proc runSuite() {.async.} =
   await nextFrame()
   expectThat cstring("#editor").hued.allIt(it > 0), "second press brings colours back"
   ended "Colours of kinds go and come with one key, and nothing else changes"
+
+  # ca lo clani se ciska ro se viska po'o cu cenba ca le nu danre to `coloured` toi
+  #   .i ki'u bo le skami da'i cu pixra ro pagbu ca pa pixra ze'a lo zmadu be `8.33 ms`
+  selected(0, current().text.len)
+  editor.inputted("insertText", cstring(TEXT_COLOURED & ("\n\n" & TEXT_PLAIN).repeat(COUNT_PLAIN)))
+  await settled()
+  for top in [0.0, heightPage(), 0.0]:
+    scrolledTo(top)
+    await nextFrame()
+    await nextFrame()
+    await settled()
+  expectThat cstring("#editor").hued(is_seen = true).allIt(it > 0), "long text shows colours again"
+  editor.keyed("KeyK")
+  expectThat cstring("#editor").hued(is_seen = true).foldl(a + b) == 0,
+      "key takes each colour off parts in view in its own task"
+  expectThat cstring("#editor").hued.foldl(a + b) > 0, "parts out of view wait for a later task"
+  await settled()
+  for share in SHARES_PAGE:
+    scrolledTo(share * heightPage())
+    await nextFrame()
+    await nextFrame()
+    await settled()
+    expectThat cstring("#editor").hued(is_seen = true).foldl(a + b) == 0,
+        "part that comes into view shows no colour of kind, at `" & $share & "` of page"
+  editor.keyed("KeyK")
+  scrolledTo(0)
+  await nextFrame()
+  await nextFrame()
+  await settled()
+  expectThat cstring("#editor").hued(is_seen = true).allIt(it > 0), "parts take their colours back"
+  ended "Key changes colours of parts in view at once, and each other part after it"
 
   # le selci'a poi le papri cu jarco ke'a pu lo nu le samtci cu cfari cu ponse le mintu lerfu
   for font in Font:
