@@ -2075,6 +2075,8 @@ suite "Hooks":
       (whole.replace(line_group, " ·"), "says what it is for"),
       (whole.replace(line_group, "\n\nOne profiler."), "says what it is for"),  # line of its own
       (whole.replace(line_group, " · " & "word ".repeat(25) & "end."), "says what it is for"),
+      (whole.replace("**[Lojban (#1605)](https://x/issues/1605)**", "**Lojban**"),
+        "links its shared issue"),
       (whole.replace(group_b & own, own & group_b), "`curator/01C` in neither"),  # group too low
       (whole.replace(own & rest, rest & own), "stand in order `## Groups`"),
       (whole.replace(group_a & group_b, group_b & group_a), "stand in order of first row"),
@@ -5992,8 +5994,36 @@ suite "Hooks":
       "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
     check "koch.forwarded-ask" notin answer("stop", timer & lineSaid(said))  # message goes on
 
+    # Refuse list that names group outside issue of all groups, in turn that ends alone (row 78).
+    #   Message with no group starts no read of that issue.
+    const
+      tracked = ADDRESS_REPOSITORY & "/issues/1605"
+      untracked = ADDRESS_REPOSITORY & "/issues/2406"
+    func listing(address: string): string =
+      ## Write list of delegates with group whose name links address, and sign-off below it.
+      "## Groups\n\n**[Lojban (#1605)](" & address & "#issuecomment-1)** · Tools, as [one](" &
+        ADDRESS_REPOSITORY & "/issues/7) has it.\n\n" & SIGNOFF_COORDINATOR
+    folder.writeInto("gh", "#!/bin/sh\ncase \"$2\" in */issues/2407/sub_issues*) touch " &
+      (folder / "read").quoteShell & "; echo '" & tracked & "' ;; *) echo '[]' ;; esac\n")
+    check "koch.tracked-group" notin answer("stop", lineSaid(said))
+    check not fileExists(folder / "read")
+    check "koch.tracked-group" notin answer("stop", lineSaid(listing(tracked)))
+    check fileExists(folder / "read")
+    let refused = answer("stop", lineSaid(listing(untracked)))
+    check "koch.tracked-group" in refused and untracked in refused
+    check "Attach each shared issue below" in refused
+    for (address, listed) in {
+      tracked: @[tracked & "#issuecomment-1"], "https://claude.ai/code/session_01A#a": @[],
+    }:
+      check (lineUser("Next.", "human") & lineSaid(listing(address))).parseTurn(
+        is_coordinator = true
+      ).groupsListed == listed  # link behind name is none of group
+    check "koch.tracked-group" notin answer("stop", lineSaid(listing(untracked)), is_reply = true)
+    check "koch.tracked-group" notin answer("stop", timer & lineSaid(listing(untracked)))
+
     # Say at prompt that GitHub gave no list, and refuse nothing for it.
     folder.writeInto("gh", "#!/bin/sh\necho 'HTTP 502'\nexit 1\n")
+    check "koch.tracked-group" notin answer("stop", lineSaid(listing(untracked)))
     check "exit 1 of `gh`: HTTP 502" in answer("prompt", "")
     check "koch.forwarded-ask" notin answer("stop", lineSaid(said))
 

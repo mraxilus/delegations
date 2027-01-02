@@ -41,6 +41,8 @@
 ##       Cell of reflection that is neither whole claim of block call took nor `No prediction`.
 ##       Estimate whose text names no range of its cells.
 ##       Result of estimate whose state or arrow differs from side of its value (#1175).
+##       List of coordinator that names group outside issue of all groups (`checkGroupsTracked`,
+##           row 78 of #1525).
 ##       Turn of coordinator that leaves request with nobody told (`checkForwarded`, row 76 of
 ##           #1525).
 ##       Turn of skill `refresh` that reads one of these files in no copy whole (`checkRefresh`):
@@ -4043,7 +4045,7 @@ func checkListDelegates*(
   ##   Any of `HEADINGS_LIST` marks such message, and section with no row does not show.
   ##   Check reads four things:
   ##     Each live thread that turn read stands above `## Inactive` or in it, and never in both.
-  ##     Each group has its line, of `WORDS_SENTENCE` words at most.
+  ##     Each group has its line, which links its shared issue, of `WORDS_SENTENCE` words at most.
   ##     Each cell of time has its form.
   ##     Each table is in order, and groups follow first row of each one.
   ##   Costs, each logged and refusing nothing:
@@ -4132,6 +4134,16 @@ func checkListDelegates*(
         "`" & part.heading.shortened & "` too late",
       )
     firsts.add moments[0]
+
+  # Hold line of each group to link of its shared issue, since `stop` reads group by that link.
+  for part in parts:
+    if part.section > 0: continue
+    for line in part.lines:
+      if line.startsWith(BOLD) and BOLD & " · " in line and not line.startsWith(OPENING_GROUP):
+        report(
+          "Line of group links its shared issue, as `**[Lojban (#1605)](…)** · Tools to write it.`",
+          "`" & line.shortened & "`",
+        )
 
   # Hold list to threads that turn read.
   if threads.len == 0: report("Turn that lists delegates reads their threads first", "no read")
@@ -4346,6 +4358,15 @@ func addressesLinked(text, opening: string): seq[string] =
   ## List each address once that inline link of text leads to, and that starts with opening.
   text.split(LINK_OPENING)[1..^1].filterIt(it.startsWith(opening)).mapIt(it.split(')')[0])
     .deduplicate
+
+
+func groupsListed*(turn: Turn): seq[string] =
+  ## List address of shared issue of each group that list of delegates in message of turn gives.
+  ##   Name of group links it, so links behind name are set aside.
+  for part in turn.messageWhole.partsList:
+    if not part.heading.startsWith(OPENING_GROUP): continue
+    let name = part.heading.split(BOLD)[1]
+    result.add name.addressesLinked(OPENING_GITHUB)
 
 
 func faultSuggestion(item: string): string =
@@ -5080,7 +5101,8 @@ func reasonStop*(
   unchecked: openArray[Finding] = [];
   owed: openArray[Finding] = [];
   untested: openArray[Finding] = [];
-  unforwarded: openArray[Finding] = [],
+  unforwarded: openArray[Finding] = [];
+  untracked: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -5104,6 +5126,8 @@ func reasonStop*(
   ##     Run gives verdict that message lacks, and reply gives it to Architect.
   ##   Request that coordinator forwarded to nobody takes part of its own after those, and no diff.
   ##     Message to its role fixes it, and no text of message does (row 76 of #1525).
+  ##   Group that no issue tracks takes part of its own after those, and no diff.
+  ##     Sub-issue fixes it, or line that withdraws group Architect did not add (row 78 of #1525).
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
@@ -5149,6 +5173,11 @@ func reasonStop*(
       "delegate has that role, say so in comment that links request and names role first. Answer " &
       "one that asks you in comment that links it. In hold, send nothing until wake. Reply with " &
       "one line naming what you sent, and no diff:\n" & unforwarded.mapIt(it.toLine).join("\n")
+  if untracked.len > 0:
+    parts.add "Attach each shared issue below to issue of all groups, and add its row there " &
+      "(COORDINATOR.md, Work that projects share). Where Architect added no such group, reply " &
+      "with one line that withdraws it. Else reply with one line naming what you attached, and " &
+      "no diff:\n" & untracked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -6587,7 +6616,8 @@ proc verdictStop*(
   roles: openArray[string] = [];
   landed: openArray[int] = [];
   usages = initTable[string, Usage]();
-  unforwarded: openArray[Finding] = [],
+  unforwarded: openArray[Finding] = [];
+  untracked: openArray[Finding] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6619,7 +6649,7 @@ proc verdictStop*(
     blocks = turn.subagents.checkBlocks(kinds, usages)
   if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
       unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0 and
-      unforwarded.len == 0:
+      unforwarded.len == 0 and untracked.len == 0:
     return ""
   reasonStop(
     unclosed,
@@ -6631,7 +6661,8 @@ proc verdictStop*(
     unchecked,
     owed,
     untested,
-    unforwarded
+    unforwarded,
+    untracked
   )
 
 

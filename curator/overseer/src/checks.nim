@@ -258,6 +258,8 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that list of delegates holds each one once, as at work or as inactive, in its order.
   GroupSuggested = "suggested group"
     ## Ask that coordinator suggests new group, or end of one, in its place and with evidence.
+  GroupTracked = "tracked group"
+    ## Ask that issue of all groups holds shared issue of each group that coordinator lists.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
   GroupAsked = "asked group"

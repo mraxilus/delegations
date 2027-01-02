@@ -108,6 +108,7 @@ import ./curator/overseer/src/[
   findings,
   findings_log,
   fixes,
+  groups,
   homes,
   hooks,
   importers,
@@ -415,6 +416,9 @@ proc runHook(root, event, input: string): int =
         unforwarded =  # Message that next turn goes on with is no end of work of coordinator yet.
           if is_reply or not is_coordinator or turn.is_unfinished: @[]
           else: root.asksWaiting(transcript).open.checkForwarded
+        untracked =  # Turn with no list of groups skips this read.
+          if is_reply or not is_coordinator or turn.is_unfinished: @[]
+          else: root.groupsUntracked(turn.groupsListed)
         landed =  # Part of group lands through merge of other pull request (row 67 of #1525).
           if is_coordinator or not turn.text.isSignoff: @[]
           else: root.pullsLanded(turn.pullsDropped(subjects))
@@ -433,6 +437,7 @@ proc runHook(root, event, input: string): int =
           landed,
           path_transcript.readUsages(turn.subagents.agentsReflected(kinds)),
           unforwarded,
+          untracked,
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
