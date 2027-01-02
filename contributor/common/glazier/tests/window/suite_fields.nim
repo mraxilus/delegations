@@ -755,6 +755,26 @@ suite "Internal: Fields":
     check page.texts[0] == TEXTS[0] and page.focused == 0 and page.ends == ""
 
 
+  test "a field gives its text, and the bytes between which it is marked, to who says it aloud":
+    var page = initPage()
+    page.texts[0] = "a é z"
+    page.rest
+    check page.fields.shown(page.told[0]) == "a é z"
+    page.act "focus f"
+    for (act, start, until) in [
+      ("key Home", 0, 0), ("key ArrowRight", 1, 1), ("key ArrowRight", 2, 2),
+      ("key Shift+ArrowRight", 2, 4), ("key Shift+ArrowRight", 2, 5), ("key End", 6, 6),
+      ("key Shift+Home", 6, 0), ("key Control+a", 0, 6),
+    ]:
+      page.act act
+      check (act, page.told[0].start, page.told[0].until) == (act, start, until)
+    page.act "type q"
+    check page.fields.shown(page.told[0]) == "q" and page.told[0].until == 1
+    let told = page.told[0]
+    page.frame
+    expect AssertionDefect: discard page.fields.shown(told)
+
+
   test "Enter with Shift ends edits as Enter does, and one with other keys is for the program":
     for (modifiers, is_taken) in [
       ({Modifier.Shift}, true), ({Modifier.Control}, false), ({Modifier.Alt}, false),

@@ -44,6 +44,9 @@ when not defined(js):
       x*, y*: float  ## Hold where its line stands.
       marked*: FrameLaid  ## Hold box behind what is marked, of no width where nothing is.
       caret*: FrameLaid  ## Hold box of caret, of no width while it is hidden.
+      start*, until*: int
+        ## Hold bytes of text between which it is marked, for who says it aloud: where marking began,
+        ##     and where caret stands. Both are one where nothing is marked.
       is_changed*: bool  ## Tell whether person changed text or number, which program has now.
       is_ended*: bool
         ## Tell whether they entered or left it with other text or number than it had, so undo of
@@ -103,6 +106,17 @@ when not defined(js):
     doAssert fields.frame > 0 and field.frame_told == fields.frame,
       "Line must be that of field which `text` gave in this frame."
     fields.kept[field.rank].line
+
+  func shown*(fields: Fields, field: Field): string =
+    ## Read text that field shows, for who says it aloud. That of number has words of person.
+    ##   It is for field of this frame alone, as `line` is.
+    doAssert fields.frame > 0 and field.frame_told == fields.frame,
+      "Text must be that of field which this frame gave."
+
+    template typed: untyped = fields.kept[field.rank].caret.typed
+      ## Alias text, since copy of it is for nobody.
+
+    typed.text.toOpenArray(0, typed.len - 1).substr
 
   func isOther(a, b: float): bool = a != b and not (a.isNaN and b.isNaN)
     ## Tell whether two numbers part; not-a-number is one number here.
@@ -516,6 +530,7 @@ when not defined(js):
     let
       (first, last) = kept.caret.marked
       height = kept.line.height
+    (field.start, field.until) = (kept.caret.typed.start, kept.caret.typed.caret)
     field.x = field.frame.x - kept.caret.slide
     # Put line in middle, at whole pixel of screen; browser counts up to there in 1/64 of one.
     let top = kept.scale * (frame.y + 0.5 * (frame.height - height))
