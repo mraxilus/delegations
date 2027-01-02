@@ -109,6 +109,7 @@ import ./curator/overseer/src/[
   fixes,
   homes,
   hooks,
+  importers,
   lags,
   merge,
   merges,
@@ -137,7 +138,7 @@ Subcommands:
   check          every check of pull request but check-role; quick first, stopping on own finding
   check-files    static checks over every file git lists; compiles nothing
   check-package  each project alone beside rest of tree, as importer of repository compiles it
-  check-costs    what probes of each project changed cost machine, against base
+  check-costs    what probes of changed projects and their importers cost machine, against base
   check-types    npm ci, then project's own `types` subcommand, where node manifest sits
   check-scope    branch name, and every changed path inside branch's folder
   check-commits  commits since base: subject, scope, test before fix, body, record apart, merges
@@ -169,6 +170,7 @@ Options:
   --root:<dir>     repository root (default .)
   --branch:<name>  branch to check (default env BRANCH, else current branch)
   --base:<ref>     ref to compare with (default env BASE, else origin/main)
+  --beside:<dir>   tree whose projects count-costs builds with, in place of those lock pins
   --all            every project, not only those whose code changed
   --recent         projects whose code merged within last week
   --drive          list-projects keeps projects carrying `drive` subcommand
@@ -606,11 +608,22 @@ proc reportHeld(held: seq[Finding], options: Options) =
   held.report(options)
 
 
-proc jobsCounted(options: Options, jobs: openArray[Job]): seq[Job] =
+proc jobsImporters(
+  options: Options, tree: Tree, base: string, jobs: openArray[Job], tip = "HEAD"
+): seq[Job] =
+  ## Read importers whose probes read what branch changed in projects of jobs (`importers.nim`).
+  tree.jobsFor(tree.importersReached(
+    pathsPlanned(options.root, base, tip), jobs.mapIt(it.directory)))
+
+
+proc jobsCounted(options: Options, tree: Tree, jobs: openArray[Job]): seq[Job] =
   ## Keep jobs of projects that carry probes, here or at base, as `check-costs` counts them.
   ##   Project whose branch drops its probes stays, since each one it drops is finding.
+  ##   Project with none stays where importer of it has some, since those are counted too.
   let (now, before) = jobsProbes(options.root, options.baseOrDefault, jobs)
-  jobs.filterIt(it in now or it in before)
+  for job in jobs:
+    if job in now or job in before or
+        options.jobsImporters(tree, options.baseOrDefault, [job]).len > 0: result.add job
 
 
 proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[Finding] =
@@ -621,6 +634,20 @@ proc ownAfterHeld(options: Options, tree: Tree, found: openArray[Finding]): seq[
   )
   held.reportHeld(options)
   own
+
+
+proc ownAfterImporters(
+  options: Options, tree: Tree, base: string, jobs: openArray[Job], tip = "HEAD"
+): seq[Finding] =
+  ## Compare costs with base, print what importers would pay, and read findings branch must fix.
+  ##   Rise in importer fails nothing here, so importer that lags holds no project back (#2310D1).
+  let compared = runCosts(
+    getAppFilename(), options.root, base, jobs, commitsBranch(options.root, base),
+    options.jobsImporters(tree, base, jobs, tip))
+  if compared.importers.len > 0:
+    echo "Importers that this branch makes dearer; they fail nothing here:"
+    compared.importers.report(options)
+  compared.own
 
 
 proc reportUnread(unread: openArray[RowUnread]) =
@@ -685,7 +712,7 @@ proc checkInPlace(options: Options; branch, base: string): int =
   found.add runJobsType(options.root, tree, options.directoriesScoped(tree, tip))
   let jobs = tree.jobs(pathsPlanned(options.root, base, tip))
   found.add runJobsCi(options.root, tree, jobs)
-  found.add runCosts(getAppFilename(), options.root, base, jobs, commitsBranch(options.root, base))
+  found.add options.ownAfterImporters(tree, base, jobs, tip)
   let (converted, unread) = checkConversions(options.root, tree, jobs.mapIt(it.directory))
   found.add converted
   unread.warn(options)
@@ -744,14 +771,14 @@ proc run(options: Options): int =
   of "check-costs":
     options.takeOnly({Root, Base, All, FormFinding}, has_project = true)
     let
+      tree = options.root.readTree
       base = options.baseOrDefault
-      jobs = options.jobsPlanned(options.root.readTree)
-    found = runCosts(
-      getAppFilename(), options.root, base, jobs, commitsBranch(options.root, base))
+      jobs = options.jobsPlanned(tree)
+    found = options.ownAfterImporters(tree, base, jobs)
   of "count-costs":
     # Fails with reason alone on stderr, since `check-costs` runs it for each side and reads both.
-    options.takeOnly({Root}, has_project = true)
-    let counted = countCosts(options.root, options.project.strip(chars = {'/'}))
+    options.takeOnly({Root, Beside}, has_project = true)
+    let counted = countCosts(options.root, options.project.strip(chars = {'/'}), options.beside)
     if counted.failure.len > 0:
       stderr.writeLine counted.failure
       return 1
@@ -1074,8 +1101,16 @@ proc run(options: Options): int =
           let directory = options.project.strip(chars = {'/'})
           packagesProject(options.root, tree, directory, options.is_windows)
         elif options.is_costs:
-          let counted = options.jobsCounted(options.jobsPlanned(tree))
-          systemRepository(options.root, tree, counted.mapIt(it.directory))
+          # Importer fails no run here, so its script that fails is named, and exit stays 0.
+          let
+            jobs = options.jobsPlanned(tree)
+            own = systemRepository(
+              options.root, tree, options.jobsCounted(tree, jobs).mapIt(it.directory))
+            others = systemRepository(
+              options.root, tree,
+              options.jobsImporters(tree, options.baseOrDefault, jobs).mapIt(it.directory))
+          for found in others.failed: stderr.write found.toLine & "\n"
+          ((own.packages & others.packages).deduplicate, own.failed)
         else: systemRepository(options.root, tree, tree.directoriesProject)
     let (form, is_colored) = options.output(stderr)
     for package in named: echo package
@@ -1089,7 +1124,7 @@ proc run(options: Options): int =
     var jobs = options.jobsPlanned(tree)
     if options.is_drive: jobs = tree.drivenOnly(jobs)
     if options.is_head: jobs = tree.carryingOnly(jobs, SUBCOMMAND_HEAD)
-    if options.is_costs: jobs = options.jobsCounted(jobs)
+    if options.is_costs: jobs = options.jobsCounted(tree, jobs)
     if options.is_windows: jobs = tree.carryingOnly(jobs, SUBCOMMAND_SYSTEM_WINDOWS)
     if options.is_node: jobs = jobs.filterIt(tree.directoriesNode([it.directory]).len > 0)
     echo render(jobs)

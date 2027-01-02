@@ -496,7 +496,7 @@ article of the constitution, so each edit of an article re-stamps every record (
 | `check` | merged `origin/main` | each `check-` subcommand but `check-role`, `test`, `drive` |
 | `check-files` | git's view | every static check `auditTree` runs; `Pruned` rows against the log |
 | `check-package` | every project, as importers get it | each break, for its project alone |
-| `check-costs` | probes of changed projects, and base | each probe that costs more |
+| `check-costs` | probes of changed projects and importers | dearer ones; imports with none |
 | `check-types` | projects with `package.json` and lock | `npm ci`, then its `types` |
 | `check-scope` | changed paths | branch grammar; project paths inside scope |
 | `check-commits` | commits since base | subject, scope; test, fix; body, `Closes`; record; merges |
@@ -513,7 +513,7 @@ article of the constitution, so each edit of an article re-stamps every record (
 | `merges` | pull requests named, in order | merges each into those before; exit 1 on conflict |
 | `releases` | Nim pins, and nim-lang.org | later releases; exit 1 on finding, 2 on failure |
 | `advisories` | node locks, and npm | advisories, packages behind; exit 1 on one, 2 on failure |
-| `count-costs` | probes of a project | prints what each one costs |
+| `count-costs` | probes of a project | prints each cost |
 | `fix` | Nim files named, or projects | each fix a check names, in place; nothing outside scope |
 | `fetch-deps` | changed projects' `atlas.lock` | checkouts that match the lock |
 | `fetch-assets` | files named, against the store | fetches and checks each, prints its path |

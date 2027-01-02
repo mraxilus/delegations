@@ -3104,6 +3104,98 @@ where nothing holds it (#1949).
 - Verified by hand, 2026-12-27, with one read of `checkInstallers` done twice. Its probe rose from
   31,400 to 53,777 instructions, and the check named it with five counts.
 
+## Costs of importers
+
+**`koch check-costs` also counts the probes of each importer, beside base and beside the branch**
+(`importers.nim`). A change of a project can slow its importers and leave its own probes as they
+were. Two changes of `ricysoho` did so within two days, and nobody saw it for three more. So the
+Architect chose this check and the next one (#2310D1 a).
+
+- **The pin of an importer is no side of the comparison.** Each search path into its clone gives way
+  to the same project in the tree of base, and then in the tree of the branch. So a branch answers
+  for its own change, and not for each version that the importer skipped.
+- Every project of this repository gives way at once, since one of them can import another.
+- **An importer that fails beside either side gives no count, and the run says so and goes on.**
+  `check-package` holds the modules of most importers beside `main`, and never their probes. So it
+  can pass where a count fails.
+- **Both sides build the importer as base holds it.** A branch that changes the importer too then
+  moves no count by that.
+- The compiler takes a path of `nim.cfg` before one of the command line, as read with Nim 2.4.4 on
+  2027-01-01. So the option `--excludePath` drops the first one. Verified by
+  `suites/test_importers.nim`, which builds a program both ways.
+- **A rise fails nothing in the run of the branch.** The Architect set that limit, so that an
+  importer that lags holds back no project. The importer meets the rise in its own run once it moves
+  its pin.
+- **An importer counts only where its probes read a changed file.** The reader follows the imports
+  and the literal `staticRead` of `tests/probes.nim`. A module that the branch removed counts where
+  the importer names it still, so the run says that the importer breaks. With all files of a project
+  changed, that gave 5 importers for `ricysoho`, 2 for `crier` and 1 for `rictadni`, 2027-01-01. For
+  `tallier`, 13 read `probes.nim`, and at most 1 reads any other module but `symbols.nim`.
+- **Instructions alone are compared, and a rise of 5% or less is not told.** Beside six merges of
+  `ricysoho`, two rises among eight probes of `rickuhi` were the slowdown of #2310: 48% and 18%.
+  Each other rise was at most 2.5%. Bytes that the C library read for one of those rose elevenfold.
+- A changed project with no probes leaves its importers counted, since it has nothing of its own
+  that would tell. `ricysoho` had none at both changes of #2310.
+- On the runner, a build script of an importer that fails is named, and the step that installs
+  packages goes on.
+- Rejected: a trailer `Cost:` on the branch for each rise of an importer. A run would fail until it
+  stands, and the ruling says that none fails.
+- Rejected: a count on `main` after the merge, which opens an issue. The slow change is on `main` by
+  then.
+- Cost: a run that passes can be read by nobody. `GUIDE.md` asks the delegate of the change to post
+  the line, and no check holds that.
+- Cost: time. One run on the open branch #2284 took 256 s on 4 cores, 2027-01-01. It counted
+  `ricysoho` and 4 importers on both sides. Counts of `rickuhi` alone took 110 s for each side.
+- Cost: a change of `probes.nim` of `tallier` counts the most importers. That of #2097 took 470 s
+  with 11 of them, and none rose past 5%. The job of the runner stops after 30 min.
+- Cost: an importer whose probes do not build beside `main` tells nothing. `tailor` is one today,
+  since its probes read a type that `rictadni` no longer has.
+- Cost: a path that a macro or an expression builds is unread, so an importer can be left out.
+- Verified by `suites/test_importers.nim` and `suites/test_costs.nim`.
+- Verified by hand on 2027-01-01 with `rickuhi` at `572c691f`, beside the parser before and after
+  #1933. `repairQuoted` rose from 53,486,911 to 79,233,980 instructions, and no other probe passed
+  5%.
+
+## Imports that no probe reaches
+
+**`koch check-costs` names each routine that a project imports from another one and that no probe of
+it reaches** (`unprobed.nim`). The count of an importer protects only what its probes run.
+
+- **The compiler gives both halves, since a name alone says little.** By name, 5 routines of
+  `rickuhi` read as unreached on 2027-01-01, and none of them was. Each was a field, a local or a
+  routine of the standard library.
+  - **Use:** a copy of each imported project marks its routines `deprecated`. `nim check` then warns
+    at each place that names one.
+  - **Reach:** the probes are compiled to C. A walk starts at each marked probe and follows each
+    function and each constant that a body names. Each function gives the lines of source that it
+    came from, so a template and an iterator count too.
+  - A routine is reached where such a line stands in the routine itself, or in one that uses it. The
+    compiler warns of no use inside the imported project, so the first way finds those.
+- **A comment line in `tests/probes.nim` explains routines that nobody waits for.** Most imported
+  routines are small, and a probe of each one would be work for nobody. Without that line the
+  project would hold probes that say nothing.
+- On 2027-01-01, the check named 2 routines of `rictaigau`, 2 of `tailor`, 6 of `tsicrepu` and 32
+  of `teacher`. It named none of `rickuhi` or `rictadni`, and the comment of `assayer` explains its
+  four.
+- Each project meets it in its own run alone, once its code changes.
+- An import of `tallier` is left out, since an instrument runs only where somebody measures.
+- The projects of the checker are left out, since they reach each other by path and build as one
+  program. The plan counts each of them with a change of the others. Cost: a routine that one of
+  them imports and that no probe reaches stays unnamed.
+- Code in `tests/` and `tools/` of an importer is left out, since nobody waits for it.
+- Cost: reach is that of code, and not of one run. A branch that no probe takes counts as reached.
+- Cost: a name stands for each routine of that name. One that a probe reaches hides another one with
+  other parameters, or of another project.
+- Cost: a generic routine of the importer that nothing builds tells no use.
+- Cost: a line of reasons stays once its routine is reached or gone.
+- Cost: a module that stops the compiler early is read up to there, and the run says so.
+  `tree_page.nim` of `ricysoho` is one, since it asks for an option of its build.
+- Cost: 2 to 18 s for each project that imports another one, 2027-01-01.
+- Verified by `suites/test_unprobed.nim`, over a project that the compiler builds there. It holds
+  each form that misled an earlier version. Those are a field and a routine of the library with one
+  name, a template, an iterator, an operator and a body of one line. A table of routines and a
+  routine inside `when` stand there too.
+
 ## Imports
 
 **One reader reads each module that Nim source names, and the plan and two checks read it.**
@@ -3131,7 +3223,8 @@ passes. The compiler tries each path from the folder of its source first, a bare
   one program from each checkout. The table `LUT_REACHES_BY_PROJECT` gives each of them the paths
   that it reaches, and any other path into a sibling is a finding.
   - The source of crier, bouncer and tallier reaches no sibling, so each builds from its own folder.
-    Knoller reaches crier, and overseer reaches `guards` of tallier.
+    Knoller reaches crier, and overseer reaches
+    `guards` and `routines` of tallier.
   - `tests/probes.nim` of each project but tallier reaches the module `probes` of tallier, for the
     mark of its routines (Costs of probes). No other file of these projects reaches it.
   - A sibling reaches crier and bouncer through the umbrella alone (Article I.6). Overseer and

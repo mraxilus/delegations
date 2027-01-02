@@ -19,16 +19,21 @@
 ##   Base is commit that branch forked from, so work that `main` gained since blames no branch.
 ##   It is checked out in second tree, in git dir of checkout, as merge is (`merge.nim`).
 ##     Cost: two runs in one checkout share that tree, so second one can fail or read other commit.
+##   Importer of changed project is counted too, beside base and beside branch (`importers.nim`).
+##     Both sides build importer of base, in tree of base, so its counts move by what it imports.
+##     Rise there is told and fails nothing, so importer holds no project back (ruling on #2310D1).
+##     Importer that fails beside either side gives no count, and run says so and goes on.
+##   Routine that project imports and that none of its probes reaches is finding (`unprobed.nim`).
 ##   Cost: both sides are built and counted in each run, as many at once as machine holds cores.
 ##   Cost: probe that reads path, time or random number moves by itself (`guards.nim` of tallier).
 ##   Cost: probes see compiled program alone, and no page (#1951).
 
 {.experimental: "strictFuncs".}
 
-import std/[options, os, sequtils, strutils]
+import std/[algorithm, options, os, sequtils, strutils]
 from ../../knoller/src/knoller/pools import mapParallel
 import ../../../contributor/common/tallier/src/tallier/guards
-import ./[commits, findings, layout, merge, plan, projects, tree]
+import ./[commits, findings, importers, layout, merge, package, plan, projects, tree, unprobed]
 
 
 const  #  Locate tree of base, and spell what run of probes prints and what commit answers.
@@ -45,6 +50,11 @@ const  #  Locate tree of base, and spell what run of probes prints and what comm
     ##       block on heap moves it.
     ##     Changes to file of probes alone moved 2,226 bytes over 2,674 calls (2026-12-27).
   FOLDER_START = "/"  ## Name folder that each count starts in; it stands on each machine.
+  PERCENT_IMPORTER = 5
+    ## Bound rise of importer that nobody is told of.
+    ##   Beside six merges of `ricysoho`, two rises of eight probes of `rickuhi` were felt: 48% and
+    ##       18%. Each other one was at most 2.5% (2027-01-01).
+    ##   Own run of importer holds smaller one too, once it moves its pin.
   LINES_FAILURE = 40
     ## Bound lines of failed run that finding quotes, from its end.
     ##   Compiler gives its error last, and program that dies its trace, so one screen holds either.
@@ -55,8 +65,14 @@ type
     baseline*: Baseline
     failure*: string  ## Say why nothing was counted; empty where counts stand.
 
+  Compared* = object  ## Define what comparison with base found.
+    own*: seq[Finding]  ## List findings of projects that branch changes, which fail its run.
+    importers*: seq[Finding]
+      ## List findings of importers beside branch, which fail nothing here (#2310D1).
+
   Side = object  ## Define one project to count in one tree, and koch that counts it.
     koch, directory, root: string
+    beside: string  ## Locate tree whose projects stand in for pinned ones; empty where pins hold.
 
 
 func toLines*(baseline: Baseline): seq[string] =
@@ -137,12 +153,41 @@ func checkCosts*(
     )
 
 
-proc countCosts*(root, directory: string): Counted =
+func checkImporter*(directory: string; before, after: openArray[Cost]): seq[Finding] =
+  ## Report each probe of importer that runs more instructions beside branch, dearest rise first.
+  ##   Instructions stand for wait alone, since other counts rise far with no wait (#2310).
+  ##     Bytes that C library read for `findSlips` rose elevenfold, where its work rose by 1.3%.
+  var rises: seq[tuple[percent: float, found: Finding]]
+  for old in before:
+    for new in after:
+      if new.name != old.name: continue
+      let (base, branch) = (old.counts[Count.Instructions], new.counts[Count.Instructions])
+      if (branch - base) * 100 <= PERCENT_IMPORTER * base: continue
+      let percent = (branch - base) / max(base, 1) * 100
+      rises.add (percent, finding(
+        directory & "/" & PATH_PROBES,
+        0,
+        Check.CostRise,
+        "Probe of importer runs " & percent.formatFloat(ffDecimal, 1) &
+          "% more beside branch than beside base; got `" & $branch & "` for `" & $base &
+          "` instructions for `" & new.name & "`.",
+        help = "find cause, or tell its delegate on shared issue (GUIDE.md, How to change a " &
+          "project that others import); own run of importer fails once it moves its pin",
+      ))
+  rises.sortedByIt(-it.percent).mapIt(it.found)
+
+
+proc countCosts*(root, directory: string; beside = ""): Counted =
   ## Count probes of project in tree at root; failure says why where Guard refuses or build fails.
-  let program = root / directory / PATH_PROBES
+  ##   Tree beside gives each project of this repository that build would take from its pin.
+  let
+    program = root / directory / PATH_PROBES
+    flags =
+      if beside.len == 0: FLAGS_GUARD
+      else: FLAGS_GUARD & " " & flagsBeside(root, directory, beside)
   if not fileExists(program):
     return Counted(failure: "project holds no `" & PATH_PROBES & "`")
-  try: Counted(baseline: takeBaseline(program))
+  try: Counted(baseline: takeBaseline(program, flags))
   except CatchableError as error: Counted(failure: error.msg.strip)
 
 
@@ -153,9 +198,10 @@ proc countSide(side: Side): Counted {.gcsafe.} =
   ##     Shell writes its folder into environment, which stands above stack of each program.
   ##     So its length moves place of stack, and that moved bytes that library reads (#2159).
   let
+    beside = if side.beside.len == 0: @[] else: @["--beside:" & side.beside.absolutePath]
     (output, code) = runCaptured(
       FOLDER_START, side.koch.absolutePath,
-      ["count-costs", side.directory, "--root:" & side.root.absolutePath])
+      @["count-costs", side.directory, "--root:" & side.root.absolutePath] & beside)
     lines = output.strip.splitLines
   if code == 0: output.toCounted
   else: Counted(failure: lines[max(lines.len - LINES_FAILURE, 0)..^1].join("\n"))
@@ -180,18 +226,38 @@ proc jobsProbes*(root, base: string; jobs: openArray[Job]): tuple[now, before: s
   )
 
 
+proc compareImporter(directory: string; before, after: Counted): seq[Finding] =
+  ## Report each probe of importer that costs more beside branch than beside base.
+  ##   Side that gives no counts is named, and nothing is compared.
+  echo "== costs of " & directory & ", beside branch that changes what it imports"
+  for (name, counted) in [("base", before), ("branch", after)]:
+    if counted.failure.len == 0: continue
+    let
+      lines = counted.failure.splitLines
+      errors = lines.filterIt(MARK_ERROR in it)
+    echo "Importer gives no counts beside " & name & ", so nothing is compared; got `" &
+      (if errors.len > 0: errors[0] else: lines[^1]) & "`."
+    return
+  for line in after.baseline.toLines: echo line
+  checkImporter(directory, before.baseline.costs, after.baseline.costs)
+
+
 proc runCosts*(
-  koch, root, base: string; jobs: openArray[Job]; commits: openArray[Commit]
-): seq[Finding] =
+  koch, root, base: string; jobs: openArray[Job]; commits: openArray[Commit];
+  importers: openArray[Job] = []
+): Compared =
   ## Compare what probes of each project cost at fork from base and at tree of root.
   ##   Base that gives no counts is named, and nothing is compared there.
   ##   Dependencies are restored on both sides, each from its own lock.
   ##   Tree of root that holds probes no more counts none, so each one of base is finding.
-  let (jobs_now, jobs_base) = jobsProbes(root, base, jobs)
-  if jobs_now.len + jobs_base.len == 0: return
+  ##   Importers stand in tree of base on both sides, so branch that changes one too moves it not.
+  let
+    (jobs_now, jobs_base) = jobsProbes(root, base, jobs)
+    jobs_importers = jobsProbes(root, base, importers).before
+  if jobs_now.len + jobs_base.len + jobs_importers.len == 0: return
   let (tree_base, found) = writeSecond(root, fork(root, base), DIRECTORY_COSTS)
-  result = found & restoreJobs(root, jobs_now)
-  if result.len > 0: return
+  result.own = found & restoreJobs(root, jobs_now)
+  if result.own.len > 0: return
 
   # Restore base of each project; lock of base that restores no more is no fault of branch.
   var
@@ -203,6 +269,18 @@ proc runCosts*(
     let failed = restoreJobs(tree_base, [job])
     if failed.len > 0: unrestored[k] = failed[0].message
     else: sides.add Side(koch: koch, directory: job.directory, root: tree_base)
+
+  # Set each importer beside base, then beside branch, in one build but for what it imports.
+  var importers_restored: seq[string]
+  for job in jobs_importers:
+    let failed = restoreJobs(tree_base, [job])
+    if failed.len > 0:
+      echo "Importer restores not at base, so nothing is compared; got `" & failed[0].message &
+        "` for `" & job.directory & "`."
+      continue
+    importers_restored.add job.directory
+    for beside in [tree_base, root]:
+      sides.add Side(koch: koch, directory: job.directory, root: tree_base, beside: beside)
 
   # Count sides beside each other, since load moves no count, then compare in order of jobs.
   let
@@ -225,7 +303,7 @@ proc runCosts*(
 
     echo "== costs of " & directory
     if after.failure.len > 0:
-      result.add finding(
+      result.own.add finding(
         directory & "/" & PATH_PROBES,
         0,
         Check.CostCount,
@@ -238,4 +316,8 @@ proc runCosts*(
       echo "Base gives no counts of " & directory & ", so nothing is compared; got `" &
         before.failure & "`."
       continue
-    result.add checkCosts(directory, before.baseline.costs, after.baseline.costs, explained)
+    result.own.add checkCosts(directory, before.baseline.costs, after.baseline.costs, explained)
+  for directory in importers_restored:
+    result.importers.add compareImporter(directory, counted[next], counted[next+1])
+    next += 2
+  for job in jobs_now: result.own.add checkUnprobed(root, job.directory)
