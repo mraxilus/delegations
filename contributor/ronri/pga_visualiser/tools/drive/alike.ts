@@ -58,8 +58,27 @@ const ATTRIBUTE_FRAME = 'frameAligned';
 const ATTRIBUTE_NOTICE = 'noticeTurned';
 /** Keys that turn or slow view while they are held, unless control takes them. */
 const KEYS_TURNING = /^(Arrow|Control|Shift\+(Arrow|Home))/;
-/** Pixels that browser gives page for one turn of real wheel on Linux (`glide.PIXELS_TURN`). */
-const PIXELS_TURN = 120;
+
+/** Habits of browser on one system: pixels that it scrolls for one notch of wheel, and switches
+ *    that give browser of this machine all others. */
+type System = { readonly pixels_turn: number; readonly switches: readonly string[] };
+/** Habits of browser on each system that window is built for.
+ *
+ *  On Windows, step by word and press twice take blank behind word too, and middle button pastes
+ *    nothing. Page reads name of system by itself (`keyboard.ts`).
+ *  Window counts wheel so too, by `glazier/scrolls`: `PIXELS_TURN`, and three lines on Windows.
+ */
+export const SYSTEMS: ReadonlyMap<string, System> = new Map([
+  ['linux', { pixels_turn: 120, switches: [] }],
+  ['windows', {
+    pixels_turn: 100,
+    switches: [
+      '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+      '--blink-settings=editingBehaviorType=1,selectTrailingWhitespaceEnabled=true,' +
+        'middleClickPasteAllowed=false',
+    ],
+  }],
+]);
 
 /** States of control that browser tells screen reader of, and that window tells of too. */
 const STATES_SAID: readonly string[] = ['checked', 'disabled', 'expanded', 'pressed', 'selected'];
@@ -593,9 +612,10 @@ async function takePicture(devtools: CDPSession, state: string): Promise<Buffer>
  *
  *  Page's clock keeps step with window's, so what ends by itself ends in same state on both:
  *    notice goes, and light round picked object stands at one place.
+ *  Wheel turns as browser turns it on system of window.
  */
 export async function driveAlike(
-  browser: Browser, url: string, directory: string,
+  browser: Browser, url: string, directory: string, system: System,
 ): Promise<void> {
   const directory_page = join(directory, 'page');
   rmSync(directory_page, { recursive: true, force: true });
@@ -780,7 +800,7 @@ export async function driveAlike(
       const [x = 0, y = 0] = text.split(' ').map(Number);
       await reach(x, y);
     } else if (act === 'wheel') {
-      await page.mouse.wheel(0, -PIXELS_TURN * Number(text));
+      await page.mouse.wheel(0, -system.pixels_turn * Number(text));
     } else if (act === 'size') {
       const [width = 0, height = 0] = text.split(' ').map(Number);
       await sizeView(width, height);

@@ -829,8 +829,8 @@ func pathLog(index: int): string = DIRECTORY_LOGS / "run_" & $index & ".txt"
   ## Name log that run at this place of its list writes.
 
 
-proc runAtOnce(work: Work): seq[string] =
-  ## Run programs, as many at once as machine has cores, and give names of those that failed.
+proc runAtOnce(work: Work; most = countProcessors()): seq[string] =
+  ## Run programs, one for each core unless told, and give names of those that failed.
   ##   Prints whole log of each as it ends, since lines of several would mix.
   createDir DIRECTORY_LOGS
   var
@@ -843,7 +843,7 @@ proc runAtOnce(work: Work): seq[string] =
     echo "== ", work.names[index]
     stdout.write readFile(pathLog(index))
     if process.peekExitCode != 0: failed.add work.names[index]
-  discard execProcesses(commands_logged, options = {}, afterRunEvent = report)
+  discard execProcesses(commands_logged, options = {}, n = most, afterRunEvent = report)
   failed
 
 
@@ -907,11 +907,11 @@ func join(works: varargs[Work]): Work =
     result.commands.add work.commands
 
 
-proc runWork(work: Work) =
-  ## Run all programs of work at once, and report every check that each runs.
+proc runWork(work: Work; most = countProcessors()) =
+  ## Run programs of work, one for each core unless told, and report every check that each runs.
   ##   Every failure is reported before exit rather than first one raising.
   ##     Run takes seconds, and knowing which three broke beats knowing that one did.
-  let failed = runAtOnce(work)
+  let failed = runAtOnce(work, most)
   if failed.len > 0:
     raise newException(OSError,
       "Driven programs failed; got `" & $failed.len & "` -- `" & failed.join("`, `") & "`.")
@@ -935,23 +935,26 @@ func directoryAlike(name: string): string = DIRECTORY_ALIKE / name
   ## Name directory that both sides log this walk into.
 
 
-proc prepareWalks(host: Host, walks: openArray[WalkAlike]): Work =
+proc prepareWalks(
+  host: Host, walks: openArray[WalkAlike]
+): tuple[pages, windows: Work] =
   ## Lay out script of each walk, and compose page and window of host that walk it at its scale.
   ##   All walks run at once: both sides keep simulated clock, so no verdict moves with load.
   ##   Page borrows display too, since it draws its scene on driver of machine, as window does.
   ##   Browser takes scale as it starts, since page that is emulated at one is laid out otherwise.
+  ##   It takes system too, whose habits window of that system follows (`SYSTEMS` of `alike.ts`).
   removeDir DIRECTORY_ALIKE
   var screens: Table[string, string]  # By scale.
   for (name, scale, script) in walks:
     if scale notin screens: screens[scale] = commandScreen(host, scale)
     createDir directoryAlike(name) / "window"
     writeFile(directoryAlike(name) / "script.txt", script)
-    result.names.add "page in walk `" & name & "`"
-    result.commands.add(
-      under("node", [BUILD / "drive" / "main.js", "alike", name, scale]).quoteShellCommand
-    )
-    result.names.add "--drive-alike in walk `" & name & "`"
-    result.commands.add commandWindow(screens[scale], [
+    result.pages.names.add "page in walk `" & name & "`"
+    result.pages.commands.add(under("node", [
+      BUILD / "drive" / "main.js", "alike", name, scale, $host,
+    ]).quoteShellCommand)
+    result.windows.names.add "--drive-alike in walk `" & name & "`"
+    result.windows.commands.add commandWindow(screens[scale], [
       "--hidden", "--novsync", "--frames:" & $FRAMES_ALIKE,
       "--drive-alike:" & directoryAlike(name),
     ])
@@ -1004,14 +1007,21 @@ proc composePage(parts: openArray[string]): Work =
 
 proc driveWindow(host: Host; beside = default(Work)) =
   ## Drive window of host through every scripted run and every walk, then compare it with page.
-  ##   One pool holds them all, longest first, so that none is left to run alone at end:
+  ##   On Linux, one pool holds them all, longest first, so that none is left to run alone at end:
   ##       work that runs beside them, runs over full scene, walks, and then every short run.
-  runWork(join(
-    beside,
-    composeRuns(host, is_full = true),
-    prepareWalks(host, WALKS_ALIKE),
-    composeRuns(host, is_full = false),
-  ))
+  ##   Under Wine, windows go one by one, since programs of one system there share clipboard and
+  ##       screen of first one. So one pastes what other copied, or stops as other closes.
+  let
+    walks = prepareWalks(host, WALKS_ALIKE)
+    (full, short) = (composeRuns(host, is_full = true), composeRuns(host, is_full = false))
+  case host
+  of Host.Linux: runWork(join(beside, full, walks.pages, walks.windows, short))
+  of Host.Windows:
+    runWork(join(beside, walks.pages))
+    runWork(
+      join(full, walks.windows, short, composeWork(host, default(seq[RunDriven]).runsWindows)),
+      most = 1,
+    )
   compareWalks(WALKS_ALIKE)
 
 
@@ -1021,7 +1031,8 @@ proc alikeAlone(walks: openArray[WalkAlike]) =
   web()
   browser()
   desktop()
-  runWork(prepareWalks(Host.Linux, walks))
+  let (pages, windows) = prepareWalks(Host.Linux, walks)
+  runWork(join(pages, windows))
   compareWalks(walks)
 
 
@@ -1111,9 +1122,6 @@ proc wine() =
   ##   Cost: Wine draws through Mesa of this machine, so graphics driver of Windows is untested.
   checkPrograms(PACKAGES_SYSTEM_WINDOWS)
   windows()
-  # Drive window that shows itself alone, so it stands on screen of its own.
-  #   Wine ties programs of one system to screen of first one, and stops second as it closes.
-  runWork(composeWork(Host.Windows, default(seq[RunDriven]).runsWindows))
   web()
   browser()
   driveWindow(Host.Windows)

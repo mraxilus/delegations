@@ -106,7 +106,7 @@ import { advance, hastenTransitions, simulateClock, waitUntil } from './clock';
 import { driveCounted } from './counted';
 import { driveMeasure } from './measure';
 import { driveWords } from './words';
-import { driveAlike, PictureMissing } from './alike';
+import { driveAlike, PictureMissing, SYSTEMS } from './alike';
 import { comparePictures } from './pictures';
 
 declare global {
@@ -611,7 +611,9 @@ async function drivePart(
 
 async function main(): Promise<void> {
   const executable = chromiumChosen();
-  const [subcommand, name = '', scale = '1'] = process.argv.slice(2);
+  const [subcommand, name = '', scale = '1', host = 'linux'] = process.argv.slice(2);
+  const system = SYSTEMS.get(host);
+  if (system === undefined) throw new Error(`Walk has no system \`${host}\`.`);
   const is_alike = subcommand === 'alike';
   const directory = join(DIRECTORY_ALIKE, name);
   const path_fonts = join(directory, 'fonts.conf');
@@ -624,7 +626,7 @@ async function main(): Promise<void> {
       '--no-sandbox', ARGUMENT_HINTING,
       // Give screen size of window: browser lays list that `select` opens out over whole screen.
       ...(is_alike ? [
-        `--force-device-scale-factor=${scale}`,
+        ...system.switches, `--force-device-scale-factor=${scale}`,
         `--screen-info={${SIZE_VIEW.width * Number(scale)}x${SIZE_VIEW.height * Number(scale)}}`,
       ] : []),
     ],
@@ -638,7 +640,7 @@ async function main(): Promise<void> {
       ...options, args: [...options.args, ARGUMENT_UNPACED],
     });
     const walk = async (): Promise<void> =>
-      driveAlike(await launch(), `file://${PATH_PAGE}`, directory);
+      driveAlike(await launch(), `file://${PATH_PAGE}`, directory, system);
     if (is_alike) {
       // Walk whole script again in new browser, once, where first one stopped to give pictures.
       await walk().catch(async (refusal: unknown) => {
