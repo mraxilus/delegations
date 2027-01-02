@@ -19,7 +19,8 @@
 ##   Absent file reads as empty index, so first `tag` makes it.
 ##   File is NIF (`nif.nim`). File of form before it reads too, and first change writes it as NIF.
 ##     Cost: `tagger` of version before 0.2.0 refuses file once it is NIF.
-##   Index is saved whole or stays as it was (`saves.nim`), and refused save or answer exits 1.
+##   Index is saved whole, or run says what stands there (`saves.nim`); refused save or answer
+##       exits 1.
 ##   Runs that can change index take turns from read to save, so each keeps what others changed.
 ##     Cost: `tag` and `untag` make folder of index even where they refuse word.
 
@@ -75,10 +76,21 @@ proc pathRead(paths: Paths): string =
   if not paths.written.fileExists and paths.old.fileExists: paths.old else: paths.written
 
 
-func explain(path: string, error: ref Exception): string =
-  ## Say that index takes no change, with first line of error of system.
-  path & ": Index should take its change whole; got `" & error.msg.splitLines[0] &
-      "`. It stays as it was."
+func explain(path: string; error: ref Exception; is_kept: bool): string =
+  ## Say that index takes no change, with first line of error of system, and where whole one is.
+  ##   Save writes over index that has second name or other owner, and disk can fail in that step.
+  ##     Second file of save is then only whole one (`saves.nim`).
+  result = path & ": Index should take its change whole; got `" & error.msg.splitLines[0] & "`. "
+  result.add(
+    if is_kept: "It stays as it was."
+    else: "It can be broken now; rename `glazier_1.part` beside it, or next number, which is whole."
+  )
+
+
+proc textStood(path: string): string =
+  ## Read what stands at path now, with no text where nothing does, or where system gives none.
+  try: (if path.fileExists: path.readFile else: "")
+  except IOError: ""
 
 
 proc main(): int =
@@ -95,14 +107,17 @@ proc main(): int =
       if not folder.dirExists: createDir(folder)
       turn = waitTurn(paths.written)
     except IOError, OSError:
-      stderr.writeLine paths.written.explain(getCurrentException())
+      stderr.writeLine paths.written.explain(getCurrentException(), is_kept = true)
       return 1
 
   # Read index, answer from it, and save it where answer changed it.
-  var before: Index
+  var
+    before: Index
+    text = ""
   let path_read = paths.pathRead
   if arguments.isReadingIndex and path_read.fileExists:
-    let loaded = path_read.readFile.readIndex
+    text = path_read.readFile
+    let loaded = text.readIndex
     if not loaded.is_loaded:
       let place = if loaded.line.isSome: ":" & $loaded.line.get else: ""
       stderr.writeLine path_read & place & ": " & loaded.problem
@@ -112,7 +127,8 @@ proc main(): int =
   if outcome.index.isSome:
     try: saveFile(paths.written, outcome.index.get.toNif)
     except OSError as error:
-      stderr.writeLine paths.written.explain(error)
+      let text_before = if path_read == paths.written: text else: ""  # Old folder held it else.
+      stderr.writeLine paths.written.explain(error, paths.written.textStood == text_before)
       return 1
 
   # Print answer once next run has its turn, since reader of answer can take long.
