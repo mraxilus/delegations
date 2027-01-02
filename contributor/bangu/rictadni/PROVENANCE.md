@@ -2189,7 +2189,8 @@ in the place of the index. Where the system refuses one step, `tagger` names its
 - The file keeps its rights, its owner, its group, its other names and its attributes. Where a
   rename would lose one of them, `glazier` writes the new text over the old file instead. Cost: a
   run that reads the index at that moment can meet a part of each text.
-- A file that the person may not write is refused, also where they may write its folder.
+- A file that the person may not write is refused, also where it is their own file and where they
+  may write its folder. The index then stays as it was.
 - A link stays a link, and the file that it names is saved. A link into a folder that does not
   exist is refused, as where the disk that holds the index is not there.
 - A pipe, a device or a folder at the path is refused. `glazier` would give its bytes to a device,
