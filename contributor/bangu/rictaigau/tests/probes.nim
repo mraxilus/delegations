@@ -16,6 +16,8 @@
 ##   | `scrollTree`       | le bavla'i pagbu be le tricu ca lo nu le prenu cu muvdu le pixra     |
 ##   | `searchLetter`     | pa lerfu ne'i le stuzi be lo nu sisku                                |
 ##   | `copyGlosses`      | lo valsi .e lo glico valsi ca lo nu fukpi ri                         |
+##   | `openSettings`     | le vreji be ro se cuxna be le prenu ca lo nu le papri cu cfari       |
+##   | `chooseSetting`    | pa se cuxna cu cenba gi'e klama le vreji                             |
 ##   |--------------------|----------------------------------------------------------------------|
 ##
 ## ni'o le vi datnyvei cu kancu le jbezba po'o
@@ -24,6 +26,11 @@
 ##       `paragraphParted` pe ri to `Article II.9` toi
 ##   .i jdima fa lo nu no da kancu le nu le papri cu pixra kei .e le nu le gunka cu benji
 ##   .i `browser/suite_editor.nim` cu kancu lo nu le papri cu gunka
+##
+## ni'o no cipra cu kancu ti
+##   Unprobed: faults, initKey, initSettings, toFile: le samtci cu pilno ri ca lo nu se fanva po'o
+##   Unprobed: rootMissing: ri gunka pa roi po'o ca lo nu le prenu cu kalri pa datnyvei
+##   Unprobed: grow, placeFree, readCorner: ri karbi so'u namcu po'o gi'e tcidu no liste
 
 {.experimental: "strictFuncs".}
 
@@ -34,7 +41,7 @@ from ricysoho/grammar import `$`
 from ricysoho/nif import toNif
 import tallier/probes  # cuxna ro fancu poi se kancu gi'e sepli ro drata
 
-import ../src/browser/[draw, editor, lessons, search, sentences]
+import ../src/browser/[draw, editor, lessons, search, sentences, settings]
 
 
 type  # lo selci'a poi pa prenu cu ca'o ciska ke'a
@@ -68,6 +75,9 @@ const  # lo selci'a poi ro cipra cu tcidu ke'a
     ## le lerfu poi le nu sisku ri cu traji lo ka masno kei le ro lerfu
     ##   .i la'e di'u cu se merli de'i `2026-12-28`
   FOUND_MOST = 50  ## le traji klani be lo se facki pe pa nu sisku
+  CHOICES_PERSON = CHOICES_FIRST.picked(Action.Glosses).picked(Action.Quotes)
+    ## ro se cuxna be pa prenu poi pu galfi re se cuxna
+  TEXT_PERSON = TEXT_FIRST.written(CHOICES_FIRST, CHOICES_PERSON)  ## le vreji be le mintu prenu
 
 
 func paragraphWithQuotation(): string =
@@ -200,6 +210,18 @@ proc copyGlosses() {.apart.} =
   WRITTEN += SPOKEN.interlinear.len
 
 
+proc openSettings() {.apart.} =
+  ## tcidu le vreji be ro se cuxna be pa prenu .e ro batke
+  ##   .i le papri na spuda no batke gi'e na jarco no se cuxna be le prenu pu la'e di'u
+  let taken = TEXT_PERSON.taken(CHOICES_FIRST)
+  WRITTEN += taken.keys.len + taken.choices.values[Action.Glosses].len
+
+
+proc chooseSetting() {.apart.} =
+  ## pa se cuxna cu cenba gi'e klama le vreji
+  WRITTEN += TEXT_PERSON.written(CHOICES_PERSON, CHOICES_PERSON.picked(Action.Bars)).len
+
+
 
 #[ ni'o ni'o ni'o le nu gunka ]#
 
@@ -222,6 +244,7 @@ proc main() =
     "le lerfu poi se vimcu cu bilga lo ka rinka lo nu tcidu pa jufra poi pa srera cu zvati ke'a"
   for probe in [
     typeLetter, openError, findParagraphs, openTree, scrollTree, searchLetter, copyGlosses,
+    openSettings, chooseSetting,
   ]:
     let before = WRITTEN
     probe()

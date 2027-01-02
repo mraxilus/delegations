@@ -310,6 +310,10 @@ const  # lo stodi pe le cipra pe le papri pe lo nu ciska
   NAME_RESTING = TEXT_RESTING.rsplit("la .", 1)[1].split('.')[0]
     ## pa cmevla poi zvati le romoi jufra pe `TEXT_RESTING` gi'e zvati no drata jufra
   COUNT_LOOKED_LEAST = 3  ## le traji cmalu klani be lo pagbu poi se viska pu lo nu cuxna
+  STEPS_FRAMED_MOST = 4
+    ## le traji klani be lo nu gunka poi cmima pa nu pixra ba lo nu cuxna to `framesWatched` toi
+    ##   .i pa nu muvdu le papri .a pa girzu poi binxo lo ka jibni cu cpedu la'e di'u
+    ##   .i ri temci su'e `1.2 ms` ne'i `headless Chromium` de'i `2027-01-02`
   ELEMENTS_WORD = 4
     ## le klani be ro dacti be pa valsi be'o .e ro dacti be le kunti stuzi poi bavla'i
     ##   .i ro dacti be lo linji cu na se kancu
@@ -1646,8 +1650,6 @@ proc colored(selector: cstring): cstring {.importjs:
 proc stored(): cstring {.importjs: "(function() { try { return localStorage.getItem(" &
     "'ricysoho-language') || ''; } catch (e) { return ''; } })()".}
   ## le bangu poi le papri cu ralte ke'a
-proc forgotten() {.importjs: "(function() { try { localStorage.clear(); } catch (e) {} })()".}
-  ## vimcu le bangu .e ro se ciska poi le papri pu ralte ke'a
 proc isFramed(): bool {.importjs: "(window.parent !== window)".}
   ## jdice lo du'u le papri cu zvati pa korbi pe le cipra
 proc isReadyFramed(frame: JsObject): bool {.importjs: "(function(f) { " &
@@ -2013,7 +2015,8 @@ proc caretLastFramed(frame: JsObject) {.importjs: "(function(f) { " &
   ## punji le korbi le fanmo be le selci'a mu'a lo nu fukpi ri le papri
 proc indentsFramed(frame: JsObject): seq[seq[float]] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, e = d.querySelector('.editor').getBoundingClientRect().left; " &
-    "var n = parseFloat(d.querySelector('.editor .flow').style.getPropertyValue('--step')); " &
+    "var n = parseFloat(d.querySelector('.editor .flow').style" &
+    ".getPropertyValue('--step-latin')); " &
     "return Array.from(d.querySelectorAll('.editor .unit')).map(function(u) { var lines = []; " &
     "u.querySelectorAll('[data-s]').forEach(function(h) { " &
     "var k = h.textContent.search(/\\S/), t = h.firstChild; if (k < 0 || !t) return; " &
@@ -2073,6 +2076,25 @@ proc quotesSeenFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "out[words.length === 1 ? 0 : 1]++; }); return out; })(#)".}
   ## le klani be ro zo lu poi se viska gi'e ponse pa pagbu po'o ku'o .e le klani be ro drata zo lu
   ##     poi se viska ku'o .e le klani be ro pagbu poi se viska gi'e kunti
+proc framesWatched(frame: JsObject) {.importjs: "(function(f) { " &
+    "var w = f.contentWindow, d = f.contentDocument, ask = w.requestAnimationFrame; " &
+    "var look = function() { return Array.from(d.querySelectorAll('.editor .unit'))" &
+    ".map(function(u) { return u.className + u.childElementCount; }).join(); }; " &
+    "var step = Object.keys(w).find(function(n) { return n.startsWith('unitsLoaded_'); }); " &
+    "var load = w[step], is_framed = false; w.WATCHED = { frames: 0, changed: 0, framed: 0, " &
+    "apart: 0, free: function() { w.requestAnimationFrame = ask; w[step] = load; } }; " &
+    "w[step] = function(flow) { w.WATCHED[is_framed ? 'framed' : 'apart']++; load(flow); }; " &
+    "w.requestAnimationFrame = function(run) { return ask.call(w, function(t) { " &
+    "var was = look(); is_framed = true; run(t); is_framed = false; w.WATCHED.frames++; " &
+    "if (look() !== was) w.WATCHED.changed++; }); }; })(#)".}
+  ## kancu ro nu pixra .e ro nu pixra poi le gunka be ke'a cu galfi su'o pagbu .e ro nu gunka poi
+  ##     cmima pa nu pixra .e ro drata nu gunka to `unitsLoaded` toi
+  ##   .i pa nu gunka cu ka'e zbasu pa pagbu poi na se jarco
+  ##   .i se ki'u bo lo nu tcidu le pagbu po'o na banzu
+proc framesFreed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var w = f.contentWindow.WATCHED; w.free(); " &
+    "return [w.frames, w.changed, w.framed, w.apart]; })(#)".}
+  ## dunda vo namcu pe `framesWatched` gi'e fanmo ri
 proc railsLitFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, lit = {}, out = [0, 0, 0]; " &
     "d.querySelectorAll('.editor .unit i[data-b]').forEach(function(n) { " &
@@ -2115,7 +2137,7 @@ proc railFramed(frame: JsObject, n: int): JsObject
     {.importjs: "#.contentDocument.querySelectorAll('.editor .rails i')[#]".}
   ## pa linji poi jibni le zunle be pa pagbu ta'i le stuna'u
 proc stepFramed(frame: JsObject): float {.importjs: "parseFloat(#.contentDocument" &
-    ".querySelector('.editor .flow').style.getPropertyValue('--step'))".}
+    ".querySelector('.editor .flow').style.getPropertyValue('--step-latin'))".}
   ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra ta'i `px`
 proc caretSidesFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var s = f.contentWindow.getSelection(), r = s.getRangeAt(0).getBoundingClientRect(); " &
@@ -3664,7 +3686,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "line that screen reader speaks stands ready before first card opens"
   let title = $DOCUMENT.title.to(cstring)
   expectThat shown("h1 .sub") == CAPTIONS[Caption.Heading][Language.English] and
-      title.startsWith(shown(".path-page") & " › "), "heading is English, and title opens with path"
+      title.startsWith("Delegations › "), "heading is English, and title opens with path"
   expectThat attributed("[data-value=\"en\"]", "aria-pressed") == "true",
       "English button is pressed"
   expectThat attributed("[data-value=\"meaning\"]", "aria-pressed") == "true" and
@@ -3680,7 +3702,8 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   for (action, selector) in [(Action.Names, "[data-value=\"meaning\"]"),
       (Action.Names, "[data-value=\"role\"]"), (Action.Bars, "#set-bars"),
       (Action.Quotes, "#set-quotations"), (Action.Glosses, "#set-glosses"),
-      (Action.Classes, "#set-classes"), (Action.Speech, "[data-value=\"en\"]"),
+      (Action.Classes, "#set-classes"), (Action.Colours, "#set-colours"),
+      (Action.Speech, "[data-value=\"en\"]"),
       (Action.Speech, "[data-value=\"jbo\"]")]:
     expectThat attributed(cstring(selector), "aria-keyshortcuts") == ariaFirst(action),
         "control that takes focus names key for assistive technology: " & selector
@@ -3812,7 +3835,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
       "Alt+M gives meaning back"
   for (action, id, class_name) in [(Action.Bars, "set-bars", "no-bars"),
       (Action.Glosses, "set-glosses", "no-english"),
-      (Action.Classes, "set-classes", "no-gloss")]:
+      (Action.Classes, "set-classes", "no-gloss"), (Action.Colours, "set-colours", "no-colours")]:
     let
       toggle = DOCUMENT.getElementById(cstring(id))
       code = cstring(codeFirst(action))
@@ -3826,7 +3849,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
           "key shows or hides layer: " & id
     editor.keyed(code, "", true, false)
     expectThat toggle.checked.to(bool) == was, "key flips switch back: " & id
-  ended "Alt+M, Alt+R, Alt+G and Alt+C each flip their switch, and Ctrl with the key flips none"
+  ended "Alt+M, Alt+R, Alt+G, Alt+C and Alt+K each flip their switch, and Ctrl with key flips none"
 
   discard DOCUMENT.querySelector(cstring("#editor [data-w=\"" & $klama & "\"]")).click()
   for (selector, code) in [("span", "jbo"), ("span:nth-child(2)", "en")]:
@@ -6078,7 +6101,7 @@ proc textTested(editor: JsObject, script: cstring, is_refused: bool) {.async.} =
   await settled()
   let kept = current().words.len - 1
   expectThat pressed(cstring("#editor [data-w=\"" & $kept & "\"]")), "last word is there to press"
-  for action in [Action.Names, Action.Bars, Action.Glosses, Action.Classes]:
+  for action in [Action.Names, Action.Bars, Action.Glosses, Action.Classes, Action.Colours]:
     editor.keyed(cstring(codeFirst(action)), "", true, false)
     expectThat chosenKey() == "w" & $kept, "key of switch keeps open card: " & $action
     editor.keyed(cstring(codeFirst(action)), "", true, false)
@@ -8624,7 +8647,7 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
   expectThat words_kept.len > 0 and pieces_kept[0] > 0 and pieces_kept[0] == pieces_kept[1],
       "each line of bar is one element; got `" & $pieces_kept[0] & "` elements for `" &
       $pieces_kept[1] & "` lines"
-  for action in [Action.Bars, Action.Glosses, Action.Classes]:
+  for action in [Action.Bars, Action.Glosses, Action.Classes, Action.Colours]:
     for is_first in [true, false]:
       page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
       let words_now = frame.wordsDrawn
@@ -8877,6 +8900,21 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         "page shows; got `" & $parts.filterIt(it notin fresh) & "`"
   page.documentElement.style.overflowAnchor = ""
   ended "Option turns each quotation in view, one in each frame, and keeps line of caret"
+
+  # ro nu gunka poi cnino ro pagbu na cmima lo nu pixra to `loadLater` .e `#1489` toi
+  #   .i ki'u bo le gunka .e le pixra da'i cu sumji lo zmadu be `8.33 ms`
+  for action in [Action.Glosses, Action.Bars, Action.Quotes]:
+    for _ in 0..<2:
+      frame.framesWatched
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
+      await frame.stilled
+      await frame.settledFramed
+      let watched = frame.framesFreed
+      expectThat watched[0] >= COUNT_LOOKED_LEAST and watched[1] == 0, "no frame after switch of " &
+          $action & " changes part itself; got `" & $watched & "`"
+      expectThat watched[3] >= COUNT_LOOKED_LEAST and watched[2] <= STEPS_FRAMED_MOST,
+          "steps after switch of " & $action & " run between frames; got `" & $watched & "`"
+  ended "Steps after switch run between two frames, and no frame changes a part itself"
   (frame.style.width, frame.style.height) = (cstring(WIDTH_PHONE), cstring(HEIGHT_PHONE))
   frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
   await frame.stilled

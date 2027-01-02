@@ -22,7 +22,7 @@ const  # lo stodi pe le cipra
     ## pa vreji poi pa prenu cu ciska ri
   LINE_BROKEN = 4  ## le linji be `TEXT_OWN` poi le cipra cu galfi
   WAIT_MOST = 300  ## le traji klani be lo pixra poi pa cipra cu denpa ke'a
-  ACTIONS_KEYLESS = {Action.View .. Action.Fresh, Action.Scale .. Action.Explain,
+  ACTIONS_KEYLESS = {Action.Font, Action.View .. Action.Fresh, Action.Scale .. Action.Explain,
       Action.CopyGloss, Action.CopyNif}
     ## ro se zukte poi no batke be le skami cu zukte ke'a ne'i le pamoi vreji
     ##   .i le prenu cu ka'e jmina pa batke ro ri
@@ -33,10 +33,6 @@ const  # lo stodi pe le cipra
 
 proc stored(key: cstring): cstring {.importjs: "(localStorage.getItem(#) || '')".}
   ## le vreji be `key` .a lo kunti
-proc storedTo(key, value: cstring) {.importjs: "localStorage.setItem(#, #)".}
-  ## le samtci cu ralte `value`
-proc forgotten() {.importjs: "localStorage.clear()".}
-  ## vimcu ro da poi le papri pu ralte ke'a
 proc storageHeard(key: cstring) {.importjs:
   "window.dispatchEvent(new StorageEvent('storage', { key: # }))".}
   ## rinka le nu fasnu poi pa drata canko cu rinka
@@ -52,9 +48,6 @@ proc keyed(node: JsObject, key, code: cstring, is_alt = false, is_control = fals
   "{ key: k, code: c, altKey: a, ctrlKey: t, repeat: r, bubbles: true, cancelable: true })); " &
   "})(#, #, #, #, #, #)".}
   ## danre pa batke gi'e jdice lo du'u le papri cu jitro le nu danre
-proc typed(node: JsObject, text: cstring) {.importjs: "(function(n, t) { n.value = t; " &
-  "n.dispatchEvent(new Event('input', { bubbles: true })); })(#, #)".}
-  ## basti le selci'a ne'i pa stuzi be lo nu ciska
 proc topNow(item: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
   ## le gapru be pa dacti ne'i le se viska
 proc selectedIn(field: JsObject): cstring {.importjs:

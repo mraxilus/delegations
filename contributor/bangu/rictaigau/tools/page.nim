@@ -30,7 +30,7 @@
 ##
 ## ni'o le selzbapapri cu du pa clali'i ne'i `build/` noi `git` na jundi ke'a
 ##   .i le papri cu no roi selra'e `git`
-##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e xa lertai
+##   .i jdima fa lo nu le papri cu vasru le mulno genturfa'i .e 11 lertai
 ##   .i so'e lo stuzi pe le papri cu pagbu le genturfa'i .a le lertai
 ##
 ## ni'o ti sepli samtci gi'e se gasnu `tools/build.nim`
@@ -55,8 +55,8 @@ from ricysoho/style import STYLE_SHARED, STYLE_SIDE, STYLE_TREE
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/translations
 from ../src/browser/opening import plain
-import ../src/browser/[editor, settings]
-import ./[browser_compile, meanings]
+import ../src/browser/[editor, fonts, settings]
+import ./[browser_compile, letters, meanings]
 
 
 type Work* = object  ## pa selfi'i poi le papri cu jarco ke'a ta'i pa batke
@@ -82,10 +82,23 @@ const  # lo stodi pe le zbasu be le papri
     ##   .i le tarmi cu vasru ro sinxa pe lo lertai
     ##   .i se ki'u bo le sinxa cu se basti pu lo nu lo lertai cu basti
   RULE_FACE = "@font-face"  ## le krasi be ro javni be pa lertai pe `STYLE_SHARED`
+  FILES_STYLE = ["NotoSans-Regular.ttf", "NotoSans-SemiBold.ttf", "NotoSerif-Regular.ttf",
+      "NotoSerif-SemiBold.ttf", "commit-mono-latin-400-normal.woff2",
+      "commit-mono-latin-700-normal.woff2"]
+    ## ro lertai poi `STYLE_SHARED` cu cpedu ke'a
+    ##   .i le pamoi cu pixra ro valsi poi na se jarco ta'i lo lerfu pe la zbalermorna
+    ##   .i `koch` cu tcidu ro cmene poi se ciska po'o to `coverage.nim` pe `curator` toi
+    ##   .i se ki'u bo ti cu cusku ro cmene za'u re'u
+  FILES_LETTERS: array[Font, string] = [Font.Balvi: "balvi-regular.otf",
+      Font.Crisa: "crisa-regular.otf", Font.Manri: "unicode-manri.otf",
+      Font.Dunda: "dunda-regular.otf", Font.Drakono: "unicode-drakono.otf"]
+    ## le krasi be ro lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
+  TOKEN_DOT = "@DOT:"
+    ## le krasi be lo sinxa poi le ni ganra be pa `.` cu basti ke'a to `widthDot` toi
   TOKEN_FACES = "@FACES@"
     ## le sinxa poi ro javni be pa lertai cu basti ke'a to `#1489` toi
     ##   .i le sinxa cu bavla'i le se ciska
-    ##   .i ki'u bo le lertai cu klani `3.8 MB`
+    ##   .i ki'u bo le lertai cu klani `4.0 MB`
     ##   .i le prenu cu tcidu le selci'a ze'a lo nu ri klama
   TOKEN_MENU* = "@MENU@"  ## le sinxa poi lo batke be ro se cuxna cu basti ke'a to `menu` toi
   TOKEN_OPENED = "@OPENED@"  ## le sinxa poi le selci'a be le pamoi mupli cu basti ke'a
@@ -123,6 +136,12 @@ func fontFacesAsked(shell: string): seq[string] =
     let name = shell[at + TOKEN_EMBED.len ..< close]
     if name notin result: result.add name
     at = shell.find(TOKEN_EMBED, close + 1)
+
+
+static:  # `FILES_STYLE` cu mintu le cpedu be `STYLE_SHARED`
+  doAssert STYLE_SHARED.fontFacesAsked == FILES_STYLE,
+      "Font faces of shared style should be `FILES_STYLE`; got `" &
+      STYLE_SHARED.fontFacesAsked.join("`, `") & "`."
 
 
 func facesParted(style: string): tuple[faces, rest: string] =
@@ -181,6 +200,16 @@ func menu*(): string =
   group("show", Caption.Show, switches) & others
 
 
+func letters(): string =
+  ## ro javni be lo lertai be lo lerfu pe la zbalermorna to `#2342D1` toi
+  ##   .i le calku cu cuxna pa lertai ta'i lo klesi be pa pagbu to `looked` pe `text_layers.nim` toi
+  for font, file in FILES_LETTERS:
+    result.add "@font-face { font-family: \"Zbalermorna " & ($font).capitalizeAscii &
+        "\"; font-weight: 400;\n  src: url(" & TOKEN_EMBED & file &
+        "@) format(\"opentype\"); }\n.editor ." & font.classed & " { --letters-dot: " &
+        TOKEN_DOT & file & "@em; }\n"
+
+
 proc shellStyled(): string =
   ## le calku ba lo nu le tarmi be ro lojbo papri cu basti `@STYLE@` .e `@FACES@`
   result = readFile(PATH_SHELL_EDITOR)
@@ -190,13 +219,13 @@ proc shellStyled(): string =
       raise newException(ValueError, "Shell should name token `" & token & "` " & $count &
           " times; got `" & $result.count(token) & "`.")
   let (faces, rest) = facesParted(STYLE_SHARED)
-  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE & STYLE_SIDE), (TOKEN_FACES, faces),
-      (TOKEN_MENU, menu()))
+  result = result.multiReplace((TOKEN_STYLE, rest & STYLE_TREE & STYLE_SIDE),
+      (TOKEN_FACES, faces & letters()), (TOKEN_MENU, menu()))
 
 
 func mediaType(name: string): string =
-  ## dunda `font/woff2` .a `font/ttf` ja'i le fanmo be le cmene be le datnyvei pe le lertai
-  if name.endsWith(".woff2"): "font/woff2" else: "font/ttf"
+  ## dunda le klesi be pa lertai ja'i le fanmo be le cmene be le datnyvei
+  "font/" & name.splitFile.ext[1..^1]
 
 
 proc digestText*(text: string): string =
@@ -217,7 +246,7 @@ proc fontFaces*(): Table[string, string] =
   ##   .i le te kancu be lo judri cu se cipra
   ##   .i ki'u bo le minde cu ciska no da va'o lo nu le minde cu na ka'e sabji pa lertai
   let
-    names = STYLE_SHARED.fontFacesAsked
+    names = fontFacesAsked(STYLE_SHARED & letters())
     (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
       " fetch-assets " & names.quoteShellCommand)
   if code != 0:
@@ -228,6 +257,7 @@ proc fontFaces*(): Table[string, string] =
     raise newException(OSError, "`koch fetch-assets` should name " & $names.len &
         " paths; got `" & $paths.len & "`.")
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
+  for file in FILES_LETTERS: result[file] = result[file].lettered(result[FILES_STYLE[0]])
 
 
 proc compiled(entry, output: string): string =
@@ -280,6 +310,8 @@ proc builtEditor*(script, opening: string, faces: Table[string, string]): string
       raise newException(ValueError, "Script should never close its element; it would close " &
           "element it stands in.")
   result = shellStyled().replace(TOKEN_OPENED, plain(TEXT_TALE))
+  for file in FILES_LETTERS:
+    result = result.replace(TOKEN_DOT & file & "@", $faces[file].widthDot)
   for name, face in faces:
     result = result.replace(TOKEN_EMBED & name & "@",
         "data:" & mediaType(name) & ";base64," & encode(face))
