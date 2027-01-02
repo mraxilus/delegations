@@ -5518,6 +5518,7 @@ ni'o **`fitSide` cu punji le mlana le gapru be pa jbobatke poi kalri** to `#1920
 
 ni'o **le valsi be le mlana cu sepli le korbi poi pa fonxa cu katna ke'a** to `env` toi
     Verified by `browser/suite_side.nim`.
+  .i le gapru linji .e le liste be lo batke cu pilno le mintu javni
   .i le cipra cu basti `env` lo namcu
   .i ki'u bo `headless Chromium` cu katna no korbi
 
