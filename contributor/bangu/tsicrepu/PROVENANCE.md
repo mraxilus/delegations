@@ -654,8 +654,9 @@ parser.
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
   `contributor/bangu/ricysoho`. The commit is `3bf6ab6792327ac7b9a133a7ad94b51859a1c684`, version
   0.9.11, under Prosperity 3.0.0, the licence of this repository.
-- The same clone gives `contributor/common/tallier`, version 0.8.1, and
-  `contributor/common/glazier`, version 0.18.0, under the same licence. So one pin moves all three.
+- The same clone gives `contributor/common/tallier`, version 0.8.1,
+  `contributor/common/glazier`, version 0.18.0, and `contributor/common/tailor`, version 0.6.4,
+  under the same licence. So one pin moves all four.
 - Its reader of NIF gives one flat list of nodes (#1907). Only `suites/test_nif.nim` walks that
   list, since the library writes NIF and never reads it.
 - The counts of words in Stress come from the parser at `39b3d735`. On 2027-01-02, a trial outside
@@ -895,6 +896,50 @@ one, so the page goes on to follow live speech. Elsewhere it is the first one be
 `Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
 browser scrolled by 388 pixels at that act, although the button was in sight (2027-01-01).
 
+## Ways of input
+
+**One table names each action of the page, and button, key, typed line and file all read it.** The
+Architect asked that each way of input alone reach every action (#1935D4). `app/page/actions.nim`
+holds the table, and `contributor/common/tailor` derives the readers of lines and files from it. One
+dialogue of that module takes them all in `app/page/ways.nim`. So each action runs in one place.
+
+- **A person types the name of an action, or the words of its button**, as `clear` or `copy text`. A
+  word that is one letter off waits for a yes, so a slip of the finger empties no page.
+- **A syllable goes by its number, or as `next`, `previous`, `first` or `last`.** The page shows no
+  number, since a test page stays light. So a person types `last`, and steps from there.
+- **The field stands under the buttons, and `/` leads to it.** Rejected: the menu of `rictadni`,
+  which opens over the page. It lists things that a person searches, and this page has none.
+
+**The file of settings is the source of each setting and each key.** It is a text of NIF, which the
+browser keeps, and a card shows it in the sidebar. The page has one setting, `times`, and three
+first keys. A change of a setting rewrites its value alone, so a comment of a person stays.
+
+- A line that the page cannot read loses itself alone, and the card names it.
+- A text that a whole other one replaced stays behind the button `Bring back the text before`. The
+  page forgets those at its end.
+- A key goes by what it types, so `/` leads to the field on a German keyboard too. Where a key types
+  no letter, digit or sign of the list, it goes by its own name or its place.
+- A file can come from another person, so the name of a key opens no element of the page.
+- **Cost:** two pages in one browser share the text, and the last one that writes it wins.
+- **Cost:** the page shows nothing where a file names a key that no keyboard has.
+
+**A browser lists files only after a press, so a voice alone opens none.** The page then leads to
+the button, and says to press `Enter`. This is the one exception to #1935D4 here, and the drive
+meets it, since an event of a script is no press either.
+
+**The mode `typed` of the drive reaches each action by lines alone, and then by keys alone.** It
+judges each one by what the page shows after it. It also loads, breaks, swaps and keeps the file.
+The native suite `test_actions.nim` holds the table, the places of syllables and the first file.
+
+**The module doubles the script of the page**, from 0.66 to 1.35 MB. So the page opens 15 ms later,
+78 ms after its bytes came. A typed line takes 0.6 ms, and 14 ms the first time. These are medians
+of 12 openings and 41 lines, on the machine of this delegate on 2027-01-02.
+
+**Three parts are copies, since no version of `tailor` on `main` gives them (II.9).** They name a
+pressed key, save a file, and bring a text back. `curator/teacher` and `rictadni` hold the
+originals. Version 0.7.0 of `tailor` is to give all three (#2384), and the copies go with the pin to
+it.
+
 ## Pace of the page
 
 **The page asks the model at one of two paces, and live speech takes the one that the machine keeps
@@ -972,10 +1017,13 @@ one is a window of live speech. A count takes about 1 min on the machine of this
   were timed on the machine of this delegate on 2027-01-01.
 
 **`tests/probes_page.nim` works the built page as a person does, and the guard of `tallier` counts
-each act.** Ten acts stand there. The page opens, draws a whole text, and draws one more piece of
-speech below it. A card opens, moves to an unclear syllable and closes, and the times open and
-close. The last two acts copy the NIF and clear the text. `tests/costs_page.nim` holds the counts,
-and the drive compares them by `tests/browser/guard_page.nim`.
+each act.** Thirteen acts stand there. The page opens, draws a whole text, and draws one more piece
+of speech below it. A card opens, moves to an unclear syllable and closes. The times and the
+settings each open and close, and a typed line opens the times. The last two acts copy the NIF and
+clear the text.
+
+`tests/costs_page.nim` holds the counts, and the drive compares them by
+`tests/browser/guard_page.nim`.
 
 - **The text has 930 syllables**, and the passage has 926. To draw or to copy a longer text costs
   more. A press costs about the same number of steps there, since the page searches by halves.
@@ -1000,8 +1048,8 @@ and the drive compares them by `tests/browser/guard_page.nim`.
 - **What a handler leaves to a promise counts nowhere**, as what the page does once the clipboard
   answers, or once the browser decoded a recording.
 - **No act reaches the sound of a card, the microphone or a window as narrow as that of a phone.**
-  Nor does one reach the keys `Escape` and `Alt+P`, or the copy of the text. An answer of the worker
-  while the times are open has no act either.
+  Nor does one reach a key, a change of the file by hand, or the copy of the text. An answer of the
+  worker while the times are open has no act either.
 
 **`suites/scorer.nim` counts the sounds, and a slow reference holds it.** The reference tries every
 way to lay two texts beside each other. `suites/test_scorer.nim` compares the two over every text of
