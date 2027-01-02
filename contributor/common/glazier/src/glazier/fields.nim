@@ -44,6 +44,9 @@ when not defined(js):
       x*, y*: float  ## Hold where its line stands.
       marked*: FrameLaid  ## Hold box behind what is marked, of no width where nothing is.
       caret*: FrameLaid  ## Hold box of caret, of no width while it is hidden.
+      start*, until*: int
+        ## Hold bytes of text between which it is marked: where marking began, and where caret is.
+        ##   Both are one where nothing is marked. They are for who says text aloud.
       is_changed*: bool  ## Tell whether person changed text or number, which program has now.
       is_ended*: bool
         ## Tell whether they entered or left it with other text or number than it had, so undo of
@@ -103,6 +106,18 @@ when not defined(js):
     doAssert fields.frame > 0 and field.frame_told == fields.frame,
       "Line must be that of field which `text` gave in this frame."
     fields.kept[field.rank].line
+
+
+  func shown*(fields: Fields, field: Field): string =
+    ## Read text that field shows, for who says it aloud. That of number has words of person.
+    ##   It is for field of this frame alone, as `line` is.
+    doAssert fields.frame > 0 and field.frame_told == fields.frame,
+      "Text must be that of field which this frame gave."
+
+    template typed: untyped = fields.kept[field.rank].caret.typed
+      ## Alias text, since copy of it is for nobody.
+
+    typed.text.toOpenArray(0, typed.len - 1).substr
 
   func isOther(a, b: float): bool = a != b and not (a.isNaN and b.isNaN)
     ## Tell whether two numbers part; not-a-number is one number here.
@@ -196,10 +211,12 @@ when not defined(js):
     ## Say how far along its text pointer stands, from start of room.
     ##   Over line of text it stands before its start, and under it past its end, as on page. Field
     ##       is higher than that line, so its own edges count so too.
-    let top = room.y + 0.5 * (room.height - line.height)
-    if y < top: -Inf
-    elif y >= top + line.height: Inf
-    else: x - room.x
+    ##   Browser on Windows goes by its place along line alone.
+    when not defined(windows):
+      let top = room.y + 0.5 * (room.height - line.height)
+      if y < top: return -Inf
+      if y >= top + line.height: return Inf
+    x - room.x
 
 
   func textMarked(caret: Caret): string =
@@ -241,6 +258,11 @@ when not defined(js):
     of Act.Escape:
       kept.caret.giveBack
       fields.steps.drop kept.key
+    of Act.WriteByProgram:
+      fields.steps.drop kept.key
+      kept.caret.edit default(Typed).insert(act.letters, bytes_most)
+      field.is_ended = kept.caret.tell or field.is_ended
+      return
     else: discard
 
     # Do act, and hand on step of undo that belongs to other field.
@@ -342,8 +364,9 @@ when not defined(js):
     fields.say(rank, numeral.number, if is_back: numeral.before else: text)
 
 
-  proc step(fields: var Fields, rank: int, is_up: bool): bool =
-    ## Move number to next multiple of its step, as one act that is done, and tell whether it did.
+  proc step(fields: var Fields, rank: int, is_up: bool, count = 1.0): bool =
+    ## Move number by so many multiples of its step, as one act that is done, and tell whether it
+    ##     did.
     ##   Text that says none counts as 0, as on page.
 
     template kept: untyped = fields.kept[rank]
@@ -351,11 +374,12 @@ when not defined(js):
 
     let
       number = kept.shown
-      next = number.stepped(kept.numeral.step, is_up)
+      next = number.stepped(kept.numeral.step, is_up, count)
     if next == number: return
     let text = next.toFigures(kept.numeral.step)
     kept.caret.replace(fields.steps, kept.key, text.toTyped(text.len, text.len))
     kept.numeral.take text.toNumber.get(next)
+    kept.numeral.is_carried = false  # Drag that is under way begins anew from there.
     fields.endNumber(rank)
 
 
@@ -376,6 +400,20 @@ when not defined(js):
     case act.act
     of Act.Raise, Act.Lower:
       field.is_ended = fields.step(rank, act.act == Act.Raise) or field.is_ended
+    of Act.StepByProgram:
+      field.is_ended = fields.step(rank, act.by > 0, abs(act.by)) or field.is_ended
+    of Act.WriteByProgram:
+      let
+        typed = default(Typed).insert(act.letters, bytes_most)
+        number = typed.text.toOpenArray(0, typed.len - 1).toNumber
+      if number.isNone: return
+      # Text that shows already can hide figures of its number, so that one stays.
+      if typed.text != kept.caret.typed.text:
+        fields.steps.drop kept.key
+        kept.caret.edit typed
+        kept.numeral.take number.get
+        kept.numeral.is_carried = false
+      field.is_ended = fields.endNumber(rank) or field.is_ended
     of Act.Carry:
       fields.carry(rank, act.by)
       field.is_dragged = field.is_dragged or kept.numeral.is_told
@@ -401,10 +439,11 @@ when not defined(js):
     index: int,
     is_enabled: bool,
     inset: float,
-    is_number: bool
+    is_number: bool,
+    radius: float
   ): Field =
     ## Declare field among controls, and begin its answer with room that its text has.
-    let press = controls.field(name, frame, index, is_enabled, is_number)
+    let press = controls.field(name, frame, index, is_enabled, is_number, radius)
     fields.begin controls
     let rank = fields.keep(name.toId(index))
 
@@ -515,6 +554,7 @@ when not defined(js):
     let
       (first, last) = kept.caret.marked
       height = kept.line.height
+    (field.start, field.until) = (kept.caret.typed.start, kept.caret.typed.caret)
     field.x = field.frame.x - kept.caret.slide
     # Put line in middle, at whole pixel of screen; browser counts up to there in 1/64 of one.
     let top = kept.scale * (frame.y + 0.5 * (frame.height - height))
@@ -545,17 +585,19 @@ when not defined(js):
     index = 0,
     is_enabled = true,
     inset = INSET,
-    bytes_most = BYTES_TYPED - 1
+    bytes_most = BYTES_TYPED - 1,
+    radius = 0.0
   ): Field =
     ## Declare field of one line in this frame, and say what person does to it.
     ##   It stands among controls, and its name is one of theirs.
+    ##   `radius` is that of its corners, outside which pointer meets what stands under it.
     ##   `bytes_most` is most bytes that person can bring its text to. Field takes no more than
     ##       `glazier.bytes_typed` leaves, and text of program that is longer is shown cut.
     ##     Cost: edit of such text writes it cut.
     ##   Text is laid out anew where it changed, or its style, its room or scale of screen did.
     ##     Cost: program that gives other font faces under same style changes that style once.
     result = fields.declare(
-      controls, name, frame, style, index, is_enabled, inset, is_number = false
+      controls, name, frame, style, index, is_enabled, inset, is_number = false, radius = radius
     )
 
     template kept: untyped = fields.kept[result.rank]
@@ -587,9 +629,11 @@ when not defined(js):
     step = 1.0,
     index = 0,
     is_enabled = true,
-    inset = INSET
+    inset = INSET,
+    radius = 0.0
   ): Field =
     ## Declare field of number in this frame, and say what person does to it.
+    ##   `radius` is that of its corners, as in `text`.
     ##   `write` gives text of number, which has to say number as field takes it: digits, sign,
     ##       point and power of ten. Word of unit stands beside field, and not in it.
     ##     It is asked where number changed, and twice for each move of drag.
@@ -602,7 +646,7 @@ when not defined(js):
     ##   Text that person typed stays while program holds that number, with each figure of it.
     ##     So number that is undone as text comes back with figures of its text alone.
     result = fields.declare(
-      controls, name, frame, style, index, is_enabled, inset, is_number = true
+      controls, name, frame, style, index, is_enabled, inset, is_number = true, radius = radius
     )
 
     template kept: untyped = fields.kept[result.rank]
@@ -649,7 +693,8 @@ else:
     index = 0;
     is_enabled = true;
     inset = 0.0;
-    bytes_most = 0
+    bytes_most = 0;
+    radius = 0.0
   ): bool {.error: REFUSAL.}
     ## Refuse on page.
 
@@ -661,6 +706,7 @@ else:
     step = 1.0;
     index = 0;
     is_enabled = true;
-    inset = 0.0
+    inset = 0.0;
+    radius = 0.0
   ): bool {.error: REFUSAL.}
     ## Refuse on page.

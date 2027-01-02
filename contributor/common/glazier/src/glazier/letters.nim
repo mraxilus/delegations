@@ -8,6 +8,7 @@
 ##   | Contrast | Coverage goes through table for luminance of ink, which thickens light ink      |
 ##   | Halo     | Line around letter is as wide on each side of outline, with round corners       |
 ##   | Shadow   | Letter is spread as shadow of box is, and goes through no table                 |
+##   | Turn     | Turn goes to 1/1024 and size to 1/64 of pixel, and then points turn as they are |
 ##   |----------|---------------------------------------------------------------------------------|
 ##
 ##   Outline comes from `glyphs.nim`, or from `stb_truetype`, whose `stbtt_vertex` has same form.
@@ -67,6 +68,9 @@ type  #  Define letter, and where it stands.
     is_turned*: bool
       ## Tell whether letter points down where it pointed right, as mark of open section does.
       ##   Quarter then moves it down.
+    quarter_down*: Quarter  ## Move letter down too, which one turned any other way takes.
+    is_free: bool  ## Tell whether `toPlacing` turned it, whose `turn` counts then.
+    turn: tuple[across, down: float32]  ## Hold where its line goes for each pixel.
 
 static:
   doAssert sizeof(StepOutline) == 14,
@@ -116,6 +120,72 @@ when not defined(js):
 
 
 
+  #[ Turns ]#
+
+  const SHARES_TURN = 1024.0
+    ## Count parts that browser rounds turn to, before it draws any letter by it.
+
+
+  func sinesTurn*(degrees: float): tuple[cosine, sine: float] =
+    ## Find cosine and sine of turn; those of quarter turns are exact, as browser has them.
+    let
+      quarters = round(degrees / 90)
+      rest = degToRad(degrees - 90 * quarters)
+      (cosine, sine) = (cos(rest), sin(rest))
+    case int(floorMod(quarters, 4.0))
+    of 0: (cosine, sine)
+    of 1: (-sine, cosine)
+    of 2: (-cosine, -sine)
+    else: (sine, -cosine)
+
+  func relaxed*(share: float): float32 = floor(float32(share) * SHARES_TURN + 0.5) / SHARES_TURN
+    ## Round cosine or sine as browser does for shape of letter (`sk_relax`); place keeps it whole.
+
+  func cut(size: float): float = floor(size * 64) / 64
+    ## Cut size of letters to 1/64 of pixel, as browser does before it asks for outline.
+
+
+  func toPlacing*(size: float, units: int, turn: tuple[cosine, sine: float]): Placing =
+    ## Place letter of this size from font face of so many units, turned clockwise.
+    ##   Rounded turn stretches letter, so browser takes that out of it again, as size that it cuts
+    ##       to 1/64 of pixel (`computeMatrices`). Each step stands in 32 bits, as there.
+    let
+      (cosine, sine) = (turn.cosine.relaxed, turn.sine.relaxed)
+      (across, down) = (cosine * float32(size), sine * float32(size))  # Where line goes.
+
+    # Leave upright letter as it is, since browser does no math there.
+    if sine == 0 and cosine > 0: return Placing(
+      scale: size.cut / float(units),
+      is_free: true,
+      turn: (1'f32, 0'f32)
+    )
+
+    # Turn line back to level, and read how long it is.
+    var back: tuple[cosine, sine: float32]
+    if down == 0: back = (float32(across.sgn), 0'f32)
+    elif across == 0: back = (0'f32, -float32(down.sgn))
+    elif abs(down) > abs(across):
+      let share = across / down
+      back.sine = -1 / (sqrt(1 + share * share) * float32(down.sgn))
+      back.cosine = -back.sine * share
+    else:
+      let share = down / across
+      back.cosine = 1 / (sqrt(1 + share * share) * float32(across.sgn))
+      back.sine = -back.cosine * share
+    let
+      # Browser adds both products in 64 bits.
+      size_turned = float32(abs(
+        float(back.cosine) * float(across) - float(back.sine) * float(down)
+      ))
+      part = 1 / size_turned
+    Placing(
+      scale: float(size_turned).cut / float(units),
+      is_free: true,
+      turn: (across * part, down * part),
+    )
+
+
+
   #[ Outlines ]#
 
   const  #  Fix parts that FreeType counts in, by which browser reads font faces on Linux.
@@ -145,6 +215,15 @@ when not defined(js):
   func toPlace(placing: Placing, at: tuple[x, y: int]): Point =
     ## Place point from its parts of pixel, turned where asked; both fit `float32` exactly.
     let phase = placing.quarter / QUARTERS
+    if placing.is_free:
+      # Browser turns point once it is rounded, and rounds it no more.
+      let
+        (x, y) = (float32(at.x / POINTS), float32(-at.y / POINTS))
+        (across, down) = placing.turn
+      return Point(
+        x: x * across - y * down + float32(phase),
+        y: x * down + y * across + float32(placing.quarter_down / QUARTERS),
+      )
     if placing.is_turned: Point(x: float32(at.y / POINTS), y: float32(at.x / POINTS + phase))
     else: Point(x: float32(at.x / POINTS + phase), y: float32(-at.y / POINTS))
 

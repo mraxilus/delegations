@@ -31,6 +31,15 @@ const  #  Fix random letters that page drew too.
   PATCH_LOTS = Patch(left: -8, top: -60, width: 84, height: 84)
     ## Set what page was cut to for each letter.
 
+const  #  Fix random letters that page turned.
+  LETTERS_TURNED = 400  ## Count them; one is quadratic and next one cubic.
+  QUARTERS_TURNED_EACH = 8  ## Turn each letter of so many by quarters of circle alone.
+  SIZES_TURNED = [16.0, 11.0, 17.25, 20.5]
+  UNITS_TURNED = 1024  ## Count units of font face that script made.
+  DIGESTS_TURNED = [Digest(0x17f0c470f4ed13bb'u64), Digest(0x5174da29201f1c48'u64)]
+    ## Hold digest of all pixels that Chromium 159.0.8154.112 drew, on 2027-01-02.
+  PATCH_TURNED = Patch(left: -42, top: -42, width: 84, height: 84)
+
 var ROOM: Area  ## Hold room that each test inks in, so none depends on fresh one.
 
 let ROOM_LOTS = newSeq[uint8](PATCH_LOTS.width * PATCH_LOTS.height)  ## Hold pixels of empty patch.
@@ -190,6 +199,52 @@ suite "Internal: Letters":
       ROOM.inkShadow(PATCH_LOTS, outline, placing, 2 * reach, pixels)
       digests[KindLetter.Shadow][ord(is_cubic)].add pixels
     check digests == LUT_DIGEST_BY_FORM
+
+
+  test "random letters at random turns have the pixels that the page itself gives them":
+    var
+      digests = [initDigest(), initDigest()]
+      lots = initLots()
+      count_turned = 0
+    for i in 0..<LETTERS_TURNED:
+      let
+        most = [600, 1400, 2400][lots.next(2)]
+        outline = lots.drawLetter(is_cubic = i mod 2 == 1, most)
+        turn =
+          if i mod QUARTERS_TURNED_EACH == 0: float(90 * lots.next(3))
+          else: float(lots.next(35_999)) / 100
+        size = SIZES_TURNED[lots.next(3)]
+        (across, down) = (lots.next(3), lots.next(3))
+        (cosine, sine) = turn.sinesTurn
+
+      # Stand letter at whole pixel across line that goes along axis, and at quarters else.
+      var
+        placing = size.toPlacing(UNITS_TURNED, (cosine, sine))
+        patch = PATCH_TURNED
+        pixels = newSeq[uint8](PATCH_TURNED.width * PATCH_TURNED.height)
+      if cosine.relaxed == 0: patch.left -= (across + 2) div QUARTERS
+      else: placing.quarter = across
+      if sine.relaxed == 0: patch.top -= (down + 2) div QUARTERS
+      else: placing.quarter_down = down
+      ROOM.inkLetter(patch, outline, placing, 0, pixels)
+      digests[i mod 2].add pixels
+      count_turned += int(cosine.relaxed != 0 and sine.relaxed != 0)
+    check digests == DIGESTS_TURNED and count_turned > LETTERS_TURNED div 2
+
+
+  test "a turn by a quarter of a circle is exact, and none at all leaves a letter as it is":
+    for turn in [0.0, 90.0, 180.0, 270.0, 360.0, -90.0, 450.0]:
+      let (cosine, sine) = turn.sinesTurn
+      check min(abs(cosine), abs(sine)) == 0 and abs(cosine + sine) == 1
+    const size_even = 32.0  # Each step of turn is exact at it.
+    for shape in Shape:
+      for (turn, is_turned) in [(0.0, false), (90.0, true)]:
+        var a, b = newSeq[uint8](WHOLE.width * WHOLE.height)
+        ROOM.inkLetter(WHOLE, OUTLINES[shape], size_even.toPlacing(1024, turn.sinesTurn), 0, a)
+        ROOM.inkLetter(
+          WHOLE, OUTLINES[shape], Placing(scale: size_even / 1024, is_turned: is_turned), 0, b
+        )
+        check a == b and a.anyIt(it > 0)
 
 
   test "each point and each part is rounded as FreeType does, whose scale is in 1/65,536":

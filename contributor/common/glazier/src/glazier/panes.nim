@@ -1,17 +1,21 @@
 ## Draw text, boxes, lines and pictures over scene of window, in pixels that page would show.
-##   |--------------|----------------------------------|---------------------------------------|
-##   | Name here    | Style sheet or canvas            | Source of Chromium 159                |
-##   |--------------|----------------------------------|---------------------------------------|
-##   | `StyleBox`   | `background`, `border`,          | `box_painter_base.cc`,                |
-##   |              | `border-radius`, `box-shadow`    | `box_border_painter.cc`               |
-##   | `addText`    | `color`                          | `text_painter.cc`                     |
-##   | `addHalo`    | `stroke` under text of drawing,  | Skia                                  |
-##   |              | with `stroke-linejoin: round`    |                                       |
-##   | `addLine`    | `stroke()`                       | Skia                                  |
-##   | `addInside`  | `fill()`                         | Skia                                  |
-##   | `cut`        | `overflow: hidden`               | `paint_property_tree_builder.cc`      |
-##   | `fade`       | `opacity`                        | same                                  |
-##   |--------------|----------------------------------|---------------------------------------|
+##   |-----------------|----------------------------------|--------------------------------------|
+##   | Name here       | Style sheet or canvas            | Source of Chromium 159               |
+##   |-----------------|----------------------------------|--------------------------------------|
+##   | `StyleBox`      | `background`, `border`,          | `box_painter_base.cc`,               |
+##   |                 | `border-radius`, `box-shadow`    | `box_border_painter.cc`              |
+##   | `moved`         | `transform: translate()`         | `paint_property_tree_builder.cc`     |
+##   | `addRectangle`  | `rect` of `svg`                  | Skia                                 |
+##   | `addText`       | `color`                          | `text_painter.cc`                    |
+##   | `addTextTurned` | `transform: rotate()`            | `SkScalerContext.cpp`                |
+##   | `addHalo`       | `stroke` under text of drawing,  | Skia                                 |
+##   |                 | with `stroke-linejoin: round`    |                                      |
+##   | `addShade`      | `text-shadow`                    | Skia                                 |
+##   | `addLine`       | `stroke()`                       | Skia                                 |
+##   | `addInside`     | `fill()`                         | Skia                                 |
+##   | `cut`           | `overflow: hidden`               | `paint_property_tree_builder.cc`     |
+##   | `fade`          | `opacity`                        | same                                 |
+##   |-----------------|----------------------------------|--------------------------------------|
 ##
 ##   Each place and size is in pixels of layout, and pane knows scale of window that stands.
 ##   Each patch of coverage is inked once, and stays on card; `plans.nim` says what to draw.
@@ -186,12 +190,14 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
     pane.plan.begin(WINDOW_STANDING.scale, (int(width), int(height)))
 
 
-  proc addBox*(pane: var Pane, frame: FrameLaid, style: StyleBox) =
+  proc addBox*(pane: var Pane, frame: FrameLaid, style: StyleBox, moved = Place()) =
     ## Draw box as element of page with such style shows it: shadow, background, then border.
     ##   Its edges end on whole pixels of screen, by rule of browser (`extents.nim`).
+    ##     `moved` takes them on from there, as `transform: translate` of page does, so they can end
+    ##         between two pixels. It is for what follows pointer or glides in, as tip.
     ##   Border stands within box, as `box-sizing: border-box` has it.
     pane.start
-    pane.plan.addBox(frame, style)
+    pane.plan.addBox(frame, style, moved)
 
 
   proc addBox*(pane: var Pane, frame: FrameLaid, colour: Colour, radius = 0.0) =
@@ -200,13 +206,56 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
     pane.plan.addBox(frame, StyleBox(ground: colour, radius: radius))
 
 
+  proc addRectangle*(pane: var Pane, frame: FrameLaid, style: StyleBox) =
+    ## Draw rectangle as `rect` of `svg` shows it, over scene that program measures by itself.
+    ##   Its edges stay where they fall, and its border stands astride them, as thick as style says.
+    ##   `shadow` of style has no use here, as there.
+    pane.start
+    pane.plan.addRectangle(frame, style)
+
+
   proc addText*(
-    pane: var Pane; faces: openArray[FontFace]; line: Line; x, y: float; colour: Colour
+    pane: var Pane;
+    faces: openArray[FontFace];
+    line: Line;
+    x, y: float;
+    colour: Colour;
+    moved = Place()
   ) =
     ## Draw line of text, by upper left corner of its box.
     ##   Font faces and scale are those that `lay` took.
+    ##   `moved` is that of box which text stands in; page rounds place of text before it moves it.
     pane.start
-    pane.plan.addText(faces, line, x, y, colour)
+    pane.plan.addText(faces, line, x, y, colour, moved)
+
+
+  proc addTextTurned*(
+    pane: var Pane;
+    faces: openArray[FontFace];
+    line: Line;
+    x, y: float;
+    colour: Colour;
+    turn: float;
+    about: Place
+  ) =
+    ## Draw line of text turned about place in window, by so many degrees clockwise.
+    ##   It stands by upper left corner of its box before that turn.
+    pane.start
+    pane.plan.addTextTurned(faces, line, x, y, colour, turn, about)
+
+
+  proc addShade*(
+    pane: var Pane;
+    faces: openArray[FontFace];
+    line: Line;
+    x, y: float;
+    shadow: Shadow;
+    moved = Place()
+  ) =
+    ## Draw shadow of text that stands there, as `text-shadow` of page; add text itself after it.
+    ##   Its `spread` has no use here, as there.
+    pane.start
+    pane.plan.addShade(faces, line, x, y, shadow, moved)
 
 
   proc addHalo*(
@@ -215,11 +264,12 @@ void main() { light = texelFetch(group, ivec2(gl_FragCoord.xy), 0) * share; }
     line: Line;
     x, y: float;
     colour: Colour;
-    reach: float
+    reach: float;
+    moved = Place()
   ) =
     ## Draw ring around each letter of line, which reaches so far past it; add text itself after it.
     pane.start
-    pane.plan.addHalo(faces, line, x, y, colour, reach)
+    pane.plan.addHalo(faces, line, x, y, colour, reach, moved)
 
 
   proc addLine*(

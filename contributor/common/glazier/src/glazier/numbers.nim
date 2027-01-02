@@ -134,8 +134,9 @@ func isStanding*(said, number: float): bool = abs(said - number) <= SHARE_TEXT_A
 
 #[ Steps ]#
 
-func stepped*(number, step: float; is_up: bool): float =
+func stepped*(number, step: float; is_up: bool; count = 1.0): float =
   ## Find next multiple of `step` over `number`, or under it, as arrow of field does.
+  ##   `count` takes so many such steps at once, and no more than to last number that steps reach.
   ##   Number that misses multiple by last bits alone goes to neighbour of that one.
   ##     No float holds tenth, so 1000.1 off text and off product part there.
   ##   Past `STEPS_NUMBER_MOST` steps number stays, and so it does where step is not over zero, or
@@ -145,11 +146,12 @@ func stepped*(number, step: float; is_up: bool): float =
     steps = number / step
     nearest = round(steps)
     slack = abs(number) / STEPS_NUMBER_MOST
-  result = step * (
-    if abs(nearest * step - number) <= slack: nearest + (if is_up: 1.0 else: -1.0)
-    elif is_up: ceil(steps)
-    else: floor(steps)
-  )
+    way = if is_up: 1.0 else: -1.0
+    first =
+      if abs(nearest * step - number) <= slack: nearest + way
+      elif is_up: ceil(steps)
+      else: floor(steps)
+  result = step * clamp(first + way * (count - 1), -STEPS_NUMBER_MOST, STEPS_NUMBER_MOST)
   if abs(result) == Inf: result = number
 
 
