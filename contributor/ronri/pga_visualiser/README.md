@@ -204,9 +204,7 @@ src/pga_visualiser/           geometry and model, reachable from either front-en
                               format, help, message, wording, look, timings,
                               exceedance, ramp, typing, marking
 src/…/motors.nim              motors pga does not yet carry; deleted when it does
-src/desktop/main.nim          desktop entry point: window, event loop, headless runs
-src/desktop/sdl3.nim opengl.nim  bindings to the window system and to GL
-src/desktop/screen.nim extent.nim  the scale of the screen, and sizes and places carried by it
+src/desktop/main.nim          desktop entry point: window of `glazier`, event loop, headless runs
 src/desktop/gui.nim gui_shim.cpp  facade over Dear ImGui, and the C++ it needs
 src/desktop/renderer.nim      the GL renderer: one program per record kind
 src/desktop/panel.nim         every part over the 3D view, laid out at the page's places
@@ -221,11 +219,9 @@ src/desktop/anchoring.nim     how far it scrolls, so that what shows stays as ro
 src/desktop/choosing.nim      what is lit in list that field opens, by keys and by pointer
 src/desktop/speech.nim        what each control says, to a screen reader and to the log
 src/desktop/accesskit.nim     bindings to the library that answers a screen reader
-src/desktop/dialog.nim        the system's own dialog for the path of a file
-src/desktop/arena.nim         scratch arena the exporters write through
+src/desktop/arena.nim         fixed room for what one frame places, and for pixels read back
 src/desktop/texts.nim         each text that a panel writes, and what the mouse marks of it
 src/desktop/outside.nim       the mouse of Windows, for the one run that moves it
-src/desktop/image.nim gif.nim PNG and GIF encoders, for storyboard frames
 src/browser/bridge.nim        every value the page draws, compiled through the JS backend
 src/browser/mockup.nim        the open comparison, which `-d:mockup` alone includes
 src/browser/exports_mockup.nim  the four calls of the comparison panel
