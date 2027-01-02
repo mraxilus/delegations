@@ -6346,7 +6346,7 @@ Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene
 read. Verified by `koch drive`: the page loads a scene of `RGAS`. Verified by a run on 2026-11-20:
 the reader at `89576aa5` refuses a file of `PGAS`. Verified by `nim r tools/build.nim endian`,
-2026-12-10, at `9de9a244`: those cases pass on s390x, a big-endian host.
+2027-01-02, at `e8ec79fb3`: those cases pass on s390x, a big-endian host.
 
 ## Demo: the solar neighbourhood
 
@@ -7426,6 +7426,7 @@ on the runner as well as locally. Assumed: nothing about the suite itself.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
 - Only the `endian` subcommand runs the suite on a big-endian host, and no runner runs it (Testing).
+  One of its 764 cases fails there: it loads Brotli, which a program that links static cannot do.
 - Only the `wine` subcommand compares the window for Windows with the page, and no runner runs it
   (Window for Windows).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
