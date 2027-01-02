@@ -174,16 +174,24 @@ proc holdAt*(element: JsObject, top: float) =
   ## Scroll page until element stands so far under top of window again, as before act moved it.
   ##   Bar of phone takes second row beside sidebar, so element goes under bar where that reaches.
   ##   Browser scrolls by whole pixels, so part of pixel can stay.
-  ##   Sibling: `held` of `ricysoho/sidebar`, which holds element only while sidebar changes, and
-  ##       which other projects cannot reach (II.9).
+  ##   Page with no room left to scroll gets what it lacks at its foot, as sidebar gives it for its
+  ##       own change, and next change of sidebar takes that back.
+  ##   Sibling: `held` and `moved` of `ricysoho/sidebar`, which hold element only while sidebar
+  ##       changes, and which other projects cannot reach (II.9).
   let
+    (page, root) = (DOCUMENT.querySelector(cstring(".page")), DOCUMENT.documentElement)
     bar = DOCUMENT.querySelector(cstring(".bar")).getBoundingClientRect()
     shift = round(element.topDrawn - max(top, bar.bottom.to(float)))
   if shift == 0: return
+  let
+    wanted = WINDOW.scrollY.to(float) + shift
+    lacking = wanted + root.clientHeight.to(float) - root.scrollHeight.to(float)
+  if lacking > 0:
+    page.style.minHeight = cstring("max(100vh, " & $(page.offsetHeight.to(float) + lacking) & "px)")
   let options = newJsObject()
-  options.top = shift
+  options.top = wanted
   options.behavior = cstring("instant")
-  discard WINDOW.scrollBy(options)
+  discard WINDOW.scrollTo(options)
 
 
 proc listen*(element: JsObject, kind: string, handler: proc(event: JsObject)) =

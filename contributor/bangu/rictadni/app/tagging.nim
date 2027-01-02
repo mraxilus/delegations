@@ -198,7 +198,8 @@ proc itemTag(tag: Tag, at: int): JsObject =
 proc itemSuggested(suggestion: Suggestion): JsObject =
   ## Make item of gismu suggested: toggle that keeps it as tag, or removes it, and reads it.
   ##   It stands as word of editor does: word, bar of its colour, and small label under both.
-  ##   It keeps its height in window as tags over it fill one row more, or one row less.
+  ##   It keeps its height in window as tags over it fill one row more, or one row less: before card
+  ##       opens, since sidebar then holds it where it stands.
   ##     Line that asks for name of thing comes into view instead, where thing has none.
   ##     Cost: where row of gismu itself breaks, it stands further left or right than before.
   ##   Bar is filled as far as confidence goes, and label names it.
@@ -210,8 +211,8 @@ proc itemSuggested(suggestion: Suggestion): JsObject =
       timed(Work.Tag, event, proc() =
         let top = event.currentTarget.topDrawn
         toggle(gismu)
-        read(gismu)
-        if TAGGING_PAGE.hosts.name.problem.hidden.to(bool): event.currentTarget.holdAt(top)))
+        if TAGGING_PAGE.hosts.name.problem.hidden.to(bool): event.currentTarget.holdAt(top)
+        read(gismu)))
   let (line, fill, label) = (make("span", "line"), make("i"), make("span", "label"))
   fill.style.width = cstring($suggestion.confidence.get(0) & "%")
   discard line.append(fill)

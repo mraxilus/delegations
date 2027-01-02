@@ -339,8 +339,13 @@ proc placeSide() =
     is_shown = not byId("card").hidden.to(bool)
     place = placeRead()
   page.toggleSide(is_shown, is_behind = CHOSEN.isBehind, place = place)
-  if is_shown: discard page.classList.add(cstring("met"))
-  if not place.isNil: place.holdAt(place.topDrawn)
+
+
+proc measureBar() {.async.} =
+  ## Have sidebar measure bar once browser painted page, so page scrolls nothing behind it.
+  ##   Sidebar starts that with its first request, and notice can fill bar of phone before any card.
+  await nextFrame()
+  placeSide()
 
 
 proc message(action: Action): Message =
@@ -1194,6 +1199,7 @@ proc load() =
     if DOCUMENT.hidden.to(bool) and isListening(): turnVoice())
   prepareVoice(proc() = byId("voice").hidden = false, say, hear)
   focusPressed()
+  discard measureBar()
   discard loadFaces()
 
 

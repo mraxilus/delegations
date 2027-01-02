@@ -121,17 +121,6 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
 /* Line that says what click on gismu does stands under gismu, where that of editor sticks to foot
    of window, since it would cover them there on small phone. */
 .start { position: static; }
-/* What shared sidebar lacks yet: `ricysoho` takes these three rules (#1920), and its pin that holds
-   them drops them here.
-   Text that wraps beside sidebar is longer, so page needs room under it to scroll by as much.
-     Without that room, gismu that person pressed moves down, and Suggest stands under finger.
-     Room is there with sidebar, and not with wrap, since tags can fill one row more before it.
-   Line that says what click does keeps its room once it goes, so page gets no shorter.
-   Bar of phone has two rows beside sidebar, and three with longest notice: 162 px at 320 px.
-     So page scrolls to field, problem or button under that height, or under near half of window. */
-.page.sided .text { margin-bottom: 100vh; }
-.page.met .start { display: block; visibility: hidden; }
-@media (max-width: 480px) { html { scroll-padding-top: min(170px, 45vh); } }
 .meanings button { width: 100%; padding: 6px 0; text-align: left; border: 0;
   border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.45;
   cursor: pointer; }
