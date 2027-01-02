@@ -36,7 +36,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[hashes, math, options, sequtils, sets]
+import std/[algorithm, hashes, math, options, sequtils, sets]
 
 import ./[carets, extents, numbers, pointers, scrolls, typing]
 
@@ -130,6 +130,7 @@ type  #  Define what frame declared.
     shown: FrameLaid  ## Hold what parts around it leave of that.
     room: FrameLaid  ## Hold what parts leave of boxes that it holds.
     around: int  ## Name box that holds it, or -1.
+    rank: int  ## Say when Tab comes to it: lower ranks first, and one rank in order of frame.
     top, most: float  ## Hold where part stood, and how far it can go.
     is_chosen: bool  ## Tell whether it is chosen one of its group.
     is_number: bool  ## Tell whether it is field of number, which drag and arrows move.
@@ -278,6 +279,14 @@ func find(boxes: seq[Box], id: Option[Id]): int =
   for i in 0..<boxes.len:
     if boxes[i].id == id.get: return i
   -1
+
+
+func ranked(boxes: seq[Box]): seq[int] =
+  ## Say in what order Tab walks boxes of frame; each place names one.
+  ##   Runs at press of Tab, and where box left that Tab would set out from.
+  result = toSeq(0..<boxes.len)
+  if boxes.allIt(it.rank == 0): return
+  result.sort(proc(a, b: int): int = cmp((boxes[a].rank, a), (boxes[b].rank, b)))
 
 
 func isMet(controls: Controls; at: int; x, y: float): bool =
@@ -815,8 +824,9 @@ func give(controls: var Controls, at: int) =
 func step(controls: var Controls, is_back: bool): bool =
   ## Move focus to next control or back to one before, and tell whether there was any.
   let
-    count = controls.shown.len
-    before = controls.shown.find(controls.start.id)
+    order = controls.shown.ranked
+    count = order.len
+    before = order.find(controls.shown.find(controls.start.id))
     # Count from box after place where its own box left, and from first one where there is none.
     from_back = if controls.start.is_after: before + 1 else: max(before, 0)
   var
@@ -825,7 +835,7 @@ func step(controls: var Controls, is_back: bool): bool =
     stop = none(int)
   for i in 1..count:
     # Go round once, and end at control that Tab set out from.
-    let at = if is_back: (from_back - i + count) mod count else: (before + i) mod count
+    let at = order[if is_back: (from_back-i+count) mod count else: (before+i) mod count]
     if not controls.isStop(at): continue
     # Stop once at each group, which is asked once for all of its choices.
     let group = if controls.isChoice(at): controls.groupAround(at) else: -1
@@ -1552,6 +1562,8 @@ func lay(controls: var Controls, box: Box) =
   controls.laid.add box
   controls.laid[^1].around = controls.around
   controls.laid[^1].shown = box.frame.cut(room)
+  if box.rank == 0 and controls.around >= 0:
+    controls.laid[^1].rank = controls.laid[controls.around].rank
   # Sheet lets its controls stand past it, and part cuts them.
   controls.laid[^1].room = if box.layer == Layer.Part: controls.laid[^1].shown else: room
 
@@ -1807,11 +1819,18 @@ func beginGroup*(controls: var Controls, name: string, index = 0) =
   controls.around = controls.laid.high
 
 
-func beginSheet*(controls: var Controls, name: string, frame: FrameLaid, index = 0, radius = 0.0) =
+func beginSheet*(
+  controls: var Controls, name: string, frame: FrameLaid, index = 0, radius = 0.0, rank = 0
+) =
   ## Open sheet, which takes pointer from what it covers; `sheet` calls it.
   ##   `radius` is that of its corners, outside which pointer meets what stands under it.
   ##     They cut nothing of what sheet holds, as on page.
-  controls.lay Box(id: name.toId(index), layer: Layer.Sheet, frame: frame, radius: radius)
+  ##   `rank` says when Tab comes to it: lower ranks first, and one rank in order of frame.
+  ##     So sheet that lies under others can come after them, as `z-index` leaves order of page.
+  ##     What stands on no sheet has rank 0, and sheet with that has rank of what holds it.
+  controls.lay Box(
+    id: name.toId(index), layer: Layer.Sheet, frame: frame, radius: radius, rank: rank
+  )
   controls.around = controls.laid.high
 
 
@@ -1821,19 +1840,33 @@ func endSheet*(controls: var Controls) =
 
 
 template sheet*(
-  controls: var Controls, name: string, frame: FrameLaid, radius: float, body: untyped
+  controls: var Controls, name: string, frame: FrameLaid, radius: float, rank: int, body: untyped
 ) =
-  ## Declare sheet with round corners over what was declared before it, and controls of body on it.
-  ##   It takes pointer over its box, and leaves it outside those. Control of it can stand past both.
-  controls.beginSheet(name, frame, 0, radius)
+  ## Declare sheet over what was declared before it, and controls of body on it.
+  ##   It takes pointer over its box, and leaves it outside round corners. Control of it can stand
+  ##       past both.
+  ##   `radius` and `rank` are those of `beginSheet`.
+  controls.beginSheet(name, frame, 0, radius, rank)
   try: body
   finally: controls.endSheet
 
 
-template sheet*(controls: var Controls, name: string, frame: FrameLaid, body: untyped) =
+template sheet*(
+  controls: var Controls, name: string, frame: FrameLaid, radius: float, body: untyped
+) =
+  ## Declare sheet so, with rank of what holds it.
+  ##   Nim gives no block to template whose default stands before it, so each form is one of its own.
+  controls.sheet(name, frame, radius, 0, body)
+
+
+template sheet*(controls: var Controls, name: string, frame: FrameLaid, rank: int, body: untyped) =
   ## Declare sheet so, with sharp corners.
-  ##   Nim gives block to routine with defaults nowhere, so this one stands beside other one.
-  controls.sheet(name, frame, 0.0): body
+  controls.sheet(name, frame, 0.0, rank, body)
+
+
+template sheet*(controls: var Controls, name: string, frame: FrameLaid, body: untyped) =
+  ## Declare sheet so, with sharp corners and rank of what holds it.
+  controls.sheet(name, frame, 0.0, 0, body)
 
 
 template group*(controls: var Controls, name: string, body: untyped) =
@@ -1892,10 +1925,11 @@ func finish*(controls: var Controls) =
 
   # Have Tab go on from nearest box before one that left.
   if controls.start.id.isSome and controls.shown.find(controls.start.id) < 0:
-    var at = controls.laid.find(controls.start.id)
-    while at >= 0 and controls.shown.find(some(controls.laid[at].id)) < 0: dec at
+    let order = controls.laid.ranked
+    var at = order.find(controls.laid.find(controls.start.id))
+    while at >= 0 and controls.shown.find(some(controls.laid[order[at]].id)) < 0: dec at
     controls.start = Start(
-      id: if at < 0: none(Id) else: some(controls.laid[at].id), is_after: true
+      id: if at < 0: none(Id) else: some(controls.laid[order[at]].id), is_after: true
     )
 
   # Let go what left or stands grey.
