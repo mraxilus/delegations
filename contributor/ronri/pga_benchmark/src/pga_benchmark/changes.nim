@@ -162,19 +162,17 @@ func parseChange*(path, source: string): (Change, seq[Finding]) =
 
 #[ Application ]#
 
-func linePartial(text, quote: string): string =
-  ## Read line that quote holds part of; empty where quote opens and closes on ends of lines.
+func lineQuoted*(text, quote: string): int =
+  ## Read line quote opens on, counted from one; zero where quote is absent.
+  let at = text.find(quote)
+  if at < 0: 0 else: text[0..<at].count('\n') + 1
+
+
+func isWhole(text, quote: string): bool =
+  ## Determine if quote holds whole lines of text, blank ones at its ends included.
   ##   Replacement of part leaves rest of line behind, so it damages line that another change grew.
-  let
-    first = text.find(quote)
-    last = first + quote.len  # Past end of quote.
-    is_cut_before = first > 0 and text[first-1] != '\n'
-    is_cut_after = last < text.len and text[last] != '\n' and not quote.endsWith('\n')
-  if not (is_cut_before or is_cut_after): return
-  let
-    at = if is_cut_before: first else: last  # Never 0, so line before it is there to search.
-    closes = text.find('\n', at)
-  text[text.rfind('\n', last = at - 1) + 1 ..< (if closes < 0: text.len else: closes)]
+  let closed = if text.endsWith('\n'): text else: text & '\n'
+  "\n" & quote & "\n" in "\n" & closed
 
 
 func applyChange*(files: var Table[string, string], change: Change, source: string): seq[Finding] =
@@ -222,18 +220,12 @@ func applyChange*(files: var Table[string, string], change: Change, source: stri
         message: "Quote must occur once in `" & edit.path & "`; got `" & $count & "`.",
       )
       continue
-    let line = text.linePartial(edit.quote)
-    if line.len > 0:
+    if not text.isWhole(edit.quote):
       result.add Finding(
         path: source,
         line: edit.line,
-        message: "Quote must hold whole lines of `" & edit.path & "`; got part of `" & line & "`.",
+        message: "Quote must hold whole lines of `" & edit.path & "`; got part of them at line `" &
+            $text.lineQuoted(edit.quote) & "`.",
       )
       continue
     files[edit.path] = text.replace(edit.quote, edit.replacement)
-
-
-func lineQuoted*(text, quote: string): int =
-  ## Read line quote opens on, counted from one; zero where quote is absent.
-  let at = text.find(quote)
-  if at < 0: 0 else: text[0..<at].count('\n') + 1
