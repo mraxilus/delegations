@@ -3363,8 +3363,8 @@ suiteInProc "Internal: Evaluations":
       Edit(kind: KindEdit.Add, path: "pga.nim", replacement: umbrella_base),
       Edit(
         path: "pga/cayleys.nim",
-        quote: "import ./algebra\n",
-        replacement: "import ./algebra\n" & tables_base,
+        quote: "import ./algebra",
+        replacement: "import ./algebra\n" & tables_base.strip(leading = false),
       ),
     ])
     change_own = Change(title: "Own", edits: @[
@@ -4008,7 +4008,7 @@ suiteInProc "Internal: Edits":
 
   test "edit renders open as diff under list of files, naming routine it sits in at pin":
     let
-      html = htmlEdits(edit("    result += x\n", "    result -= x\n"), files)
+      html = htmlEdits(edit("    result += x", "    result -= x"), files)
       counts = "<span class=\"removed\">-1</span> <span class=\"added\">+1</span>"
     check html.startsWith("<ul class=\"files\"><li><code>pga/a.nim</code> " & counts)  # files
     check "<details class=\"edit\" open><summary>" in html  # open
@@ -4051,15 +4051,15 @@ suiteInProc "Internal: Edits":
   test "edit inside routine whose header closes at its own indent names that routine":
     let
       source = "macro define(\n  symbols: string;\n): untyped =\n  ## Doc.\n  var x = 1\n"
-      html = htmlEdits(edit("  var x = 1\n", "  var x = 2\n"), {"pga/a.nim": source}.toTable)
+      html = htmlEdits(edit("  var x = 1", "  var x = 2"), {"pga/a.nim": source}.toTable)
     check "inside</span><code>macro define(symbols: string): untyped</code>" in html  # as pga
 
 
   test "edit that defines routines lists their signatures, nested ones left out":
     let
       replacement = "func added(x: int): int =\n  func helper(): int = 1\n  x + helper()\n\n" &
-          "test \"adds\":\n  check added(1) == 2\n"
-      html = htmlEdits(edit("import std/math\n", replacement), files)
+          "test \"adds\":\n  check added(1) == 2"
+      html = htmlEdits(edit("import std/math", replacement), files)
     check "defines</span><code>func added(x: int): int</code><code>test &quot;adds&quot;</code>" in
         html  # outer routine and test, body dropped
     check "helper" notin html.split("</summary>")[0]  # nested routine stays in body
@@ -4072,7 +4072,7 @@ suiteInProc "Internal: Edits":
     check "<code>func `==`(a, b: Order): bool</code><code>proc b*(x: int)</code>" in html  # bare
     let kept = htmlEdits(edit("", source_pin & replacement, "abc"), files)
     check "func outer" notin kept.split("</summary>")[0]  # signature file held is left out
-    check "class=\"signatures\"" notin htmlEdits(edit("import std/math\n", "import std/os\n"),
+    check "class=\"signatures\"" notin htmlEdits(edit("import std/math", "import std/os"),
       files)  # top-level statement sits in no routine
 
 
@@ -4081,9 +4081,9 @@ suiteInProc "Internal: Edits":
     let
       source = "func f*(): int =\n  ## Doc f.\n  1\n\nfunc h(): int = 3\n"
       change = Change(edits: @[
-        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "  1\n", replacement: "  2\n"),
-        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "func h(): int = 3\n",
-          replacement: "func g(): int =\n  ## Doc g.\n  4\n"),
+        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "  1", replacement: "  2"),
+        Edit(kind: KindEdit.Quote, path: "pga/b.nim", quote: "func h(): int = 3",
+          replacement: "func g(): int =\n  ## Doc g.\n  4"),
       ])
       html = htmlCode(change, {"pga/b.nim": source}.toTable)
     check html.startsWith("<details class=\"file\"><summary><code>pga/b.nim</code>")  # closed
@@ -4107,8 +4107,8 @@ suiteInProc "Internal: Edits":
 
   test "change outside every definition shows as other lines":
     let html = htmlCode(
-      Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/c.nim", quote: "# TODO: one.\n",
-        replacement: "# TODO: two.\n")]),
+      Change(edits: @[Edit(kind: KindEdit.Quote, path: "pga/c.nim", quote: "# TODO: one.",
+        replacement: "# TODO: two.")]),
       {"pga/c.nim": "# TODO: one.\nfunc z(): int = 0\n"}.toTable,
     )
     check "other lines</span>" in html and "TODO: two." in html  # comment reaches page
