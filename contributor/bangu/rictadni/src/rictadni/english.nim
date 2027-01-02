@@ -9,6 +9,7 @@
 ##   | toTokens(english)        | lowercase content words of English                      |
 ##   | isHolding(english, t)    | whether English holds each token of `t`                 |
 ##   | bases(token)             | base forms token can have, as `file` of `files`         |
+##   | isHoldingForm(english, b)| whether English holds `b`, or word of that base form    |
 ##   | meanings(english)        | every meaning whose English holds each word given       |
 ##   |--------------------------|---------------------------------------------------------|
 ##
@@ -70,8 +71,14 @@ const ENDINGS = [
   ##   Table is that of `wordnet.py` of NLTK, which joins nouns, verbs and adjectives here.
   ##     It adds `ves` to rules of WordNet itself.
   ##     Order is of this project: Morphy gives every form that its words hold.
-  ##   Cost: word that doubles its last letter, as `running`, or changes inside, as `mice`, keeps
-  ##       its form, since WordNet lists such words one by one.
+  ##   Cost: `er` and `est` are endings of adjectives there, and noun loses them here too, so `beer`
+  ##       has base form `bee`.
+  ##   Cost: word that doubles its last letter, as `running`, or changes inside, as `mice`, never
+  ##       has its base form, since WordNet lists such words one by one.
+  ##     So do `studied`, `happiest` and `knives`, which have none of `study`, `happy` and `knife`.
+
+const LETTERS_REPLACED = ENDINGS.mapIt(it[1].len).max
+  ## Count letters of base form at most that its word can lack at same place, as `an` of `men`.
 
 static:
   doAssert WORDS_FUNCTION.isSorted,
@@ -131,6 +138,26 @@ func bases*(token: string): seq[string] =
     if not token.endsWith(ending): continue
     let base = token[0..^ending.len+1] & replacement
     if base.toTokens == @[base] and base notin result: result.add base
+
+
+func isHoldingForm*(english, base: string): bool =
+  ## Test English holds base form as whole word, or word that has it among its base forms.
+  ##   Case is ignored, as `isHolding` does.
+  ##   Base forms are listed only for word that begins as `base` does, since search asks this of
+  ##       each gloss of index.
+  let count_alike = max(1, base.len - LETTERS_REPLACED)
+  var at = 0
+  while at < english.len:
+    let first = at
+    while at < english.len and english[at] in strutils.Letters: inc at
+    var count = 0  # Letters that word and base form begin with alike.
+    while count < count_alike and first + count < at and
+        english[first+count].toLowerAscii == base[count]: inc count
+    if count == count_alike:
+      let word = english[first..<at].toLowerAscii
+      if word == base or base in word.bases: return true
+    while at < english.len and english[at] notin strutils.Letters: inc at
+  false
 
 
 func textEnglish*(meaning: Meaning): string =

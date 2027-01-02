@@ -20,11 +20,12 @@
 ##         gismu of every other.
 ##     Cost: thing tagged by hand, or before index kept glosses, is found by its gismu alone.
 ##     Cost: words of two glosses of one thing satisfy no phrase.
-##   English word that no resource satisfies is read by its base form, as `volcanoes` by `volcano`.
+##   English word that no resource satisfies is read by its forms, as `volcanoes` by `volcano`, and
+##       `chore` by `chores` of some gloss (`findForms`).
 ##     First form that some resource satisfies counts (`bases` of `english.nim`).
 ##     So word that finds something finds what it did, and no resource leaves result.
-##     Rejected: base forms of every word, which find 90.5% and not 89.8% of simulated searches,
-##         and list more wrong things (`PROVENANCE.md`, Confidences and searches).
+##     Rejected: forms of every word, which find no more of simulated searches, put fewer things
+##         first, and list more wrong ones (`PROVENANCE.md`, Confidences and searches).
 ##     Cost: phrase, as `rabbit holes` in one term, keeps its form.
 ##   Query finds each resource satisfying any of its terms, most terms first.
 ##   That is resources satisfying every term, then those satisfying one fewer, down to one.
@@ -94,7 +95,8 @@ type  #  Define one term of query, as read.
   Term* = object  ## Define one term of query, as read.
     reading*: ReadingTag  ## Hold term read as lojban tag, refused or not.
     base*: string
-      ## Hold base form that term is read by, as word itself finds nothing; empty where it is not.
+      ## Hold form of word that term is read by where word finds nothing as typed, and else nothing.
+      ##   Gloss then satisfies term by word of that form too.
     meanings*: seq[Meaning]  ## Hold meanings term leads to as English; empty where lojban read.
     alternatives*: seq[seq[Word]]  ## Hold gismu sets, any one of which satisfies term.
     tokens*: seq[string]
@@ -128,7 +130,7 @@ func readTerm*(text: string): Term =
 
 
 func text*(term: Term): string = (if term.base.len > 0: term.base else: term.reading.text)
-  ## Read text that term is read by: base form where word itself finds nothing, else word as given.
+  ## Read text that term is read by: its form where word finds nothing as typed, else word as given.
 
 
 func gather(held: var seq[Word], resource: Resource) =
@@ -143,11 +145,13 @@ func isSatisfying(held: openArray[Word], term: Term): bool =
 
 
 func isGlossed(resource: Resource, term: Term): bool =
-  ## Test gloss of some tag of resource holds each word of term.
+  ## Test gloss of some tag of resource holds each word of term, or word of its form.
   ##   Loop walks places, since `for` over tags copies each one in JavaScript.
   if term.tokens.len == 0: return false
   for at in 0..<resource.kept.len:
-    if resource.kept[at].gloss.isHolding(term.tokens): return true
+    template gloss: untyped = resource.kept[at].gloss
+    if (if term.base.len > 0: gloss.isHoldingForm(term.base) else: gloss.isHolding(term.tokens)):
+      return true
   false
 
 
@@ -176,10 +180,9 @@ func isRanked*(resource: Resource, terms: openArray[Term]): bool =
   false
 
 
-func find*(index: Index, terms: openArray[Term]): seq[Resource] =
-  ## Find every resource satisfying any term, in tiers.
-  ##   Tiers put most terms satisfied first, then ranked before rest, each tier in order of index.
-  ##   None where no term given.
+func places(index: Index; terms: openArray[Term]; mets: var openArray[bool]): seq[int] =
+  ## List place of each resource that satisfies any term, in order of `find`, and mark each term
+  ##   that some resource satisfies.
 
   # Sort resources into tiers by count of terms satisfied, then by rank, in one walk of index.
   # Words of each resource are gathered once, since every term reads them.
@@ -192,41 +195,69 @@ func find*(index: Index, terms: openArray[Term]): seq[Resource] =
   for at in 0..<index.resources.len:
     template resource: untyped = index.resources[at]
     held.gather(resource)
-    let count = terms.countIt(held.isSatisfying(it) or resource.isGlossed(it))
+    var count = 0
+    for i in 0..<terms.len:
+      if held.isSatisfying(terms[i]) or resource.isGlossed(terms[i]):
+        mets[i] = true
+        inc count
     if count == 0: continue
     if resource.isRanked(terms): tiers[count].ranked.add at
     else: tiers[count].rest.add at
 
   # Join tiers, most terms first, ranked tier before rest at each count.
-  for count in countdown(terms.len, 1):
-    for at in tiers[count].ranked: result.add index.resources[at]
-    for at in tiers[count].rest: result.add index.resources[at]
+  for count in countdown(terms.len, 1): result.add tiers[count].ranked & tiers[count].rest
 
 
-func isFinding(index: Index, term: Term): bool =
-  ## Test some resource satisfies term.
-  ##   Walk gathers words once for each resource, and stops at first one that does.
-  var held: seq[Word]
+func find*(index: Index, terms: openArray[Term]): seq[Resource] =
+  ## Find every resource satisfying any term, in tiers.
+  ##   Tiers put most terms satisfied first, then ranked before rest, each tier in order of index.
+  ##   None where no term given.
+  var mets = newSeq[bool](terms.len)
+  for at in index.places(terms, mets): result.add index.resources[at]
+
+
+func readForm(index: Index, term: var Term): bool =
+  ## Read word that no resource satisfies by its first form that some does, and tell whether one
+  ##     does.
+  ##   Forms are word itself, then its base forms, as `chore`, or `files` and then `file`.
+  ##     Resource satisfies form by gismu of its meanings as English, or by gloss that holds word of
+  ##         that form (`isHoldingForm`).
+  ##   Form is never read as lojban, since person typed no such tag.
+
+  # Read each form; word itself adds gloss alone, since its meanings are those of word as typed.
+  let token = term.tokens[0]
+  var reads = @[Term(reading: term.reading, base: token, tokens: term.tokens)]
+  for base in token.bases:
+    reads.add Term(reading: term.reading, base: base)
+    reads[^1].readEnglish(base)
+
+  # Find first form in one walk, since each form found leaves only those before it.
+  var
+    held: seq[Word]
+    bound = reads.len
   for at in 0..<index.resources.len:
     held.gather(index.resources[at])
-    if held.isSatisfying(term) or index.resources[at].isGlossed(term): return true
-  false
+    for i in 0..<bound:
+      if held.isSatisfying(reads[i]) or index.resources[at].isGlossed(reads[i]):
+        bound = i
+        break
+  result = bound < reads.len
+  if bound == 0: term.base = token  # Its meanings stay, so report names them.
+  elif result: term = reads[bound]
 
 
-func findAnyForm*(index: Index, terms: var seq[Term]): seq[Resource] =
-  ## Find as `find` does, and read each English word that finds nothing by its base form.
-  ##   First form that some resource satisfies counts, and term then holds it in `base`.
-  ##   Index is walked again only where some word found nothing and has such form.
-  ##     Cost: walk for each form of such word, so at most three more (`test_english.nim`).
-  result = index.find(terms)
-  var is_changed = false
-  for term in terms.mitems:
-    if term.tokens.len != 1 or result.anyIt(it.isSatisfying(term)): continue
-    for base in term.tokens[0].bases:
-      var read = Term(reading: term.reading, base: base)
-      read.readEnglish(base)
-      if not index.isFinding(read): continue
-      term = read
-      is_changed = true
-      break
-  if is_changed: result = index.find(terms)
+func findForms*(index: Index, terms: var openArray[Term]): seq[Resource] =
+  ## Find as `find` does, and read English word that finds nothing by its form that finds something.
+  ##   Term then holds that form in `base`.
+  ##   Phrase keeps its form.
+  ##   Cost: one more walk of index for each word that finds nothing, and one where some form did.
+  ##     Word that finds something costs none.
+  var
+    mets = newSeq[bool](terms.len)
+    is_changed = false
+    found = index.places(terms, mets)
+  for i in 0..<terms.len:
+    if mets[i] or terms[i].tokens.len != 1: continue
+    if index.readForm(terms[i]): is_changed = true
+  if is_changed: found = index.places(terms, mets)
+  for at in found: result.add index.resources[at]

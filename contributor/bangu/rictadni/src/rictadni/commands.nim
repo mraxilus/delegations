@@ -134,7 +134,8 @@ func describeUnlisted(term: Term, count: int): string =
   ## Render how term read that is neither tag nor English of lists, with count of resources that
   ##   gloss shows for it.
   "`" & term.text & "` reads as neither tag nor English of lists, " & (
-    if count > 0: "but gloss of suggestion holds it: " & count.toThings & " found."
+    if count > 0: "but gloss of suggestion holds " &
+        (if term.base.len > 0: "form of it: " else: "it: ") & count.toThings & " found."
     else: "and stands in no gloss, so finds nothing; " & term.reading.explain
   ) & "\n"
 
@@ -289,11 +290,12 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
   of Subcommand.Find:
     var terms = rest.mapIt(it.readTerm)
-    result.printed = index.findAnyForm(terms)
+    result.printed = index.findForms(terms)
     for term in terms:
       if term.base.len > 0:
-        result.report.add "`" & term.reading.text & "` finds nothing, so search takes `" &
-            term.base & "`.\n"
+        result.report.add "`" & term.reading.text &
+            "` finds nothing as typed, so search takes each form of `" & term.base &
+            "`, as English.\n"
       let count = result.printed.countGlossed(term)
       if term.alternatives.len == 0:
         result.report.add term.describeUnlisted(count)
