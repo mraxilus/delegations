@@ -10,6 +10,7 @@
 ##   | `typeLetter`       | pa lerfu ne'i pa ju'agri poi le gunka cu tcidu ta'i lo mulno         |
 ##   | `typeLetterLong`   | pa lerfu ne'i pa ju'agri poi le gunka cu tcidu ta'i ro jufra be ri   |
 ##   | `deleteLetterLong` | pa lerfu cu se vimcu gi'e rinka pa srera ne'i le mintu ju'agri       |
+##   | `openError`        | le karda poi cusku le se denpa be le gerna ca lo nu cuxna pa srera   |
 ##   | `findParagraphs`   | pa lerfu ne'i pa clani selci'a pu lo nu tcidu pa ju'agri             |
 ##   | `openTree`         | le tricu be pa ju'agri                                               |
 ##   | `scrollTree`       | le bavla'i pagbu be le tricu ca lo nu le prenu cu muvdu le pixra     |
@@ -29,6 +30,7 @@
 import std/[options, sequtils, strutils, tables]
 
 import ricysoho/[layers, names, places, prose, samples, terms]
+from ricysoho/grammar import `$`
 from ricysoho/nif import toNif
 import tallier/probes  # cuxna ro fancu poi se kancu gi'e sepli ro drata
 
@@ -157,6 +159,15 @@ proc deleteLetterLong() {.apart.} =
   OUTCOME_LAST = HELD_CUT.readParted(LONG_CUT)
 
 
+proc openError() {.apart.} =
+  ## cusku le se denpa be le gerna ca lo nu pa prenu cu cuxna le srera
+  ##   .i le prenu cu denpa le karda ca lo nu danre pa valsi
+  let (rule, stop) = OUTCOME_LAST.stop.get
+  for language in Language:
+    WRITTEN += language.waitedLine(stop.wanted, stop.expected.mapIt($it)).len
+    WRITTEN += language.unfinishedLine(LETTER, rule, stop.wanted, stop.expected.mapIt($it)).len
+
+
 proc findParagraphs() {.apart.} =
   ## fendi pa clani selci'a lo ju'agri gi'e porsi ri ta'i `initJob` pe `text_layers.nim`
   ##   .i le gunka cu gasnu la'e di'u ca ro nu cenba
@@ -210,7 +221,7 @@ proc main() =
   check OUTCOME_LAST.count_read == 1 and OUTCOME_LAST.stop.isSome,
     "le lerfu poi se vimcu cu bilga lo ka rinka lo nu tcidu pa jufra poi pa srera cu zvati ke'a"
   for probe in [
-    typeLetter, findParagraphs, openTree, scrollTree, searchLetter, copyGlosses,
+    typeLetter, openError, findParagraphs, openTree, scrollTree, searchLetter, copyGlosses,
   ]:
     let before = WRITTEN
     probe()
