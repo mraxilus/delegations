@@ -26,8 +26,6 @@ import ../src/works
 
 const
   JBO = Language.Lojban
-  NAMES = {Message.NameRepository, Message.NameDomain, Message.NameProject}
-    ## List messages that name page and its place, which stay as they are in each language.
   WORDS_SAID = "xruti"  ## Stand for words that page puts into sentence.
   COUNTS = [0, 1, 2, 1_234]
   PIECES_READ = 140  ## Hold fewest pieces that parser should read, so that filter drops few texts.
@@ -44,7 +42,7 @@ func pieces(text: string): seq[string] =
 proc textsShown(): seq[string] =
   ## Give each text that page can show in Lojban.
   for message in Message:
-    if message notin NAMES: result.add message.words(JBO)
+    result.add message.words(JBO)
   for language in Language: result.add language.nameShown
   for count in COUNTS:
     for work in WorkDrawn: result.add JBO.viewShown(count + 1, work, 0.255, count)

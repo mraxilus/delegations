@@ -251,7 +251,7 @@ where the page changes its look.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [Teacher][home] ![][home.svg] | home | the worked example that each new project copies |
+| [Teacher][home] ![][home.svg] | tool | the worked example that each new project copies |
 
 [home]: https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn
 [home.svg]: pages/pictures/teacher.svg

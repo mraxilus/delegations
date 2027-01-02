@@ -11,7 +11,7 @@
 ##   | `words`     | in each language, words of table stay inside their boxes, page never       |
 ##   |             | scrolls sideways, and cost of frame stays in view beside each fault        |
 ##   |             | contrast of text and of figures is what WCAG 2.2 asks                      |
-##   |             | path of page stands above its heading                                      |
+##   |             | title alone gives path of page                                             |
 ##   | `false`     | same, over page in false language: each shown word comes from table        |
 ##   | `languages` | page opens in language that serves person, and one press changes it all    |
 ##   | `settings`  | text of settings and page never disagree, over five visits                 |
@@ -776,7 +776,7 @@ proc checkBoxes(is_false: bool) =
   ## Hold that words stay in their boxes, over each picture and fault.
   ##   Under false language, hold too that each shown word stands between marks, as table gives it.
   ##   Boxes mean something only where browser keeps true width of each glyph (`tools/drive.nim`).
-  let widths = all(".path > *, .keys dt").mapIt(
+  let widths = all(".languages span, .keys dt").mapIt(
     it.getBoundingClientRect().width.to(float))
   expectThat widths.anyIt(abs(it - round(it)) > 0.01),
     "browser keeps true width of each glyph; got `" & $widths & "`"
@@ -828,26 +828,17 @@ proc checkLanguage() =
   ended "Page names its language"
 
 
-proc checkPath() =
-  ## Hold that path stands above heading, links each page above, and reads as title of page.
-  ##   Mark between names comes from style sheet, so text of path holds none.
-  let (path, heading) = (all(".path")[0], all("h1")[0])
-  expectThat path.isShown and $path.styleOf.visibility.to(cstring) == "visible",
-    "page shows its path"
-  for name in all(".path > * + *"):
-    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
-  for link in all(".path a"):
-    expectThat "underline" in $link.styleOf.textDecorationLine.to(cstring),
-      "link `" & link.text & "` looks as one"
-  expectThat path.getBoundingClientRect().bottom.to(float) <=
-    heading.getBoundingClientRect().top.to(float), "path stands above heading"
-  let addresses = all(".path a").mapIt($it.getAttribute("href").to(cstring))
-  expectThat addresses.len == 2 and addresses.deduplicate.len == 2 and
-    addresses.allIt(it.startsWith("https://claude.ai/artifact/")),
-    "path links page of repository and that of domain; got `" & $addresses & "`"
-  expectThat all(".path > *").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
-    "path reads as title"
-  ended "Path of page stands above its heading"
+proc checkTitle() =
+  ## Hold that title names pages above this one and then itself, and that page shows no such path.
+  ##   Page is program, whose name stands at its top alone (GUIDE.md, How to build home pages).
+  ##   Mark between names can come from style sheet, so text alone cannot tell that path is gone.
+  let title = $DOCUMENT.title.to(cstring)
+  expectThat title == "Delegations › Curator › Teacher",
+    "title is path of page; got `" & title & "`"
+  expectThat "›" notin all("main")[0].text and
+      all("main nav, main .path, main a[href*='claude.ai/artifact']").len == 0,
+    "page shows no path"
+  ended "Title alone gives path of page"
 
 
 
@@ -945,7 +936,7 @@ proc runSuite(mode: string) =
       chooseLanguage(language)
       checkCost()
       checkHearing()
-      checkPath()
+      checkTitle()
       checkBoxes(is_false = false)
       checkContrast()
       checkContrastBetween()

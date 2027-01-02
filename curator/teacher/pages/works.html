@@ -7,7 +7,7 @@
        `app/shown.nim`, and `data-label` gives it name for person who hears page. Both stand last in
        their tag, and script changes their words with language. `@WORD:<Message>@` takes words that
        no element shows, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font face of
-       store, `@ADDRESS@` address of page that link names, and `@SCRIPT@` script.
+       store, and `@SCRIPT@` script.
        Title stays empty here, since build asks koch for it.
        Build replaces each before page ships (`tools/page.nim`).
        List of faults stays empty here, since script makes row for each fault of `faults.nim`.
@@ -69,17 +69,10 @@ h1, h2, p, dl, dd { margin: 0; }
 .veil.on { display: block; backdrop-filter: blur(24px) opacity(0); }
 
 .side { display: grid; gap: 28px; align-content: start; }
-h1 { clear: both; font: 600 40px/1.05 var(--serif); text-wrap: balance; }
-.lead { margin-top: 12px; color: var(--soft); max-width: 38em; }
+h1 { display: flow-root; width: max-content; max-width: 100%; font: 600 40px/1.05 var(--serif);
+  text-wrap: balance; }  /* It stands beside languages where both find room, and else under them. */
+.lead { clear: both; margin-top: 12px; color: var(--soft); max-width: 38em; }
 h2 { font: 600 17px/1.3 var(--serif); }
-
-/* Path of page: heading names works and no project, so path ends with its name. Who hears page
-   skips mark between names, and mark stands outside link, so no line runs under it. Browser that
-   knows no text for them keeps first `content`. */
-.path { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; margin-bottom: 10px;
-  color: var(--soft); font-size: 15px; }
-.path a { color: inherit; text-underline-offset: 3px; }
-.path span::before { content: "›"; content: "›" / ""; margin-inline: 8px; }
 
 /* Choices: each is radio that looks as button. */
 .choices label { display: flex; align-items: center; min-height: 44px; padding: 8px 18px;
@@ -97,7 +90,7 @@ legend { padding: 0; font: 600 17px/1.3 var(--serif); }
 .about { margin-top: 14px; color: var(--soft); max-width: 38em; }
 .notation { margin-top: 6px; font: 400 17px/1.7 var(--math); white-space: pre-line; }
 
-/* Languages: one small choice for each, on right of path, or above it where both find no room. */
+/* Languages: one small choice for each, on right of heading, or above it where room is short. */
 .languages { display: flex; flex-wrap: wrap; gap: 6px; float: right; margin: 0 0 10px 16px; }
 .languages label { min-height: 32px; padding: 2px 12px; font-size: 14px; }
 
@@ -307,11 +300,6 @@ summary { min-height: 32px; font: 600 17px/1.5 var(--serif); cursor: pointer; }
 
   <div class="side">
     <header>
-      <nav class="path" lang="en">
-        <a href="@ADDRESS@" data-word="NameRepository"></a>
-        <span><a href="@ADDRESS@" data-word="NameDomain"></a></span>
-        <span data-word="NameProject"></span>
-      </nav>
       <h1 data-word="HeadPage"></h1>
       <p class="lead" data-word="Lead"></p>
     </header>
