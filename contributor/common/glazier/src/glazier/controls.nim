@@ -126,6 +126,7 @@ type  #  Define what frame declared.
     kind: KindControl
     is_enabled: bool
     frame: FrameLaid  ## Hold where it stands.
+    radius: float  ## Hold how round its corners are, outside which pointer passes it by.
     shown: FrameLaid  ## Hold what parts around it leave of that.
     room: FrameLaid  ## Hold what parts leave of boxes that it holds.
     around: int  ## Name box that holds it, or -1.
@@ -279,10 +280,28 @@ func find(boxes: seq[Box], id: Option[Id]): int =
   -1
 
 
+func isMet(controls: Controls; at: int; x, y: float): bool =
+  ## Tell whether pointer at place meets box of last frame, and not bare room at its round corner.
+  ##   Browser asks for whole pixel of screen that pointer stands on. So pointer meets corner up
+  ##       to one pixel before its curve at left and top, and right on it at other two.
+
+  template box: untyped = controls.shown[at]
+    ## Alias box, since copy of each one would cost more than its test.
+
+  if box.shown.within(x, y).isNone: return false
+  if not (box.radius > 0): return true
+  let
+    radius = min(box.radius, 0.5 * min(box.frame.width, box.frame.height))
+    side = 1 / controls.scale
+    across = max(box.frame.x + radius - x - side, x - box.frame.right + radius)
+    down = max(box.frame.y + radius - y - side, y - box.frame.foot + radius)
+  across <= 0 or down <= 0 or across * across + down * down <= radius * radius
+
+
 func boxAt(controls: Controls; x, y: float): int =
   ## Find topmost box of last frame at place, or -1.
   for i in countdown(controls.shown.high, 0):
-    if controls.shown[i].shown.within(x, y).isSome: return i
+    if controls.isMet(i, x, y): return i
   -1
 
 
@@ -1554,7 +1573,8 @@ func field(
   name: string;
   frame: FrameLaid;
   index: int;
-  is_enabled, is_number: bool
+  is_enabled, is_number: bool;
+  radius: float
 ): Press {.used.} =  # Used in `fields.nim`.
   ## Declare field of text or number in this frame, and say what person does to it.
   ##   Internal of glazier, as each routine here that `fields.nim` reaches: that one has its text.
@@ -1562,7 +1582,7 @@ func field(
   let id = name.toId(index)
   controls.lay Box(
     id: id, layer: Layer.Field, is_enabled: is_enabled, is_number: is_number, frame: frame,
-    shape: if is_enabled: PointerShape.Beam else: PointerShape.Arrow
+    radius: radius, shape: if is_enabled: PointerShape.Beam else: PointerShape.Arrow
   )
   result = controls.answer(id)
   result.is_ringed = result.is_focused
@@ -1570,13 +1590,18 @@ func field(
 
 
 func list(
-  controls: var Controls, name: string, frame: FrameLaid, index: int, is_enabled: bool
+  controls: var Controls,
+  name: string,
+  frame: FrameLaid,
+  index: int,
+  is_enabled: bool,
+  radius: float
 ): Press {.used.} =  # Used in `lists.nim`.
   ## Declare list in this frame, and say what person does to it.
   ##   Internal of glazier, as each routine here that `lists.nim` reaches: that one has its entries.
   ##   Its ring shows whoever gave it keyboard, as on page, where press opens it.
   let id = name.toId(index)
-  controls.lay Box(id: id, layer: Layer.List, is_enabled: is_enabled, frame: frame)
+  controls.lay Box(id: id, layer: Layer.List, is_enabled: is_enabled, frame: frame, radius: radius)
   result = controls.answer(id)
   result.is_ringed = result.is_focused
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
@@ -1724,7 +1749,8 @@ func press*(
   is_chosen = false,
   shape = (
     if kind == KindControl.Link and is_enabled: PointerShape.Hand else: PointerShape.Arrow
-  )
+  ),
+  radius = 0.0
 ): Press =
   ## Declare control in this frame, and say what person does to it.
   ##   Its name stands for it from frame to frame, and `index` tells those of one name apart.
@@ -1732,10 +1758,11 @@ func press*(
   ##   `is_chosen` says which `Choice` of group is chosen, so Tab finds it.
   ##   `shape` is that of pointer over it. Link alone shows hand where program says nothing.
   ##     It counts for grey one too, as `cursor` of page does, so give that one arrow.
+  ##   `radius` is that of its corners, outside which pointer meets what stands under it.
   let id = name.toId(index)
   controls.lay Box(
     id: id, layer: Layer.Control, kind: kind, is_enabled: is_enabled, is_chosen: is_chosen,
-    frame: frame, shape: shape
+    frame: frame, radius: radius, shape: shape
   )
   result = controls.answer(id)
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
@@ -1780,9 +1807,11 @@ func beginGroup*(controls: var Controls, name: string, index = 0) =
   controls.around = controls.laid.high
 
 
-func beginSheet*(controls: var Controls, name: string, frame: FrameLaid, index = 0) =
+func beginSheet*(controls: var Controls, name: string, frame: FrameLaid, index = 0, radius = 0.0) =
   ## Open sheet, which takes pointer from what it covers; `sheet` calls it.
-  controls.lay Box(id: name.toId(index), layer: Layer.Sheet, frame: frame)
+  ##   `radius` is that of its corners, outside which pointer meets what stands under it.
+  ##     They cut nothing of what sheet holds, as on page.
+  controls.lay Box(id: name.toId(index), layer: Layer.Sheet, frame: frame, radius: radius)
   controls.around = controls.laid.high
 
 
@@ -1791,12 +1820,20 @@ func endSheet*(controls: var Controls) =
   controls.around = controls.laid[controls.around].around
 
 
-template sheet*(controls: var Controls, name: string, frame: FrameLaid, body: untyped) =
-  ## Declare sheet over what was declared before it, and controls of body on it.
-  ##   It takes pointer over whole of its box. Control of it can stand past that.
-  controls.beginSheet(name, frame)
+template sheet*(
+  controls: var Controls, name: string, frame: FrameLaid, radius: float, body: untyped
+) =
+  ## Declare sheet with round corners over what was declared before it, and controls of body on it.
+  ##   It takes pointer over its box, and leaves it outside those. Control of it can stand past both.
+  controls.beginSheet(name, frame, 0, radius)
   try: body
   finally: controls.endSheet
+
+
+template sheet*(controls: var Controls, name: string, frame: FrameLaid, body: untyped) =
+  ## Declare sheet so, with sharp corners.
+  ##   Nim gives block to routine with defaults nowhere, so this one stands beside other one.
+  controls.sheet(name, frame, 0.0): body
 
 
 template group*(controls: var Controls, name: string, body: untyped) =

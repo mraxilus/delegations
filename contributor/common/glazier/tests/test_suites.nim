@@ -16,5 +16,5 @@ import ./suites/[
   test_alternates, test_builds, test_choices, test_controls, test_entries, test_extents,
   test_faces, test_films, test_glyphs, test_kerning, test_letters, test_lines, test_lists,
   test_literals, test_numbers, test_pictures, test_plans, test_saves, test_scripts, test_scrolls,
-  test_shapes, test_stores, test_typing, test_words,
+  test_shapes, test_stacking, test_stores, test_typing, test_words,
 ]

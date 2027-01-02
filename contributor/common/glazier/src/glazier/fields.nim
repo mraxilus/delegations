@@ -401,10 +401,11 @@ when not defined(js):
     index: int,
     is_enabled: bool,
     inset: float,
-    is_number: bool
+    is_number: bool,
+    radius: float
   ): Field =
     ## Declare field among controls, and begin its answer with room that its text has.
-    let press = controls.field(name, frame, index, is_enabled, is_number)
+    let press = controls.field(name, frame, index, is_enabled, is_number, radius)
     fields.begin controls
     let rank = fields.keep(name.toId(index))
 
@@ -545,17 +546,19 @@ when not defined(js):
     index = 0,
     is_enabled = true,
     inset = INSET,
-    bytes_most = BYTES_TYPED - 1
+    bytes_most = BYTES_TYPED - 1,
+    radius = 0.0
   ): Field =
     ## Declare field of one line in this frame, and say what person does to it.
     ##   It stands among controls, and its name is one of theirs.
+    ##   `radius` is that of its corners, outside which pointer meets what stands under it.
     ##   `bytes_most` is most bytes that person can bring its text to. Field takes no more than
     ##       `glazier.bytes_typed` leaves, and text of program that is longer is shown cut.
     ##     Cost: edit of such text writes it cut.
     ##   Text is laid out anew where it changed, or its style, its room or scale of screen did.
     ##     Cost: program that gives other font faces under same style changes that style once.
     result = fields.declare(
-      controls, name, frame, style, index, is_enabled, inset, is_number = false
+      controls, name, frame, style, index, is_enabled, inset, is_number = false, radius = radius
     )
 
     template kept: untyped = fields.kept[result.rank]
@@ -587,9 +590,11 @@ when not defined(js):
     step = 1.0,
     index = 0,
     is_enabled = true,
-    inset = INSET
+    inset = INSET,
+    radius = 0.0
   ): Field =
     ## Declare field of number in this frame, and say what person does to it.
+    ##   `radius` is that of its corners, as in `text`.
     ##   `write` gives text of number, which has to say number as field takes it: digits, sign,
     ##       point and power of ten. Word of unit stands beside field, and not in it.
     ##     It is asked where number changed, and twice for each move of drag.
@@ -602,7 +607,7 @@ when not defined(js):
     ##   Text that person typed stays while program holds that number, with each figure of it.
     ##     So number that is undone as text comes back with figures of its text alone.
     result = fields.declare(
-      controls, name, frame, style, index, is_enabled, inset, is_number = true
+      controls, name, frame, style, index, is_enabled, inset, is_number = true, radius = radius
     )
 
     template kept: untyped = fields.kept[result.rank]
@@ -649,7 +654,8 @@ else:
     index = 0;
     is_enabled = true;
     inset = 0.0;
-    bytes_most = 0
+    bytes_most = 0;
+    radius = 0.0
   ): bool {.error: REFUSAL.}
     ## Refuse on page.
 
@@ -661,6 +667,7 @@ else:
     step = 1.0;
     index = 0;
     is_enabled = true;
-    inset = 0.0
+    inset = 0.0;
+    radius = 0.0
   ): bool {.error: REFUSAL.}
     ## Refuse on page.
