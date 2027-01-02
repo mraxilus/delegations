@@ -20,9 +20,9 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, options, sequtils, strutils, unittest]
+import std/[algorithm, options, random, sequtils, strutils, unittest]
 
-import ../../src/ricysoho/[dictionary, grammar, prose, selmaho, stream, tanru]
+import ../../src/ricysoho/[dictionary, grammar, nif, prose, selmaho, stream, tanru]
 import ../../src/ricysoho/lists/cmavo
 import ../sample_tatoeba/sentences
 import ./texts_built
@@ -116,6 +116,13 @@ func refusalRead(text: string): Option[(RefusalText, int)] =
   ##   .i dunda no da va'o lo nu le prosa cu se tcidu
   let reading = text.readText
   if reading.is_read: none((RefusalText, int)) else: some((reading.refusal, reading.start))
+
+
+func isSame(a, b: ReadingText): bool =
+  ## jdice lo du'u xu kau re nu tcidu cu cusku le mintu
+  if a.is_read != b.is_read: return false
+  if not a.is_read: return (a.refusal, a.start, a.rule) == (b.refusal, b.start, b.rule)
+  $a.occurrences == $b.occurrences and $a.units == $b.units and a.toNif == b.toNif
 
 
 func leaves(node: Node): seq[int] =
@@ -380,6 +387,15 @@ const  # lo jdini sinxa .e lo namcu pe le cipra pe le prosa
     "mi ponse _ .e _",
   ]
     ## lo jufra poi ro sumti po'u `_` cu jdini klani
+  WORDS_TRIED = "si zo zoi lo'u le'u bu zei y fa'o su sa lu li'u klama €5 xyzzq ba'e nai lo .i"
+    ## lo valsi poi ka'e galfi le selci'a ja'i lo frica javni
+  DEEP_TRIED = [
+    NUS_READ & "nu klama mi cusku lu do klama li'u", "tu'e " & NUS_READ & "klama cusku lu lo li'u",
+  ]
+    ## lo selci'a poi lo nu condi be ke'a cu dukse zi'e poi vasru pa nenri nu sitna
+    ##   .i le remoi cu dukse po'o ne'i zo tu'e gi'e vasru ji'a pa srera
+  SEED_TRIED = 2285
+  COUNT_TRIED = 3000  ## lo te kancu be lo selci'a poi pa `TextsKept` cu ralte ke'a
   COUNT_AMOUNTS = 120  ## lo te kancu be lo jufra poi le flalu cu tcidu ke'a
   PREFIXES_PROSE = [("+", "ma'u"), ("-", "ni'u"), ("−", "ni'u"), ("~", "ji'i")]
     ## lo sinxa poi lidne lo namcu .e le cmavo poi le sinxa cu sinxa ke'a to `D4 b` pe `#1003` toi
@@ -422,6 +438,36 @@ suite "Internal: Prose":
     # zo zo sitna zo lo noi krasi le jdini klani
     #   .i se ki'u bo le gerna cu to'e curmi le selci'a
     check not "zo €5 cu valsi".readText.is_read
+
+
+  test "Reader that keeps words and charts answers each text as a reader that keeps nothing does":
+    # ro selci'a cu frica le purci pa valsi gi'a cnino gi'e se tcidu re roi
+    let extras = WORDS_TRIED.split(' ')
+    var
+      rng = initRand(SEED_TRIED)
+      texts: TextsKept
+      words: seq[string]
+      counts: array[bool, int]
+      refusals: set[RefusalText]
+    for n in 0 ..< COUNT_TRIED:
+      if n mod 32 == 0: words = DEEP_TRIED[(n div 32) mod DEEP_TRIED.len].split(' ')
+      elif n mod 8 == 0: words = rng.sample(SENTENCES_TATOEBA).text.split(' ')
+      else:
+        let (at, extra) = (rng.rand(words.high), rng.sample(extras))
+        if n mod 2 == 0: words[at] = extra
+        else: words.insert(extra, at)
+      let text = (if n mod 3 == 0: "mi cusku lu " else: "") & words.join(" ")
+      checkpoint text
+      let reading = text.readText
+      for _ in 1 .. 2: check texts.readText(text).isSame(reading)  # `TextsKept`
+      inc counts[reading.is_read]
+      if not reading.is_read: refusals.incl reading.refusal
+    checkpoint $counts & " " & $refusals
+    for count in counts: check count >= COUNT_TRIED div 10  # `Article IX.3`
+    check refusals >= {
+      RefusalText.Construct, RefusalText.Depth, RefusalText.Grammar, RefusalText.Quotation,
+      RefusalText.Stream,
+    }  # `Article IX.3`
 
 
   test "Text between two marks reads as the tree of its cmavo written out, over sentences":
@@ -601,7 +647,9 @@ suite "Internal: Prose":
         # le krasi be pa valsi
     # le jimte be le flalu
     check (NUS_READ & "klama").readText.is_read  # `DEPTH_MOST`
-    check (NUS_READ & "nu klama").refusalRead == some((RefusalText.Depth, 87))  # `DEPTH_MOST`
+    for more in ["", " mi cusku lu", " mi cusku lu do klama", " mi cusku lu do klama li'u"]:
+      check (NUS_READ & "nu klama" & more).refusalRead ==
+          some((RefusalText.Depth, 87))  # `DEPTH_MOST`
 
 
   test "List of parts that hold no part reads past any depth":

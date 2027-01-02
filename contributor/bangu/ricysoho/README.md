@@ -177,6 +177,20 @@ ni'o zo si vimcu zo gerku ja'i `CLL 19.75`
   .i vi ku lo sumti pe zo le denpa lo selbri be ri
   .i `r.tree` vasru lo tricu pe lo javni poi selcme noi gapru lo genvla
 
+ni'o `readText` ka'e cpacu pa `TextsKept` noi ralte lo valsi .e lo pagbu poi pu se tcidu
+  .i se ki'u bo lo samtci poi troci so'i simsa selci'a cu denpa lo cmalu temci to `#2285` toi
+
+```text
+$ nim r --hints:off --path:src --eval:'import ricysoho
+var texts: TextsKept
+for word in ["zarci", "cu", "ko\x27a"]:
+  let r = texts.readText("mi klama le " & word)
+  echo word, ": ", (if r.is_read: "se curmi" else: "to\x27e curmi bu\x27u li " & $r.start)'
+zarci: se curmi
+cu: to'e curmi bu'u li 12
+ko'a: to'e curmi bu'u li 16
+```
+
 ni'o `toNif` ciska le tricu fi lo selci'a be fi `NIF 2027` noi raltai `Nim 3`
   .i se ki'u bo lo drata samtci cu ka'e tcidu le tricu gi'e pilno no pagbu be le genturfa'i
 
