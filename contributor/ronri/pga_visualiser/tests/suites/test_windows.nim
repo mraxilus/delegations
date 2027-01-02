@@ -7,7 +7,7 @@ import std/sequtils
 import ./fixtures
 import ../../src/desktop/outside
 import ../../tools/[alike, catalogue, windows]
-when not defined(js): from glazier/builds import densityScreen
+when not defined(js): from glazier/builds import densityScreen, PACKAGES
 
 
 suite "Windows":
@@ -16,6 +16,14 @@ suite "Windows":
     when defined(js): skip()  # Build of window runs on C alone.
     else:
       for (_, scale, _) in WALKS_ALIKE: check densityScreen(scale) mod 24 == 0
+
+
+  test "the build script names each package that the steps of glazier need":
+    when defined(js): skip()  # Build of window runs on C alone.
+    else:
+      const script = staticRead("../../tools/build.nim")
+      for packages in PACKAGES:
+        for (package, _) in packages: check "    (\"" & package & "\", " in script
 
 
   test "the text beside the program names its version and source, in lines that no window wraps":

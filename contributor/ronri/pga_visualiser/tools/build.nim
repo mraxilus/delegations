@@ -54,7 +54,7 @@
 ##   Cost: `endian` needs network on cold tree, and cross compiler and QEMU that `system` names.
 ##   Cost: `desktop` needs system libraries `PACKAGES_SYSTEM` names, and network on cold tree.
 ##     `tools/window.nim` imports `glazier`, so that package must stand first.
-##   Cost: `driven` needs display; it borrows Xvfb where environment names none.
+##   Each run draws on screen of its own, under Xvfb, and never on that of person.
 ##   Cost: `windows` needs cross compiler, and `wine` needs Wine too, as `system` does not name.
 
 {.experimental: "strictFuncs".}
@@ -235,8 +235,10 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("cmake", "configure and build SDL3, and unpack its archive and that of AccessKit"),
     ("coreutils", "`base64` inlining font faces, and `sha256sum` that holds each download to pin"),
     ("curl", "fetch SDL3 and AccessKit, and font faces of store, through `koch fetch-assets`"),
+    ("gcc", "compile SDL3, and core that suites run"),
     ("git", "clone Dear ImGui, read commit `desktop` holds it at, and library head"),
     ("libbrotli1", "decode `woff2` font face page ships, for window and for `koch drive`"),
+    ("libc6-dev", "headers of C, which compiler only recommends"),
     ("libgl-dev", "headers of OpenGL, and library that window links"),
     ("libgl1-mesa-dri", "software GL that headless runs render through"),
     ("libx11-dev", "headers of X11, from which SDL3 opens its window"),
@@ -245,6 +247,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ("libxfixes-dev", "headers by which window hears of text that other program copied"),
     ("libxi-dev", "headers by which window takes fingers"),
     ("libxrandr-dev", "headers by which window tells one screen from next one"),
+    ("make", "run build of SDL3 that `cmake` configured"),
     ("nodejs", "run type-checker `types` drives and harness `drive` runs"),
     ("xvfb", "display headless `--drive-*` runs push real SDL events at"),
     ("zlib1g-dev", "deflate and CRC that PNG files of `glazier` are packed with"),
@@ -260,6 +263,7 @@ const  #  Name paths, sources, pins, tokens, records and font faces that build r
     ##     That is what keeps unpinned download out of merge process.
     ##   Those of SDL3 and of program with window are copied from `PACKAGES` of `glazier/builds`.
     ##     This build script imports no package, since it runs before any stands.
+    ##     `test_windows.nim` holds that it lacks none of them.
   USAGE = "Usage: nim r tools/build.nim " &
       "<declare|types|web|stretched|mockup|drive|desktop|driven|windows|wine|alike|assets|head|" &
       "system|system-windows|endian|clean|wander <seed>>\n"
@@ -799,11 +803,11 @@ type
 
 
 proc under(program: string; flags: openArray[string]): seq[string] =
-  ## Compose command that runs program, borrowing display where none is set.
-  ##   Checks are headless by nature, and machine running them may have no screen at all.
+  ## Compose command that runs program on screen of its own, which no person sees.
+  ##   Also where machine has screen, since window of walk draws on borrowed one too. Page on
+  ##       graphics card of machine would part from it (PROVENANCE.md, One look of both front-ends).
   ##   `xvfb-run -a` picks free display number rather than colliding with one in use.
-  result = @[program] & @flags
-  if getEnv("DISPLAY").len == 0: result = @["xvfb-run", "-a"] & result
+  @["xvfb-run", "-a", program] & @flags
 
 
 proc commandScreen(host: Host, scale: string): string =

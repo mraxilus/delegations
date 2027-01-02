@@ -60,12 +60,13 @@ const ATTRIBUTE_NOTICE = 'noticeTurned';
 const KEYS_TURNING = /^(Arrow|Control|Shift\+(Arrow|Home))/;
 
 /** Habits of browser on one system: pixels that it scrolls for one notch of wheel, and switches
- *    that give browser of this machine all others. */
+ *    that give browser of this machine those that `SYSTEMS` names. */
 type System = { readonly pixels_turn: number; readonly switches: readonly string[] };
 /** Habits of browser on each system that window is built for.
  *
- *  On Windows, step by word and press twice take blank behind word too, and middle button pastes
- *    nothing. Page reads name of system by itself (`keyboard.ts`).
+ *  On Windows, step by word and press twice take blank behind word too, drag past field keeps its
+ *    place along line, and middle button pastes nothing. Page reads name of system by itself.
+ *  Pan that middle button starts there is left out, so no state shows that page refuses it.
  *  Window counts wheel so too, by `glazier/scrolls`: `PIXELS_TURN`, and three lines on Windows.
  */
 export const SYSTEMS: ReadonlyMap<string, System> = new Map([
