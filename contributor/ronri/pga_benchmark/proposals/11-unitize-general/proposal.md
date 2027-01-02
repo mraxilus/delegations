@@ -8,7 +8,7 @@ multivector of any basis-set type, and one function holds it for every type.
 with no sign of it. Here every element whose divisor is not 0 comes back with unit weight.
 
 **What it costs.** Conformal unitize is much slower than at pin. A rigid unitize costs one call
-more, ×1.03 to ×1.05 at rga4d. The test of a round object has edges at a huge sphere, a small
+more, ×1.03 to ×1.04 at rga4d. The test of a round object has edges at a huge sphere, a small
 sphere, a far plane, a far transversion and 32 bits.
 
 ## Problem
@@ -218,7 +218,7 @@ reading holds at a probability of about 0.8.
   only where the round weight passes, and stops at a second grade. Most of the rest is calls and
   error checks, which the library's operators carry everywhere, and which the gap list holds as
   causes D02 and D05. The rigid branch is the rule at pin, and costs one call more, as the next
-  item gives: ×1.03 to ×1.05 at rga4d.
+  item gives: ×1.03 to ×1.04 at rga4d.
 - **One call.** Since `divisorWeight` is not inline, each call to `unitize` or `normalizeWeight`
   calls it, in the rigid algebras too.
 - **Callers.** No caller changes its text, and in the library `^` and `^∘` reach callers through
@@ -499,13 +499,13 @@ That form without `inline` ran under Nim 2.4.0 on 2026-11-05 in 86.05 ns, agains
 `3d9696e`, so at ×8.15. That ratio lies inside their range, so no pair of runs at cga5d separates a
 gain of `inline` on the conformal body from noise.
 
-The evaluation of 2026-12-25 takes the form here, on P04 and P14, at pin. It names its processor, a
-Xeon of family 6 model 167. At cga5d the median of the paired ratios of `unitize` is ×11.40, and
-the median times are 6.30 ns of pin and 71.77 ns of the form. At cga4d it is ×10.21.
+The evaluation of 2027-01-01 takes the form here, on P04 and P14, at pin. It names its processor, a
+Xeon of family 6 model 167. At cga5d the median of the paired ratios of `unitize` is ×11.75, and
+the median times at 4 GHz are 6.09 ns of pin and 71.09 ns of the form. At cga4d it is ×10.11.
 The two runs of the earlier form differ in their pin, and no stamp of 2026-11-05 names a processor.
 So their ratios do not compare with these.
 
-At rga4d each unitize measurand reads ×1.03 to ×1.05, and P04 alone reads ×0.99 to ×1.01 there.
+At rga4d each unitize measurand reads ×1.04, and P04 alone reads ×1.00 there.
 Two evaluations at library commit `7ef9f4d`, on a Xeon of model 173, compare this form with an
 earlier one. This form read ×1.04 to ×1.05 on 2026-12-12. The form where `^∘` itself took no
 `inline` read ×1.06 to ×1.09 on 2026-12-06. Both forms make one call. Here the caller holds the

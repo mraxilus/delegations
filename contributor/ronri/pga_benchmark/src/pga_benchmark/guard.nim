@@ -53,8 +53,9 @@ const  # Name fields both documents must agree on, and counts gate holds.
     ## List fields of `taken` both static documents must agree on; others describe run, not build.
   HEADER_MACHINE = ["nim", "flags", "flags_machine", "compiler_c", "tracer"]
     ## List fields of `taken` both machine documents must agree on: build whole, and tool counting.
-  HEADER_BATCHES = ["nim", "pga", "flags"]
-    ## List fields of `taken` that counts of tallier share with `bench`; its own flag is apart.
+  HEADER_BATCHES = ["nim", "pga", "flags", "clock"]
+    ## List fields of `taken` that figures of tallier share with `bench`; its own flag is apart.
+    ##   Clock is one that each time is stated at, so no ratio reads two (`clock.nim`).
   WORKS* = ["instructions", "bytes_read", "bytes_written"]
     ## List counts of machine's work gate holds, each with zero band.
 

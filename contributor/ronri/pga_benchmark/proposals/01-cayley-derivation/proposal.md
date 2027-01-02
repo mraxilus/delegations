@@ -226,6 +226,8 @@ builds on P12.
 
 ## Landing
 
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, where the
+  constructors stand in `pga/constructions.nim`. Each table holds the same terms.
 - **P08, `compound-tables`.** It quotes a line of the header of this file and reads `applyMap`,
   so it lands after this proposal. Its rigid table `CAYLEYS_SUPPORT` follows `CAYLEY_ATTITUDE`,
   and its conformal tables follow the carrier, so all five join the group of properties.

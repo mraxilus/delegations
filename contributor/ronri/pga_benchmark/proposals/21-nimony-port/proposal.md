@@ -1,17 +1,18 @@
 # P21: Port of the library to Nimony
 
-**What it is.** The library at pin `681633c`, ported to Nimony 6.0.0, the first stable release of
-the new compiler of the Nim language. Each public name and each operator stays. One plugin of 138
-lines takes the place of the macros, and the compiler needs no patch.
+**What it is.** The library, ported to Nimony 6.0.0, the first stable release of the new compiler of
+the Nim language. It starts from pin `681633c` with the six proposals of layer 0 in it. Each
+operator stays, and each public name but one. One plugin of 256 lines takes the place of the
+macros, and the compiler needs no patch.
 
 **What it is for.** It shows what the library gains and loses under Nimony. For 9 algebras the
-suites pass as under Nim 2, and 422 670 regression lines have the same bytes. The port also builds
+suites pass as under Nim 2, and 436 070 regression lines have the same bytes. The port also builds
 for a browser. There, each frame of a page that moves 512 objects takes a third of the time of the
 JavaScript of Nim 2. Nim 2 to WebAssembly gains more, and P04 alone gains less.
 
-**What it costs.** A clean build takes 1.8 to 3.5 times as long as under Nim 2. A second build of
-the same source takes no time. The kernels run at the speed of Nim 2. The tests hold a small
-`unittest` and a `gauss` of their own, since Nimony lacks both.
+**What it costs.** A clean build of a suite takes 3 to 4 times as long as under Nim 2. A second
+build of the same source takes no time. The kernels run at the speed of Nim 2. The tests hold a
+small `unittest` and a `gauss` of their own, since Nimony lacks both.
 
 ## Problem
 
@@ -27,9 +28,14 @@ library meets at once:
 ## Idea
 
 - **The text of the library stays.** The umbrella, the operators and the functions behind the
-  tables keep their words and their order. `deviations.md` gives each difference, in 29 rows.
+  tables keep their words and their order. `deviations.md` gives each difference, in 31 rows.
 - **One plugin.** `defineBasis`, `defineBasisElementConstructors` and `defineOperator` keep their
   names and their calls. `pga/deps/emitters.nim` spells each declaration as Nim text, and parses it.
+- **A plugin that gives a type.** The sum of two types has the type `MultivectorOf[union(A, B)]`, so
+  the signature says what the result holds. Five routines of P14 go, which find the named type of a
+  set under Nim 2 (S11).
+- **Two of the six proposals go in.** P12 and P14 change what the library is, so the port takes
+  them. P05, P17, P18 and P22 mend costs that Nim 2 alone has, so the port leaves their text out.
 - **Forms of Nimony where it has them.** Two pragmas, `untyped` and `dirty`, keep the generic
   routines and the borrowed operators of the library as they are (L5, L6). `&` on a tuple takes the
   place of `strformat` (B1). `write` for a multivector lets an importer call `echo m` (B3).
@@ -50,6 +56,9 @@ the port needs no such thing:
 | `when compiles(static(b))` in `[]`, for a fast constant index | a contract, and an inline index |
 | `seq` cells, with a TODO for an array | an array with a count, read by the plugin |
 | `{.compileTime.}` on each helper of the tables | plain functions, which a test can call |
+| six routines and three macros for the sums of P14 | two templates, over one plugin |
+| `privateAccess` to write an option in place (P17) | `some` |
+| a macro and a pragma on each alias (P18) | a plain alias |
 
 ## Alternatives
 
@@ -66,23 +75,25 @@ the port needs no such thing:
   WebAssembly, which Nimony does without.
 - **P04 alone, in JavaScript.** It gives a page 2.3 times, against 3.1 for the port, and needs no
   new tool.
-- **Typed values in the port.** They halve what the library takes in a frame of that page
-  (`typed.md`). The port leaves them out, since it follows the library at pin.
+- **Typed operators in the port.** They halve what the library takes in a frame of that page
+  (`typed.md`). The port leaves them out, since P04 brings them, and is written on the port next.
 - **More forms of Nimony.** `report.md` lists each one that the port leaves, with its reason.
 - **Macros of Nimony.** Nimony compiles a macro apart from its module. So a parameter of a type of
   that module fails, as a table would be.
 
 ## Costs
 
-- **Build.** A clean build and run of the rga4d suite takes 5.3 s, against 2.5 s under Nim 2. At
-  rga6d it takes 31.5 s, against 9.4 s. A second run of the same source takes 0.1 s at most, where
-  Nim 2 takes 1.5 s and 8.8 s.
-- **Kernels.** In danger builds at 4D and 5D, seven of eight kernels take 0.91 to 1.05 times the
-  time of Nim 2. At 6D they take 0.43 to 1.26 times. The eighth reads grades, and takes 0.23 to 0.70
+- **Build.** A clean build and run of the rga4d suite takes 14.2 s, against 4.4 s under Nim 2. At
+  rga6d it takes 74.3 s, against 19.1 s. The tests of P14 take most of that, since each pair of
+  types in a sum runs the plugin twice. The library alone takes 5.0 s at rga4d, against 2.0 s. A
+  second run of the same source takes 0.1 s at most.
+- **Kernels.** In danger builds at 4D and 5D, seven of eight kernels take 0.87 to 1.11 times the
+  time of Nim 2. At 6D they take 0.41 to 1.06 times. The eighth reads grades, and takes 0.24 to 0.50
   times. `report.md` gives each one.
-- **Kernels in a browser.** As JavaScript of Nimony, six of eight kernels take 0.11 to 0.41 times
-  the time of Nim 2 in Node. `unitize` takes 3.49 times, since `sqrt` runs in software there (Y54 of
-  `upstream.md`). The JavaScript of one kernel takes 514 KB, against 55 KB under Nim 2.
+- **Kernels in a browser.** As WebAssembly, seven of eight kernels take 0.06 to 0.19 times the time
+  of the JavaScript of Nim 2 in Node. `grade` takes the same time. As JavaScript of Nimony, six take
+  0.19 to 0.39 times, `unitize` 3.54 and `grade` 4.24 times. `sqrt` runs in software there (Y54 of
+  `upstream.md`).
 - **Sets of an importer.** `MultivectorOf[{E1, E2}]` becomes
   `MultivectorOf[static(toBases(E1, E2))]` (S9).
 - **Weaker checks.** A table takes an integer as its index. A message about a basis that a type does
@@ -91,50 +102,53 @@ the port needs no such thing:
 
 ## Open decisions
 
-- **Whether P05 goes in first too** (#2205D2). An earlier ruling holds P05 behind P04, and that one
-  aligns each multivector to 16 bytes.
 - **What to report upstream.** Nobody posted a fault yet. `upstream.md` holds each one, with its
   test in its issue.
 
 ## Landing
 
-- **Order** (#2205D1). P12, P14, P17 and P18 go into the library first, and the port takes them in.
-  Then it goes in whole, and each later proposal is written again on it, one layer at a time. Nim 2
-  and Nimony cannot share one source, since each refuses pragmas of the other. So `pga_visualiser`
-  and the bench stay on the library of before, until they move to Nimony too.
+- **Order** (#2205D1, #2205D2). P05, P12, P14, P17, P18 and P22 go into the library first. This text
+  starts from the library with them in it, so it then goes in whole as it stands. Each later
+  proposal is written again on it, one layer at a time. Nim 2 and Nimony cannot share one source,
+  since each refuses pragmas of the other. So `pga_visualiser` and the bench stay on the library of
+  before, until they move to Nimony too.
 - **Pages** (#2171D1). A page then takes the library as WebAssembly, by Nimony. The trial of
   `trial.md` measured that route beside the others. The port gains 3.1 times on the whole frame, P04
   gains 2.3 times, and Nim 2 through C gains 4.0 times. With typed values, the port gains 3.6 times,
   and Nim 2 through C 4.1 times. So speed in a browser is no reason for the port alone.
-- **Pin.** The change replaces the files of the library from their digests at pin `681633c`. So a
-  new pin makes it stale, and its update ports the library again.
-- **Check.** `applyChange` of `changes.nim` applies the change to a copy of the library at pin. Each
-  suite then builds with `nimony c -r`, and the options that its header gives. The program of
-  `regress.md` must print the same bytes under both compilers.
+- **Pin.** The change replaces files by their digests, at pin `681633c` with the six proposals in
+  it. So a new pin makes it stale, and so does an edit of one of the six.
+- **Check.** `applyChange` of `changes.nim` applies the change to a copy of the library at pin,
+  after the changes of the six proposals. Each suite then builds with `nimony c -r`, and the options
+  that its header gives. The program of `regress.md` must print the same bytes under both compilers.
 - **Not in an evaluation.** An evaluation of this project builds with Nim 2 alone. So no page shows
-  verdicts for this proposal. `drive` still applies the change at pin.
+  verdicts for this proposal. `drive` still applies the change, after the six.
 
 ## Evidence
 
-The checks ran on 2026-12-31, on `linux amd64, 4 cores`, an Intel Xeon at 2.30 GHz, with gcc 13.3.0.
+The checks ran on 2027-01-01, on `linux amd64, 4 cores`, an Intel Xeon at 2.10 GHz, with gcc 13.3.0.
 The compiler is Nimony 6.0.0, commit `a02d1c5c4`, built by Nim 2.4.4 with no patch. Nim 2.4.4 builds
-the library at pin for each comparison. The sources of `change.md` hash to `ef9a49cc590aea46`, by
-SHA-256 of their text in the order of their paths.
+the library with the six proposals in it for each comparison. The sources of `change.md` hash to
+`bd816433d905f6d0`, by SHA-256 of their text in the order of their paths.
 
-- **Suites of the library**, at each of the 9 algebras from rga2d to cga6d. They give the counts of
-  Nim 2: 33 pass and 5 skip in each RGA, and 28 pass and 10 skip in each CGA.
-- **Regression program of `regress.md`**, in debug builds at the 9 algebras. Its 422 670 lines
-  have the same bytes as under Nim 2.
+- **Suites of the library**, at each of the 9 algebras from rga2d to cga6d. 40 tests pass and 5 skip
+  in each RGA, and 35 pass and 10 skip in each CGA. Nim 2 passes 39 and 34, since the port has one
+  test more, of a sum inside a generic routine.
+- **Regression program of `regress.md`**, in debug builds at the 9 algebras. Its 436 070 lines have
+  the same bytes as under Nim 2. They hold sums and differences of 6 pairs of types, and of 2 types
+  with a scalar.
 - **Same program in other builds.** Two release builds, at rga4d and cga5d, give the bytes of Nim 2.
   So do a danger build at rga3d, and 32-bit builds at rga3d, cga3d and cga5d.
 - **Same program in a browser.** Built as JavaScript and as WebAssembly, it runs in Node 22.24.0 and
   gives the bytes of Nim 2. It ran so at rga3d, rga4d and cga5d, and as JavaScript at cga3d too.
 - **Trial on a page.** Six builds of one scene ran in Chromium 159.0.8154.112. They write the same
   vertices, bit for bit. `trial.md` holds the figures, the commands and the scene. One of them takes
-  the typed values of `typed.md`.
-- **Newest Nimony.** The suites at rga4d and cga5d also pass on master `a86153b3` of 2026-12-31.
-- **Hidden names.** 72 names stay undeclared for an importer, as under Nim 2.
+  the typed values of `typed.md`. It ran on 2026-12-31, with the port before layer 0, at 2.30 GHz.
+- **Newest Nimony.** The port as it stood before layer 0 passed its suites at rga4d and cga5d on
+  master `a86153b3` of 2026-12-31. Nobody ran this text there.
+- **Hidden names.** 80 names stay undeclared for an importer, as under Nim 2.
 - **Faults set by hand.** With no negation in the plugin, 6 tests of the suite fail at rga4d, and so
-  do 5971 of the 21 334 regression lines. With two digits of one basis swapped, the suite passes
-  whole, and the regression program does not build. So the suites alone do not hold the order of the
-  digits, and the regression does.
+  do 5 971 of the 21 334 regression lines (2026-12-31). With two digits of one basis swapped, the
+  suite passes whole, and the regression program does not build. So the suites alone do not hold the
+  order of the digits, and the regression does. Six more faults stand in `report.md`, in the sums.
+  The suites catch five, and only a build for JavaScript catches the sixth.

@@ -24,8 +24,11 @@ type BytesMoved* = object  ## Define bytes one call moves, by cause.
   bytes_read*: int  ## Count bytes of operands read, i.e. sum of parameter sizes.
   bytes_written*: int  ## Count bytes of result written once.
   bytes_zeroed*: int
-    ## Count bytes of whole-object zero fills, i.e. `nimZeroMem` calls times result size.
-  bytes_copied*: int  ## Count bytes of whole-object copies, i.e. copies times result size.
+    ## Count bytes of zero fills, each at size of type it fills.
+  bytes_copied*: int
+    ## Count bytes of whole-object copies, i.e. copies times result size.
+    ##   So copy that function folds from callee of other result counts at wrong size.
+    ##     No library function copies at pin, so this names no wrong figure there (2027-01-01).
   bytes_intermediates*: int
     ## Count bytes of local multivector intermediates, i.e. intermediates times multivector size.
   bytes_moved*: int  ## Count bytes of every cause together.
@@ -77,13 +80,16 @@ func sizeOfStem*(stem: string, size_multivector: int, module = ""): int =
 
 func modelBytesMoved*(function: FunctionC, counts: Counts, size_multivector: int): BytesMoved =
   ## Derive bytes one call of function moves, given its counts.
+  doAssert counts.fills_unsized == 0,
+    "Each fill should name type whose bytes inspector reads; got `" & $counts.fills_unsized &
+        "` without in `" & function.name & "`."
   var read = 0
   for stem in function.parameters: read += sizeOfStem(stem, size_multivector, function.module)
   let written = sizeOfStem(function.stem_result, size_multivector, function.module)
   result = BytesMoved(
     bytes_read: read,
     bytes_written: written,
-    bytes_zeroed: counts.fills_zero * written,
+    bytes_zeroed: counts.bytes_zeroed,
     bytes_copied: counts.copies * written,
     bytes_intermediates: counts.intermediates * size_multivector,
   )

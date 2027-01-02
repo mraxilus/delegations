@@ -8,7 +8,7 @@
     "sizeof_multivector": 256
   },
   "taken": {
-    "date": "2026-12-25",
+    "date": "2027-01-01",
     "machine": "linux amd64, 4 cores, Intel(R) Xeon(R) Processor @ 2.30GHz, family 6 model 167",
     "nim": "fb70e19b9ad56e973408e95ddbf90eced9c41ce9",
     "pga": "681633c6aa369902092d157e0cfa48ca1a4f6f39",
@@ -909,7 +909,7 @@
         "adds": 32,
         "subtractions": 0,
         "divides": 0,
-        "fills_zero": 1,
+        "fills_zero": 0,
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
@@ -922,7 +922,7 @@
         "adds": 32,
         "subtractions": 0,
         "divides": 0,
-        "fills_zero": 1,
+        "fills_zero": 0,
         "intermediates": 0,
         "copies": 0,
         "checks": 0,
@@ -933,10 +933,10 @@
       "movement": {
         "bytes_read": 512,
         "bytes_written": 256,
-        "bytes_zeroed": 256,
+        "bytes_zeroed": 4,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 1024
+        "bytes_moved": 772
       }
     },
     "denseAdd(Multivector,Multivector)": {
@@ -2365,10 +2365,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 272,
         "bytes_copied": 0,
         "bytes_intermediates": 256,
-        "bytes_moved": 560
+        "bytes_moved": 800
       }
     },
     "index(Basis)": {
@@ -2537,10 +2537,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 272,
         "bytes_copied": 0,
         "bytes_intermediates": 256,
-        "bytes_moved": 560
+        "bytes_moved": 800
       }
     },
     "denseNormWeight(Multivector)": {
@@ -2752,10 +2752,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 272,
         "bytes_copied": 0,
         "bytes_intermediates": 256,
-        "bytes_moved": 560
+        "bytes_moved": 800
       }
     },
     "|□²(Multivector)": {
@@ -2838,10 +2838,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 272,
         "bytes_copied": 0,
         "bytes_intermediates": 256,
-        "bytes_moved": 560
+        "bytes_moved": 800
       }
     },
     "|(Multivector)": {
@@ -2881,10 +2881,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 16,
-        "bytes_zeroed": 80,
+        "bytes_zeroed": 560,
         "bytes_copied": 0,
         "bytes_intermediates": 512,
-        "bytes_moved": 864
+        "bytes_moved": 1344
       }
     },
     "denseNorm(Multivector)": {
@@ -3784,10 +3784,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 16,
-        "bytes_zeroed": 32,
+        "bytes_zeroed": 272,
         "bytes_copied": 0,
         "bytes_intermediates": 256,
-        "bytes_moved": 560
+        "bytes_moved": 800
       }
     },
     "denseNormRadius(Multivector)": {
@@ -11331,10 +11331,10 @@
       "movement": {
         "bytes_read": 8,
         "bytes_written": 0,
-        "bytes_zeroed": 0,
+        "bytes_zeroed": 16,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 8
+        "bytes_moved": 24
       }
     },
     "get(Option)": {
@@ -11460,10 +11460,10 @@
       "movement": {
         "bytes_read": 0,
         "bytes_written": 0,
-        "bytes_zeroed": 0,
+        "bytes_zeroed": 16,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 0
+        "bytes_moved": 16
       }
     },
     "none(void)#u5": {
@@ -11503,10 +11503,10 @@
       "movement": {
         "bytes_read": 0,
         "bytes_written": 0,
-        "bytes_zeroed": 0,
+        "bytes_zeroed": 16,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 0
+        "bytes_moved": 16
       }
     },
     "grade(Multivector)": {
@@ -11546,10 +11546,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 0,
-        "bytes_zeroed": 0,
+        "bytes_zeroed": 1056,
         "bytes_copied": 0,
         "bytes_intermediates": 0,
-        "bytes_moved": 256
+        "bytes_moved": 1312
       }
     },
     "⊞(Multivector)": {
@@ -11718,10 +11718,10 @@
       "movement": {
         "bytes_read": 256,
         "bytes_written": 256,
-        "bytes_zeroed": 18688,
+        "bytes_zeroed": 2848,
         "bytes_copied": 0,
         "bytes_intermediates": 1536,
-        "bytes_moved": 20736
+        "bytes_moved": 4896
       }
     },
     "formatValue(NimStringV2*,NimStringV2)": {
