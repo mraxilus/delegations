@@ -9,7 +9,7 @@ import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
 import ../../src/[
-  findings, findings_log, homes, hooks, lags, markdown, merges, projects, transcripts, tree
+  findings, findings_log, homes, hooks, lags, markdown, merges, projects, role, transcripts, tree
 ]
 import ./[fixtures, fixtures_transcripts]
 
@@ -207,15 +207,6 @@ proc withIds(transcript: string): string =
 
 
 suite "Hooks":
-  test "role string grammar":
-    check "curator".isStringRole and "curator/overseer".isStringRole
-    check "coordinator".isStringRole  # role whose branch stands outside grammar
-    check not "coordinator/library".isStringRole  # its own thread holds coordinator
-    check "contributor/ronri/pga_benchmark".isStringRole
-    check not "contributor/nowhere/x".isStringRole and not "owner".isStringRole
-    check not "contributor/ronri/pga_benchmark/gap-list".isStringRole  # branch, not role
-
-
   test "path relative to root, and write outside scope refused":
     check insideRoot("/home/u/repo", "/home/u/repo/src/a.nim") == "src/a.nim"
     check insideRoot("/home/u/repo/", "/tmp/x") == "/tmp/x"
@@ -892,6 +883,25 @@ suite "Hooks":
     ]:
       check rules(command).len == 0
     check rules(repo & "issues/5 -F body=@bare.md") == @["koch.post-role"]  # edit of body
+
+
+  test "comment that asks names role it asks, and coordinator sends its own (row 76 of #1525)":
+    # Domain: comment and its edit, issue, pull request and comment on line of diff; delegate and
+    #     coordinator.
+    const words = "\n\nPlease say here whether this fits you.\n"
+    for (tool, count) in {
+      "mcp__github__add_issue_comment": 1, "mcp__github__update_issue_comment": 1,
+      "mcp__github__issue_write": 0, "mcp__github__add_comment_to_pending_review": 0,
+    }:
+      let found = checkBody(tool, BRANCH, "", ROLE & words, [], false)
+      check found.countIt(it.rule == "koch.post-asks") == count
+    const comment = "mcp__github__add_issue_comment"
+    for (asked, count) in {"curator/teacher": 0, ROLE["**Role:** ".len .. ^1]: 1}:  # own role
+      let found = checkBody(
+        comment, BRANCH, "", ROLE & "\n\n**Asks:** " & asked & words, [], false
+      )
+      check found.countIt(it.rule == "koch.post-asks") == count and found.len == count
+    check checkBody(comment, COORDINATOR, "", "**Role:** coordinator" & words, [], false).len == 0
 
 
   test "coordinator starts session of project with its issue, and sends after comment (#1525)":
@@ -2065,6 +2075,8 @@ suite "Hooks":
       (whole.replace(line_group, " ·"), "says what it is for"),
       (whole.replace(line_group, "\n\nOne profiler."), "says what it is for"),  # line of its own
       (whole.replace(line_group, " · " & "word ".repeat(25) & "end."), "says what it is for"),
+      (whole.replace("**[Lojban (#1605)](https://x/issues/1605)**", "**Lojban**"),
+        "links its shared issue"),
       (whole.replace(group_b & own, own & group_b), "`curator/01C` in neither"),  # group too low
       (whole.replace(own & rest, rest & own), "stand in order `## Groups`"),
       (whole.replace(group_a & group_b, group_b & group_a), "stand in order of first row"),
@@ -2137,6 +2149,92 @@ suite "Hooks":
 
     # Later state of one thread wins.
     check read(whole, live & thread("01H", "RUNNING") & thread("01H", "ARCHIVED")).len == 0
+
+
+  test "coordinator suggests group below its list or in its sign-off, with evidence (row 77)":
+    # Architect had to ask each time which group would help, so section for it stands unasked.
+    #   Domain: each place, number of items, each kind of item, and each link taken out.
+    func thread(id: string): string = "[" & id & "](https://claude.ai/code/session_" & id & ")"
+      ## Write link to thread of delegate.
+    func issue(number: int): string =
+      ## Write link to issue on GitHub.
+      "[case (#" & $number & ")](https://github.com/o/r/issues/" & $number & ")"
+    let
+      adding = "- **Add Voice** · " & thread("01A") & ", " & thread("01B") & ". Both need it, as " &
+        issue(1) & " and\n  " & issue(2) & " show.\n"
+      retiring = "- **Retire Fonts**. Its work ended, and " & issue(3) & " closes.\n"
+      linked = "- **Retire [Fonts (#3)](https://github.com/o/r/issues/3)**. Its work ended.\n"
+      label = "**Groups to change:**\n\n"
+      section = label & adding & retiring & "\n"
+      list = "None waits.\n\n## Inactive\n\n| Since (UTC) | Delegate | Last work |\n" &
+        "| --- | --- | --- |\n| ☑️ 12:19 | " & thread("01A") & " | One. |\n\n"
+      signoff = SIGNOFF_COORDINATOR.replace("**Needs nothing", section & "**Needs nothing")
+    proc read(message: string): seq[string] = checkGroupsSuggested(message).messages
+      ## Read findings of message.
+    check signoff != SIGNOFF_COORDINATOR
+    for message in [
+      signoff,
+      list & section,
+      list & "**Moved:** One took 5 min more.\n\n" & section & SIGNOFF_COORDINATOR,
+      list & label & adding,
+      list & label & retiring,
+      list & label & linked,
+      list,
+      SIGNOFF_COORDINATOR,
+      "```md\n" & section & "```\n",  # example inside fence
+    ]:
+      checkpoint message
+      check message.read.len == 0
+    for message in [signoff, SIGNOFF_COORDINATOR]:
+      check checkSignoffCoordinator(message).messages == newSeq[string]()
+    check checkSignoffCoordinator(
+      SIGNOFF_COORDINATOR.replace("**Reply like:**", section & "**Reply like:**")
+    ).messages.anyIt("stands out of order" in it)
+    check checkSignoffCoordinator(signoff.replace("**Recorded:**", "- One.\n\n**Recorded:**"))
+      .messages.anyIt("nothing else" in it)  # list below other part
+
+    for (message, said) in [
+      (section, "stands below list"),
+      ("## 1 of 2 · Bangu\n\n" & section, "stands below list"),  # message of what waits
+      (list & "## 1 of 2 · Bangu\n\n" & section, "stands below list"),
+      (section & list, "stands below list"),
+      (list.replace("Inactive", "Groups") & section & list, "stands below list"),  # inside list
+      (list.replace("| Since", section & "| Since"), "stands below list"),  # above its table
+      ("## Groups\n\n" & section & "**[Lojban " & issue(4)[5..^1] & "** · Tools.\n",
+        "stands below list"),  # above group
+      (list & section & signoff, "holds section `**Groups to change:**` once"),
+      (list & label & "No change.\n", "1 to 2 items"),
+      (list & "**Groups to change:** none\n", "1 to 2 items"),
+      (list & label & adding & retiring & linked, "1 to 2 items"),
+      (list & label & adding.replace("Add Voice", "Voice"), "opens with `**Add <name>**`"),
+      (list & label & adding.replace("Add Voice", "Add "), "opens with `**Add <name>**`"),
+      (list & label & adding.replace("**", ""), "opens with `**Add <name>**`"),
+      (list & label & adding.replace(", " & thread("01B"), ""), "links 2 of them"),
+      (list & label & adding.replace(thread("01B"), thread("01A")), "links 2 of them"),
+      (list & label & adding.replace(issue(2), "the other"), "links 2 of them"),
+      (list & label & adding.replace(issue(2), issue(1)), "links 2 of them"),  # one case twice
+      (list & label & "- **Add Voice** · " & thread("01A") & ", " & thread("01B") & ". " &
+        issue(1) & ", " & issue(2) & ".\n", "says what its delegates"),  # links with no words
+      (list & label & retiring.replace(issue(3), "its issue"), "says what ended"),
+      (list & label & linked.replace(". Its work ended", ""), "says what ended"),
+      (list & label & "- **Retire Fonts**. " & issue(3) & ".\n", "says what ended"),
+    ]:
+      checkpoint message
+      check message.read.len == 1
+      check message.read.anyIt(said in it)
+
+    # Stop logs it for coordinator alone, and refuses no turn for it.
+    let directory = createTempDir("delegations_", "_suggested")
+    defer: removeDir(directory)
+    let path = directory / "log.jsonl"
+    for (branch, is_logged) in {COORDINATOR: true, BRANCH: false}:
+      removeFile(path)
+      let
+        lines = lineUser("Status?", "human") & lineSaid(section)
+        turn = lines.parseTurn(is_coordinator = branch == COORDINATOR)
+        verdict = verdictStop(turn, branch, path, "t1", [], [], [], false)
+      check "koch.suggested-group" notin verdict
+      check (fileExists(path) and "koch.suggested-group" in readFile(path)) == is_logged
 
 
   test "coordinator signs off below list and below answer that posted (row 59 of #1525)":
@@ -4995,7 +5093,7 @@ suite "Hooks":
     #   Domain: coordinator and delegate, ask for group, for status, to triage, and notice.
     let timed = contextPrompt("Next group, please.", is_coordinator = true, at = "18:11")
     check timed.splitLines[0] == "This message arrived at 18:11 UTC. Where the Architect wrote " &
-      "it, each mark 🆕 of your next sign-off counts from it (COORDINATOR.md, Markers)."
+      "it, each mark 🆕 of your next sign-off counts from it (COORDINATOR.md, Your sign-off)."
     check LINE_GROUPS in timed
     for asking in ["Give me all groups", "group 2", "next group"]:
       check LINE_GROUPS in contextPrompt(asking, is_coordinator = true)
@@ -5832,6 +5930,108 @@ suite "Hooks":
     check passed.code == 0 and "koch.unchecked-work" notin passed.output
     discard root.git("checkout -q -b curator/y")
     check "koch.unchecked-work" in runHookFile("stop", stop).output
+
+
+  test "koch lists each request to coordinator, and ends no turn that leaves one (row 76 of #1525)":
+    # Case as found: two comments asked importers that were at work, and coordinator told none.
+    #   Built koch runs events `prompt` and `stop` over real git, with `gh` that prints one comment.
+    #   Domain: branch of coordinator and of other role; role told of none, of one and of each;
+    #       reply to refusal; message that next turn goes on with; `gh` that fails.
+    const
+      link = "https://github.com/o/r/issues/5#issuecomment-71"
+      comment = "**Role:** contributor/common/tailor\n\n" &
+        "**Asks:** curator/teacher, curator/knower, until 2027-01-02 05:45 UTC\n"
+    let
+      root = repoTemp()
+      folder = createTempDir("delegations_", "_gh")
+      transcript = folder / "transcript.jsonl"
+      listed = $(%*[{"link": link, "created": "2027-01-02T01:33:34Z", "body": comment}])
+      opening = $(%*{"type": "user", "timestamp": "2027-01-02T01:00:00Z",
+        "origin": {"kind": "task-notification"}, "message": {"content": "Read ended."}}) & "\n"
+    defer:
+      removeDir(root)
+      removeDir(folder)
+
+    proc told(role: string): string =
+      ## Write transcript line of message that forwards comment to role.
+      $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t_" & role,
+        "name": "mcp__claude-code-remote__send_message",
+        "input": {"message": "For " & role & ": " & link}}]}}) & "\n"
+
+    proc answer(event, lines: string; is_reply = false): string =
+      ## Read what event of built koch answers over transcript of lines.
+      writeFile(transcript, opening & lines)
+      let (output, code) = execCmdEx(
+        "PATH=" & folder.quoteShell & ":\"$PATH\" KOCH_FINDINGS_DIR=" & folder.quoteShell & " " &
+          "KOCH_CLAIMS_DIR=" & folder.quoteShell & " BASE=main " & kochBuilt().quoteShell &
+          " hook " & event & " --root:" & root.quoteShell,
+        input = $(%*{"cwd": root, "transcript_path": transcript, "session_id": "asked",
+          "prompt": "<task-notification>Read ended.</task-notification>",
+          "stop_hook_active": is_reply})
+      )
+      checkpoint event & ": " & output
+      check code == 0
+      output
+
+    folder.writeInto("gh", "#!/bin/sh\ncase \"$2\" in *page=1) echo '" & listed &
+      "' ;; *) echo '[]' ;; esac\n")
+    inclFilePermissions(folder / "gh", {fpUserExec})
+    discard root.git("checkout -q -b coordinator")
+    const said = "No change."
+    for (roles, waiting) in {
+      newSeq[string](): @["curator/teacher", "curator/knower"],
+      @["curator/knower"]: @["curator/teacher"], @["curator/teacher", "curator/knower"]: @[],
+    }:
+      let lines = roles.map(told).join
+      for role in ["curator/teacher", "curator/knower"]:
+        let line = "`" & role & "`: " & link
+        check (line in answer("prompt", lines)) == (role in waiting)
+        check (line in answer("stop", lines & lineSaid(said))) == (role in waiting)
+    check "koch.forwarded-ask" in answer("stop", lineSaid(said))
+    check "koch.forwarded-ask" notin answer("stop", lineSaid(said), is_reply = true)
+    let timer = $(%*{"type": "assistant", "message": {"content": [{"type": "tool_use",
+      "id": "t_sleep", "name": "Bash",
+      "input": {"command": "sleep 5", "run_in_background": true}}]}}) & "\n"
+    check "koch.forwarded-ask" notin answer("stop", timer & lineSaid(said))  # message goes on
+
+    # Refuse list that names group outside issue of all groups, in turn that ends alone (row 78).
+    #   Message with no group starts no read of that issue.
+    const
+      tracked = ADDRESS_REPOSITORY & "/issues/1605"
+      untracked = ADDRESS_REPOSITORY & "/issues/2406"
+    func listing(address: string): string =
+      ## Write list of delegates with group whose name links address, and sign-off below it.
+      "## Groups\n\n**[Lojban (#1605)](" & address & "#issuecomment-1)** · Tools, as [one](" &
+        ADDRESS_REPOSITORY & "/issues/7) has it.\n\n" & SIGNOFF_COORDINATOR
+    folder.writeInto("gh", "#!/bin/sh\ncase \"$2\" in */issues/2407/sub_issues*) touch " &
+      (folder / "read").quoteShell & "; echo '" & tracked & "' ;; *) echo '[]' ;; esac\n")
+    check "koch.tracked-group" notin answer("stop", lineSaid(said))
+    check not fileExists(folder / "read")
+    check "koch.tracked-group" notin answer("stop", lineSaid(listing(tracked)))
+    check fileExists(folder / "read")
+    let refused = answer("stop", lineSaid(listing(untracked)))
+    check "koch.tracked-group" in refused and untracked in refused
+    check "Attach each shared issue below" in refused
+    for (address, listed) in {
+      tracked: @[tracked & "#issuecomment-1"], "https://claude.ai/code/session_01A#a": @[],
+    }:
+      check (lineUser("Next.", "human") & lineSaid(listing(address))).parseTurn(
+        is_coordinator = true
+      ).groupsListed == listed  # link behind name is none of group
+    check "koch.tracked-group" notin answer("stop", lineSaid(listing(untracked)), is_reply = true)
+    check "koch.tracked-group" notin answer("stop", timer & lineSaid(listing(untracked)))
+
+    # Say at prompt that GitHub gave no list, and refuse nothing for it.
+    folder.writeInto("gh", "#!/bin/sh\necho 'HTTP 502'\nexit 1\n")
+    check "koch.tracked-group" notin answer("stop", lineSaid(listing(untracked)))
+    check "exit 1 of `gh`: HTTP 502" in answer("prompt", "")
+    check "koch.forwarded-ask" notin answer("stop", lineSaid(said))
+
+    # Ask nothing of other role, whose hooks start no `gh`.
+    discard root.git("checkout -q -b curator/x")
+    folder.writeInto("gh", "#!/bin/sh\ntouch " & (folder / "called").quoteShell & "\n")
+    check link notin answer("prompt", "") and link notin answer("stop", lineSaid(said))
+    check not fileExists(folder / "called")
 
 
   test "each hook that sees moment of skill names that skill (D2 a of #870)":

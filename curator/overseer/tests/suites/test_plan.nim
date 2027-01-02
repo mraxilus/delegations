@@ -551,9 +551,22 @@ quit(readFile("exit.txt").strip.parseInt)
     }:
       checkpoint path
       check tree.jobs([path]).mapIt(it.directory) == selected
-    let readers = ROOT.readTree.jobs([CONTRIBUTOR & "/bangu/README.md"]).mapIt(it.directory)
-    for project in ["rictadni", "tsicrepu"]:  # Case as found, and page that alone holds its copy.
-      check CONTRIBUTOR & "/bangu/" & project in readers
+
+    # Judge each project of domain on real tree by its own files, and name none but case as found.
+    #   Case as found: page of `tsicrepu` dropped its path, and suite that named it here failed once
+    #       change of overseer ran it, on `main`.
+    let
+      real = ROOT.readTree
+      readers = real.jobs([CONTRIBUTOR & "/bangu/README.md"]).mapIt(it.directory)
+    check CONTRIBUTOR & "/bangu/rictadni" in readers
+    for directory in real.directoriesProject:
+      if not directory.startsWith(CONTRIBUTOR & "/bangu/"): continue
+      let is_shown = real.anyIt(
+        it.path.startsWith(directory & "/") and it.path.splitFile.ext in [".html", ".nim"] and
+          ("name-pages" in it.content or "curator/overseer/src/homes.nim" in it.content)
+      )
+      checkpoint directory
+      check (directory in readers) == is_shown
 
 
   test "knoller source selects no project requiring it as package, whose lock pins its commit":

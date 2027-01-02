@@ -97,6 +97,7 @@ when compileOption("profiler"):
 
 import std/[json, options, os, sequtils, sets, strutils, tables, terminal, times]
 import ./curator/overseer/src/[
+  asks,
   assets,
   base,
   command,
@@ -107,6 +108,7 @@ import ./curator/overseer/src/[
   findings,
   findings_log,
   fixes,
+  groups,
   homes,
   hooks,
   importers,
@@ -400,7 +402,9 @@ proc runHook(root, event, input: string): int =
       #   Checkout turn wrote holds no work `koch check` did not pass (`findingsUnchecked`).
       #     Coordinator makes no commit and runs no check, so its turn is asked for none.
       let
-        turn = readFile(data{"transcript_path"}.getStr).parseTurn(is_coordinator)
+        path_transcript = data{"transcript_path"}.getStr
+        transcript = readFile(path_transcript)
+        turn = transcript.parseTurn(is_coordinator)
         kinds = readKinds(root)
         terms = termsBranch(root, branch_root)
         is_reply = data{"stop_hook_active"}.getBool
@@ -409,6 +413,12 @@ proc runHook(root, event, input: string): int =
           else:
             try: fieldsGit(root, ["log", "--first-parent", "-z", "--format=%s", "origin/" & MAIN])
             except IOError: @[]
+        unforwarded =  # Message that next turn goes on with is no end of work of coordinator yet.
+          if is_reply or not is_coordinator or turn.is_unfinished: @[]
+          else: root.asksWaiting(transcript).open.checkForwarded
+        untracked =  # Turn with no list of groups skips this read.
+          if is_reply or not is_coordinator or turn.is_unfinished: @[]
+          else: root.groupsUntracked(turn.groupsListed)
         landed =  # Part of group lands through merge of other pull request (row 67 of #1525).
           if is_coordinator or not turn.text.isSignoff: @[]
           else: root.pullsLanded(turn.pullsDropped(subjects))
@@ -425,7 +435,9 @@ proc runHook(root, event, input: string): int =
           if is_reply or is_coordinator: @[] else: findingsUnchecked(root, turn.calls),
           if is_coordinator: root.readTree.directoriesProject else: @[],
           landed,
-          data{"transcript_path"}.getStr.readUsages(turn.subagents.agentsReflected(kinds)),
+          path_transcript.readUsages(turn.subagents.agentsReflected(kinds)),
+          unforwarded,
+          untracked,
         )
       # Rows of reflection reach log of claims only at stop that passes (`logStop`, #1380).
       #   Reply to refusal passes, and reads refused turn too, so reflection written again stands.
@@ -449,20 +461,28 @@ proc runHook(root, event, input: string): int =
     #   Notice of last reflection gives gap of each form once (#1515).
     #   Coordinator takes numbers of its next acts, and each open act (#1525D30).
     #     Transcript that cannot be read gives none.
-    #   Line, log, notice and numbers each add context, and never block message.
+    #   Coordinator takes each request that waits for it, from GitHub (row 76 of #1525).
+    #   Line, log, notice, numbers and requests each add context, and never block message.
     let
       data = input.parseJson
       session = data{"session_id"}.getStr
       at = now().utc.format("HH:mm")  # Time of message, from which coordinator counts mark 🆕.
-      numbers =
+      transcript =  # Empty for other role, whose turn takes neither numbers nor requests.
         if not is_coordinator: ""
         else:
-          try:
-            readFile(data{"transcript_path"}.getStr).contextActs(now().utc.format("yyyy-MM-dd"))
+          try: readFile(data{"transcript_path"}.getStr)
           except IOError: ""
+      numbers =
+        if transcript.len == 0: "" else: transcript.contextActs(now().utc.format("yyyy-MM-dd"))
+      requests =
+        if transcript.len == 0: ""
+        else:
+          let (open, failure) = root.asksWaiting(transcript)
+          contextAsks(open, failure)
       context = [
         contextPrompt(data{"prompt"}.getStr, is_coordinator, at),
         numbers,
+        requests,
         session.readReminders,
         session.takeNotice,
         data{"transcript_path"}.getStr.noticeUsage(data{"prompt"}.getStr, readKinds(root)),

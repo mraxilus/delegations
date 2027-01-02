@@ -26,6 +26,7 @@
 ##       Issue title and label.
 ##       Pull request form, and form of its title, of rename too.
 ##       Closing keyword before issue on line of its own alone.
+##       Line `**Asks:**` of comment that asks other role (`checkAsks` of `asks.nim`).
 ##       For coordinator, act of tool or of `gh` that opens pull request, merges, closes or
 ##           relabels as COORDINATOR.md refuses (#1525).
 ##     `stop` refuses:
@@ -40,6 +41,10 @@
 ##       Cell of reflection that is neither whole claim of block call took nor `No prediction`.
 ##       Estimate whose text names no range of its cells.
 ##       Result of estimate whose state or arrow differs from side of its value (#1175).
+##       List of coordinator that names group outside issue of all groups (`checkGroupsTracked`,
+##           row 78 of #1525).
+##       Turn of coordinator that leaves request with nobody told (`checkForwarded`, row 76 of
+##           #1525).
 ##       Turn of skill `refresh` that reads one of these files in no copy whole (`checkRefresh`):
 ##         File of charter, entry file, root glossary, or file of role.
 ##     `agent` refuses call of subagent that no block serves, before it runs (#1501, `checkAgent`).
@@ -59,6 +64,7 @@
 ##         Coordinator sign-off out of form (`checkSignoffCoordinator`).
 ##         Live update out of form, picture before its update, or text of its item below it.
 ##         Opening of group that differs from first sign-off, and card or block no result holds.
+##         Suggestion of group out of place, or with no evidence (`checkGroupsSuggested`).
 ##         Block quote in post, and relayed ruling with no time.
 ##       Picture sent that no Read of session viewed, for each role (`#1525D15 a`).
 ##     `start` prints role, read order, each finding of drift, and headings of record branch
@@ -69,6 +75,7 @@
 ##       It reads branch `coordinator` as coordinator, then names its file and queue (#1525).
 ##     `prompt` reads each message of Architect, and that log.
 ##       For coordinator, it gives time of message, from which mark 🆕 counts (#1525).
+##       For coordinator, it lists each request of delegate that waits (`contextAsks`).
 ##     `send` refuses wake of next read less than 1 min or more than 2 weeks away (`checkWake`).
 ##       Wake is `send_later`, or `create_trigger` that fires once into this session.
 ##       For coordinator, it refuses session that names no project or issue, and message that
@@ -199,7 +206,7 @@ import ../../knower/src/knower/[blocks, usages]
 from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
-import ./[acts, checker, closing, commits, domains, english, findings, findings_log, markdown,
+import ./[acts, asks, checker, closing, commits, domains, english, findings, findings_log, markdown,
   merges, role, scope, transcripts]
 from ./form import checkForm
 from ./glossary import GLOSSARY_ROOT, termsIn
@@ -390,6 +397,9 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List tools that write file; `path` runs before them and `edit` after.
   TOOLS_PULL* = ["mcp__github__create_pull_request", "mcp__github__update_pull_request"]
     ## List tools whose body is pull request body, which follows template.
+  TOOLS_COMMENT = ["mcp__github__add_issue_comment", "mcp__github__update_issue_comment"]
+    ## List tools whose comment coordinator reads for requests, as list of comments holds it.
+    ##   Comment on line of diff stands in other list, so request there passes unread.
   TOOLS_WRITE = [
     "mcp__github__add_issue_comment", "mcp__github__issue_write",
     "mcp__github__create_pull_request", "mcp__github__update_pull_request",
@@ -444,9 +454,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
   ]
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
-  COORDINATOR* = "coordinator"
-    ## Name role string of coordinator, and branch its clone rests on with no commit or push.
-    ##   Coordinator opens issues and comments, and no pull request.
   SHELLS* = ["bash", "dash", "ksh", "sh", "zsh"]
     ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
   FLAGS_LABEL_GH = ["--add-label", "--remove-label"]
@@ -521,7 +528,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ADDRESSES_OWN = [ADDRESS_REPOSITORY, "https://claude.ai/"]
     ## List openings of address that leads to this repository or to page it published.
   MARK_COMMENT = "#issuecomment-"  ## Join address of item to id of its comment.
-  TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
   TOOL_SESSION = "create_session"  ## Name tool that starts session with its brief.
   TOOL_WAKE = "send_later"  ## Name tool that arms wake of this session, as `/poll` does.
   TOOL_TRIGGER = "create_trigger"
@@ -540,9 +546,17 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ##   List of issues holds pull requests too, and address of each tells which it is.
   MARK_NEW = "🆕"  ## Mark item new since last message of Architect, in coordinator sign-off.
   NAME_CURATOR_ROOT = "root curator"  ## Name delegate of role `curator` in prose.
+  LABEL_GROUPS = "**Groups to change:**"
+    ## Open suggestions to add or to retire group, in list of delegates or in sign-off (row 77 of
+    ##   #1525).
+  OPENING_ADDING = "- **Add "  ## Open suggestion to add group, before its name.
+  OPENING_RETIRING = "- **Retire "  ## Open suggestion to retire group, before its name.
+  SUGGESTIONS_MAX = 2  ## Bound suggestions of one message, so reader rules on few at once.
+  EVIDENCE_MIN = 2
+    ## Bound delegates and cases of new group from below, since one of either shows nothing shared.
   PARTS_COORDINATOR = [
-    "**Waits on you**", "**Coordinator's view:**", "**Needs nothing from you:**", "**Recorded:**",
-    "**Reply like:**", "**Next read:**",
+    "**Waits on you**", "**Coordinator's view:**", LABEL_GROUPS, "**Needs nothing from you:**",
+    "**Recorded:**", "**Reply like:**", "**Next read:**",
   ]
     ## Spell part of coordinator sign-off after its log, in order each stands; empty one is absent.
     ##   Last one is no working line, which holds back compaction after sign-off (row 60 of #1525).
@@ -803,7 +817,7 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     ## List phrases of message of Architect that asks where work stands, or what delegate owes.
   WORD_MERGED = "merged"  ## Spell word of message of Architect that reports merge.
   LINE_TIME = "This message arrived at $1 UTC. Where the Architect wrote it, each mark 🆕 of " &
-    "your next sign-off counts from it (COORDINATOR.md, Markers)."
+    "your next sign-off counts from it (COORDINATOR.md, Your sign-off)."
     ## Spell line `prompt` adds for coordinator, with time of message for `$1`.
   LINE_TRIAGE_ALL* = "The skill /triage all reads every delegate before you answer " &
     "(COORDINATOR.md, Output contract)."
@@ -861,17 +875,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "reflection now, and fix each row that quotes no whole claim of block that call took, and " &
     "each result of estimate that opens with no value:"
     ## Open part of refusal of `stop` that blocks of subagents take.
-
-
-func isStringRole*(s: string): bool =
-  ## Decide whether `s` is role string: `coordinator`, `curator`, `curator/<project>` or
-  ##   `contributor/<domain>/<project>`. Grammar never names branch of coordinator.
-  let parts = s.split('/')
-  case parts.len
-  of 1: s in [COORDINATOR, CURATOR]
-  of 2: parts[0] == CURATOR and parts[1].isNameProject
-  of 3: parts[0] == CONTRIBUTOR and parts[1].findDomain.isSome and parts[2].isNameProject
-  else: false
 
 
 func insideRoot*(root, path: string): string =
@@ -1808,6 +1811,11 @@ func checkBody*(
       )
   if tool in TOOLS_PULL or tool == "mcp__github__issue_write": result.add checkClosing(body)
   result.add findingsEnglish("post", body, terms)
+  result.add checkAsks(
+    body,
+    if is_coordinator: COORDINATOR elif parsed.isSome: parsed.get.nameRole else: "",
+    is_comment = tool in TOOLS_COMMENT,
+  )
   if tool == "mcp__github__issue_write" and is_create:
     if title.isTitledCommit:
       result.add finding(
@@ -3499,12 +3507,14 @@ func checkSignoffCoordinator*(message: string): seq[Finding] =
     if part >= 0:
       if part <= last: report "Part `" & PARTS_COORDINATOR[part] & "` stands out of order"
       last = max(last, part)
+      if PARTS_COORDINATOR[part] == LABEL_GROUPS: continue  # `checkGroupsSuggested` reads it.
       let rest = unit[PARTS_COORDINATOR[part].len .. ^1].strip(chars = {' ', '.'}).toLowerAscii
       if rest == NONE_COORDINATOR or (part > 0 and rest.len == 0):
         report "Part with nothing in it does not show; got `" & unit & "`"
       if part == 0 and lines.tablesIn.len == 0:
         report "Part `" & unit & "` holds its table; got none"
     elif unit.startsWith("|") and last == 0: discard
+    elif unit.startsWith("- ") and last >= 0 and PARTS_COORDINATOR[last] == LABEL_GROUPS: discard
     elif unit.isUpdateLive and last < 0: result.add unit.findingsUpdate
     elif k == 0 and unit.replace(BOLD, "").startsWith(MARKER_ERROR): discard
     else:
@@ -4035,7 +4045,7 @@ func checkListDelegates*(
   ##   Any of `HEADINGS_LIST` marks such message, and section with no row does not show.
   ##   Check reads four things:
   ##     Each live thread that turn read stands above `## Inactive` or in it, and never in both.
-  ##     Each group has its line, of `WORDS_SENTENCE` words at most.
+  ##     Each group has its line, which links its shared issue, of `WORDS_SENTENCE` words at most.
   ##     Each cell of time has its form.
   ##     Each table is in order, and groups follow first row of each one.
   ##   Costs, each logged and refusing nothing:
@@ -4124,6 +4134,16 @@ func checkListDelegates*(
         "`" & part.heading.shortened & "` too late",
       )
     firsts.add moments[0]
+
+  # Hold line of each group to link of its shared issue, since `stop` reads group by that link.
+  for part in parts:
+    if part.section > 0: continue
+    for line in part.lines:
+      if line.startsWith(BOLD) and BOLD & " · " in line and not line.startsWith(OPENING_GROUP):
+        report(
+          "Line of group links its shared issue, as `**[Lojban (#1605)](…)** · Tools to write it.`",
+          "`" & line.shortened & "`",
+        )
 
   # Hold list to threads that turn read.
   if threads.len == 0: report("Turn that lists delegates reads their threads first", "no read")
@@ -4332,6 +4352,99 @@ func checkDelegatesLinked*(message: string; roles: openArray[string]): seq[Findi
             )
           for k in at ..< stop: text[k] = ' '  # Shorter name inside it takes no second report.
         at = text.find(name, stop)
+
+
+func addressesLinked(text, opening: string): seq[string] =
+  ## List each address once that inline link of text leads to, and that starts with opening.
+  text.split(LINK_OPENING)[1..^1].filterIt(it.startsWith(opening)).mapIt(it.split(')')[0])
+    .deduplicate
+
+
+func groupsListed*(turn: Turn): seq[string] =
+  ## List address of shared issue of each group that list of delegates in message of turn gives.
+  ##   Name of group links it, so links behind name are set aside.
+  for part in turn.messageWhole.partsList:
+    if not part.heading.startsWith(OPENING_GROUP): continue
+    let name = part.heading.split(BOLD)[1]
+    result.add name.addressesLinked(OPENING_GITHUB)
+
+
+func faultSuggestion(item: string): string =
+  ## Read fault of suggestion to add or to retire group; empty where it has none.
+  ##   Links carry its evidence, since reader can open them, and no hook can judge words.
+  ##   Words count outside links alone, since text of link says what it leads to.
+  let
+    is_adding = item.startsWith(OPENING_ADDING)
+    opening = if is_adding: OPENING_ADDING else: OPENING_RETIRING
+    close = item.find(BOLD, opening.len)
+    is_named = item.startsWith(opening) and close > opening.len
+    has_words = is_named and item[close + BOLD.len .. ^1].linksOut([]).anyIt(it in Letters)
+    count_delegates = item.addressesLinked(OPENING_SESSION).len
+    count_items = item.addressesLinked(OPENING_GITHUB).len
+  if not is_named: "Suggestion opens with `**Add <name>**` or `**Retire <name>**`"
+  elif is_adding and
+      not (has_words and count_delegates >= EVIDENCE_MIN and count_items >= EVIDENCE_MIN):
+    "Suggestion to add group says what its delegates would share, and links " & $EVIDENCE_MIN &
+      " of them or more and " & $EVIDENCE_MIN & " cases or more"
+  elif not is_adding and not (has_words and count_items > 0):
+    "Suggestion to retire group says what ended, and links its shared issue"
+  else: ""
+
+
+func checkGroupsSuggested*(message: string): seq[Finding] =
+  ## Report suggestion to add or to retire group out of place or form (row 77 of #1525).
+  ##   Message holds section once, below list of delegates or in sign-off.
+  ##     `checkSignoffCoordinator` holds its order among parts of sign-off.
+  ##   Costs, each logged and refusing nothing:
+  ##     Hook never knows whether suggestion was due, so message that lacks it passes.
+  ##     Suggestion that Architect refused before passes, since refusal has no form.
+  ##     Link to any item of GitHub counts as case, whatever it says.
+  ##     Suggestion is one paragraph, so list or paragraph inside it reports.
+  ##     Section ends at first paragraph below it, so item below that passes unread.
+  template report(text, got: string) =
+    ## Add finding of form of section, with what stands there.
+    result.add finding(
+      "", 0, Check.GroupSuggested, text & " (COORDINATOR.md, Suggest a group); got " & got & "."
+    )
+
+  var
+    (is_listed, is_signoff) = (false, false)  # Whether heading above is of list, or of sign-off.
+    count = 0  # Sections read.
+  let units = message.fencedOut.splitLines.unitsIn
+  for k, unit in units:
+    if unit.startsWith("## "):
+      is_listed = HEADINGS_LIST.anyIt(unit.startsWith(it))
+      is_signoff = unit == HEADING_SIGNOFF
+    if not unit.startsWith(LABEL_GROUPS): continue
+
+    # Hold section to its place, and to one in message.
+    inc count
+    var is_below = true  # Whether no part of list stands below section.
+    for below in units[k+1..^1]:
+      if HEADINGS_LIST.anyIt(below.startsWith(it)): is_below = false
+      if below.startsWith("## "): break
+      if is_listed and (below.startsWith(OPENING_GROUP) or below.startsWith("|")): is_below = false
+    if not (is_listed or is_signoff) or not is_below:
+      report(
+        "Section `" & LABEL_GROUPS & "` stands below list of delegates, or in sign-off",
+        "it elsewhere",
+      )
+    if count > 1: report("Message holds section `" & LABEL_GROUPS & "` once", "`" & $count & "`")
+
+    # Hold its suggestions to their number and their evidence.
+    var items: seq[string]
+    for item in units[k+1..^1]:
+      if not item.startsWith("- "): break
+      items.add item
+    if unit != LABEL_GROUPS or items.len notin 1..SUGGESTIONS_MAX:
+      report(
+        "Section `" & LABEL_GROUPS & "` holds 1 to " & $SUGGESTIONS_MAX & " items of list, and " &
+          "does not show with none",
+        "`" & $items.len & "` below `" & unit.shortened & "`",
+      )
+    for item in items:
+      let fault = item.faultSuggestion
+      if fault.len > 0: report(fault, "`" & item.shortened & "`")
 
 
 func checkLinksReference*(message: string): seq[Finding] =
@@ -4987,7 +5100,9 @@ func reasonStop*(
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
   owed: openArray[Finding] = [];
-  untested: openArray[Finding] = [],
+  untested: openArray[Finding] = [];
+  unforwarded: openArray[Finding] = [];
+  untracked: openArray[Finding] = [],
 ): string =
   ## Render why `stop` hook refuses message ending turn, one finding to line.
   ##   Hook refuses only for act turn lacks, as Architect ruled on #1300.
@@ -5009,6 +5124,10 @@ func reasonStop*(
   ##     Check fixes it, and no text of message does.
   ##   Order of merges that no run tested takes part of its own after check, and no diff.
   ##     Run gives verdict that message lacks, and reply gives it to Architect.
+  ##   Request that coordinator forwarded to nobody takes part of its own after those, and no diff.
+  ##     Message to its role fixes it, and no text of message does (row 76 of #1525).
+  ##   Group that no issue tracks takes part of its own after those, and no diff.
+  ##     Sub-issue fixes it, or line that withdraws group Architect did not add (row 78 of #1525).
   ##   Blocks of subagents take part of their own after those, and no diff.
   ##     What each asks is new text.
   ##     Missing prediction is named in reply as miss, with no block (6979936148).
@@ -5048,6 +5167,17 @@ func reasonStop*(
       "with one line that gives what run printed, and no diff. That line withdraws each merge " &
       "that conflicts, and each one that other merge holds:\n" &
       untested.mapIt(it.toLine).join("\n")
+  if unforwarded.len > 0:
+    parts.add "Forward each request below (COORDINATOR.md, After the brief): send message to " &
+      "delegate of role that it asks, which names that role first and links comment. Where no " &
+      "delegate has that role, say so in comment that links request and names role first. Answer " &
+      "one that asks you in comment that links it. In hold, send nothing until wake. Reply with " &
+      "one line naming what you sent, and no diff:\n" & unforwarded.mapIt(it.toLine).join("\n")
+  if untracked.len > 0:
+    parts.add "Attach each shared issue below to issue of all groups, and add its row there " &
+      "(COORDINATOR.md, Work that projects share). Where Architect added no such group, reply " &
+      "with one line that withdraws it. Else reply with one line naming what you attached, and " &
+      "no diff:\n" & untracked.mapIt(it.toLine).join("\n")
   if blocks.len > 0: parts.add LINE_BLOCKS & "\n" & blocks.mapIt(it.toLine).join("\n")
   parts.add LINE_OWED
   if has_signoff: parts.add LINE_SIGNOFF
@@ -6118,18 +6248,6 @@ func dayEntry(e: JsonNode): string =
   if timestamp.len < LENGTH_DAY: "" else: timestamp[0 ..< LENGTH_DAY]
 
 
-func linesHolding*(text: string; marks: openArray[string]): seq[string] =
-  ## Read each line of text that holds one of marks, in order, and each one once.
-  var found: seq[(int, int)]  # First and last index of each line.
-  for mark in marks:
-    var at = text.find(mark)
-    while at >= 0:
-      let stop = text.find('\n', at)
-      found.add (text.rfind('\n', 0, at) + 1, if stop < 0: text.high else: stop - 1)
-      at = if stop < 0: -1 else: text.find(mark, stop)
-  found.sorted.deduplicate(isSorted = true).mapIt(text[it[0]..it[1]])
-
-
 proc contextActs*(transcript, day: string): string =
   ## Compose line of numbers of acts that `prompt` gives coordinator on day (#1525D30).
   ##   Reads lines alone that can hold table of acts, since each prompt waits for it.
@@ -6480,6 +6598,7 @@ func findingsStop(
     result.logged.add checkGroupAsked(turn)
     result.logged.add checkActsNumbered(turn)
     result.logged.add checkListDelegates(message, turn.threads)
+    result.logged.add checkGroupsSuggested(message)
     result.logged.add checkOptionsNamed(message)
     result.logged.add checkDelegatesLinked(message, roles)
     result.logged.add checkPostsQuoted(bodies)
@@ -6496,7 +6615,9 @@ proc verdictStop*(
   unchecked: openArray[Finding] = [];
   roles: openArray[string] = [];
   landed: openArray[int] = [];
-  usages = initTable[string, Usage](),
+  usages = initTable[string, Usage]();
+  unforwarded: openArray[Finding] = [];
+  untracked: openArray[Finding] = [],
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6527,10 +6648,21 @@ proc verdictStop*(
     untested = turn.checkMergesTested(is_coordinator)
     blocks = turn.subagents.checkBlocks(kinds, usages)
   if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
-      unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0:
+      unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0 and
+      unforwarded.len == 0 and untracked.len == 0:
     return ""
   reasonStop(
-    unclosed, unread, turn.text.isSignoff, blocks, unsent, unread_whole, unchecked, owed, untested
+    unclosed,
+    unread,
+    turn.text.isSignoff,
+    blocks,
+    unsent,
+    unread_whole,
+    unchecked,
+    owed,
+    untested,
+    unforwarded,
+    untracked
   )
 
 

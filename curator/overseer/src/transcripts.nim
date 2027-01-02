@@ -25,7 +25,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[json, options, sequtils, strutils]
+import std/[algorithm, json, options, sequtils, strutils]
 import ./markdown
 
 
@@ -76,6 +76,7 @@ const  #  Spell headings, labels, tools and kinds that read of transcript matche
     ## Open closing block, as its heading (GUIDE.md, Output contract).
   LABEL_WORKING* = "**Working:**"  ## Open line closing turn that ends while work runs.
   TOOL_AGENT* = "Agent"  ## Name tool that starts subagent.
+  TOOL_SEND_MESSAGE* = "send_message"  ## Name tool that sends message to other session.
   REASON_TOOL* = "tool_use"
     ## Name stop reason of message that ends in tool call; every other one ends model turn.
   TYPES_THINKING = ["thinking", "redacted_thinking"]  ## List types of item that hold thinking.
@@ -308,6 +309,18 @@ func toSubagents*(entries: openArray[JsonNode]): Subagents =
           effort: item{"input", "effort"}.getStr,
         )
       else: discard
+
+
+func linesHolding*(text: string; marks: openArray[string]): seq[string] =
+  ## Read each line of text that holds one of marks, in order, and each one once.
+  var found: seq[(int, int)]  # First and last index of each line.
+  for mark in marks:
+    var at = text.find(mark)
+    while at >= 0:
+      let stop = text.find('\n', at)
+      found.add (text.rfind('\n', 0, at) + 1, if stop < 0: text.high else: stop - 1)
+      at = if stop < 0: -1 else: text.find(mark, stop)
+  found.sorted.deduplicate(isSorted = true).mapIt(text[it[0]..it[1]])
 
 
 proc toEntries*(transcript: string): seq[JsonNode] =

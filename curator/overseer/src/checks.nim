@@ -256,6 +256,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
     ## Ask that card or block coordinator relays stands as its source gave it.
   ListDelegates = "delegate list"
     ## Ask that list of delegates holds each one once, as at work or as inactive, in its order.
+  GroupSuggested = "suggested group"
+    ## Ask that coordinator suggests new group, or end of one, in its place and with evidence.
+  GroupTracked = "tracked group"
+    ## Ask that issue of all groups holds shared issue of each group that coordinator lists.
   GroupWhole = "whole group"
     ## Ask that message of what waits holds its place, its acts, and number over each card.
   GroupAsked = "asked group"
@@ -265,6 +269,10 @@ type Check* {.pure.} = enum  ## Define one check of koch, by rule it holds.
   DelegateBare = "bare delegate"
     ## Ask that coordinator links each name of delegate to its thread.
   QuotePost = "post quote"  ## Ask that no post of coordinator quotes Architect in block quote.
+  PostAsks = "post asks"
+    ## Ask that comment that asks other role names it in line `**Asks:**`, and in form.
+  AskForwarded = "forwarded ask"
+    ## Ask that coordinator forwards each request of one delegate to each role it asks.
   TimeRuling = "ruling time"  ## Ask that ruling coordinator relays gives its time.
   PictureViewed = "picture viewed"  ## Ask that picture sent was viewed with Read in session.
   ClaimsWaiting = "claims waiting"
