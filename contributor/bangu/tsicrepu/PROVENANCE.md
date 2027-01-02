@@ -872,19 +872,24 @@ one, so the page goes on to follow live speech. Elsewhere it is the first one be
 - A page at its end can stop to follow live speech once a card opens there. The chosen syllable
   stays, and the longer text below it puts the end further away.
 - **A text shorter than the window stays too**, as the shared sidebar lengthens such a page until it
-  can scroll. Without that, the last of seven syllables went down by 54 pixels on a phone, where the
-  bar takes a second line beside the sidebar.
-- **The cost: a syllable right below the bar of a phone moves once, and stays there.** The second
-  line of the bar would hide it, so the shared sidebar shows it 28 pixels below that line. In a
-  window of 390 pixels, the first line of a long text went down by 37 pixels (2027-01-02).
+  can scroll. Without that, the last syllable of one phrase went down by 54 pixels on a phone, and
+  that of four phrases by 172 (2027-01-02). The mode `short` of `browser/suite_speech.nim` holds it.
+- **The cost: the first line below the bar of a phone can move once, and then stays there.** The bar
+  takes a second line beside the sidebar. Where that line would hide the syllable, the shared
+  sidebar shows it 28 pixels below the bar. In a window of 390 pixels, that came at 63 of 84 places
+  of a long text. The text went down by 28 to 60 pixels, and no text moved as the times closed
+  (2027-01-02).
 - So the page reads the place of its syllable once the sidebar has moved it. It would else take the
   first syllable of a short line for it. That one starts no line once the lines are long again, and
-  the text then moves by one line. `browser/suite_speech.nim` holds that at eight lines.
-- On a phone, one phrase that fits the window moves up by 10 pixels as the times close, the first
-  time only. The shared sidebar cannot scroll above the start of the page, and holds the new place.
-  A repair of one line there passed a trial, and `ricysoho` has it to judge (#1920).
-- The buttons stay in one line beside the sidebar, and scroll there. On a phone they would take five
-  lines, and move that text by 200 pixels more.
+  the text then moves by one line. The suite holds that at eight lines.
+- Where the bar takes no new line, a pressed syllable that it hides in part stays so, since the
+  person pressed what they saw.
+- **The buttons take as many lines beside the sidebar as without it, and scroll there.** One line in
+  place of two moves a short text up, and the page cannot scroll above its start to undo that. A
+  card on its first syllable then left the page 52 pixels further down, with `Listen` behind the
+  bar. Five lines in place of two would move the text down by 200 pixels.
+- A window under 331 pixels gives the buttons three lines, and two beside the sidebar. So that fault
+  stays there.
 
 **A key that moves to a button scrolls nothing.** `×` of the times gives the key back to the button
 `Times` in the bar. The shared style tells the browser that the bar hides what stands there. So the
@@ -977,9 +982,10 @@ and the drive compares them by `tests/browser/guard_page.nim`.
 - **A stand-in takes the place of the worker.** So no model is loaded, and no clock of a machine
   decides a count. The guard counts nothing inside a worker, and `tests/probes.nim` counts the
   listener as compiled.
-- **Each count is exact, so the guard takes no band.** Six runs on 2027-01-01 gave the same counts,
-  three of them beside six busy programs. One run takes 6 to 15 s.
-- **The guard counts the page as it ships**, since nothing in it comes from another folder.
+- **Each count is exact, so the guard takes no band.** Six runs on 2027-01-02 gave the same counts,
+  three of them beside six busy programs. One run took 5 to 8 s.
+- **The guard counts the page as it ships**, since each part of it is pinned. So no change outside
+  this project moves a count.
 - **Where a change of cost is meant, `recount` writes the counts again.** The commit that holds them
   says what the cost buys. A new Chromium in the store asks for a `recount` too. Where
   `LOJBAN_CHROMIUM` names another one, the guard says that it did not run.
