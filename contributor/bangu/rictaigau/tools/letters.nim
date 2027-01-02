@@ -138,8 +138,6 @@ func uint16At(bytes: string, at: int): int = (bytes[at].ord shl 8) or bytes[at+1
   ## tcidu pa namcu poi ponse re bivjetka
 func uint32At(bytes: string, at: int): int = (bytes.uint16At(at) shl 16) or bytes.uint16At(at + 2)
   ## tcidu pa namcu poi ponse vo bivjetka
-func toBytes16(number: int): string = $char((number shr 8) and 0xFF) & $char(number and 0xFF)
-  ## ciska pa namcu sepi'o re bivjetka
 func toBytes32(number: int): string = toBytes16(number shr 16) & toBytes16(number)
   ## ciska pa namcu sepi'o vo bivjetka
 
@@ -547,6 +545,9 @@ func parted(tables: var OrderedTable[string, string], space: int) =
     tables["hmtx"].insert(tables["hmtx"][4*space..4*space+1], 4 * count)
     for k, letter in toBytes16(count + 1): tables["hhea"][34+k] = letter
   for k, letter in width.toBytes16: tables["hmtx"][4*space+k] = letter
+  # le tarmi be le kunti stuzi ji'a cu cusku le ni ganra
+  #   .i da'i va'o lo nu re namcu cu frica kei su'o samtci cu pixra le cmalu kunti stuzi
+  if "CFF " in tables: tables["CFF "] = tables["CFF "].widened(space, width)
 
 
 func lettered*(font, base: string): string =
