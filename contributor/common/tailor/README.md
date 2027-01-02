@@ -65,10 +65,17 @@ const KEYS_FIRST = [
   initKey("Alt+G", Setting.Glow, [initThing(FLIP)]),
   initKey("Alt+L", Setting.Light, [initAmount(5, is_step = true)], since = 1)
 ]
-text = text.withKeys("lamp", KEYS_FIRST)  # for each text that comes in, before you read it
+text = text.withKeys("lamp", KEYS_FIRST)  # at start, and at each file that somebody opens
 ```
 
 The text then names its version, as `(version 1)`, and a key that the person takes out stays out.
+
+- **Store the result at once.** A page that reads its stored text again would else lose the key.
+- **Never call it while a person types the text**, since a version that they take out letter by
+  letter brings keys back.
+- **Give the key its version in the release that brings it.** A key that was live before comes back
+  once to a person who took it out.
+- **Never use a number twice**, also once its key is gone.
 
 **Where one node of your file holds several values, read it yourself**, as
 `(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,

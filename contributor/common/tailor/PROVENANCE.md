@@ -260,8 +260,12 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     Code][keybindings] does so, read on 2027-01-02. A new key then needs no version. But a person
     takes a key out there by a line with `-` before its command. Here, its line goes.
   - Cost: one line of the file is for the program and not for the person. A person who takes that
-    line out gets each later key again. The program counts its versions by hand, and a key that
-    takes no `since` reaches new persons alone.
+    line out gets each later key again. So does one whose slip breaks the name of the list, since
+    the next list names no version. The program counts its versions by hand, and a key that takes no
+    `since` reaches new persons alone.
+  - A program whose own action is named `version` keeps that action, and the build refuses
+    `withKeys` there. Rejected: to refuse the name everywhere, since a program without later keys
+    loses nothing.
 - **The name of an action is one plain word, and the build refuses another one.** The writer puts it
   bare, so `(reset view)` would call an action `reset`. `key` is refused too, since it opens the
   node of a key. The other words of a row can be any words, as "set back". Rejected: a name in
