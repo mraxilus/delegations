@@ -14,6 +14,7 @@ const  #  Fix window and what is drawn in it.
   (WIDTH, HEIGHT) = (300, 200)
   SAMPLES_LARGE = 60  ## Count random large shapes of each kind.
   SAMPLES_MOVED = 200  ## Count random boxes that stand between two pixels.
+  SAMPLES_ODD = 3_000  ## Count calls with numbers that no window has.
   AREA_APART = 0.01
     ## Bound how far ink of such box stands from its area, in pixels for each pixel of its edge.
     ##   Coverage counts 255 parts, and place of edge 256.
@@ -201,6 +202,7 @@ suite "Internal: Plans":
         INK, look[2], look[3], is_closed = look[4] > 0
       )
 
+    # Change one number of box after other, and count tiles that come of it.
     let
       look = [60.0, 40, 8, 0.5, 0.5, 3, 2, 3, 6, 1]
       others = [61.0, 41, 9, 1, 1, 4, 3, 4, 7, 2]
@@ -215,6 +217,15 @@ suite "Internal: Plans":
       checkpoint &"number {rank} of box"
       check after > before
       before = after
+    # So does where box stands between two pixels, for its edge and for its shadow alike.
+    for style in [StyleBox(radius: 7, ground: INK), StyleBox(shadow: Shadow(colour: INK, blur: 5))]:
+      for (x, y) in [(0.25, 0.0), (0.5, 0.0), (0.5, 0.25)]:
+        let after = count(proc (plan: var Plan) =
+          plan.addBox((20.0, 20.0, 60.0, 40.0), style, moved = Place(x: x, y: y))
+        )
+        checkpoint &"box at {x}, {y}"
+        check after > before
+        before = after
     # Ink of thin border holds alpha of its colour, and that of thick one does not.
     for (thickness, count_wanted) in [(1.0, 2), (3.0, 1)]:
       var counts: seq[int]
@@ -238,6 +249,85 @@ suite "Internal: Plans":
     let corners = [Place(x: 20, y: 20), Place(x: 90, y: 30), Place(x: 20, y: 40)]
     before = count(proc (plan: var Plan) = plan.addLine(corners, INK, 9, is_closed = true))
     check count(proc (plan: var Plan) = plan.addLine(@corners & corners[0], INK, 9)) > before
+
+    proc addMoved(plan: var Plan, look: array[4, float]) =
+      ## Add box between two pixels, whose clear border lies over its background.
+      plan.addBox(
+        (20.0, 20.0, 60.0, 40.0),
+        StyleBox(radius: 8, ground: INK, border: Colour(alpha: look[2]), thickness: look[3]),
+        moved = Place(x: look[0], y: look[1])
+      )
+
+    # Place between two pixels counts for box, and so does how clear border over background is.
+    let moved = [0.25, 0.5, 0.5, 2]
+    before = count(proc (plan: var Plan) = plan.addMoved(moved))
+    check count(proc (plan: var Plan) = plan.addMoved(moved)) == before
+    for rank, other in [0.5, 0.75, 0.25, 3]:
+      var changed = moved
+      changed[rank] = other
+      let after = count(proc (plan: var Plan) = plan.addMoved(changed))
+      checkpoint &"number {rank} of moved box"
+      check after > before
+      before = after
+
+
+  test "each look of a letter has ink of its own, and what stands still has it once":
+    readFace()
+    var
+      line: Line
+      plan: Plan
+    line.lay(FACE, Style(size: 20), "a")
+
+    proc count(add: proc ()): int =
+      ## Count tiles that are kept once frame with one letter was added.
+      plan.begin(1, (WIDTH, HEIGHT))
+      add()
+      plan.clean
+      for store in plan.stores: result += store.rank
+
+    const
+      black = Colour(alpha: 0.5)  # Its contrast is none, and so is that of each shadow.
+      about = Place(x: 55, y: 45)
+    var before = 0
+    for is_again in [false, true]:
+      # Ring reaches as far as shadow is soft, so their numbers are same.
+      for rank, add in [
+        proc () = plan.addText(FACE, line, 50, 40, black),
+        proc () = plan.addHalo(FACE, line, 50, 40, black, 2),
+        proc () = plan.addShade(FACE, line, 50, 40, Shadow(colour: black, blur: 4)),
+        proc () = plan.addShade(FACE, line, 50, 40, Shadow(colour: black, blur: 6)),
+        proc () = plan.addTextTurned(FACE, line, 50, 40, black, 30, about),
+        proc () = plan.addTextTurned(FACE, line, 50, 40, black, 31, about),
+        # Turned letter goes down by quarter of pixel, and then across by one.
+        proc () = plan.addTextTurned(FACE, line, 50, 40, black, 90, about),
+        proc () = plan.addTextTurned(FACE, line, 50, 40, black, 90, Place(x: 55.125, y: 44.875)),
+        proc () = plan.addTextTurned(FACE, line, 50, 40, black, 180, about),
+        proc () = plan.addTextTurned(FACE, line, 50, 40, black, 180, Place(x: 55.125, y: 45)),
+      ]:
+        let after = count(add)
+        checkpoint &"look {rank}"
+        check (after == before) == is_again
+        before = after
+
+
+  test "text, its ring and its shadow move as one, by whole pixels and by parts of one":
+    readFace()
+    var line: Line
+    line.lay(FACE, Style(size: 20), "a")
+    const shadow = Shadow(colour: INK, blur: 4)
+    for (moved, stood) in [
+      (Place(x: 7, y: -3), Place(x: 57, y: 37)), (Place(x: 0.25, y: 2), Place(x: 50.25, y: 42)),
+    ]:
+      var moves, stands: array[3, Plan]
+      for plan in moves.mitems: plan = begun()
+      for plan in stands.mitems: plan = begun()
+      moves[0].addText(FACE, line, 50, 40, INK, moved)
+      stands[0].addText(FACE, line, stood.x, stood.y, INK)
+      moves[1].addHalo(FACE, line, 50, 40, INK, 2, moved)
+      stands[1].addHalo(FACE, line, stood.x, stood.y, INK, 2)
+      moves[2].addShade(FACE, line, 50, 40, shadow, moved)
+      stands[2].addShade(FACE, line, stood.x, stood.y, shadow)
+      for i in 0..2: check moves[i].quads == stands[i].quads and moves[i].quads.len > 0
 
 
   test "a line that fills the window has ink of its own for each limit of its joints":
@@ -355,7 +445,10 @@ suite "Internal: Plans":
     randomize(20270102)
     for i in 1..SAMPLES_MOVED:
       let
-        moved = Place(x: rand(-9.0..9.0), y: rand(-9.0..9.0))
+        moved = Place(  # Every third one moves along one axis alone.
+          x: if i mod 3 == 1: 0.0 else: rand(-9.0..9.0),
+          y: if i mod 3 == 2: 0.0 else: rand(-9.0..9.0)
+        )
         (wide, high, thick) = (float(rand(8..60)), float(rand(8..60)), float(rand(1..3)))
         frame: FrameLaid = (40.0, 40.0, wide, high)
         opaque = Colour(red: 1, alpha: 1)
@@ -380,6 +473,79 @@ suite "Internal: Plans":
         check abs(sum_ring - area_ring) < 2 * AREA_APART * (wide + high)
 
 
+  test "a rectangle without size shows nothing, and one without a border has none":
+    let style = StyleBox(radius: 3, ground: INK, border: INK, thickness: 3)
+    for (wide, high) in [(0.0, 20.0), (20.0, 0.0), (-5.0, 20.0), (20.0, -5.0)]:
+      var plan = begun()
+      plan.addRectangle((20.5, 20.5, wide, high), style)
+      check plan.quads.len == 0
+    for (border, thickness) in [(INK, 0.0), (INK, -3.0), (Colour(red: 1), 3.0)]:
+      var (plan, bare) = (begun(), begun())
+      plan.addRectangle(
+        (20.5, 20.5, 40.0, 30.0),
+        StyleBox(radius: 3, ground: INK, border: border, thickness: thickness)
+      )
+      bare.addRectangle((20.5, 20.5, 40.0, 30.0), StyleBox(radius: 3, ground: INK))
+      check plan.quads == bare.quads and plan.quads.len > 0
+
+
+  test "odd numbers stop no program, but where a shape is larger than any window or far from it":
+    const odds = [NaN, Inf, -Inf, 1e30, -1e7, 1e-9, 0.0, -0.0]
+    readFace()
+    randomize(5)
+    var
+      plan: Plan
+      count_stops = 0
+
+    proc odd(): float =
+      ## Draw lots for number, every third one of which is none that window has.
+      case rand(5)
+      of 0, 1: sample(odds)
+      of 2: 40_000 * rand(-1.0..1.0)
+      else: 90 * rand(-0.3..1.0)
+
+    for i in 1..SAMPLES_ODD:
+      let
+        scale = sample([1.0, 1.25, 2.0])
+        place = Place(x: odd(), y: odd())
+        frame: FrameLaid = (odd(), odd(), odd(), odd())
+        style = StyleBox(
+          radius: odd(), thickness: odd(), ground: INK, border: INK,
+          shadow: Shadow(colour: INK, x: odd(), y: odd(), blur: rand(9.0), spread: odd())
+        )
+      var line: Line
+      line.lay(FACE, Style(size: 20), "a", scale)
+      plan.begin(scale, (WIDTH, HEIGHT))
+      try:
+        case i mod 5
+        of 0: plan.addBox(frame, style, place)
+        of 1: plan.addRectangle(frame, style)
+        of 2: plan.addTextTurned(FACE, line, odd(), odd(), INK, odd(), place)
+        of 3: plan.addShade(FACE, line, odd(), odd(), style.shadow, place)
+        else: plan.addText(FACE, line, odd(), odd(), INK, place)
+      except AssertionDefect as stop:
+        inc count_stops
+        check "Shape must stand within" in stop.msg
+      plan.clean
+      plan.endFrame
+    check count_stops in 1 ..< SAMPLES_ODD div 20
+
+
+  test "text that goes along an axis stands on whole pixels across it, and no other text does":
+    readFace()
+    var line: Line
+    line.lay(FACE, Style(size: 20), "a")
+    # Move place about which line turns so that line goes 0.4 pixels across itself, and none along.
+    for (turn, way, is_whole) in [(90.0, 0.2, true), (270.0, -0.2, true), (45.0, 0.2, false)]:
+      var shown: array[2, Shares]
+      for i in 0..1:
+        let about = Place(x: 60 + 0.2 * float(i), y: 45 + way * float(i))
+        var plan = begun()
+        plan.addTextTurned(FACE, line, 50, 40, INK, turn, about)
+        shown[i] = plan.shown(Stay.Moving)
+      check (shown[0] == shown[1]) == is_whole
+
+
   test "text that turns by nothing, and a shadow without blur, are text where it stands":
     readFace()
     var line: Line
@@ -389,9 +555,11 @@ suite "Internal: Plans":
       text.addText(FACE, line, x + 3, y - 2, INK)
       shade.addShade(FACE, line, x, y, Shadow(colour: INK, x: 3, y: -2, spread: 9))
       check text.shown(Stay.Kept) == shade.shown(Stay.Kept)
-      # Page sets what it turns on whole pixel first, so only text that stands on one stays there.
-      turned.addTextTurned(FACE, line, x + 3, y - 2, INK, 360, Place(x: 9, y: 7))
-      check (text.shown(Stay.Kept) == turned.shown(Stay.Moving)) == (x == 50)
+      # Page sets what it turns on whole pixel first, but leaves what turns by nothing.
+      for turn in [0.0, 360.0, -720.0]:
+        turned = begun()
+        turned.addTextTurned(FACE, line, x + 3, y - 2, INK, turn, Place(x: 9, y: 7))
+        check text.quads == turned.quads
 
 
   test "a turn or a way that is none draws text as it stands, or not at all":
@@ -587,18 +755,20 @@ suite "Internal: Plans":
       (true, StyleBox(radius: 12, ground: INK)),
       (false, StyleBox(radius: 30, border: INK, thickness: 3)),
       (true, StyleBox(radius: 5, shadow: Shadow(colour: INK, x: 2, y: 3, blur: 9, spread: 2))),
+      (false, StyleBox(radius: 5, shadow: Shadow(colour: INK, x: 2, y: 3, blur: 9, spread: 2))),
     ]:
       for (at, at_near) in [(20.0, 20.0), (-99_900.0, -900.0), (-50_000.0, -500.0)]:
-        # Longer one and shorter one stand with same end in window, or with middle there.
-        var (plan, near) = (begun(), begun())
-        if is_tall:
-          plan.addBox((40.0, at, 90.0, 100_000.0), style)
-          near.addBox((40.0, at_near, 90.0, 1_000.0), style)
-        else:
-          plan.addBox((at, 40.0, 100_000.0, 90.0), style)
-          near.addBox((at_near, 40.0, 1_000.0, 90.0), style)
-        check plan.shown(Stay.Moving) == near.shown(Stay.Moving)
-        check plan.shown(Stay.Moving).anyIt(it > 0)
+        for moved in [Place(), Place(x: 0.25, y: -0.5)]:
+          # Longer one and shorter one stand with same end in window, or with middle there.
+          var (plan, near) = (begun(), begun())
+          if is_tall:
+            plan.addBox((40.0, at, 90.0, 100_000.0), style, moved)
+            near.addBox((40.0, at_near, 90.0, 1_000.0), style, moved)
+          else:
+            plan.addBox((at, 40.0, 100_000.0, 90.0), style, moved)
+            near.addBox((at_near, 40.0, 1_000.0, 90.0), style, moved)
+          check plan.shown(Stay.Moving) == near.shown(Stay.Moving)
+          check plan.shown(Stay.Moving).anyIt(it > 0)
 
 
   test "a line larger than the window shows its whole ink, wherever it slides to":
