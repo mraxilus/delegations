@@ -376,6 +376,7 @@ when not defined(js):
     let text = next.toFigures(kept.numeral.step)
     kept.caret.replace(fields.steps, kept.key, text.toTyped(text.len, text.len))
     kept.numeral.take text.toNumber.get(next)
+    kept.numeral.is_carried = false  # Drag that is under way begins anew from there.
     fields.endNumber(rank)
 
 
@@ -404,9 +405,12 @@ when not defined(js):
         typed = default(Typed).insert(act.letters, bytes_most)
         number = typed.text.toOpenArray(0, typed.len - 1).toNumber
       if number.isNone: return
-      fields.steps.drop kept.key
-      kept.caret.edit typed
-      kept.numeral.take number.get
+      # Text that shows already can hide figures of its number, so that one stays.
+      if typed.text != kept.caret.typed.text:
+        fields.steps.drop kept.key
+        kept.caret.edit typed
+        kept.numeral.take number.get
+        kept.numeral.is_carried = false
       field.is_ended = fields.endNumber(rank) or field.is_ended
     of Act.Carry:
       fields.carry(rank, act.by)
