@@ -1422,6 +1422,16 @@ ni'o **lo lerfu pe la'o gy. Manri .gy. cu cpacu pa cnino jbini to `spaced` toi**
   .i se to'e cuxna fa lo nu ciska ro jbini sepi'o lo xance ki'u lo nu so'i namcu cu sarcu
   .i le se jdima cu du lo nu le vi selgu'a cu tcidu le tarmi be lo lerfu
 
+ni'o **pa kunti stuzi pe la zbalermorna cu ganra `0.5 em` ne'i ro lertai to `#2342D6` toi**
+    Verified by `suites/test_letters.nim`.
+  .i ki'u bo le kunti stuzi pe le krasi cu ganra `0.22 .. 0.30 em` po'o
+  .i va'o la'e di'u le prenu cu fendi ro valsi sepi'o lo skari po'o
+  .i mi cuxna ti ta'i lo nu catlu pa pixra poi vasru vo ni ganra
+  .i se to'e cuxna fa `0.6 em` ki'u lo nu lo cmalu valsi cu darno lo drata
+  .i se to'e cuxna fa `word-spacing` pe `CSS` ki'u lo nu ro krasi cu ponse lo drata ni ganra
+  .i le se jdima cu du lo nu pa linji cu vasru lo mleca be lo valsi
+  .i lo latmo lerfu na cenba
+
 ni'o **`tools/letters.nim` cu zbasu le lertai be lo lerfu pe la zbalermorna**
     Verified by `suites/test_letters.nim`.
   .i ki'u bo ro krasi lertai cu ponse lo lerfu pe `U+ED80 .. U+EDBF` gi'e ponse no latmo lerfu
