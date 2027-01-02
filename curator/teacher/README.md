@@ -164,7 +164,8 @@ for each part, by steps 1 and 2 of this list.
   tries the program on Windows too.
 - **Files:** `app/*window.nim`, `tests/window/`, `tools/window.nim`.
 - **Words:** `windowShown`, `sdl3`, `app/window`, `tools/window`, `window|`, `suite_window`,
-  `windows|`, `system_windows`, `system-windows`, `LineFileUnread`, `LineDialogAbsent`.
+  `windows|`, `system_windows`, `system-windows`, `_window.nim`, `LineFileUnread`,
+  `LineDialogAbsent`.
 
 ### Contrast
 
