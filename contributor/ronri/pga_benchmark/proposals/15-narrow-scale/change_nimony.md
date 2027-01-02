@@ -3,8 +3,8 @@
 This is P15 written on P21, P04 and P07. It drops and refuses the coefficients that `change.md`
 says.
 
-- **One loop checks what each part drops.** Its condition reads the masks of three sets: the part,
-  and the two types. So a part that drops nothing finds no bound, and a widening runs no check.
+- **One loop checks what each part drops.** Its condition compares three sets: the part, and
+  the two types. So a part that drops nothing finds no bound, and a widening runs no check.
 - **The comparison of two coefficients goes.** Only the narrowing called it, and the tests of the
   port cannot reach it.
 - **`boundZero` and `rounding`** serve `grade` and the narrowing, as in `change.md`.
@@ -59,7 +59,7 @@ func rounding[B: static Bases](m: MultivectorOf[B]): Coefficient {.inline, untyp
   ##   Conformal product leaves rounding of its largest terms in parts far smaller than they are.
   result = Coefficient(0.0)
   when IS_CONFORMAL:
-    for i in 0..<B.len:  # By branch, which passes over NaN where `max` would take it.
+    for i in 0..<B.bases.card:  # By branch, which passes over NaN where `max` would take it.
       if m.elements[i].magnitude > result: result = m.elements[i].magnitude
     result = Coefficient(16.0) * epsilon(Coefficient) * result
 
@@ -97,11 +97,11 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
   ##     Element whose every coefficient counts as zero narrows to every type.
   ##   Stop on each coefficient dropped from part with infinite coefficient, exact zero included.
   ##     In CGA, that part is each part, as `rounding` is infinite too.
-  when (A.mask and not B.mask) != 0'u64:
+  when not (A.bases <= B.bases):
     let rounding_m = m.rounding
     for parts in fields(SETS_NAMED.parts):
       for part in fields(parts):
-        when (A.mask and part.mask and not B.mask) != 0'u64:  # Part that drops none needs no bound.
+        when not (A.bases * part.bases <= B.bases):  # Part that drops none needs no bound.
           let bound = boundZero[A, static(part)](m, rounding_m)
           for i, b in unrolled(A, static(part)):
             if b notin B:
@@ -119,7 +119,7 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
 ```nim
   var rounding = Coefficient(0.0)
   when IS_CONFORMAL:
-    for i in 0..<B.len:  # By branch, which passes over NaN where `max` would take it.
+    for i in 0..<B.bases.card:  # By branch, which passes over NaN where `max` would take it.
       if m.elements[i].magnitude > rounding: rounding = m.elements[i].magnitude
     rounding = Coefficient(16.0) * epsilon(Coefficient) * rounding
 

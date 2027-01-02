@@ -73,19 +73,34 @@ Nimony. An importer cannot name such a type, so it needs a value of it first.
 value. `[]` states its bound as a contract, so a wrong constant index of a cell stops the build. The
 count is an `int`, since a contract compares it. **Choice.**
 
-### S9: `Bases` is an object, and not a set
+### S9: `Bases` holds the set in an object
 
-`Bases` holds a mask and a count. Nimony refuses a `static` parameter of a set, since it compares
-such a parameter as it is written. `{E1, E2}` and `{E2, E1}` would then name two types. An importer
-writes `MultivectorOf[static(toBases(E1, E2))]` in place of `MultivectorOf[{E1, E2}]`. **Design.**
+`Bases` has one field, `bases: set[Basis]`. Nimony refuses a `static` parameter of a set, since it
+compares such a parameter as it is written. `{E1, E2}` and `{E2, E1}` would then name two types. It
+takes an object that holds a set, and there the two orders do name two types, with no message
+(**fault Y58**). So `toBases` gives each set one order. Its call in `static` runs as the program
+builds, and its result lists the bases in the order of their enum. **Design.**
+
+- **An importer writes** `MultivectorOf[static toBases({E1, E2})]` in place of
+  `MultivectorOf[{E1, E2}]`. Two equal sets then give one type, in whatever order a person writes
+  them.
+- **`in` and `items` have one line each for `Bases`.** So generic code of the library and of an
+  importer reads as under Nim 2. Once Nimony takes a set as a parameter, the object, `toBases` and
+  these two go, and the plugin gives a set.
+- **A bit mask is the other form.** It counts the bases before one by the bits of a number. The
+  message about a missing basis then gives the number, and not the names of the bases.
+- **Speed.** A walk over an even multivector at rga4d reads 8 numbers in 1.4 ns in C, against 31.3
+  with the mask. As JavaScript, the set takes 0.03 to 0.05 times the time of the mask, since 64 bits
+  become a `BigInt`. As WebAssembly, three reads by a constant basis take 8.6 ns, against 7.4.
+  `index` counts the bits of the set as a number in a browser, where no set folds.
 
 The named types, as `Multivector` and `Multivector1`, are then plain aliases. So the macro
 `defineMultivectors` goes, with its comment that the indirection is necessary.
 
-Two equal sets then give one type, in whatever order a person writes them. Nim 2 compares two sets
-as written. So P14 needs five routines there, which find the named type of a set or spell the set
-again in order. The port needs none of them. One of them, `zeroNamed`, is public in P14, so an
-importer misses it: `default` of the type gives the same zero.
+Nim 2 also compares two sets as written, and takes the set. So P14 needs five routines there, which
+find the named type of a set or spell the set again in order. The port needs none of them. One of
+them, `zeroNamed`, is public in P14, so an importer misses it: `default` of the type gives the same
+zero.
 
 ### S10: The fields of two constants are public
 
@@ -102,11 +117,12 @@ P14 gives a sum of two types the union of their bases. The port writes that type
 the sets are not known yet, so the plugin asks the compiler to call it again in the instance. The
 guide of Nimony gives this for a plugin that decides from a concrete type. **Design.**
 
-- **Nothing else computes the type.** Nimony refuses `static(A.mask or B.mask)` as a parameter of a
-  type, and has no `auto`.
+- **Nothing else computes the type.** Nimony refuses `Bases(bases: A.bases + B.bases)` as a
+  parameter of a type, and a call in `static` there too. It has no `auto`.
+- **The plugin asks the compiler for `Basis`.** Two sets give no order for the bases of both, and
+  the enum does. Nimony sends the declaration of a type to a plugin that asks for it (`needTypes`).
 - **The plugin keeps the symbols of its input.** An importer that names no `Bases` can then still
-  add. It also keeps the type of each literal. JavaScript has another one, and Nimony compares
-  literals as spelled.
+  add.
 - **A set united with itself is that set**, also while it is still a parameter. So a generic routine
   of an importer knows the type of `m + m`. For two types it does not, and then such a routine takes
   the pragma `untyped`.
@@ -128,8 +144,8 @@ the library at pin. The check of the dimensions compares two bounds, since a ran
 program. **Missing.**
 
 A constant of the type `range[2..6]` would also stop the build, with "value out of range: 7 notin
-2..6". It names the value and no reason, and no range holds the other two checks. `{.assert: ….}`
-of Nimony refuses such a constant with "expected `bool` but got: auto".
+2..6". It names the value and no reason, and no range holds the other two checks. `{.assert: ….}` of
+Nimony refuses such a constant with "expected `bool` but got: auto".
 
 ### L3: Two values are computed at start
 
@@ -155,14 +171,23 @@ before it knows the type, so `when G is GradeAnti` does not narrow it. `untyped`
 each instance, as Nim 2 has it. Without it, `I.high` also finds the `high` of Nimony, and gives a
 wrong number (fault Y49). **Design.**
 
-### L7: `[]` and `[]=` are a pair of templates, over a contract
+### L7: `[]` and `[]=` are two functions, over a contract
 
-The library has one template `[]` that is also assigned to. Nimony needs `[]=` for
-`m[b] = x`. One accessor that returns `var` serves both for a container of Nimony. But Nimony
-refuses that for a plain value, as an object of floats is. The library tests with
-`compiles(static(b))` whether a basis is constant. The port has a contract on the index in its
-place. `{.requires.}` refuses a constant basis when the program builds, and any other one when it
-runs. **Design.**
+The library has one template `[]` that is also assigned to. Nimony needs `[]=` for `m[b] = x`. The
+library tests with `compiles(static(b))` whether a basis is constant. The port has a contract in its
+place. `{.requires.}` refuses a constant basis that the type lacks when the program builds, and any
+other one when it runs. **Design.**
+
+- **Functions, since a template hides the caller.** A broken contract in a template names the line
+  of the template alone (fault Y52). A function names the line of the caller, and is as fast in C.
+- **The contract counts.** It asks `card(B.bases * {b}) == 1`, since Nimony decides that as the
+  program builds. It leaves `b in B.bases` to the run (fault Y60).
+- **The plugin reads by position.** In a browser, a function costs more than a template. The address
+  of its operand goes through memory, and each read loads it again. With `m[b]` in each operator,
+  the library took 0.52 ms of a frame of `trial.md`, and 0.46 with a template. So each line of the
+  plugin reads `m.stored[i]`, which takes 0.41. The umbrella hides `stored`.
+- **Cost.** `m[b] += x` fails, and a person writes `m[b] = m[b] + x`. One `[]` that returns `var`
+  allows it. But as WebAssembly, three reads by a constant basis then take 16.3 ns in place of 8.6.
 
 ### L8: `for b in Basis` has a loop of its own
 
@@ -171,11 +196,21 @@ writes a result that is shifted by one coefficient. The processor then stalls as
 A negation written as such a loop took 26 ns at 4D with the loop of Nimony, and 2.7 with this one
 (2026-12-31). `^∙` and `^∘` still run such a loop. **Fault Y51.**
 
-### L9: Each sum is `alwaysInline`
+### L9: Sums, accessors and normalisers are `alwaysInline`
 
-Nimony inlines a routine only where its body takes 200 tokens at most, and the 16 lines of a sum at
-4D take more. A call copies its result twice in a browser. `report.md` gives what that costs.
-Cost: each use of a sum takes one line for each basis. **Design.**
+Nimony inlines a routine only where its body takes 200 tokens at most. And a caller can gain only as
+many tokens as it has itself, or 1 000 where it has fewer. After that, each further call stays
+(`growthBudget` in its `hexer/inliner.nim`). Three kinds of routine pass one of these limits.
+**Design.**
+
+- **Sums.** The 16 lines of a sum at 4D take more than 200 tokens. A call copies its result twice in
+  a browser. `report.md` gives what that costs. Cost: each use of a sum takes one line for each
+  basis.
+- **`[]` and `[]=`.** With them in `∧` at rga4d, 65 of its 162 reads stayed calls. In a browser it
+  then took 4.4 times as long as JavaScript, and 2.3 times as WebAssembly. The plugin reads by
+  position now (L7), and a long routine of an importer does not.
+- **`^∙` and `^∘`.** Their bodies spell the set of bases of their type, which passes 200 tokens. A
+  call then copies the result once more, and at 6D `^m` took 78 ns in C in place of 48.
 
 The operators keep `inline`. Forced inlining makes them faster alone and not in a whole frame, as
 `report.md` shows.
@@ -200,9 +235,9 @@ it by a contract, which also runs as a check. **Design.**
 
 ### B1: `&` on a tuple stands for `strformat`
 
-A message is `&("…; got `", b, "`.")`, where the library has `&"…; got `{b}`."`. Nimony
-replaced `strformat` by this form. So each part is an expression that the compiler checks. The
-messages of `{.error.}` alone join their parts with `&`, since they must be constant. **Design.**
+A message is `&("…; got `", b, "`.")`, where the library has `&"…; got `{b}`."`. Nimony replaced
+`strformat` by this form. So each part is an expression that the compiler checks. The messages of
+`{.error.}` alone join their parts with `&`, since they must be constant. **Design.**
 
 `$` of a multivector formats a coefficient through `formatFloat`, and gives the text of Nim 2. That
 text opens with a space before a negative first term, as `" - 𝐞₁"`, which looks like an oversight of
@@ -238,14 +273,26 @@ there. **Fault Y57.**
 
 - `m{Grade(7)}` stops the build. Nim 2 fails as the program runs.
 - A wrong constant index of a cell stops the build. Nim 2 fails as the program runs.
+- A basis that a type does not store stops the build, as under Nim 2. The message names the line of
+  the caller, and the bases that the type does store.
 
-### X2: Weaker
+`tests/refused` holds one program for each of these, and for an integer index and `==`. Beside each
+program, a file `.msgs` holds the message of the compiler with its line. `hastur`, the test runner
+of Nimony, compares the two.
 
-- `CAYLEYS_WEDGE.base[1]` compiles, since Nimony takes an integer as the index of an array over an
-  enum. Nim 2 refuses it.
-- A basis that a type does not store stops the build, as under Nim 2. But the message names the
-  line of the library, and not the line of the caller (fault Y52). It gives the mask, and not the
-  names of the bases.
+### X2: An integer index needs an overload of its own
+
+Nimony takes any integer as the index of an array over an enum, by design (nim-lang/nimony#2750). So
+`CAYLEYS_WEDGE.base[1]` would compile, and Nim 2 refuses it. Four overloads in `pga/tables.nim` take
+an integer for a table, and their `{.error.}` names the remedy. **Design.**
+
+- **What still passes.** `table[1].len` compiles, since it reads only the length from the type.
+- **What it found.** `constructDual` walked a table with `pairs`, which gives an integer. It walks
+  `Basis` now.
+
+### X3: Weaker
+
+- `m[b] += x` fails, where the library allows it (L7).
 
 ## Limits
 

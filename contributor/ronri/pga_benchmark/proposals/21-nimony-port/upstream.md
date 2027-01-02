@@ -15,8 +15,8 @@ result. Then it gives the cause, a workaround and a fix for the faults where the
 - **The other 20 still fail,** some with other words.
 
 The port works around four of them: Y1, Y3, Y4 and Y11. Three more, Y8, Y10 and Y49, meet no code
-that has the pragmas which Nimony gives for it. Nine are new, from Y49 on, and the port works
-around five of those.
+that has the pragmas which Nimony gives for it. Twelve are new, from Y49 on, and the port works
+around eight of those.
 
 | Fault | What fails on 6.0.0 | In the port |
 | --- | --- | --- |
@@ -32,12 +32,15 @@ around five of those.
 | Y49 | `T.high` in a template finds the `high` of Nimony for a `distinct` type | L6, `untyped` |
 | Y50 | A constant in each of n modules in a chain runs 2ⁿ − 1 programs | S3, L3 |
 | Y51 | `for e in E` takes its first step apart, and the loop can run 13 times slower | L8 |
-| Y52 | A broken contract in a template names the line of the template alone | none |
+| Y52 | A broken contract in a template names the line of the template alone | L7, a function |
 | Y53 | A `static` parameter of a `distinct` type is not inferred | S9 |
 | Y54 | `sqrt` runs in software in a build for a browser | none |
 | Y55 | A global of about 1 MB with a default breaks memory in WebAssembly, in silence | none |
 | Y56 | A search whose answer is constant runs at each call in WebAssembly | S11 |
 | Y57 | `abs` of a float copies it through memory three times in a browser | B5 |
+| Y58 (#2372) | A `static` parameter refuses a set, but takes an object that holds one | S9 |
+| Y59 | A plugin gets a constant default of a `static` parameter as its name, not its value | S11 |
+| Y60 | A contract with `in` or `<=` of sets is not decided as the program builds | L7 |
 
 **Patches.** Those of Y1, Y3, Y4 and Y8 apply to 6.0.0 as they stand. A build with all four passes
 the test of each one. It also passes the folders `const`, `consteval`, `templates` and `borrows` of
@@ -485,7 +488,7 @@ one. Each such read waits for two stores, which is likely and not measured by a 
 `i < 4`. `get(a, 7)` gives "contract violated" at the line of the template. No line names the call,
 where a type error adds "Trace: instantiation from here".
 
-**Workaround.** None. The port gives the message of the contract without the line of the caller.
+**Workaround.** Write a function in place of the template, as `[]` of the port does.
 
 ## Y53: A `static` parameter of a `distinct` type is not inferred
 
@@ -555,6 +558,35 @@ WebAssembly it takes 346 and 55 ns. In C, `abs` is the faster one.
 JavaScript has `Math.abs`, and WebAssembly has `f64.abs`.
 
 **Workaround.** Compare with zero in a build for a browser, as `magnitude` of the port does.
+
+## Y58: A `static` parameter refuses a set, but takes an object that holds one
+
+**Test and patch.**
+[The static set fault (#2372)](https://github.com/mraxilus/delegations/issues/2372)
+holds two tests, a patch of three files, and what the tests of Nimony give with it.
+
+**Cause.** `walkStatic` of `typeallowed.nim` looks for a set through tuples and arrays, and not
+through objects. Commit `3a96b644` added it, and says that no compiler should decide when two sets
+are equal. `evalBitSetImpl` of `expreval.nim` already turns a constant set into bits.
+
+**Workaround.** An object with one field, and a call in `static` that builds it.
+
+## Y59: A constant default of a `static` parameter reaches a plugin as its name
+
+**Test.** `template show(a: static[int]; d: static[int] = D) {.plugin.}`, where `D` is a constant.
+The plugin of `show(1)` reads `(stmts show 1 D.0.m)`. With `show(1, static D)` it reads the value.
+With the default `static D`, the compiler says "default value of a `static` parameter must be a
+constant expression".
+
+**Workaround.** Write the argument at each call, or ask the compiler for the type (`needTypes`).
+
+## Y60: A contract with `in` or `<=` of sets is not decided as the program builds
+
+**Test.** `{.requires: b in B.bases.}` with a constant `b` that the set lacks. The program builds,
+and stops as it runs. `{.requires: card(B.bases * {b}) == 1.}` stops the build. In a `when`, all
+three forms give their answer.
+
+**Workaround.** Count the common part, as `[]` of the port does.
 
 ## Thirteen more faults
 

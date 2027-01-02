@@ -259,14 +259,14 @@ import ./algebra
 ## Edit `pga/multivectors.nim`
 
 ```nim
-    odd: default(Bases),
-    origin: toBases(Basis.origin),
-    horizon: toBases(Basis.horizon.basis),
-    infinity: toBases(Basis.vectorLast),
+    odd: toBases({}),
+    origin: toBases({Basis.origin}),
+    horizon: toBases({Basis.horizon.basis}),
+    infinity: toBases({Basis.vectorLast}),
 ```
 
 ```nim
-    odd: default(Bases),
+    odd: toBases({}),
 ```
 
 ## Edit `pga/operators.nim`
@@ -454,11 +454,11 @@ template checkTypedCompounds(a: untyped) {.untyped.} =
       hyperplanes = SETS_NAMED.by_grade[Grade(DIMENSIONS - 1)]
     when IS_RIGID:
       check typeof(∩v) is Multivector1
-      check basesType(∪v).mask == hyperplanes.mask
+      check basesType(∪v).bases == hyperplanes.bases
     when IS_CONFORMAL:
-      check basesType(⊞v).mask == SETS_NAMED.by_grade[Grade(DIMENSIONS)].mask
+      check basesType(⊞v).bases == SETS_NAMED.by_grade[Grade(DIMENSIONS)].bases
       check typeof(⊙v) is Multivector1
-      check basesType(⊡v).mask == hyperplanes.mask
+      check basesType(⊡v).bases == hyperplanes.bases
       check typeof(⊛v) is Multivector1
 ```
 

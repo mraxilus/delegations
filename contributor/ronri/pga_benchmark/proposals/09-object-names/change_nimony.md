@@ -5,8 +5,8 @@ This is P09 written on P21 and on P04. Each name stands for the same bases as in
 - **Each flat set is derived.** A flat object of one grade holds the bases of that grade with 𝐞ₙ in
   them. `SETS_NAMED` gathers those bases beside the bases of each grade. For Nim 2, `change.md`
   spells each flat set by hand, in the runs that P04 returns.
-- **A set has one form.** The port holds a set as a mask of bits, so the product that gives a flat
-  point and the name `PointFlat` are one type, however each is spelled.
+- **A set has one form.** The port spells each set in the order of `Basis`, so the product that
+  gives a flat point and the name `PointFlat` are one type.
 
 ### Evidence
 
@@ -33,25 +33,19 @@ library pass at all nine.
 ## Edit `pga/multivectors.nim`
 
 ```nim
-    by_grade: default(array[Grade.low..Grade.high, Bases]),
+  )
+  for b in Basis:
+    bases.by_grade[b.grade].bases.incl(b)
 ```
 
 ```nim
-    by_grade: default(array[Grade.low..Grade.high, Bases]),
     by_grade_flat: default(array[Grade.low..Grade.high, Bases]),
-```
-
-## Edit `pga/multivectors.nim`
-
-```nim
-    bases.by_grade[b.grade].incl(b)
-```
-
-```nim
-    bases.by_grade[b.grade].incl(b)
+  )
+  for b in Basis:
+    bases.by_grade[b.grade].bases.incl(b)
     when IS_CONFORMAL:
       let has_infinity = (uint(b.toFlags) and uint(Basis.infinity.toFlags)) != 0'u
-      if has_infinity: bases.by_grade_flat[b.grade].incl(b)
+      if has_infinity: bases.by_grade_flat[b.grade].bases.incl(b)
 ```
 
 ## Edit `pga/multivectors.nim`

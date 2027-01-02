@@ -15,9 +15,27 @@ hides those again.
 - **One file to delete.** Nothing reads `pga/emitters.nim` of the library any more. This form of a
   change holds no deletion, so a person deletes that file.
 - **Tests.** The suites run on `tests/unittest.nim`, since Nimony has no such module.
+- **Refused programs.** `tests/refused` holds five programs that must not build. Beside each one
+  stands a file `.msgs` with the message that it must give, and `hastur` of Nimony compares the two.
 
 The change builds under Nimony alone, with no patch of the compiler. `deviations.md` gives each
 difference from the library, with its reason, and what the port does with each proposal of layer 0.
+
+Each file `.msgs` holds one line, which is too wide for this text. Here each message stands in
+parts, where an indented line continues the line above it after one space.
+
+```text
+tests/refused/basis_missing.nim(5, 1) Error: contract violated: card(set[Basis], Bases(bases:
+    {E1, E4}).bases * {b}) == 1 [pass --verbose for the Final IR]
+tests/refused/comparison_exact.nim(4, 16) Error: Use approximate comparison, `=~`, or compare
+    elements directly. (got <MultivectorOf[]>)
+tests/refused/grade_missing.nim(4, 15) Error: contract violated: 0 <= grade and grade <=
+    DIMENSIONS [pass --verbose for the Final IR]
+tests/refused/index_cell.nim(6, 9) Error: contract violated: 0 <= i and i < cell.count [pass
+    --verbose for the Final IR]
+tests/refused/index_integer.nim(4, 22) Error: Index a Cayley table by a `Basis`, as in
+    `table[Basis.E1]`. (got <array[0..15, array[0..15, BasesSigned]]>)
+```
 
 ## Replace `pga.nim` from `a8113e987e5bcb74`
 
@@ -144,7 +162,7 @@ import ./pga/[algebra, cayleys, multivectors, operators]
 export algebra except BasisDigits, BasisFlags, countSetBits, toBasis, toDigits, toFlags, `and`,
   `not`, `xor`
 export cayleys except CAYLEYS, CayleysAll
-export multivectors except BasesNamed, SETS_NAMED
+export multivectors except BasesNamed, SETS_NAMED, stored
 export operators
 
 # TODO: Make all alias functions based on generated mutlivector subtypes.
@@ -608,40 +626,6 @@ func toAnti*(grade: Grade): GradeAnti {.inline, noinit.} = GradeAnti(Grade.high 
 
 func toBase*(grade: GradeAnti): Grade {.inline, noinit.} = Grade(GradeAnti.high - grade)
   ## Convert antigrade to equivalent grade form.
-
-
-
-#[ Basis Sets ]#
-
-type Bases* = object
-  ## Define set of bases, i.e. what multivector type stores.
-  ##   Mask in place of `set[Basis]`, since `static` parameter of Nimony cannot be set.
-  ##     Type holds its parameter as written, so `{E1, E2}` and `{E2, E1}` would differ.
-  ##   Fields are exported, since constant is spelled by its fields wherever it is read.
-  mask*: uint64  # One bit for each basis.
-  len*: int  # Count of bases, held since call as array length runs program at compile time.
-
-
-func contains*(bases: Bases; b: Basis): bool = ((bases.mask shr ord(b)) and 1'u64) == 1'u64
-  ## Determine if set holds basis.
-
-
-func incl*(bases: var Bases; b: Basis) =
-  ## Include basis in set.
-  bases.mask = bases.mask or (1'u64 shl ord(b))
-  bases.len = countSetBits(bases.mask)
-
-
-iterator items*(bases: Bases): Basis =
-  ## Iterate over bases of set, in canonical order.
-  for b in Basis:
-    if b in bases: yield b
-
-
-func toBases*(bases: varargs[Basis]): Bases =
-  ## Convert bases to their set.
-  result = default(Bases)
-  for b in bases: result.incl(b)
 ```
 
 ## Add `pga/bases.nim`
@@ -1073,7 +1057,8 @@ func constructDual(
       of Chirality.Left: complements.left
       of Chirality.Right: complements.right
 
-  for operand, product in exomorphism:
+  for operand in Basis:
+    let product = exomorphism[operand]
     if product.len == 0: continue
     let
       product_signed = product.toSigned
@@ -1759,8 +1744,8 @@ proc emitOperator(n: NifCursor): NifBuilder =
   ##
   ##   func `∧`*(m, n: Multivector): Multivector {.inline, noinit.} =
   ##     ## Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.
-  ##     result[S] = m[S]*n[S]
-  ##     result[E1] = m[S]*n[E1] + m[E1]*n[S]
+  ##     result.stored[0] = m.stored[0]*n.stored[0]
+  ##     result.stored[1] = m.stored[0]*n.stored[1] + m.stored[1]*n.stored[0]
   ##     …
   var args = callArgs(n)
   let bases = names(int(intValue(firstChild(args))))
@@ -1776,15 +1761,15 @@ proc emitOperator(n: NifCursor): NifBuilder =
 
   var sums = newSeq[string](bases.len)
   var row = rows(table)
-  for a in bases:
+  for a in 0 ..< bases.len:
     if is_product:
       var cell = rows(row)
-      for b in bases:
+      for b in 0 ..< bases.len:
         let factor = if has_operands: "n" else: "m"
-        sums.addTerms bases, cell, &("m[", a, "]*", factor, "[", b, "]")
+        sums.addTerms bases, cell, &("m.stored[", a, "]*", factor, ".stored[", b, "]")
         skip cell
     else:
-      sums.addTerms bases, row, &("m[", a, "]")
+      sums.addTerms bases, row, &("m.stored[", a, "]")
     skip row
 
   let operands = if has_operands: "m, n" else: "m"
@@ -1793,33 +1778,47 @@ proc emitOperator(n: NifCursor): NifBuilder =
     "  ## ", docs, "\n",
   )
   for i, sum in sums:
-    code.add &("  result[", bases[i], "] = ", if sum.len > 0: sum else: "0.0", "\n")
+    code.add &("  result.stored[", i, "] = ", if sum.len > 0: sum else: "0.0", "\n")
   result = toTree(code, n.info)
 
 
 
 #[ Typed Sums ]#
 
-proc literal(field: NifCursor): NifCursor = firstChild(rows(field))
-  ## Enter `(kv <name> (suf <value> <type>))`, at its value.
+proc setOf(bases: NifCursor): NifCursor = rows(rows(bases))
+  ## Enter `(oconstr Bases (kv bases (setconstr (set Basis) <basis>…)))`, at its set.
 
-proc literalType(field: NifCursor): NifCursor =
-  ## Enter `(kv <name> (suf <value> <type>))`, at its type.
-  result = literal(field)
-  skip result
+proc enumOf(bases: NifCursor): SymId = firstChild(firstChild(setOf(bases))).symId
+  ## Read symbol of `Basis` from set.
 
-proc mask(bases: NifCursor): uint64 = uintValue(literal(rows(bases)))
-  ## Read mask of `(oconstr Bases (kv mask <value>) (kv len <value>))`.
+proc every(basis: SymId): seq[SymId] =
+  ## List every basis in order of its enum, or none where compiler has yet to send declaration.
+  result = @[]
+  let declaration = findTypeDecl(loadTypeDefinitions(), basis)
+  if not declaration.hasMore: return
+  for field in children(asTypeDecl(declaration).body):
+    if field.otherKind == EfldU: result.add firstChild(field).symId
 
-proc isIn(basis: int; mask: uint64): bool = ((mask shr basis) and 1'u64) == 1'u64
-  ## Determine if mask holds basis.
+type Position = range[0..63]  ## Define position of basis in its enum, which holds 64 at 6D.
+
+proc positions(bases: NifCursor; every: seq[SymId]): set[Position] =
+  ## Convert set to positions of its bases in enum.
+  result = {}
+  for basis in children(setOf(bases)):
+    if basis.kind == Symbol: result.incl every.find(basis.symId)
+
+proc index(bases: set[Position]; basis: int): int =
+  ## Convert basis to its position in multivector over set, i.e. count bases stored before it.
+  result = 0
+  for other in bases:
+    if other < basis: inc result
 
 proc emitUnion(n: NifCursor): NifBuilder =
   ## Emit union of two sets of bases, or ask for call in instance where sets are still parameters.
   ##
   ## Input: `(stmts union <bases> <bases>)`, or parameters of generic routine, so far without value.
   ##
-  ## Output: `Bases` of both. Literals take type of input, since compiler compares them as spelled.
+  ## Output: `Bases` of both, in order of enum, since compiler compares sets as spelled.
   ##   Keeps symbols of its input, so importer needs no name of library.
   var args = callArgs(n)
   let left = args
@@ -1831,35 +1830,23 @@ proc emitUnion(n: NifCursor): NifBuilder =
     result.addSubtree left
     return
   if left.exprKind != OconstrX or right.exprKind != OconstrX: return deferExpansion()
+  let every = every(enumOf(left))
+  if every.len == 0: return needTypes(enumOf(left))
 
-  let
-    union = mask(left) or mask(right)
-    field_mask = rows(left)
-  var
-    field_len = field_mask
-    len = 0
-  skip field_len
-  for basis in 0..63:
-    if basis.isIn(union): inc len
-
+  let union = positions(left, every) + positions(right, every)
   result = createTree()
   result.withTree OconstrX, n.info:
     result.addSubtree firstChild(left)
     result.withTree KvU, n.info:
-      result.addSubtree firstChild(field_mask)
-      result.withTree SufX, n.info:
-        result.addUIntLit union
-        result.addSubtree literalType(field_mask)
-    result.withTree KvU, n.info:
-      result.addSubtree firstChild(field_len)
-      result.withTree SufX, n.info:
-        result.addIntLit len
-        result.addSubtree literalType(field_len)
+      result.addSubtree firstChild(rows(left))
+      result.withTree SetconstrX, n.info:
+        result.addSubtree firstChild(setOf(left))
+        for basis in union: result.addSymUse every[basis], n.info
 
 proc spellElement(operand: NifCursor; position: int): string =
   ## Spell element of operand, where scalar `s` is element itself.
   result = symBasename(operand.symId)
-  if result != "s": result.add &(".elements[", position, "]")
+  if result != "s": result.add &(".stored[", position, "]")
 
 proc emitCombination(n: NifCursor): NifBuilder =
   ## Emit lines that write sum or difference of two operands.
@@ -1868,9 +1855,9 @@ proc emitCombination(n: NifCursor): NifBuilder =
   ##
   ## Output, one line for each basis of either operand, as of `-` over `{S, E1}` and `{E1, E2}`:
   ##
-  ##   result.elements[0] = m.elements[0]
-  ##   result.elements[1] = m.elements[1] - n.elements[0]
-  ##   result.elements[2] = -n.elements[1]
+  ##   result.stored[0] = m.stored[0]
+  ##   result.stored[1] = m.stored[1] - n.stored[0]
+  ##   result.stored[2] = -n.stored[1]
   ##
   ## Names each element by its position, since index of basis runs at each call in WebAssembly.
   ##   `-` negates basis that left operand lacks, so zero there gives −0, where 0 − 0 gives +0.
@@ -1878,30 +1865,23 @@ proc emitCombination(n: NifCursor): NifBuilder =
   var args = callArgs(n)
   let op = stringValue(args)
   skip args
-  let bases_left = mask(args)
+  let every = every(enumOf(args))
+  if every.len == 0: return needTypes(enumOf(args))
+  let left = positions(args, every)
   skip args
   let operand_left = args
   skip args
-  let bases_right = mask(args)
+  let right = positions(args, every)
   skip args
   let operand_right = args
 
   var code = ""
-  var at, at_left, at_right = 0
-  for basis in 0..63:
-    let (in_left, in_right) = (basis.isIn(bases_left), basis.isIn(bases_right))
-    if not (in_left or in_right): continue
-
-    code.add &("result.elements[", at, "] = ")
-    inc at
-    if in_left:
-      code.add spellElement(operand_left, at_left)
-      inc at_left
-    if in_left and in_right: code.add &(" ", op, " ")
-    elif op == "-" and in_right: code.add op
-    if in_right:
-      code.add spellElement(operand_right, at_right)
-      inc at_right
+  for basis in left + right:
+    code.add &("result.stored[", index(left + right, basis), "] = ")
+    if basis in left: code.add spellElement(operand_left, index(left, basis))
+    if basis in left * right: code.add &(" ", op, " ")
+    elif basis in right and op == "-": code.add op
+    if basis in right: code.add spellElement(operand_right, index(right, basis))
     code.add "\n"
   result = toTree(code, n.info)
 
@@ -2029,8 +2009,28 @@ import ./algebra
 
 #[ Type Definition ]#
 
-type MultivectorOf*[B: static Bases] = object  ## TODO: Document.
-  elements: array[B.len, Coefficient]  ## TODO: Document.
+type
+  Bases* = object
+    ## Define set of bases that multivector stores.
+    ##   Object, since `static` parameter of Nimony cannot be set itself.
+    ##   Field is exported, since constant is spelled by its fields wherever it is read.
+    bases*: set[Basis]
+  MultivectorOf*[B: static Bases] = object  ## TODO: Document.
+    elements: array[B.bases.card, Coefficient]  ## TODO: Document.
+
+
+func toBases*(bases: set[Basis]): Bases = Bases(bases: bases)
+  ## Convert set to parameter of type, as in `MultivectorOf[static toBases({E1, E2})]`.
+  ##   Type holds its parameter as written, so `{E1, E2}` and `{E2, E1}` would differ.
+  ##     Call in `static` runs as program builds, and spells set in canonical order.
+
+func contains*(bases: Bases; b: Basis): bool {.inline.} = b in bases.bases
+  ## Determine if set holds basis.
+
+iterator items*(bases: Bases): Basis =
+  ## Yield each basis of set, in canonical order.
+  for b in bases.bases: yield b
+
 
 type BasesNamed* = object
   ## Define sets of bases that name multivector type.
@@ -2040,16 +2040,15 @@ type BasesNamed* = object
 const SETS_NAMED* = block:
   ## Collect named sets of bases in one constant, since each constant runs program of its own.
   var bases = BasesNamed(
-    all: default(Bases),
-    scalars: toBases(Basis.scalar, Basis.scalarAnti),
-    even: default(Bases),
-    odd: default(Bases),
+    all: toBases({Basis.low..Basis.high}),
+    scalars: toBases({Basis.scalar, Basis.scalarAnti}),
+    even: toBases({}),
+    odd: toBases({}),
     by_grade: default(array[Grade.low..Grade.high, Bases]),
   )
   for b in Basis:
-    bases.all.incl(b)
-    bases.by_grade[b.grade].incl(b)
-    if int(b.grade) mod 2 == 0: bases.even.incl(b) else: bases.odd.incl(b)
+    bases.by_grade[b.grade].bases.incl(b)
+    if int(b.grade) mod 2 == 0: bases.even.bases.incl(b) else: bases.odd.bases.incl(b)
   bases
 
 type
@@ -2077,25 +2076,42 @@ when DIMENSIONS >= 6:
 
 #[ Multivector Accessors ]#
 
-func index[B: static Bases](b: Basis): int {.
-  inline, noinit, requires: (B.mask and (1'u64 shl ord(b))) != 0'u64
-.} =
+type Mask =  ## Define number of same size as set of bases.
+  when DIMENSIONS <= 3: uint8 elif DIMENSIONS == 4: uint16 elif DIMENSIONS == 5: uint32 else: uint64
+
+func index[B: static Bases](b: Basis): int {.inline, noinit.} =
   ## Convert basis to its position in multivector, i.e. count bases stored before it.
-  ##   Contract refuses basis that multivector lacks, constant one already when program builds.
-  ##     It spells `b in B` by its operations, since only those fold.
-  countSetBits(B.mask and ((1'u64 shl ord(b)) - 1'u64))
+  ##   Browser folds no set, so bits of set as number are 5 times faster there.
+  ##   C folds set of constant basis, and walk over bases is 15 times faster than with bits.
+  when defined(js) or defined(wasm32):
+    countSetBits(cast[Mask](B.bases) and ((Mask(1) shl ord(b)) - Mask(1)))
+  else: card(B.bases * {Basis.low..b}) - 1
 
 
-template `[]`*[B: static Bases](m: MultivectorOf[B]; b: Basis): Coefficient =
+func `[]`*[B: static Bases](m: MultivectorOf[B]; b: Basis): Coefficient {.
+  alwaysInline, noinit, requires: card(B.bases * {b}) == 1
+.} =
   ## Get coefficient of specific basis from multivector.
-  when B.len == ord(Basis.high) + 1: m.elements[ord(b)]
+  ##   Contract refuses basis that multivector lacks, constant one already when program builds.
+  ##     It spells `b in B` by its count, since Nimony folds that and not membership.
+  ##   Function, so broken contract names line of caller.
+  ##   Forced inline, since Nimony lets routine gain 1000 tokens, or its own size, then keeps calls.
+  ##     Routine of 162 reads then kept 65 calls, and took 2 to 4 times as long in browser.
+  when B.bases.card == Basis.high.ord + 1: m.elements[ord(b)]
   else: m.elements[index[B](b)]
 
 
-template `[]=`*[B: static Bases](m: var MultivectorOf[B]; b: Basis; s: Coefficient) =
+func `[]=`*[B: static Bases](m: var MultivectorOf[B]; b: Basis; s: Coefficient) {.
+  alwaysInline, requires: card(B.bases * {b}) == 1
+.} =
   ## Set coefficient of specific basis of multivector.
-  when B.len == ord(Basis.high) + 1: m.elements[ord(b)] = s
+  when B.bases.card == Basis.high.ord + 1: m.elements[ord(b)] = s
   else: m.elements[index[B](b)] = s
+
+
+template stored*[B: static Bases](m: MultivectorOf[B]): untyped = m.elements
+  ## Reach coefficients by position, as lines of plugin do.
+  ##   Umbrella hides it, so importer names basis, which contract of `[]` checks.
 
 
 template LUT_BASES_BY_GRADE*: array[Grade.low..Grade.high, Bases] = SETS_NAMED.by_grade
@@ -2221,12 +2237,12 @@ func toMultivectorScalars*[B: static Bases](m: MultivectorOf[B]): MultivectorSca
 #[ Multivector Arithmetic ]#
 
 const  #  Hold sets that sums name, as literals, since call would run program of its own.
-  NOTHING = Bases(mask: 0'u64, len: 0)
-  SCALAR = Bases(mask: 1'u64, len: 1)
+  NOTHING = Bases(bases: {})
+  SCALAR = Bases(bases: {Basis.scalar})
 
 template union(a, b: static Bases): Bases {.plugin: "deps/emitters".}
   ## Unite two sets of bases, as parameter of type.
-  ##   Type holds mask of its bases, so union that named type holds gives that type.
+  ##   Type holds set of its bases, so union that named type holds gives that type.
 
 
 template combineOperands(
@@ -2641,9 +2657,10 @@ func `|`*(m: Multivector): MultivectorScalars {.inline.} =
 
 #[ Unitize ]#
 
-func `^∙`*(m: Multivector): Multivector {.inline, noinit.} =
+func `^∙`*(m: Multivector): Multivector {.alwaysInline, noinit.} =
   ## Normalize multivector so bulk norm has unit scalar magnitude (𝟏), i.e. 𝐦̂∙ = 𝐦 ÷ ‖𝐦‖∙.
   ##   Performs no-op where bulk norm is 0.
+  ##   Forced inline, since body spells bases of type, and Nimony inlines none past 200 tokens.
   let
     norm_bulk_m = (`|∙²`m)[Basis.scalar].sqrt
     reciprocal = if norm_bulk_m != 0.0: 1.0 / float(norm_bulk_m) else: 1.0  # As Nim 2 widens.
@@ -2651,10 +2668,11 @@ func `^∙`*(m: Multivector): Multivector {.inline, noinit.} =
     result[b] = Coefficient(float(m[b]) * reciprocal)
 
 
-func `^∘`*(m: Multivector): Multivector {.inline, noinit.} =
+func `^∘`*(m: Multivector): Multivector {.alwaysInline, noinit.} =
   ## Normalize multivector so weight norm has unit antiscalar magnitude (𝟙).
   ##   I.e. 𝐦̂∘ = 𝐦 ÷ ‖𝐦‖∘.
   ##   Performs no-op where weight norm is 0.
+  ##   Forced inline, since body spells bases of type, and Nimony inlines none past 200 tokens.
   let
     norm_weight_m = (`|∘²`m)[Basis.scalarAnti].sqrt
     reciprocal = if norm_weight_m != 0.0: 1.0 / float(norm_weight_m) else: 1.0  # As Nim 2 widens.
@@ -2791,6 +2809,16 @@ func `$`*(cell: BasesSigned): string =
   var terms: seq[BasisSigned] = @[]
   for term in cell: terms.add(term)
   $terms
+
+
+
+const INDEX_LOOSE = "Index a Cayley table by a `Basis`, as in `table[Basis.E1]`."
+  ## Name remedy for integer index, which array of Nimony takes whatever its own index is.
+
+func `[]`*[I: SomeInteger](table: Cayley1D; i: I): var BasesSigned {.error: INDEX_LOOSE.}
+func `[]`*[I: SomeInteger](table: Cayley2D; i: I): var Cayley1D {.error: INDEX_LOOSE.}
+func `[]=`*[I: SomeInteger](table: Cayley1D; i: I; cell: BasesSigned) {.error: INDEX_LOOSE.}
+func `[]=`*[I: SomeInteger](table: Cayley2D; i: I; cells: Cayley1D) {.error: INDEX_LOOSE.}
 ```
 
 ## Replace `tests/suites.nim` from `b3dc451c89cd1efa`
@@ -3278,10 +3306,8 @@ suite "Chapter 5":
 
 
 
-func unite(a, b: Bases): Bases =
-  ## Unite two sets of bases one by one, as reference for union that plugin writes.
-  result = a
-  for basis in b: result.incl(basis)
+func unite(a, b: Bases): set[Basis] = a.bases + b.bases
+  ## Unite two sets of bases, as reference for union that plugin writes.
 
 
 proc sampleOf[B: static Bases](): MultivectorOf[B] =
@@ -3311,8 +3337,7 @@ template checkUnion(a, b: untyped) {.untyped.} =
       n = sampleOf[static(b)]()
       sum = m + n
       difference = m - n
-    check basesType(sum).mask == unite(a, b).mask
-    check basesType(sum).len == unite(a, b).len
+    check basesType(sum).bases == unite(a, b)
     check typeof(difference) is typeof(sum)
     for basis in Basis:
       let (x, y) = (m.coefficientOr(basis), n.coefficientOr(basis))
@@ -3332,7 +3357,7 @@ template checkScaled(a: untyped) {.untyped.} =
     let
       m = sampleOf[static(a)]()
       s = Coefficient(gauss(0.0, 1.0))  # Round as library does, so 32-bit reference stays exact.
-    check basesType(s + m).mask == unite(SETS.scalar, a).mask
+    check basesType(s + m).bases == unite(SETS.scalar, a)
     check typeof(m + s) is typeof(s + m)
     check typeof(s - m) is typeof(s + m)
     check typeof(m - s) is typeof(s + m)
@@ -3360,11 +3385,11 @@ type BasesSampled = object
   scalar*, scalar_anti*, vector_first*, vectors_first*, scattered*: Bases
 
 const SETS = BasesSampled(  # One constant, since each one runs program of its own.
-  scalar: toBases(Basis.scalar),
-  scalar_anti: toBases(Basis.scalarAnti),
-  vector_first: toBases(Basis.scalar.succ),
-  vectors_first: toBases(Basis.scalar.succ, Basis.scalar.succ.succ),
-  scattered: toBases(Basis.scalar.succ, Basis.scalarAnti),
+  scalar: toBases({Basis.scalar}),
+  scalar_anti: toBases({Basis.scalarAnti}),
+  vector_first: toBases({Basis.scalar.succ}),
+  vectors_first: toBases({Basis.scalar.succ, Basis.scalar.succ.succ}),
+  scattered: toBases({Basis.scalar.succ, Basis.scalarAnti}),
 )
 
 
@@ -3533,6 +3558,54 @@ matrix: "-d:pga.dimensions=6 -d:pga.is_conformal=true"
 """
 
 include "../suites.nim"
+```
+
+## Add `tests/refused/basis_missing.nim`
+
+```nim
+## Check build refuses basis that type of multivector lacks, at line that names it.
+import pga
+
+var v = default(MultivectorOf[static toBases({Basis.E1, Basis.E4})])
+v[Basis.E12] = 1.0
+```
+
+## Add `tests/refused/comparison_exact.nim`
+
+```nim
+## Check build refuses exact comparison of multivectors.
+import pga
+
+discard 1.0.e1 == 1.0.e2
+```
+
+## Add `tests/refused/grade_missing.nim`
+
+```nim
+## Check build refuses grade past highest one.
+import pga
+
+discard 1.0.e1{Grade(7)}
+```
+
+## Add `tests/refused/index_cell.nim`
+
+```nim
+## Check build refuses constant index past terms of cell.
+import pga
+import pga/tables
+
+const CELL = BasesSigned(terms: [BasisSigned(basis: Basis.E1, is_negated: false)], count: 1)
+discard CELL[1]
+```
+
+## Add `tests/refused/index_integer.nim`
+
+```nim
+## Check build refuses integer as index of Cayley table.
+import pga
+
+discard CAYLEYS_WEDGE.base[1]
 ```
 
 ## Replace `tests/rga2d/test_rga2d.nim` from `9db27779dfb6331c`

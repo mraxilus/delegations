@@ -39,6 +39,37 @@ library pass at all nine.
 ## Edit `pga/deps/emitters.nim`
 
 ```nim
+    if field.otherKind == EfldU: result.add firstChild(field).symId
+
+type Position = range[0..63]  ## Define position of basis in its enum, which holds 64 at 6D.
+```
+
+```nim
+    if field.otherKind == EfldU: result.add firstChild(field).symId
+
+proc members(bases: NifCursor): seq[SymId] =
+  ## List bases of set, in order of enum.
+  result = @[]
+  for basis in children(setOf(bases)):
+    if basis.kind == Symbol: result.add basis.symId
+
+type Position = range[0..63]  ## Define position of basis in its enum, which holds 64 at 6D.
+```
+
+## Edit `pga/deps/emitters.nim`
+
+```nim
+  for basis in children(setOf(bases)):
+    if basis.kind == Symbol: result.incl every.find(basis.symId)
+```
+
+```nim
+  for basis in members(bases): result.incl every.find(basis)
+```
+
+## Edit `pga/deps/emitters.nim`
+
+```nim
 proc transform(n: NifCursor): NifBuilder =
   ## Emit what template asks for.
 ```
@@ -47,18 +78,15 @@ proc transform(n: NifCursor): NifBuilder =
 #[ Loops ]#
 
 type Repetition = object
-  ## Define one turn of unrolled loop: its two variables, and literal that takes place of each.
+  ## Define one turn of unrolled loop: its two variables, and what takes place of each.
   position, basis: SymId
-  basis_type: NifCursor
-  at, ordinal: int
+  at: int
+  value: SymId
 
 proc addRepeated(tree: var NifBuilder; n: NifCursor; turn: Repetition) =
-  ## Add copy of body, where literals take places of variables of loop.
+  ## Add copy of body, where position and basis take places of variables of loop.
   if n.kind == Symbol and n.symId == turn.position: tree.addIntLit turn.at
-  elif n.kind == Symbol and n.symId == turn.basis:
-    tree.withTree ConvX, n.info:
-      tree.addSubtree turn.basis_type
-      tree.addIntLit turn.ordinal
+  elif n.kind == Symbol and n.symId == turn.basis: tree.addSymUse turn.value, n.info
   elif n.kind == TagLit:
     var children = n
     tree.copyInto(children):
@@ -77,25 +105,22 @@ proc emitLoop(n: NifCursor): NifBuilder =
   ##   total += m.elements[1]
   ##   total += m.elements[2]
   var args = firstChild(forLoopCallArgs(n))
-  let bases = evaluate(args)
+  let bases = args
   skip args
-  let part = evaluate(args)
-  if not (bases.is_known and part.is_known): return deferExpansion()
+  if bases.exprKind != OconstrX or args.exprKind != OconstrX: return deferExpansion()
+  let part = members(args)
 
-  # Read symbol of each variable, and type of basis: `(let <symbol> <export> <pragmas> <type> …)`.
+  # Read symbol of each variable, as of `(let <symbol> <export> <pragmas> <type> <value>)`.
   var loop_vars = firstChild(forLoopVars(n))
-  var turn = Repetition(position: firstChild(loop_vars).symId)
+  let position = firstChild(loop_vars).symId
   skip loop_vars
-  turn.basis_type = firstChild(loop_vars)
-  turn.basis = turn.basis_type.symId
-  for _ in 0..2: skip turn.basis_type
+  let basis = firstChild(loop_vars).symId
 
   result = createTree()
   result.withTree StmtsS, n.info:
-    for basis in 0..63:
-      if not (basis.isIn(bases.bases) and basis.isIn(part.bases)): continue
-      turn.at = countBelow(bases.bases, basis)
-      turn.ordinal = basis
+    for at, value in members(bases):
+      if part.find(value) < 0: continue
+      let turn = Repetition(position: position, basis: basis, at: at, value: value)
       result.addRepeated forLoopBody(n), turn
 
 
@@ -132,25 +157,32 @@ import ./[algebra, constructions, tables]
 ## Edit `pga/multivectors.nim`
 
 ```nim
+  origin*, horizon*, infinity*: Bases  # One basis each. In RGA, `infinity` is 𝐞ₙ too.
   by_grade*: array[Grade.low..Grade.high, Bases]
+
+const SETS_NAMED* = block:
 ```
 
 ```nim
+  origin*, horizon*, infinity*: Bases  # One basis each. In RGA, `infinity` is 𝐞ₙ too.
   by_grade*: array[Grade.low..Grade.high, Bases]
   parts*: Partial[Formal[Bases]]  # Parts that bulk and weight extraction read.
 
 
 func toBases(part: Cayley1D): Bases =
   ## Collect bases that part holds, from its table.
-  result = default(Bases)
+  result = toBases({})
   for b in Basis:
-    if part[b].len != 0: result.incl(b)
+    if part[b].len != 0: result.bases.incl(b)
 
 
 func toBases(part: Formal[Cayley1D]): Formal[Bases] =
   ## Collect bases that round part holds and, in CGA, those of flat one.
   when IS_RIGID: Formal[Bases](round: part.round.toBases)
   else: Formal[Bases](round: part.round.toBases, flat: part.flat.toBases)
+
+
+const SETS_NAMED* = block:
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -263,7 +295,7 @@ func grade*[B: static Bases](m: MultivectorOf[B]): Option[Grade] {.untyped.} =
   ##   Read bases of type alone, so narrowed multivector reads as it does widened.
   var rounding = Coefficient(0.0)
   when IS_CONFORMAL:
-    for i in 0..<B.len:  # By branch, which passes over NaN where `max` would take it.
+    for i in 0..<B.bases.card:  # By branch, which passes over NaN where `max` would take it.
       if m.elements[i].magnitude > rounding: rounding = m.elements[i].magnitude
     rounding = Coefficient(16.0) * epsilon(Coefficient) * rounding
 

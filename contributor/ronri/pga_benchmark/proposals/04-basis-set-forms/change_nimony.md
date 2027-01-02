@@ -43,23 +43,24 @@ The suites of the library pass at all nine algebras, with the seven tests of the
 `Typed operators`. Each of three planted faults fails one test: a sign of the partner, a sign of the
 horizon, and a support that is too wide.
 
-**Run time.** Each time below is in ns for one call, on an Intel Xeon at 2.10 GHz, on 2027-01-01. It
+**Run time.** Each time below is in ns for one call, on an Intel Xeon at 2.10 GHz, on 2027-01-02. It
 is the least of 7 runs in C, and of 3 runs in Node for the other two. The results are equal.
 
 | Call at rga4d | Nim 2, C | Port, C | Nim 2, JavaScript | Port, WebAssembly |
 |---------------|---------:|--------:|------------------:|------------------:|
-| `p ∧ q`, two points | 3.3 | 2.5 | 88 | 34 |
-| `p ∨ q`, two planes | 3.4 | 2.4 | 148 | 40 |
-| `p ⟇ q`, two motors | 10.6 | 11.1 | 127 | 48 |
-| `q ⟇ p ⟇ ~∘q`, a point by a motor | 17.0 | 14.9 | 198 | 79 |
-| `m ⟑ n`, two whole multivectors | 44.4 | 50.0 | 673 | 115 |
+| `p ∧ q`, two points | 3.3 | 2.6 | 85 | 29 |
+| `p ∨ q`, two planes | 3.2 | 2.5 | 84 | 32 |
+| `p ⟇ q`, two motors | 10.0 | 10.3 | 125 | 47 |
+| `q ⟇ p ⟇ ~∘q`, a point by a motor | 15.3 | 14.1 | 179 | 73 |
+| `m ⟑ n`, two whole multivectors | 43.3 | 47.8 | 653 | 101 |
 
-The last row reads the same on P21 alone. So the compiler makes that difference, and not P04.
+P21 alone gives the same time for the last row in C, 47.8 ns against 47.9 in turns. So the compiler
+makes that difference, and not P04.
 
-**Build time.** A program that imports the library alone takes 8.7 s to build at rga4d, against 8.0
-on P21. At cga5d it takes 14.1 s against 15.7, inside the spread. The suite at rga4d takes 35 s,
-where Nim 2 takes 16 s for the suite of its form. Each pair of types in the suite runs the plugin
-twice. Each figure is the median of 3 to 5 clean builds in turns, on 2027-01-01.
+**Build time.** A program that imports the library alone takes 5.2 s to build at rga4d, against 4.9
+on P21. At cga5d it takes 11.8 s against 12.2. The suite at rga4d takes 23.3 s, where Nim 2 takes
+12.5 s for the suite of its form. Each pair of types in the suite runs the plugin twice. Each figure
+is the median of 3 to 5 clean builds in turns, on 2027-01-02.
 
 ## Edit `pga.nim`
 
@@ -79,7 +80,7 @@ import ./pga/[algebra, cayleys, multivectors, operators]
 export algebra except BasisDigits, BasisFlags, countSetBits, toBasis, toDigits, toFlags, `and`,
   `not`, `xor`
 export cayleys except CAYLEYS, CayleysAll
-export multivectors except BasesNamed, SETS_NAMED
+export multivectors except BasesNamed, SETS_NAMED, stored
 ```
 
 ```nim
@@ -638,7 +639,12 @@ when IS_CONFORMAL:
     sign * ⊡(☆m) ∨ ⊟m
 ```
 
-## Replace `pga/deps/emitters.nim` from `ac25042db8d6d7d0`
+## Edit `pga/deps/emitters.nim`
+
+```nim
+## Plugin backing `defineBasis`, `defineBasisElementConstructors`, `defineOperator`, and sums of
+##   multivectors through `union` and `combineOperands`.
+```
 
 ```nim
 ## Plugin backing `defineBasis`, `defineBasisElementConstructors`, and operators of multivectors.
@@ -646,115 +652,165 @@ when IS_CONFORMAL:
 ## Each operator asks twice at each use, where types of its operands are known: for bases that its
 ##   result holds (`union`, `reached`, `widened`), and for lines that write them
 ##   (`combineOperands`, `computeTerms`).
-##
-## Spells each declaration as source, and parses it. So output reads as what one writes by hand.
-##   `&` on tuple is form that Nimony has for text with values in it.
-##   Cost: plugin carries parser of Nim, where one that builds trees needs none.
+```
 
+## Edit `pga/deps/emitters.nim`
+
+```nim
+import std/strutils
+```
+
+```nim
 import std/[assertions, strutils]
-import plugins, nimparser
-import ../digits
+```
 
-proc toTree(code: string; info: LineInfo): NifBuilder =
-  ## Parse source, positioned at call that asked for it.
-  var tree = parseStmt(code, info)
-  result = createTree()
-  result.takeTree tree
+## Edit `pga/deps/emitters.nim`
 
+```nim
+#[ Operators ]#
 
+proc rows(table: NifCursor): NifCursor =
+  ## Enter `(aconstr <type> <row>…)`, at its first row.
+  result = firstChild(table)
+  skip result
 
-#[ Bases ]#
+proc field(n: NifCursor; name: string): NifCursor =
+  ## Read value of `(oconstr <type> (kv <name> <value>)…)`.
+  result = rows(n)
+  while symBasename(firstChild(result).symId) != name: skip result
+  result = rows(result)
 
-proc names(dimensions: int): seq[string] =
-  ## Spell every basis, in canonical order.
-  result = @[]
-  for bases in constructAlgebra(dimensions):
-    for digits in bases: result.add toBasisName(digits)
+proc addTerms(sums: var seq[string]; bases: seq[string]; cell: NifCursor; product: string) =
+  ## Add product to sum of each basis that cell names.
+  var term = rows(field(cell, "terms"))
+  for i in 0 ..< int(intValue(firstChild(field(cell, "count")))):
+    let target = bases.find(symBasename(field(term, "basis").symId))
+    if sums[target].len > 0: sums[target].add " + "
+    if field(term, "is_negated").exprKind == TrueX: sums[target].add &("-(", product, ")")
+    else: sums[target].add product
+    skip term
 
-proc emitBasis(n: NifCursor): NifBuilder =
-  ## Emit enum of every basis.
+proc emitOperator(n: NifCursor): NifBuilder =
+  ## Emit function that computes Cayley table.
   ##
-  ## Input: `(stmts defineBasis <dimensions>)`.
+  ## Input: `(stmts defineFunction <dimensions> <symbols> <docs> <table> <as_unary>)`, where table
+  ##   is constant `(aconstr <type> <row>…)`, whose rows are cells of map, or tables of product.
   ##
-  ## Output, as at 2D:
+  ## Output, as of `∧` at 2D:
   ##
-  ##   type Basis* = enum S, E1, E2, E12
-  let names = names(int(intValue(firstChild(callArgs(n)))))
-  result = toTree("type Basis* = enum " & names.join(", "), n.info)
+  ##   func `∧`*(m, n: Multivector): Multivector {.inline, noinit.} =
+  ##     ## Multiply multivectors through exterior product, i.e. 𝐦 ∧ 𝐧.
+  ##     result.stored[0] = m.stored[0]*n.stored[0]
+  ##     result.stored[1] = m.stored[0]*n.stored[1] + m.stored[1]*n.stored[0]
+  ##     …
+  var args = callArgs(n)
+  let bases = names(int(intValue(firstChild(args))))
+  skip args
+  let symbols = stringValue(args)
+  skip args
+  let docs = stringValue(args)
+  skip args
+  let table = args
+  skip args
+  let is_product = rows(table).exprKind == AconstrX
+  let has_operands = is_product and args.exprKind == FalseX
 
-proc emitBasisElementConstructors(n: NifCursor): NifBuilder =
-  ## Emit two constructors of each basis element.
-  ##
-  ## Input: `(stmts defineBasisElementConstructors <dimensions>)`.
-  ##
-  ## Output, for each basis but scalar:
-  ##
-  ##   func e1*(f: Coefficient): Multivector = initElement(E1, f)
-  ##     ## Initialize multivector as singular E1 basis element via UFCS shorthand.
-  ##   func e1*(s: static[string]): Multivector = initElement(E1, s.toCoefficient)
-  ##     ## Initialize multivector as singular E1 basis element via literal shorthand.
-  var code = ""
-  for name in names(int(intValue(firstChild(callArgs(n))))):
-    if name == "S": continue
-    let constructor = name.toLowerAscii
-    code.add &(
-      "func ", constructor, "*(f: Coefficient): Multivector = initElement(", name, ", f)\n",
-      "  ## Initialize multivector as singular ", name, " basis element via UFCS shorthand.\n",
-      "func ", constructor, "*(s: static[string]): Multivector = ",
-      "initElement(", name, ", s.toCoefficient)\n",
-      "  ## Initialize multivector as singular ", name, " basis element via literal shorthand.\n",
-    )
+  var sums = newSeq[string](bases.len)
+  var row = rows(table)
+  for a in 0 ..< bases.len:
+    if is_product:
+      var cell = rows(row)
+      for b in 0 ..< bases.len:
+        let factor = if has_operands: "n" else: "m"
+        sums.addTerms bases, cell, &("m.stored[", a, "]*", factor, ".stored[", b, "]")
+        skip cell
+    else:
+      sums.addTerms bases, row, &("m.stored[", a, "]")
+    skip row
+
+  let operands = if has_operands: "m, n" else: "m"
+  var code = &(
+    "func `", symbols, "`*(", operands, ": Multivector): Multivector {.inline, noinit.} =\n",
+    "  ## ", docs, "\n",
+  )
+  for i, sum in sums:
+    code.add &("  result.stored[", i, "] = ", if sum.len > 0: sum else: "0.0", "\n")
   result = toTree(code, n.info)
 
 
 
+#[ Typed Sums ]#
+```
+
+```nim
 #[ Sets of Bases ]#
 
 proc rows(constant: NifCursor): NifCursor =
   ## Enter `(aconstr <type> <row>…)` or `(oconstr <type> <field>…)`, at its first row or field.
   result = firstChild(constant)
   skip result
+```
 
-proc literal(field: NifCursor): NifCursor = firstChild(rows(field))
-  ## Enter `(kv <name> (suf <value> <type>))`, at its value.
+## Edit `pga/deps/emitters.nim`
 
-proc literalType(field: NifCursor): NifCursor =
-  ## Enter `(kv <name> (suf <value> <type>))`, at its type.
-  result = literal(field)
-  skip result
+```nim
+proc emitUnion(n: NifCursor): NifBuilder =
+  ## Emit union of two sets of bases, or ask for call in instance where sets are still parameters.
+  ##
+  ## Input: `(stmts union <bases> <bases>)`, or parameters of generic routine, so far without value.
+  ##
+  ## Output: `Bases` of both, in order of enum, since compiler compares sets as spelled.
+  ##   Keeps symbols of its input, so importer needs no name of library.
+  var args = callArgs(n)
+  let left = args
+  skip args
+  let right = args
+  if left.kind == Symbol and right.kind == Symbol and left.symId == right.symId:
+    # Set is its own union, so generic routine of importer knows type of `m + m`.
+    result = createTree()
+    result.addSubtree left
+    return
+  if left.exprKind != OconstrX or right.exprKind != OconstrX: return deferExpansion()
+  let every = every(enumOf(left))
+  if every.len == 0: return needTypes(enumOf(left))
 
-proc mask(bases: NifCursor): uint64 = uintValue(literal(rows(bases)))
-  ## Read mask of `(oconstr Bases (kv mask <value>) (kv len <value>))`.
+  let union = positions(left, every) + positions(right, every)
+  result = createTree()
+  result.withTree OconstrX, n.info:
+    result.addSubtree firstChild(left)
+    result.withTree KvU, n.info:
+      result.addSubtree firstChild(rows(left))
+      result.withTree SetconstrX, n.info:
+        result.addSubtree firstChild(setOf(left))
+        for basis in union: result.addSymUse every[basis], n.info
 
-proc isIn(basis: int; mask: uint64): bool = ((mask shr basis) and 1'u64) == 1'u64
-  ## Determine if mask holds basis.
+proc spellElement(operand: NifCursor; position: int): string =
+  ## Spell element of operand, where scalar `s` is element itself.
+  result = symBasename(operand.symId)
+  if result != "s": result.add &(".stored[", position, "]")
 
-proc countBelow(mask: uint64; basis: int): int =
-  ## Count bases of mask before basis, i.e. position of basis in multivector of that type.
-  result = 0
-  for other in 0 ..< basis:
-    if other.isIn(mask): inc result
+proc emitCombination(n: NifCursor): NifBuilder =
+  ## Emit lines that write sum or difference of two operands.
+  ##
+  ## Input: `(stmts combineOperands <op> <bases> <m> <bases> <n>)`.
+  ##
+  ## Output, one line for each basis of either operand, as of `-` over `{S, E1}` and `{E1, E2}`:
+```
 
-proc emitBases(like: NifCursor; bases: uint64; info: LineInfo): NifBuilder =
-  ## Emit `Bases` of mask, in symbols and literal types of other one.
+```nim
+proc emitBases(
+  like: NifCursor; bases: set[Position]; every: seq[SymId]; info: LineInfo
+): NifBuilder =
+  ## Emit `Bases` of positions in order of enum, in symbols of other one.
   ##   So importer needs no name of library, and compiler compares both as spelled.
-  let field_mask = rows(like)
-  var field_len = field_mask
-  skip field_len
-
   result = createTree()
   result.withTree OconstrX, info:
     result.addSubtree firstChild(like)
     result.withTree KvU, info:
-      result.addSubtree firstChild(field_mask)
-      result.withTree SufX, info:
-        result.addUIntLit bases
-        result.addSubtree literalType(field_mask)
-    result.withTree KvU, info:
-      result.addSubtree firstChild(field_len)
-      result.withTree SufX, info:
-        result.addIntLit countBelow(bases, 64)
-        result.addSubtree literalType(field_len)
+      result.addSubtree firstChild(rows(like))
+      result.withTree SetconstrX, info:
+        result.addSubtree firstChild(setOf(like))
+        for basis in bases: result.addSymUse every[basis], info
 
 
 
@@ -815,16 +871,14 @@ proc toTerms(text: string): (int, seq[Term]) =
     )
   (toNumber(words[0]), terms)
 
-proc basesReached(text: string; left, right: uint64): uint64 =
+proc basesReached(text: string; left, right: set[Position]): set[Position] =
   ## Gather bases that operator reaches from those of its operands.
   ##   Whole operands give whole result, as operator of library does.
-  let
-    (count, terms) = toTerms(text)
-    whole = high(uint64) shr (64 - count)
-  if left == whole and right == whole: return whole
-  result = 0'u64
+  let (count, terms) = toTerms(text)
+  if left.card == count and right.card == count: return left
+  result = {}
   for term in terms:
-    if term.left.isIn(left) and term.right.isIn(right): result = result or (1'u64 shl term.target)
+    if term.left in left and term.right in right: result.incl term.target
 
 
 
@@ -832,22 +886,26 @@ proc basesReached(text: string; left, right: uint64): uint64 =
 
 type Evaluation = object  ## Define set of bases that call gives, once each of its sets has value.
   is_known: bool
-  bases: uint64
-  like: NifCursor  ## Hold literal of one of its sets, whose symbols and types result takes.
+  bases: set[Position]
+  like: NifCursor  ## Hold literal of one of its sets, whose symbols result takes.
 
 proc evaluate(name: string; arguments: NifCursor): Evaluation
 
 proc evaluate(bases: NifCursor): Evaluation =
   ## Evaluate set of bases: literal, call that gives one, or parameter of routine, not known yet.
+  ##   Literal is known once compiler sent enum of its bases.
   ##   Calls nest, as type of 𝐧 ∨ (𝐦 ∧ 𝐧★) names call for 𝐦 ∧ 𝐧★ inside call for whole.
   case bases.exprKind
-  of OconstrX: result = Evaluation(is_known: true, bases: mask(bases), like: bases)
+  of OconstrX:
+    let every = every(enumOf(bases))
+    result = Evaluation(is_known: every.len > 0, bases: {}, like: bases)
+    if result.is_known: result.bases = positions(bases, every)
   of CallX:
     var arguments = firstChild(bases)
     let name = symBasename(arguments.symId)
     skip arguments
     result = evaluate(name, arguments)
-  else: result = Evaluation(is_known: false, bases: 0'u64, like: bases)
+  else: result = Evaluation(is_known: false, bases: {}, like: bases)
 
 proc evaluate(name: string; arguments: NifCursor): Evaluation =
   ## Evaluate call over sets, where that of `reached` takes terms of operator before them.
@@ -864,7 +922,7 @@ proc evaluate(name: string; arguments: NifCursor): Evaluation =
   for evaluation in sets:
     if not evaluation.is_known: return evaluation
   case name
-  of "union": result.bases = sets[0].bases or sets[1].bases
+  of "union": result.bases = sets[0].bases + sets[1].bases
   of "reached": result.bases = basesReached(terms, sets[0].bases, sets[1].bases)
   of "widened":
     if sets[1].bases == sets[2].bases: result.bases = sets[2].bases
@@ -879,7 +937,10 @@ proc emitSet(n: NifCursor): NifBuilder =
   ## Output: `Bases` with its value, or request for call in instance, where routine is generic.
   var args = callArgs(n)
   let evaluation = evaluate(pluginName(n), args)
-  if evaluation.is_known: return emitBases(evaluation.like, evaluation.bases, n.info)
+  if evaluation.like.exprKind == OconstrX:
+    let basis = enumOf(evaluation.like)
+    if not evaluation.is_known: return needTypes(basis)
+    return emitBases(evaluation.like, evaluation.bases, every(basis), n.info)
 
   # Set is its own union, so generic routine of importer knows type of `m + m`.
   let left = args
@@ -934,6 +995,37 @@ proc spellElement(operand: NifCursor; position: int): string =
   result = symBasename(operand.symId)
   if result != "s": result.add &(".stored[", position, "]")
 
+type Computation = object
+  ## Define request for lines: text that tells what to compute, and both operands with their bases.
+  ##   `every` is empty where compiler has yet to send enum of bases.
+  text: string
+  every: seq[SymId]
+  basis: SymId
+  left, right: set[Position]
+  operand_left, operand_right: NifCursor
+
+proc readComputation(n: NifCursor): Computation =
+  ## Read `(stmts <name> <text> <bases> <m> <bases> <n>)`.
+  var args = callArgs(n)
+  let text = stringValue(args)
+  skip args
+  let
+    bases_left = args
+    basis = enumOf(bases_left)
+    every = every(basis)
+  skip args
+  let operand_left = args
+  skip args
+  let bases_right = args
+  skip args
+  result = Computation(
+    text: text, every: every, basis: basis, left: {}, right: {},
+    operand_left: operand_left, operand_right: args,
+  )
+  if every.len > 0:
+    result.left = positions(bases_left, every)
+    result.right = positions(bases_right, every)
+
 proc emitComputation(n: NifCursor): NifBuilder =
   ## Emit lines that compute operator, one for each basis that it reaches.
   ##
@@ -943,35 +1035,24 @@ proc emitComputation(n: NifCursor): NifBuilder =
   ##
   ##   result.stored[0] = m.stored[1] * n.stored[2] + -(m.stored[2] * n.stored[1])
   ##   …
-  var args = callArgs(n)
-  let text = stringValue(args)
-  skip args
-  let left = mask(args)
-  skip args
-  let operand_left = args
-  skip args
-  let right = mask(args)
-  skip args
-  let operand_right = args
+  let call = readComputation(n)
+  if call.every.len == 0: return needTypes(call.basis)
 
-  let
-    (count, terms) = toTerms(text)
-    is_product = '*' in text
-  var sums = newSeq[string](count)
-  for term in terms:
-    if not (term.left.isIn(left) and term.right.isIn(right)): continue
-    var product = spellElement(operand_left, countBelow(left, term.left))
-    if is_product:
-      product.add &(" * ", spellElement(operand_right, countBelow(right, term.right)))
+  let (left, right) = (call.left, call.right)
+  var sums = newSeq[string](call.every.len)
+  for term in toTerms(call.text)[1]:
+    if not (term.left in left and term.right in right): continue
+    var product = spellElement(call.operand_left, index(left, term.left))
+    if '*' in call.text:
+      product.add &(" * ", spellElement(call.operand_right, index(right, term.right)))
     if sums[term.target].len > 0: sums[term.target].add " + "
     sums[term.target].add(if term.is_negated: &("-(", product, ")") else: product)
 
-  let reached = basesReached(text, left, right)
+  let reached = basesReached(call.text, left, right)
   var code = ""
-  for basis, sum in sums:
-    if not basis.isIn(reached): continue
-    let value = if sum.len > 0: sum else: "0.0"
-    code.add &("result.stored[", countBelow(reached, basis), "] = ", value, "\n")
+  for basis in reached:
+    let sum = if sums[basis].len > 0: sums[basis] else: "0.0"
+    code.add &("result.stored[", index(reached, basis), "] = ", sum, "\n")
   result = toTree(code, n.info)
 
 proc emitCombination(n: NifCursor): NifBuilder =
@@ -980,52 +1061,64 @@ proc emitCombination(n: NifCursor): NifBuilder =
   ## Input: `(stmts combineOperands <op> <bases> <m> <bases> <n>)`.
   ##
   ## Output, as of `-` over `{S, E1}` and `{E1, E2}`:
-  ##
-  ##   result.stored[0] = m.stored[0]
-  ##   result.stored[1] = m.stored[1] - n.stored[0]
-  ##   result.stored[2] = -n.stored[1]
-  ##
-  ## `-` negates basis that left operand lacks, so zero there gives −0, where 0 − 0 gives +0.
-  ##   Both compare as equal.
-  ## `*` scales: left operand is scalar `s`, over same bases as right one.
+```
+
+## Edit `pga/deps/emitters.nim`
+
+```nim
+  ## Names each element by its position, since index of basis runs at each call in WebAssembly.
+  ##   `-` negates basis that left operand lacks, so zero there gives −0, where 0 − 0 gives +0.
+  ##     Both compare as equal.
   var args = callArgs(n)
   let op = stringValue(args)
   skip args
-  let left = mask(args)
+  let every = every(enumOf(args))
+  if every.len == 0: return needTypes(enumOf(args))
+  let left = positions(args, every)
   skip args
   let operand_left = args
   skip args
-  let right = mask(args)
+  let right = positions(args, every)
   skip args
   let operand_right = args
 
-  let union = left or right
   var code = ""
-  for basis in 0..63:
-    if not basis.isIn(union): continue
-    code.add &("result.stored[", countBelow(union, basis), "] = ")
-    if basis.isIn(left):
-      code.add spellElement(operand_left, countBelow(left, basis))
-      if basis.isIn(right): code.add &(" ", op, " ")
-    elif op == "-": code.add op
-    if basis.isIn(right): code.add spellElement(operand_right, countBelow(right, basis))
-    code.add "\n"
-  result = toTree(code, n.info)
+  for basis in left + right:
+    code.add &("result.stored[", index(left + right, basis), "] = ")
+    if basis in left: code.add spellElement(operand_left, index(left, basis))
+    if basis in left * right: code.add &(" ", op, " ")
+    elif basis in right and op == "-": code.add op
+    if basis in right: code.add spellElement(operand_right, index(right, basis))
+```
 
+```nim
+  ## `-` negates basis that left operand lacks, so zero there gives −0, where 0 − 0 gives +0.
+  ##   Both compare as equal.
+  ## `*` scales: left operand is scalar `s`, over same bases as right one.
+  let call = readComputation(n)
+  if call.every.len == 0: return needTypes(call.basis)
 
+  let (op, left, right) = (call.text, call.left, call.right)
+  var code = ""
+  for basis in left + right:
+    code.add &("result.stored[", index(left + right, basis), "] = ")
+    if basis in left: code.add spellElement(call.operand_left, index(left, basis))
+    if basis in left * right: code.add &(" ", op, " ")
+    elif basis in right and op == "-": code.add op
+    if basis in right: code.add spellElement(call.operand_right, index(right, basis))
+```
 
-proc transform(n: NifCursor): NifBuilder =
-  ## Emit what template asks for.
-  case pluginName(n)
-  of "defineBasis": result = emitBasis(n)
-  of "defineBasisElementConstructors": result = emitBasisElementConstructors(n)
+## Edit `pga/deps/emitters.nim`
+
+```nim
+  of "defineFunction": result = emitOperator(n)
+  of "union": result = emitUnion(n)
+```
+
+```nim
   of "union", "reached", "widened": result = emitSet(n)
   of "defineFunction": result = emitOperator(n)
   of "computeTerms": result = emitComputation(n)
-  of "combineOperands": result = emitCombination(n)
-  else: result = errorTree("`emitters` backs no template of this name", n)
-
-saveTree transform(loadPluginInput())
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -1052,29 +1145,14 @@ import ./[algebra, constructions]
 ## Edit `pga/multivectors.nim`
 
 ```nim
-    odd: default(Bases),
+    odd: toBases({}),
 ```
 
 ```nim
-    odd: default(Bases),
-    origin: toBases(Basis.origin),
-    horizon: toBases(Basis.horizon.basis),
-    infinity: toBases(Basis.vectorLast),
-```
-
-## Edit `pga/multivectors.nim`
-
-```nim
-  else: m.elements[index[B](b)] = s
-```
-
-```nim
-  else: m.elements[index[B](b)] = s
-
-
-template stored*[B: static Bases](m: MultivectorOf[B]): untyped = m.elements
-  ## Reach coefficients by position, as lines of plugin in `operators` do.
-  ##   Umbrella hides it, so importer names basis, which contract of `index` checks.
+    odd: toBases({}),
+    origin: toBases({Basis.origin}),
+    horizon: toBases({Basis.horizon.basis}),
+    infinity: toBases({Basis.vectorLast}),
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -1228,8 +1306,7 @@ func `|`*(m: Multivector): MultivectorScalars {.inline.} =
 ```nim
 template coefficientOr[B: static Bases](m: MultivectorOf[B]; b: Basis): Coefficient =
   ## Read coefficient of basis, or zero where type of multivector lacks it.
-  ##   Spells `b in B` by its operations, since only those fold.
-  when (B.mask and (1'u64 shl ord(b))) != 0'u64: m[b] else: 0.0
+  when b in B.bases: m[b] else: 0.0
 
 
 func `|∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline, untyped.} =
@@ -1272,31 +1349,35 @@ func `|`*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline, un
 ## Edit `pga/operators.nim`
 
 ```nim
-func `^∙`*(m: Multivector): Multivector {.inline, noinit.} =
-  ## Normalize multivector so bulk norm has unit scalar magnitude (𝟏), i.e. 𝐦̂∙ = 𝐦 ÷ ‖𝐦‖∙.
-  ##   Performs no-op where bulk norm is 0.
-  let
+func `^∙`*(m: Multivector): Multivector {.alwaysInline, noinit.} =
+```
+
+```nim
+func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
+  {.alwaysInline, noinit, untyped.} =
+```
+
+## Edit `pga/operators.nim`
+
+```nim
     norm_bulk_m = (`|∙²`m)[Basis.scalar].sqrt
     reciprocal = if norm_bulk_m != 0.0: 1.0 / float(norm_bulk_m) else: 1.0  # As Nim 2 widens.
   for b in Basis:
     result[b] = Coefficient(float(m[b]) * reciprocal)
 
 
-func `^∘`*(m: Multivector): Multivector {.inline, noinit.} =
+func `^∘`*(m: Multivector): Multivector {.alwaysInline, noinit.} =
 ```
 
 ```nim
-func `^∙`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =
-  ## Normalize multivector so bulk norm has unit scalar magnitude (𝟏), i.e. 𝐦̂∙ = 𝐦 ÷ ‖𝐦‖∙.
-  ##   Performs no-op where bulk norm is 0.
-  let
     norm_bulk_m = (`|∙²`m).coefficientOr(Basis.scalar).sqrt
     reciprocal = if norm_bulk_m != 0.0: 1.0 / float(norm_bulk_m) else: 1.0  # As Nim 2 widens.
-  for i in 0..<B.len:  # By position, since walk over bases is slower in C.
+  for i in 0..<B.bases.card:  # By position, since walk over bases is slower in C.
     result.stored[i] = Coefficient(float(m.stored[i]) * reciprocal)
 
 
-func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit, untyped.} =
+func `^∘`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
+  {.alwaysInline, noinit, untyped.} =
 ```
 
 ## Edit `pga/operators.nim`
@@ -1355,7 +1436,7 @@ when IS_CONFORMAL:
 ```nim
     norm_weight_m = (`|∘²`m).coefficientOr(Basis.scalarAnti).sqrt
     reciprocal = if norm_weight_m != 0.0: 1.0 / float(norm_weight_m) else: 1.0  # As Nim 2 widens.
-  for i in 0..<B.len:  # By position, since walk over bases is slower in C.
+  for i in 0..<B.bases.card:  # By position, since walk over bases is slower in C.
     result.stored[i] = Coefficient(float(m.stored[i]) * reciprocal)
 
 template `^`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] = ^∘m
@@ -1401,7 +1482,7 @@ template checkTyped(operator, reference, a: untyped; as_exact: bool) {.untyped.}
   ## Check `operator` on samples over `a` equals `reference` on full samples, exactly at each basis.
   ##   Also check its type holds each basis that it reaches there, and with `as_exact` no other.
   block:
-    var reached = default(Bases)
+    var reached: set[Basis] = {}
     for _ in 0..<SAMPLES:
       let
         m = sampleOf[static(a)]()
@@ -1411,14 +1492,14 @@ template checkTyped(operator, reference, a: untyped; as_exact: bool) {.untyped.}
         if full[b] != 0.0: reached.incl(b)
     let held = basesType(operator(sampleOf[static(a)]()))
     for b in reached: check b in held
-    when as_exact: check held.len == reached.len
+    when as_exact: check held.bases == reached
 
 
 template checkTyped(operator, a, b: untyped) {.untyped.} =
   ## Check `operator` on samples over `a` and `b` equals it on full samples, exactly.
   ##   Also check its type holds each basis that it reaches there, and no other.
   block:
-    var reached = default(Bases)
+    var reached: set[Basis] = {}
     for _ in 0..<SAMPLES:
       let
         m = sampleOf[static(a)]()
@@ -1427,7 +1508,7 @@ template checkTyped(operator, a, b: untyped) {.untyped.} =
       checkSame(operator(m, n), full)
       for basis in Basis:
         if full[basis] != 0.0: reached.incl(basis)
-    check basesType(operator(sampleOf[static(a)](), sampleOf[static(b)]())).mask == reached.mask
+    check basesType(operator(sampleOf[static(a)](), sampleOf[static(b)]())).bases == reached
 
 
 # Spell each operator built from others over full multivectors, with basis elements of its own.
@@ -1571,7 +1652,7 @@ suite "Typed operators":
       a = sampleOf[static(SETS.scalar_anti)]()
     check typeof(v ∧ v) is Multivector2
     check typeof(v ∙ v) is Multivector0
-    check basesType(v ∧ a).len == 0
+    check basesType(v ∧ a).bases.card == 0
     check (v ∧ a).toMultivector =~ default(Multivector)
     check typeof((v ∧ a) + v) is Multivector1
 
@@ -1609,11 +1690,11 @@ suite "Typed operators":
       hyperplanes = SETS_NAMED.by_grade[Grade(DIMENSIONS - 1)]
     when IS_RIGID:
       check typeof(∩v) is Multivector1
-      check basesType(∪v).mask == hyperplanes.mask
+      check basesType(∪v).bases == hyperplanes.bases
     when IS_CONFORMAL:
-      check basesType(⊞v).mask == SETS_NAMED.by_grade[Grade(DIMENSIONS)].mask
+      check basesType(⊞v).bases == SETS_NAMED.by_grade[Grade(DIMENSIONS)].bases
       check typeof(⊙v) is Multivector1
-      check basesType(⊡v).mask == hyperplanes.mask
+      check basesType(⊡v).bases == hyperplanes.bases
       check typeof(⊛v) is Multivector1
 
 

@@ -12,7 +12,9 @@ the first figure.
 **The figures hold the port as it stood before layer 0 went in,** and the library at pin. With the
 six proposals in it, the library of the port takes the same part of a frame: 0.56 ms against 0.55 at
 512 satellites, and 2.08 against 2.10 at 2 048. Those are medians of 5 rounds in turns, on
-2027-01-01. The scene adds no multivector in a frame, so P14 changes nothing there.
+2027-01-01. The scene adds no multivector in a frame, so P14 changes nothing there. `Bases` held a
+mask then. With a set in it, and with operators that read by position, the library takes less: 0.46
+ms against 0.56 at 512, and 1.77 against 1.97 at 2 048 (2027-01-02, 5 rounds in turns).
 
 Each compiler builds the library as it is, and once more with typed values. A typed value holds the
 numbers of its own bases alone, as 4 for a point and 8 for a motor. P04 brings them to Nim 2. The

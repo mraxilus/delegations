@@ -35,6 +35,19 @@ compilers are Nim 2.4.4 and Nimony 6.0.0, commit `a02d1c5c4`.
    no bytes on the port, and the bytes of one coefficient under Nim 2. So a line that prints the
    size of such a value differs in that number alone.
 
+## Refused programs
+
+`tests/refused` of the port holds five programs that must not build. An edit section of `change.md`
+cannot hold their messages, since each is one line of more than 100 characters. So write them first:
+`change.md` gives each message before its edits, and each goes into the file `.msgs` beside its
+program. P19 changes that of `grade_missing`, and its `change_nimony.md` gives the new one. Then run
+`hastur` of Nimony in the directory of the port:
+
+```sh
+hastur --bindir:<bin of Nimony> --cachedir:<new directory> --forward:--path:. \
+  --forward:-d:pga.dimensions=4 --forward:-d:pga.is_conformal=false test tests/refused
+```
+
 ## Program
 
 ```nim
@@ -300,7 +313,7 @@ proc fill[B: static Bases](s: var MultivectorOf[B], m: Multivector) =
   for b in Basis:
     if b in B:
       s[b] = m[b]
-      s[b] *= Coefficient(2.0)
+      s[b] = s[b] * Coefficient(2.0)
 
 proc showSubset[B: static Bases](name: string, s: MultivectorOf[B]) =
   ## Print coefficients of bases in `B` through subset index, then as full multivector.
@@ -440,23 +453,23 @@ block:
   echo "containers ", pair.left, pair.right, spatial.base, spatial.anti, partial.bulk,
     partial.weight
 
-# Compound assignment through `[]`, on full multivector and on subset.
+# Each coefficient changed by its own value, on full multivector and on subset.
 block:
   var r = default(Multivector)
   for (name, m) in INPUTS:
     if name == "r0": r = m
   var m = r
-  m[Basis.scalar] += Coefficient(0.5)
-  m[Basis.scalarAnti] -= Coefficient(0.25)
-  m[Basis.origin] /= Coefficient(3.0)
-  m[Basis.scalar.succ] *= Coefficient(-7.0)
-  for b in Basis: m[b] += r[b]
+  m[Basis.scalar] = m[Basis.scalar] + Coefficient(0.5)
+  m[Basis.scalarAnti] = m[Basis.scalarAnti] - Coefficient(0.25)
+  m[Basis.origin] = m[Basis.origin] / Coefficient(3.0)
+  m[Basis.scalar.succ] = m[Basis.scalar.succ] * Coefficient(-7.0)
+  for b in Basis: m[b] = m[b] + r[b]
   show("compound", m)
   var s = default(MultivectorScalars)
-  s[Basis.scalar] += Coefficient(1.5)
-  s[Basis.scalarAnti] -= Coefficient(0.25)
-  s[Basis.scalar] *= Coefficient(3.0)
-  s[Basis.scalarAnti] /= Coefficient(8.0)
+  s[Basis.scalar] = s[Basis.scalar] + Coefficient(1.5)
+  s[Basis.scalarAnti] = s[Basis.scalarAnti] - Coefficient(0.25)
+  s[Basis.scalar] = s[Basis.scalar] * Coefficient(3.0)
+  s[Basis.scalarAnti] = s[Basis.scalarAnti] / Coefficient(8.0)
   showSubset("compound scalars", s)
 
 # Each basis constructor, by coefficient and by literal; each call form once.
@@ -541,7 +554,7 @@ showNonzero("lit raw", e12"-0.125")
 
 # Subset of each grade above 2, and subset that importer defines.
 when defined(nimony):
-  type Custom = MultivectorOf[static(toBases(Basis.S, Basis.E1, Basis.E12))]
+  type Custom = MultivectorOf[static toBases({Basis.S, Basis.E1, Basis.E12})]
     ## Define subset of mixed grades.
 else:
   type Custom = MultivectorOf[{Basis.S, Basis.E1, Basis.E12}]  ## Define subset of mixed grades.
