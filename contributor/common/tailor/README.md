@@ -105,13 +105,18 @@ var text = openText("lamp-settings", "lamp", TEXT_FIRST, KEYS_FIRST)
 if not keep("lamp-settings", cstring(text)): say("This view keeps nothing. Save the file.")
 whenOther("lamp-settings", proc (text: string) = show(text))      # second tab changed it
 whenGiving(proc () = save.hidden = false)                         # only where page can give one
-text.give("lamp.nif.txt", proc (giving: Giving) = answer(giving))  # at press of button
+cstring(text).toBlob.give("lamp.nif.txt", proc (giving: Giving) = answer(giving))  # at press
 pick.whenChosen(opened, refused)                                  # field of kind `file`
 if not pick.chooseFile(open): say("Press the marked button yourself.")  # voice lists no files
 let pressed = keys.keyPressed(event.toPress)
 ```
 
 The names `say`, `show`, `answer`, `opened` and `refused` are yours, since the module shows nothing.
+
+- **Keep nothing in `show`.** A page that keeps what it takes there sends it back, and two tabs then
+  go on in a circle. An empty text says that the other tab emptied the storage.
+- **Put the state of the other tab in by `dialogue.join`**, and not by `replace`, which drops the
+  action that a person is making.
 
 **Where one node of your file holds several values, read it yourself**, as
 `(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,

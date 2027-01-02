@@ -647,8 +647,9 @@ since each page says in its own words what came of an act. Asked by `contributor
   Three of them lost a text in silence where the browser refused. One freed the address of a file
   at once, and a browser can read it later.
 - **Rejected: `glazier` gives them**, since its record leaves the files of a page to the browser.
-- **`keep` tells whether the browser kept the text.** Both pages then say that the view keeps
-  nothing. Some browsers refuse in a private window, and in the frame of a host.
+- **`keep` tells whether the browser kept the text.** Both pages then say over each view that they
+  keep nothing. Browsers can refuse in a private window, in the frame of a host, or once their
+  storage is full.
 - **`openText` reads the kept text, adds each later key and keeps the result at once.** A page that
   calls `withKeys` itself can forget the last step, and the keys then go at the next read.
 - **A page in a frame gives a file by `downloads` of its host, or shows no button.** A frame of
@@ -656,8 +657,19 @@ since each page says in its own words what came of an act. Asked by `contributor
   a link would work.
 - **The address of a file stays for one minute.** A browser can read it after the press. The
   minute is a choice, and nobody measured how late a browser reads.
-- **A second tab takes each text that the first one keeps** (`whenOther`), and one undo takes it
-  back there. Otherwise the tab that changes something last would undo the work of the other.
+- **A file goes in as a `Blob`, and a text becomes one by `toBlob`.** So no call can swap the text
+  and the name, which both are strings elsewhere.
+- **A second tab takes each text that the first one keeps** (`whenOther`, and `follow` of both
+  pages). Otherwise the tab that changes something last undoes the work of the other in silence.
+  - The dialogue takes it by `join`, so a note that somebody is writing goes on. Undo takes the
+    change back, and quick changes of the other tab are one step.
+  - A tab that takes a text sends none back. Before that rule, two tabs that acted at once sent up
+    to 14 texts each.
+  - A text in the field that is not whole yet stays. Cost: its next letter puts the whole text of
+    that field in place of what the other tab did, and that tab then shows so.
+  - A tab whose own text the browser refused takes none, since that text stands nowhere else.
+  - Cost: undo brings back no comment and no key of a text that another one replaced. It holds
+    values alone, as where a person opens a file.
 - Verified by the drive in Chromium 159, with a real second tab. A host, a folder and a refusal
   stand in for real ones there, and so does the storage of `test_pages.nim`. Not tried: Firefox,
   Safari, and the host of `claude.ai`.
@@ -729,6 +741,8 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
   reason.
+  - Cost: a comment alone in that text gives way to the text of the page at the next visit. Only
+    what moves the menu counts as the person's own.
 - **Words take the board of letters by eyes, swipes, steps and one button.** Verified by the drive:
   each of them wrote a capital or a digit, by a turn of the board.
 - **A line opens a file, and a voice is led to the button.** The browser counts a voice as no press.
