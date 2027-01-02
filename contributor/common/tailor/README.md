@@ -77,17 +77,21 @@ The text then names its version, as `(version 1)`, and a key that the person tak
   once to a person who took it out.
 - **Never use a number twice**, also once its key is gone.
 
-**Name the key that a person presses by `toChord`**, and look for that name in the keys of the
-file. A page fills `Press` from its event, and a window from what its system gives:
+**Find the key of the file that a person pressed by `keyPressed`.** A page fills `Press` from its
+event, and a window from what its system gives:
 
 ```nim
-let chord = Press(key: "/", code: "Digit7", modifiers: {Modifier.Shift}).toChord  # German keyboard
-doAssert chord == "Slash" and chord.toShown == "/"
+let
+  keys = text.readSettings("lamp", initSettings[Setting]()).keys
+  press = Press(key: "/", code: "Digit7", modifiers: {Modifier.Shift})  # German keyboard
+  pressed = keys.keyPressed(press)  # finds `Slash`, `Shift+Slash` or `Shift+7`
 ```
 
-- `chord.toShown` is the name for a menu, and `chord.toShortcut` the one for `aria-keyshortcuts`.
+- `chord.toShown` is the name for a menu, as `Alt+↑`. `chord.toShortcut` is the one for
+  `aria-keyshortcuts`, and it is empty where that attribute has no name for the key.
 - `chord.isTyping` tells that a field of words takes the key itself.
-- `key.chord.problem` says why a key of the file can never act, for your list of problems.
+- `key.chord.problem` says that no key goes by that name, and which name is near.
+- `press.toChord` names a key for a file that your program writes.
 
 **Where one node of your file holds several values, read it yourself**, as
 `(view lace 0.25 copied)` in a list `views`. `strays` then gives each part that counts for nothing,

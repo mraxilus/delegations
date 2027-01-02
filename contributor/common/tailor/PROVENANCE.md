@@ -249,22 +249,25 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     undo, the next step, take and leave.
 - **A key goes by what it types, else by its own name, else by its place** (`chords.nim`). So
   `Slash` in a file is the key that types `/`, on each keyboard. The names are those of the W3C,
-  with `Up` for `ArrowUp`. Verified by `test_chords.nim`, over each place of a common keyboard with
-  each set of held keys, and by the drive with a German `/`.
-  - The rule is that of `contributor/bangu/rictadni`, which built it first. `curator/teacher` holds
-    one file for a page and a window, so the routine takes plain values and no event.
-  - Rejected: each program names its keys itself. Four copies did so, and differed on 11 of 25
-    presses of keyboards of six kinds. So one line of a file meant two keys. Taken on 2027-01-02.
+  with `Up` for `ArrowUp`. The rule is that of `contributor/bangu/rictadni`, which built it first.
+  - Rejected: each program names its keys itself. Four copies did so, and [they
+    differed][copies], so one line of a file meant two keys.
   - Rejected: the place of a key alone. The `Comma` of a file would be `;` on a French keyboard.
-  - A sign that has a name takes no Shift, since a German `/` needs it and an American one does not.
-    Cost: two keys can share a name, as `-` and `ß` on a German keyboard, and both then act.
-  - A sign without a name goes by its place. So `?` is `Shift+Slash` on an American keyboard, and
-    another name on a German one. No project binds such a sign today.
-  - A key of the number pad is its twin, since most laptops have no such pad. Cost: a file cannot
-    tell the two apart.
+  - **One press has several names, and the file can hold any of them** (`names`). A French keyboard
+    types `-` on the key of `6`, so that key is `Minus` and `6`. Each letter and each digit then
+    works on each keyboard. Cost: where a file holds both, the key does what `Minus` says.
+  - A key of the number pad has its own name, as `Numpad7`, and that of its twin. So a file can
+    hold the pad apart, and one that says `7` takes both.
+  - Verified over 39 layouts of `xkb-data` 2.41, with 23,400 presses, on 2027-01-02. Each name that
+    `rictadni` gave still works. From the other three copies, only signs moved to the key that types
+    them.
+  - Cost: where a key types nothing of the list, its place on an American keyboard names it. So
+    `Alt` and Z on a German Mac is `Alt+Y`, and `?` on a German keyboard is `Shift+Minus`.
+  - The routine takes plain values and no event, since `curator/teacher` holds one file for a page
+    and a window.
   - **The reader takes each name, and the program asks `problem` about it.** A pedal or a board of
-    keys can give a name of its own. The notice also gives a near name, as `Ctrl+K` for `ctrl+k`.
-  - Not tried: a real keyboard of another country. What each one types comes from memory.
+    keys can give a name of its own. The notice also gives a near name, as `Ctrl+K` for `ctrl-k`.
+  - Not tried: a real keyboard of another country, and a Mac.
 - **A stored text takes a key that a later version of its program brings.** The program gives each
   such key the version that brought it, as `since = 2`, and calls `withKeys` on each text that comes
   in. The text names the version that it had, as `(version 2)`. So a key that a person took out
@@ -516,6 +519,7 @@ page in full. So each fault is a real report, and how often it comes is not know
 
 [code-a]: https://github.com/microsoft/vscode/issues/37138
 [code-b]: https://github.com/microsoft/vscode/issues/211151
+[copies]: https://github.com/mraxilus/delegations/issues/1935#issuecomment-8297926244
 [keybindings]: https://code.visualstudio.com/docs/configure/keybindings
 [sub-a]: https://forum.sublimetext.com/t/49642
 [sub-b]: https://forum.sublimetext.com/t/14070
@@ -679,7 +683,9 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
   that stays down goes on for a step and an undo, and takes once.
 - **A key goes by what it types** (Text and files). Y and Z change places on a German keyboard, and
   A and Q on a French one. Verified by the drive, with a German `Z` and a German `/`. The text names
-  each key that no keyboard has.
+  each key by whose name no key goes.
+  - A key of the file that no field takes for itself, as `F2` or `Escape`, works in each field. So a
+    person who binds `Escape` no longer leaves a field by it.
   - A key that a person holds to steer a view is no action here, since an action runs once. Such a
     key goes by its place, where the hand rests, and the program reads it itself. That is how
     `contributor/ronri/pga_visualiser` moves its eye, by its own account on 2026-12-31.
