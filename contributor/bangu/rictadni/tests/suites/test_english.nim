@@ -61,7 +61,14 @@ const  #  Fix sample counts, floors and fixtures of laws of English.
     ##   2,715 read at seed `0`.
   ENDINGS_ADDED = ["s", "ed", "ing", "er", "est"]
     ## Hold endings of English that law of base forms adds to each word of lists.
-  COUNT_BASES_MOST = 3  ## Count base forms of one word at most, since search walks index for each.
+  FORMS_ENGLISH = ["win", "wind", "window", "old", "box", "boxe", "fly", "flie", "man", "men"]
+    ## Hold forms sought in random English, some of them base form of whole piece or of none.
+  PIECES_FORMED = ["winds", "Window's", "windowing", "oldest", "boxes", "flies", "MEN", "wined"]
+    ## Hold words with ending, which random English then holds beside `PIECES_ENGLISH`.
+  FLOOR_FORMED = 250
+    ## Bound from below pairs of random English and form that hold, and pairs that do not; 329 and
+    ##   4,671 read at seed `0`.
+  COUNT_BASES_MOST = 3  ## Count base forms of one word at most, since search tries each on index.
   LUJVO_PARTS_ODD = ["tolmipygau", "vikmau"]
     ## Hold lines of English notation whose parts and words differ in count; list data, not reader.
     ##   `tolmipygau` writes `secret` and `do` for `to'e`, `mipri` and `gasnu`.
@@ -188,13 +195,15 @@ suite "Internal: English":
       ("wider", @["wide", "wid"]), ("coldest", @["colde", "cold"]),
       ("goes", @["goe", "go"]), ("running", @["runne", "runn"]),  # cost: doubled letter stays
       ("mice", @[]), ("wind", @[]), ("s", @[]), ("as", @[]),  # nothing of word would be left
+      ("quizzes", @["quizz", "quizze"]), ("studied", @["studie", "studi"]),  # cost: no `study`
       ("fors", @[]),  # function word leads nowhere
     ]:
       checkpoint token
       check token.bases == expected
 
 
-  test "Each word of lists comes back from each ending that English gives it":
+  test "Each word of lists comes back from each of five endings, added as it stands":
+    # It gives `studyed` and `boxs` too, which English does not write; table above holds its forms.
     var count = 0
     for meaning in MEANINGS:  # every meaning, exhaustive
       for token in meaning.textEnglish.toTokens:
@@ -206,6 +215,26 @@ suite "Internal: English":
           check formed.bases.len <= COUNT_BASES_MOST
           inc count
     check count >= FLOOR_FOUND * ENDINGS_ADDED.len
+
+
+  test "English holds form exactly where it is word of it, or base form of one":
+    # Search reads gloss in place by `isHoldingForm`; `toTokens` and `bases` are its reference.
+    randomize(0)
+    let pieces = @PIECES_ENGLISH & @PIECES_FORMED
+    var (count_held, count_lacking) = (0, 0)
+    for _ in 1..SAMPLES:
+      var english = ""
+      for _ in 1..rand(1..6): english.add pieces.sample
+      for form in FORMS_ENGLISH:
+        let is_held = english.toTokens.anyIt(it == form or form in it.bases)
+        check english.isHoldingForm(form) == is_held
+        if is_held: inc count_held else: inc count_lacking
+    check count_held >= FLOOR_FORMED and count_lacking >= FLOOR_FORMED  # both answers often
+    for meaning in MEANINGS:  # each word of lists, exhaustive
+      for token in meaning.textEnglish.toTokens:
+        check meaning.textEnglish.isHoldingForm(token)
+        for base in token.bases: check meaning.textEnglish.isHoldingForm(base)
+    check not "".isHoldingForm("wind")
 
 
   test "Function words lead nowhere and never narrow phrase":

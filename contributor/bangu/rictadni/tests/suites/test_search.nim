@@ -115,8 +115,11 @@ const  #  Fix seed, sample counts, floors and pool of laws of search.
     ## Hold terms that law of glosses asks: words of glosses, phrases, function word, and words that
     ##   no gloss holds whole.
   FLOOR_FORMED = 3_500
-    ## Bound from below pairs of index and plural that base form alone finds, and pairs where plural
-    ##   keeps its form; 5,720 and 4,680 read at `SEED`.
+    ## Bound from below pairs of index and word that base form alone finds, and pairs where word
+    ##   keeps its form; 4,658 and 15,687 read at `SEED`.
+  FLOOR_GLOSS_FORMED = 300
+    ## Bound from below pairs of index and word that finds only gloss which holds other form of it;
+    ##   455 read at `SEED`.
   FLOOR_GLOSSED = 2100
     ## Bound from below pairs of index and term where gloss shows thing that no gismu of it shows;
     ##   2,772 read at `SEED`.
@@ -303,14 +306,23 @@ func bare(index: Index): Index =
 
 
 func formed(index: Index, term: Term): Term =
-  ## Give term, or term of first base form that finds something where it finds nothing itself.
-  ##   Oracle of base forms, over queries of one term; form that reads as lojban is left out, since
-  ##       no English of `POOL` leads to word of that form alone.
+  ## Give term, or term of first form of its word that finds something where it finds nothing as
+  ##     typed.
+  ##   Oracle of forms: it splits each gloss and lists base forms of each word there.
+  ##   Form that reads as lojban is left out, since no English of `POOL` leads to word of that form
+  ##       alone.
   result = term
   if term.reading.is_tag or index.find([term]).len > 0: return
-  for base in term.reading.text.toLowerAscii.bases:
-    let read = readTerm(base)
-    if not read.reading.is_tag and index.find([read]).len > 0: return read
+  let word = term.reading.text.toLowerAscii
+  for form in @[word] & word.bases:
+    var read = readTerm(form)
+    if read.reading.is_tag: continue
+    let is_glossed = index.resources.anyIt(
+      it.kept.anyIt(it.gloss.toTokens.anyIt(it == form or form in it.bases))
+    )
+    if not is_glossed and index.find([read]).len == 0: continue
+    read.base = form
+    return read
 
 
 func findConjunction(index: Index, terms: openArray[Term]): seq[string] =
@@ -506,45 +518,57 @@ suite "Internal: Search":
       check index.find([readTerm(text)]).names == found
 
 
-  test "word that finds nothing is read by first base form that finds something, and no other is":
+  test "word that finds nothing is read by its first form that finds something, and no other is":
     randomize(SEED)
     let
       english = englishPool()
       pool = poolSamples(english)
-    var (count_formed, count_kept) = (0, 0)
+    var (count_formed, count_gloss, count_kept) = (0, 0, 0)
     for sample in served(pool):
-      let index = sample.index
+      var index = sample.index
+      for resource in index.resources.mitems:
+        for one in resource.kept.mitems:
+          one.gloss = (if rand(1) == 0: GLOSSES.sample else: english.sample & "s")
       for word in english:
-        # Ask plural beside other terms, and compare each with term that oracle reads in its place.
-        let asked = @[readTerm(word & "s")] & sample.terms
-        var terms = asked
-        let
-          found = index.findAnyForm(terms).names
-          expected = asked.mapIt(index.formed(it))
-        check terms.mapIt((it.text, it.alternatives)) == expected.mapIt((it.text, it.alternatives))
-        check terms.mapIt(it.reading.text) == asked.mapIt(it.reading.text)  # as typed
-        check found == index.find(expected).names  # as if person typed base form
-        if terms[0].base.len > 0: inc count_formed else: inc count_kept
+        for text in [word, word & "s"]:
+          # Ask word beside other terms, and compare each with term that oracle reads in its place.
+          let asked = @[readTerm(text)] & sample.terms
+          var terms = asked
+          let
+            found = index.findForms(terms).names
+            expected = asked.mapIt(index.formed(it))
+          check terms.mapIt((it.base, it.alternatives)) ==
+              expected.mapIt((it.base, it.alternatives))
+          check terms.mapIt(it.reading.text) == asked.mapIt(it.reading.text)  # as typed
+          check found == index.find(expected).names
+          if terms[0].base.len == 0: inc count_kept
+          elif terms[0].base == text: inc count_gloss
+          else: inc count_formed
     check count_formed >= FLOOR_FORMED and count_kept >= FLOOR_FORMED
+    check count_gloss >= FLOOR_GLOSS_FORMED
 
 
-  test "base form is read as English alone, and phrase and lojban word keep their form":
+  test "form is read as English alone, and phrase and lojban word keep what person typed":
     var index: Index
     index.addTagsKept("a/list", [TagKept(tag: readTanru("liste").get)])
     index.addTagsKept("b/leaf", [TagKept(tag: readTanru("pezli").get, gloss: "oak leaf")])
     index.addTagsKept("c/leave", [TagKept(tag: readTanru("cliva").get)])
+    index.addTagsKept("d/home", [TagKept(tag: readTanru("gunka").get, gloss: "Daily chores")])
     for (text, base, found) in [
       ("listing", "list", @["a/list"]),  # `liste` comes first, and is lojban that nobody typed
       ("oaks", "oak", @["b/leaf"]),  # gloss alone holds base form
       ("leaves", "leaf", @["b/leaf"]),  # `leaf` before `leave`, which finds other thing
-      ("oak leaves", "", @[]),  # phrase keeps its form, at cost
+      ("oak leaves", "", @[]), ("leaves oak", "", @[]),  # phrase keeps its form, at cost
+      ("chores", "", @["d/home"]),  # as typed, so no form is asked
+      ("chore", "chore", @["d/home"]), ("Chore", "chore", @["d/home"]),  # gloss holds its plural
+      ("choring", "chore", @["d/home"]),  # both have one base form
       ("liste", "", @["a/list"]),
       (UNKNOWN & "s", "", @[]),
     ]:
       checkpoint text
       var terms = @[readTerm(text)]
-      check index.findAnyForm(terms).names == found
-      check terms[0].base == base and terms[0].reading.text == text  # word as typed stays too
+      check index.findForms(terms).names == found
+      check terms[0].base == base and terms[0].reading.text == text.toLowerAscii  # as typed
 
 
   test "unknown English finds nothing yet empties no query, and empty query finds nothing":

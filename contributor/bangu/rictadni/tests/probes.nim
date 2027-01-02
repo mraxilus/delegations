@@ -126,7 +126,7 @@ proc findEnglish() {.apart.} = answer(["find", ENGLISH_BROAD])
   ## Find things by English word of most meanings.
 
 proc findForm() {.apart.} = answer(["find", ENGLISH_FORMED])
-  ## Find things by plural, whose base form alone finds some, so index is walked again.
+  ## Find things by plural, whose base form alone finds some, so index is walked once for its forms.
 
 proc readWord() {.apart.} = answer(["read", LUJVO])
   ## Explain one lujvo.
