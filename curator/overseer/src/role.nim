@@ -69,6 +69,9 @@ type  #  Define block that harness writes above role line.
 
 const  #  Spell role line and what may stand above it, and bound body below it.
   KEY_ROLE* = "**Role:**"  ## Open role line, bold as every prompt and template writes it.
+  COORDINATOR* = "coordinator"
+    ## Name role string of coordinator, and branch its clone rests on with no commit or push.
+    ##   Coordinator opens issues and comments, and no pull request.
   COMMENT_OPEN = "<!--"  ## Open HTML comment, which unfilled template carries after key.
   COMMENT_CLOSE = "-->"  ## Close HTML comment.
   SHAPE_COMMENT: Shape = (opening: COMMENT_OPEN, closing: COMMENT_CLOSE)
@@ -105,6 +108,17 @@ const  #  Spell role line and what may stand above it, and bound body below it.
 func shortened*(line: string): string =
   ## Cut line to `ECHO_MAX` runes, marking cut where one was made.
   if line.runeLen <= ECHO_MAX: line else: line.runeSubStr(0, ECHO_MAX) & "…"
+
+
+func isStringRole*(s: string): bool =
+  ## Decide whether `s` is role string: `coordinator`, `curator`, `curator/<project>` or
+  ##   `contributor/<domain>/<project>`. Grammar never names branch of coordinator.
+  let parts = s.split('/')
+  case parts.len
+  of 1: s in [COORDINATOR, CURATOR]
+  of 2: parts[0] == CURATOR and parts[1].isNameProject
+  of 3: parts[0] == CONTRIBUTOR and parts[1].findDomain.isSome and parts[2].isNameProject
+  else: false
 
 
 func isShaped(line: string, shape: Shape): bool =

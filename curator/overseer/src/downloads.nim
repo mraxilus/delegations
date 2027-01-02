@@ -18,6 +18,7 @@
 import std/[json, options, os, sequtils, strutils]
 import ./[checks, findings, hooks]
 from ./lags import ADDRESS_REPOSITORY
+from ./transcripts import linesHolding
 from ./tree import fieldsGit
 
 

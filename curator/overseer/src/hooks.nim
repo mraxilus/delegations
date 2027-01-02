@@ -444,9 +444,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "--jq", "-t", "--template", "-p", "--preview", "--hostname", "--cache",
   ]
     ## List flags of `gh api` taking value, as next word or after `=`; short one also glued to it.
-  COORDINATOR* = "coordinator"
-    ## Name role string of coordinator, and branch its clone rests on with no commit or push.
-    ##   Coordinator opens issues and comments, and no pull request.
   SHELLS* = ["bash", "dash", "ksh", "sh", "zsh"]
     ## Name shells whose script of `-c` hook reads as shell text, for git it runs.
   FLAGS_LABEL_GH = ["--add-label", "--remove-label"]
@@ -521,7 +518,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
   ADDRESSES_OWN = [ADDRESS_REPOSITORY, "https://claude.ai/"]
     ## List openings of address that leads to this repository or to page it published.
   MARK_COMMENT = "#issuecomment-"  ## Join address of item to id of its comment.
-  TOOL_SEND_MESSAGE = "send_message"  ## Name tool that sends message to other session.
   TOOL_SESSION = "create_session"  ## Name tool that starts session with its brief.
   TOOL_WAKE = "send_later"  ## Name tool that arms wake of this session, as `/poll` does.
   TOOL_TRIGGER = "create_trigger"
@@ -861,17 +857,6 @@ const  #  List tools, words, bounds and messages that hooks match and print.
     "reflection now, and fix each row that quotes no whole claim of block that call took, and " &
     "each result of estimate that opens with no value:"
     ## Open part of refusal of `stop` that blocks of subagents take.
-
-
-func isStringRole*(s: string): bool =
-  ## Decide whether `s` is role string: `coordinator`, `curator`, `curator/<project>` or
-  ##   `contributor/<domain>/<project>`. Grammar never names branch of coordinator.
-  let parts = s.split('/')
-  case parts.len
-  of 1: s in [COORDINATOR, CURATOR]
-  of 2: parts[0] == CURATOR and parts[1].isNameProject
-  of 3: parts[0] == CONTRIBUTOR and parts[1].findDomain.isSome and parts[2].isNameProject
-  else: false
 
 
 func insideRoot*(root, path: string): string =
@@ -6116,18 +6101,6 @@ func dayEntry(e: JsonNode): string =
   ## Read day in UTC of entry of transcript, as `2026-12-24`; empty where it gives no time.
   let timestamp = e{"timestamp"}.getStr
   if timestamp.len < LENGTH_DAY: "" else: timestamp[0 ..< LENGTH_DAY]
-
-
-func linesHolding*(text: string; marks: openArray[string]): seq[string] =
-  ## Read each line of text that holds one of marks, in order, and each one once.
-  var found: seq[(int, int)]  # First and last index of each line.
-  for mark in marks:
-    var at = text.find(mark)
-    while at >= 0:
-      let stop = text.find('\n', at)
-      found.add (text.rfind('\n', 0, at) + 1, if stop < 0: text.high else: stop - 1)
-      at = if stop < 0: -1 else: text.find(mark, stop)
-  found.sorted.deduplicate(isSorted = true).mapIt(text[it[0]..it[1]])
 
 
 proc contextActs*(transcript, day: string): string =

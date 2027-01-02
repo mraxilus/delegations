@@ -9,7 +9,7 @@ import ../../../knower/src/knower/blocks
 from ../../../knower/src/knower/claims_log import OptionChoice, Pick
 import ../../../knower/tests/suites/fixtures_blocks
 import ../../src/[
-  findings, findings_log, homes, hooks, lags, markdown, merges, projects, transcripts, tree
+  findings, findings_log, homes, hooks, lags, markdown, merges, projects, role, transcripts, tree
 ]
 import ./[fixtures, fixtures_transcripts]
 
@@ -207,15 +207,6 @@ proc withIds(transcript: string): string =
 
 
 suite "Hooks":
-  test "role string grammar":
-    check "curator".isStringRole and "curator/overseer".isStringRole
-    check "coordinator".isStringRole  # role whose branch stands outside grammar
-    check not "coordinator/library".isStringRole  # its own thread holds coordinator
-    check "contributor/ronri/pga_benchmark".isStringRole
-    check not "contributor/nowhere/x".isStringRole and not "owner".isStringRole
-    check not "contributor/ronri/pga_benchmark/gap-list".isStringRole  # branch, not role
-
-
   test "path relative to root, and write outside scope refused":
     check insideRoot("/home/u/repo", "/home/u/repo/src/a.nim") == "src/a.nim"
     check insideRoot("/home/u/repo/", "/tmp/x") == "/tmp/x"

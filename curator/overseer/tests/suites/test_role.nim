@@ -25,6 +25,15 @@ const  #  Quote lines that Claude Code writes, and template that role line stand
 
 
 suite "Role":
+  test "role string grammar":
+    check "curator".isStringRole and "curator/overseer".isStringRole
+    check "coordinator".isStringRole  # role whose branch stands outside grammar
+    check not "coordinator/library".isStringRole  # its own thread holds coordinator
+    check "contributor/ronri/pga_benchmark".isStringRole
+    check not "contributor/nowhere/x".isStringRole and not "owner".isStringRole
+    check not "contributor/ronri/pga_benchmark/gap-list".isStringRole  # branch, not role
+
+
   test "role line is first non-blank line, without its trailing comment":
     check "**Role:** curator\n\n## Intent\n".lineRole == "**Role:** curator"
     check "\n\n**Role:** curator\n".lineRole == "**Role:** curator"  # blank lines skipped
