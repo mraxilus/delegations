@@ -1,26 +1,32 @@
-## Build page of speech and drive it: `nim r tools/page.nim <page|drive>`, from project directory.
+## Build page of speech and drive it: `nim r tools/page.nim <page|drive|recount>`, from project
+##     directory.
 ##
 ##   |---------|----------------------------------------------------------------------------|
 ##   | Command | Effect                                                                     |
 ##   |---------|----------------------------------------------------------------------------|
 ##   | page    | compile `app/page/speech.nim` to JavaScript, inline it, shared style, each |
-##   |         | font face of store and words of `app/page/words.nim` into                  |
+##   |         | font face of store, words of `app/page/words.nim` and path of page into    |
 ##   |         | `pages/speech.html`, and write `build/page/index.html`; put library and    |
 ##   |         | model beside it, model in parts (`app/page/files.nim`)                     |
 ##   | drive   | build page, run `tests/browser/suite_speech.nim` on it with recordings and |
-##   |         | with false microphone, and on page of stretched words at each width; run   |
-##   |         | collector on page and on control page of `koch drive` in Chromium, and     |
-##   |         | write `build/font-faces/written.json` for `koch drive`                     |
+##   |         | with false microphone, and on page of stretched words at each width; hold  |
+##   |         | what its acts cost (`tests/browser/guard_page.nim`); run collector on page |
+##   |         | and on control page of `koch drive` in Chromium, and write                 |
+##   |         | `build/font-faces/written.json` for `koch drive`                           |
+##   | recount | build page, and write what its acts cost to `tests/costs_page.nim`         |
 ##   |---------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
-##   Runs as own program, so driver `tools/build.nim` imports no package (its header says why).
+##   Runs as own program, so `tools/build.nim` imports no package (its header says why).
 ##   Sibling: `rictadni/tools/page.nim`, whose steps of build and collection this file takes (II.9).
 ##     Each project drives its own pages, as D1 on #1058 ruled.
 ##   Page ships each font face whole, as `data:` source (Article X.8, CONTRIBUTOR.md, Pages and
 ##       assets).
 ##   Library and model stand beside page, since page loads them only once person asks for speech.
 ##     Cost: page works only where server gives those files, and never from file on disk.
+##   Koch gives path above heading, from `README.md` of repository, domain and project.
+##     So no address stands here.
+##     Cost: each page built runs koch once more.
 ##   Script may never hold `</script`, since it would close element it stands in; build refuses.
 
 {.experimental: "strictFuncs".}
@@ -42,16 +48,25 @@ type Job = object  ## Define one module to compile to JavaScript.
   flags: seq[string]  ## Hold flags of this compile alone.
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|drive>\n"  ## Hold text printed on usage error.
+  USAGE = "Usage: nim r tools/page.nim <page|drive|recount>\n"  ## Hold text printed on usage error.
   PATH_SHELL* = "pages" / "speech.html"  ## Hold source of page, with tokens build fills.
   PATH_ENTRY = "app" / "page" / "speech.nim"  ## Hold source of script of page.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
   PATH_SUITE = "tests" / "browser" / "suite_speech.nim"
     ## Hold source of suite drive runs on page.
+  PATH_GUARD = "tests" / "browser" / "guard_page.nim"  ## Hold suite that holds costs of page.
+  PATH_PROBES = "tests" / "probes_page.nim"  ## Hold program that works page, act by act.
+  PATH_COSTS = "tests" / "costs_page.nim"  ## Hold counts that guard compares with.
+  COMMAND_RECOUNT = "dependencies" / "ricysoho" / "contributor" / "common" / "tallier" / "tools" /
+      "guard.nim"
+    ## Hold command of `tallier` that writes counts; its folder stands in clone of `ricysoho`.
   DIRECTORY_PAGE* = "build" / "page"  ## Hold directory of built page and of each file beside it.
   PATH_PAGE = DIRECTORY_PAGE / "index.html"  ## Hold page as built.
   PATH_COMPILED = "build" / "page_script.js"  ## Hold script of page, compiled.
+  PATH_PAGE_COUNTED = "build" / "page_counted.html"  ## Hold page whose acts guard counts.
+  PLACE_COUNTED = "<nav>tsicrepu</nav>"
+    ## Hold path of that page, which stays where koch gives other one.
   DIRECTORY_DRIVE = DIRECTORY_PAGE / "drive"
     ## Hold directory of what drive alone reads; page beside it serves it.
   DIRECTORY_MISSING = "build" / "page_missing"
@@ -86,6 +101,8 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in style: `@EMBED:<file>@`.
   TOKEN_STYLE* = "@STYLE@"  ## Hold token of shared style in shell.
   TOKEN_SCRIPT* = "@SCRIPT@"  ## Hold token of script in shell.
+  TOKEN_PATH* = "@PATH@"  ## Hold token of path that leads to page, in shell.
+  SEPARATOR_PATH = " › "  ## Hold what koch puts between two names of path.
   ATTRIBUTES_WORDS* = ["aria-label", "content"]
     ## Hold each attribute that shows words; mark `data-word-<attribute>` names its message.
 
@@ -186,22 +203,46 @@ func filledWords*(shell: string, language: Language, as_stretched = false): stri
     at = result.find(mark, start)
 
 
-proc builtPage(script: string, as_stretched = false): string =
-  ## Fill shell: words, shared style, each font face as `data:` source, then script.
+func pathPrinted*(printed, title: string): string =
+  ## Read path that koch printed for page of title, as links; empty where it printed none.
+  ##   Koch prints three lines for each page: whole title, address, then path without page itself.
+  let lines = printed.splitLines
+  for i in 0 .. lines.high - 2:
+    if lines[i].endsWith(SEPARATOR_PATH & title): return lines[i+2].strip
+
+
+proc readPath(): string =
+  ## Ask koch for path of page of speech, as links.
+  ##   Siblings: `placePage` of `rictadni/tools/page.nim` and of `ricysoho/tools/page.nim` (II.9).
+  let
+    title = Message.PageTitle.words(LANGUAGE_PAGE)
+    root = PATH_KOCH.parentDir
+    project = getCurrentDir().relativePath(root.absolutePath)
+    (output, code) = execCmdEx("nim r --hints:off --warnings:off " & quoteShell(PATH_KOCH) &
+        " name-pages " & quoteShell(project) & " " & quoteShell("--root:" & root))
+  if code == 0: result = output.pathPrinted(title)
+  if not result.startsWith("<nav>"):
+    raise newException(OSError, "Koch should print path of page `" & title & "`; got exit `" &
+        $code & "`: `" & output.strip & "`.")
+
+
+proc builtPage(script, path: string, as_stretched = false): string =
+  ## Fill shell: words, path, shared style, each font face as `data:` source, then script.
   ##   Refuse shell that holds token other than once, and font face left unfilled.
   if "</script" in script.toLowerAscii:
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
   let shell = readFile(PATH_SHELL)
-  for token in [TOKEN_STYLE, TOKEN_SCRIPT]:
+  for token in [TOKEN_PATH, TOKEN_SCRIPT, TOKEN_STYLE]:
     if shell.count(token) != 1:
       raise newException(ValueError, "Shell should hold token `" & token & "` once.")
-  var style = STYLE_SHARED
+  var style = STYLE_SHARED & STYLE_SIDE
   for name, bytes in style.fontFaces:
     style = style.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
   if TOKEN_EMBED in style: raise newException(ValueError, "Style should hold no token any more.")
   shell.filledWords(LANGUAGE_PAGE, as_stretched)
+    .replace(TOKEN_PATH, path)
     .replace(TOKEN_STYLE, style)
     .replace(TOKEN_SCRIPT, script)
 
@@ -240,7 +281,7 @@ proc writePage(): string =
   if symbols.len == 0: return
   let flag = "-d:tsicrepu.symbols=" & symbols
   if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED, flags: @[flag])]): return
-  let page = builtPage(readFile(PATH_COMPILED))
+  let page = builtPage(readFile(PATH_COMPILED), readPath())
   if not PATH_PAGE.writeWhole(page): return
   echo PATH_PAGE
   echo "sha256 ", page.digestText, ", bytes ", page.len
@@ -336,9 +377,46 @@ proc unpackRecordings(): bool =
       path & ".wav"].quoteShellCommand) == 0
 
 
+proc writePageCounted() =
+  ## Write page whose acts are counted: as it ships, but with fixed path.
+  ##   Path comes from koch, which names each folder above, so other page there moves no count.
+  writeFile(PATH_PAGE_COUNTED, builtPage(readFile(PATH_COMPILED), PLACE_COUNTED))
+
+
+proc runGuard(chromium: string): int =
+  ## Hold acts of page to what they cost before; exit code of guard.
+  ##   Baseline is of Chromium of store, so guard says that it did not run where person names other.
+  if getEnv(VARIABLE_CHROMIUM).len > 0:
+    echo "Guard counts in Chromium of store alone, so it did not run in that of `" &
+        VARIABLE_CHROMIUM & "`."
+    return 0
+  writePageCounted()
+  execCmd("nim r --hints:off " & [
+    PATH_GUARD, chromium.absolutePath, PATH_PAGE_COUNTED,
+  ].quoteShellCommand)
+
+
+proc recount(): int =
+  ## Build page, and write what its acts cost to `PATH_COSTS`, by command of `tallier`.
+  if writePage().len == 0: return 1
+  delEnv(VARIABLE_CHROMIUM)  # Counts are of Chromium of store.
+  let chromium = findChromium()
+  if chromium.len == 0: return 1
+  writePageCounted()
+  result = execCmd("nim r --hints:off " & [
+    COMMAND_RECOUNT, "--chromium:" & chromium.absolutePath, "--page:" & PATH_PAGE_COUNTED,
+    PATH_PROBES, PATH_COSTS,
+  ].quoteShellCommand)
+  if result != 0: return
+
+  # Break line that names browser, since `tallier` writes it wider than 100 characters (#2221).
+  const flag = "--font-render-hinting"
+  writeFile(PATH_COSTS, readFile(PATH_COSTS).replace(flag, "\" &\n    \"" & flag))
+
+
 proc runDrive(): int =
-  ## Build page, run its suite, collect it and control page of `koch drive`, and write
-  ##   `written.json`. Exit 1 where build, suite, collector or control page fails.
+  ## Build page, run its suite and its guard, collect it and control page of `koch drive`, and
+  ##   write `written.json`. Exit 1 where build, suite, guard, collector or control page fails.
 
   # Build page, then each script that drive adds, at once.
   let flag = writePage()
@@ -359,7 +437,8 @@ proc runDrive(): int =
   let
     page = readFile(PATH_PAGE)
     suite = readFile("build" / "suite.js")
-    page_stretched = builtPage(readFile("build" / "page_stretched.js"), as_stretched = true)
+    page_stretched = builtPage(
+      readFile("build" / "page_stretched.js"), readPath(), as_stretched = true)
     suite_stretched = readFile("build" / "suite_stretched.js")
     microphone = "--use-file-for-fake-audio-capture=" &
         (DIRECTORY_DRIVE / FILE_SPOKEN & ".wav").absolutePath
@@ -375,7 +454,7 @@ proc runDrive(): int =
   for width in WIDTHS_STRETCHED:
     is_passed = chromium.passesSuite(page_stretched, suite_stretched, "stretched", width) and
         is_passed
-  if not is_passed: return 1
+  if not is_passed or runGuard(chromium) != 0: return 1
   removeDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
 
@@ -422,6 +501,7 @@ proc main(): int =
   case paramStr(1)
   of "page": ord(writePage().len == 0)
   of "drive": runDrive()
+  of "recount": recount()
   else:
     stderr.write USAGE
     2

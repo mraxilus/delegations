@@ -17,8 +17,8 @@ the transitions, the audit of the source workbook, the drawings and the Explorer
 free ── collect ──> Left to left ── collect ──> Left-to-left over Right-to-right
 ```
 
-The drawings stack this as a tower. `free` is at the foot, and both hands held at the head,
-so a collect climbs and a drop falls. `free` is the frame with nothing held, four free hands,
+The drawings stack this as a Hasse diagram. `free` is at the foot, and both hands held at the
+head, so a collect climbs and a drop falls. `free` is the frame with nothing held, four free hands,
 which is where the name comes from.
 
 It is deliberately **not** called `open`. Dancers use "open position" for the hand-to-hand
@@ -69,12 +69,15 @@ nim r tools/build.nim states                       # rewrite couple/states.md
 nim r tools/build.nim rises                        # rewrite couple/rises.json and .md, 30 min
 nim r tools/build.nim passages                     # rewrite couple/passages.json, 9 min
 nim r tools/build.nim boards                       # program of the band, as a sketch for Arduino
+nim r tools/build.nim programs                     # that program for the cable, and for the app
+nim r tools/build.nim kotlin                       # compile the Kotlin of the app
+nim r tools/build.nim app                          # the whole app of a phone, signed
 nim r tools/build.nim shot                         # screenshot helper, for node and Playwright
 ```
 
 The first three run from the repository root, and the rest from this directory. This needs
 git, and the compiler that this project pins in `dance_ontology.nimble`. The Explorer imports the
-profiler `curator/tallier`. Koch restores it, and `nim r koch fetch-deps
+profiler `contributor/common/tallier`. Koch restores it, and `nim r koch fetch-deps
 contributor/sincopa/dance_ontology` does so alone, from the root. `drive` also needs node, with the
 tools of `package-lock.json` installed by `npm ci`.
 
@@ -83,6 +86,17 @@ Boards" and two libraries, `ArduinoBLE` and `Arduino_BMI270_BMM150`. A second sk
 Seeed XIAO nRF52840 Sense Plus. It needs the package "Seeed nRF52 mbed-enabled Boards" and
 `ArduinoBLE`. `pages` also writes `build/recorder/recorder.html`, which records the bands. Open that
 file in Chrome or Edge, on a computer with Bluetooth.
+
+`programs` makes two files in `build/boards/`, with the command line tool of Arduino in the folder
+that `DANCE_ARDUINO` names. The cable loads `band_cable.bin` once. The app carries `band.bin`, and
+gives it to each band over Bluetooth later. A sketch that the IDE loads runs too, but takes no
+program over Bluetooth.
+
+`app` makes `build/android/dance_recorder.apk`, which records the bands, the music and a film of a
+whole night. `kotlin` and `drive` need Java 17 or later, and they fetch 155 MB once. `app` needs
+clang, the linker `lld` and `zip`. It takes four things from the folder that `DANCE_ANDROID` names,
+as `tools/android.nim` lists them. The key that signs the app is one of them, and it never comes
+into the repository.
 
 Hand-written pages are committed files. The shell of the Explorer lives under `pages/`.
 `tools/build.nim pages` copies the shell under `build/`, beside the script compiled for it, and
@@ -125,6 +139,7 @@ A page made from film stands in no file here, and neither does its title or its 
 [simulation.svg]: pages/pictures/simulation.svg
 [turns]: https://claude.ai/artifact/PuXLkS2YRyCDwiLWXwf4Ra
 [turns.svg]: pages/pictures/turns.svg
+[shot]: shot.png
 
 An old link can refuse a publish until the whole of its live page is read back, and a page then
 takes a new link. The change that publishes a page to a new link puts that link in this list.
@@ -167,12 +182,15 @@ capture/                           each source of a dance as a stream or as span
                                    and the recording that keeps all that came, just as it came
 boards/                            the program of the band that a dancer wears on a limb
 recorder/                          the page that records up to four bands, opened from disk
+phone/                             the app that records a whole night on a phone of Android: its
+                                   core, its page, and in android/ the classes that Android calls
 tools/audit.nim                    the same audit, printed
 pages/                             hand-written pages this project stands behind:
                                    the shell of the Explorer
 tools/pages.nim, tools/bundle.nim  copy the shell in; fold a page into one file
-tools/build.nim                    this project's verbs: pages, assets, types, drive,
-                                   fixtures, confirmed, watched, modelled, rig, record,
+tools/android.nim                  make the app out of its parts, or compile its Kotlin alone
+tools/build.nim                    this project's verbs: pages, assets, types, kotlin, app, drive,
+                                   snapshots, confirmed, watched, modelled, rig, record,
                                    verdicts, answers, floors, states, rises, passages,
                                    engine, shot, system, clean
 tools/drive/                       harness `drive` renders every page with, in TypeScript;

@@ -30,9 +30,11 @@
 ##       sabji ke'a sepi'o lo sinxa namcu to `browser.nim` toi
 ##   .i le papri cu fasnu ne'i pa vreji pe vo'a ge'u zi'e noi le nu cipra cu vimcu ke'a
 ##
-## ni'o `Chromium` jatna pa girzu pe vo'a
-##   .i le nu cipra cu catra ro pruce pe le girzu gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
-##       kei gi'e vimcu le vreji ba lo nu cpacu lo fanmo be ro le pruce
+## ni'o le nu cipra cu catra ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro le pruce ba lo nu
+##     catra kei gi'e vimcu le vreji ba lo nu cpacu lo fanmo be ro le pruce to `endAll` toi
+##   .i `Chromium` jatna pa girzu pe vo'a
+##   .i ku'i `Chrome` noi mulno cu zbasu ji'a pa pruce poi jatna pa drata girzu mu'u
+##       `chrome_crashpad_handler`
 ##   .i ki'u bo lo pruce pe `Chromium` ciska fi le vreji ba lo nu le pamoi pruce cu sisti kei mu'u
 ##       lo nu `Chrome` noi mulno cu ciska `TransportSecurity` to `test_drive.nim` toi
 ##   .i le nu cipra cu catra ki'u lo nu le vreji cu selvi'u kei .e lo nu `Chrome` noi mulno cu ka'e
@@ -56,11 +58,15 @@
 ## ni'o jdima fa lo nu va'o lo nu `Linux` na selpli kei pa pruce pe `Chromium` ge'u zi'e poi lo
 ##     rirni be ke'a cu morsi cu klama `init`
 ##   .i se ki'u bo lo nu vimcu le vreji cu ka'e jivna le pruce
+##
+## ni'o jdima fa lo nu lo drata pruce poi le vi pruce cu kurji ke'a cu se catra ji'a ca lo fanmo be
+##     lo nu cipra
+##   .i no minde pe `build.nim` cu zbasu pa drata pruce ca lo nu cipra
 
 {.experimental: "strictFuncs".}
 
 import std/[asyncdispatch, asynchttpserver, os, osproc, strutils, tables, times]
-from std/posix import EINTR, Pid, SIGKILL, errno, kill, waitpid
+from std/posix import EINTR, F_SETFL, O_NONBLOCK, Pid, SIGKILL, errno, fcntl, kill, read, waitpid
 
 
 type RunPage* = object  ## lo selsku be lo papri ca pa nu cipra
@@ -86,14 +92,22 @@ const  # lo stodi pe le minde po'u `drive`
   ADDRESS_LOOPBACK = "127.0.0.1"
     ## le judri poi le samtci cu denpa lo nu cpedu bu'u ke'a ku'o zi'e noi no datskami cu ka'e klama
     ##     ke'a
+  WRITTEN_MOST = 4096
+    ## le jimte be lo se ciska be `Chromium` be'o poi le nu cipra cu ralte ke'a
+    ##   .i le romoi se ciska cu cusku lo krinu be lo nu `Chromium` cu sisti
+    ##   .i pa nu tcidu le tubnu cu dunda ji'a lo jimte be li 4096
   BODY_MOST = 1 shl 26
     ## le jimte be lo stuzi pe pa nu cpedu pe lo papri
     ##   .i le jimte cu barda ki'u lo nu lo papri cu benji ro lertai pe vo'a to `#1764` toi
   FLAGS_CHROMIUM = [
-    "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run",
-    "--no-default-browser-check", "--disable-extensions", "--mute-audio",
+    "--disable-dev-shm-usage", "--disable-extensions", "--disable-gpu",
+    "--font-render-hinting=none", "--headless", "--mute-audio", "--no-default-browser-check",
+    "--no-first-run", "--no-sandbox",
   ]
     ## lo selcu'a poi `Chromium` jitro le papri va'o ke'a
+    ##   .i `--font-render-hinting=none` cu curmi lo nu ro lerfu cu ponse le jetnu ni ganra be vo'a
+    ##   .i da'i secau la'e di'u `Chromium` pe le sorcu cu jibgau le ni ganra pa mulno namcu
+    ##   .i se ki'u bo pa selci'a poi cliva le tanxe ne'i le samtci pe pa prenu cu snada vi
     ##   .i no canko cu zasti
     ##   .i `sandbox` noi `root` na ka'e pilno ke'a na selpli
     ##   .i no da poi na du le papri cu selpli
@@ -109,6 +123,8 @@ when defined(linux):
   let OPTION_SUBREAPER {.importc: "PR_SET_CHILD_SUBREAPER", header: "<sys/prctl.h>".}: cint
     ## lo selcu'a pe `prctl` ge'u zi'e poi rinka lo nu le vi pruce cu kurji ro pruce poi selkra le
     ##     vi pruce ku'o zi'e poi lo rirni be ke'a cu morsi
+  const PATH_CHILDREN = "/proc/thread-self/children"
+    ## lo datnyvei poi `Linux` cu liste ne'i ke'a ro pruce poi le vi pruce cu kurji ke'a
   proc prctl(option: cint, value: culong): cint {.importc, header: "<sys/prctl.h>".}
     ## galfi pa selkai be le vi pruce
     ##   .i le fancu cu korbi `Nim` `C`
@@ -164,18 +180,45 @@ proc serve(
     except OSError: return
 
 
-proc endGroup(process: Process) =
-  ## catra ro pruce pe le girzu poi `Chromium` jatna ke'a ku'o gi'e cpacu lo fanmo be ro le pruce ba
-  ##     lo nu catra
-  ##   .i se ki'u bo no pruce cu ciska fi le vreji ba lo nu cpacu lo fanmo
-  ##   .i lo nu cpacu lo fanmo cu sisti va'o `ECHILD` noi fasnu ca lo nu le girzu cu vasru no pruce
+proc drain(handle: FileHandle, written: var string) =
+  ## tcidu gi'e vimcu ro se ciska poi denpa ne'i le tubnu po'u `handle` gi'e ralte le romoi be ri
+  ##   .i ki'u bo da'i pa tubnu poi mulno cu denpa ro nu cpedu pe lo papri poi cnino
+  ##   .i `Chromium` cu ciska lo notci be ro nu lo papri cu merli lo se mipri
+  ##   .i ti denpa no da ki'u lo nu `O_NONBLOCK` cu jitro le tubnu to `runPage` toi
+  var bytes = newString(WRITTEN_MOST)
+  while true:
+    let count = read(handle, addr bytes[0], bytes.len)
+    if count <= 0: return
+    written.add bytes[0..<count]
+    if written.len > WRITTEN_MOST: written = written[^WRITTEN_MOST .. ^1]
+
+
+proc endChildren(id: Pid) =
+  ## catra le pruce .a ro pruce pe le girzu poi `id` cu sinxa ke'a ku'o gi'e cpacu lo fanmo be ri
+  ##   .i lo nu cpacu lo fanmo cu sisti va'o `ECHILD` noi fasnu ca lo nu no pruce cu stali
   ##   .i va'o lo nu pa sinxa cu rinka lo nu le nu cpacu cu sisti kei le fancu cu rapyde'a
+  discard kill(id, SIGKILL)
+  var status: cint
+  while waitpid(id, status, 0) > 0 or errno == EINTR: discard
+
+
+proc endAll(process: Process) =
+  ## catra ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro le pruce ba lo nu catra
+  ##   .i se ki'u bo no pruce cu ciska fi le vreji ba lo nu cpacu lo fanmo
+  ##   .i pa sinxa cu catra ro pruce pe le girzu poi `Chromium` jatna ke'a
+  ##   .i lo pruce pe pa drata girzu cu klama le vi pruce ca lo nu lo rirni be ke'a cu morsi
+  ##   .i se ki'u bo le fancu cu catra ro pruce poi le vi pruce cu kurji ke'a ca lo nu su'o pruce cu
+  ##       stali
   let group = Pid(-process.processID)
   discard kill(group, SIGKILL)
   discard process.waitForExit()
-  var status: cint
-  while waitpid(group, status, 0) > 0 or errno == EINTR: discard
+  group.endChildren
   process.close()
+  when defined(linux):
+    while true:
+      let ids = PATH_CHILDREN.readFile.splitWhitespace
+      if ids.len == 0: break
+      for id in ids: Pid(id.parseInt).endChildren
 
 
 proc runPage*(
@@ -185,7 +228,7 @@ proc runPage*(
   ##     ku'o bu'u lo judri be le datnyvei
   ##   .i rinka lo nu `Chromium` cfari bu'u le papri
   ##   .i jarco lo selsku be le papri ca lo nu le papri cu cusku lo fanmo be vo'a kei .a lo nu le
-  ##       rairtei cu mulno
+  ##       rairtei cu mulno kei .a lo nu `Chromium` cu sisti
   ##   .i `window` cu du le ni le canko cu ganra ce'o le ni ri sraji
   let
     run = new RunPage
@@ -195,24 +238,46 @@ proc runPage*(
   when defined(linux):
     if prctl(OPTION_SUBREAPER, 1) != 0: raiseOSError(osLastError())
   server.listen(Port(0), ADDRESS_LOOPBACK)
-  removeDir(profile)
-  createDir(profile)
-  let
-    address = "http://" & ADDRESS_LOOPBACK & ":" & $int(server.getPort) & "/"
-    process = startProcess(
-      chromium,
-      args = @FLAGS_CHROMIUM &
-        @["--window-size=" & window, "--user-data-dir=" & profile, address],
-      # ne'i `POSIX` `poDaemon` rinka lo nu le pruce cu jatna pa girzu pe vo'a
-      options = {poStdErrToStdOut, poDaemon},
-    )
-    start = now()
-  asyncCheck server.serve(run, page, root, @headers)
-  while not run.is_done and now() - start < TIMEOUT_PAGE and process.running: poll(20)
-  process.endGroup()
-  server.close()
-  removeDir(profile)
-  if not run.is_done:
-    run.lines.add "le papri cu bilga lo ka cusku lo fanmo pu lo nu `" & $TIMEOUT_PAGE &
-        "` cu mulno .i ku'i cusku no da"
+
+  # sabji ro da poi le papri cu cpedu ke'a gi'e ba bo sisti ro pruce gi'e vimcu le vreji
+  #   .i `poll` cu renro ro srera poi pa nu spuda cu renro ke'a
+  #   .i `startProcess` cu renro lo srera va'o lo nu `Chromium` na ka'e cfari
+  #   .i se ki'u bo le nu sisti kei .e le nu vimcu cu fasnu ca ji'a la'e di'u
+  try:
+    removeDir(profile)
+    createDir(profile)
+    let
+      address = "http://" & ADDRESS_LOOPBACK & ":" & $int(server.getPort) & "/"
+      process = startProcess(
+        chromium,
+        args = @FLAGS_CHROMIUM &
+          @["--window-size=" & window, "--user-data-dir=" & profile, address],
+        # ne'i `POSIX` `poDaemon` rinka lo nu le pruce cu jatna pa girzu pe vo'a
+        options = {poStdErrToStdOut, poDaemon},
+      )
+      start = now()
+    var written: string
+    try:
+      if fcntl(process.outputHandle, F_SETFL, O_NONBLOCK) == -1: raiseOSError(osLastError())
+      asyncCheck server.serve(run, page, root, @headers)
+      while not run.is_done and now() - start < TIMEOUT_PAGE and process.running:
+        poll(20)
+        process.outputHandle.drain(written)
+
+      # jarco lo krinu be lo nu le papri na cusku lo fanmo
+      if not run.is_done:
+        process.outputHandle.drain(written)
+        run.lines.add(
+          if process.running:
+            "le papri cu bilga lo ka cusku lo fanmo pu lo nu `" & $TIMEOUT_PAGE &
+              "` cu mulno .i ku'i cusku no da"
+          else:
+            "`Chromium` cu bilga lo nu sisti ba lo nu le papri cu cusku lo fanmo .i ku'i pu " &
+              "sisti sepi'o le famna'u po'u li " & $process.peekExitCode & " .i le romoi se " &
+              "ciska be ri cu du `" & written.strip & "`"
+        )
+    finally: process.endAll()
+  finally:
+    server.close()
+    removeDir(profile)
   run[]

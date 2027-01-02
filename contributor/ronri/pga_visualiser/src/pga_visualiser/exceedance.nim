@@ -1,8 +1,8 @@
-## Read how often frame runs long: marks, bands and axis of curve of frame times.
+## Read how often frame runs long: reference lines, bands and axis of curve of frame times.
 ##   Line of last frame times shows when frame ran long, and this curve shows how often.
 ##     Curve gives share of frames under each duration, so it climbs from fastest to slowest.
 ##   Page and window draw it from here, each on canvas of its own (repository issue 1760).
-##     Rates, colours, extent, glide and order in which marks give way are one thing on both.
+##     Rates, colours, extent, glide and what gives way to what are one thing on both.
 ##     Each front-end measures its own labels, since only it knows its font face.
 ##   Shares come from tally, which keeps time of each frame; see `BUCKETS`.
 ##   Nothing here draws, and nothing here reads clock.
@@ -15,34 +15,34 @@ import ./[mesh, timings]
 
 
 
-#[ Marks and Bands ]#
+#[ Reference Lines and Bands ]#
 
 type
   Speed* {.pure.} = enum  ## Define band that duration of frame falls in, fastest first.
     Fast, Good, Fair, Poor
 
-  Mark* = object  ## Define one rate that curve is read against, and band that ends at it.
-    rate*: float  ## Name mark by rate, since duration means little to most readers.
+  LineReference* = object  ## Define one rate that curve is read against, and band that ends at it.
+    rate*: float  ## Name line by rate, since duration means little to most readers.
     speed*: Speed
 
 const  #  Fix rates that reader aims at, and band that each closes.
-  RATE_MARK_SLOWEST = 1.0
+  RATE_LINE_SLOWEST = 1.0
     ## Close last band here, so frame of second has ruler: load of largest demo is such frame.
-  MARKS* = [
-    Mark(rate: RATE_FRAME_FAST, speed: Speed.Fast),
-    Mark(rate: RATE_FRAME_LEAST, speed: Speed.Good),
-    Mark(rate: 60, speed: Speed.Fair),
-    Mark(rate: 30, speed: Speed.Poor),
-    Mark(rate: 15, speed: Speed.Poor),
-    Mark(rate: 10, speed: Speed.Poor),
-    Mark(rate: 5, speed: Speed.Poor),
-    Mark(rate: RATE_MARK_SLOWEST, speed: Speed.Poor),
+  LINES_REFERENCE* = [
+    LineReference(rate: RATE_FRAME_FAST, speed: Speed.Fast),
+    LineReference(rate: RATE_FRAME_LEAST, speed: Speed.Good),
+    LineReference(rate: 60, speed: Speed.Fair),
+    LineReference(rate: 30, speed: Speed.Poor),
+    LineReference(rate: 15, speed: Speed.Poor),
+    LineReference(rate: 10, speed: Speed.Poor),
+    LineReference(rate: 5, speed: Speed.Poor),
+    LineReference(rate: RATE_LINE_SLOWEST, speed: Speed.Poor),
   ]
-    ## List marks in rising order of duration, which `speedAt` walks in.
+    ## List reference lines in rising order of duration, which `speedAt` walks in.
     ##   Least workable rate closes good band, and twice that rate closes fast one.
-    ##   Marks past 60 share poor band on purpose: each is rate that Architect asked for, and no
+    ##   Lines past 60 share poor band on purpose: each is rate that Architect asked for, and no
     ##       band of its own.
-    ##   Cost: window with one-second frame stretches axis until four fastest marks crowd into
+    ##   Cost: window with one-second frame stretches axis until four fastest lines crowd into
     ##       its first tenth. It clears as that frame ages out.
   LUT_COLOUR_BY_SPEED*: array[Speed, Rgba] = [
     Speed.Fast: Rgba(red: 0.239, green: 0.557, blue: 0.878, alpha: 1.0),
@@ -57,14 +57,14 @@ const  #  Fix rates that reader aims at, and band that each closes.
     ##   Fair and poor stand 7.7 apart under deuteranopia, which wants second sign: labelled line
     ##       closes each band.
 
-func milliseconds*(mark: Mark): float = 1000.0 / mark.rate
-  ## Give duration of frame at rate of mark.
+func milliseconds*(line: LineReference): float = 1000.0 / line.rate
+  ## Give duration of frame at rate of line.
 
 
 func speedAt*(milliseconds: float): Speed =
   ## Name band that duration falls in.
-  for mark in MARKS:
-    if milliseconds < mark.milliseconds: return mark.speed
+  for line in LINES_REFERENCE:
+    if milliseconds < line.milliseconds: return line.speed
   Speed.Poor
 
 
@@ -73,9 +73,9 @@ func speedAt*(milliseconds: float): Speed =
 
 const  #  Fix durations that shares are asked at.
   MILLISECONDS_BUCKET* = 0.5  ## Set span of one bucket, which tells 16.7 ms from 17.2.
-  BUCKETS* = int(ceil(1000.0 / RATE_MARK_SLOWEST / MILLISECONDS_BUCKET)) + 1
-    ## Reach one bucket past slowest mark, since axis runs only as far as slowest bucket.
-    ##   So mark past last bucket would never show.
+  BUCKETS* = int(ceil(1000.0 / RATE_LINE_SLOWEST / MILLISECONDS_BUCKET)) + 1
+    ## Reach one bucket past slowest line, since axis runs only as far as slowest bucket.
+    ##   So line past last bucket would never show.
   DURATIONS* = block:
     ## List duration that opens each bucket, as `Tally.shares` takes them.
     var durations: array[BUCKETS, float]
@@ -107,13 +107,13 @@ func tail*(shares: openArray[float]): float =
 #[ Axes ]#
 
 const  #  Fix extent of axis, and how it follows frames.
-  SHARE_MARK_LEAST = 0.86
-    ## Stand mark of 30 this far along narrowest axis, so its label has room right of it.
+  SHARE_LINE_LEAST = 0.86
+    ## Stand line of 30 this far along narrowest axis, so its label has room right of it.
     ##   Share and no span of pixels, since width of canvas is its panel's.
   RATE_AXIS_LEAST = 30.0
-    ## Close axis no further than this mark, so fast session does not zoom into its own noise.
+    ## Close axis no further than this line, so fast session does not zoom into its own noise.
     ##   Two readings of healthy session then compare directly.
-  MILLISECONDS_AXIS_LEAST* = 1000.0 / RATE_AXIS_LEAST / SHARE_MARK_LEAST
+  MILLISECONDS_AXIS_LEAST* = 1000.0 / RATE_AXIS_LEAST / SHARE_LINE_LEAST
   MILLISECONDS_AXIS_WAIT = 400.0
     ## Wait so long before axis moves, so slow frame that comes or ages out leaves it still.
   MILLISECONDS_AXIS_EASE = 420.0  ## Ease toward extent on this constant of time.
@@ -176,38 +176,38 @@ iterator rules*(is_logarithmic: bool): Rule =
 
 
 
-#[ Placement of Marks ]#
+#[ Placement of Reference Lines ]#
 
-const  #  Fix room that labels of mark keep, in pixels.
+const  #  Fix room that labels of line keep, in pixels.
   PIXELS_HALO* = 3.0  ## Reach halo of label this far past its letters, both sides together.
   PIXELS_LABEL_OFF = 2.0  ## Set label this far off its line, or off left edge.
-  PIXELS_MARK_APART = 2.0  ## Keep ink of two marks this far apart.
+  PIXELS_LINES_APART = 2.0  ## Keep ink of two lines this far apart.
   PIXELS_ROOM_RIGHT = 14.0
     ## Write label left of its line where less than this is left right of it.
 
-type MarkPlaced* = object  ## Define where mark stands on plot, and side its labels take.
+type LinePlaced* = object  ## Define where reference line stands on plot, and side its labels take.
   is_shown*: bool
   is_label_left*: bool
   x*: float
 
 func place*(
-  widths: array[MARKS.len, float]; width_plot, milliseconds_axis, width_rules: float
-): array[MARKS.len, MarkPlaced] =
-  ## Place each mark that axis reaches, `widths` giving wider label of each.
-  ##   Mark gives way where its labels would run into slower mark beside it.
+  widths: array[LINES_REFERENCE.len, float]; width_plot, milliseconds_axis, width_rules: float
+): array[LINES_REFERENCE.len, LinePlaced] =
+  ## Place each reference line that axis reaches, `widths` giving wider label of each.
+  ##   Line gives way where its labels would run into slower line beside it.
   ##     It gives way to labels of rules too, `width_rules` wide at left edge.
-  ##     Walk runs slowest first, so mark nearer floor keeps its place.
+  ##     Walk runs slowest first, so line nearer floor keeps its place.
   ##     Curve keeps its bands, since they come from list and not from what is drawn.
   var x_ink_slower = Inf
-  for index in countdown(MARKS.high, 0):
-    let milliseconds = MARKS[index].milliseconds
+  for index in countdown(LINES_REFERENCE.high, 0):
+    let milliseconds = LINES_REFERENCE[index].milliseconds
     if milliseconds > milliseconds_axis: continue
     let
       x = round(milliseconds / milliseconds_axis * width_plot) + 0.5
       reach = PIXELS_LABEL_OFF + PIXELS_HALO + widths[index]
       is_left = x + PIXELS_ROOM_RIGHT >= width_plot
       (ink_left, ink_right) = if is_left: (x - reach, x) else: (x, x + reach)
-    if ink_right + PIXELS_MARK_APART > x_ink_slower: continue
-    if ink_left < PIXELS_LABEL_OFF + width_rules + PIXELS_MARK_APART: continue
+    if ink_right + PIXELS_LINES_APART > x_ink_slower: continue
+    if ink_left < PIXELS_LABEL_OFF + width_rules + PIXELS_LINES_APART: continue
     x_ink_slower = ink_left
-    result[index] = MarkPlaced(is_shown: true, is_label_left: is_left, x: x)
+    result[index] = LinePlaced(is_shown: true, is_label_left: is_left, x: x)

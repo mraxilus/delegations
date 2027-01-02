@@ -6,13 +6,17 @@
 ##   Lojban counts as `Topic: number`, since it has no plural.
 ##     Cost of Lojban: such line is label, and no sentence that person could say aloud.
 ##
-##   False language dresses each message in brackets, and makes it longer.
-##     Drive reads page in it: word with no brackets came past table, and long one leaves its box.
+##   False language puts each message between two marks, and makes it longer (`glazier/words`).
+##     Drive reads page in it: word with no marks came past table, and long one leaves its box.
+##     Suite reads sources too, for each word that they write themselves (`tests/test_shown.nim`).
 ##     It is build flag and no member of `Language`, since member would ship with page.
 
 {.experimental: "strictFuncs".}
 
-import std/[math, strformat, strutils]
+import std/[math, options, strformat, strutils]
+
+when not defined(js) or defined(works.is_false_language):  # Page that ships reads none of it.
+  import pkg/glazier/words as longer
 
 import ../src/works/[faults, stages]
 
@@ -29,9 +33,8 @@ type  #  Define words of page by message and language.
     Lojban = "jbo"
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by place that shows it.
-    # Name of page in browser, path above its heading, its head, and text that search of claude.ai
-    # reads.
-    Title, NameRepository, NameDomain, NameProject, HeadPage, Lead, Search
+    # Path above heading of page, its head, and text that search of claude.ai reads.
+    NameRepository, NameDomain, NameProject, HeadPage, Lead, Search
     # Control of languages: name that person hears.
     HeadLanguages
     # Pictures: name on button, and line under picture.
@@ -66,6 +69,7 @@ type  #  Define words of page by message and language.
     # Text of settings file, and acts on it.
     HeadSettings, LineSettings, NameSettingsSave, NameSettingsOpen, NameSettingsReset
     NameSettingsBefore, LineSettingsForeign, LineKeyUnknown
+    LineFileUnread, LineDialogAbsent  # Title of window tells these two, for its dialog.
     # Views that person keeps: list, acts on it, and what is wrong with view of file.
     HeadViews, LineViews, NameViewKeep, NameViewRemove, NameViewBefore
     NameViewsSave, NameViewsOpen, NameViewsOut, NameViewsBroken
@@ -79,9 +83,7 @@ type  #  Define words of page by message and language.
 const  #  Hold first language, words of each message, and message of each picture and fault.
   LANGUAGE_FIRST* = Language.English
     ## Hold language that build fills page with, and that page shows where no better one is known.
-  MESSAGES_NAMES = {
-    Message.Title, Message.NameRepository, Message.NameDomain, Message.NameProject
-  }
+  MESSAGES_NAMES = {Message.NameRepository, Message.NameDomain, Message.NameProject}
     ## Hold names of pages, which each language writes alike; no other row repeats cell.
   LUT_NAME_BY_LANGUAGE: array[Language, string] = [
     Language.English: "English",
@@ -89,10 +91,6 @@ const  #  Hold first language, words of each message, and message of each pictur
   ]
     ## Hold name of each language in that language, by which person finds their own (XIII.7).
   LUT_WORDS_BY_MESSAGE*: array[Message, Words] = [
-    Message.Title: [
-      Language.English: "Delegations › Curator › Teacher",
-      Language.Lojban: "Delegations › Curator › Teacher",
-    ],
     Message.NameRepository: [
       Language.English: "Delegations",
       Language.Lojban: "Delegations",
@@ -533,6 +531,15 @@ const  #  Hold first language, words of each message, and message of each pictur
       Language.English: "No key has this name. Write it as P, Comma or Ctrl+Shift+K.",
       Language.Lojban: "no batke cu se cmene le valsi .i mu'a zoi gy. Ctrl+Shift+K .gy.",
     ],
+    Message.LineFileUnread: [
+      Language.English: "Nobody can read that file.",
+      Language.Lojban: "no da ka'e tcidu le datnyvei",
+    ],
+    Message.LineDialogAbsent: [
+      Language.English: "No dialog opens here. Name the file as the program starts.",
+      Language.Lojban: "na ka'e cuxna pa datnyvei ne'i le vi samtci .i ko cusku le cmene be le " &
+          "datnyvei ca lo nu le samtci co'a gunka",
+    ],
     Message.HeadViews: [
       Language.English: "Kept views",
       Language.Lojban: "se ralte se catlu",
@@ -704,14 +711,11 @@ static:
 
 
 func dressed(text: string, is_false: bool): string =
-  ## Wrap words for false language, in brackets and longer, or give them as they stand.
-  ##   Longer by measure of `GUIDE.md`, How to show words: three times up to 10 letters, twice up to
-  ##       30, and half as long again past that.
-  if not is_false: return text
-  let count = (if text.len <= 10: 2 * text.len elif text.len <= 30: text.len else: text.len div 2)
-  result = "[" & text & " "
-  while result.len < text.len + count: result.add "more "
-  result = result.strip & "]"
+  ## Make words longer for false language, between two marks, or give them as they stand.
+  ##   Page that ships holds nothing of it, so script asks for false language when it is built.
+  when defined(js) and not IS_FALSE: text
+  else:
+    if is_false: text.lengthen else: text
 
 
 func words*(message: Message, language: Language, is_false = IS_FALSE): string =
@@ -795,6 +799,14 @@ func idleShown*(language: Language, name: string): string =
   of Language.Lojban: dressed(&"na cumki: {name}", IS_FALSE)
 
 
+func pressShown*(language: Language, name: string): string =
+  ## Ask person to press button themselves, by words that it shows.
+  case language
+  of Language.English:
+    dressed(&"Press “{name}” yourself. A browser lists your files only then.", IS_FALSE)
+  of Language.Lojban: dressed(&"ko danre: {name}", IS_FALSE)
+
+
 func viewShown*(
   language: Language; place: int; work: Work.Attractor..Work.Lace; turn: float; faults: int
 ): string =
@@ -828,6 +840,13 @@ func choicesShown*(language: Language, name: string, choices: openArray[string])
   case language
   of Language.English: dressed(&"{name}: {listed}", IS_FALSE)
   of Language.Lojban: dressed(&"{name}: {listed}", IS_FALSE)
+
+
+func offerShown*(language: Language, name: string): string =
+  ## Ask whether person who steps takes setting or button that they stand on.
+  case language
+  of Language.English: dressed(&"{name}?", IS_FALSE)
+  of Language.Lojban: dressed(&"se cuxna: {name}", IS_FALSE)
 
 
 func whichShown*(language: Language, names: openArray[string]): string =
@@ -913,6 +932,29 @@ func plantedShown*(language: Language, faults: int): string =
           "be ro cfila",
       IS_FALSE,
     )
+
+
+func windowShown*(
+  language: Language; work: Work.Attractor..Work.Lace; faults: int; milliseconds: Option[float]
+): string =
+  ## Say in title of window which picture it shows, its faults, and what each frame costs.
+  ##   Paused window gives no time, since it draws no frame.
+  let
+    picture = LUT_NAME_BY_WORK[work].words(language, is_false = false)
+    time = language.numberShown(milliseconds.get(0)) & SPACE_UNIT & "ms"
+  case language
+  of Language.English:
+    let
+      counted =
+        case faults
+        of 0: ""
+        of 1: ", 1 fault"
+        else: &", {language.countShown(faults)} faults"
+      timed = (if milliseconds.isSome: &": {time} in each frame" else: "")
+    dressed(&"{picture}{counted}{timed}", IS_FALSE)
+  of Language.Lojban:
+    let timed = (if milliseconds.isSome: &" · pa nu pixra: {time}" else: "")
+    dressed(&"{picture} · cfila: {language.countShown(faults)}{timed}", IS_FALSE)
 
 
 func figuresShown*(language: Language; slowest, code, interval: float): string =

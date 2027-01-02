@@ -57,15 +57,14 @@ proc go(is_back: bool) =
 
 
 proc takeKey(event: JsObject) =
-  ## Undo at Ctrl+Z, and redo at Ctrl+Shift+Z or Ctrl+Y; Command stands for Ctrl on Mac.
+  ## Go over steps by keys of `toWay`; Command stands for Ctrl on Mac.
   ##   Field that person types into keeps its own undo.
-  if event.isTyping: return
+  ##   Key that person gave to other act does that act alone.
+  if event.isTyping or event.defaultPrevented.to(bool): return
   if not (event.ctrlKey.to(bool) or event.metaKey.to(bool)) or event.altKey.to(bool): return
-  let is_shifted = event.shiftKey.to(bool)
-  case $event.key.toLowerCase().to(cstring)
-  of "z": go(is_back = not is_shifted)
-  of "y": go(is_back = false)
-  else: return
+  let way = toWay($event.key.to(cstring), event.shiftKey.to(bool))
+  if way.isNone: return
+  go(is_back = way.get == Way.Undo)
   event.preventDefault()
 
 

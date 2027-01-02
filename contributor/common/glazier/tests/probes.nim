@@ -1,6 +1,10 @@
 ## Do once what person waits on glazier for, so `koch check-costs` can count it.
 ##   That is one picture written, one frame of film under way, end of that film, and one save.
 ##   It is also first frame that shows some word or panel, one line of figures, and one font face.
+##   So is one line that is laid out, and one text that breaks anew as person resizes window.
+##   So is one frame of pane, which window draws some sixty times in each second.
+##   So is one frame of controls, which goes with it, and one motion of pointer over them.
+##   So is one letter that seeks entry of open list, with its frame.
 ##   So is one read of each kind of source for shown words, which build waits for.
 ##   Each probe takes same pixels and same text, so it does same work in each run.
 ##   Save reads path of folder that program runs in, and that of temporary files.
@@ -15,9 +19,11 @@
 import std/[options, os, oserrors, sequtils, strutils, tempfiles, times, unicode]
 
 import pkg/tallier/probes
-import ../src/glazier
-import ../src/glazier/[literals, words]
-import ./suites/[font_faces, pictures_page]
+import ../src/glazier/[
+  alternates, controls, films, glyphs, kerning, letters, lines, lists, literals, pictures, plans,
+  saves, shapes, stores, words
+]
+import ./suites/[font_faces, letter_faces, pictures_page]
 
 
 const  #  Fix size of what probes write, and names of files.
@@ -50,7 +56,23 @@ const  #  Fix what window shows: sizes in pixels, and numbers that real font fac
   LINE_FIGURES = 80  ## Count letters of line.
   (LOOKUPS, RULES) = (30, 5)
     ## Count lookups that look at neighbours, and rules of each; Commit Mono states 149 rules.
-  SECONDS_KERNED = 40  ## Count second letters that move after each first one.
+  COUNT_PRINTED = 95  ## Count printed letters of ASCII.
+  LOOKUPS_KERNED = 4  ## Count lookups that move pairs, each of two parts, as Noto Sans has them.
+  SECONDS_KERNED = 40  ## Count second letters that are listed after each first one.
+  CLASSES = 8  ## Count classes that other pairs move by.
+  POINTS_LETTER = 28  ## Count points of each letter, as those of text have.
+  (MADE_FIRST, MADE_LAST) = (ord('a'), ord('f'))
+    ## Bound letters that are made of two others, as those with marks are.
+  WIDTH_TEXT = 300.0  ## Set width of box that text breaks in, in pixels.
+  ROWS = 12  ## Count rows of list on pane, each with box and line of text.
+  ROWS_LISTED = 60  ## Count rows of list that scrolls, each with two controls.
+  LOOK_PANEL = StyleBox(
+    radius: 8,
+    ground: Colour(red: 1, green: 1, blue: 1, alpha: 0.8),
+    border: Colour(alpha: 0.2),
+    thickness: 1,
+    shadow: Shadow(colour: Colour(alpha: 0.4), y: 4, blur: 12),
+  )  ## Hold look of pane, with each part that style of box can have.
 
 
 func draw(row_first: RowFirst): seq[uint32] =
@@ -110,27 +132,58 @@ proc draw(row: Row, count: int) =
   LABELS = toSeq(1..PARTS).mapIt("select " & $it & " rows of <b>mesh</b> &amp; plane")
 
 let  #  Hold what probes write in globals, so that compiler knows none of it inside probe.
+  LABEL = "Point p and line q of office (and 42 figures) meet at infinity, or nowhere: AV To."
+  TEXT_LONG = repeat(LABEL & " ", 6)
+  WORD_LONG = repeat('a', 2_000)
   CANVAS = draw(RowFirst.Top)
   WINDOW = draw(RowFirst.Bottom)
   WINDOW_BLANK = repeat(0x20'u8, WIDTH * HEIGHT * 3)
   WINDOW_READ = WINDOW.toLights
   WINDOW_TYPED = WINDOW_READ.changed
+  NAMES_LISTED = toSeq(1..ROWS_LISTED).mapIt((if it < ROWS_LISTED: "Entry " else: "Zone ") & $it)
   TEXT = toSeq(1..PIECES).mapIt("point " & $it & " " & $(it * it) & "\n")
 
 var  #  Hold what probes make, which `main` then reads.
+  CONTROLS, CONTROLS_LIST: Controls
+  LISTS_OPEN: Lists
   FILM: Film
   FINDINGS: seq[Finding]
   LETTERS = 0
+  LINES = 0
+  OVER = 0
+  ROWS_SHOWN = 0
+  SHOWN = 0
+  TOP = 0.0
 
 
 func buildFace(): seq[uint8] =
   ## Build font face whose tables are about as large as those of text and of figures.
-  ##   Glyphs have codes of ASCII.
-  var pairs, lookups: seq[seq[uint8]]
-  for first in ' '..'~':
-    var set = words(SECONDS_KERNED)
-    for i in 0..<SECONDS_KERNED: set.add words(ord(' ') + 2 * i, ord(first) - 2 * i)
-    pairs.add build([n(1), to(listed(ord(first))), n(4), n(0), n(1), to(set)])
+  ##   Glyphs have codes of ASCII, and all but few of them outlines of their own.
+  var moves, lookups: seq[seq[uint8]]
+  for i in 0..<LOOKUPS_KERNED:
+    # List pairs of some first letters one by one, and move those of any letter by classes.
+    let firsts = toSeq(ord('!') + i .. ord('~')).filterIt(
+      (it - ord('!') - i) mod LOOKUPS_KERNED == 0
+    )
+    var
+      listed_pairs = @[n(1), to(listed(firsts)), n(ADVANCE), n(0), n(firsts.len)]
+      classed_pairs = @[
+        n(2), to(ranged((ord(' '), ord('~')))), n(ADVANCE), n(0),
+        to(
+          words(1, ord(' '), COUNT_PRINTED) & words(toSeq(0..<COUNT_PRINTED).mapIt(it mod CLASSES))
+        ),
+        to(
+          words(1, ord(' '), COUNT_PRINTED) &
+          words(toSeq(0..<COUNT_PRINTED).mapIt(it div 9 mod CLASSES))
+        ),
+        n(CLASSES), n(CLASSES),
+      ]
+    for first in firsts:
+      var set = words(SECONDS_KERNED)
+      for j in 0..<SECONDS_KERNED: set.add words(ord(' ') + 2 * j, first - 2 * j)
+      listed_pairs.add to(set)
+    for j in 0 ..< CLASSES * CLASSES: classed_pairs.add n(j - 2 * i)
+    moves.add lookup(2, listed_pairs.build, classed_pairs.build)
   for i in 0..<LOOKUPS:
     var rules: seq[seq[uint8]]
     for j in 0..<RULES:  # Rule asks for one letter of two before it and after it.
@@ -144,12 +197,29 @@ func buildFace(): seq[uint8] =
       )
     lookups.add lookup(6, rules)
   lookups.add lookup(1, build([n(1), to(ranged((ord('0'), ord('~')))), n(1)]))
-  fontFace(
-    {
-      "GPOS": layout([("kern", @[0])], [lookup(2, pairs)]),
-      "GSUB": layout([("calt", toSeq(0..<LOOKUPS))], lookups),
+  lookups.add lookup(4, joined((ord('f'), ord('i'), ord('~'))))
+
+  # Draw each letter as curve around place of its own, and few as two others.
+  var shapes: seq[seq[uint8]]
+  for glyph in 0..ord('~'):
+    if glyph in MADE_FIRST..MADE_LAST:
+      shapes.add composed([at(ord('o'), 0, 0), at(ord('.'), 200, 300 + glyph)])
+      continue
+    var dots: seq[Dot]
+    for i in 0..<POINTS_LETTER:
+      dots.add (40 * i mod 500 + glyph, 25 * (i * i mod 29), i mod 3 != 1)
+    shapes.add outlined([dots])
+  Built(
+    ascent: 800,
+    descent: 200,
+    advances: toSeq(0..ord('~')).mapIt(400 + it),
+    glyphs: shapes,
+    letters: segmented([(ord(' '), ord('~'), ord(' '))]),
+    others: @{
+      "GPOS": layout([("kern", toSeq(0..<LOOKUPS_KERNED))], moves),
+      "GSUB": layout([("calt", toSeq(0..<LOOKUPS)), ("liga", @[LOOKUPS + 1])], lookups),
     }
-  )
+  ).build
 
 
 let  #  Hold what window draws in globals too.
@@ -162,8 +232,12 @@ var  #  Hold rooms that program keeps, since they are too large for stack.
   ROOM: Area
   KERNING: Kerning
   ALTERNATES: Alternates
+  FACES: array[1, FontFace]
+  LINE: Line
+  STEPS: seq[StepOutline]
   GLYPHS: Glyphs
   FIGURES: array[LINE_FIGURES, uint16]
+  PLAN: Plan
   PIXELS: array[PATCH_PANEL.width*PATCH_PANEL.height, uint8]
 
 
@@ -258,6 +332,89 @@ proc readFace() {.apart.} =
   KERNING.read(FACE, GLYPHS)
   ALTERNATES.read(FACE)
 
+proc readFaceText() {.apart.} = FACES[0].read(FACE)
+  ## Read font face that text is set in, as start of program does.
+
+
+proc readOutlines() {.apart.} =
+  ## Read outline of each printed letter, as first frame that shows it does.
+  for glyph in ord('!')..ord('~'): FACES[0].outline(uint16(glyph), STEPS)
+
+proc layLine() {.apart.} = LINE.lay(FACES, Style(size: SIZE_LETTER), LABEL)
+  ## Lay out one line of text, as change of any word does.
+
+
+proc addFrame(across: float) =
+  ## Add panel with list, line with halo and curve that stands so far to right, as one frame.
+  const (dark, blue) = (Colour(alpha: 1), Colour(blue: 1, alpha: 0.9))
+  PLAN.begin(1, (1440, 900))
+  PLAN.addBox((20.0, 20.0, 260.0, 300.0), LOOK_PANEL)
+  PLAN.beginCut (20.0, 20.0, 260.0, 300.0)
+  for row in 0..<ROWS:
+    let y = 30 + 24 * float(row)
+    PLAN.addBox((26.0, y, 248.0, 20.0), StyleBox(radius: 4, ground: blue))
+    PLAN.addText(FACES, LINE, 32, y, dark)
+  PLAN.endCut
+  PLAN.beginFade(0.5)
+  PLAN.addHalo(FACES, LINE, 400, 40, blue, reach = 1)
+  PLAN.addText(FACES, LINE, 400, 40, dark)
+  PLAN.endFade
+  PLAN.addLine(CURVE.mapIt(Place(x: it.x + across, y: it.y)), blue, 1.5)
+  PLAN.clean
+
+proc addFrameFirst() {.apart.} = addFrame(0)
+  ## Draw first frame of pane, which inks each letter and each corner once.
+
+proc addFrameSame() {.apart.} = addFrame(0)
+  ## Draw frame that shows same as one before it, as most frames do.
+
+proc addFrameDragged() {.apart.} = addFrame(0.3)
+  ## Draw frame whose curve alone changed, as while person drags it.
+
+
+proc layControls() {.apart.} =
+  ## Declare controls of panel, as each frame does: rows that scroll, each with two buttons.
+  CONTROLS.begin(900, 0)
+  CONTROLS.sheet("panel", (20.0, 20.0, 260.0, 300.0)):
+    CONTROLS.part("rows", (20.0, 60.0, 260.0, 260.0), 24.0 * float(ROWS_LISTED), TOP):
+      for row in 0..<ROWS_LISTED:
+        let y = 60 + 24 * float(row) - TOP
+        if CONTROLS.press("name", (26.0, y, 200.0, 20.0), KindControl.Name, row).is_over: inc OVER
+        if CONTROLS.press("remove", (230.0, y, 44.0, 20.0), index = row).is_over: inc OVER
+  CONTROLS.finish
+
+proc moveOver() {.apart.} = CONTROLS.takeMotion(240, 70, 0)
+  ## Move pointer onto button of first row, which each box above it is asked about first.
+
+
+proc layList() {.apart.} =
+  ## Declare list whose entries show, as each frame does while it stands open.
+  CONTROLS_LIST.begin(900, 0)
+  let list = LISTS_OPEN.choose(CONTROLS_LIST, "list", (20.0, 20.0, 200.0, 24.0), NAMES_LISTED, 0)
+  SHOWN = list.index_shown
+  let open = LISTS_OPEN.open(CONTROLS_LIST, (1400.0, 900.0), 24)
+  if open.isSome: (for row in LISTS_OPEN.rows(open.get): ROWS_SHOWN += int(row.is_lit) + 1)
+  CONTROLS_LIST.finish
+
+
+proc seekEntry() {.apart.} =
+  ## Seek entry by letter on open list, which asks each name before it fits last one.
+  discard CONTROLS_LIST.takeLetters("z")
+  layList()
+
+
+proc breakText() {.apart.} =
+  ## Break text anew, as each frame does while person resizes window.
+  for _ in LINE.breakLines(FACES, Style(size: SIZE_LETTER), TEXT_LONG, WIDTH_TEXT): inc LINES
+
+
+proc cutWord() {.apart.} =
+  ## Cut word that is as long as many lines, as long digest in narrow box.
+  ##   Count rises by square of its length once each part reads word to its end.
+  for _ in LINE.breakLines(
+    FACES, Style(size: SIZE_LETTER), WORD_LONG, WIDTH_TEXT, should_cut = true
+  ): inc LINES
+
 proc shapeFigures() {.apart.} = ALTERNATES.shape(FIGURES)
   ## Find forms of letters of one line, as each frame does for each line of figures.
 
@@ -338,6 +495,33 @@ proc main() =
   readFace()
   doAssert KERNING.move(Rune('A'), Rune('"')) != 0, "Font face must move pair."
   shapeFigures()
+
+  # Lay line out, and break text that fills several.
+  readFaceText()
+  readOutlines()
+  doAssert STEPS.len > 0, "Letter must have outline."
+  layLine()
+  doAssert LINE.letters.len in 1..<LABEL.len, "Line must join `fi`; got `" & $LINE.letters & "`."
+  addFrameFirst()
+  let ranks = PLAN.stores.mapIt(it.rank)
+  addFrameSame()
+  doAssert PLAN.stores.mapIt(it.rank) == ranks and ranks[0] > 10, "Same frame must ink nothing."
+  addFrameDragged()
+  doAssert PLAN.stores[Stay.Moving].rank > ranks[1], "Curve that moves must be inked anew."
+  layControls()
+  moveOver()
+  layControls()
+  doAssert OVER == 1, "Pointer must stand over one button; got `" & $OVER & "`."
+  CONTROLS_LIST.unfold "list"
+  for _ in 1..2: layList()
+  doAssert ROWS_SHOWN == 2 * (ROWS_MOST + 1), "Entries must show; got `" & $ROWS_SHOWN & "`."
+  seekEntry()
+  doAssert SHOWN == ROWS_LISTED - 1, "Letter must find last name; got `" & $SHOWN & "`."
+  breakText()
+  doAssert LINES > 6, "Text must break; got `" & $LINES & "` lines."
+  LINES = 0
+  cutWord()
+  doAssert LINES > 40, "Word must be cut; got `" & $LINES & "` lines."
   for probe in [inkWord, inkWordHaloed, inkPanel, inkStrip, inkCurve]:
     PIXELS.reset
     probe()

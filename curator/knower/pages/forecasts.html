@@ -2,13 +2,15 @@
 <!-- Page of knower: how well each delegate forecasts, measured as superforecasters are (#2012).
        Page runs no script: build draws each part from logs of claims (`app/drawing.nim`).
        Shell holds no word: `@WORD:<Message>@` takes words of `app/shown.nim`, `@PART:<Part>@` part
-       of `app/drawing.nim`, and `@LANGUAGE@` tag of their language. `@EMBED:<file>@` takes font
-       face of store. Build replaces each before page ships (`tools/page.nim`).
+       of `app/drawing.nim`, and `@LANGUAGE@` tag of their language. `@TITLE@`, `@PATH@`
+       and `@NAME@` take title of page, path over its name and that name, from tables of pages.
+       `@EMBED:<file>@` takes font face of store. Build replaces each before page ships
+       (`tools/page.nim`).
        Page follows theme of viewer, or of system where viewer names none. -->
 <html lang="@LANGUAGE@">
 <head>
 <meta charset="utf-8">
-<title>@WORD:Title@</title>
+<title>@TITLE@</title>
 <meta name="claude:search" content="@WORD:Search@">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -57,9 +59,9 @@ i { font-style: normal; }
 
 /* Head: path, then finding, curve of all delegates, and its four figures.
    Heading is finding and names no project, so path ends with its name. Who hears page skips mark
-   between names. Browser that knows no text for them keeps first `content`. */
-.path { display: flex; flex-wrap: wrap; color: var(--soft); font-size: 15px; }
-.path span::before { content: "›"; content: "›" / ""; margin-inline: 8px; }
+   between names. */
+.path { color: var(--soft); font-size: 15px; }
+.path nav { display: inline; }
 .top h1 { margin-top: 10px; }
 .top .counts { margin-top: 12px; color: var(--soft); }
 .story { display: grid; grid-template: "curve read" auto "curve figures" 1fr
@@ -204,11 +206,7 @@ td b { float: left; width: 40px; font: 400 14px/38px var(--mono); text-align: ri
 </head>
 <body>
 <header class="band-page top" lang="@LANGUAGE@">
-<nav class="path">
-<a href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c">@WORD:NameRepository@</a>
-<span>@WORD:NameDomain@</span>
-<span>@WORD:NameProject@</span>
-</nav>
+<div class="path">@PATH@<span aria-hidden="true"> › </span><span>@NAME@</span></div>
 <h1>@PART:Headline@</h1>
 <p class="counts">@PART:Counts@</p>
 <div class="story">

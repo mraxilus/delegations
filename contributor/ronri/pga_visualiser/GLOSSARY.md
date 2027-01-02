@@ -1,7 +1,7 @@
 # pga_visualiser
 
 The words that this project uses for itself. They are the parts of a drawn object, the
-states a pointer can put it in, and the machinery that decides where each mark goes. Only
+states a pointer can put it in, and the machinery that decides where each outline goes. Only
 terms specific to this visualiser belong here. The vocabulary of the algebra itself belongs to
 the `pga` library, and the words of the repository are in the top-level `GLOSSARY.md`.
 
@@ -68,10 +68,10 @@ A translucent fill: a plane's disc, or the whole-sky dome. A veil writes no dept
 blend in the order they are drawn.
 _Avoid_: wash, glaze, fill, translucent
 
-**Marker**:
-The outline drawn around a selected or hovered object, shaped to echo what it surrounds. Not
-a mark, which is a line on a diagnostics chart.
-_Avoid_: highlight, halo, indicator, selection ring
+**Outline**:
+What is drawn around a selected or hovered object, and shaped to echo it. The two rails beside a
+line are an outline too, though they enclose nothing.
+_Avoid_: marker, highlight, halo, indicator, selection ring
 
 **Preview**:
 Anything drawn before it is committed. That is the object under edit, at the size it is
@@ -209,11 +209,10 @@ The curve reading how often a frame ran longer than a given time. A tail measure
 average.
 _Avoid_: percentile, histogram, distribution
 
-**Mark**:
+**Reference line**:
 A labelled line on a diagnostics chart at a known frame rate, drawn so a reading can be
-placed against it. Nothing is held to a mark: the goal is as fast as possible, not a
-budget. Not a marker, which rings an object in the view.
-_Avoid_: budget, threshold, target, goal
+placed against it. Nothing is held to it: the goal is as fast as possible, not a budget.
+_Avoid_: mark, budget, threshold, target, goal
 
 **PGA share**:
 The share of a front-end's busy time that runs inside PGA, the reference library, as a sampling

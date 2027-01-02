@@ -36,6 +36,8 @@ const
   BYTES_WORD = 4  ## Write program by words, as memory of board takes it.
   BYTES_PAGE* = 0x1000'u32  ## Erase memory by so many bytes, as board takes no less.
   BYTES_LEAST = 0x100'u32  ## Take no program that is shorter than its own list of interrupts.
+  MS_LAST* = 2_000'u32
+    ## Let band start new program so long after it was found right, so recorder can read that.
   MEMORY = 0x2000_0000'u32 .. 0x2004_0000'u32
     ## Hold where working memory of either board lies, whose end stack may start at.
 
@@ -51,13 +53,13 @@ type
     None,
     Begin,  ## Say that head follows.
     Piece,  ## Say that place of piece follows, in four bytes, and then piece itself.
-    End  ## Say that all came, so band can check it and put it in place.
+    End  ## Say that all came, so band can check it, and start it next.
 
   Standing* {.pure.} = enum  ## Define how far band is, by number that it tells.
     None, Taking,
     Refused,  ## Say that band takes no such program, or takes none now.
     Broken,  ## Say that checksum of what came is another one.
-    Whole  ## Say that band puts it in place next, and starts anew.
+    Whole  ## Say that band starts it next.
 
   Progress* = object  ## Define head that band took, and how much of program came.
     head*: Head

@@ -23,10 +23,10 @@
 ##   [boundary, camera, euclid, scene, tessellate] -> picking
 ##   [boundary, scene, tessellate] -> storyboard
 ##   [boundary, camera, format, picking, scene, tessellate, wording] -> interaction
-##   [boundary, camera, picking, tessellate] -> marker
+##   [boundary, camera, picking, tessellate] -> outline
 ##   [interaction, picking] -> fingers
 ##   [interaction, scene, wording] -> help
-##   [marker, scene] -> selection
+##   [outline, scene] -> selection
 ##   [boundary, camera, picking, scene, selection, tessellate] -> framing
 ##
 ##   |------------------|--------------------------------------------------------------|
@@ -54,7 +54,7 @@
 ##   | `storyboard`     | Scripted seeds and frames                                    |
 ##   | `interaction`    | Drags, taps and what release applies                         |
 ##   | `fingers`        | What fingers on view ask for, from landing to lift           |
-##   | `marker`         | Selection rings, rails, comets and label placement           |
+##   | `outline`        | Selection rings, rails, comets and label placement           |
 ##   | `help`           | Rows front-end shows, and keys they name                     |
 ##   | `selection`      | What is picked, and revision that says so                    |
 ##   | `framing`        | Aiming camera at what was chosen                             |
@@ -65,12 +65,12 @@
 when compileOption("profiler"): import std/nimprof
 
 import ./pga_visualiser/[
-  boundary, camera, euclid, exceedance, fingers, format, framing, help, history, interaction,
-  marker, mesh, message, neighbourhood, objects, orrery, picking, ramp, scene, selection,
-  starfield, storyboard, tessellate, timings, wording,
+  boundary, camera, euclid, exceedance, fingers, format, framing, help, history, interaction, mesh,
+  message, neighbourhood, objects, orrery, outline, picking, ramp, scene, selection, starfield,
+  storyboard, tessellate, timings, wording,
 ]
 
 export
-  boundary, camera, euclid, exceedance, fingers, format, framing, help, history, interaction,
-  marker, mesh, message, neighbourhood, objects, orrery, picking, ramp, scene, selection,
-  starfield, storyboard, tessellate, timings, wording
+  boundary, camera, euclid, exceedance, fingers, format, framing, help, history, interaction, mesh,
+  message, neighbourhood, objects, orrery, outline, picking, ramp, scene, selection, starfield,
+  storyboard, tessellate, timings, wording

@@ -1704,10 +1704,18 @@ ni'o le jimte cu zmadu ro selci'a poi lo prenu pu ciska ke'a gi'e mleca lo klani
   .i lo cnino cilta ne'i `Chromium` cu spofu bu'u ji'i 780 jvasni
   .i le samtci pe `C` poi na sutra cu spofu bu'u 2000 nu pilno to `nimCallDepthLimit` toi
 
-ni'o ro samtci cu to'e curmi bu'u pa stuzi
+ni'o so'a selci'a cu ponse pa stuzi be le srera ne'i ro samtci
   .i se ki'u bo lo papri .e lo jbezba cu dunda pa mintu `NIF`
+  .i ku'i va'o lo nu zo tu'e .a zo ni'o cu lidne pa jufra poi dukse kei `readText` ce'o
+      `StreamReader` ka'e cusku re stuzi
+  .i mupli fa lo'u tu'e lo klama cusku do le'u noi vasru 28 me zo nu
   .i lo selcu'a pe lo purci nu tcidu cu galfi no nu to'e curmi Verified by `suites/test_live.nim`.
   .i lo pagbu poi dukse cu se to'e curmi bu'u le stuzi be ri
+  .i le stuzi cu du le krasi be le jvasni poi dukse gi'e na du le krasi be le jufra
+      Verified by `suites/test_prose.nim`.
+  .i ku'i va'o lo nu le selcu'a pu selfa'i kei le stuzi cu du le krasi be le selcu'a
+  .i ki'u bo le selcu'a na cusku lo du'u ma kau ne'i ri cu dukse
+  .i mupli fa lo'u coi klama le'u noi vasru 28 me zo nu gi'e se srera le pamoi be ri
   .i no ju'agri poi lidne ri cu galfi le stuzi Verified by `suites/test_depth.nim`.
 
 ni'o **`NESTS_MOST` pe `grammar.nim` cu jimte lo te kancu be lo kravla poi ca'o kalri ne'i pa
@@ -1905,42 +1913,6 @@ ni'o **ro jufra poi nenri pa kravla cu se tcidu ta'i lo nu sepli** to `#1931` to
   .i le nenri selci'a cu se katna ta'i lo nu le mulselci'a cu se katna
   .i se ki'u bo le temci pe lo nu tcidu pa clani nu sitna cu zensmi lo ni ri clani
 
-ni'o le tricu cu mintu le tricu poi pa nu tcidu be le mulselci'a cu dunda ke'a
-    Verified by `suites/test_grammar.nim`.
-  .i le cipra cu jmina ro famvla poi na se ciska bu'u le stuzi poi le genturfa'i cu facki ke'a
-  .i ki'u bo pa famvla poi se ciska cu fanmo pa kravla po'o
-  .i lo mecraijva poi mulno cu se facki bu'u ro genvla ta'i lo nu sepli
-  .i se ki'u bo no valsi poi nenri cu galfi le tricu pe le sruri
-  .i de'i `2026-12-28` pa nu sisku cu liste ro cmalu selci'a poi selzba fi vo cmalu selcmi be lo
-      valsi
-  .i lo `879,364` selci'a cu nenri le liste
-  .i no selci'a poi ro kravla pe ke'a cu ponse lo famvla cu frica lo ka se curmi ma kau .a lo ka se
-      to'e curmi bu'u ma kau .a lo ka ponse le tricu
-  .i ji'a pa cunso nu sisku cu karbi le re nu tcidu bu'u `321,902` selci'a poi le gerna cu zbasu
-  .i le genturfa'i cu curmi no selci'a poi le gerna cu to'e curmi ke'a
-  .i ji'a pa nu sisku cu karbi le mivyselci'a le mulselci'a gi'e facki no nu frica bu'u `752,400` nu
-      galfi
-  .i `741,211` le selci'a cu vasru lo srera
-
-ni'o **ro nenri selci'a poi no famvla cu fanmo ke'a cu fanmo bu'u le romoi stuzi poi mapti** to
-    `settle` toi Verified by `suites/test_grammar.nim`.
-  .i le stuzi cu mapti va'o lo nu le nenri selci'a .e le sruri cu se curmi va'o lo nu fanmo vi ke'a
-  .i mupli fa lo'u lu do klama cu xamgu le'u noi le nenri selci'a be ke'a cu fanmo pu zo cu
-  .i mupli ji'a fa lo'u to na broda .i lu do klama cu xamgu le'u noi ro bavla'i valsi cu nenri zo to
-      ne'i ke'a
-  .i `CLL 19.9` cu cusku sera'a zo li'u zoi gy. it's almost never possible to elide it except at the
-      end of text .gy.
-  .i se to'e cuxna fa lo nu lo mecraijva poi mulno cu jdice le stuzi be le famvla
-  .i ki'u bo ca la'e di'u zo na ne'i lo'u to na broda le'u cu mulno le nenri selci'a
-  .i zo na ka'e du pa mulno spisa to le javni pe li 20 toi
-  .i se ki'u bo zo broda cu bartu zo to
-
-ni'o **lo famvla cu fanmo le romoi kravla poi mapti ke'a** Verified by `suites/test_grammar.nim`.
-  .i ku'i va'o lo nu le gerna cu to'e curmi le nenri selci'a pe le kravla kei .e lo nu lo sruri cu
-      claxu lo famvla kei le famvla cu fanmo le sruri
-  .i mupli fa lo'u lu lu do klama cu xamgu li'u le'u noi zo li'u cu fanmo le pamoi me zo lu ne'i
-      ke'a
-
 ni'o **le srejge pe pa jufra poi nenri pa kravla cu vasru le jufra po'o**
     Verified by `suites/test_grammar.nim`.
   .i ro drata jufra pe le nenri selci'a cu ponse le tricu poi le jufra cu dunda ke'a ta'i lo nu
@@ -1952,62 +1924,12 @@ ni'o **le srejge pe pa jufra poi nenri pa kravla cu vasru le jufra po'o**
   .i pa lerfu poi rinka lo srera cu rinka lo nu le gerna cu tcidu le jufra po'o
       Verified by `suites/test_live.nim`.
 
-ni'o **le genturfa'i cu curmi ro selci'a poi `CLL 21.1` curmi ke'a zi'e poi ro kravla pe ke'a cu
-    ponse lo famvla** Verified by `suites/test_grammar.nim`.
-  .i ku'i lo selci'a poi dukse pa jimte cu se to'e curmi
-  .i lo liste be ro cmalu selci'a be'o .e lo cunso selci'a poi le gerna cu zbasu cu cipra la'e di'u
-  .i se to'e cuxna fa lo nu lo cunso selci'a cu selzba fi po'o lo jufra pe pa liste
-  .i ki'u bo ca la'e di'u so'o basyjva cu cirko
-
-ni'o **le genturfa'i cu to'e curmi so'u selci'a poi `CLL 21.1` curmi ke'a zi'e poi pa kravla pe
-    ke'a cu claxu lo famvla** Verified by `suites/test_grammar.nim`.
-  .i mupli fa lo'u to le to broda toi le'u noi le gerna cu tcidu ke'a va'o po'o lo nu le famvla cu
-      fanmo le pamoi me zo to kei .e lo nu no valsi cu nenri le remoi me zo to
-  .i mupli ji'a fa lo'u to nu lu broda .i .i bo le'u noi le gerna cu tcidu ke'a va'o po'o lo nu le
-      nenri be zo lu cu fanmo pu lo jufra poi se to'e curmi
-  .i mupli ji'a fa lo'u coi lu pa coi le'u noi le remoi me zo coi cu ka'e jorne lo famvla poi no da
-      ciska ke'a
-  .i mupli ji'a fa lo'u coi lo prenu to broda ku .i ni'o mi klama le'u noi zo to cu fanmo pu lo
-      pagbu poi na ka'e jorne ta'i lo nu sepli
-  .i 43 lo `321,902` cunso selci'a poi le gerna cu zbasu cu go'i
-  .i no selci'a pe le selci'agri cu go'i
-  .i ji'a le genturfa'i cu cusku lo drata javni ne'i lo'u ga'o bi'i ga'o .i coi broda .i nai le'u
-  .i ki'u bo lo cmalu genvla po'o cu sinxa le selci'a poi lidne to `toContext` toi
-  .i ku'i le stuzi cu mintu
-  .i se to'e cuxna fa lo nu troci ro stuzi be ro famvla
-  .i ki'u bo lo te kancu be lo nu troci cu zenba ta'i lo tenfa
-
-ni'o **pa pagbu poi na ka'e jorne ta'i lo nu sepli cu se tcidu za'u re'u**
-    Verified by `suites/test_grammar.nim`.
-  .i ki'u bo lo cmavo be `COI` cu cpacu lo valsi poi ka'e jufra
-  .i va'o lo nu no jufra cu lidne le pagbu kei ro pagbu poi lidne ku'o .e le pagbu cu se tcidu ta'i
-      pa pagbu to `isClash` toi
-  .i mupli fa lo'u coi do .i ni'o mi klama le'u noi zo do cu jufra ne'i ke'a
-  .i ba la'e di'u le selci'a cu vasru lo jufra
-  .i se ki'u bo la'e di'u cu fasnu su'e pa roi pa selci'a
-  .i va'o lo nu lo jufra cu lidne le pagbu kei le gerna cu tcidu le pagbu ba pa jufra poi no da
-      ciska ke'a to `readAfter` toi
-  .i ba bo le jufra cu se vimcu le tricu to `cutBefore` toi
-  .i mupli fa lo'u mi klama ni'o coi broda le'u noi zo broda cu jufra ne'i ke'a
-  .i se to'e cuxna fa lo nu ro pagbu cu se tcidu fi'o kansa le bavla'i pagbu
-  .i ki'u bo ca la'e di'u lo nu rapli lo rinsa cu rinka lo nu ro pagbu cu clani zmadu le purci
-
-ni'o **`TRIES_MOST` cu jimte lo nu troci lo fanmo be lo nenri selci'a**
-    Verified by `suites/test_grammar.nim`.
-  .i pa genvla cu ponse su'e 100 nu troci
-  .i lo pagbu poi zmadu cu se to'e curmi gi'e cusku `Depth`
-  .i le genvla pe le pagbu po'o cu se kancu Verified by `suites/test_live.nim`.
-  .i ki'u bo lo mivyselci'a cu selraptcidu secau lo selci'a poi lidne le se galfi
-  .i se to'e cuxna fa lo nu kancu ro genvla pe le mulselci'a
-  .i ki'u bo ca la'e di'u le stuzi be le srera cu cenba ca lo nu pa lerfu cu se ciska
-  .i lo xancipra de'i `2026-12-27` cu kancu lo nu troci ne'i `200,000` selci'a poi selzba
-  .i pa genvla cu nitcu su'e 5 nu troci ne'i le vi selci'a
-  .i ji'a pa genvla cu nitcu su'e pa nu troci ne'i le selci'agri
-  .i ku'i pa selci'a poi vasru 40 valsi cu nitcu 159957 nu troci va'o lo nu no jimte cu zasti
-  .i jdima fa lo nu lo selci'a poi so'i kravla pe ke'a cu denpa lo famvla cu nitcu lo zmadu temci
-  .i mupli fa pa selci'a poi vasru 99 valsi .e 23 zo lu
-  .i le genturfa'i cu nitcu su'e `188 ms` lo nu tcidu ri de'i `2026-12-28`
-  .i pa nu tcidu poi na sisku lo fanmo cu nitcu su'e `4.3 ms`
+ni'o **`readGrammar` cu zbasu no srejge** to `ChartsKept.is_bare` toi
+  .i ki'u bo ri cu dunda po'o le stuzi .e le javni pe le nu to'e curmi
+  .i `readGrammarMarked` cu dunda le srejge
+  .i se ki'u bo pa nu to'e curmi cu nitcu no nu tisna be lo remoi mulcmi
+  .i de'i `2026-12-31` lo nu tcidu 178 selci'a cu nitcu `18.4 ms` gi'e nitcu `26.2 ms` va'o lo nu le
+      srejge cu se zbasu
 
 ni'o **le genturfa'i cu ralte lo tricu pe ro jufra poi nenri pa kravla**
     Verified by `suites/test_live.nim`.
@@ -2048,6 +1970,270 @@ ni'o **`DEPTH_MOST` cu jimte ro pagbu** Verified by `suites/test_grammar.nim`.
       tricu
   .i se ki'u bo lo selci'a poi pu dukse fi `DEPTH_MOST` cu ka'e se tcidu
   .i mupli fa 26 zo to poi lamji
+
+## ni'o ni'o ni'o lo fanmo be lo nenri selci'a
+
+ni'o le tricu cu mintu le tricu poi pa nu tcidu be le mulselci'a cu dunda ke'a
+    Verified by `suites/test_grammar.nim`.
+  .i le cipra cu jmina ro famvla poi na se ciska bu'u le stuzi poi le genturfa'i cu facki ke'a
+  .i ki'u bo pa famvla poi se ciska cu fanmo pa kravla po'o
+  .i lo mecraijva poi mulno cu se facki bu'u ro genvla ta'i lo nu sepli
+  .i se ki'u bo no valsi poi nenri cu galfi le tricu pe le sruri
+  .i de'i `2026-12-31` pa nu sisku cu karbi lo fanmo poi le genturfa'i cu facki ke'a ku'o lo fanmo
+      poi pa mulcmi be ro genvla cu dunda ke'a
+  .i le mulcmi cu curmi lo `362,112` cunso selci'a poi pa kravla pe ke'a cu claxu lo famvla
+  .i le genturfa'i cu to'e curmi pa le selci'a gi'e cusku lo frica fanmo re le selci'a
+  .i ro le ci selci'a cu vasru ji'a pa famvla poi se ciska
+  .i lo fanmo cu frica ji'a ne'i bi le selci'a noi zo tu'e poi no da fanmo cu nenri ke'a
+  .i ji'a pa nu sisku cu karbi le mivyselci'a le mulselci'a gi'e facki no nu frica bu'u `60,000` nu
+      galfi
+
+ni'o **lo nenri selci'a poi no famvla cu fanmo ke'a cu fanmo pu pa genvla va'o po'o lo nu le gerna
+    cu to'e curmi lo nu le genvla cu nenri le selci'a** to `settle` toi
+    Verified by `suites/test_grammar.nim`.
+  .i le cipra cu troci ro stuzi be ro fanmo gi'e karbi
+  .i mupli fa lo'u lu do klama cu xamgu le'u noi le nenri selci'a be ke'a cu fanmo pu zo cu
+  .i mupli ji'a fa lo'u to na broda .i lu do klama cu xamgu le'u noi ro bavla'i valsi cu nenri zo to
+      ne'i ke'a
+  .i se ki'u bo lo bavla'i valsi cu galfi lo fanmo va'o po'o lo nu le gerna cu bapli
+  .i `CLL 19.9` cu cusku sera'a zo li'u zoi gy. it's almost never possible to elide it except at the
+      end of text .gy.
+  .i se to'e cuxna fa lo nu lo mecraijva poi mulno cu jdice le stuzi be le famvla
+  .i ki'u bo ca la'e di'u zo na ne'i lo'u to na broda le'u cu mulno le nenri selci'a
+  .i zo na ka'e du pa mulno spisa to le javni pe li 20 toi
+  .i se ki'u bo zo broda cu bartu zo to
+  .i ji'a se to'e cuxna fa lo nu ro kravla cu ralte lo traji be lo ka clani
+  .i ki'u bo ca la'e di'u lo bavla'i valsi cu ka'e galfi lo fanmo secau lo nu le gerna cu bapli
+  .i ku'i zo tu'e poi nenri no da gi'e se fanmo no da cu ralte ro valsi poi le gerna cu curmi ke'a
+      to `mark` toi
+  .i ki'u bo lo nu troci lo drata cu rinka lo nu ro bavla'i jufra cu se tcidu za'u re'u
+
+ni'o **le gerna cu dunda le stuzi be ro fanmo** to `solve` toi
+    Verified by `suites/test_grammar.nim`.
+  .i `END` cu basti lo famvla poi selcau to `ADDITIONS` toi
+  .i `STATEMENT` .e `FRAGMENT` cu basti ro pagbu poi lidne le romoi jufra
+  .i `INNER` cu basti zo tu'e poi sruri pa pagbu poi se tcidu ta'i lo nu sepli
+  .i no da ciska le vo genvla
+  .i se ki'u bo pa nu tcidu be so'u genvla cu cipra ro stuzi poi lo fanmo cu ka'e zvati ke'a
+  .i `settle` cu cadzu le genvla gi'e xruti ca po'o lo nu pa pagbu cu to'e curmi
+  .i ro nu xruti cu muvgau pa fanmo lo stuzi poi lidne
+  .i se ki'u bo le nu cadzu cu ba fanmo
+  .i lo jufra pe lo nenri selci'a cu selraptcidu va'o po'o lo nu lo bavla'i cu nitcu ri
+      Verified by `suites/test_grammar.nim`.
+  .i ku'i va'o lo nu pa fanmo cu nenri lo pagbu poi lidne le romoi kei ro valsi cu se tcidu pa roi
+  .i ki'u bo le fanmo cu ka'e fanta lo nu lo bavla'i pagbu cu se curmi
+  .i ca lo nu pa pagbu be le mulselci'a cu se to'e curmi kei le jibni pagbu poi vasru lo kravla poi
+      claxu lo famvla cu se tcidu za'u re'u fi'o kansa le pagbu
+  .i se to'e cuxna fa lo nu pa mulcmi cu vasru ro genvla pe le selci'a
+  .i ki'u bo ca la'e di'u pa lerfu cu rinka lo nu le gerna cu tcidu ro bavla'i valsi
+  .i lo xancipra cu nitcu su'o `17 ms` lo nu tcidu 552 genvla de'i `2026-12-28`
+  .i ji'a se to'e cuxna fa lo nu troci lo fanmo bartu le gerna
+  .i ki'u bo ca la'e di'u lo te kancu be lo nu troci cu zenba ta'i lo tenfa
+  .i pa selci'a poi vasru 40 valsi cu nitcu 159957 nu troci
+
+ni'o **lo famvla cu fanmo le romoi kravla poi mapti ke'a** Verified by `suites/test_grammar.nim`.
+  .i ku'i va'o lo nu le gerna cu to'e curmi le nenri selci'a pe le kravla kei .e lo nu lo sruri cu
+      claxu lo famvla kei le famvla cu fanmo le sruri
+  .i mupli fa lo'u lu lu do klama cu xamgu li'u le'u noi zo li'u cu fanmo le pamoi me zo lu ne'i
+      ke'a
+
+ni'o **lo srera cu galfi lo fanmo be no nenri selci'a** Verified by `suites/test_grammar.nim`.
+  .i ro nenri selci'a cu fanmo bu'u le mintu stuzi ca lo nu pa mulno jufra cu basti ro srera
+  .i ki'u bo `solve` cu punji `STATEMENT` le stuzi pe ro srera
+  .i ku'i `solve` cu troci pu la'e di'u le valsi pe le srera poi nenri lo selci'a poi lo famvla cu
+      fanmo ke'a
+  .i ki'u bo le famvla cu ka'e fanmo lo sruri
+  .i le flalu na srana lo srera poi bavla'i lo pagbu poi vasru no jufra
+  .i ki'u bo lo pagbu poi go'i na curmi ro jufra
+
+ni'o **va'o lo nu le selci'a cu tordu kei pa mulcmi cu facki ro fanmo** to `solveEntire` toi
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo `solve` cu troci so'u fanmo po'o
+  .i se ki'u bo ri na facki ro fanmo poi cikre
+  .i mupli fa lo'u doi cu'e to klama ni'o le'u
+  .i ji'a lo temci be lo nu troci cu zenba fi'o sutra lo te kancu be lo nenri selci'a
+  .i mupli fa lo'u .i ni'o tu'e mi klama lu je le'u noi rapli li 12
+  .i de'i `2027-01-01` lo nu `readGrammarMarked` cu tcidu ri cu nitcu `6084 ms` ta'i lo nu troci
+      gi'e nitcu `7 ms` ta'i pa mulcmi
+  .i le mulcmi cu tcidu ji'a lo genvla poi bavla'i le srera
+  .i ki'u bo lo bavla'i ka'e galfi lo fanmo
+  .i lo selci'a poi lo famvla poi se ciska cu fanmo ke'a cu se tcidu ta'i lo nu sepli
+  .i va'o lo nu la'e di'u cu fliba kei le mulcmi cu tcidu ro valsi pe le pagbu
+  .i ki'u bo lo famvla ka'e fanmo lo sruri
+  .i lo nu troci cu stali fi lo clani po'o to `solve` .e `startAgain` toi
+
+ni'o jdima fa lo nu lo nu galfi le midju be pa kalri nu sitna cu masno zmadu
+  .i la'e di'u cu fasnu va'o po'o lo nu le sruri jufra cu claxu lo valsi
+  .i mupli fa lo nu sitna be 100 valsi be'o poi lo'u mi djica lo nu lu le'u cu lidne ke'a
+  .i de'i `2027-01-01` pa lerfu cu nitcu `7.7 ms` .e nai `3.1 ms` ne'i le midju be ri
+  .i le traji be lo'i temci be pa lerfu cu binxo `5.5 ms` fi `17 ms` ne'i le fanmo be ri
+  .i ki'u bo le mulcmi cu tcidu ro bavla'i valsi ca lo nu pa valsi cu cenba
+  .i se ki'u bo `TERMINALS_ENTIRE_MOST` .e `ITEMS_ENTIRE_MOST` cu jimte
+  .i lo selci'a poi dukse pa jimte cu se troci to `solve` toi
+  .i lo tordu selci'a cu ka'e dukse fi le remoi jimte
+  .i mupli fa lo'u doi cu'e to klama ni'o le'u noi zo klama cu rapli li 50 ne'i ke'a
+  .i se ki'u bo la'e di'u cu se to'e curmi
+  .i ji'a le mulcmi cu stali ba ro lerfu to `forgetSets` toi
+  .i ki'u bo ca la'e di'u lo nu ciska lo fanmo cu tisna so'u selcmi po'o
+  .i da'i secau la'e di'u pa lerfu cu nitcu `5.9 ms` .e nai `2.1 ms` ne'i le fanmo be lo mulno jufra
+
+ni'o le jalge be lo nu pa mulcmi cu tcidu lo genvla cu ponse pa sinxa be vo'a to `MARK_ENTIRE` toi
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo `solve` cu tcidu ji'a lo genvla poi dukse pa jimte
+  .i da'i pa sinxa be le re fancu cu rinka lo nu `isBounded` cu curmi lo genvla poi pu dukse
+  .i ca la'e di'u pa selci'a poi se tcidu za'u re'u cu se spuda lo drata srera
+  .i jdima fa lo nu so'u genvla cu se tcidu re roi
+
+ni'o **le genturfa'i cu curmi so'a selci'a poi `CLL 21.1` curmi ke'a**
+    Verified by `suites/test_grammar.nim`.
+  .i ku'i lo selci'a poi dukse pa jimte cu se to'e curmi
+  .i zo li'u ka'e fanmo le bartu me zo lu va'o ji'a lo nu le jibni ca'o kalri
+  .i mupli fa lo'u lu to klama lu cu klama ni'o tu'e nu lu klama li'u le'u
+  .i ki'u bo pa mulcmi cu tcidu ro valsi pe le pagbu secau lo nu sepli to `solveEntire` toi
+  .i lo liste be ro cmalu selci'a be'o .e lo cunso selci'a poi le gerna cu zbasu cu cipra le drata
+  .i se to'e cuxna fa lo nu lo cunso selci'a cu selzba fi po'o lo jufra pe pa liste
+  .i ki'u bo ca la'e di'u so'o basyjva cu cirko
+
+ni'o le genturfa'i cu ka'e cusku lo drata javni Verified by `suites/test_grammar.nim`.
+  .i mupli fa lo'u ga'o bi'i ga'o .i coi broda .i nai le'u
+  .i ki'u bo lo cmalu genvla po'o cu sinxa le selci'a poi lidne to `toContext` toi
+
+ni'o **pa pagbu poi na ka'e jorne ta'i lo nu sepli cu se tcidu za'u re'u**
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo lo cmavo be `COI` cu cpacu lo valsi poi ka'e jufra
+  .i va'o lo nu no jufra cu lidne le pagbu kei ro pagbu poi lidne ku'o .e le pagbu cu se tcidu ta'i
+      pa pagbu to `isClash` toi
+  .i mupli fa lo'u coi do .i ni'o mi klama le'u noi zo do cu jufra ne'i ke'a
+  .i ba la'e di'u le selci'a cu vasru lo jufra
+  .i se ki'u bo la'e di'u cu fasnu su'e pa roi pa selci'a
+  .i va'o lo nu lo jufra cu lidne le pagbu kei le gerna cu tcidu le pagbu ba pa jufra poi no da
+      ciska ke'a to `readAfter` toi
+  .i ba bo le jufra cu se vimcu le tricu to `cutBefore` toi
+  .i mupli fa lo'u mi klama ni'o coi broda le'u noi zo broda cu jufra ne'i ke'a
+  .i va'o lo nu zo tu'e cu lidne le pagbu kei le gerna cu tcidu le pagbu ne'i `INNER` .e zo tu'u to
+      `readInner` toi
+  .i mupli fa lo'u tu'e coi do joi do vau le'u noi zo joi cu jorne re sumti ne'i ke'a
+  .i ki'u bo le javni na curmi lo nu lo me `joik` cu cfari le selci'a pe zo tu'e
+  .i se to'e cuxna fa lo nu ro pagbu cu se tcidu fi'o kansa le bavla'i pagbu
+  .i ki'u bo ca la'e di'u lo nu rapli lo rinsa cu rinka lo nu ro pagbu cu clani zmadu le purci
+
+ni'o **`INNER` cu ralte ro valsi bu'u le nenri be zo tu'e** to `toSurrounded` toi
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo le famvla pe `INNER` na ka'e selcau
+  .i ku'i zo tu'e ka'e fanmo pu le famvla
+  .i mupli fa lo'u tu'e sei klama je broda do .i je tu'e le'u noi le pamoi me zo tu'e cu bilga lo nu
+      fanmo pu zo .i ne'i ke'a
+  .i ji'a lo drata zo tu'e ka'e cpacu le famvla
+  .i mupli fa lo'u tu'e coi do joi do cu broda .i je tu'e le'u noi le romoi me zo tu'e da'i cu cpacu
+      zo tu'u ne'i ke'a
+  .i se to'e cuxna fa lo nu zo tu'e cu basti `INNER`
+  .i ki'u bo ca la'e di'u lo nu tcidu cu ka'e cirko lo valsi gi'a na mulno
+  .i jdima fa lo nu le gerna cu vasru pa basyjva poi no selci'a poi se ciska cu pilno ke'a
+  .i zo tu'e poi no famvla poi se ciska cu fanmo ke'a cu fanmo pu le pamoi genvla poi na ka'e nenri
+      ke'a to `refusalAfter` toi
+  .i ba bo le srera cu stali fi pa jufra
+
+ni'o **`NESTS_MOST` cu jimte lo te kancu be lo nenri selci'a poi ca'o kalri**
+    Verified by `suites/test_grammar.nim`.
+  .i lo pagbu poi zmadu cu se to'e curmi gi'e cusku `Depth`
+  .i le genvla pe le pagbu po'o cu se kancu Verified by `suites/test_live.nim`.
+  .i ki'u bo lo mivyselci'a cu selraptcidu secau lo selci'a poi lidne le se galfi
+  .i se to'e cuxna fa lo nu kancu ro genvla pe le mulselci'a
+  .i ki'u bo ca la'e di'u le stuzi be le srera cu cenba ca lo nu pa lerfu cu se ciska
+  .i pa selci'a poi fanmo pu le bavla'i jufra na se kancu
+  .i ji'a lo selci'a poi fanmo ne'i pa jufra na se kancu va'o lo nu le pagbu cu tordu
+  .i ca lo nu le te kancu cu dukse kei pa mulcmi cu facki ro fanmo to `solveEntire` toi
+  .i ki'u bo `settle` cu facki lo fanmo ca po'o lo nu le jufra cu mulno
+  .i mupli fa lo'u lu do klama joi le'u noi rapli li 27 gi'e se curmi
+  .i `solve` cu ka'e troci ro selci'a poi ca'o kalri
+  .i se ki'u bo le temci cu zenba fi'o sutra lo te kancu be ri
+  .i mupli fa lo'u mi djica lo nu to do .i le'u noi rapli gi'e se to'e curmi
+  .i de'i `2027-01-01` da'i secau `NESTS_MOST` lo nu tcidu ri cu nitcu `99 ms` va'o lo nu rapli
+      li 40
+  .i da'i nitcu `785 ms` va'o lo nu rapli li 80
+  .i ki'u bo ro sruri cu nitcu lo valsi
+  .i se ki'u bo ro nenri cu se troci to `textsLacking` toi
+  .i no selci'a pe le selci'agri cu vasru za'u re kravla poi ca'o kalri
+
+## ni'o ni'o ni'o lo srera pe lo kalri nenri selci'a
+
+ni'o **le srera cu zvati le pamoi valsi poi no cumtricu cu tcidu ke'a** to `solveStopped` toi
+    Verified by `suites/test_grammar.nim`.
+  .i ki'u bo le fanmo cu curmi ro valsi poi lidne le srera
+  .i ca lo nu le gerna cu dunda le fanmo kei lo mecraigenvla poi no da ciska ke'a cu mulno gau le
+      lidne to `addRests` toi
+  .i mupli fa lo'u le nu lu do klama cu melbi noi le'u noi le srera cu zvati le fanmo be ke'a .e
+      nai zo cu
+  .i la ricku'i cu nitcu la'e di'u to `#2308` toi
+  .i ki'u bo `rickuhi` cu troci lo basti be ro valsi poi na zmadu le stuzi be le srera
+  .i se to'e cuxna fa lo nu le srera cu zvati le pamoi valsi poi na ka'e nenri le selci'a
+  .i ki'u bo ca la'e di'u le selci'a cu cirko lo fanmo poi pu mapti
+  .i 6013 selci'a poi pa valsi pe ke'a cu se galfi gi'e se to'e curmi cu cipra de'i `2027-01-01`
+  .i 557 le selci'a cu frica fi le re tadji
+  .i le fanmo cu mintu le fanmo pe le selci'a poi na se galfi ne'i 306 le frica ta'i le tadji poi
+      se cuxna gi'e mintu ne'i 75 le frica ta'i le drata
+  .i ku'i le stuzi be le srera na jibni zmadu le valsi poi se galfi
+  .i ri jibni zmadu ne'i 241 le selci'a ta'i le tadji poi se cuxna gi'e jibni zmadu ne'i 265 le
+      selci'a ta'i le drata
+
+ni'o le srera ka'e lidne le pamoi valsi poi no cumtricu cu tcidu ke'a
+    Verified by `suites/test_grammar.nim`.
+  .i la'e di'u cu fasnu va'o po'o lo nu lo famvla cu se ciska .a lo nu le selci'a cu dukse pa jimte
+      be `solveEntire` be'o .a lo nu le srera cu nenri zo tu'e poi ponse lo famvla gi'e ka'e fanmo
+      pu le srera
+  .i mupli fa lo'u lu re cu nanmu li'u prami do soi vo'a le'u noi le srera cu zvati zo cu ne'i ke'a
+  .i zo li'u cu fanmo le romoi kravla poi mapti
+  .i se ki'u bo le srera pe lo mulno nu sitna cu nenri ri
+  .i `reach` cu dunda le stuzi be le pamoi valsi poi no cumtricu cu tcidu ke'a va'o ro selci'a
+  .i le romoi mupli cu xankle
+  .i 77 le `180,289` cunso selci'a poi se zbasu fi `PARTS_INNER` cu go'i de'i `2027-01-01` to
+      `#2305` toi
+
+ni'o **lo srera poi no fanmo ka'e cikre ke'a cu sisti lo nu sisku** to `refusalFinal` toi
+    Verified by `suites/test_grammar.nim`.
+  .i la ricku'i cu troci so'i selci'a gi'e nitcu le stuzi be le srera po'o to `#2217` toi
+  .i ci da cu jdice lo du'u no fanmo ka'e cikre
+  .i le pamoi cu du le re liste pe `isFitting`
+  .i re genvla poi no selci'a cu curmi lo nu lamji cu jdice
+  .i ji'a lo genvla poi no selci'a ka'e fanmo bu'u ke'a cu go'i
+  .i le re liste cu selzba fi le gerna to `constructNexts` .e `constructLasts` toi
+  .i le remoi cu du `solve` noi sisku lo drata fanmo
+  .i le cimoi cu du pa mulcmi noi tcidu ro genvla to `isPassed` toi
+
+ni'o **le porsi be le ci jdice cu se krasi lo temci be le jdice** to `settle` toi
+    Verified by `suites/test_grammar.nim`.
+  .i le re liste cu pamoi
+  .i ki'u bo le re liste cu tcidu no da
+  .i va'o lo nu ro selci'a poi ca'o kalri cu vasru pa pagbu kei `isPassed` cu lidne `solve`
+  .i ki'u bo ca la'e di'u le re fancu cu tcidu le mintu genvla
+  .i va'o lo drata `solve` cu lidne
+  .i ki'u bo `solve` cu cikre ro srera be so'i selci'a
+  .i mupli fa pa selci'a poi ro jufra be ke'a cu vasru pa nenri nu sitna
+  .i da'i lo nu `isPassed` cu lidne cu masno gau lo nu tcidu ro le selci'a
+  .i ca la'e di'u `isPassed` na se pilno bu'u le fanmo be le selci'a
+  .i ki'u bo ca la'e di'u lo nu tcidu ro genvla cu masno zmadu le nu sisku
+  .i 280 selci'a cu selzba fi lo jufra pe la .tatoebas. gi'e krasi zo lu gi'e se to'e curmi de'i
+      `2027-01-01`
+  .i le re liste cu jdice fi 216 le selci'a
+  .i va'o lo nu `solve` cu facki no da kei `isPassed` cu tcidu ro genvla
+  .i jdima fa lo nu lo nu tcidu pa clani selci'a cu ka'e masno zmadu fi li ji'i `1.3`
+
+ni'o lo sruri be le srera poi no fanmo ka'e cikre ke'a cu se tcidu secau lo nu zbasu lo tricu
+    Verified by `suites/test_grammar.nim`.
+  .i va'o lo nu le gerna cu sisti ne'i pa sruri kei lo nu sisku na sisti
+  .i ki'u bo ca la'e di'u le srera be le sruri cu lidne
+  .i va'o lo nu le srera cu bavla'i le pagbu kei .e lo nu pa sruri na mulno kei lo nu sisku ji'a
+      na sisti
+  .i ki'u bo ca la'e di'u le re srera cu zvati pa stuzi
+  .i se ki'u bo le srera be le sruri cu se cusku
+  .i da'i ro sruri cu bilga lo nu mulno
+  .i se ki'u bo lo nu tcidu pa selci'a poi vasru 1700 valsi cu nitcu `10 s`
+  .i 178424 cunso selci'a cu se to'e curmi ca lo nu karbi le re tadji
+  .i le nu sisti cu galfi le javni poi se cusku ku'o ne'i 33 le selci'a
+  .i le stuzi be le srera na cenba
+  .i se to'e cuxna fa lo nu le papri ji'a cu pilno `refusalFinal`
+  .i ki'u bo le temci be pa lerfu cu na cenba ja'i pa nu merli de'i `2027-01-01`
+  .i jdima fa lo nu le papri cu vasru 25000 me `byte` ji'a
 
 ## ni'o ni'o ni'o lo prosa
 
@@ -2189,6 +2375,31 @@ ni'o re ve fendi be zoi gy. la .lauras. klama .gy. be'o po'u lo'u lau .ras. le'u
   .i ku'i le selci'a cu selsmu pa cmene po'u zoi gy. lauras .gy. noi `CLL 4.8` to'e curmi ke'a
       Verified by `suites/test_prose.nim`.
   .i ne'i lo cipra po'u `Internal: Prose`
+
+ni'o **`TextsKept` cu ralte lo valsi .e lo pagbu pe so'i simsa selci'a** to `#2285` toi
+    Verified by `suites/test_prose.nim`.
+  .i la ricku'i cu troci so'i selci'a poi frica pa valsi
+  .i se ki'u bo `readText` ka'e cpacu le jalge pe ro selci'avla .e ro pagbu poi pu se tcidu
+  .i le tcidu be lo mivyselci'a pu ralte le mintu
+  .i ca lo nu la ricku'i cu cikre 30 jufra le temci cu du `1.5 s` gi'e pu du `3.0 s` de'i
+      `2027-01-01`
+  .i `WORDS_KEPT_MOST` cu jimte le te kancu be lo valsi
+      Verified by `suites/test_stream.nim`.
+  .i `TERMINALS_KEPT_MOST` cu jimte le te kancu be lo genvla
+      Verified by `suites/test_grammar.nim`.
+  .i no da jimte le ni pa valsi cu clani
+  .i ro pagbu cu se ralte
+      Verified by `suites/test_grammar.nim`.
+  .i pa pagbu poi vasru no nenri selci'a ji'a cu go'i
+  .i ki'u bo ca la'e di'u le temci be lo nu tcidu dau jufra cu du `77 µs` gi'e na du `190 µs` de'i
+      `2027-01-01`
+  .i `readText` poi no `TextsKept` cu kansa ke'a na ralte pa pagbu poi go'i
+  .i ki'u bo da'i lo nu ralte ji'a ro le pagbu cu jmina `6%` le temci be lo nu tcidu pa jufra
+  .i se to'e cuxna fa lo nu le tcidu cu zbasu no tricu
+  .i ji'a se to'e cuxna fa lo nu le tcidu cu ralte le jalge pe ro mulselci'a
+  .i ki'u bo le temci na cenba ja'i re nu merli
+  .i ji'a se to'e cuxna fa lo nu le samtci cu ralte ta'i vo'a
+  .i ki'u bo le sisku po'o cu djuno lo du'u lo se ralte cu se nitcu ca ma kau
 
 ## ni'o ni'o ni'o lo se jorne be lo cmavo
 
@@ -4496,6 +4707,17 @@ ni'o **pa papri cu cusku sepi'o lo nu cpedu pe vo'a
   .i se ki'u bo no tarmi be lo datni cu zvati lo jbini be le papri ce le samtci pe `Nim` to
       `CONTRIBUTOR.md, Data` toi
 
+ni'o **ro lerfu ne'i le cipra cu ponse le jetnu ni ganra be vo'a** to `FLAGS_CHROMIUM` toi
+    Verified by `browser/suite_tree.nim`.
+  .i `Chromium` pe le sorcu cu jibgau le ni ganra be ro lerfu pa mulno namcu
+  .i `--font-render-hinting=none` cu sisti la'e di'u
+  .i zoi gy. Lojban trees .gy. cu pagbu le cmene be le papri
+  .i le cmene cu ganra `161 px` secau le selcu'a gi'e ganra `158.83 px` sepi'o le selcu'a
+  .i se ki'u bo da'i secau le selcu'a pa selci'a poi cliva le tanxe cu ka'e snada ne'i le cipra
+  .i le cipra cu merli pa stodi selci'a ta'i ro ci klesi be lo lerfu
+  .i ki'u bo da'i pa valsi pe le papri cu ka'e mipri le srera mu'u lo nu `letter-spacing` cu jmina
+      pa pagbu be pa `px`
+
 ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro lo srera pu lo nu le
     cusku pe ke'a selcpa**
   .i le papri pe `browser/suite_tree.nim` cu traji lo ka masno gi'e temci `38 s` de'i `2026-12-25`
@@ -4506,14 +4728,34 @@ ni'o **lo nu cipra poi cusku no fanmo pu `300 s` fliba mu'u lo papri poi renro l
 ni'o **lo nu cipra cu sisti ro pruce pe `Chromium` gi'e cpacu lo fanmo be ro pruce pu lo nu vimcu le
     vreji pe `Chromium`**
   .i `Chromium` jatna pa girzu pe vo'a
-  .i ca lo fanmo be lo nu cipra kei le samtci pe `Nim` catra ro pruce pe le girzu gi'e denpa lo nu
-      ro pruce cu morsi
+  .i `Chrome` noi mulno cu zbasu ji'a pa pruce poi jatna pa drata girzu mu'u
+      `chrome_crashpad_handler`
+  .i ca lo fanmo be lo nu cipra kei le samtci pe `Nim` catra ro pruce pe le girzu .e ro drata pruce
+      poi le samtci cu kurji ke'a ku'o gi'e denpa lo nu ro pruce cu morsi
+  .i `/proc/thread-self/children` pe `Linux` liste ro pruce poi le samtci cu kurji ke'a
   .i lo pruce pe `Chromium` ciska fi le vreji ba lo nu le pamoi pruce cu sisti
   .i `Chrome for Testing 153.0.8010.12` noi mulno cu ciska `Default/TransportSecurity` ta'i la'e
       di'u
   .i se ki'u bo lo nu vimcu le vreji pu lo nu ro pruce cu morsi cu fliba gi'e jarco
       `Directory not empty` Verified by `suites/test_drive.nim`.
   .i le cipra cu fliba va'o lo nu le cikre cu na zvati
+
+ni'o **`runPage` cu tcidu ro se ciska be `Chromium` gi'e vimcu ri** to `drain` toi
+    Verified by `suites/test_drive.nim`.
+  .i pa tubnu pe `Linux` cu vasru li 65536
+  .i `Chromium` cu ciska pa notci be ro nu lo papri cu merli lo se vasru be pa pagbu poi surla
+  .i pa tubnu poi mulno cu fanta lo nu `Chromium` cu cpedu pa cnino papri
+  .i se ki'u bo lo papri poi benji lo cnino papri cu denpa le rairtei va'o lo nu no da tcidu le
+      tubnu
+
+ni'o **le nu cipra cu sisti `Chromium` gi'e vimcu le vreji ca ji'a lo nu `runPage` cu renro lo
+    srera** Verified by `suites/test_drive.nim`.
+  .i `poll` cu renro ro srera poi pa nu spuda cu renro ke'a mu'u lo nu pa datnyvei na ka'e se tcidu
+  .i `startProcess` cu renro lo srera va'o lo nu `Chromium` na ka'e cfari
+
+ni'o **`runPage` cu jarco le famna'u be `Chromium` .e le romoi se ciska be ri va'o lo nu `Chromium`
+    cu sisti pu lo nu le papri cu cusku lo fanmo** Verified by `suites/test_drive.nim`.
+  .i mu'i bo le se ciska cu cusku lo krinu mu'u lo nu pa pagbu be ri cu na zvati
 
 ni'o le samtci pe `Nim` kurji ro pruce poi selkra le samtci ta'i `subreaper` to `prctl(2)` toi
   .i se ki'u bo ro pruce pe `Chromium` ge'u zi'e poi lo rirni be ke'a cu morsi cu klama le samtci
@@ -4528,6 +4770,10 @@ ni'o se to'e cuxna fa `SIGTERM`
 ni'o jdima fa lo nu va'o lo nu `Linux` na selpli kei pa pruce poi lo rirni be ke'a cu morsi cu klama
     `init`
   .i se ki'u bo le nu vimcu cu ka'e jivna le pruce
+
+ni'o jdima fa lo nu lo drata pruce poi le samtci cu zbasu ke'a cu se catra ji'a ca lo fanmo be lo nu
+    cipra
+  .i no minde cu zbasu pa drata pruce ca lo nu cipra
 
 ni'o **ro cipra cu fasnu ne'i pa datpapri gi'e vasru le cripu**
   .i ro samtci poi `Nim` fanva ke'a punji ro fancu pe vo'a lo stuzi poi ro da ka'e pilno ke'a
@@ -5146,6 +5392,174 @@ ni'o se to'e cuxna fa pa datnyvei be fi `CSS`
   .i ki'u bo `koch check` na tcidu `.css`
   .i ji'a pa datnyvei be fi `CSS` na ka'e cipra lo du'u ro klesi cu ponse pa skari
 
+## ni'o ni'o ni'o le mlana be ro lojbo papri
+
+ni'o **`STYLE_SIDE` cu ralte le mlana poi jarco le se cuxna to `#1920` toi**
+    Verified by `browser/suite_side.nim`.
+  .i `Architect` cu cpedu pa mlana poi ro lojbo papri cu pilno ke'a
+  .i le mlana cu jarco vo'a va'o lo nu da se cuxna kei po'o
+  .i la rictaigau cu krasi le tarmi to `#1928` .e `#2099` toi
+  .i ro linji cu se katna le korbi be le mlana
+  .i va'o lo drata ro linji cu stali gi'e se mipri le mlana
+  .i le prenu cu cuxna fi le re mei
+  .i `STYLE_SIDE` cu sepli `STYLE_SHARED` ki'u lo nu le papri pe lo tricu cu ponse no se cuxna
+  .i `sidebar.nim` cu ralte le samtci pe le mlana
+  .i ki'u bo pa papri poi pilno pa drata samtci cu nitcu le javni po'o
+  .i ro javni pe pa papri cu jinga le javni pe le mlana va'o lo nu ri bavla'i gi'e cmene pa klesi
+  .i ki'u bo `:where` cu dunda no ni jinga pe le javni be `STYLE_SIDE`
+  .i pa papri cu bilga lo nu vimcu ro vo'a javni poi punji le karda pa stuzi mu'u `position: fixed`
+  .i `fitSide` cu galfi no stuzi be pa karda poi zvati le bartu be le mlana
+
+ni'o **le gapru linji cu ponse so'o porsi va'o lo nu le mlana cu kalri**
+    Verified by `browser/suite_side.nim`.
+  .i ki'u bo da'i le mlana cu gapru so'o batke be ri ne'i pa fonxa
+  .i mupli fa le judri linji poi pa papri cu jgari ke'a pa linji
+  .i jdima fa lo nu le selci'a cu muvdu le dizlo
+  .i se ki'u bo `toggleSide` cu jgari le se cuxna ca lo nu kalri ji'a
+
+ni'o **le mlana cu clani le mulno se viska gi'e no roi se muvdu**
+    Verified by `browser/suite_side.nim`.
+  .i `--view-top` .e `--view-foot` cu galfi le stuzi be le se vasru po'o
+  .i se to'e cuxna fa lo nu le mlana cu clani le pagbu poi le jbobatke na gapru ke'a po'o
+  .i ki'u bo pa papri ka'e srera smadi le pagbu
+  .i ca la'e di'u pa mlana poi simsa pa tanxe cu fanmo ne'i le midju be le se viska
+  .i se to'e cuxna ji'a fa lo nu le mlana cu zvati le dizlo be le papri
+  .i ki'u bo le jbobatke pe pa fonxa cu gapru le dizlo
+
+ni'o **ro linji cu se katna ba lo nu le mlana cu se pixra** to `toggleSide` toi
+    Verified by `browser/suite_side.nim`.
+  .i ki'u bo le nu katna cu masno ne'i pa clani selci'a
+  .i le se cuxna cu stali le se viska ca le nu kalri .e le nu katna
+  .i ki'u bo ro linji poi gapru ri cu muvdu ri
+  .i `Chromium` cu jgari le stuzi be pa linji ta'i vo'a
+  .i ku'i so'o samtci na go'i
+  .i se ki'u bo `held` cu jgari
+  .i le cipra cu cipra lo samtci poi jgari .e lo samtci poi na jgari
+  .i va'o lo nu le se cuxna na se viska kei `held` cu jgari no da
+  .i le romoi nu cpedu po'o cu katna ja xruti ro linji
+  .i ki'u bo pa prenu ka'e cuxna re valsi ze'a pa pixra
+  .i va'o lo nu pa papri cu cpedu lo ca tarmi kei no stuzi cu se tcidu
+  .i `is_wide` cu cusku lo du'u le mlana cu vasru pa tricu gi'e se ki'u bo ganra zmadu
+  .i jdima fa lo nu le mlana cu gapru le selci'a ze'a pa pixra
+
+ni'o **le se danre cu stali le stuzi be ri va'o ro klani be lo nu kalri ja ganlo** to `held` toi
+    Verified by `browser/suite_side.nim`.
+  .i `Chromium` cu muvdu le papri lo mulno namcu po'o
+  .i se ki'u bo ro nu muvdu cu srera fi su'e pa xadba be pa `px`
+  .i ji'a `Chromium` ka'e muvdu le papri ta'i vo'a
+  .i se ki'u bo `held` cu merli pa stuzi be le papri gi'e na pilno pa ni muvdu
+  .i le papri cu morji le srera
+  .i se ki'u bo le bavla'i nu muvdu cu cikre le srera
+  .i da'i ro srera cu sumji ca lo nu le prenu cu danre so'i roi
+
+ni'o **pa papri poi na ka'e muvdu cu cpacu pa kunti stuzi** to `moved` toi
+    Verified by `browser/suite_side.nim`.
+  .i pa tordu papri na ka'e muvdu
+  .i le fanmo be pa clani papri cu go'i ca lo nu le papri cu cmalu binxo
+  .i da'i secau le kunti stuzi pa drata batke cu zvati le degji
+  .i le kunti stuzi cu fanmo bu'u le dizlo be le canko
+  .i ro nu cpedu cu vimcu le kunti stuzi pe le purci nu cpedu
+  .i le nu le ni ganra be le canko cu cenba cu go'i
+  .i ki'u bo da'i pa kunti stuzi poi stali cu clani zmadu le canko
+  .i se ki'u bo le prenu cu viska no selci'a
+  .i se to'e cuxna fa lo nu le selci'a cu ponse pa kunti stuzi poi clani le se viska
+  .i ki'u bo le prenu ka'e muvdu le papri fi lo nu no selci'a cu se viska
+  .i jdima fa lo nu le se danre cu muvdu va'o lo nu le prenu pu klama le krasi be le papri
+  .i ki'u bo no papri ka'e muvdu le gapru be le krasi be vo'a
+  .i `toggleSide` cu punji `met` ji'a
+  .i ki'u bo le klesi cu mipri `.start` gi'e cmalu gau le papri
+  .i se ki'u bo `held` cu jgari le se danre ca la'e di'u ji'a
+
+ni'o **pa dacti poi le samtci cu muvdu le papri ke'a cu cnita le gapru linji** to `watchBar` toi
+    Verified by `browser/suite_side.nim`.
+  .i le linji cu ponse so'o porsi va'o lo nu le mlana cu kalri
+  .i se ki'u bo le samtci cu merli le ni le linji cu clani gi'e ciska `--bar-room`
+  .i se to'e cuxna fa lo nu pa stodi namcu cu banzu
+  .i ki'u bo lo notci pe le papri cu jmina lo porsi
+  .i le kunti stuzi pe le nu muvdu na zmadu `45vh`
+  .i ki'u bo pa linji poi zmadu le xadba be pa cmalu canko da'i cu catke le dacti le bartu
+  .i `@property` cu fanta lo nu ro dacti pe le papri cu cpacu le cnino namcu
+
+ni'o **le gapru linji na mipri le se danre** to `held` toi
+    Verified by `browser/suite_side.nim`.
+  .i le linji cu se katna ca lo nu le mlana co'a kalri
+  .i da'i le linji cu mipri pa valsi poi zvati le gapru be le se viska
+  .i se ki'u bo le valsi cu muvdu le dizlo be le linji
+  .i le stuzi cu mintu le stuzi poi `scroll-padding` cu cuxna ke'a
+  .i ku'i `45vh` na jimte le stuzi
+  .i ki'u bo ca la'e di'u pa linji poi zmadu le xadba be pa cmalu canko cu mipri le valsi
+  .i jdima fa lo nu le valsi cu darno le degji
+  .i le valsi cu stali ca lo nu le mlana cu ganlo
+  .i se to'e cuxna fa lo nu ro papri cu zukte la'e di'u ta'i vo'a
+  .i ki'u bo ro papri poi ponse le mlana cu ponse ji'a le mintu linji
+  .i pa linji poi gapru le mulno canko cu mipri ro da
+  .i va'o lo nu pa batke pe le mlana cu se danre kei le romoi valsi poi pu se danre cu se jgari
+      Verified by `browser/suite_side.nim`.
+  .i ki'u bo le mlana cu skicu le valsi
+  .i se to'e cuxna fa lo nu jgari le batke
+  .i ki'u bo ca lo nu le papri cu muvdu kei le mlana na muvdu
+  .i va'o lo nu le valsi na zvati le se viska kei no da se jgari
+  .i se ki'u bo ca lo nu le kunti stuzi cu se vimcu kei le papri ka'e muvdu
+
+ni'o **`fitSide` cu punji le se vasru le gapru be pa jbobatke poi kalri**
+    Verified by `browser/suite_side.nim`.
+  .i re papri cu nitcu le samtci to `#1920` toi
+  .i `visualViewport` cu cusku le pagbu be le se viska be'o poi le jbobatke na gapru ke'a
+  .i `fitSide` cu ciska le re namcu ca lo nu pa jbobatke cu kalri kei po'o
+  .i le ni clani be le papri cu klama `clientHeight` .a `offsetHeight` pe le mlana
+  .i le traji be le re namcu cu se pilno
+  .i ki'u bo pa fonxa ka'e mipri pa pagbu be le samtci
+  .i ca la'e di'u le mlana cu clani zmadu le papri
+  .i se to'e cuxna fa lo nu ri klama `innerHeight`
+  .i ki'u bo le namcu cu cenba ca lo nu barda pixra le papri ne'i `iOS`
+
+ni'o pa jbobatke cu kalri va'o lo nu ri cu gapru su'o pa pagbu be le papri to `SHARE_KEYBOARD` toi
+    Verified by `suites/test_sidebar.nim`.
+  .i pa nu barda pixra cu cmalu gau le se viska ji'a gi'e na sinxa pa jbobatke
+  .i se ki'u bo le samtci cu pilji le ni clani `scale`
+  .i le samtci pe `iOS` cu barda pixra pa dacti poi se ciska gi'e ponse pa lerfu poi mleca `16px`
+  .i se ki'u bo le se vasru cu jersi le se viska ji'a ca la'e di'u
+  .i va'o lo nu le prenu cu barda pixra secau pa jbobatke kei `fitSide` cu ciska no namcu
+  .i ki'u bo da'i pa mlana poi jersi `visualViewport` cu mipri le se barda pixra
+
+ni'o pa papri poi zvati pa drata papri cu cpacu no notci be le jbobatke
+  .i se ki'u bo `placeFree` cu smadi lo du'u le jbobatke cu gapru le xadba
+      Verified by `suites/test_sidebar.nim`.
+  .i le nu smadi cu se srana pa skami poi lo degji cu jitro ke'a po'o gi'e temci le nu pa dacti poi
+      se ciska ne'i ke'a cu cpacu le batke
+  .i jdima fa lo nu le mlana cu vasru lo kunti stuzi va'o lo nu le prenu cu ponse pa jbobatke poi
+      na zvati le skami
+  .i jdima ji'a fa lo nu la'e di'u cu fasnu va'o lo nu le prenu pu ganlo gau le jbobatke gi'e na
+      cliva le dacti
+
+ni'o va'o lo nu le papri cu cmalu binxo ca lo nu le prenu ka'e ciska kei `placeFree` na smadi
+    Verified by `suites/test_sidebar.nim`.
+  .i ki'u bo le bartu papri pu cmalu gau le papri ki'u le jbobatke
+  .i ca lo drata no jbobatke cu kalri
+  .i se ki'u bo le ca ni clani cu traji gi'e basti pa purci namcu poi zmadu
+  .i jdima fa lo nu pa drata krinu be lo nu cmalu cu rinka lo nu le jbobatke cu gapru le se vasru
+
+ni'o **pa nu pencu cu cusku le ni le bartu papri pu muvdu le papri** to `readCorner` toi
+    Verified by `browser/suite_side.nim`.
+  .i `claude.ai` cu muvdu le papri fi le gapru ca lo nu le jbobatke cu kalri gi'e cusku no notci
+  .i pa degji cu ponse pa stuzi ne'i le skami .e pa stuzi ne'i le papri
+  .i le frica be le re stuzi cu du le stuzi be le papri
+  .i se ki'u bo le se vasru cu cfari le dizlo be le pagbu poi canci
+  .i re degji .a pa cenba be le zunle cu sinxa lo nu barda pixra gi'e se ki'u bo cusku no da
+
+ni'o le mlana cu cenba ba lo nu pa nu samcu'a cu mulno Verified by `browser/suite_side.nim`.
+  .i ki'u bo pa degji cu vimcu le cuxna pe pa batke le selci'a pu lo nu samcu'a
+  .i da'i le batke cu muvdu gi'e se ki'u bo cpacu no nu samcu'a
+
+ni'o no fonxa poi ponse lo jbobatke cu cipra `fitSide`
+  .i ki'u bo le cipra cu galfi `visualViewport` ta'i vo'a
+  .i le cipra pe pa fonxa cu denpa to `browser/suite_side.nim` toi
+
+ni'o la rictaigau cu ralte pa drata samtci pe pa se ciska poi se cenba
+  .i ri jgari le linji pe le korbi ji'a gi'e zbasu lo pagbu poi le prenu cu ba catlu ke'a
+  .i se to'e cuxna fa lo nu `toggleSide` cu gasnu la'e di'u
+  .i ki'u bo no drata papri cu cpedu
+
 ## ni'o ni'o ni'o lo valsi poi le papri cu jarco ke'a
 
 ni'o **`src/ricysoho/terms.nim` .e `src/browser/captions.nim` cu ralte ro valsi poi le papri cu
@@ -5304,7 +5718,7 @@ ni'o ro le cipra cu fanva le cripu sepi'o `-d:release` ta'i lo minde po'u `javas
   .i se ki'u bo le cripu cu stali lo ka mapti le genturfa'i
   .i no cipra cu cpacu `build/ricysoho.js`
 
-ni'o **`suites/test_driver.nim` tcidu le jitro samtci ta'i `koch`**
+ni'o **`suites/test_build_script.nim` tcidu le jitro samtci ta'i `koch`**
   .i `koch` cpacu `drive` .e `head` .e `system` pa pagbu poi cuxna lo minde gi'e selkra
       `case paramStr(1)` po'o
   .i ro pagbu poi cuxna lo minde gi'e selkra pa datli'i cu dunda no minde `koch`
@@ -5313,14 +5727,18 @@ ni'o **`suites/test_driver.nim` tcidu le jitro samtci ta'i `koch`**
 
 ni'o **`suites/test_drive.nim` cipra lo du'u le samtci pe `Nim` sisti ro pruce poi `Chromium` rinka
     lo nu ke'a cfari**
-  .i le cipra cu pilno pa fukpi be `Chromium` be'o noi selci'a fi `shell`
-  .i le fukpi cu zbasu pa pruce poi ciska fi le vreji ca ro lo nu ke'a zasti ku'o .e pa pruce poi lo
-      rirni be lo rirni be ke'a cu du le fukpi gi'e no roi sisti
-  .i le fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl`
+  .i le cipra cu pilno vo fukpi be `Chromium` be'o noi selci'a fi `shell`
+  .i le pamoi fukpi cu zbasu pa pruce poi ciska fi le vreji ca ro lo nu ke'a zasti ku'o .e pa pruce
+      poi lo rirni be lo rirni be ke'a cu du le fukpi
+  .i le romoi cu jatna pa girzu pe vo'a ta'i pa pruce pe `Chrome` noi mulno
+  .i no nu denpa pe ro fukpi cu temci za'u `60 s`
+  .i se ki'u bo lo nu `runPage` cu denpa lo fanmo be pa fukpi cu fanmo
+  .i lo fukpi cu cusku lo fanmo be le nu cipra sepi'o `curl`
 
 ni'o le cipra cu cipra lo du'u no pruce pe le fukpi cu jmive ba lo nu `runPage` xruti kei kei .e lo
     du'u le vreji na zasti
-  .i se ki'u bo le cipra cu nitcu `sh` .e `curl` .e `sleep` gi'e nitcu no tcidu be lo papri
+  .i se ki'u bo le cipra cu nitcu `sh` .e `curl` .e `head` .e `setsid` .e `sleep` .e `timeout` gi'e
+      nitcu no tcidu be lo papri
 
 ## ni'o ni'o ni'o lo prosa pe la lojban.
 
@@ -5666,7 +6084,8 @@ ni'o lo minde po'u `lists` .e `head` ge'u .e lo cipra pe lo datselci'a cu nitcu
   .i `koch fetch-assets` cu cpacu `Chromium` pe lo sorcu gi'e nitcu `curl` .e `sha256sum`
   .i `system` cusku ro le ci samtci
 
-ni'o `suites/test_drive.nim` nitcu `curl` .e `sleep` vu'o noi `system` cusku ji'a ke'a
+ni'o `suites/test_drive.nim` nitcu `curl` .e `head` .e `setsid` .e `sleep` .e `timeout` vu'o noi
+    `system` cusku ji'a ke'a
   .i pa bakfu pe le skami cu ponse no stodi
   .i se ki'u bo lo favna'u pe le bakfu cu du lo favna'u poi le skami cu ralte ke'a
 

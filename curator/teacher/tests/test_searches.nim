@@ -12,7 +12,7 @@ matrix: "-d:teacher.modulus=5"
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[options, sequtils, strutils, unittest]
+import std/[algorithm, options, sequtils, strutils, unittest]
 
 import pkg/tailor/[dialogues, lines, parameters]
 from pkg/tailor/words as spoken import nil
@@ -38,7 +38,8 @@ proc said(lines: varargs[string]): Said =
     talk.say(line, Modality.Text)
   if talk.last.isSome:
     let setting = talk.last.get.action
-    result.form = toText($setting, [talk.state.parameter(setting)])
+    result.form = (if setting == Setting.Clear: "(clear)"
+      else: toText($setting, [talk.state.parameter(setting)]))
   elif talk.told == some(spoken.words(spoken.Message.SayWhich)): result.between = talk.between
   elif talk.told.isSome: result.is_refused = true
   else: result.asked = talk.action
@@ -59,12 +60,14 @@ suite "Lines":
 
   test "name alone asks for its value, and next line gives it":
     for setting in Setting:
+      if not setting.described.has_value: continue
       for name in setting.described.shown:
         checkpoint "Line `" & name & "`."
         check said(name).asked == some(setting)
     check said("picture", "lace").form == "(picture lace)"
     check said("pixra", "julne").form == "(picture lace)"
     check said("plant", "blur").form == "(blurred on)"
+    check said("clear blur").form == "(blurred off)"  # Word of button stands for one fault too.
     check said("lojban").form == "(language jbo)"
 
 
@@ -98,11 +101,32 @@ suite "Lines":
     check said("julia", "plant blur").form == "(blurred on)"  # Setting before waits no more.
 
 
+  test "walk by signals alone reaches each setting, each of its values, and button":
+    for at, setting in Setting.toSeq:
+      var talk = initDialogue[Kept, Setting](initSettings[Setting]())
+      for _ in 0..at: talk.say("(next)", Modality.Keys)
+      checkpoint "Setting `" & $setting & "`."
+      check talk.is_choosing
+      check talk.choices[talk.cursor].action == setting
+      talk.say("(take)", Modality.Keys)
+      check not talk.is_choosing
+      if not setting.described.has_value:
+        check talk.last.get.action == setting
+        continue
+      check talk.action == some(setting)
+      var values: seq[string]
+      for _ in 0..<setting.described.values.len:
+        talk.say("(next)", Modality.Keys)
+        values.add talk.state.values[setting]
+      check values.sorted == setting.described.names.sorted
+      if setting == Setting.Turn:
+        talk.say("(next)", Modality.Keys)
+        check talk.state.values[setting] == "0.005"
+      talk.say("(leave)", Modality.Keys)
+      check talk.action.isNone
+
+
   test "word that nobody knows is refused, and changes nothing":
     for line in ["purple", "plant purple", "julia purple", "blur purple", "(picture purple)"]:
       checkpoint "Line `" & line & "`."
       check said(line).is_refused
-
-
-  test "list of phrases is one that tailor derives from table":
-    check initSettings[Setting]().phrases == settings.phrases(initSettings[Setting]())

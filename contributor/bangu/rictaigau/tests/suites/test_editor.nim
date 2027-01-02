@@ -12,12 +12,13 @@ import ricysoho/[grammar, layers, places, prose, selmaho, terms]
 from ricysoho/lists/cmavo import LIST_CMAVO
 from ricysoho/lists/gismu import LIST_GISMU
 from ricysoho/names import namePlace
-from ricysoho/samples import SAMPLES, TEXT_TALE
+from ricysoho/samples import TEXT_TALE
 from ricysoho/tanru import Reading, Refusal, readWord
 
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/suites/reader_prose import
     errorsMessage
 import ../../src/browser/editor
+import ../../tools/page
 
 
 type Shown = object  # pa selci'a be le calku
@@ -30,11 +31,6 @@ type Shown = object  # pa selci'a be le calku
 const  # lo stodi pe le cipra pe le papri
   NAMES_KLAMA = ["le klama", "le se klama", "le te klama", "le ve klama", "le xe klama"]
     ## lo jbocme be ro stuzi be zo klama to `CLL 9.4` toi
-  RESERVED = ["KeyB", "KeyD", "KeyE", "KeyF", "KeyH", "KeyS", "KeyT", "KeyV"]
-    ## lo batke poi lo samtci poi jarco lo papri cu pilno ke'a sepi'o `Alt`
-  RESERVED_CONTROL = ["KeyC", "KeyF", "KeyN", "KeyP", "KeyR", "KeyT", "KeyV", "KeyW", "KeyX",
-      "KeyY", "KeyZ"]
-    ## lo batke poi lo samtci .a lo nu ciska cu pilno ke'a sepi'o `Ctrl`
   FILLED_ENGLISH = "fills x1 of se klama, x2 of klama, the destination"
     ## le stuzi pe lu la bastn. li'u ne'i lu la bastn. cu se klama mi li'u to `CLL 9.18` toi
   FILLED_LOJBAN = "le pamoi stuzi be lu se klama li'u · le se klama"
@@ -73,8 +69,12 @@ const  # lo stodi pe le cipra pe le papri
   LENGTH_PATH = 3  ## le klani be le cmene be le sorcu .e le klesi .e le selgu'a
   UNITS = ["> 4 ms", "4 ms"]  ## lo namcu .e le gradu be ri cu mintu ne'i ro bangu
   TAGS_VOID = ["br", "input", "link", "meta"]  ## lo dacti poi ponse no fanmo sinxa
-  COUNT_SHOWN_LEAST = 85
+  COUNT_SHOWN_LEAST = 75
     ## le traji cmalu klani be lo selci'a poi le cipra cu tcidu ke'a ne'i le calku to `IX.3` toi
+    ##   .i le klani cu du `83`
+    ##   .i ro linji be le liste be lo batke na pagbu ri
+    ##   .i ki'u bo le samtci cu zbasu ro linji le liste po'u `settings.nim`
+    ##   .i `test_settings.nim` cu cipra ro valsi be ri
   DEFINITION_ROI = "quantified tense; defaults to time tense"
     ## le smuni be zo roi ne'i `cmavo.txt` poi cmene no temci
     ##   .i le romoi pagbu be ri cu fanmo fi `tense` ji'a
@@ -297,7 +297,8 @@ suite "Internal: Editor":
   test "Shell takes each word it shows from table of captions, or names its language":
     # `koch name-pages` cu ciska le cmene poi le samtci cu jarco ke'a
     #   .i pa drata cipra cu tcidu ri to `#2008` toi
-    let shown = SHELL.replace(SHELL.between("<title>", "</title>"), "").shownWords
+    let shown = SHELL.multiReplace((SHELL.between("<title>", "</title>"), ""),
+        (TOKEN_MENU, menu())).shownWords
     for item in shown:
       checkpoint item.text
       if item.caption.len > 0:
@@ -316,32 +317,6 @@ suite "Internal: Editor":
     check languageFirst("", []) == Language.English
     check languageFirst("fr", []) == Language.English
 
-
-  test "Each action has its own key, which no browser takes and no symbol of one system names":
-    for action in Action:
-      let shortcut = SHORTCUTS[action]
-      checkpoint $action & ": " & shortcut.shown
-      check Action.toSeq.countIt(SHORTCUTS[it].code == shortcut.code and
-          SHORTCUTS[it].is_alt == shortcut.is_alt and
-          SHORTCUTS[it].is_control == shortcut.is_control) == 1
-      check not (shortcut.is_alt and shortcut.is_control)
-      check not (shortcut.is_alt and shortcut.code in RESERVED)
-      check not (shortcut.is_control and shortcut.code in RESERVED_CONTROL)
-      check (if shortcut.is_alt: shortcut.shown.startsWith("Alt+")
-          elif shortcut.is_control: shortcut.shown.startsWith("Ctrl+")
-          else: shortcut.shown in ["Esc", "/"])
-      check "⌘" notin shortcut.shown and "⌥" notin shortcut.shown
-      check (if shortcut.is_alt: ariaKeys(action).startsWith("Alt+")
-          elif shortcut.is_control: ariaKeys(action).startsWith("Control+")
-          else: ariaKeys(action) in ["Escape", "/"])
-      check ariaKeys(action).allCharsInSet(Letters + {'+', '/'})
-      for is_alt in [false, true]:
-        for is_control in [false, true]:
-          for is_meta in [false, true]:
-            for is_shift in [false, true]:
-              check isShortcut(action, shortcut.code, is_alt, is_control, is_meta, is_shift) ==
-                  (is_alt == shortcut.is_alt and is_control == shortcut.is_control and
-                  not is_meta and not is_shift)
 
   test "Step up or down menu goes to nearest item of nearest line, and none past its edge":
     let cells = [Cell (0.0, 0.0), (100.0, 4.0), (200.0, 0.0), (0.0, 40.0), (180.0, 42.0),
@@ -435,17 +410,6 @@ suite "Internal: Editor":
     check statusLine(Language.Lojban, 4, 1, 9, 5, 1, some(6)) ==
         "le gerna cu sisti bu'u le 7moi lerfu · 1 valsi cu srera · 4 valsi · 1 bridi · " &
         "9 jgena · 5 linji"
-
-  test "Sidebar takes height that browser tells, or half of page where keyboard tells nothing":
-    # pa jbobatke poi se cusku cu jdice le ni clani
-    for most in [500.0, 700.0, 900.0]:
-      for share in 1 .. 20:
-        let visual = most * float(share) / 20.0
-        check heightFree(visual, most, is_typing = false) == visual
-        let height = heightFree(visual, most, is_typing = true)
-        check height == (if visual < SHARE_KEYBOARD * most: visual else: SHARE_FREE * most)
-        check height <= visual
-
 
   test "Word between top bar and foot of view stays, and other word scrolls to 72 px under top":
     check scrollAbove(100, 130, 400).isNone
@@ -615,10 +579,10 @@ suite "Internal: Editor":
     check waitedLine(Language.English, ["bridi-tail", "bridi-tail-1"], ["SE"]) ==
         "a predicate: a word such as se"
     check unfinishedLine(Language.English, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
-        "Unfinished: le starts an argument and waits for a brivla."
+        "le starts an argument and waits for a brivla."
     check unfinishedLine(Language.English, "lo", "sentence", ["bridi-tail"], ["BAI", "SE", "GOhA",
         "JAI", "ME", "NUhA"]) ==
-        "Unfinished: lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
+        "lo starts a sentence and waits for a predicate: a word such as go'a, jai, " &
         "me, nu'a, se …"
     check unfinishedLine(Language.Lojban, "le", "sumti-6", ["sumti-tail"], ["BRIVLA"]) ==
         "zo le cfagau lo sumti gi'e denpa lo brivla"
@@ -709,13 +673,6 @@ suite "Internal: Editor":
     check isBridiPlace(ord(Basis.Tag))
     check not isBridiPlace(ord(Basis.Clause))
     check not isBridiPlace(-1)
-
-  test "Key takes its name for assistive technology":
-    check ariaKeys(Action.Wider) == "Alt+ArrowUp"
-    check ariaKeys(Action.Meaning) == "Alt+M"
-    check ariaKeys(Action.Close) == "Escape"
-    check ariaKeys(Action.Palette) == "/"
-    check ariaKeys(Action.Keep) == "Control+S"
 
   test "First gloss stops at first comma or semicolon of gloss, and gloss with one meaning stays":
     check glossFirst("tomorrow, the next day") == "tomorrow"
@@ -925,15 +882,14 @@ suite "Internal: Editor":
       check text.toParagraphs == paragraphs  # `#1277D4`
 
 
-  test "Text outside paragraphs holds blanks alone, and each sample of page is one paragraph, " &
-      "but for tale, which has one for each ni'o":
-    for (_, text) in SAMPLES:
+  test "Text outside paragraphs holds blanks alone, each sample of page has one paragraph for " &
+      "each part between empty lines, and tale has one for each ni'o":
+    for (_, text) in SAMPLES_SHOWN:
       let paragraphs = text.toParagraphs
       checkpoint text[0..<min(text.len, 40)]
-      if text == TEXT_TALE:
-        check paragraphs.mapIt(text[it]) == text.split("\n\n")  # `#1277D4`
-        check paragraphs.allIt(text[it].startsWith("ni'o") and text[it].count("ni'o") == 1)
-      else: check paragraphs == @[0..text.high]  # `#1277D4`
+      check paragraphs.mapIt(text[it]) == text.split("\n\n")  # `#1277D4`
+      if text != TEXT_TALE: continue
+      check paragraphs.allIt(text[it].startsWith("ni'o") and text[it].count("ni'o") == 1)
     for (text, _) in PARAGRAPHS_TEXT:
       var is_inside = newSeq[bool](text.len)
       for paragraph in text.toParagraphs:

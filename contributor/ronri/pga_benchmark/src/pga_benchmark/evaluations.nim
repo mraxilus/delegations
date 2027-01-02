@@ -40,6 +40,7 @@
 import std/[algorithm, json, math, options, os, osproc, sequtils, strutils, tables]
 
 import ./[changes, guard, head, report]
+from ./clock import CLOCK_APART
 from ./proposals import commandBackend, extensionBackend, flagsDefine, isAgainstBase
 
 
@@ -88,6 +89,10 @@ const  # Fix runs, entries and metrics of evaluation, and algebras it measures.
     ## Count timed runs of each binary per evaluation, alternating; ratio is median of paired
     ##   ratios.
     ##   Enough that run machine slows as whole seldom moves median (`Internal: Evaluations`).
+  PAIRS_STEADY = 19
+    ## Count least pairs of one clock that median of ratios reads alone; under it, each pair counts.
+    ##   So many still outvote odd pairs (`Internal: Evaluations`). Of 322 loops that P12 leaves
+    ##     alone at rga4d and cga5d, each kept 20 of 41 or more (2027-01-01).
   ENTRY_BENCH = "src/pga_benchmark/bench.nim"  ## Locate entry reaching every measurand.
   ENTRY_LIBRARY* = "import pga\n"
     ## Hold text of entry build claim compiles: library alone, so no module of harness sets peak.
@@ -128,10 +133,22 @@ func chosen*(candidates, stale: openArray[Candidate], which: string): seq[Candid
     if which in ["all", "stale", candidate.name]: result.add candidate
 
 
-func algebrasEvaluated*(is_thorough: bool): seq[string] =
+func algebrasEvaluated*(is_thorough: bool; earlier: JsonNode = nil): seq[string] =
   ## Name algebras one evaluation measures: typed ones, and untyped ones too when thorough.
+  ##   Each algebra that earlier evaluation holds stays, so no evaluation drops one in silence.
   result = @ALGEBRAS_EVALUATED
-  if is_thorough: result.add ALGEBRAS_THOROUGH
+  for name in ALGEBRAS_THOROUGH:
+    let is_held = not earlier.isNil and not earlier{"algebras", name}.isNil
+    if is_thorough or is_held: result.add name
+
+
+func algebrasEvaluated*(
+  candidates: openArray[Candidate], is_thorough: bool, earlier: Table[string, JsonNode]
+): Table[string, seq[string]] =
+  ## Name algebras of each candidate, by its name, from its own earlier evaluation.
+  for candidate in candidates:
+    result[candidate.name] =
+      algebrasEvaluated(is_thorough, earlier.getOrDefault(candidate.name))
 
 
 
@@ -372,23 +389,73 @@ func functionsChanged*(before, after: JsonNode): JsonNode =
       result[key] = %*{"before": counts_before, "after": counts_after}
 
 
+func pairsSteady(
+  pristine, candidate: seq[JsonNode]; id: string
+): tuple[pairs: seq[(float, float)], is_steady: bool] =
+  ## Pair times of measurand by run, pin first, and tell whether each pair ran at one clock.
+  ##   Time is cycles of loop, and few loops take other count of them at other clock. So pair whose
+  ##     runs met two clocks is left out, where `PAIRS_STEADY` or more are left.
+  ##   Run that names no clock reads as steady, as one that this project took before it read any.
+  ##   Cost: loop that met two clocks in nearly each pair keeps that fault, and is named apart.
+  var steady, every: seq[(float, float)]
+  for i in 0..<min(pristine.len, candidate.len):
+    let
+      (before, after) = (
+        pristine[i]{"measurands", id, "library"}, candidate[i]{"measurands", id, "library"},
+      )
+      (ns_before, ns_after) = (before{"ns_median"}, after{"ns_median"})
+    if ns_before.isNil or ns_after.isNil: continue
+    if ns_before.kind != JFloat or ns_after.kind != JFloat: continue
+    let
+      pair = (ns_before.getFloat, ns_after.getFloat)
+      clock_before = before{"clock"}.getFloat(1.0)
+    every.add pair
+    if abs(after{"clock"}.getFloat(clock_before) / clock_before - 1.0) <= CLOCK_APART:
+      steady.add pair
+  let is_steady = steady.len == every.len or steady.len >= PAIRS_STEADY
+  (pairs: if is_steady: steady else: every, is_steady: is_steady)
+
+
 func pairTimes*(pristine, candidate: seq[JsonNode]): JsonNode =
   ## Pair runs of both binaries by measurand; median ns of each and median of per-run ratios.
+  ##   Pairs that ran at one clock alone count, where enough do (`pairsSteady`).
   result = newJObject()
   if pristine.len == 0 or candidate.len == 0: return
   for id, _ in pristine[0]{"measurands"}.pairs:
     var ns_before, ns_after, ratios: seq[float]
-    for i in 0..<min(pristine.len, candidate.len):
-      let
-        ns_pristine = pristine[i]{"measurands", id, "library", "ns_median"}
-        ns_changed = candidate[i]{"measurands", id, "library", "ns_median"}
-      if ns_pristine.isNil or ns_changed.isNil: continue
-      if ns_pristine.kind != JFloat or ns_changed.kind != JFloat: continue
-      ns_before.add ns_pristine.getFloat
-      ns_after.add ns_changed.getFloat
-      if ns_pristine.getFloat > 0: ratios.add ns_changed.getFloat / ns_pristine.getFloat
+    for (before, after) in pairsSteady(pristine, candidate, id).pairs:
+      ns_before.add before
+      ns_after.add after
+      if before > 0: ratios.add after / before
     if ratios.len == 0: continue
     result[id] = %*[ns_before.median.round(2), ns_after.median.round(2), ratios.median.round(4)]
+
+
+func clocksApart*(pristine, candidate: seq[JsonNode]): JsonNode =
+  ## Give clock of each build, pin first, and ratio in wall time, where they met two clocks.
+  ##   Each is median over runs. Measurand stands here where too few pairs ran at one clock, so its
+  ##     ratio in cycles reads every pair (`pairsSteady`).
+  ##   Core rests before each measurand. So change that lowers clock of its own code stands here,
+  ##     and its wall time moves by that much more than its cycles.
+  result = newJObject()
+  if pristine.len == 0 or candidate.len == 0: return
+  for id, _ in pristine[0]{"measurands"}.pairs:
+    if pairsSteady(pristine, candidate, id).is_steady: continue
+    var clocks_before, clocks_after, ratios: seq[float]
+    for i in 0..<min(pristine.len, candidate.len):
+      let
+        (before, after) = (
+          pristine[i]{"measurands", id, "library"}, candidate[i]{"measurands", id, "library"},
+        )
+        (clock_before, clock_after) = (before{"clock"}.getFloat, after{"clock"}.getFloat)
+      if before{"ns_median"}.getFloat <= 0.0 or clock_before <= 0.0 or clock_after <= 0.0: continue
+      clocks_before.add clock_before
+      clocks_after.add clock_after
+      ratios.add after{"ns_median"}.getFloat / before{"ns_median"}.getFloat *
+          clock_before / clock_after
+    if ratios.len == 0: continue
+    result[id] =
+      %*[clocks_before.median.round(2), clocks_after.median.round(2), ratios.median.round(4)]
 
 
 func compareNan*(pristine, candidate: seq[JsonNode]): JsonNode =
@@ -428,8 +495,9 @@ func compileCost*(output: string): (float, float) =
     return (seconds, peak)
 
 
-proc timed(toolchain: Toolchain; pristine, candidate, directory: string): (JsonNode, JsonNode) =
-  ## Run both binaries alternately `runs` times each; times and NaN shares per measurand.
+proc timed(toolchain: Toolchain; pristine, candidate, directory: string): JsonNode =
+  ## Run both binaries alternately `runs` times each, and read figures of those runs.
+  ##   They are times and NaN shares per measurand, and both clocks where builds met two.
 
   proc runTimed(binary, output: string): JsonNode =
     ## Run one timed binary into output; its document, nil where run failed.
@@ -444,7 +512,11 @@ proc timed(toolchain: Toolchain; pristine, candidate, directory: string): (JsonN
     if run_pristine.isNil or run_changed.isNil: continue
     before.add run_pristine
     after.add run_changed
-  (pairTimes(before, after), compareNan(before, after))
+  %*{
+    "times": pairTimes(before, after),
+    "nan": compareNan(before, after),
+    "clocks_apart": clocksApart(before, after),
+  }
 
 
 
@@ -780,9 +852,9 @@ proc runEvaluation*(
       ),
       "changed": digestCache(directory / "cache_timed_" & algebra.name, toolchain.pga),
     }
-    var times, nan: JsonNode
+    var figures: JsonNode
     if earlier.isNil:
-      (times, nan) = timed(toolchain, pristine[algebra.name], binary, directory)
+      figures = timed(toolchain, pristine[algebra.name], binary, directory)
     else:
       let
         before = earlier{"algebras", algebra.name}
@@ -796,13 +868,14 @@ proc runEvaluation*(
           "run `evaluate " & candidate.name & "`",
         )
       if why.len > 0: return (nil, why)
-      times = before{"times"}
-      nan = before{"nan"}
+      figures = before
+    let clocks_apart = figures{"clocks_apart"}  # Evaluation taken before clock was read has none.
     evaluation["algebras"][algebra.name] = %*{
       "suites": suite,
       "functions": functionsChanged(baselines[algebra.name], after),
-      "times": times,
-      "nan": nan,
+      "times": figures{"times"},
+      "nan": figures{"nan"},
+      "clocks_apart": if clocks_apart.isNil: newJObject() else: clocks_apart,
       "digest_c": digests,
     }
   evaluation["claims"] =

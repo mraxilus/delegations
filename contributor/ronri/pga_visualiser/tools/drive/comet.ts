@@ -1,8 +1,8 @@
-// Checks for marker on horizon line, and comet that runs along it; not Nim because crossing
-//   forfeits check compiler makes over bodies naming `nimSelectionMarker` and page's own
+// Checks for outline on horizon line, and comet that runs along it; not Nim because crossing
+//   forfeits check compiler makes over bodies naming `nimSelectionOutline` and page's own
 //   `selectOnly` -- signatures `declare` derives and `page.d.ts` states.
-//   Circles of that marker run out to line's own vanishing points, and uncut one laps in
-//   hundreds of thousands of pixels of outline no camera can show: comet travelling at
+//   Circles of that outline run out to line's own vanishing points, and uncut one laps in
+//   hundreds of thousands of pixels of path no camera can show: comet travelling at
 //   fixed screen pace would be off screen for all but few frames in thousand.
 //   Driven rather than reasoned, since what matters is what page strokes.
 
@@ -61,7 +61,7 @@ export async function driveComet(page: Page): Promise<void> {
       eye[0] ?? 0, eye[1] ?? 0, pivot[2] ?? 0, pivot[0] ?? 0, pivot[1] ?? 0, pivot[2] ?? 0,
     );
     // Page's own pick path, not `nimSelectOnly`: overlay draws from snapshot that only
-    //   this refreshes, and comet advances once per marker overlay strokes.
+    //   this refreshes, and comet advances once per outline overlay strokes.
     nimSelectClear();
     if (built !== undefined) selectOnly(built, null);
     return built ?? null;
@@ -71,10 +71,10 @@ export async function driveComet(page: Page): Promise<void> {
     return;
   }
 
-  const marker = await page.evaluate((one) => {
+  const outline = await page.evaluate((one) => {
     const canvas = document.getElementById('gl');
     if (canvas === null) return { kind: -1, points: [] as number[][] };
-    const flat = nimSelectionMarker(one, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
+    const flat = nimSelectionOutline(one, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
     const points: number[][] = [];
     for (let i = 4; i + 1 < flat.length; i += 2) {
       points.push([flat[i] as number, flat[i + 1] as number]);
@@ -82,13 +82,13 @@ export async function driveComet(page: Page): Promise<void> {
     return { kind: flat.length === 0 ? -1 : (flat[0] as number), points };
   }, horizon);
 
-  // Page's own mirror of marker kinds, read from it rather than copied here.
-  const kind_bands = await page.evaluate(() => MARKER_BANDS);
+  // Page's own mirror of outline kinds, read from it rather than copied here.
+  const kind_bands = await page.evaluate(() => OUTLINE_BANDS);
   report(
     "a plane's attitude is drawn as bands the window itself bounds",
-    marker.kind === kind_bands && marker.points.length > 0 &&
-      await insideCanvas(page, marker.points),
-    `kind ${marker.kind}, ${marker.points.length} points`,
+    outline.kind === kind_bands && outline.points.length > 0 &&
+      await insideCanvas(page, outline.points),
+    `kind ${outline.kind}, ${outline.points.length} points`,
   );
 
   // Wait for comet to have head before timing how far it travels: object was built moments

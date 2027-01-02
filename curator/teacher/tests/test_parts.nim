@@ -35,8 +35,8 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
   HEADING_PARTS = "## Parts, and how to leave one out"
   LABEL_FILES = "- **Files:**"
   LABEL_WORDS = "- **Words:**"
-  FOLDERS_LEFT = ["dependencies", "build", "binaries", "nimcache", "testresults"]
-    ## Hold folders that no copy takes, since each is made again.
+  COMMAND_FILES = "git ls-files -z --cached --others --exclude-standard"
+    ## List files of project, and nothing that build or test makes, since git ignores each of those.
   EXTENSIONS_LINES = [".nim", ".nimble", ".cfg", ".html"]
   LINE_ATLAS = "############# begin Atlas config section ##########"
     ## Hold line of `nim.cfg` from which Atlas writes paths of its own.
@@ -50,14 +50,17 @@ const  #  Locate project, its list of parts, and files that hold lines of them.
     (path: "app/page.nim", backend: "js", options: ""),
     (path: "app/poster_terminal.nim", backend: "c", options: ""),
     (path: "app/terminal.nim", backend: "c", options: ""),
+    (path: "app/window.nim", backend: "c", options: ""),
     (path: "tests/browser/guard_page.nim", backend: "c", options: ""),
     (path: "tests/browser/suite_page.nim", backend: "js", options: "-d:teacher.modulus=5"),
     (path: "tests/probes.nim", backend: "c", options: ""),
     (path: "tests/probes_page.nim", backend: "js", options: "-d:tallier.is_page_guarded=true"),
     (path: "tests/programs/frame.nim", backend: "c", options: OPTIONS_INSPECTED),
+    (path: "tests/window/suite_window.nim", backend: "c", options: "-d:teacher.modulus=5"),
     (path: "tools/build.nim", backend: "c", options: ""),
     (path: "tools/drive/collector.nim", backend: "js", options: ""),
     (path: "tools/page.nim", backend: "c", options: ""),
+    (path: "tools/window.nim", backend: "c", options: ""),
   ]
     ## List programs beside stubs of suites, each of which says its own options.
 
@@ -85,10 +88,15 @@ proc parts(): seq[Part] =
 
 proc copyProject(folder: string) =
   ## Copy project to folder, with link to packages that Atlas restored.
-  for kind, path in walkDir(FOLDER_PROJECT):
-    let name = path.lastPathPart
-    if name in FOLDERS_LEFT: continue
-    if kind == pcDir: copyDir(path, folder / name) else: copyFile(path, folder / name)
+  ##   Git lists its files, since suites beside this one build programs in same folder meanwhile.
+  ##     Walk would meet such program, which can go before its copy.
+  ##     Cost: test needs git, as build does.
+  let (listed, code) = execCmdEx(COMMAND_FILES, workingDir = FOLDER_PROJECT)
+  doAssert code == 0, &"Git should list files of project; got `{listed}`."
+  for path in listed.split('\0'):
+    if not fileExists(FOLDER_PROJECT / path): continue  # File that person removed just now.
+    createDir(folder / path.parentDir)
+    copyFile(FOLDER_PROJECT / path, folder / path)
   createSymlink(FOLDER_PROJECT / "dependencies", folder / "dependencies")
 
 
@@ -128,7 +136,7 @@ func linesUnder(lines: openArray[string], at: int): int =
     let line = lines[next].strip
     if line.len == 0: continue  # Blank line goes only where deeper one comes after it.
     if lines[next].depth < depth_top: break
-    if lines[next].depth == depth_top and line[0] notin {']', ')'}: break
+    if lines[next].depth == depth_top and line[0] notin {']', ')', '}'}: break
     result = next - at
 
 

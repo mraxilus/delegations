@@ -5,11 +5,27 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[asyncjs, jsffi]
+import std/[asyncjs, jsffi, sequtils, strutils]
+
+import ../../src/browser/[editor, settings]
 
 
 let DOCUMENT* {.nodecl, importc: "document".}: JsObject
   ## le papri poi le cipra cu zvati ke'a
+
+
+func codeFirst*(action: Action): string =
+  ## le cmene be le pamoi batke be `action` ta'i `KeyboardEvent.code` ne'i le pamoi vreji
+  result = KEYS_FIRST.chords(action)[0].split('+')[^1]
+  if result.len == 1: result = "Key" & result
+  elif result in ["Up", "Down", "Left", "Right"]: result = "Arrow" & result
+func shownFirst*(action: Action): string =
+  ## le cmene be le pamoi batke be `action` poi le papri cu jarco ke'a .a lo kunti
+  let chords = KEYS_FIRST.chords(action)
+  if chords.len > 0: chords[0].shownChord(is_apple = false) else: ""
+func ariaFirst*(action: Action): string =
+  ## ro batke be `action` ta'i le javni pe `aria-keyshortcuts`
+  KEYS_FIRST.chords(action).mapIt(it.ariaChord).join(" ")
 
 
 proc composed*(editor: JsObject, kind: cstring) {.importjs:

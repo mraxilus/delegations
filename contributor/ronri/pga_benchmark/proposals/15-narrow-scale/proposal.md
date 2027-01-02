@@ -104,7 +104,7 @@ At cga5d, a round point at x = 1e6 holds a stray of 1e-6 in its trivector `E3215
 
 ### Laws
 
-The evaluation of 2026-12-25 holds each of its 6 claims, on a Xeon of family 6 model 167. The suites
+The evaluation of 2027-01-01 holds each of its 6 claims, on a Xeon of family 6 model 167. The suites
 pass at rga4d and cga5d, at 64 and at 32 bits. `laws.nim` passes at rga3d, rga4d, cga4d and cga5d,
 at both widths, and `timing.nim` runs at rga4d, cga4d and cga5d.
 

@@ -1,11 +1,11 @@
 <!-- Map of library: tables, each built from table before it. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<path d="M84 58H160V98M242 40V98M160 134V156H242M160 116H242" stroke="#e4a969" stroke-width="5"
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M84 58H160V98M242 40V98M160 134V156H242M160 116H242" stroke="#e28f86" stroke-width="5"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<rect x="38" y="32" width="72" height="52" rx="12" fill="#632300"/>
-<rect x="210" y="28" width="64" height="24" rx="12" fill="#fff0dd"/>
-<rect x="128" y="98" width="64" height="36" rx="12" fill="#fff0dd"/>
-<rect x="210" y="98" width="64" height="36" rx="12" fill="#fff0dd"/>
-<rect x="210" y="144" width="64" height="24" rx="12" fill="#e4a969"/>
+<rect x="38" y="32" width="72" height="52" rx="12" fill="#f7b953"/>
+<rect x="210" y="28" width="64" height="24" rx="12" fill="#ffefe3"/>
+<rect x="128" y="98" width="64" height="36" rx="12" fill="#ffefe3"/>
+<rect x="210" y="98" width="64" height="36" rx="12" fill="#ffefe3"/>
+<rect x="210" y="144" width="64" height="24" rx="12" fill="#e28f86"/>
 </svg>

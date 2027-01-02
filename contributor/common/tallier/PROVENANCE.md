@@ -623,8 +623,8 @@ program leaves the folder in the place of temporary files.
   probes of glazier. They moved by 216 bytes read at most, and never in the code of the program
   itself (by hand, 2026-12-31). `test_inspections.nim` holds the name.
   - Cost: a `TMPDIR` or an environment of another length still moves them. So does the folder of the
-    caller, which the shell gives to the program as `PWD`. Guard gives such a library a band, and
-    `koch check-costs` counts both of its sides in one environment and one folder.
+    caller, which the shell gives to the program as `PWD`. Guard has walks of memory of its own, so
+    its counts hang on none of this (Guard of counts).
   - The folders of a script and of a page keep the plain id, since no count there hangs on a stack.
 - **Valgrind runs with no door for a debugger, by `--vgdb=no`.** It else makes three pipes in the
   folder of temporary files, and one that is killed leaves them there. The counts are the same with
@@ -761,7 +761,18 @@ a tally.** `curator/teacher` found that such a press took 17 ms, in
   starts with three stages (2026-12-31).
 - Rejected: a quarter of the stages for that read. A first start took 2 to 4 ms less, but times
   alone then read 0.6 to 1.6 µs, where they read 0.3 to 1.0 µs. No figure tells which one is right.
-- Where the clock stands still, no start looks for that cost, since none can show.
+- **Four starts at most look for the step of the clock**, each in up to 200,000 reads. A clock that
+  stands still takes them all, and never shows a step. Without a bound, each press that starts a
+  tally makes them again, as [`curator/teacher` found
+  (#2254)](https://github.com/mraxilus/delegations/issues/2254).
+  - Where no step shows, no start looks for the cost of a stage, since none can show.
+  - Those reads take 9 to 12 ms in Node and 24 to 32 ms in Chromium 159. So one search can end
+    inside one step of a coarser clock, and a later one can still find it.
+  - Of 200 searches in Chromium 159, each found a step of 16.67 ms, and 156 a step of 33 ms. Of 150
+    searches, 39 found one of 100 ms. So four of them miss it in 30% of tallies (2027-01-01).
+  - Rejected: a search at the first start alone. It lost the step of 33 ms for good in 4 of 10
+    tallies (review, 2027-01-01).
+  - Cost: a page whose own drive holds its clock pays for four searches, where Guard pays for none.
 - Rejected: lists that only grow, so that a change of `keep` makes none. Somebody who keeps fewer
   readings would then get no memory back.
 - Unmeasured: Firefox, whose clock steps 1 ms.
@@ -786,10 +797,55 @@ work hangs on each block that the program took before. A routine that adds 20 nu
 772 both times. Rejected: one run of the program for each routine, since no one can tell which
 set-up each of them needs. Cost: a larger block shows only by the bytes that the program writes.
 
-**Bytes in a shared library take a band of 160 for each call.** Such a library picks code by
-processor, whose registers can pass the end of a copy by their width. Over 124 calls of 1 to 70,000
-bytes, the bytes moved by up to 128 for each call, whatever the size. The rest is a margin.
-Instructions there moved by up to 95%, so nobody holds them.
+**A walk of memory counts in the program itself, by plain routines in place of nine of the C
+library.** Guard has the compiler import `walks_tallier.nim`, whose routines carry their names of C.
+So the linker finds `memcpy`, `memcmp`, `strlen` and their kin there. A copy, a fill and a
+comparison take 64 bytes in one step, then 16 or 8, then the last word. A search for a part takes 8,
+and the others take one. The work of each hangs on what it is given, and on no address.
+
+- **The C library reads by place.** Its `memcmp` takes a short text in one step of 32 bytes, and in
+  smaller ones right before the end of a page of memory. So
+  [`readModule` of glazier (#2218)](https://github.com/mraxilus/delegations/issues/2218) read
+  648,032, 619,112 and 590,672 bytes there, in three orders of its imports. It did the same work
+  each time. With these walks, it asks the library for nothing, and each count is equal.
+- **A longer copy or search shows in each count of its work now**, the dearest call among them.
+  Before, it showed in the bytes of the library alone, and their band could hide it.
+- **A long walk by call reads less than the loop that it can replace**, as the root curator
+  [asked for (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8269632400).
+  Over 4,096 bytes, a copy takes 795 instructions and its loop 1,286. A fill takes 547 and 646, a
+  comparison 2,093 and 3,081, and a search 3,418 and 4,737.
+  - Over numbers of 4 bytes, a copy reads less from some 100 bytes on, and a fill from some 500. A
+    shorter one reads at most 28 instructions more, since a call costs some itself.
+  - Cost: with `-march=x86-64-v3`, the loops of that copy and that fill take 647 and 327.
+- **A search for a byte stops at its match**, since C lets its size pass the end of memory there.
+  Cost: it takes one byte in a step, so such a search weighs some three times as much as by words.
+- **The module has the name of tallier in its own**, since the import puts that name into each
+  module of the program. As `walks`, it broke a program with a module or a constant of that name.
+- **A library that the program links walks by these routines too**, so the copies of zlib in
+  glazier count in the program. Hidden from it, four counts of glazier moved with 16 bytes more in
+  the environment, and none does now.
+- Rejected: no finding where those bytes rise alone, as #2218 proposed. A record that grew is copied
+  by the same instructions and the same calls, so its longer copy would hide.
+- Rejected: a wider band, as
+  [`rictaigau` proposed (#2223)](https://github.com/mraxilus/delegations/issues/2223). Its case
+  moved by 3.2 bytes for each call, and that of glazier by 5.1. So nobody knows a width that holds.
+- Cost: they take more instructions than the library does, so a loop beside them weighs less. Those
+  of `readModule` grew by 6%. Those of `addFrameEqual` grew from 2,571 to 43,569, since it does
+  little but copy, and no count of instructions held a copy before (2027-01-01).
+- Cost: the C library itself walks by its own routines still, as where it writes a file. So nine of
+  the 21 probes of glazier moved by up to 351 bytes among four processors, and the band stays.
+- Cost: a program that defines one of these routines itself links no more.
+- `inspect` counts the library that ships, since a person reads there what a routine costs.
+- Verified by `test_walks.nim`, against walks of one byte after other. Runs of 76 lengths, up to 141
+  bytes, stand at each place of a word, and end where nobody may read on. Of 42 faults planted one
+  at a time, 37 fail it, and five give the same results (2027-01-01).
+- Verified by `test_guards.nim`: one text at two places of a page, a processor without AVX2, a
+  linked library, and each walk against its loop.
+
+**Bytes in any other routine of a shared library take a band of 160 for each call.** Such a library
+picks code by processor, whose registers can pass the end of a copy by their width. Over 124 calls
+of 1 to 70,000 bytes, the bytes moved by up to 128 for each call, whatever the size. The rest is a
+margin. Instructions there moved by up to 95%, so nobody holds them.
 
 - Rejected: a band of 5%, which hid a copy that grew from 95,300 to 100,000 bytes.
 - Cost: another version of the C library is untried.
@@ -823,6 +879,37 @@ inline, and the set-up of the program would stand among them.
 **Guard refuses a baseline that would hold less than its reader thinks.** A program with no mark
 once gave a test that always passed. So no mark, a marked routine that never ran, a second thread
 and an exit code each raise.
+
+**Guard tells the allocator apart from the program, and refuses a program where it cannot.** It
+knows the allocator by the names of its routines, and a body that gcc put inline has none. Its work
+then counted as that of the program, as
+[`rickuhi` found (#2266)](https://github.com/mraxilus/delegations/issues/2266).
+
+- **A header of C makes the routines of the allocator weak**, and gcc puts no weak routine inline.
+  Nim gives it to the C file of `system` alone. So each other routine there stays as it ships.
+- It moved counts both ways. Three kinds of list that take an element in their middle were enough.
+  Then a list that grows read 2,720 instructions, and 2,182 alone. A chain of 100 new objects called
+  the allocator 200 times, and Guard told none.
+- Over the 26 probes of glazier and of `curator/overseer`, instructions fell by up to 12%, and none
+  rose by more than 5 (2027-01-01).
+- **The header can miss a name, so Guard looks for each body that ran inline.** The debug
+  information names it, and Guard then stops with both names. It took no more time over 21 probes.
+  - A build for the debugger of Nim, and one in C++, spell each name another way. So Guard refuses
+    both, where it read the old counts in silence (review, 2027-01-01).
+  - With `-d:lto`, the linker builds the program again, and put weak routines inline. So that one
+    file stays out of it. Cost: its routines then stand further from what such a build ships.
+- **Ten names of the allocator belong to other routines too**, as `newSeq`. They count in the
+  program. Else a new list of texts reads 59 instructions at any length.
+- Rejected: options that put nothing of that C file inline. A new list of 10,000 numbers then reads
+  50,154 instructions, where it ships with 10,149. So Guard would weigh it five times.
+- Rejected: to take the inline body off by the debug information, as #2266 proposed. Its call is
+  gone from the code around it, so two programs would still differ. Nobody tried it.
+- Cost: what one file of the runtime declares inline stays inline, and counts in the program.
+- Cost: a project that gives the option `system.always` itself is counted without that.
+- Verified by `test_guards.nim`: each probe of `grown.nim` reads alike alone and beside its
+  neighbours, also with `-d:lto`, and both builds above are refused. By hand, eight other probes
+  read alike alone and beside two kinds of neighbours, over eleven sets of flags (2027-01-01).
+  Those hold `-d:danger`, `--opt:size`, `-d:useMalloc`, `-d:nimAllocStats` and three collectors.
 
 **Four flags of Guard keep a neighbour from moving a count.** gcc works over a whole file, so a new
 routine can move the count of an old one. Each flag stops one way:
@@ -870,6 +957,10 @@ guards. The brief chose JSON as its default.
 new gcc asks for a new baseline.
 
 - Its constant is `COSTS`, since Nim reads `BASELINE` and the type `Baseline` as one name.
+- **Each line of it fits in 100 characters, whatever its texts are**, since `koch check` refuses a
+  longer one in the project of the importer. A text breaks after a space, and inside a word that no
+  line holds. Verified by `test_guards.nim`, with a name of each length up to 210. Cost: the first
+  line names the program whole, so a file whose name passes 59 characters makes it longer.
 - **The command fails where the file did not take each byte.** `writeFile` of Nim drops the last
   answer of the system. So
   [a full disk (#2027)](https://github.com/mraxilus/delegations/issues/2027) left an empty baseline,
@@ -914,38 +1005,23 @@ stretch around it. A loop with one turn more calls nothing, so calls alone miss 
   which stands there twice.
 - Cost: a slash after `}` opens a pattern, though a value can end there. `of` is always a word of
   the language, though a script can name a variable so. None of those scripts shows either one.
-- Rejected: lines. A bundle that was made small stands on one line.
 - Rejected: the sum of what each stretch ran. The engine joins two stretches that ran alike. So a
   branch that runs less often splits one, and would read as more work.
-- Rejected: signs in place of words, since a name that got longer would then cost more.
-
-**`ElementsStyled` tells how much a pass of styles touched**, since a wide rule costs one pass as a
-narrow one does. `pga_benchmark` asked for it. The trace of the browser gives the figure, and Guard
-reads it once at the end.
-
-- **The script of the clock marks the trace** as a count opens and as it closes. Rejected: the time
-  of each count, since it stands still where no program waits, and each event then fell outside.
-- Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
-  new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
-- Cost: at most 5% more time for a baseline, inside the spread of its runs. That is the middle of
-  six runs in turns with and without the trace, on three pictures of `curator/teacher` (2026-12-28).
-- Over about 90 browsers on those pictures, two runs of one page never differed (2026-12-28).
-- **Guard refuses a page that sets marks of the same name**, since its work would then fall into
-  other calls.
-- Verified by driven check: a rule for each of 100 elements in a box adds 99 to each press, and
-  moves no other count.
-- **It counts elements, and not the work for each.** A click styled 10,002 elements with and without
-  124 rules under `body:has(…)` that matched nothing. It took 286 ms without them and 342 ms with
-  them, and no count moved. Each time is a median of 21 clicks, twice each (2026-12-31).
-- `pga_benchmark` met that first, and lost 62 ms at each click, by
-  [its answer (#1698)](https://github.com/mraxilus/delegations/issues/1698#issuecomment-8251582623).
-  Untried: `SelectorStats` of the trace, which tells what each selector tried.
+- Rejected: lines, since a bundle that was made small stands on one. Rejected: signs, since a name
+  that got longer would then cost more.
 
 **These things stand still, so that each fresh browser gives the same counts:**
 
 - **The clock, the timers and the frames**, which a probe moves by hand, and animations of styles.
   The browser holds its own time too, so `Temporal` stands still, but not in a program that waits.
   A span is read as Chromium reads it, so a timer with no end runs at once.
+  - **Guard tells tallier that it holds the clock**, so no start of a tally searches for its step. A
+    first start takes 229,242 words, where that search would add 7.8 million (Chromium 153,
+    2027-01-01). Cost: a real first start does search, and takes the cost of a stage too. That start
+    takes 10 to 12 ms, and Guard counts neither part of it.
+  - Rejected: a clock that moves by 2⁻²⁰ ms after each 64 reads. The first start then counted
+    9,799,648 words, since tallier also took the cost of its stage. Such a clock ends few other
+    loops, since one that waits 8 ms would read it 537 million times.
 - **What the page does by itself as it opens.** Guard waits until each file came, before the first
   call. Without that, a page that asks for a script after it loaded read 19 words in 5 of 12
   browsers, and 316 in 7. The browser tells the end of some files to somebody else alone. These are
@@ -973,12 +1049,24 @@ reads it once at the end.
   (#2139)](https://github.com/mraxilus/delegations/issues/2139) asked for it. No test holds it,
   since Chromium 159 of the drive rounds nothing.
 - **Layout**, which the page brings up to date before and after each call. Without that, one call of
-  15 read a layout more, since the browser drew while the page was stopped.
+  15 read a layout more, since the browser drew while the page was stopped. So a layout that the
+  work leaves to the browser counts in that work, where the page would else pay for it later. Each
+  frame inside the page is brought up to date too, but one of another origin.
+- **What the browser draws while the page is stopped**, which counts in no call. Each call counts
+  its styles, layouts and nodes between two marks of the trace, and nothing stops the page between
+  them. Rejected: the counts that the browser gives by command. Each one comes after such a picture,
+  which styles what a closed menu had covered from the pointer.
+  [`rictadni` (#2221)](https://github.com/mraxilus/delegations/issues/2221) had to leave out five
+  acts so. Guard refused 11 of 12 baselines with them, and gave 12 of 12 alike since (2026-12-31).
+  - Rejected: no count of a pass that styled no element, as that issue proposed. Such a picture
+    styled one element in the trace.
+  - The browser writes its nodes into the trace as it collects garbage. So the page collects its
+    young garbage before each mark, which takes no node. Cost: one guard of the page of
+    `curator/teacher` took 19.7 s, and 18.4 s before, as medians of four runs in turns.
+  - Verified by driven check: a menu that covers the page closes, and no count moves by what then
+    comes under the pointer.
 - **The start of random numbers**, the language, the zone of time and the window. The language comes
   by the environment, since the browser puts that over its option `--lang`.
-
-A layout that the work leaves to the browser so counts in that work. The page would else pay for it
-later, and nobody would see it.
 
 **Guard counts a page in two fresh browsers before it writes a baseline, and refuses counts that
 differ.** Where a later count moved, it counts once more, and refuses that too. So a page that moves
@@ -1068,6 +1156,36 @@ where its reader dies.
 - Verified by `test_words.nim`: the count of words over 400 scripts drawn at random, against a count
   that walks each sign.
 - Assumed: Firefox and Safari do more or less of the same work. Neither has this protocol.
+
+## Styles and layouts of a page
+
+**`ElementsStyled` tells how much a pass of styles touched**, since a wide rule costs one pass as a
+narrow one does. `pga_benchmark` asked for it. The trace of the browser gives the figure, and Guard
+reads it once at the end.
+
+- **The script of the clock marks the trace** as a count opens and as it closes, which bounds each
+  other count of the trace too. Rejected: the time of each count, since it stands still where no
+  program waits, and each event then fell outside.
+- Rejected: `dirtyObjects` as the size of a layout. It tells what asked for one, and read 4 where a
+  new width moved 500 paragraphs. So `Layouts` keeps its passes alone.
+- **A layout that works out styles itself counts as one pass more, with each of its elements.** A
+  rule that asks how wide its container is does so. The trace names each such element, and no pass.
+  - Cost: that part of the trace also tells each change of the page. One guard of the page of
+    `rictadni` took 18.5 s with it, and 14.4 s without. With its stacks of script, it took 31 s, so
+    the browser takes none (2027-01-01).
+  - Rejected: that part only where the engine counted more passes than the trace told. The engine
+    counts none for `position-try-fallbacks`, so those styles were lost (review, 2027-01-01).
+  - Cost: one page with it gave 903, 1,203 or 1,503 elements in Chromium 153, so Guard refuses it.
+    So the browser seems to choose such a place by its last picture. None is on `main`.
+- **Only a frame or a window of the page counts.** A picture of SVG has a document of its own, and
+  the browser lays it out as it draws. Forty draws gave 31 layouts, then 1 (review, 2027-01-01).
+  - Cost: a frame that stands inside one of another site is told to that one alone. Where its own
+    site is that of the page, its styles and its layouts count nowhere.
+- **Guard refuses a page that sets marks of the same name**, whose work would fall into other calls.
+- **It counts elements, and not the work for each.** A click styled 10,002 elements with and without
+  124 rules under `body:has(…)` that matched nothing. It took 286 ms without them and 342 ms with
+  them, and no count moved. Each time is a median of 21 clicks, twice each (2026-12-31).
+  Untried: `SelectorStats` of the trace, which tells what each selector tried.
 
 ## Load of a page
 

@@ -72,6 +72,7 @@ const  #  Mirror OpenGL's flags and enumerants that this module passes.
   COLOR_BUFFER_BIT* = 0x00004000'u32
   DEPTH_BUFFER_BIT* = 0x00000100'u32
   DEPTH_TEST* = 0x0B71'u32
+  RASTERIZER_DISCARD* = 0x8C89'u32
   BLEND* = 0x0BE2'u32
   MULTISAMPLE* = 0x809D'u32
   PROGRAM_POINT_SIZE* = 0x8642'u32
@@ -131,6 +132,9 @@ proc enable*(capability: Enum) {.entry, importc: "glEnable".}
 
 proc disable*(capability: Enum) {.entry, importc: "glDisable".}
   ## Turn capability off.
+
+proc isEnabled*(capability: Enum): Boolean {.entry, importc: "glIsEnabled".}
+  ## Tell whether capability is on.
 
 proc blendFunc*(source, destination: Enum) {.entry, importc: "glBlendFunc".}
   ## Set how fragment colour blends with what is already drawn.

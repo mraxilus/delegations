@@ -119,7 +119,7 @@ suite "Internal: Commands":
     check again.output == second.output  # same line printed
 
 
-  test "tag of input keeps each suggestion with its confidence, in order":
+  test "tag of input keeps each suggestion with its gloss and its confidence, in order":
     let
       suggestions = [
         Suggestion(gismu: "cukta".word.get, gloss: "book", confidence: some(85)),
@@ -131,13 +131,14 @@ suite "Internal: Commands":
     check first.code == 0 and first.index.isSome and first.report == ""  # done, nothing to report
     check first.output == "alice\tcukta ractu\n"  # line of thing, as words typed print it
     check first.index.get.resource("alice").get.kept == @[
-      TagKept(tag: "cukta".readTag.tag, confidence: some(85)),
-      TagKept(tag: "ractu".readTag.tag),
-    ]  # each gismu, with confidence where suggestion has one
+      TagKept(tag: "cukta".readTag.tag, gloss: "book", confidence: some(85)),
+      TagKept(tag: "ractu".readTag.tag, gloss: "rabbit"),
+    ]  # each gismu with its gloss, and with confidence where suggestion has one
     let typed = run(["tag", "alice", "cukta"], Index())
     check typed.index.get.resource("alice").get.kept == @[TagKept(tag: "cukta".readTag.tag)]
     let again = run(arguments, typed.index.get, some(suggestions.toNif))
-    check again.index.get.resource("alice").get.kept[0].confidence.isNone  # tag stays as typed
+    check again.index.get.resource("alice").get.kept[0] ==
+        TagKept(tag: "cukta".readTag.tag)  # tag stays as typed, with no gloss either
     for (input, reason) in [
       ("", "Text should read as NIF; reader says `"),  # `suggester` that kept nothing
       ("cukta\n", "Text should read as NIF; reader says `"),  # its plain output
@@ -182,7 +183,8 @@ suite "Internal: Commands":
 
   test "flag `--nif` prints resources as NIF, which reads back whole, and changes no more":
     var index = indexSample()
-    index.addTagsKept("alice", [TagKept(tag: "cukta".readTag.tag, confidence: some(85))])
+    index.addTagsKept("alice",
+        [TagKept(tag: "cukta".readTag.tag, gloss: "book", confidence: some(85))])
     for arguments in [
       @["show"], @["show", "alice"], @["show", "missing"], @["find", "datni"], @["find", "gerku"],
       @["find", "qwzx"], @["tag", "alice", "pixra"], @["tag", "alice", "bi"],
@@ -196,9 +198,10 @@ suite "Internal: Commands":
         let read = nif.output.readIndex
         check read.is_loaded and
             read.index.resources.mapIt(it.name).sorted == plain.printed.mapIt(it.name).sorted
-        check nif.output == plain.printed.toNif  # each resource whole, confidence too
+        check nif.output == plain.printed.toNif  # each resource whole, gloss and confidence too
     check run(["--nif", "show", "alice"], index).output ==
-        "(.nif27)\n(.lang \"rictadni-1\")\n(dacti \"alice\" (tcita \"cukta\" 85))\n"  # by hand
+        "(.nif27)\n(.lang \"rictadni-1\")\n" &
+        "(dacti \"alice\" (tcita \"cukta\" \"book\" 85))\n"  # by hand
     for arguments in [@["--nif", "read", "datni"], @["--nif", "--nif", "show"], @["--nif"]]:
       let usage = run(arguments, index)
       check (usage.code, usage.output, usage.report) == (2, "", USAGE)  # `read` prints no resource
@@ -282,8 +285,8 @@ suite "Internal: Commands":
         "`gerku` finds nothing in index.\n"  # ruling: report still names it
     let unknown = run(["find", "qwzx"], index)
     check unknown.code == 1  # unknown term finds nothing
-    check unknown.report == "`qwzx` reads as neither tag nor English of lists, so finds " &
-        "nothing; " & readTag("qwzx").explain & "\n"  # report says why, once
+    check unknown.report == "`qwzx` reads as neither tag nor English of lists, and stands in no " &
+        "gloss, so finds nothing; " & readTag("qwzx").explain & "\n"  # report says why, once
     randomize(SEED)
     let pool = poolQueries()
     for terms in served(pool):
@@ -327,9 +330,36 @@ suite "Internal: Commands":
     let cheshire = run(["find", "cheshire", "cat"], book)
     check run(["find", "cheshire"], book).code == 1  # `cheshire` holds `h`, and lists lack it
     check cheshire.code == 0 and cheshire.output == line  # ruling: `cat` finds book
-    check cheshire.report == "`cheshire` reads as neither tag nor English of lists, so finds " &
-        "nothing; " & readTag("cheshire").explain & "\n" &
+    check cheshire.report == "`cheshire` reads as neither tag nor English of lists, and stands " &
+        "in no gloss, so finds nothing; " & readTag("cheshire").explain & "\n" &
         "`cat` reads as English: mlatu (cat).\n"  # report names `cheshire`, and why
+
+
+  test "find shows thing by gloss that tag came with, though lists lead word elsewhere or nowhere":
+    let
+      suggestions = [
+        Suggestion(gismu: "brife".word.get, gloss: "wind", confidence: some(20)),
+        Suggestion(gismu: "mlatu".word.get, gloss: "Cheshire cat"),
+      ]
+      given = run(["tag", "alice", "-"], Index(), some(suggestions.toNif)).index.get
+      typed = run(["tag", "alice", "brife", "mlatu"], Index()).index.get
+    for word in ["wind", "cheshire", "Cheshire"]:
+      let found = run(["find", word], given)
+      check found.code == 0 and found.output == "alice\tbrife mlatu\n"  # gloss holds word
+      check "finds nothing" notin found.report  # so report does not say that it finds none
+      check run(["find", word], typed).code == 1  # cost: tag typed holds no gloss to find it by
+    let wind = run(["find", "wind"], given).report
+    check wind.startsWith("`wind` reads as English: ")  # lists lead it to gismu that alice lacks
+    check wind.endsWith(".\n`wind` finds 1 thing by gloss of suggestion alone.\n")  # so says why
+    check run(["find", "cheshire"], given).report == "`cheshire` reads as neither tag nor " &
+        "English of lists, but gloss of suggestion holds it: 1 thing found.\n"  # one line for both
+    check run(["find", "cat"], given).report ==
+        "`cat` reads as English: mlatu (cat).\n"  # gismu finds alice too, so gloss adds nothing
+    var index = given
+    for count in 2..4:
+      index = run(["tag", "zoo/" & $count, "-"], index, some(suggestions.toNif)).index.get
+      check run(["find", "wind", "mlatu"], index).report.contains("`wind` finds " & $count &
+          " things by gloss of suggestion alone.\n`mlatu` reads as tag")  # each thing counts
 
 
   test "show prints every resource, or one, or refuses name index lacks":

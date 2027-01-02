@@ -2,7 +2,7 @@
 ##   Network learned sounds alone, yet its middle layer tells stressed vowel from other one.
 ##     So one weight for each number of that layer is enough, and logistic curve over their sum.
 ##     Loudness alone told far less, as did first and last layers (`PROVENANCE.md`, Stress).
-##   Part is few steps of ONNX that read that layer, and driver puts them behind model.
+##   Part is few steps of ONNX that read that layer, and build script puts them behind model.
 ##     ONNX is format of Protocol Buffers, which joins two messages where their bytes meet.
 ##     So file of model stays as store holds it, and part stands in repository as text.
 ##   Weights are least of convex loss, so any start gives same ones, and no course is needed.

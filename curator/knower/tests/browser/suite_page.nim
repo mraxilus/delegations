@@ -39,10 +39,12 @@ const  #  Fix bounds of checks, and elements that hold values.
   PLAIN = Voice(language: LANGUAGE_PAGE)  ## Hold voice of page in words of table.
   ADDRESS_REPOSITORY = "https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c"
     ## Hold address of page of repository, which root `README.md` names.
+  ADDRESS_DOMAIN = "https://claude.ai/artifact/NG94TzLpnEhC4gzGneLG6N"
+    ## Hold address of page of domain, which `README.md` of curator names.
   SELECTOR_VALUES = "td b, .line b, .tick, .value, .figure > b"
     ## Select elements that hold value alone, which stands in no table of words.
-  SELECTOR_NAMES = "tbody th, .curve h3, .limits a"
-    ## Select elements that hold name of role or of paper, which is no word either.
+  SELECTOR_NAMES = "tbody th, .curve h3, .limits a, .path a, .path span"
+    ## Select elements that hold name of role, of paper or of page in path, which is no word either.
 
 type
   Box = tuple[left, right, top, bottom: float]  ## Define box of element, in pixels of window.
@@ -58,9 +60,6 @@ proc toArray(iterable: JsObject): JsObject {.importjs: "Array.from(#)".}
 
 proc styleOf(element: JsObject): JsObject {.importjs: "getComputedStyle(#)".}
   ## Read computed style of element.
-
-proc styleBefore(element: JsObject): JsObject {.importjs: "getComputedStyle(#, '::before')".}
-  ## Read computed style of what style sheet puts before element.
 
 proc runsOfText(): JsObject {.importjs:
     "(() => { const runs = []; const walker = document.createTreeWalker(document.body, 4); " &
@@ -181,11 +180,11 @@ proc checkBoxes() =
 
 proc checkMessages() =
   ## Hold that page shows each message of table, so no part of it is lost or hidden.
-  ##   Head of page holds two for search and tab, and label of curve one for who hears page.
+  ##   Head of page holds one for search, and label of curve one for who hears page.
   ##   Page shows one word of gap, for side it is on, and names claims that roll took once one did.
   ##   Card of phone has name of role as its head, so no column names it there.
-  const elsewhere = {Message.Title, Message.Search, Message.NameAll, Message.UnitSure,
-    Message.UnitCareful, Message.LimitRolledHead}
+  const elsewhere = {Message.Search, Message.NameAll, Message.UnitSure, Message.UnitCareful,
+    Message.LimitRolledHead}
   let
     shown = runsOfText().to(seq[JsObject]).mapIt(($it.data.to(cstring)).strip)
     has_cards = all("thead")[0].getClientRects().length.to(int) == 0
@@ -224,20 +223,22 @@ proc checkLanguage() =
 
 
 proc checkPath() =
-  ## Hold that path stands above heading, links page of repository, and reads as title of page.
-  ##   Mark between names comes from style sheet, so text of path holds none.
-  let path = all(".path")[0]
+  ## Hold that path stands above heading, links each page above this one, and reads as title.
+  ##   Build takes path from tables of pages, so page above that has no link there fails here.
+  ##   Text comes as page draws it (`innerText`), so name that style hides is missed.
+  let
+    path = all(".path")[0]
+    addresses = path.all("a").mapIt(it.attribute("href"))
+    shown = ($path.innerText.to(cstring)).splitWhitespace.join(" ")
   expectThat path.getClientRects().length.to(int) > 0 and
     $path.styleOf.visibility.to(cstring) == "visible", "page shows its path"
   expectThat path.box.bottom <= all("h1")[0].box.top, "path stands above heading"
-  for name in path.all("span"):
-    expectThat "›" in $name.styleBefore.content.to(cstring), "mark opens `" & name.text & "`"
-  expectThat "underline" in $path.all("a")[0].styleOf.textDecorationLine.to(cstring),
-    "link of path looks as one"
-  expectThat path.all("a").mapIt(it.attribute("href")) == @[ADDRESS_REPOSITORY],
-    "path links page of repository"
-  expectThat path.all("a, span").mapIt(it.text).join(" › ") == $DOCUMENT.title.to(cstring),
-    "path reads as title"
+  expectThat addresses == @[ADDRESS_REPOSITORY, ADDRESS_DOMAIN],
+    "path links page of repository, then page of domain; got `" & addresses.join(" ") & "`"
+  for link in path.all("a"):
+    expectThat "underline" in $link.styleOf.textDecorationLine.to(cstring),
+      "link `" & link.text & "` looks as one"
+  expectThat shown == $DOCUMENT.title.to(cstring), "path reads as title; got `" & shown & "`"
   ended "Path of page stands above its heading"
 
 
@@ -257,7 +258,6 @@ proc checkVoice() =
         "` comes from table"
   for element in all(".heard"):
     expectThat element.text.startsWith("["), "`" & element.text & "` comes from table"
-  expectThat DOCUMENT.title.to(cstring).`$`.startsWith("["), "title comes from table"
   ended "Each shown word comes from table"
 
 

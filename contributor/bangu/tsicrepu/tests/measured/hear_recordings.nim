@@ -3,8 +3,8 @@
 ##   Each recording is heard three times from one wave: whole, then live at each pace.
 ##     Live, samples come in pieces, as from microphone, though as fast as listener takes them.
 ##       So delay counts audio after end of syllable, and no clock decides any count (IX.12).
-##     Cost: person waits longer, by time of model, which panel of page and `PROVENANCE.md` give.
-##     Cost: verb `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
+##     Cost: person waits longer, by time of model, which page and `PROVENANCE.md` give.
+##     Cost: `live` has `ffmpeg` change rate, which stays out here and moves counts by up to 3.
 ##   Each count of all recordings is held exactly, and so are each delay and each run of model.
 ##     So better hearing fails too, until this file and `PROVENANCE.md`, Figures, both say so.
 ##     No letter moved on processors tried by 2026-12-25 (`PROVENANCE.md`, Tests).
@@ -33,27 +33,27 @@ type  #  Define what is measured.
     Slowest = "slowest", NineInTen = "nine in ten", Middle = "middle"
 
 const  #  Fix counts that hearing gives.
-  MILLISECONDS_PIECE = 40  ## Fix audio of each piece, as `ffmpeg` gives it to verb `live`.
+  MILLISECONDS_PIECE = 40  ## Fix audio of each piece, as `ffmpeg` gives it to subcommand `live`.
   DELAYS: array[Pace, array[Delay, int]] = [
     Pace.Quick: [Slowest: 1_370, NineInTen: 1_030, Middle: 810],
     Pace.Steady: [Slowest: 1_650, NineInTen: 1_430, Middle: 1_060],
   ]
-    ## Give milliseconds of audio between end of syllable and its leaf, as verb gave them on
+    ## Give milliseconds of audio between end of syllable and its leaf, as subcommand gave them on
     ##     2026-12-28; each lies up to one piece above least delay that listener allows.
   RUNS: array[Way, int] = [Whole: 17, Live: 302, Steady: 155]
-    ## Give how often model runs over all recordings, as verb gave it on 2026-12-28.
+    ## Give how often model runs over all recordings, as subcommand gave it on 2026-12-28.
     ##   Model takes most of time, so run that adds no sound costs person most (VII.14).
   EXPECTED: array[Way, Score] = [
     Whole: [Right: 644, 49, 9, 15, 3, 6],
     Live: [Right: 593, 102, 10, 12, 0, 18],
     Steady: [Right: 595, 100, 7, 15, 0, 18],
   ]
-    ## Give count of each outcome over all recordings, as verb gave them on 2026-12-25.
+    ## Give count of each outcome over all recordings, as subcommand gave them on 2026-12-25.
   GUESSED: array[Way, int] = [Whole: 32, Live: 60, Steady: 62]
-    ## Give count of marks whose guess names sound said, as verb gave it on 2026-12-25.
+    ## Give count of marks whose guess names sound said, as subcommand gave it on 2026-12-25.
   STRESSED: array[Way, array[bool, int]] = [Whole: [2, 58], Live: [2, 59], Steady: [2, 60]]
     ## Give count of vowels of long words in capitals, where rule stresses none, then where it does.
-    ##   Verb gave them on 2026-12-26, of 71 and of 65 such vowels.
+    ##   Subcommand gave them on 2026-12-26, of 71 and of 65 such vowels.
 
 
 proc main(): int =

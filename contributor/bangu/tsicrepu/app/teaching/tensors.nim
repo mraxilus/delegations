@@ -1,6 +1,6 @@
 ## Bind part of LibTorch that teaches: arrays of numbers that remember how each was made.
 ##   So library gives slope of loss by each weight, and nothing here derives one.
-##   Library is external concern (Article II.8), which driver of project unpacks.
+##   Library is external concern (Article II.8), which build script unpacks.
 ##     Rejected: slopes by hand in Nim, whose products would lack threads and tuned kernels.
 ##     Cost: module builds by `nim cpp` alone, so nothing that listens imports it.
 ##   `Tensor` holds one reference that library counts, and its hooks keep that count.

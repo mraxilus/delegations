@@ -12,13 +12,13 @@
 /* ---------------------------------------------------------------------- */
 
 const svg_overlay = elementById<SVGSVGElement>('overlay');
-// Read from marker.nim's own constants via nimOverlayMetrics.
+// Read from outline.nim's own constants via nimOverlayMetrics.
 //   Never hand-copied literal that could drift out of sync with them.
 const METRICS_OVERLAY = nimOverlayMetrics();
 const WIDTH_OVERLAY_LINE = flatAt(METRICS_OVERLAY, 0);
-const ALPHA_MARKER_SELECTED = flatAt(METRICS_OVERLAY, 1);
-const ALPHA_MARKER_HOVER = flatAt(METRICS_OVERLAY, 2);
-const HEIGHT_LABEL_MARKER = flatAt(METRICS_OVERLAY, 3);
+const ALPHA_OUTLINE_SELECTED = flatAt(METRICS_OVERLAY, 1);
+const ALPHA_OUTLINE_HOVER = flatAt(METRICS_OVERLAY, 2);
+const HEIGHT_LABEL_OUTLINE = flatAt(METRICS_OVERLAY, 3);
 const WIDTH_LABEL_HALO = flatAt(METRICS_OVERLAY, 4);
 const ALPHA_LABEL_HALO = flatAt(METRICS_OVERLAY, 5);
 // Every ink's colour as CSS string, read once: name label wears its object's ink, and.
@@ -32,20 +32,20 @@ for (let ink = 0; ink < nimInkCount(); ink += 1) {
   const blue = Math.round(flatAt(rgb, 2) * 255);
   COLOUR_INK_CSS.push('rgb(' + red + ',' + green + ',' + blue + ')');
 }
-// Label's font face sized to box marker.nim placed it in, so one number decides both.
-svg_overlay.style.fontSize = HEIGHT_LABEL_MARKER + 'px';
-// Halo in scene's own backdrop colour, at halo width and alpha marker.nim states.
-//   Halo that blends with ground knocks surroundings out of letters; marker's white
-//   dominated them. See `marker.WIDTH_MARKER_LABEL_HALO`.
+// Label's font face sized to box outline.nim placed it in, so one number decides both.
+svg_overlay.style.fontSize = HEIGHT_LABEL_OUTLINE + 'px';
+// Halo in scene's own backdrop colour, at halo width and alpha outline.nim states.
+//   Halo that blends with ground knocks surroundings out of letters; outline's white
+//   dominated them. See `outline.WIDTH_OUTLINE_LABEL_HALO`.
 const COLOUR_LABEL_HALO = (() => {
   const rgb = nimInkColor(nimInkBackdrop());
   return 'rgba(' + Math.round((rgb[0] ?? 0) * 255) + ',' + Math.round((rgb[1] ?? 0) * 255) + ',' +
     Math.round((rgb[2] ?? 0) * 255) + ',' + ALPHA_LABEL_HALO + ')';
 })();
-// Mirrors marker.MarkerKind's own ordinals; nimSelectionMarker leads with one of these.
-const MARKER_RING = 0, MARKER_RAILS = 1, MARKER_LOOP = 2, MARKER_BANDS = 3,
-  MARKER_FRAME = 4;
-// Read from interaction.nim's own constants via nimMenuMetrics, for same reason marker's sizes are:
+// Mirrors outline.OutlineKind's own ordinals; nimSelectionOutline leads with one of these.
+const OUTLINE_RING = 0, OUTLINE_RAILS = 1, OUTLINE_LOOP = 2, OUTLINE_BANDS = 3,
+  OUTLINE_FRAME = 4;
+// Read from interaction.nim's own constants via nimMenuMetrics, as outline's sizes are, since
 //   hand-copied literal here would drift from desktop's menu.
 const METRICS_MENU = nimMenuMetrics();
 const HEIGHT_MENU_WEDGE = flatAt(METRICS_MENU, 0);
@@ -91,34 +91,34 @@ function stageElement(tag: string, attrs: Record<string, string | number>): SVGE
   return element;
 }
 
-// Stroke one object's marker into overlay.
-//   Every geometric decision -- which outline, how far off object it sits, where its points land on
-//   screen -- was made by marker.nim; this only turns flat array it reports into SVG elements.
+// Stroke one object's outline into overlay.
+//   Every geometric decision -- which path, how far off object it sits, where its points land on
+//   screen -- was made by outline.nim; this only turns flat array it reports into SVG elements.
 //
 // **Interaction layer works in CSS pixels; render layer works in framebuffer
 // pixels.** Two layers, two units, and each is told which it is in: cursor, hover,
-// markers and menus are all asked and answered in CSS pixels, while `nimBuildFrame` and
+// outlines and menus are all asked and answered in CSS pixels, while `nimBuildFrame` and
 // WebGL uniforms below take framebuffer size and scale their own constants by
 // device pixel ratio. This used to be half-done -- positions were converted from
-// framebuffer to CSS but every *length* was not, so marker's radius and menu wedge's
-// height were drawn at ratio times their intended size, and `make the marker bigger` had
+// framebuffer to CSS but every *length* was not, so outline's radius and menu wedge's
+// height were drawn at ratio times their intended size, and wish for larger outline had
 // no stable meaning. Converting nothing is simpler than converting some of it.
 // Rails arrive as consecutive pairs, one per drawn piece, so pairwise loop below
 // covers line clipped into any number of them without knowing how many to expect.
-// Orientation pulse travelling along selected object's marker: which way it goes is
+// Orientation pulse travelling along selected object's outline: which way it goes is
 // object's own orientation, and shape of every run comes across bridge already
 // in screen space. Filled rather than stroked, because each run tapers from swollen head
-// back to outline's own width and stroke carries one width for its whole length --
-// marker.ribbonAlong shapes that outline, this only fills what it is handed. Only caller
-// passing time gets one -- hover and focus wear same marker standing still.
-// Asked with every input marker call was asked with, `swell` included: bridge reuses marker's
-// outline only where all match, and omitted argument reaches it as `undefined`, which matches
-// nothing. Miss shapes outline again, and drops it before label reads it.
-function appendMarkerPulse(
-  handle: number, alpha: number, progress: number, is_touch: boolean, swell: number,
+// back to path's own width and stroke carries one width for its whole length --
+// outline.ribbonAlong shapes that path, this only fills what it is handed. Only caller
+// passing time gets one -- hover and focus wear same outline standing still.
+// Asked with every input outline call was asked with, `swell` included: bridge reuses outline's
+// path only where all match, and omitted argument reaches it as `undefined`, which matches
+// nothing. Miss shapes path again, and drops it before label reads it.
+function appendOutlinePulse(
+  handle: number, alpha: number, w: number, h: number, progress: number, is_touch: boolean,
+  swell: number,
 ) {
-  const flat = nimSelectionPulse(handle, canvas.clientWidth, canvas.clientHeight, progress,
-    is_touch === true, swell);
+  const flat = nimSelectionPulse(handle, w, h, progress, is_touch === true, swell);
   // Draw all runs as one path, and stage it with none too: count of runs moves as pulse travels.
   let runs = '', at = 1;
   for (let run = 0; run < (flat[0] ?? 0); run++) {
@@ -133,23 +133,30 @@ function appendMarkerPulse(
   stageElement('path', { d: runs, fill: 'rgba(255,255,255,' + alpha + ')', stroke: 'none' });
 }
 
-// Write selected object's name above its marker.
+// Write selected object's name above its outline.
 //   Filled in object's own ink and haloed in backdrop's colour, so letters read against
-//   whatever they stand over. Where it sits is `marker.Marker.label_at`'s decision,
+//   whatever they stand over. Where it sits is `outline.Outline.label_at`'s decision,
 //   centred here on both axes; font face is `svg#overlay text`'s in shell.html.
 //   Text set on element rather than through attributes: `stageElement` strips and sets
 //   attributes only, and <text> of last frame keeps its content unless overwritten.
 //   Line's label comes as anchor on line plus direction to push it: text is measured
 //   here, where its font face is, and pushed by `nimLabelClearance` so its own box clears
-//   line at any angle; see `marker.Marker.is_label_beside`. Every label is then held
+//   line at any angle; see `outline.Outline.is_label_beside`. Every label is then held
 //   wholly inside canvas by `nimLabelInView`, with same measured text.
 //   Measured on layer, where `stageElement` has put it: off document text has no length, and
 //   hold would keep centre alone inside view.
-function appendLabel(handle: number) {
-  const width = canvas.clientWidth, height = canvas.clientHeight;
-  const at = nimSelectionLabelAt(handle, width, height);
+//   So name is staged here, and `refreshOverlay` places it once whole layer stands: text that is
+//   measured between two changes has browser lay whole layer out again, for each name in turn.
+interface LabelStaged {
+  element: SVGTextElement; x: number; y: number; half: number;
+  // Direction that label is pushed in until it clears its line, 0 and 0 for none.
+  push_x: number; push_y: number;
+}
+const labels_staged: LabelStaged[] = [];
+function appendLabel(handle: number, w: number, h: number) {
+  const at = nimSelectionLabelAt(handle, w, h);
   if (flatAt(at, 2) < 0.5) return;
-  let x = flatAt(at, 0), y = flatAt(at, 1);
+  const x = flatAt(at, 0), y = flatAt(at, 1), is_beside = flatAt(at, 3) > 0.5;
   const element = stageElement('text', {
     x: x, y: y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
     fill: COLOUR_INK_CSS[nimObjectInk(handle)] ?? '',
@@ -157,36 +164,29 @@ function appendLabel(handle: number) {
     'stroke-linejoin': 'round', 'paint-order': 'stroke',
   });
   rewriteText(element, nimObjectLabel(handle));
-  const half = (element as SVGTextElement).getComputedTextLength() / 2;
-  if (flatAt(at, 3) > 0.5) {
-    const clearance = nimLabelClearance(flatAt(at, 4), flatAt(at, 5), half);
-    x += clearance * flatAt(at, 4);
-    y += clearance * flatAt(at, 5);
-  }
-  const held = nimLabelInView(x, y, half, width, height);
-  element.setAttribute('x', String(flatAt(held, 0)));
-  element.setAttribute('y', String(flatAt(held, 1)));
+  labels_staged.push({
+    element: element as SVGTextElement, x, y, half: 0,
+    push_x: is_beside ? flatAt(at, 4) : 0, push_y: is_beside ? flatAt(at, 5) : 0,
+  });
 }
 
-function appendMarker(
+function appendOutline(
   handle: number, alpha: number, w: number, h: number, progress: number,
   is_touch?: boolean, swell?: number,
 ) {
-  const marker =
-    nimSelectionMarker(handle, canvas.clientWidth, canvas.clientHeight, progress,
-      is_touch === true, swell || 0);
-  if (marker.length === 0) return;
-  const kind = flatAt(marker, 0), is_closed = flatAt(marker, 1) > 0.5;
-  const radius = flatAt(marker, 2), fraction = flatAt(marker, 3);
+  const outline = nimSelectionOutline(handle, w, h, progress, is_touch === true, swell || 0);
+  if (outline.length === 0) return;
+  const kind = flatAt(outline, 0), is_closed = flatAt(outline, 1) > 0.5;
+  const radius = flatAt(outline, 2), fraction = flatAt(outline, 3);
   const stroke = 'rgba(255,255,255,' + alpha + ')';
   const points: Array<[number, number]> = [];
-  for (let i = 4; i + 1 < marker.length; i += 2) {
-    points.push([flatAt(marker, i), flatAt(marker, i + 1)]);
+  for (let i = 4; i + 1 < outline.length; i += 2) {
+    points.push([flatAt(outline, i), flatAt(outline, i + 1)]);
   }
 
-  if (kind === MARKER_RING) {
+  if (kind === OUTLINE_RING) {
     // Keep whole ring as <circle>; only partial one becomes line of points.
-    //   Marker that is not filling draws exactly as plain ring.
+    //   Outline that is not filling draws exactly as plain ring.
     if (fraction >= 1) {
       stageElement('circle', {
         cx: pointAt(points, 0)[0], cy: pointAt(points, 0)[1], r: radius,
@@ -199,7 +199,7 @@ function appendMarker(
         fill: 'none', stroke: stroke, 'stroke-width': WIDTH_OVERLAY_LINE,
       });
     }
-  } else if (kind === MARKER_RAILS) {
+  } else if (kind === OUTLINE_RAILS) {
     for (let i = 0; i < points.length; i += 2) {
       stageElement('line', {
         x1: pointAt(points, i)[0], y1: pointAt(points, i)[1],
@@ -207,20 +207,20 @@ function appendMarker(
         stroke: stroke, 'stroke-width': WIDTH_OVERLAY_LINE,
       });
     }
-  } else if (kind === MARKER_LOOP || kind === MARKER_FRAME) {
+  } else if (kind === OUTLINE_LOOP || kind === OUTLINE_FRAME) {
     // Stroke frame through very same element plane's loop does, as closed polyline.
     //   Circle while it expands, screen's own rectangle once it arrives.
-    //   One path for every closed outline rather than <rect> of its own, and nothing to
+    //   One `path` for every closed one rather than <rect> of its own, and nothing to
     //   keep in step when one of them changes.
     stageElement(is_closed ? 'polygon' : 'polyline', {
       points: points.map((p) => p[0] + ',' + p[1]).join(' '),
       fill: 'none', stroke: stroke, 'stroke-width': WIDTH_OVERLAY_LINE,
     });
-  } else if (kind === MARKER_BANDS) {
+  } else if (kind === OUTLINE_BANDS) {
     // Two runs in one array:
     //   header says how many points first band holds and whether each band closed, since either can
     //   be cut into arc by eye on its own.
-    const count_first = Math.round(flatAt(marker, 2)), is_closed_second = flatAt(marker, 3) > 0.5;
+    const count_first = Math.round(flatAt(outline, 2)), is_closed_second = flatAt(outline, 3) > 0.5;
     const bands = [
       { run: points.slice(0, count_first), closed: is_closed },
       { run: points.slice(count_first), closed: is_closed_second },
@@ -237,6 +237,8 @@ function appendMarker(
 
 function refreshOverlay(cursor: PointLocal | null) {
   count_staged = 0;
+  labels_staged.length = 0;
+  // Size of view is asked for once, before layer changes: each later ask lays it out again.
   const w = canvas.clientWidth, h = canvas.clientHeight;
   // One clock reading for whole overlay, before any pulse is shaped:
   //   every selected object's comet advances by that same step.
@@ -244,49 +246,49 @@ function refreshOverlay(cursor: PointLocal | null) {
   //   selection.PulseClock for why reading it off clock made every comet lurch moment camera moved.
   nimTickPulse(now());
 
-  // Draw one marker per selected object, shaped to that object by marker.nim.
+  // Draw one outline per selected object, shaped to that object by outline.nim.
   //   Ring about point, rails flanking line, loop lying on plane.
-  //   Hover draws very same marker at lower opacity, so both read as one family and
+  //   Hover draws very same outline at lower opacity, so both read as one family and
   //   hovering line previews exactly what selecting it will draw.
   for (const handle of handles_selection) {
-    if (handle === nimHoldHandle()) continue; // Its own swollen marker is drawn below.
+    if (handle === nimHoldHandle()) continue; // Its own swollen outline is drawn below.
     if (!nimObjectVisible(handle)) continue; // Picked still, and marks would float over nothing.
-    appendMarker(handle, ALPHA_MARKER_SELECTED, w, h, 1);
-    appendMarkerPulse(handle, ALPHA_MARKER_SELECTED, 1, false, 0);
-    appendLabel(handle);
+    appendOutline(handle, ALPHA_OUTLINE_SELECTED, w, h, 1);
+    appendOutlinePulse(handle, ALPHA_OUTLINE_SELECTED, w, h, 1, false, 0);
+    appendLabel(handle, w, h);
   }
 
-  // Fill pressed object's own marker as press matures into selection.
+  // Fill pressed object's own outline as press matures into selection.
   //   Wait then reads as filling rather than as nothing happening.
   //   Drawn at selected weight it is about to become, and skipped for object already
-  //   selected, whose finished marker is on screen already.
-  // Swell filled marker clear of finger doing filling.
+  //   selected, whose finished outline is on screen already.
+  // Swell filled outline clear of finger doing filling.
   //   `fingers.press` alone begins hold, so hold in progress on this build is finger's by
   //   construction.
-  //   Flag is passed rather than inferred inside marker.nim, which cannot see what kind
+  //   Flag is passed rather than inferred inside outline.nim, which cannot see what kind
   //   of pointer is on glass.
   // Draw even once handle is selected, unlike every other overlay rule here.
-  //   Matured hold keeps its swollen marker until finger lifts and it settles, and
-  //   plain selected marker underneath it is very size this is animating away from.
+  //   Matured hold keeps its swollen outline until finger lifts and it settles, and
+  //   plain selected outline underneath it is very size this is animating away from.
   const handle_hold = nimHoldHandle();
   if (handle_hold >= 0) {
-    appendMarker(handle_hold, ALPHA_MARKER_SELECTED, w, h, nimHoldProgress(now()), true,
+    appendOutline(handle_hold, ALPHA_OUTLINE_SELECTED, w, h, nimHoldProgress(now()), true,
       nimSwellHold(now()));
-    // Name rides up with swollen marker, once hold has selected it.
-    if (handles_selection.includes(handle_hold)) appendLabel(handle_hold);
+    // Name rides up with swollen outline, once hold has selected it.
+    if (handles_selection.includes(handle_hold)) appendLabel(handle_hold, w, h);
   }
 
-  // Hover and keyboard focus wear same marker at same weight:
+  // Hover and keyboard focus wear same outline at same weight:
   //   reader driving by key sees exactly what reader driving by pointer sees, and focus indicator
   //   WCAG 2.4.7 asks for is machinery already built rather than second one invented beside it.
   for (const handle of [nimHoverHandle(), nimFocusHandle()]) {
     if (handle >= 0 && handle !== handle_hold && !handles_selection.includes(handle)) {
-      appendMarker(handle, ALPHA_MARKER_HOVER, w, h, 1);
+      appendOutline(handle, ALPHA_OUTLINE_HOVER, w, h, 1);
     }
   }
 
   if (nimDragActive()) {
-    const src = nimAnchorScreen(nimDragSourceHandle(), canvas.clientWidth, canvas.clientHeight);
+    const src = nimAnchorScreen(nimDragSourceHandle(), w, h);
     if (flatAt(src, 2) > 0.5 && cursor) {
       const sx = flatAt(src, 0), sy = flatAt(src, 1);
       // Tinted by what releasing would do, not by which button started drag:
@@ -301,7 +303,7 @@ function refreshOverlay(cursor: PointLocal | null) {
       });
       // Which way round pair is being taken:
       //   band swelling into its own last stretch, same shape orientation pulse wears.
-      //   Shaped by `marker.cometFor` across bridge rather than worked out here -- band's direction
+      //   Shaped by `outline.cometFor` across bridge rather than worked out here: direction of band
       //   is gesture's own business, and this layer fills what it is handed.
       //   Empty while cursor rests on its own source, which points nowhere.
       const comet = nimDragComet(w, h);
@@ -318,6 +320,16 @@ function refreshOverlay(cursor: PointLocal | null) {
 
   // Take off layer what this frame did not stage.
   while (elements_overlay.length > count_staged) elements_overlay.pop()?.remove();
+
+  // Place each name by its own length: measure all of them first, then move all of them.
+  for (const label of labels_staged) label.half = label.element.getComputedTextLength() / 2;
+  for (const { element, x, y, half, push_x, push_y } of labels_staged) {
+    const clearance =
+      push_x === 0 && push_y === 0 ? 0 : nimLabelClearance(push_x, push_y, half);
+    const held = nimLabelInView(x + clearance * push_x, y + clearance * push_y, half, w, h);
+    element.setAttribute('x', String(flatAt(held, 0)));
+    element.setAttribute('y', String(flatAt(held, 1)));
+  }
 }
 
 // Draw four wedges of open choice menu.

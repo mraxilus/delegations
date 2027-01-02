@@ -8,7 +8,7 @@ take any type through these forms.
 
 **What it is for.** A form writes only the coefficients that it reaches, so a dot product or a
 squared norm writes one number, not a whole multivector. The type of the result also says what it
-is. On a page that moves 512 objects, typed values cut a frame from 7.2 to 3.4 ms.
+is. On a page that moves 512 objects, typed values cut a frame from 6.3 to 2.8 ms.
 
 **What it costs.** The compiler builds a body for each type or pair of types that a program uses.
 A form that reaches no basis returns the type of no bases, whose value is zero. Each type aligns
@@ -184,10 +184,11 @@ withdrawn.
 
 ## Costs
 
-- **Compile cost.** With P14 and this proposal, a program that imports the library alone
-  builds at cga5d in 5.9 s, and peaks at 211 MiB. At pin it takes 5.4 to 5.6 s and 207 MiB. At
-  cga6d it takes 15.3 s and 530 MiB, against 14.7 to 14.8 s and 522 MiB. A form costs only where
-  a program uses it. The laws build every form over every pair of named types, and peak at
+- **Compile cost.** With P14 and this proposal, a program that imports the library alone compiles to
+  C at cga5d in 2.81 s. At pin it takes 2.67 s, and both peak at 216 MiB. At cga6d it takes 8.77 s
+  against 8.52 s, and both peak at 628 MiB. Each time is the median of 5 rounds by hand on
+  2027-01-01, with the command of a build claim, on a Xeon of family 6 model 167. A form costs only
+  where a program uses it. The laws build every form over every pair of named types, and peak at
   1 545 MiB at cga5d.
 - **Reach of the table.** The reach is what the table can produce, not what the algebra
   guarantees. A sandwich of a vector comes back as `MultivectorOdd` at each of the nine algebras,
@@ -208,12 +209,10 @@ withdrawn.
 - **Memory manager.** No record tests a `seq` of basis-set types under `--mm:refc` or
   `--mm:markAndSweep`. The library at pin names no memory manager.
 - **Time.** The whole set aligns to 16 bytes from rga3d up at 64 bits, where pin aligns it to
-  8. In the evaluation, the 111 measurands at rga4d read ×0.97 to ×1.02 of pin, and the 88 at rga3d
-  ×0.99 to ×1.01. The 171 at cga4d read ×0.98 to ×1.02, and the 211 at cga5d ×0.93 to ×1.03. The
-  widest, `dot_anti_circle_circle` at cga5d, is none of the three that move. P14 moves the same
-  three, and reads that row at ×1.00, on another processor. So the place of the code in the binary
-  or the processor likely causes it. Four takes of the same C on 2026-11-19 read ×0.98 to ×1.03 in
-  all.
+  8. In the evaluation, negation at cga5d takes ×1.16 of pin, as under P14 alone, which gives the
+  cause. The 88 measurands at rga3d read ×0.97 to ×1.01, and the 111 at rga4d ×0.98 to ×1.01. The
+  171 at cga4d read ×0.94 to ×1.06, and the other 210 at cga5d ×0.99 to ×1.04. The C of each row
+  but three stays as at pin, so the place of the code in the binary likely spreads them.
 - **Aliases.** Each alias returns `auto`, which has no use at pin. So its signature no longer
   states its type, and a caller reads the type from its operator.
 - **Callers.** A caller that lets the compiler place its basis-set types does not migrate, since
@@ -232,8 +231,12 @@ are D6 a, D7 a, D8 a, D9 b, D10 b, D11 b, D12 b, D13 b and D51 b.
 - **P14, `typed-sums`.** This proposal builds on it. Its forms name their result types through
   `zeroNamed`, and its tests follow the suite `Arithmetic` of P14. Every edit quotes text of pin
   as P14 leaves it.
-- **P05, `multivector-align`.** It adds nothing once this proposal lands, since this proposal
-  aligns the whole set by the same rule (D14 b, D15 b).
+- **P21, `nimony-port`.** `change_nimony.md` holds this proposal as edits to the port, with the same
+  values and types. There one generic function for each operator serves whole and typed operands.
+  Its evaluation waits until an evaluation can build with Nimony.
+- **P05, `multivector-align`.** It goes in first, and aligns the whole set to 16 bytes (#2205D2 a).
+  This proposal then quotes its line in place of the line of pin. It keeps that alignment, and
+  aligns each other type by its count (D15 b).
 - **P09, P10 and P13.** P09, `object-names`, names objects by the aliases at pin. P10,
   `homogeneous-scalar`, multiplies its pairs through the `⟑` and `⟇` of this proposal. It also
   moves both forms of `|⊘` to `pga/scalars.nim`, as the root of the pair. P13,
@@ -295,7 +298,7 @@ type, and each complement takes grade k to grade N - k. A copy whose maps drop t
 table fails at rga4d. A copy whose `⟑` takes one basis more, written as zero, fails there too,
 where a law on values alone holds. Each copy ran by hand with Nim 2.4.0 on 2026-11-19.
 
-The laws hold at each of the nine algebras in the evaluation of 2026-12-24, and at 32 bits at
+The laws hold at each of the nine algebras in the evaluation of 2027-01-01, and at 32 bits at
 seven. Builds by hand on 2026-11-19, at library commit `3d9696e`, three at once, on a Xeon of
 family 6 model 207, gave these figures:
 
@@ -371,13 +374,12 @@ against ×0.80 to ×0.85 at 16 bytes.
 
 ### Evaluation
 
-Its evaluation of 2026-12-24 passes each claim at pin, with P14 applied first. The suites of the
+Its evaluation of 2027-01-01 passes each claim at pin, with P14 applied first. The suites of the
 library pass 44 tests at rga3d and rga4d, and 39 at cga4d and cga5d, with the 5 tests of the suite
-`Typed operators`. `laws.nim` holds at the nine algebras, and at 32 bits at seven. The 581
-measurands at the four algebras read ×0.93 to ×1.03 of pin, as Costs gives.
+`Typed operators`. `laws.nim` holds at the nine algebras, and at 32 bits at seven. Costs gives the
+times.
 
 The static reading names three functions that move at each of the four algebras: `+`, `-` and
-negation of whole multivectors. Each moves as under P14 alone, which gives their forms. `+` writes
-its result with no zero fill, so at rga4d it moves 384 bytes against 512 at pin. The difference
-and the negation each spend five lines of C less. The four projections read as at pin, and the
-times of all seven read ×0.98 to ×1.02 of pin.
+negation of whole multivectors. Each moves as under P14 alone, which gives their forms. At rga4d
+each one takes 16 lines of C, against 26 to 30 at pin. Each of the four projections reads ×0.99 to
+×1.00 of pin.

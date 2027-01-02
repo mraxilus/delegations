@@ -45,6 +45,9 @@ type  # lo klesi pe pa jufra
     is_headed: bool  ## le tricu cu vasru pa jgena pe `RULE_PARAGRAPHS` zi'e poi vasru pa panzi po'o
     is_grouped: bool
       ## le krasi valsi .e lo zifre galfi po'o cu lidne le jgena pe `RULE_PARAGRAPHS`
+    is_bare: bool
+      ## zo ni'o .e lo zifre galfi po'o cu zvati le jufra
+      ##   .i pa zifre galfi cu ka'e vasru pa srera
 
   StopNamed* = tuple[rule: string, stop: Stop]
     ## le stuzi poi le gerna cu sisti bu'u ke'a .e le cmene be le javni poi sisti
@@ -118,8 +121,10 @@ func isRule(node: Node, rule: string): bool = not node.is_terminal and node.rule
   ## jdice lo du'u le jgena cu ckini le javni po'u `rule`
 
 
-func shape(reading: ReadingMarked, opening: Terminal): tuple[is_headed, is_grouped: bool] =
-  ## le tarmi be le tricu be pa jufra poi le gerna cu curmi ke'a to `Sentence` toi
+func shape(
+    reading: ReadingMarked, opening: Terminal
+): tuple[is_headed, is_grouped, is_bare: bool] =
+  ## le tarmi be le tricu be pa jufra poi le gerna cu curmi le bartu be ke'a to `Sentence` toi
   ##   .i `opening` cu du le pamoi genvla be le jufra
   ##   .i le genturfa'i cu cipra le mintu ca lo nu jorne ro pagbu to `assemble` pe `grammar.nim` pe
   ##       `ricysoho` toi
@@ -148,11 +153,28 @@ func shape(reading: ReadingMarked, opening: Terminal): tuple[is_headed, is_group
   while k < ending:
     if not (isBare(k) or children[k].isRule(RULE_FREE)): result.is_grouped = false
     inc k
+  result.is_bare = result.is_grouped and not has_paragraphs
+
+
+func stopFirst*(tree: Node): Option[StopNamed] =
+  ## le pamoi srera be le tricu .a no da
+  ##   .i pa srera cu ka'e zvati ro ni condi
+  ##   .i ki'u bo pa srera poi zvati pa nenri selci'a cu galfi no jgena poi bartu ri
+  ##   .i ku'i le jicmu jgena be so'o jufra cu cusku le pamoi srera ji'a
+  if tree.is_terminal: return none(StopNamed)
+  if tree.stop.isSome: result = some((rule: tree.rule, stop: tree.stop.get))
+  for k in 0..<tree.children.len:
+    if tree.children[k].is_terminal: continue
+    let inner = tree.children[k].stopFirst
+    if inner.isNone or (result.isSome and inner.get.stop.at >= result.get.stop.at): continue
+    result = inner
 
 
 func toSentence*(reading: ReadingMarked): Sentence =
   ## le genvla .e le tarmi be pa jufra poi se tcidu ta'i lo nu sepli
-  let at = if reading.tree.stop.isSome: reading.tree.stop.get.at else: -1
+  let
+    first = reading.tree.stopFirst
+    at = if first.isSome: first.get.stop.at else: -1
   var
     terminals: seq[Terminal]
     words: seq[int]
@@ -170,10 +192,18 @@ func toSentence*(reading: ReadingMarked): Sentence =
       is_local = false
   if at >= 0 and at_stop < 0: at_stop = terminals.len
   let
-    is_shaped = at < 0 and terminals.len > 0
-    (is_headed, is_grouped) = if is_shaped: reading.shape(terminals[0]) else: (false, false)
-  Sentence(terminals: terminals, words: words, at_stop: at_stop, is_local: is_local,
-      is_headed: is_headed, is_grouped: is_grouped)
+    is_shaped = terminals.len > 0 and reading.tree.stop.isNone
+    (is_headed, is_grouped, is_bare) =
+      if is_shaped: reading.shape(terminals[0]) else: (false, false, false)
+  Sentence(
+    terminals: terminals,
+    words: words,
+    at_stop: at_stop,
+    is_local: is_local,
+    is_headed: is_headed,
+    is_grouped: is_grouped,
+    is_bare: is_bare,
+  )
 
 
 func isRefused*(sentence: Sentence): bool = sentence.at_stop >= 0
@@ -268,14 +298,22 @@ func isSection*(sentence: Sentence): bool = sentence.terminals[0] == Selmaho.Nih
 
 func isJoinable*(groups: openArray[Sentence]): bool =
   ## jdice lo du'u le tricu be ro girzu cu pagbu le tricu be le mulno ju'agri
-  ##   .i ro girzu poi bavla'i le pamoi srera cu na se cipra
+  ##   .i ro girzu poi bavla'i le pamoi srera cu ponse pa cipra po'o
   ##   .i ki'u bo le genturfa'i cu dunda le tricu be ro pagbu ca lo nu pa srera cu zvati
-  var sections = 0
+  ##   .i le pa cipra cu srana zo ni'o poi na krasi le ju'agri gi'e krasi no jufra
+  ##   .i mupli fa le fanmo be zoi gy. mi klama ni'o to broda ke brode .i xi broda .gy.
+  ##   .i ne'i le mulno ju'agri ri nitcu pa jufra poi bartu ro selci'a
+  ##   .i se ki'u bo pa selci'a poi kalri cu ka'e fanmo bu'u pa drata valsi
+  var
+    sections = 0
+    is_refused = false
   for k in 0..<groups.len:
     let is_section = k > 0 and groups[k].isSection
     if is_section: inc sections
     if sections > SECTIONS_MOST: return false
-    if groups[k].isRefused: return true
+    if is_section and groups[k].is_bare: return false
+    is_refused = is_refused or groups[k].isRefused
+    if is_refused: continue
     if (k == 0 or is_section) and not groups[k].is_headed: return false
     if k > 0 and not groups[k].is_grouped: return false
   true
@@ -314,8 +352,7 @@ func stopAfter*(before, sentence: Sentence, is_first: bool): Option[StopNamed] =
   terminals.add before.terminals
   let shift = terminals.len
   for k in 0..min(sentence.at_stop, sentence.terminals.high): terminals.add sentence.terminals[k]
-  let tree = terminals.readGrammarMarked
-  if tree.stop.isNone or tree.stop.get.at - shift != sentence.at_stop: return none(StopNamed)
-  var stop = tree.stop.get
+  result = terminals.readGrammarMarked.stopFirst
+  if result.isNone or result.get.stop.at - shift != sentence.at_stop: return none(StopNamed)
+  template stop: untyped = result.get.stop
   (stop.at, stop.opened) = (stop.at - shift, stop.opened - shift)
-  some((rule: tree.rule, stop: stop))

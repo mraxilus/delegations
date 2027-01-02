@@ -26,10 +26,13 @@ pictures, an attractor, a Julia set and a lace, and it searches a list of 20,000
 **Each work can plant faults in its frame, one or many at once.** The picture then stays the same,
 and the frame costs more. The faults stack, so many together can cost more than their sum.
 
-**`curator/tallier` measures each stage of a frame,** and the works show how a project takes it:
+**`contributor/common/tallier` measures each stage of a frame,** and the works show how a project
+takes it:
 
 - The page draws a curve of its frame times, and a list of the stages with their time. Each row also
   says what its stage copied, built or read. So a fault shows by name.
+- The window of the system shows one picture with no browser (`app/window.nim`). Its title gives the
+  time of a frame.
 - The terminal program prints the same figures as a table. `app/options.nim` holds each of its
   options, and `app/refusals.nim` prints each wrong one as a finding, through `curator/crier`.
 - Inspect counts what each routine calls and writes, where those figures stand still. The test
@@ -71,12 +74,12 @@ for each part, by steps 1 and 2 of this list.
 
 - **It shows** a page, a terminal program, a profiler that finds a planted fault, and probes that
   hold the cost of a frame.
-- **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `tests/browser/`,
-  `tests/programs/`, `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`,
-  `tests/probes_page.nim`, `tests/suites_works.nim`, `tests/test_lojban.nim`,
-  `tests/test_options.nim`, `tests/test_picks.nim`, `tests/test_poster*.nim`,
-  `tests/test_refusals.nim`, `tests/test_s*.nim`, `tests/test_timeline.nim`,
-  `tests/test_views.nim`, `tests/test_works*.nim`, `nim.cfg`, `atlas.config`, `atlas.lock`.
+- **Files:** `src/works.nim`, `src/works/`, `app/`, `pages/`, `tools/`, `nim.cfg`, `atlas.config`,
+  `atlas.lock`. Of its tests, `tests/browser/`, `tests/programs/`, `tests/window/`,
+  `tests/command_lines.nim`, `tests/costs_page.nim`, `tests/probes.nim*`, `tests/probes_page.nim`,
+  `tests/suites_works.nim`, `tests/test_lojban.nim`, `tests/test_options.nim`,
+  `tests/test_picks.nim`, `tests/test_poster*.nim`. Then `tests/test_refusals.nim`,
+  `tests/test_s*.nim`, `tests/test_timeline.nim`, `tests/test_views.nim`, `tests/test_works*.nim`.
 - **Words:** `tallier`.
 
 ### Refusals
@@ -92,12 +95,13 @@ for each part, by steps 1 and 2 of this list.
   page, by a control or in the text itself, and saves it as a file. The terminal program takes the
   same file. The table and the reader come from `contributor/common/tailor`.
 - **Files:** `app/settings*.nim`, `tests/browser/settings_page.nim`, `tests/test_settings*.nim`,
-  `app/lines_page.nim`, `app/searches.nim`, `app/voice_page.nim`, `tests/browser/lines_page.nim`,
-  `tests/test_searches.nim`.
+  `tests/window/settings_window.nim`. Then `app/lines_page.nim`, `app/searches.nim`,
+  `app/voice_page.nim`, `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
 - **Words:** `settings`, `Flag.Kept`, `keyShown`, `LineKeyUnknown`,
   `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"` and `"lines_`. Then
   `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`, `idleShown`,
-  `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`.
+  `choicesShown`, `offerShown`, `pressShown`, `dataset.press`, `whichShown`, `answerShown`,
+  `NAMES_ASKED`, `typeLine`, `askWhich`.
 - **What goes too:** the page forgets the language that a person chose. So a page with two languages
   keeps this part.
 
@@ -109,8 +113,9 @@ for each part, by steps 1 and 2 of this list.
   `tests/browser/lines_page.nim`, `tests/test_searches.nim`.
 - **Words:** `lines_page`, `prepareLine`, `sayLine`, `checkLines`, `holdLines`, `"lines"`,
   `"lines_`, `NameLine`, `ExampleLine`, `Voice`, `exemplify`, `data-example`, `styleExample`,
-  `idleShown`, `choicesShown`, `whichShown`, `answerShown`, `NAMES_ASKED`, `typeLine`,
-  `askWhich`.
+  `idleShown`, `choicesShown`, `offerShown`, `pressShown`, `dataset.press`, `whichShown`,
+  `answerShown`, `NAMES_ASKED`, `typeLine`, `askWhich`, `signal`.
+- **What goes too:** a key of the file then makes no signal, so none calls undo there.
 
 ### Views
 
@@ -136,9 +141,10 @@ for each part, by steps 1 and 2 of this list.
 
 - **It shows** how a person goes back over each pick of the page, by button and by key. One routine
   shows picks, whoever made them, and figures are keyed on a revision.
-- **Files:** `app/timeline.nim`, `app/undo.nim`, `tests/browser/undo_page.nim`,
-  `tests/test_timeline.nim`.
-- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`.
+- **Files:** `app/timeline.nim`, `app/undo.nim`, `app/undo_window.nim`,
+  `tests/browser/undo_page.nim`, `tests/test_timeline.nim`, `tests/window/undo_window.nim`.
+- **Words:** `undo,`, `Undo(`, `NameUndo`, `NameRedo`, `undo_page`, `undo_window`, `timeline,`,
+  `Signal.Undo`, `Signal.Redo`, `takeKeyUndo`.
 
 ### Poster
 
@@ -146,7 +152,16 @@ for each part, by steps 1 and 2 of this list.
   on, and the terminal program shares it between the cores. Both then save one kind of file, PNG.
 - **Files:** `app/poster_page.nim`, `app/poster_terminal.nim`, `src/works/posters.nim`,
   `tests/browser/poster_page.nim`, `tests/test_poster*.nim`.
-- **Words:** `poster`, `knoller`, `glazier`.
+- **Words:** `poster`, `knoller`.
+
+### Window
+
+- **It shows** one picture of the works in a window of the system, and no page. It draws by the same
+  works, and answers the keys of the same settings file. `contributor/common/glazier` opens the
+  window, tells its events, and shows the pixels. The runner tries the program on Windows too.
+- **Files:** `app/*window.nim`, `tests/window/`, `tools/window.nim`.
+- **Words:** `windowShown`, `sdl3`, `app/window`, `tools/window`, `window|`, `suite_window`,
+  `windows|`, `system_windows`, `system-windows`, `LineFileUnread`, `LineDialogAbsent`.
 
 ### Contrast
 
@@ -168,6 +183,12 @@ for each part, by steps 1 and 2 of this list.
 - **Files:** `tests/programs/`, `tests/test_works_inspected.nim`.
 - **Words:** `inspection`, `inspected`.
 
+## Features left out
+
+Some features that projects share are not here. They are a sidebar, a light theme, TypeScript and a
+message with a schema. Arenas, generated code, a façade and the subcommand `head` are the others.
+`PROVENANCE.md`, Features left out, gives the reason for each one, and where to read it.
+
 ## Build and test
 
 ```sh
@@ -185,6 +206,8 @@ nim r tools/build.nim measure    # time of frame for each picture and fault, in 
 nim r tools/build.nim recount    # tests/costs_page.nim, which holds what each act of page costs
 nim r tools/build.nim terminal   # binaries/works
 nim r tools/build.nim blocks     # binaries/works_blocks, which counts blocks of memory
+nim r tools/build.nim window     # binaries/works_window, one picture in a window of its own
+nim r tools/build.nim windows    # build/windows/teacher, as a person on Windows gets it
 binaries/works --help
 binaries/works --work:lace --picture
 binaries/works --work:texts --fault:each          # one run with no fault, then one for each fault
@@ -192,6 +215,8 @@ binaries/works --work:lace --fault:copied --fault:overrun  # both faults in each
 binaries/works --work:julia --fault:all           # every fault in each frame
 binaries/works --settings:teacher.nif.txt         # picture and faults that the page saved
 binaries/works_blocks --work:texts --fault:built  # blocks; its times are not those of `works`
+binaries/works_window teacher.nif.txt             # picture, faults and keys that the page saved
+binaries/works_window --try                       # each picture once, held against what was drawn
 nim r -d:release app/poster_terminal.nim julia julia.png  # large picture, drawn on each core
 ```
 
@@ -200,7 +225,7 @@ program prepares each work and then draws one frame, so compare a run with fault
 none. Name the faults in `works.faults`, with a `+` between two:
 
 ```sh
-nim r dependencies/tallier/curator/tallier/tools/inspect.nim \
+nim r dependencies/tallier/contributor/common/tallier/tools/inspect.nim \
   --flags:"-d:teacher.modulus=5 -d:works.side=32 -d:works.points=100 -d:works.texts=100 \
   -d:works.faults=Called" tests/programs/frame.nim
 ```
@@ -220,12 +245,17 @@ it asks the browser itself to hear, which a frame can refuse.
 The page is the file `build/page/works.html`. It is the only one of this project, so it is the home
 page too.
 
+The card of this project shows `shot.png`, which goes beside the page on claude.ai and into no
+commit. It is the built page in a window of 1280 by 800 pixels, 2 s after it opens. Take it again
+where the page changes its look.
+
 | Page | State | What it shows |
 | --- | --- | --- |
 | [Teacher][home] ![][home.svg] | home | the worked example that each new project copies |
 
 [home]: https://claude.ai/artifact/LrWZayQawMQo94pWs1xRgn
 [home.svg]: pages/pictures/teacher.svg
+[shot]: shot.png
 
 ## Status
 

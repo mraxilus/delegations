@@ -42,6 +42,10 @@ when IS_CLOCK_SIMULATED:
 elif defined(js):
   proc nowMilliseconds*(): float {.importjs: "performance.now()", sideEffect.}
     ## Read monotonic clock of page.
+
+
+  proc isHeld(): bool {.importjs: "(typeof tallierPass === 'function')", sideEffect.}
+    ## Tell whether guard holds clock of page, and moves it by that routine alone (`browsers.nim`).
 else:
   import std/monotimes
 
@@ -63,6 +67,9 @@ else:
 proc readStep*(): Option[float] =
   ## Read smallest step that clock takes, none where it never moved.
   ##   Costs few steps of clock, i.e. 4 ms where it steps 1 ms, so start reads it once alone.
+  ##   Clock that guard holds never moves, so no read looks for its step there (#2254).
+  when defined(js) and not IS_CLOCK_SIMULATED:
+    if isHeld(): return
   var
     last = nowMilliseconds()
     steps = 0

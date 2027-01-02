@@ -11,7 +11,7 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[os, strutils, unicode, unittest]
+import std/[options, os, strutils, unicode, unittest]
 
 import ../../app/words
 
@@ -19,9 +19,12 @@ import ../../app/words
 const  #  Locate each file that names messages, and fix samples.
   ROOT = currentSourcePath().parentDir.parentDir.parentDir  ## Hold directory of project.
   TEXTS_NAMING = [
+    staticRead(ROOT / "app" / "board_page.nim"),
     staticRead(ROOT / "app" / "keeping.nim"),
     staticRead(ROOT / "app" / "page.nim"),
     staticRead(ROOT / "app" / "profile.nim"),
+    staticRead(ROOT / "app" / "settings.nim"),
+    staticRead(ROOT / "app" / "settings_page.nim"),
     staticRead(ROOT / "app" / "shown.nim"),
     staticRead(ROOT / "app" / "tagging.nim"),
     staticRead(ROOT / "app" / "trial.nim"),
@@ -101,7 +104,11 @@ suite "Internal: Words of tag page":
     check english.cardKeep("") == "Tag this thing"  # thing before it has name
     check english.cardDrop("notes") == "Remove from notes"
     check english.cardSpelled("dat-ny-vei").bare == "spelled dat-ny-vei"
-    check english.cardSure(85) == "suggested at 85%"
+    check english.cardSuggested("wind", some(20)) == "suggested as “wind”, at 20%"
+    check english.cardSuggested("wind", none(int)) == "suggested as “wind”"
+    check english.cardSuggested("", some(85)) == "suggested at 85%"  # index before gloss was kept
+    check english.noticeTags("cukta datnyvei").bare == "Tags now: cukta datnyvei"
+    check english.noticeTags("") == "No tag now"  # step can take last tag away
     for (value, text) in [(0, "0"), (999, "999"), (1_000, "1,000"), (10_000, "10,000")]:
       check english.whole(value) == text  # digits in groups of three
     for (ms, text) in [(0.0, "0.0"), (1.24, "1.2"), (99.94, "99.9"), (99.96, "100"),
@@ -113,6 +120,21 @@ suite "Internal: Words of tag page":
         "tagger 1.0, storage 0.0, drawing 2.2, browser 1,000"
     for part in [Message.PartCode, Message.PartStorage, Message.PartElements, Message.PartBrowser]:
       check part.words(english) in english.splitNamed(1.0, 1.0, 1.0, 1.0)  # names of legend
+    check english.voiceWhich(["rabbit hole", "rabbit she follows"]) ==
+        "Say “take” and a number: 1 rabbit hole, 2 rabbit she follows."
+    check english.settingsKey(3, "Foo", "") == "Line 3: this page knows no key `Foo`."
+    check english.settingsKey(3, "/", "Slash") ==
+        "Line 3: this page knows no key `/`. Write `Slash`."
+    check english.settingsMoving(3, "Tab") ==
+        "Line 3: `Tab` moves from control to control, so no act can have it."
+    check english.settingsSignal(3, "finish") == "Line 3: this page does nothing at `finish`."
+    check english.settingsWalking(3, "J") == "Line 3: a field keeps `J` for itself, so the walk " &
+        "would end there. It keeps no key as `F2` or `Alt+J`."
+    check english.settingsHeld(["next"]) == "This text gives no key to `next`. The key of before " &
+        "stays until you close this page."
+    check english.settingsHeld(["next", "take"]) == "This text gives no key to `next` and " &
+        "`take`. The keys of before stay until you close this page."
+    check english.settingsProblem(3, "This takes 1.") == "Line 3: This takes 1."
     check english.statusFailed("no quota") == "Claude gave no answer: no quota"
     check english.statusFailed("") == "Claude gave no answer."
     check english.statusRefused(2) == "Suggester refused to run, with exit 2; report says why."
@@ -132,6 +154,7 @@ suite "Internal: Words of tag page":
     for text in [
       Language.English.tagRemove("cukta"),
       Language.English.cardSpelled("cukta"),
+      Language.English.noticeTags("cukta"),
       Language.English.cardTag("cukta"),
       Language.English.cardWritten("cukta"),
       Language.English.noteArticle("cukta"),
@@ -145,7 +168,11 @@ suite "Internal: Words of tag page":
   test "value that holds marks of lojban loses them, so each mark of message is its own":
     # Review finding 12 of #1713: name `a\x0Eb\x0Fc` showed `b` as lojban.
     const text_marked = "a" & MARKS_LOJBAN[0] & "b" & MARKS_LOJBAN[1] & "c"
-    for text in [Language.English.tagRemove(text_marked), Language.English.cardTag(text_marked)]:
+    for text in [
+      Language.English.tagRemove(text_marked),
+      Language.English.cardTag(text_marked),
+      Language.English.noticeTags(text_marked),
+    ]:
       let spans = text.split({MARKS_LOJBAN[0], MARKS_LOJBAN[1]})
       check spans.len == 3 and spans[1] == "abc"
     for text in [

@@ -51,6 +51,7 @@ type
     Rebuilt = "rebuilt"
     Blurred = "blurred"
     ReadBack = "readback"
+    Clear = "clear"  # Button, which holds no value.
 
   Kept* = Settings[Setting]  ## Define value of each setting, and which ones person chose.
 
@@ -80,7 +81,8 @@ func toSetting*(fault: Fault): Setting = Setting(ord(Setting.Copied) + ord(fault
 
 
 static:
-  doAssert Setting.high == Fault.high.toSetting, "Each fault should have setting, and stand last."
+  doAssert Setting.Clear == succ(Fault.high.toSetting),
+    "Each fault should have setting, and stand last before button."
   for fault in Fault:
     doAssert $fault.toSetting == toLowerAscii($fault),
       "Setting should take name of its fault; got `" & $fault.toSetting & "` for `" & $fault & "`."
@@ -90,11 +92,13 @@ static:
 #[ Table ]#
 
 func toSwitched(
-  name, help: Message; said: seq[string] = @[]; on: seq[string] = @[]; off: seq[string] = @[]
+  name: Message; helps = default(spoken.Words); said: seq[string] = @[]; on: seq[string] = @[];
+  off: seq[string] = @[]
 ): Described =
   ## Describe setting that is on or off, with further words for both.
+  ##   Name that says all needs no help.
   result = Described(
-    shown: name.toWords, helps: help.toWords, said: said,
+    shown: name.toWords, helps: helps, said: said,
     kind: Kind.Thing, values: VALUES_SWITCH, first: OFF,
   )
   result.values[0].said.add off
@@ -104,30 +108,29 @@ func toSwitched(
 func constructDescribed(): array[Setting, Described] {.compileTime.} =
   ## Construct row of each setting; words of page come from its table, and others stand here.
   result[Setting.Picture] = Described(
-    shown: Message.HeadPicture.toWords, helps: Message.HeadPicture.toWords,
+    shown: Message.HeadPicture.toWords,
     kind: Kind.Thing, first: toLowerAscii($WorkDrawn.low),
   )
   for work in WorkDrawn.low..WorkDrawn.high:
     let shown = LUT_NAME_BY_WORK[work].toWords
     result[Setting.Picture].values.add Value(name: toLowerAscii($work), shown: shown)
   result[Setting.Turn] = Described(
-    shown: Message.NameTurn.toWords, helps: Message.NameTurn.toWords,
+    shown: Message.NameTurn.toWords,
     said: @["color", "colors", "colour"],
     kind: Kind.Amount, low: 0, high: 1, step: 0.005, first: "0",
   )
   result[Setting.Motion] = toSwitched(
-    Message.NameMotion, Message.NameMotion,
+    Message.NameMotion,
     on = @["muvgau", "play", "run"], off = @["pause", "paused", "sisti", "still"],
   )
   result[Setting.Motion].first = ON
-  result[Setting.Scale] = toSwitched(
-    Message.NameScale, Message.NameScale, said = @["logarithmic"])
+  result[Setting.Scale] = toSwitched(Message.NameScale, said = @["logarithmic"])
   result[Setting.Census] = toSwitched(
-    Message.HeadCensus, Message.LineCensus, said = @["chart"],
+    Message.HeadCensus, Message.LineCensus.toWords, said = @["chart"],
     on = @["open"], off = @["close"],
   )
   result[Setting.Speech] = Described(  # Choice among languages.
-    shown: Message.HeadLanguages.toWords, helps: Message.HeadLanguages.toWords,
+    shown: Message.HeadLanguages.toWords,
     kind: Kind.Thing, first: $LANGUAGE_FIRST,
     values: Language.toSeq.mapIt(Value(
       name: $it, shown: [it.nameShown, it.nameShown], said: @[it.nameShown.toWords[^1]],
@@ -135,26 +138,35 @@ func constructDescribed(): array[Setting, Described] {.compileTime.} =
   )
   for fault in Fault:
     result[fault.toSetting] = toSwitched(
-      LUT_NAME_BY_FAULT[fault], LUT_LINE_BY_FAULT[fault],
+      LUT_NAME_BY_FAULT[fault], LUT_LINE_BY_FAULT[fault].toWords,
       on = @["plant", "punji"], off = @["clear", "vimcu"],
     )
+  result[Setting.Clear] = Described(shown: Message.NameClear.toWords, has_value: false)
 
 
 const
-  LUT_DESCRIBED_BY_SETTING = constructDescribed()  ## Hold row of each setting.
+  LUT_DESCRIBED_BY_SETTING* = constructDescribed()  ## Hold row of each setting.
   KEYS_FIRST = [
-    ("1", Setting.Picture, initThing("attractor")),
-    ("2", Setting.Picture, initThing("julia")),
-    ("3", Setting.Picture, initThing("lace")),
-    ("P", Setting.Motion, initThing(FLIP)),
-    ("L", Setting.Scale, initThing(FLIP)),
-    ("B", Setting.Census, initThing(FLIP)),
-    ("J", Setting.Speech, initThing(FLIP)),  # Choice among languages.
-    ("Comma", Setting.Turn, initAmount(-0.05, is_step = true)),
-    ("Period", Setting.Turn, initAmount(0.05, is_step = true)),
+    initKey("1", Setting.Picture, [initThing("attractor")]),
+    initKey("2", Setting.Picture, [initThing("julia")]),
+    initKey("3", Setting.Picture, [initThing("lace")]),
+    initKey("P", Setting.Motion, [initThing(FLIP)]),
+    initKey("L", Setting.Scale, [initThing(FLIP)]),
+    initKey("B", Setting.Census, [initThing(FLIP)]),
+    initKey("J", Setting.Speech, [initThing(FLIP)]),  # Choice among languages.
+    initKey("Comma", Setting.Turn, [initAmount(-TURN_STEP, is_step = true)]),
+    initKey("Period", Setting.Turn, [initAmount(TURN_STEP, is_step = true)]),
+    initKey("C", Setting.Clear, []),
+    initKey[Setting]("U", Signal.Undo),
+    initKey[Setting]("R", Signal.Redo),
   ]
-    ## Hold keys of new person, each by its place on board, whatever letter it types there.
+    ## Hold keys of new person, each reached with one finger, by letter or by place on board.
   KEYS_HELD = ["Ctrl+", "Alt+", "Shift+"]  ## Hold keys that person holds with one, in their order.
+  SIGNALS_STEPPING = {
+    Signal.Next, Signal.Previous,
+    Signal.Redo, Signal.Undo,
+  }
+    ## List signals that key gives again while it stays down; others would take what nobody saw.
   NAMES_KEYS = [
     "Backquote", "Backslash", "Backspace", "BracketLeft", "BracketRight", "Comma", "ContextMenu",
     "Delete", "Down", "End", "Enter", "Equal", "Escape", "Home", "Insert", "IntlBackslash",
@@ -175,8 +187,9 @@ static:
       "Row of `" & $setting & "` should be whole; got `" & faults.join("; ") & "`."
 
 
-func described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
+template described*(setting: Setting): Described = LUT_DESCRIBED_BY_SETTING[setting]
   ## Read row of setting; each routine of tailor asks for it by this name.
+  ##   Template reads row in place, where routine would copy it at each call in browser.
 
 
 
@@ -203,14 +216,23 @@ func toPicks*(kept: Kept, before: Picks, extent: Extent): Picks =
 
 
 
-#[ Keys ]#
+#[ Buttons and Keys ]#
 
-func toChord*(code: string; is_control, is_alt, is_shift: bool): string =
-  ## Write key as file names it: its place on board, after keys that person holds with it.
+func pressed*(kept: Kept, button: Setting): Kept =
+  ## Do what button of table does: take every fault out.
+  doAssert button == Setting.Clear, "Table should hold one button; got `" & $button & "`."
+  kept.withFirst({Fault.low.toSetting..Fault.high.toSetting})
+
+
+func toChord*(code, key: string; is_control, is_alt, is_shift: bool): string =
+  ## Write key as file names it: its letter, else its place on board, after those held with it.
+  ##   Letter goes first, since German board has Z in place of Y, and French one others so.
+  ##     Alt on Mac writes sign in place of letter, so place of key stands in for it there.
   ##   Original: `toChord` of `contributor/common/tailor/programs/editors_page.nim` (Article II.9),
   ##       which no package gives; both name each key alike, so one person writes both files.
   var name = code
   for prefix in ["Key", "Digit", "Arrow"]: name.removePrefix(prefix)
+  if key.len == 1 and key[0] in Letters: name = key.toUpperAscii
   for at, is_held in [is_control, is_alt, is_shift]:
     if is_held: result.add KEYS_HELD[at]
   result.add name
@@ -231,7 +253,8 @@ const KEPT_FIRST* = initSettings[Setting]()
   ## Hold settings of new person, worked out by build, since each one reads its row of table.
 
 func isStep*(key: Key[Setting]): bool =
-  ## Tell whether key steps amount, so that person who holds it steps on.
+  ## Tell whether key steps, so that person who holds it steps on; other key acts once.
+  if key.signal.isSome: return key.signal.get in SIGNALS_STEPPING
   key.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
 
 
@@ -239,7 +262,8 @@ func idle*(key: Key[Setting]): Option[spoken.Words] =
   ## Say why key can never act: board lacks its name, or its setting takes no such value.
   ##   Reader of tailor takes both, since it knows no board and reads each value later.
   if not key.chord.isOnBoard: return some(Message.LineKeyUnknown.toWords)
-  if not key.isStep: return KEPT_FIRST.ran(key.action, key.parameters).problem
+  if key.action.isSome and not key.isStep:
+    return KEPT_FIRST.ran(key.action.get, key.parameters).problem
 
 
 
@@ -248,7 +272,7 @@ func idle*(key: Key[Setting]): Option[spoken.Words] =
 const TEXT_FIRST* = KEPT_FIRST.toFile(
   ROOT,
   Setting.toSeq.filterIt(it notin SETTINGS_BROWSER and it < Fault.low.toSetting),
-  KEYS_FIRST.mapIt(Key[Setting](chord: it[0], action: it[1], parameters: @[it[2]])),
+  KEYS_FIRST,
 )
   ## Hold file of new person: each setting of page itself, and each key; build works it out.
   ##   Fault that nobody planted stands not there, so no long list comes before keys.

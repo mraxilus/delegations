@@ -2,7 +2,7 @@
 
 This change goes on top of `change.md`, and only `trial.md` uses it. It gives a point, a line, a
 plane and a motor of 4D their own types in each operator, as P04 does under Nim 2. The port itself
-holds none of it, since the port follows the library at pin.
+holds none of it, since P04 is written on the port next.
 
 - **The plugin writes one overload for each pair of types.** Each overload names the element that it
   reads and writes by its offset, as `m.elements[0]`. With `m[E1]` in its place, the library took
@@ -14,8 +14,8 @@ holds none of it, since the port follows the library at pin.
 - **`toPoint` stands for `toMultivectorOf`.** Nimony reads no parameter of a type back, so the call
   of P04, `toMultivectorOf[MultivectorOdd.B, Point.B]`, has no form there. It also takes the library
   from 0.24 to 0.22 ms in the same run, against `toMultivectorOf` with both sets spelled.
-- **It serves rga4d alone.** A form for each algebra is work for the proposal that brings typed
-  values to the port.
+- **It serves rga4d alone.** A form for each algebra is work for P04 on the port. That form can give
+  each result its type by a plugin, as the sums of the port do (S11 of `deviations.md`).
 
 ## Edit `pga/deps/emitters.nim`
 

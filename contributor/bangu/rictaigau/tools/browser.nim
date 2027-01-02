@@ -12,7 +12,7 @@
 ##   | lo fancu   | lo smuni                                                                      |
 ##   |------------|-------------------------------------------------------------------------------|
 ##   | `runDrive` | zbasu je pilno ro cipra .e le crepu ne'i `Chromium`                           |
-##   |            | .i li 1 va'o lo nu fliba                                                     |
+##   |            | .i li 1 va'o lo nu fliba                                                      |
 ##   |------------|-------------------------------------------------------------------------------|
 ##
 ## ni'o le cipra pe lo linji ge'u .e le cipra pe le papri cu rapfau ne'i pa papri poi lo javni pe lo
@@ -56,11 +56,12 @@ when compileOption("profiler"):
 
 import std/[base64, json, options, os, osproc, sequtils, strutils, tables, unicode]
 
-import ricysoho/[layers, nif, prose, samples]
+import ricysoho/[layers, nif, prose]
 
 import ../dependencies/ricysoho/contributor/bangu/ricysoho/tools/lists
 import ../src/browser/[draw, lessons]
-from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, toParagraphs
+from ../src/browser/editor import CAPTIONS, Caption, Language, partsLujvo, SAMPLES_SHOWN,
+    toParagraphs
 import ./[browser_compile, drive, meanings, page]
 
 
@@ -100,12 +101,27 @@ const  # lo stodi pe le sabji samtci .e le cipra pe le papri
   MODE_BOOK = "book"
     ## lo tadji be lo papri poi cipra le selfi'i pe `Alice` po'o to `suite_editor.nim` toi
     ##   .i ri curmi lo nu ro papri pe le cipra pe lo nu ciska cu mulno pu `TIMEOUT_PAGE`
+  MODE_TEXT = "text"
+    ## lo tadji be lo papri poi cipra le pamoi pagbu pe `suite_editor.nim` po'o
+    ##   .i re papri pe re pagbu cu ka'e fasnu ca pa temci to `#2243` toi
+  MODE_SCREEN = "screen"
+    ## lo tadji be lo papri poi cipra le remoi pagbu pe `suite_editor.nim` po'o
   POLICY_REFUSED = ("Content-Security-Policy", "worker-src 'none'")
     ## lo sedli'i pe lo papri pe `MODE_REFUSED`
     ##   .i le sedli'i cu to'e curmi ro gunka ta'i lo nu lo javni pe lo papri cu ka'e to'e curmi ro
     ##       gunka
   SUITE_POINTS = "suite_points"
     ## le cipra poi fasnu ne'i pa papri pe vo'a gi'e na pilno le papri pe lo nu ciska
+  SUITES = [
+    ("suite_editor", MODE_BOOK), ("suite_editor", MODE_TEXT & " " & MODE_REFUSED),
+    ("suite_editor", MODE_TEXT), ("suite_editor", MODE_SCREEN & " " & MODE_REFUSED),
+    ("suite_editor", MODE_SCREEN), ("suite_shell", ""), ("suite_layers", MODE_REFUSED),
+    ("suite_layers", ""), ("suite_writing", ""), ("suite_keys", ""), ("suite_settings", ""),
+    (SUITE_POINTS, ""),
+  ]
+    ## ro nu cipra .e le tadji be ri
+    ##   .i le masno cu lidne ki'u lo nu ri jdice le temci pe ro nu cipra to `#2243` toi
+    ##   .i le cipra pe le selfi'i cu masno po'o va'o lo nu le papri cu ponse pa selfi'i
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"  ## le crepu be lo pixra pe le papri
   DIRECTORY_FONT_FACES = ROOT_SERVED / "font-faces"
     ## lo vasru poi `koch drive` tcidu ke'a
@@ -253,6 +269,12 @@ func kinded(text: string, found: OrderedTable[string, Meaning]): string =
     result.add english & "\t" & shown & "\n"
 
 
+let COUNT_PASSES = countProcessors()
+  ## le traji klani be lo nu cipra poi fasnu ca pa temci
+  ##   .i pa papri cu pilno pa pagbu be le skami gi'e pilno pa drata va'o lo nu le gunka cu tcidu
+  ##   .i se ki'u bo da'i lo zmadu cu rinka lo nu no nu cipra cu sutra
+
+
 proc writeCasesLayers() =
   ## ciska ro se cipra pe le cipra pe lo linji
   ##   .i ciska le selci'a .e ro valsi .e ro linji poi le jbezba cu gunma ke'a
@@ -263,7 +285,7 @@ proc writeCasesLayers() =
   let found = toMeanings(readSource("gismu.txt").text, readSource("cmavo.txt").text,
       readSource("lujvo.txt").text)
   var k = 0
-  for text in @TEXTS_LAYERS & SAMPLES.mapIt(it[1]):
+  for text in @TEXTS_LAYERS & SAMPLES_SHOWN.mapIt(it[1]):
     writeFile(DIRECTORY_LAYERS / $k & ".text", text)
     writeFile(DIRECTORY_LAYERS / $k & ".layers", text.described)
     writeFile(DIRECTORY_LAYERS / $k & ".meanings", text.meant(found))
@@ -305,35 +327,38 @@ proc findChromium(): string =
   PATH_CHROMIUM_UNPACKED
 
 
-proc runSuite(chromium, name, mode: string): int =
-  ## pilno pa cipra ne'i pa papri pe le cipra
+proc toPass(suite, mode, opening: string, faces: Table[string, string]): PassPage =
+  ## zbasu le papri .e le sedli'i pe pa nu cipra
+  ##   .i le cipra pe lo lerna'u cu fasnu ne'i pa kunti papri gi'e selcpa sepi'o lo judri
+  ##   .i ro le drata cipra cu fasnu ne'i pa papri poi selzba sepi'o le cipra
   ##   .i le papri cu dunda pa tadji le cipra sepi'o pa ckaji pe `body`
-  ##   .i ciska ro linji poi le cipra cu cusku ke'a
-  ##   .i dunda li 1 va'o lo nu le cipra cu fliba
-  let
-    script = "<script src=\"/drive/" & name & ".js\"></script>"
-    headers = (if mode == MODE_REFUSED: @[POLICY_REFUSED] else: @[])
-    run = chromium.runPage(SKELETON_PAGE[0] & name & SKELETON_PAGE[1] & mode &
-      SKELETON_PAGE[2] & script & SKELETON_PAGE[3], ROOT_SERVED, headers)
-  for line in run.lines: echo line
-  if run.code != 0:
-    stderr.writeLine "Suite `" & name & "` should pass in Chromium; got code `" & $run.code & "`."
-    return 1
+  if MODE_REFUSED in strutils.splitWhitespace(mode): result.headers = @[POLICY_REFUSED]
+  result.page =
+    if suite == SUITE_POINTS:
+      let script = "<script src=\"/drive/" & suite & ".js\"></script>"
+      SKELETON_PAGE[0] & suite & SKELETON_PAGE[1] & mode & SKELETON_PAGE[2] & script &
+          SKELETON_PAGE[3]
+    else:
+      let script = readFile(DIRECTORY_DRIVE / suite & ".js")
+      SKELETON_HOSTED[0] & mode & SKELETON_HOSTED[1] & builtEditor(script, opening, faces) &
+          SKELETON_HOSTED[2]
 
 
-proc runSuitePage(chromium, page, mode: string): int =
-  ## pilno le cipra pe le papri ne'i pa papri poi selzba sepi'o le cipra
-  ##   .i le papri cu dunda pa tadji le cipra sepi'o pa ckaji pe `body`
-  ##   .i ciska ro linji poi le cipra cu cusku ke'a
-  ##   .i dunda li 1 va'o lo nu le cipra cu fliba
-  let
-    headers = (if mode == MODE_REFUSED: @[POLICY_REFUSED] else: @[])
-    hosted = SKELETON_HOSTED[0] & mode & SKELETON_HOSTED[1] & page & SKELETON_HOSTED[2]
-    run = chromium.runPage(hosted, ROOT_SERVED, headers)
-  for line in run.lines: echo line
-  if run.code != 0:
-    stderr.writeLine "Suite of page should pass in Chromium; got code `" & $run.code & "`."
-    return 1
+proc runSuites(chromium, opening: string, faces: Table[string, string]): int =
+  ## pilno ro cipra ne'i `Chromium`
+  ##   .i za'u pa cipra cu fasnu ca pa temci to `COUNT_PASSES` toi
+  ##   .i ciska ro linji pe pa cipra ca lo fanmo be ri
+  ##   .i se ki'u bo ro linji pe pa cipra cu kansa
+  ##   .i dunda li 1 va'o lo nu su'o cipra cu fliba
+  var code = 0
+  chromium.runPages(SUITES.mapIt(toPass(it[0], it[1], opening, faces)), ROOT_SERVED,
+      COUNT_PASSES, proc(place: int, run: RunPage) =
+    for line in run.lines: echo line
+    if run.code != 0:
+      stderr.writeLine "Suite `" & SUITES[place][0] & "` in mode `" & SUITES[place][1] &
+        "` should pass in Chromium; got code `" & $run.code & "`."
+      code = 1)
+  code
 
 
 proc toFile(source: string): string =
@@ -411,8 +436,7 @@ proc runDrive(): int =
   ##   .i ba bo pilno ro cipra .e le crepu ne'i `Chromium`
   ##   .i dunda li 1 va'o lo nu su'o nu zbasu .a su'o cipra .a le crepu cu fliba
   let (faces, opening) = (fontFaces(), compiledOpening())
-  for name in ["suite_layers", "suite_editor", "suite_shell", "suite_writing", "suite_keys",
-      SUITE_POINTS]:
+  for name in SUITES.mapIt(it[0]).deduplicate:
     if compileJs("tests" / "browser" / name & ".nim", DIRECTORY_DRIVE / name & ".js",
         ["testing"]) != 0:
       return 1
@@ -420,15 +444,7 @@ proc runDrive(): int =
   writeCasesLayers()
   let chromium = findChromium()
   if chromium.len == 0: return 1
-  result = max(result, chromium.runSuite(SUITE_POINTS, ""))
-  let suite_layers = builtEditor(readFile(DIRECTORY_DRIVE / "suite_layers.js"), opening, faces)
-  for mode in ["", MODE_REFUSED]: result = max(result, chromium.runSuitePage(suite_layers, mode))
-  let suite_editor = builtEditor(readFile(DIRECTORY_DRIVE / "suite_editor.js"), opening, faces)
-  for mode in ["", MODE_REFUSED, MODE_BOOK]:
-    result = max(result, chromium.runSuitePage(suite_editor, mode))
-  for name in ["suite_shell", "suite_writing", "suite_keys"]:
-    let suite = builtEditor(readFile(DIRECTORY_DRIVE / name & ".js"), opening, faces)
-    result = max(result, chromium.runSuitePage(suite, ""))
+  result = chromium.runSuites(opening, faces)
   result = max(result, chromium.collectPages(opening, faces))
 
 

@@ -1,6 +1,7 @@
 # Port of the library to Nimony
 
-This change ports the library at pin to Nimony 6.0.0, the compiler that follows Nim 2. Each public
+This change ports the library to Nimony 6.0.0, the compiler that follows Nim 2. It starts from the
+library at pin with the proposals of layer 0 in it: P05, P12, P14, P17, P18 and P22. Each public
 name stays, apart from the private helpers that Nimony must export between modules. The umbrella
 hides those again.
 
@@ -8,34 +9,385 @@ hides those again.
   `pga/digits.nim` holds the order of the bases. `pga/tables.nim` holds the types of the tables, and
   `pga/constructions.nim` holds the code that fills them.
 - **One constant for all tables.** `pga/cayleys.nim` builds every table in one constant, and gives
-  each one its name of the library at pin.
-- **One plugin.** `pga/deps/emitters.nim` keeps its name, and becomes the plugin behind the three
-  templates that write code.
-- **One file to delete.** Nothing reads `pga/emitters.nim` of the library at pin any more. This form
-  of a change holds no deletion, so a person deletes that file.
+  each one its name of the library.
+- **One plugin.** `pga/deps/emitters.nim` keeps its name, and becomes the plugin behind the five
+  templates that write code or give a type.
+- **One file to delete.** Nothing reads `pga/emitters.nim` of the library any more. This form of a
+  change holds no deletion, so a person deletes that file.
 - **Tests.** The suites run on `tests/unittest.nim`, since Nimony has no such module.
 
 The change builds under Nimony alone, with no patch of the compiler. `deviations.md` gives each
-difference from the library at pin, with its reason.
+difference from the library, with its reason, and what the port does with each proposal of layer 0.
 
-## Edit `pga.nim`
-
-```nim
-{.experimental: "strictFuncs".}
-
-when compileOption("profiler"):
-  import std/nimprof
-
-import ./pga/[algebra, cayleys, multivectors, operators]
-export algebra, cayleys, multivectors, operators
-```
+## Replace `pga.nim` from `a8113e987e5bcb74`
 
 ```nim
+## Expose Projective Geometric Algebra reference library supporting rigid and conformal metrics.
+##
+## Up to 6D PGAs supported; however, potential for up to 9D (untested).
+##   Due to extremely slow performance on higher dimensions, limit is practical choice.
+##     Limit also enfored by compiler depending on number of VM iterations allowed (Nim 2).
+##   Library theoretically allows up to 9D PGAs, however, compile/run times are increasingly slow.
+##     Restriction by implementation as bases are encoded as single decimal digits.
+##       Higher dimensionality supportable by including alphanumeric bases (e.g. Eca41).
+##         Skipping `e` and `s` due to their pre-existing usage as prefixes.
+##
+## All operators derived from (anti)metric and exterior product definitions.
+## Cayley tables defined for each major operator where possible.
+## Operators' tables are used to automatically construct their associated functions.
+##   Enables both inspection/validation of cayleys and optmized runtime.
+##
+## Tests ordered to match as closely with equations in Lengyel's PGAI as possible.
+##
+## Heap usage avoided completely so user can fully control memory management.
+##   NOTE: Partially true in current implementation, but should be at end state.
+##
+## Operator precedence remains pre-determined by Nim.
+##   E.g. `∨` is additive, `∧` is multiplicative.
+##   Means that `a ∨ b ∧ c` parses as `a ∨ (b ∧ c)`, instead of `(a ∨ b) ∧ c`.
+##   Recommend to always parenthesize complex operations, or used named aliases.
+##
+## Source files ordered to be read as reference, with optimized compiled representation.
+## This file serves as documentation for underlying operators provided in `operators.nim`.
+##   Each operator is also documented in case symbols are non-obvious for those unfamiliar.
+## Each operator has human readable aliases for external use.
+##   Operators use symbols as base form to simplify equations at cost of typability.
+##   E.g. `(∙𝐦 + ∘𝐦) ∨ (∙𝐧 + ∘𝐧)` equals `(bulk(𝐦) + weight(𝐦)).antiWedge(bulk(𝐧) + weight(𝐧))`.
+##   All operators and aliases should have documentation.
+##     Operators' documentation should specify what operator is and is called.
+##     Alias' documentation should specify what operator means/represents/how it's used.
+##
+## Extraction operators († = conformal only):
+##   |-----|-------------------|-------------|
+##   |Oper.| Name              | Lengyel     |
+##   |-----|-------------------|-------------|
+##   | ∙   | bulk(Round)   (†) | 𝐦∙          |
+##   | ∘   | weight(Round) (†) | 𝐦∘          |
+##   | ■   | bulkFlat       †  | 𝐦■          |
+##   | □   | weightFlat     †  | 𝐦□          |
+##   | {}  | selectGrade       | ⟨𝐦⟩         |
+##   | {}  | selectGradeAnti   | ⟨𝐦⟩         |
+##   | []  | selectPart        | 𝐦ₑ          |
+##   |-----|-------------------|-------------|
+##
+## Unary operators:
+##   |-----|-------------------|-------------|
+##   |Oper.| Name              | Lengyel     |
+##   |-----|-------------------|-------------|
+##   | \   | complementLeft    | 𝐦̲           |
+##   | /   | complementRight   | 𝐦̅           |
+##   | ★   | dualBulk          | 𝐦★          |
+##   | ☆   | dualWeight        | 𝐦☆         |
+##   | -   | negate            | -𝐦          |
+##   | ~   | reverse           | 𝐦̃           |
+##   | ~∘  | reverseAnti       | 𝐦̰           |
+##   |-----|-------------------|-------------|
+##
+## Binary operators:
+##   |-----|-------------------|-------------|
+##   |Oper.| Name              | Lengyel     |
+##   |-----|-------------------|-------------|
+##   | +   | add               | 𝐦 + 𝐧       |
+##   | ∙   | dot               | 𝐦 ∙ 𝐧       |
+##   | ∘   | dotAnti           | 𝐦 ∘ 𝐧       |
+##   | -   | subtract          | 𝐦 - 𝐧       |
+##   | ∧   | wedge             | 𝐦 ∧ 𝐧       |
+##   | ∨   | wedgeAnti         | 𝐦 ∨ 𝐧       |
+##   | ⟑   | wedgeDot          | 𝐦 ⟑ 𝐧       |
+##   | ⟇   | wedgeDotAnti      | 𝐦 ⟇ 𝐧       |
+##   |-----|-------------------|-------------|
+##
+## Norm operators:
+##   |-----|-------------------|-------------|
+##   |Oper.| Name              | Lengyel     |
+##   |-----|-------------------|-------------|
+##   | |   | norm              | ‖𝐦‖         |
+##   | |∙  | normBulk          | ‖𝐦‖∙        |
+##   | |∘  | normWeight        | ‖𝐦‖∘        |
+##   | |⊙ | normCenter      † | ‖𝐦‖⊙        |
+##   | |⊘ | normRadius      † | ‖𝐦‖⊘        |
+##   | ^   | unitize           | 𝐦̂           |
+##   | ^∙  | normalizeBulk     | 𝐦 ÷ ‖𝐦‖∙    |
+##   | ^∘  | normalizeWeight   | 𝐦 ÷ ‖𝐦‖∘    |
+##   |-----|-------------------|-------------|
+##
+## Property operators:
+##   |-----|-------------------|-------------|
+##   |Oper.| Name              | Lengyel     |
+##   |-----|-------------------|-------------|
+##   | ⊖  | attitude          | att(𝐦)      |
+##   | ⊟  | carrier         † | car(𝐦)      |
+##   | ⊞  | cocarrier       † | ccr(𝐦)      |
+##   | ⊙  | center          † | cen(𝐦)      |
+##   | ⊡  | container       † | con(𝐦)      |
+##   | ⊛  | partner         † | par(𝐦)      |
+##   | ∩   | support           | sup(𝐦)      |
+##   | ∪   | supportAnti       | asp(𝐦)      |
+##   |-----|-------------------|-------------|
+##
+## Compound operators:
+##   |-----|-----------------------|---------------|
+##   |Oper.| Name                  | Lengyel       |
+##   |-----|-----------------------|---------------|
+##   | ∨★  | contractBulk          | 𝐦 ∨ 𝐧★        |
+##   | ∨☆  | contractWeight        | 𝐦 ∨ 𝐧☆       |
+##   | ∧★  | expandBulk            | 𝐦 ∧ 𝐧★        |
+##   | ∧☆  | expandWeight          | 𝐦 ∧ 𝐧☆       |
+##   | ∨∧★ | projectCentral        | 𝐧 ∨ (𝐦 ∧ 𝐧★)  |
+##   | ∧∨★ | projectCentralAnti    | 𝐧 ∧ (𝐦 ∨ 𝐧★)  |
+##   | ∨∧☆ | projectOrthogonal     | 𝐧 ∨ (𝐦 ∧ 𝐧☆) |
+##   | ∧∨☆ | projectOrthogonalAnti | 𝐧 ∧ (𝐦 ∨ 𝐧☆) |
+##   |-----|-----------------------|---------------|
+##
+
 import ./pga/[algebra, cayleys, multivectors, operators]
 export algebra except BasisDigits, BasisFlags, countSetBits, toBasis, toDigits, toFlags, `and`,
   `not`, `xor`
-export cayleys except CAYLEYS, Cayleys
-export multivectors, operators
+export cayleys except CAYLEYS, CayleysAll
+export multivectors except BasesNamed, SETS_NAMED
+export operators
+
+# TODO: Make all alias functions based on generated mutlivector subtypes.
+#   Aliased by present dimensions, i.e. Point, Line, Plane, Rotor, Flector, etc.
+#     From Multivector1-(N-1), MultivectorEven, MutivectorOdd.
+
+
+
+#[ Extraction Operators ]#
+
+func selectElement*(m: Multivector, b: Basis): Coefficient {.inline.} = m[b]
+  ## Select specific basis element from multivector.
+
+func selectGrade*(m: Multivector, g: Grade): Multivector {.inline.} = m{g}
+  ## Select grade-vector part from multivector.
+
+func selectGradeAnti*(m: Multivector, g: GradeAnti): Multivector {.inline.} = m{g}
+  ## Select antigrade-vector part from multivector.
+
+when IS_RIGID:
+  func bulk*(m: Multivector): Multivector {.inline.} = ∙m
+    ## Extract bulk of multivector.
+    ##   Bulk contains object's position.
+
+  func weight*(m: Multivector): Multivector {.inline.} = ∘m
+    ## Extract weight of multivector.
+    ##   Weight contains object's attitude and orientation.
+    ##   Where weight is 0, object is contained by (N-1)D object at infinity.
+
+when IS_CONFORMAL:
+  func bulkFlat*(m: Multivector): Multivector {.inline.} = ■m
+    ## Extract flat bulk of multivector.
+    ##   Bulk contains object's position.
+
+  func bulkRound*(m: Multivector): Multivector {.inline.} = ∙m
+    ## Extract round bulk of multivector.
+    ##   Bulk contains object's position.
+
+  func weightFlat*(m: Multivector): Multivector {.inline.} = □m
+    ## Extract flat weight of multivector.
+    ##   Weight contains object's attitude and orientation.
+
+  func weightRound*(m: Multivector): Multivector {.inline.} = ∘m
+    ## Extract round weight of multivector.
+    ##   Weight contains object's attitude and orientation.
+
+
+
+#[ Norm Operators ]#
+
+func norm*(m: Multivector): MultivectorScalars {.inline.} = |m
+  ## Get geometric norm of multivector as distance from origin.
+
+func normalizeBulk*(m: Multivector): Multivector {.inline.} = ^∙m
+  ## Normalize multivector so bulk norm has unit scalar magnitude (𝟏).
+
+func normalizeWeight*(m: Multivector): Multivector {.inline.} = ^∘m
+  ## Normalize multivector so weight norm has unit antiscalar magnitude, i.e. |𝐦|∘ = 𝟙.
+
+func unitize*(m: Multivector): Multivector {.inline.} = ^m
+  ## Normalize multivector so weight norm has unit antiscalar magnitude, i.e. 𝐦̂ = 𝐦 / ‖𝐦‖∘.
+  ##   Shorthand for weight normalization, i.e. weight has magnitude of one.
+  ##   Projects higher-dimensional representations of objects into Eucledian space.
+  ##     By scaling weight of 𝐦 to unit magnitude.
+
+when IS_RIGID:
+  func normBulk*(m: Multivector): MultivectorScalars {.inline.} = |∙m
+    ## Get bulk norm of multivector as size of bulk components.
+
+  func normWeight*(m: Multivector): MultivectorScalars {.inline.} = |∘m
+    ## Get weight norm of multivector as size of weight components.
+    ##   Interpreted as collective magnitude of components that extend in direction of eₙ.
+
+when IS_CONFORMAL:
+  func normBulkRound*(m: Multivector): MultivectorScalars {.inline.} = |∙m
+    ## Get round bulk norm of multivector as size of round bulk components.
+
+  func normWeightRound*(m: Multivector): MultivectorScalars {.inline.} = |∘m
+    ## Get round weight norm of multivector as size of round weight components.
+
+  func normBulkFlat*(m: Multivector): MultivectorScalars {.inline.} = |■m
+    ## Get flat bulk norm of multivector as size of flat bulk components.
+
+  func normWeightFlat*(m: Multivector): MultivectorScalars {.inline.} = |□m
+    ## Get flat weight norm of multivector as size of flat weight components.
+
+  func normCenter*(m: Multivector): MultivectorScalars {.inline, error: "TODO:  |⊙m".}
+    ## Get center norm of multivector.
+
+  func normRadius*(m: Multivector): MultivectorScalars {.inline.} = |⊘m
+    ## Get radius norm of multivector.
+
+
+
+#[ Property Operators ]#
+
+func attitude*(m: Multivector): Multivector {.inline.} = ⊖m
+  ## Get attitude of multivector as intersection with horizon.
+
+when IS_RIGID:
+  func support*(m: Multivector): Multivector {.inline.} = ∩m
+    ## Perform orthogonal projection of origin (i.e. eₙ) onto multivector.
+
+  func supportAnti*(m: Multivector): Multivector {.inline.} = ∪m
+    ## Perform orthogonal projection of horizon (i.e. e̅ₙ) onto multivector.
+
+when IS_CONFORMAL:
+  func carrier*(m: Multivector): Multivector {.inline.} = ⊟m
+    ## Get carrier of multivector as lowest dimensional flat object containing it, i.e. 𝐦 ∧ eₙ.
+    ##   Has effect of annihilating flat part of multivector as eₙ ∧ eₙ = 0.
+    ##   Also adds eₙ to each round component, making it flat geometry.
+    ##   Carrrier contains center of original multivector.
+
+  func carrierCo*(m: Multivector): Multivector {.inline.} = ⊞m
+    ## Get cocarrier of multivector as carrier of multivector's antidual, i.e. 𝐦☆ ∧ eₙ.
+    ##   Antidual used over dual to make signs more favourable.
+    ##   Cocarrrier contains center of original multivector.
+
+  func center*(m: Multivector): Multivector {.inline.} = ⊙m
+    ## Get center of multivector as round point with same position and radius, i.e. 𝐦⊞ ∨ 𝐦.
+    ##   Center of real object is real, center of imaginary object is imaginary.
+
+  func container*(m: Multivector): Multivector {.inline.} = ⊡m
+    ## Get container of multivector as smallest sphere containing it, i.e. 𝐦 ∧ (𝐦⊟)☆.
+    ##   Antidual used over dual to be consistent with expansions.
+    ##   Container of real object is real, container of imaginary object is imaginary.
+
+  func partner*(m: Multivector): Multivector {.inline.} = ⊛m
+    ## Get partner of multivector as same object with squared radius of opposite sign.
+    ##   I.e. (-1)^(grade(𝐦)+1) (𝐦☆)⊡ ∨ 𝐦⊟.
+
+
+
+#[ Unary Operators ]#
+
+func complementLeft*(m: Multivector): Multivector {.inline.} = \m
+  ## Get left complement of multivector.
+
+func complementRight*(m: Multivector): Multivector {.inline.} = /m
+  ## Get right complement of multivector.
+
+func dualBulk*(m: Multivector): Multivector {.inline.} = ★m
+  ## Get right dual of multivector's bulk components.
+
+func dualWeight*(m: Multivector): Multivector {.inline.} = ☆m
+  ## Get right dual of multivector's weight components.
+
+func negate*(m: Multivector): Multivector {.inline.} = -m
+  ## Negate multivector.
+
+func reverse*(m: Multivector): Multivector {.inline.} = ~m
+  ## Reverse multivector.
+  ##   I.e. rearrange vector element factors so they wedge in reverse order.
+
+func reverseAnti*(m: Multivector): Multivector {.inline.} = ~∘m
+  ## Reverse complement of multivector.
+  ##   I.e. rearrange antivector element factors so they antiwedge in reverse order.
+
+
+
+#[ Binary Operators ]#
+
+func add*(m, n: Multivector): Multivector {.inline.} = m + n
+  ## Add multivectors.
+
+func add*(m: Multivector, s: Coefficient): Multivector {.inline.} = s + m
+  ## Add multivector and scalar.
+
+func add*(s: Coefficient, m: Multivector): Multivector {.inline.} = s + m
+  ## Add scalar and multivector.
+
+func dot*(m, n: Multivector): Multivector {.inline.} = m ∙ n
+  ## Multiply multivectors through inner product between bulks.
+
+func dotAnti*(m, n: Multivector): Multivector {.inline.} = m ∘ n
+  ## Multiply multivectors through inner product between weights.
+
+func subtract*(m, n: Multivector): Multivector {.inline.} = m - n
+  ## Subtract multivectors.
+
+func subtract*(m: Multivector, s: Coefficient): Multivector {.inline.} = m - s
+  ## Subtract scalar from multivector.
+
+func subtract*(s: Coefficient, m: Multivector): Multivector {.inline.} = s - m
+  ## Subtract multivector from scalar.
+
+func wedge*(m, n: Multivector): Multivector {.inline.} = m ∧ n
+  ## Multiply multivectors by combining jointly present dimensions.
+  ##   I.e. multiply through exterior product.
+  ##   Also called join operation, analogous to union.
+
+func wedge*(m: Multivector, s: Coefficient): Multivector {.inline.} = s ∧ m
+  ## Multiply multivector and scalar via exterior product.
+  ##   Equivalent to standard scalar product.
+
+func wedge*(s: Coefficient, m: Multivector): Multivector {.inline.} = s ∧ m
+  ## Multiply scalar and multivector via exterior product.
+  ##   Equivalent to standard scalar product.
+
+func wedgeAnti*(m: Multivector, n: Multivector): Multivector {.inline.} = m ∨ n
+  ## Multiply multivectors by combining jointly abscent dimensions.
+  ##   I.e. multiply through exterior antiproduct.
+  ##   Also called meet operation, analogous to intersection.
+
+func wedgeDot*(m, n: Multivector): Multivector {.inline.} = m ⟑ n
+  ## Multiply multivectors through geometric product.
+  ##   Incorporates wedge product, adding information.
+
+func wedgeDotAnti*(m, n: Multivector): Multivector {.inline.} = m ⟇ n
+  ## Multiply multivectors through geometric antiproduct.
+  ##   Incorporates antiwedge proudct, adding information.
+
+
+
+#[ Compound Operators ]#
+
+func contractBulk*(m, n: Multivector): Multivector {.inline.} = m ∨★ n
+  ## Multiply multivectors through right inner product bulk contraction, i.e. 𝐦 ∨ 𝐧★.
+
+func contractWeight*(m, n: Multivector): Multivector {.inline.} = m ∨☆ n
+  ## Multiply multivectors through right inner product weight contraction, i.e. 𝐦 ∨ 𝐧☆.
+
+func expandBulk*(m, n: Multivector): Multivector {.inline.} = m ∧★ n
+  ## Multiply multivectors through right inner product bulk expansion, i.e. 𝐦 ∧ 𝐧★.
+
+func expandWeight*(m, n: Multivector): Multivector {.inline.} = m ∧☆ n
+  ## Multiply multivectors through right inner product weight expansion, i.e. 𝐦 ∧ 𝐧☆.
+
+func projectCentral*(m, n: Multivector): Multivector {.inline.} = n ∨ (m ∧★ n)
+  ## Project multivector centrally onto another, i.e. 𝐧 ∨ (𝐦 ∧ 𝐧★).
+
+func projectCentralAnti*(m, n: Multivector): Multivector {.inline.} = n ∧ (m ∨★ n)
+  ## Project multivector anticentrally onto another, i.e. 𝐧 ∧ (𝐦 ∨ 𝐧★).
+
+func projectOrthogonal*(m, n: Multivector): Multivector {.inline.} = n ∨ (m ∧☆ n)
+  ## Project multivector orthogonally onto another, i.e. 𝐧 ∨ (𝐦 ∧ 𝐧☆).
+  ##   Moves lower-dimensional object onto higher one.
+  ##   𝐦 ∧ 𝐧☆ first constructs object 𝐩, perpendicular to 𝐧, that contains 𝐦.
+  ##     𝐧 ∨ 𝐩 then produces object at intersection of 𝐩 and 𝐧, being perpendicular to 𝐧.
+
+func projectOrthogonalAnti*(m, n: Multivector): Multivector {.inline.} = n ∧ (m ∨☆ n)
+  ## Project multivector antiorthogonally onto another, i.e. 𝐧 ∧ (𝐦 ∨ 𝐧☆).
+  ##   Moves higher-dimensional object onto lower one.
 ```
 
 ## Replace `pga/algebra.nim` from `19b94149a2c1b077`
@@ -345,7 +697,7 @@ template defineBasis(dimensions: static[int]) {.plugin: "deps/emitters".}
 defineBasis(static(DIMENSIONS))
 ```
 
-## Replace `pga/cayleys.nim` from `10ee66847e44b2bf`
+## Replace `pga/cayleys.nim` from `d0e6c285c7433a7a`
 
 ```nim
 ## Define Cayley tables for any PGA.
@@ -356,13 +708,13 @@ defineBasis(static(DIMENSIONS))
 ##   Each table keeps name of its own through template that reads its field.
 
 import ./[algebra, constructions, tables]
-export tables except Order
+export tables except Order, TERMS_CELL
 
 
 
 #[ Type Definitions ]#
 
-type Cayleys* = object
+type CayleysAll* = object
   ## Define all Cayley tables of algebra, where each depends on tables before it alone.
   complement*: Chiral[Cayley1D]
   parts*: Partial[Formal[Cayley1D]]
@@ -411,7 +763,7 @@ const CAYLEYS* = block:
     dot = constructSpatial(
       constructProductInterior(wedges_trans.base, Spatiality.Base, as_inner = true), complement
     )
-  Cayleys(
+  CayleysAll(
     complement: complement,
     parts: parts,
     metric: metric,
@@ -493,36 +845,42 @@ type  #  Define type definitions for algebraic distinctions.
 
 
 
-#[ Term Storage ]#
+#[ Cell Operations ]#
 
-func add(bases: var BasesSigned; term: BasisSigned) =
-  ## Append term to sum.
-  assert bases.len < bases.terms.len, "Sum holds no more than two terms."
-  bases.terms[bases.len] = term
-  inc bases.len
-
-
-func add(bases: var BasesSigned; terms: BasesSigned) =
-  ## Append all terms of other sum.
-  for term in terms: bases.add(term)
+func add(cell: var BasesSigned, term: BasisSigned) =
+  ## Add term to cell; cell already full stops build.
+  doAssert cell.count < TERMS_CELL, &(
+    "Attempt to add `", term, "` to full cell `", cell, "`; cell holds at most `", TERMS_CELL, "`."
+  )
+  cell.terms[cell.count] = term
+  inc cell.count
 
 
-func delete(bases: var BasesSigned; i: int) =
-  ## Remove term from sum, keeping order of others.
-  for j in i ..< bases.len - 1: bases.terms[j] = bases.terms[j+1]
-  dec bases.len
-  bases.terms[bases.len] = default(BasisSigned)
+func add(cell: var BasesSigned, terms: BasesSigned) =
+  ## Add each term of another cell to cell.
+  for term in terms: cell.add(term)
 
 
-func find(bases: BasesSigned; term: BasisSigned): int =
-  ## Find index of term in sum, or -1 where absent.
-  for i in 0..<bases.len:
-    if bases.terms[i] == term: return i
+func find(cell: BasesSigned, term: BasisSigned): int =
+  ## Find position of term in cell; -1 where absent.
+  for i in 0..<cell.count:
+    if cell.terms[i] == term: return i
   -1
 
 
-func toBases(term: BasisSigned): BasesSigned =
-  ## Convert term to sum of it alone.
+func delete(cell: var BasesSigned, i: int) =
+  ## Delete term of cell by position, keeping order of rest.
+  ##   Slot freed takes default term, so equality of objects stays equality of cells.
+  doAssert i < cell.count, &(
+    "Attempt to delete term `", i, "` of cell of length `", cell.count, "`."
+  )
+  for j in i ..< cell.count - 1: cell.terms[j] = cell.terms[j+1]
+  dec cell.count
+  cell.terms[cell.count] = default(BasisSigned)
+
+
+func toBasesSigned(term: BasisSigned): BasesSigned =
+  ## Convert signed basis to singleton cayley product cell.
   result = default(BasesSigned)
   result.add(term)
 
@@ -534,7 +892,7 @@ func constructComplement*(chirality: Chirality): Cayley1D =
   ## Construct Cayley table for left and right complements.
   result = default(Cayley1D)
   for b in Basis:
-    result[b] = toBases(b.complement(chirality))
+    result[b] = b.complement(chirality).toBasesSigned
 
 
 func constructParts*(partiality: Partiality): Formal[Cayley1D] =
@@ -546,7 +904,7 @@ func constructParts*(partiality: Partiality): Formal[Cayley1D] =
     ## Construct sub-slice of Cayley table respresenting identity map.
     result = default(Cayley1D)
     for b in Basis:
-      result[b] = toBases(b.toSigned)
+      result[b] = b.toSigned.toBasesSigned
     result.filterFactors(inclusions)
     result.filterFactors(exclusions, as_exclusions = true)
 
@@ -601,7 +959,7 @@ func constructReverse*(spatiality: Spatiality): Cayley1D =
   ## Construct Cayley table for (anti)reverse.
   result = default(Cayley1D)
   for b in Basis:
-    result[b] = toBases(b.reverse(spatiality))
+    result[b] = b.reverse(spatiality).toBasesSigned
 
 
 func constructAnti(cayley: Cayley1D, complements: Chiral[Cayley1D]): Cayley1D =
@@ -656,13 +1014,13 @@ func constructMetric*(): Cayley1D =
   let 𝐞ₙ = Basis.vectorLast
   for b in Basis:
     if b.grade <= Grade.vector and b != 𝐞ₙ:
-      result[b] = toBases(b.toSigned)
+      result[b] = b.toSigned.toBasesSigned
 
   # Adjust metric to conformal structure if necessary.
   when IS_CONFORMAL:
     let 𝐞ₙ₋₁ = 𝐞ₙ.pred
-    result[𝐞ₙ] = toBases(BasisSigned(basis: 𝐞ₙ₋₁, is_negated: true))
-    result[𝐞ₙ₋₁] = toBases(BasisSigned(basis: 𝐞ₙ, is_negated: true))
+    result[𝐞ₙ] = BasisSigned(basis: 𝐞ₙ₋₁, is_negated: true).toBasesSigned
+    result[𝐞ₙ₋₁] = BasisSigned(basis: 𝐞ₙ, is_negated: true).toBasesSigned
 
 
 func constructExomorphismMetric*(metric: Cayley1D): Cayley1D =
@@ -696,7 +1054,7 @@ func constructExomorphismMetric*(metric: Cayley1D): Cayley1D =
       for i in 2..<bases.len:
         product = multiplyExterior(product.basis, bases[i])
 
-    result[operand] = toBases(product.basis)
+    result[operand] = product.basis.toBasesSigned
 
 
 func constructDual(
@@ -720,10 +1078,10 @@ func constructDual(
     let
       product_signed = product.toSigned
       product_complement = complement[product_signed.basis].toSigned
-    result[operand] = toBases(BasisSigned(
+    result[operand] = BasisSigned(
       basis: product_complement.basis,
       is_negated: product_signed.is_negated xor product_complement.is_negated,
-    ))
+    ).toBasesSigned
 
 
 func constructDuals*(
@@ -1067,10 +1425,10 @@ func applyConstant(
   for operand in Basis:
     if result[operand].len == 0: continue
     let product_signed = result[operand].toSigned
-    result[operand] = toBases(BasisSigned(
+    result[operand] = BasisSigned(
       basis: product_signed.basis,
       is_negated: product_signed.is_negated xor basis.is_negated,
-    ))
+    ).toBasesSigned
 
 
 func filterBases(
@@ -1304,7 +1662,8 @@ func horizon*(t: typedesc[Basis]): BasisSigned =
 ## Add `pga/deps/emitters.nim`
 
 ```nim
-## Plugin backing `defineBasis`, `defineBasisElementConstructors` and `defineOperator`.
+## Plugin backing `defineBasis`, `defineBasisElementConstructors`, `defineOperator`, and sums of
+##   multivectors through `union` and `combineOperands`.
 ##
 ## Spells each declaration as source, and parses it. So output reads as what one writes by hand.
 ##   `&` on tuple is form that Nimony has for text with values in it.
@@ -1331,6 +1690,8 @@ proc names(dimensions: int): seq[string] =
     for digits in bases: result.add toBasisName(digits)
 
 proc emitBasis(n: NifCursor): NifBuilder =
+  ## Emit enum of every basis.
+  ##
   ## Input: `(stmts defineBasis <dimensions>)`.
   ##
   ## Output, as at 2D:
@@ -1340,6 +1701,8 @@ proc emitBasis(n: NifCursor): NifBuilder =
   result = toTree("type Basis* = enum " & names.join(", "), n.info)
 
 proc emitBasisElementConstructors(n: NifCursor): NifBuilder =
+  ## Emit two constructors of each basis element.
+  ##
   ## Input: `(stmts defineBasisElementConstructors <dimensions>)`.
   ##
   ## Output, for each basis but scalar:
@@ -1379,7 +1742,7 @@ proc field(n: NifCursor; name: string): NifCursor =
 proc addTerms(sums: var seq[string]; bases: seq[string]; cell: NifCursor; product: string) =
   ## Add product to sum of each basis that cell names.
   var term = rows(field(cell, "terms"))
-  for i in 0 ..< int(intValue(firstChild(field(cell, "len")))):
+  for i in 0 ..< int(intValue(firstChild(field(cell, "count")))):
     let target = bases.find(symBasename(field(term, "basis").symId))
     if sums[target].len > 0: sums[target].add " + "
     if field(term, "is_negated").exprKind == TrueX: sums[target].add &("-(", product, ")")
@@ -1387,6 +1750,8 @@ proc addTerms(sums: var seq[string]; bases: seq[string]; cell: NifCursor; produc
     skip term
 
 proc emitOperator(n: NifCursor): NifBuilder =
+  ## Emit function that computes Cayley table.
+  ##
   ## Input: `(stmts defineFunction <dimensions> <symbols> <docs> <table> <as_unary>)`, where table
   ##   is constant `(aconstr <type> <row>…)`, whose rows are cells of map, or tables of product.
   ##
@@ -1433,12 +1798,123 @@ proc emitOperator(n: NifCursor): NifBuilder =
 
 
 
+#[ Typed Sums ]#
+
+proc literal(field: NifCursor): NifCursor = firstChild(rows(field))
+  ## Enter `(kv <name> (suf <value> <type>))`, at its value.
+
+proc literalType(field: NifCursor): NifCursor =
+  ## Enter `(kv <name> (suf <value> <type>))`, at its type.
+  result = literal(field)
+  skip result
+
+proc mask(bases: NifCursor): uint64 = uintValue(literal(rows(bases)))
+  ## Read mask of `(oconstr Bases (kv mask <value>) (kv len <value>))`.
+
+proc isIn(basis: int; mask: uint64): bool = ((mask shr basis) and 1'u64) == 1'u64
+  ## Determine if mask holds basis.
+
+proc emitUnion(n: NifCursor): NifBuilder =
+  ## Emit union of two sets of bases, or ask for call in instance where sets are still parameters.
+  ##
+  ## Input: `(stmts union <bases> <bases>)`, or parameters of generic routine, so far without value.
+  ##
+  ## Output: `Bases` of both. Literals take type of input, since compiler compares them as spelled.
+  ##   Keeps symbols of its input, so importer needs no name of library.
+  var args = callArgs(n)
+  let left = args
+  skip args
+  let right = args
+  if left.kind == Symbol and right.kind == Symbol and left.symId == right.symId:
+    # Set is its own union, so generic routine of importer knows type of `m + m`.
+    result = createTree()
+    result.addSubtree left
+    return
+  if left.exprKind != OconstrX or right.exprKind != OconstrX: return deferExpansion()
+
+  let
+    union = mask(left) or mask(right)
+    field_mask = rows(left)
+  var
+    field_len = field_mask
+    len = 0
+  skip field_len
+  for basis in 0..63:
+    if basis.isIn(union): inc len
+
+  result = createTree()
+  result.withTree OconstrX, n.info:
+    result.addSubtree firstChild(left)
+    result.withTree KvU, n.info:
+      result.addSubtree firstChild(field_mask)
+      result.withTree SufX, n.info:
+        result.addUIntLit union
+        result.addSubtree literalType(field_mask)
+    result.withTree KvU, n.info:
+      result.addSubtree firstChild(field_len)
+      result.withTree SufX, n.info:
+        result.addIntLit len
+        result.addSubtree literalType(field_len)
+
+proc spellElement(operand: NifCursor; position: int): string =
+  ## Spell element of operand, where scalar `s` is element itself.
+  result = symBasename(operand.symId)
+  if result != "s": result.add &(".elements[", position, "]")
+
+proc emitCombination(n: NifCursor): NifBuilder =
+  ## Emit lines that write sum or difference of two operands.
+  ##
+  ## Input: `(stmts combineOperands <op> <bases> <m> <bases> <n>)`.
+  ##
+  ## Output, one line for each basis of either operand, as of `-` over `{S, E1}` and `{E1, E2}`:
+  ##
+  ##   result.elements[0] = m.elements[0]
+  ##   result.elements[1] = m.elements[1] - n.elements[0]
+  ##   result.elements[2] = -n.elements[1]
+  ##
+  ## Names each element by its position, since index of basis runs at each call in WebAssembly.
+  ##   `-` negates basis that left operand lacks, so zero there gives −0, where 0 − 0 gives +0.
+  ##     Both compare as equal.
+  var args = callArgs(n)
+  let op = stringValue(args)
+  skip args
+  let bases_left = mask(args)
+  skip args
+  let operand_left = args
+  skip args
+  let bases_right = mask(args)
+  skip args
+  let operand_right = args
+
+  var code = ""
+  var at, at_left, at_right = 0
+  for basis in 0..63:
+    let (in_left, in_right) = (basis.isIn(bases_left), basis.isIn(bases_right))
+    if not (in_left or in_right): continue
+
+    code.add &("result.elements[", at, "] = ")
+    inc at
+    if in_left:
+      code.add spellElement(operand_left, at_left)
+      inc at_left
+    if in_left and in_right: code.add &(" ", op, " ")
+    elif op == "-" and in_right: code.add op
+    if in_right:
+      code.add spellElement(operand_right, at_right)
+      inc at_right
+    code.add "\n"
+  result = toTree(code, n.info)
+
+
+
 proc transform(n: NifCursor): NifBuilder =
   ## Emit what template asks for.
   case pluginName(n)
   of "defineBasis": result = emitBasis(n)
   of "defineBasisElementConstructors": result = emitBasisElementConstructors(n)
   of "defineFunction": result = emitOperator(n)
+  of "union": result = emitUnion(n)
+  of "combineOperands": result = emitCombination(n)
   else: result = errorTree("`emitters` backs no template of this name", n)
 
 saveTree transform(loadPluginInput())
@@ -1530,7 +2006,7 @@ func toBasisName*(b: BasisDigits): string =
   if b.len == 0: "S" else: "E" & $b
 ```
 
-## Replace `pga/multivectors.nim` from `f95565c659a1490a`
+## Replace `pga/multivectors.nim` from `e81ee916aa726e73`
 
 ```nim
 ## Define fundamental geometric types of PGA.
@@ -1556,12 +2032,12 @@ import ./algebra
 type MultivectorOf*[B: static Bases] = object  ## TODO: Document.
   elements: array[B.len, Coefficient]  ## TODO: Document.
 
-type BasesNamed = object
+type BasesNamed* = object
   ## Define sets of bases that name multivector type.
-  all, scalars, even, odd: Bases
-  by_grade: array[Grade.low..Grade.high, Bases]
+  all*, scalars*, even*, odd*: Bases
+  by_grade*: array[Grade.low..Grade.high, Bases]
 
-const BASES = block:
+const SETS_NAMED* = block:
   ## Collect named sets of bases in one constant, since each constant runs program of its own.
   var bases = BasesNamed(
     all: default(Bases),
@@ -1577,25 +2053,25 @@ const BASES = block:
   bases
 
 type
-  Multivector* = MultivectorOf[static(BASES.all)]
+  Multivector* = MultivectorOf[static(SETS_NAMED.all)]
     ## Define generalised multivector for n-dimensional PGA.
-  MultivectorScalars* = MultivectorOf[static(BASES.scalars)]
+  MultivectorScalars* = MultivectorOf[static(SETS_NAMED.scalars)]
     ## Define generalised dual numbers for n-dimensional PGA.
-  MultivectorEven* = MultivectorOf[static(BASES.even)]
+  MultivectorEven* = MultivectorOf[static(SETS_NAMED.even)]
     ## Define multivectors of even grade, i.e. motors.
-  MultivectorOdd* = MultivectorOf[static(BASES.odd)]
+  MultivectorOdd* = MultivectorOf[static(SETS_NAMED.odd)]
     ## Define multivectors of odd grade, i.e. flectors.
-  Multivector0* = MultivectorOf[static(BASES.by_grade[Grade(0)])]
-  Multivector1* = MultivectorOf[static(BASES.by_grade[Grade(1)])]
-  Multivector2* = MultivectorOf[static(BASES.by_grade[Grade(2)])]
+  Multivector0* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(0)])]
+  Multivector1* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(1)])]
+  Multivector2* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(2)])]
 when DIMENSIONS >= 3:
-  type Multivector3* = MultivectorOf[static(BASES.by_grade[Grade(3)])]
+  type Multivector3* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(3)])]
 when DIMENSIONS >= 4:
-  type Multivector4* = MultivectorOf[static(BASES.by_grade[Grade(4)])]
+  type Multivector4* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(4)])]
 when DIMENSIONS >= 5:
-  type Multivector5* = MultivectorOf[static(BASES.by_grade[Grade(5)])]
+  type Multivector5* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(5)])]
 when DIMENSIONS >= 6:
-  type Multivector6* = MultivectorOf[static(BASES.by_grade[Grade(6)])]
+  type Multivector6* = MultivectorOf[static(SETS_NAMED.by_grade[Grade(6)])]
 
 
 
@@ -1622,7 +2098,7 @@ template `[]=`*[B: static Bases](m: var MultivectorOf[B]; b: Basis; s: Coefficie
   else: m.elements[index[B](b)] = s
 
 
-template LUT_BASES_BY_GRADE*: array[Grade.low..Grade.high, Bases] = BASES.by_grade
+template LUT_BASES_BY_GRADE*: array[Grade.low..Grade.high, Bases] = SETS_NAMED.by_grade
   ## Read bases of each grade.
 
 
@@ -1661,6 +2137,15 @@ defineBasisElementConstructors(static(DIMENSIONS))
 
 #[ Multivector Comparison ]#
 
+func magnitude(s: Coefficient): Coefficient {.inline.} =
+  ## Get magnitude of coefficient, i.e. |𝐬|.
+  ##   `abs` of Nimony clears sign bit of integer, which is fastest in C.
+  ##     Browser copies number through memory three times for it.
+  ##   Form for browser keeps −0, which no comparison tells from 0.
+  when defined(js) or defined(wasm32): (if s < 0.0: -s else: s) else: abs(s)
+
+
+
 func `==`*(m, n: Multivector): bool {.error:
   "Use approximate comparison, `=~`, or compare elements directly."
 .}
@@ -1668,7 +2153,7 @@ func `==`*(m, n: Multivector): bool {.error:
 
 func `=~`(a, b: Coefficient): bool =
   ## Compare approximate equality between scalars, i.e. 𝐬 ≈ 𝐬.
-  abs(a - b) <= TOLERANCE_ABS * max(1.0, max(abs(a), abs(b)))
+  (a - b).magnitude <= TOLERANCE_ABS * max(1.0, max(a.magnitude, b.magnitude))
 
 
 func `=~`*(m: Multivector, s: Coefficient): bool =
@@ -1724,59 +2209,84 @@ func toMultivectorOf*[A, B: static Bases](m: MultivectorOf[A]): MultivectorOf[B]
 
 func toMultivector*[B: static Bases](m: MultivectorOf[B]): Multivector {.inline.} =
   ## Convert to generalised multivector, where absent bases hold 0.
-  toMultivectorOf[B, static(BASES.all)](m)
+  toMultivectorOf[B, static(SETS_NAMED.all)](m)
 
 
 func toMultivectorScalars*[B: static Bases](m: MultivectorOf[B]): MultivectorScalars {.inline.} =
   ## Convert to dual number, where all other coefficients must be 0.
-  toMultivectorOf[B, static(BASES.scalars)](m)
+  toMultivectorOf[B, static(SETS_NAMED.scalars)](m)
 
 
 
 #[ Multivector Arithmetic ]#
 
-func `+`*[B: static Bases](m, n: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit.} =
+const  #  Hold sets that sums name, as literals, since call would run program of its own.
+  NOTHING = Bases(mask: 0'u64, len: 0)
+  SCALAR = Bases(mask: 1'u64, len: 1)
+
+template union(a, b: static Bases): Bases {.plugin: "deps/emitters".}
+  ## Unite two sets of bases, as parameter of type.
+  ##   Type holds mask of its bases, so union that named type holds gives that type.
+
+
+template combineOperands(
+  op: static[string]; a: static Bases; m: untyped; b: static Bases; n: untyped
+) {.plugin: "deps/emitters".}
+  ## Write `result` of caller from `m` over `a` and `n` over `b`, one line for each basis.
+  ##   Each caller is `alwaysInline`. Nimony inlines no body past 200 tokens without it, and call
+  ##     copies its result twice in browser. Cost: each use of sum takes line for each basis.
+
+
+func `+`*[A, B: static Bases](m: MultivectorOf[A], n: MultivectorOf[B]): MultivectorOf[union(A, B)]
+  {.alwaysInline, noinit, untyped.} =
   ## Add multivectors, i.e. 𝐦 + 𝐧.
-  for i in 0..<B.len:  # Same bases on each side, so no basis is looked up.
-    result.elements[i] = m.elements[i] + n.elements[i]
+  ##   Different types give exact union of their bases, named where a named type has them.
+  combineOperands("+", A, m, B, n)
 
 
-func `+`*(s: Coefficient, m: Multivector): Multivector {.inline, noinit.} =
+func `+`*[B: static Bases](
+  s: Coefficient, m: MultivectorOf[B]
+): MultivectorOf[union(static(SCALAR), B)] {.alwaysInline, noinit, untyped.} =
   ## Add scalar and multivector, i.e. 𝐬 + 𝐦.
-  result[Basis.scalar] = s + m[Basis.scalar]
-  for b in Basis.scalar.succ..Basis.scalarAnti:
-    result[b] = m[b]
+  ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
+  combineOperands("+", static(SCALAR), s, B, m)
 
 
-template `+`*(m: Multivector, s: Coefficient): Multivector =
+func `+`*[B: static Bases](
+  m: MultivectorOf[B], s: Coefficient
+): MultivectorOf[union(B, static(SCALAR))] {.alwaysInline, noinit, untyped.} =
   ## Add multivector and scalar, i.e. 𝐦 + 𝐬.
-  s + m
+  ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
+  combineOperands("+", B, m, static(SCALAR), s)
 
 
-func `-`*(m: Multivector): Multivector {.inline, noinit.} =
+func `-`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B]
+  {.alwaysInline, noinit, untyped.} =
   ## Negate multivector, i.e. −𝐦.
-  for b in Basis:
-    result[b] = -m[b]
+  combineOperands("-", static(NOTHING), m, B, m)
 
 
-func `-`*(m, n: Multivector): Multivector {.inline, noinit.} =
+func `-`*[A, B: static Bases](m: MultivectorOf[A], n: MultivectorOf[B]): MultivectorOf[union(A, B)]
+  {.alwaysInline, noinit, untyped.} =
   ## Subtract multivectors, i.e. 𝐦 − 𝐧.
-  for b in Basis:
-    result[b] = m[b] - n[b]
+  ##   Different types give exact union of their bases, named where a named type has them.
+  combineOperands("-", A, m, B, n)
 
 
-func `-`*(s: Coefficient, m: Multivector): Multivector {.inline, noinit.} =
+func `-`*[B: static Bases](
+  s: Coefficient, m: MultivectorOf[B]
+): MultivectorOf[union(static(SCALAR), B)] {.alwaysInline, noinit, untyped.} =
   ## Subtract multivector from scalar, i.e. 𝐬 − 𝐦.
-  result[Basis.scalar] = s - m[Basis.scalar]
-  for b in Basis.scalar.succ..Basis.scalarAnti:
-    result[b] = -m[b]
+  ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
+  combineOperands("-", static(SCALAR), s, B, m)
 
 
-func `-`*(m: Multivector, s: Coefficient): Multivector {.inline, noinit.} =
+func `-`*[B: static Bases](
+  m: MultivectorOf[B], s: Coefficient
+): MultivectorOf[union(B, static(SCALAR))] {.alwaysInline, noinit, untyped.} =
   ## Subtract scalar from multivector, i.e. 𝐦 − 𝐬.
-  result[Basis.scalar] = m[Basis.scalar] - s
-  for b in Basis.scalar.succ..Basis.scalarAnti:
-    result[b] = m[b]
+  ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
+  combineOperands("-", B, m, static(SCALAR), s)
 
 
 
@@ -1801,7 +2311,7 @@ func `$`*(m: Multivector): string =
 
   # Format all non-scalar elements.
   for b in Basis:
-    if abs(m[b]) > TOLERANCE_ABS:
+    if m[b].magnitude > TOLERANCE_ABS:
       let postfix =
         if b == Basis.scalar: "𝟏"
         elif b == Basis.scalarAnti: "𝟙"
@@ -1826,7 +2336,7 @@ func grade*(m: Multivector): Option[Grade] =
   ## Get grade of multivector, if k-vector.
   result = none[Grade]()
   for b in Basis:
-    if abs(m[b]) <= TOLERANCE_ABS: continue
+    if m[b].magnitude <= TOLERANCE_ABS: continue
     if result.isNone: result = some(b.grade)
     elif result.get != b.grade: return none[Grade]()  # Detect mixed grade.
   if result.isNone: result = some(Grade.low)  # Assume 0𝟏 is grade 0.
@@ -1841,7 +2351,7 @@ template isMixed*(m: Multivector): bool = m.grade.isNone
   ## Determine if multivector is mixed grade.
 ```
 
-## Replace `pga/operators.nim` from `f641a7c75030f461`
+## Replace `pga/operators.nim` from `7d4f0d2ee3931c95`
 
 ```nim
 ## Define operators of PGA, each from its Cayley table.
@@ -2209,16 +2719,21 @@ import ./algebra
 
 #[ Type Definitions ]#
 
+const TERMS_CELL* = when IS_CONFORMAL: 2 else: 1
+  ## Define most terms cell of Cayley table holds.
+  ##   Metric pairs no vectors but 𝐞ₙ₋₁ and 𝐞ₙ.
+  ##   Product of two bases thus has two terms at most under conformal metric, one under rigid.
+
 type  #  Define type definitions dependent on `Basis`.
   BasisSigned* = object  ## Define signed representation of basis.
     basis*: Basis  ## TODO: Document.
     is_negated*: bool  ## TODO: Document.
-  BasesSigned* = object
-    ## Define sum of signed bases, i.e. product of two bases.
-    ##   Fixed storage, since conformal metric pairs only two bases, so no product has more terms.
+  BasesSigned* = object  ## Define cell of Cayley table, held in place with count of its terms.
+    ##   Slots past count hold default term, so equality of objects is equality of cells.
+    ##     `add` fills next slot, and `delete` resets slot it frees.
     ##   Fields are exported, since constant is spelled by its fields wherever it is read.
-    len*: int  ## TODO: Document.
-    terms*: array[2, BasisSigned]  ## TODO: Document.
+    terms*: array[TERMS_CELL, BasisSigned]
+    count*: int
   Cayley1D* =  ## Define data structure for constructing unary algebra operations (map).
     array[Basis, BasesSigned]
   Cayley2D* =  ## Define data structure for constructing binary algebra operations.
@@ -2249,16 +2764,20 @@ iterator items*(t: typedesc[Order]): Order =
 
 
 
-#[ Term Access ]#
+#[ Cell Operations ]#
 
-func `[]`*(bases: BasesSigned; i: int): BasisSigned {.requires: 0 <= i and i < bases.len.} =
-  ## Get term of sum.
-  bases.terms[i]
+func len*(cell: BasesSigned): int = cell.count
+  ## Count terms of cell.
 
 
-iterator items*(bases: BasesSigned): BasisSigned =
-  ## Iterate over terms of sum.
-  for i in 0..<bases.len: yield bases.terms[i]
+func `[]`*(cell: BasesSigned, i: int): BasisSigned {.requires: 0 <= i and i < cell.count.} =
+  ## Get term of cell by position.
+  cell.terms[i]
+
+
+iterator items*(cell: BasesSigned): BasisSigned =
+  ## Yield each term of cell, in order.
+  for i in 0..<cell.count: yield cell.terms[i]
 
 
 # Object has no text of its own in Nimony, so both give that of tuple and of sequence.
@@ -2267,14 +2786,14 @@ func `$`*(term: BasisSigned): string =
   $(basis: term.basis, is_negated: term.is_negated)
 
 
-func `$`*(bases: BasesSigned): string =
-  ## Convert sum to readable string representation.
+func `$`*(cell: BasesSigned): string =
+  ## Convert cell to string of its terms, as `seq` of same terms reads.
   var terms: seq[BasisSigned] = @[]
-  for term in bases: terms.add(term)
+  for term in cell: terms.add(term)
   $terms
 ```
 
-## Replace `tests/suites.nim` from `2d3a65c648387d9e`
+## Replace `tests/suites.nim` from `b3dc451c89cd1efa`
 
 ```nim
 ## TODO: Document.
@@ -2284,7 +2803,7 @@ import std/[assertions, math, options, random]
 
 import ./unittest
 import ../pga
-import ../pga/digits
+import ../pga/[digits, multivectors]
 
 randomize(0)
 
@@ -2756,6 +3275,150 @@ suite "Chapter 4":
 suite "Chapter 5":
   test "TODO: Add remaining chapter 5 tests":
     skip()
+
+
+
+func unite(a, b: Bases): Bases =
+  ## Unite two sets of bases one by one, as reference for union that plugin writes.
+  result = a
+  for basis in b: result.incl(basis)
+
+
+proc sampleOf[B: static Bases](): MultivectorOf[B] =
+  ## Sample multivector over bases `B` alone.
+  result = default(MultivectorOf[B])
+  for b in B: result[b] = Coefficient(gauss(0.0, 1.0))
+
+
+func basesType[B: static Bases](m: MultivectorOf[B]): Bases = B
+  ## Read bases of type of multivector.
+
+
+func coefficientOr[B: static Bases](m: MultivectorOf[B], b: Basis): Coefficient =
+  ## Read coefficient of basis, or zero where type lacks it.
+  if b in B: m[b] else: 0.0
+
+
+func isRestored[B: static Bases](m: MultivectorOf[B]): bool = m + m - m =~ m
+  ## Compare sum with its operand in generic routine, which builds only where sum keeps type.
+
+
+template checkUnion(a, b: untyped) {.untyped.} =
+  ## Check sum and difference of samples over `a` and `b` hold exact union, exact at each basis.
+  for _ in 0..<SAMPLES:
+    let
+      m = sampleOf[static(a)]()
+      n = sampleOf[static(b)]()
+      sum = m + n
+      difference = m - n
+    check basesType(sum).mask == unite(a, b).mask
+    check basesType(sum).len == unite(a, b).len
+    check typeof(difference) is typeof(sum)
+    for basis in Basis:
+      let (x, y) = (m.coefficientOr(basis), n.coefficientOr(basis))
+      check sum.coefficientOr(basis) == x + y
+      check difference.coefficientOr(basis) == x - y
+
+
+template checkNamed(a, b, R: untyped) {.untyped.} =
+  ## Check sum of samples over `a` and `b` has named type `R`.
+  check typeof(sampleOf[static(a)]() + sampleOf[static(b)]()) is R
+  checkUnion(a, b)
+
+
+template checkScaled(a: untyped) {.untyped.} =
+  ## Check sums and differences of scalar and sample over `a` hold `a` and scalar, exact.
+  for _ in 0..<SAMPLES:
+    let
+      m = sampleOf[static(a)]()
+      s = Coefficient(gauss(0.0, 1.0))  # Round as library does, so 32-bit reference stays exact.
+    check basesType(s + m).mask == unite(SETS.scalar, a).mask
+    check typeof(m + s) is typeof(s + m)
+    check typeof(s - m) is typeof(s + m)
+    check typeof(m - s) is typeof(s + m)
+    for basis in Basis:
+      let (x, t) = (m.coefficientOr(basis), if basis == Basis.scalar: s else: 0.0)
+      check (s + m).coefficientOr(basis) == t + x
+      check (m + s).coefficientOr(basis) == x + t
+      check (s - m).coefficientOr(basis) == t - x
+      check (m - s).coefficientOr(basis) == x - t
+
+
+template checkNegated(a: untyped) {.untyped.} =
+  ## Check negation of samples over `a` keeps type, exact at each basis.
+  for _ in 0..<SAMPLES:
+    let m = sampleOf[static(a)]()
+    check typeof(-m) is typeof(m)
+    for basis in a: check (-m)[basis] == -m[basis]
+
+
+template VECTORS: Bases = SETS_NAMED.by_grade[Grade(1)]  ## Alias bases of vectors.
+template BIVECTORS: Bases = SETS_NAMED.by_grade[Grade(2)]  ## Alias bases of bivectors.
+
+type BasesSampled = object
+  ## Define sets of bases that tests name beside `SETS_NAMED`.
+  scalar*, scalar_anti*, vector_first*, vectors_first*, scattered*: Bases
+
+const SETS = BasesSampled(  # One constant, since each one runs program of its own.
+  scalar: toBases(Basis.scalar),
+  scalar_anti: toBases(Basis.scalarAnti),
+  vector_first: toBases(Basis.scalar.succ),
+  vectors_first: toBases(Basis.scalar.succ, Basis.scalar.succ.succ),
+  scattered: toBases(Basis.scalar.succ, Basis.scalarAnti),
+)
+
+
+
+suite "Arithmetic":
+  test "`+`, `-`(m, n: MultivectorOf[B]): keep type of both, exact at each basis":
+    checkNamed(SETS_NAMED.all, SETS_NAMED.all, Multivector)
+    checkNamed(VECTORS, VECTORS, Multivector1)
+    checkNamed(SETS_NAMED.even, SETS_NAMED.even, MultivectorEven)
+    checkNamed(SETS_NAMED.odd, SETS_NAMED.odd, MultivectorOdd)
+    checkNamed(SETS.scattered, SETS.scattered, MultivectorOf[static(SETS.scattered)])
+
+
+  test "`+`, `-`(m: MultivectorOf[A], n: MultivectorOf[B]): take named type of exact union":
+    checkNamed(SETS.scalar, SETS.scalar_anti, MultivectorScalars)
+    checkNamed(VECTORS, SETS_NAMED.odd, MultivectorOdd)
+    checkNamed(SETS.vectors_first, VECTORS, Multivector1)
+    checkNamed(SETS_NAMED.odd, SETS_NAMED.even, Multivector)
+
+
+  test "`+`, `-`(m: MultivectorOf[A], n: MultivectorOf[B]): else take exact union":
+    checkUnion(SETS.scalar, VECTORS)
+    checkUnion(SETS.scalar, BIVECTORS)
+    checkUnion(VECTORS, BIVECTORS)
+    checkUnion(SETS.vector_first, SETS.vectors_first)
+    checkUnion(SETS.scalar, SETS.scattered)
+
+
+  test "`+`, `-`(m: MultivectorOf[A], n: MultivectorOf[B]): give one type in either order":
+    let
+      s = sampleOf[static(SETS.scalar)]()
+      v = sampleOf[static(VECTORS)]()
+      w = sampleOf[static(SETS.scattered)]()
+    check typeof(s + v) is typeof(v + s)
+    check typeof(s - v) is typeof(v - s)
+    check typeof(w + v) is typeof(v + w)
+
+
+  test "`+`, `-`(s: Coefficient, m: MultivectorOf[B]): hold bases of 𝐦 and scalar, exact":
+    checkScaled(SETS_NAMED.all)
+    checkScaled(VECTORS)
+    checkScaled(SETS_NAMED.even)
+    checkScaled(SETS.scattered)
+    checkScaled(SETS.scalar)
+
+
+  test "`+`(m, n: MultivectorOf[B]): keep type inside generic routine":
+    for _ in 0..<SAMPLES:
+      check isRestored(sampleOf[static(SETS.scattered)]())
+
+
+  test "`-`(m: MultivectorOf[B]): keep type, exact at each basis":
+    checkNegated(SETS.scattered)
+    checkNegated(VECTORS)
 ```
 
 ## Add `tests/unittest.nim`
@@ -2763,14 +3426,13 @@ suite "Chapter 5":
 ```nim
 ## Provide part of `std/unittest` that suite uses, since Nimony has no such module yet.
 ##
-## Suite and test print as they run, and program fails at its end where any check failed.
+## Suite and test print as they run, and program ends with exit code 1 where any check failed.
 
 import std/[exitprocs, syncio]
 
 {.feature: "assumeSync".}
 
 var
-  tests_failed = 0  ## Count failed tests of run.
   checks_failed = 0  ## Count failed checks of current test.
   checks_passed = 0  ## Count passed checks of current test.
   is_skipped = false  ## Note whether current test skipped.
@@ -2788,8 +3450,8 @@ proc startTest*() =
 
 
 proc finishTest*(name: string) =
-  ## Print outcome of test with its count of checks.
-  if checks_failed > 0: inc tests_failed
+  ## Print outcome of test with its count of checks, and have program fail where one failed.
+  if checks_failed > 0: setProgramResult(1)
   let state = if checks_failed > 0: "FAILED" elif is_skipped: "SKIPPED" else: "OK"
   echo "  [", state, "] ", name, " (", checks_passed, ")"
 
@@ -2804,11 +3466,6 @@ proc recordCheck*(is_passed: bool; expression: string) =
 
 proc skip*() = is_skipped = true
   ## Mark current test as skipped.
-
-
-proc finishRun*() =
-  ## Fail program where any test failed.
-  if tests_failed > 0: quit($tests_failed & " tests failed.")
 
 
 template suite*(name: string; body: untyped) {.untyped.} =

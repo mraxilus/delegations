@@ -225,7 +225,7 @@ func unitRing*[N: static int](segments: Positive): array[N, RingAngle] =
   ##   One generator for every fixed ring project walks.
   ##     It serves plane rim and horizon line's great circle (`mesh.UNIT_CIRCLE_RIM`).
   ##       Table holds one entry past wrap, so closing segment lands on value `cos(2*PI)` takes.
-  ##     It serves plane's marker loop and horizon line's marker bands too.
+  ##     It serves plane's outline loop and horizon line's outline bands too.
   ##     Third hand-rolled table would be third chance to disagree about what ring means.
   ##   Called at start-up rather than at compile time.
   ##     Compile-time `cos` need not agree with each backend's own in last bit.
@@ -246,7 +246,7 @@ func onCircleAtInto*(
   ##   Trig-free core of `onCircle`, for callers walking fixed ring of angles.
   ##     Rim table and shader's static corner buffer are such callers.
   ##     Each caller pays each angle's trigonometry once.
-  ##   Writes `place` field by field: plane's marker steps round its whole circle each frame.
+  ##   Writes `place` field by field: plane's outline steps round its whole circle each frame.
   ##     `place` may be `centre`: each coordinate reads own axis of `centre` alone.
   place.x = centre.x + cos_angle * arm_first.x + sin_angle * arm_second.x
   place.y = centre.y + cos_angle * arm_first.y + sin_angle * arm_second.y

@@ -1,5 +1,5 @@
-## Build tag page and drive it: `nim r tools/page.nim <page|translations|drive>`, from project
-##     directory.
+## Build tag page and drive it: `nim r tools/page.nim <page|translations|drive|recount|shot>`,
+##     from project directory.
 ##
 ##   |--------------|-------------------------------------------------------------------------|
 ##   | Command      | Effect                                                                  |
@@ -11,9 +11,13 @@
 ##   | translations | fetch each work of `NAMES_WORKS` into `build/translations/`, and check  |
 ##   |              | its digest; exit 1 where work moved from its pin                        |
 ##   | drive        | build page, run `tests/browser/suite_page.nim` in it in each mode, and  |
-##   |              | in page of stretched words at each width; run collector on page and on  |
-##   |              | control page of `koch drive` in Chromium, and write                     |
+##   |              | in page of stretched words at each width; hold its acts to what         |
+##   |              | `tests/costs_page.nim` says that they cost; run collector on page and   |
+##   |              | on control page of `koch drive` in Chromium, and write                  |
 ##   |              | `build/font-faces/written.json` for `koch drive`                        |
+##   | recount      | build page, and write what its acts cost to `tests/costs_page.nim`      |
+##   | shot         | build page, bring it to state of `tools/drive/shot.nim`, and write its  |
+##   |              | screenshot to `build/page/shot.png`, for card of page of domain         |
 ##   |--------------|-------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
 ##
@@ -68,17 +72,25 @@ type  #  Define what build compiles, and what it puts in menu.
     ## Define place of page among pages of repository, as `koch name-pages` prints it; suite builds
     ##   one (`test_page`).
     title*: string  ## Hold its whole path in words, which tab of browser shows.
-    path*: string  ## Hold path over its name as HTML, with link to page above it.
+    path*: string  ## Hold path over its name as HTML, with link to each page above it.
 
 const  #  Fix paths, tokens and names of page build and drive.
-  USAGE = "Usage: nim r tools/page.nim <page|translations|drive>\n"
+  USAGE = "Usage: nim r tools/page.nim <page|translations|drive|recount|shot>\n"
     ## Hold text printed on usage error.
   ROOT_BUILT = "build"  ## Hold root of each file page build and drive write; git ignores it.
   PATH_SHELL = "pages" / "tagger.html"  ## Hold source of page, with tokens build fills.
   PATH_ENTRY = "app" / "page.nim"  ## Hold source of script of page.
   PATH_COLLECTOR = "tools" / "drive" / "collector.nim"
     ## Hold source of collector drive runs in page.
+  PATH_ACTS_SHOT = "tools" / "drive" / "shot.nim"
+    ## Hold source of what person did before screenshot was taken.
   PATH_SUITE = "tests" / "browser" / "suite_page.nim"  ## Hold source of suite drive runs on page.
+  PATH_GUARD = "tests" / "browser" / "guard_page.nim"  ## Hold suite that holds costs of page.
+  PATH_PROBES = "tests" / "probes_page.nim"  ## Hold program that works page, act by act.
+  PATH_COSTS = "tests" / "costs_page.nim"  ## Hold counts that guard compares with.
+  COMMAND_RECOUNT = "dependencies" / "ricysoho" / "contributor" / "common" / "tallier" / "tools" /
+      "guard.nim"
+    ## Hold command of `tallier` that writes counts; its folder stands in clone of `ricysoho`.
   MODES_SUITE = ["runtime", "answered", "none", "unread", "served", "server"]
     ## Hold each mode suite runs page in.
   DEFINE_STRETCHED = "-d:rictadni.stretched=true"
@@ -99,6 +111,15 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold script of suite that expects stretched words.
   PATH_PAGE_STRETCHED = DIRECTORY_DRIVE / "page_stretched.js"
     ## Hold script of page that shows stretched words.
+  PATH_PAGE_COUNTED = DIRECTORY_DRIVE / "page_counted.html"
+    ## Hold page whose acts guard counts, as host wraps it.
+  PLACE_COUNTED = Place(title: "rictadni", path: "<nav>rictadni</nav>")
+    ## Hold place of that page, which stays where koch names other.
+  PATH_SHOT = DIRECTORY_PAGE / "shot.png"
+    ## Hold screenshot, which stands beside published page and never in repository.
+  SIZE_SHOT = "1280,800"  ## Hold width and height of screenshot, as `GUIDE.md` gives them.
+  MS_SHOT = 5_000
+    ## Hold time that Chromium lets page have by its own clock, which runs as fast as it can.
   DIRECTORY_FONT_FACES = ROOT_BUILT / "font-faces"  ## Hold directory `koch drive` reads.
   PATH_CONTROL = DIRECTORY_FONT_FACES / "control.html"  ## Hold control page `koch drive` writes.
   PATH_WRITTEN = DIRECTORY_FONT_FACES / "written.json"
@@ -116,6 +137,8 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold binary of Chromium of store, once unpacked.
   TOKEN_EMBED = "@EMBED:"  ## Hold token of font face in shared style: `@EMBED:<file>@`.
   TOKEN_STYLE = "@STYLE@"  ## Hold token of shared style in shell.
+  STYLE_PAGE = STYLE_SHARED & STYLE_SIDE
+    ## Hold style that page shares with other lojban pages: that of each one, then its sidebar.
   TOKEN_SCRIPT = "@SCRIPT@"  ## Hold token of script in shell.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
@@ -258,7 +281,7 @@ func filledTokens(shell, script, works: string; place: Place): string =
     if each.name == NAME_EXAMPLE: example = each
   result = shell
   for (token, text) in {
-    TOKEN_STYLE: STYLE_SHARED,
+    TOKEN_STYLE: STYLE_PAGE,
     TOKEN_SCRIPT: script,
     TOKEN_EXAMPLE_TEXT: example.argument.escapeMarkup,
     TOKEN_EXAMPLE_ANSWER: example.answer.escapeMarkup,
@@ -441,9 +464,73 @@ proc passesSuites(chromium: string): bool =
     if not chromium.passesSuite(page_stretched, suite_stretched, width): result = false
 
 
+proc writePageCounted() =
+  ## Write page whose acts are counted: as it ships, but with no work fetched and with fixed place.
+  ##   Work stands on machine of person alone, and place comes from koch, so neither moves count.
+  writeFile(PATH_PAGE_COUNTED, SKELETON_HOSTED[0] &
+      builtPage(readFile(PATH_COMPILED), [], PLACE_COUNTED) & SKELETON_HOSTED[1])
+
+
+proc runGuard(chromium: string): int =
+  ## Hold acts of page to what they cost before; exit code of guard.
+  ##   Baseline is of Chromium of store, so guard says that it did not run where person names other.
+  if getEnv(VARIABLE_CHROMIUM).len > 0:
+    echo "Guard counts in Chromium of store alone, so it did not run in that of `" &
+        VARIABLE_CHROMIUM & "`."
+    return 0
+  writePageCounted()
+  execCmd("nim r --hints:off " & [PATH_GUARD, chromium, PATH_PAGE_COUNTED].quoteShellCommand)
+
+
+proc recount(): int =
+  ## Build page, and write what its acts cost to `PATH_COSTS`, by command of `tallier`.
+  if writePage() != 0: return 1
+  delEnv(VARIABLE_CHROMIUM)  # Counts are of Chromium of store.
+  let chromium = findChromium()
+  if chromium.len == 0: return 1
+  createDir(DIRECTORY_DRIVE)
+  writePageCounted()
+  result = execCmd("nim r --hints:off " & [
+    COMMAND_RECOUNT, "--chromium:" & chromium.absolutePath, "--page:" & PATH_PAGE_COUNTED,
+    PATH_PROBES, PATH_COSTS,
+  ].quoteShellCommand)
+  if result != 0: return
+
+  # Break line that names browser, since `tallier` writes it wider than 100 characters (#2221).
+  const flag = "--font-render-hinting"
+  writeFile(PATH_COSTS, readFile(PATH_COSTS).replace(flag, "\" &\n    \"" & flag))
+
+
+proc takeShot(): int =
+  ## Build page, and write screenshot of it once person tagged thing there; exit code.
+  ##   Drive runs Chromium (`runPage`), so profile is fresh, run is bounded and no process stays.
+  ##     Tags of profile that stayed would turn each click of `shot.nim` into removal.
+  ##   Cost: drive drops what Chromium prints, so failure names no reason.
+  if writePage() != 0: return 1
+  let acts = DIRECTORY_DRIVE / "shot.js"
+  if not compileJs([Job(source: PATH_ACTS_SHOT, output: acts)]): return 1
+  let chromium = findChromium()
+  if chromium.len == 0: return 1
+
+  # Add acts in function of their own, as suite of page is added, since both declare same names.
+  #   Host of published page gives runtime, so empty one makes page name who answers it there.
+  let page = SKELETON_HOSTED[0] & "<script>window.claude = {};</script>" & readFile(PATH_PAGE) &
+      "<script>(function () {\n" & readFile(acts) & "\n})();</script>" & SKELETON_HOSTED[1]
+  removeFile(PATH_SHOT)
+  discard chromium.runPage(page, DIRECTORY_DRIVE, flags = [
+    "--window-size=" & SIZE_SHOT, "--hide-scrollbars", "--virtual-time-budget=" & $MS_SHOT,
+    "--screenshot=" & PATH_SHOT.absolutePath,
+  ])
+  if not PATH_SHOT.fileExists:
+    stderr.writeLine "Chromium should write screenshot before " & $TIMEOUT_PAGE &
+        "; got none at `" & PATH_SHOT & "`."
+    return 1
+  echo PATH_SHOT
+
+
 proc runDrive(): int =
-  ## Build page, run its suite, collect it and control page of `koch drive`, and write
-  ##   `written.json`. Exit 1 where build, suite, collector or control page fails.
+  ## Build page, run its suite and its guard, collect it and control page of `koch drive`, and
+  ##   write `written.json`. Exit 1 where build, suite, guard, collector or control page fails.
 
   # Build page, then each script that drive adds, at once.
   if writePage() != 0: return 1
@@ -456,6 +543,7 @@ proc runDrive(): int =
   let chromium = findChromium()
   if chromium.len == 0: return 1
   if not chromium.passesSuites(): return 1
+  if chromium.runGuard() != 0: return 1
   removeDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
   createDir(DIRECTORY_FONT_FACES / DIRECTORY_FILES)
 
@@ -503,6 +591,8 @@ proc main(): int =
   of "page": writePage()
   of "translations": fetchWorks()
   of "drive": runDrive()
+  of "recount": recount()
+  of "shot": takeShot()
   else:
     stderr.write USAGE
     2

@@ -55,10 +55,45 @@ Verified by hand, 2026-12-28.
 - Rejected: fences around the lines of a part, which add a comment for each use.
 - **Cost:** the test compiles the rest, and runs none of it. A dead option passes, as `--form` where
   Refusals is out, and `README.md` says so.
-- **Cost:** the test takes 154 s for eleven parts, once, on the machine of Figures. Verified by
-  hand, 2026-12-31.
+- **Cost:** the test takes 168 s for twelve parts, once, on the machine of Figures. Verified by
+  hand, 2027-01-01.
 - **One part can need another one.** Settings goes with Lines, and a page with two languages needs
   Settings to keep the choice. `README.md` says so in the part.
+
+## Features left out
+
+**The teacher shows each shared feature that #1985 names, but for those below.** Each one has a
+reason, and a place where a new project can read it.
+
+- **A sidebar that opens for what somebody chose.** Only the pages of `contributor/bangu` share one,
+  and its look can differ between projects (#1985D5). Read `src/ricysoho/sidebar.nim` of
+  `contributor/bangu/ricysoho`, and `STYLE_SIDE` in its `style.nim`.
+  - It comes here once a page of another domain needs one. Two real cases then show what a shared
+    project has to hold. `contributor/sincopa/dance_ontology` is no such case yet, since the panel
+    of its rig viewer stands at all times.
+  - Rejected: a shared project now, for the whole sidebar or for its behaviour alone. Each page that
+    takes it has rules of its own on top, and no routine of it serves all of them. Read by hand at
+    the heads of #2271, #2280 and #2302, 2027-01-01. Against this, all three take its look whole.
+  - **Cost:** each page that takes it until then adds two places and one pin to a later move. A new
+    project that wants a sidebar reads code whose comments are in Lojban.
+- **A light theme beside the dark one.** Each picture is a lit figure on dark ground, and a light
+  page puts glare beside it. Read `pages/shell.html` of `contributor/ronri/pga_benchmark`.
+- **TypeScript beside Nim.** Article II.9 allows it only where Nim cannot reach, or where the
+  crossing loses what TypeScript gives free. Nothing here needs either one. Read
+  `contributor/ronri/pga_visualiser`.
+- **A message with a schema.** The settings and the kept views show one stored format already, NIF.
+  Read `STYLE.md` §4, and `app/exchanges.proto` of `contributor/bangu/rictadni`.
+- **Arenas.** The search of texts keeps `seq`, as `STYLE.md` §4 lets a tool that a shell runs once.
+  Read `EXAMPLES.md`, and `src/desktop/arena.nim` of `contributor/ronri/pga_visualiser`.
+  - **Cost:** the page keeps each text that a person can bring back in a list that grows, against
+    Article IV.6. One press adds one entry, and no frame does. Rejected: a bound, which drops the
+    oldest text of a person.
+- **Generated code and a façade.** Nothing here derives a family of routines, and the ring is one
+  module, so neither gate holds. Read `src/pga_benchmark/dense.nim` of
+  `contributor/ronri/pga_benchmark` for generated code, and Article I.6 for a façade.
+- **The subcommand `head`,** which compares a pin with an outside source that moves. The one
+  authority here is an edition with a date (Contrast). Read `CONTRIBUTOR.md`, Tests are paramount,
+  and `tools/lists.nim` of `contributor/bangu/rictadni`.
 
 ## Representation
 
@@ -143,6 +178,15 @@ also holds the panel (Panel). It moves the clock of the page by hand, so no verd
 speed of a machine. Its reference is the library itself, so a law of a picture stands in
 `suites_works.nim` alone.
 
+- **The clock moves by 10⁻⁶ ms once code read it 64 times in a row**, and no frame of the page holds
+  that. Tallier reads a clock until it moves, up to 200,000 times at each pick, and a stopped clock
+  never does. Those reads took 14 of the 68 s of the mode `laws`, and 9 of the 25 s of each mode
+  `words`. Measured by the profiler of Chromium 153, 2026-12-31.
+
+The suite of the window is `window/suite_window.nim`, which the same subcommand runs on a screen of
+its own (Window). It moves the time of the picture by hand too. Its keys and its wheel go through
+the queue of the system, and one test presses a key of the board through X11.
+
 **The drive asks Chromium for the true width of each glyph,** by `--font-render-hinting=none`. The
 headless browser of the store else rounds each one to whole pixels. A line then breaks in the drive
 and not for a viewer, or the other way round. The suite fails where each width that it reads is a
@@ -153,12 +197,16 @@ its cost** (`curator/overseer/PROVENANCE.md`, Costs of probes).
 
 - It draws one frame of each work that draws, with the census open, and searches the texts for one
   query of three letters. The frame of the lace brings its next round.
+- It also does three acts on text: a typed line, a change of the settings, and a file of twenty
+  views.
+- Its head names each other imported routine, with the reason why nobody waits for it (#2321).
 - The run fails where a frame moves no picture or counts no levels. It also fails where the lace
-  keeps its round, or where no text is found.
+  keeps its round, where no text is found, or where an act on text leaves no trace.
 - `tests/probes.nim.cfg` gives a sheet of 64 cells to a side and 500 points. Guard reads about one
   million instructions in a second, and a frame of the page takes far more.
 - Cost: a cost that only the sheet of the page shows stays unseen, since that sheet is 512 to a
   side. The guard of the page counts that one (Guard of the page).
+- Cost: a frame of the window has no count, since it needs a screen. Its title says what it takes.
 
 ## Works
 
@@ -356,20 +404,53 @@ frame. The suites run the same code with them on. The cost is that a wrong index
 `undefined`, and nothing stops there. Rejected: `-d:danger`, which drops the assertions too.
 
 **One table holds each shown word** (Article XIII): `app/shown.nim`, in English and in Lojban. The
-drive also builds the page in a false language, which puts each message in brackets and makes it
-longer. A word with no brackets, or one that leaves its box, fails the drive. Answers to a line and
+drive also builds the page in a false language, which puts each message between two marks and makes
+it longer. A word with no marks, or one that leaves its box, fails the drive. Answers to a line and
 problems of the settings text come from the table of tailor, and `app/shown.nim` dresses them.
 
-**The path of the page stands above its heading,** and links the page of the repository (#2008).
+- **`contributor/common/glazier` makes the longer words**, and finds each word that a source writes
+  itself. `test_shown.nim` runs that second check over each source of the page. The page that ships
+  holds neither one.
+- **A long word breaks in its box**, wherever it stands (`overflow-wrap`). A label then comes at
+  three times its length with no blank in it, as German compounds do. Before, such a word pushed the
+  page wide on a phone. Verified by the drive at 360 and 1180 pixels, 2026-12-31.
+- **Cost:** `make` takes the class and the text of an element, and the check knows one of them at a
+  time. So a lone word in `make` passes the check of the sources, and the false language finds it.
+
+**The path of the page stands above its heading,** and links the page of the repository and that of
+the curator projects (#2008).
 
 - It ends with the name of the project, which the line of `koch name-pages` leaves out. The heading
   here names the works, so it does not give that name.
+- **The build asks `koch name-pages` for the title and for each address.** It gives an address to
+  the link whose words are that name. So nobody types a title or an address here, and no link opens
+  the page of another name.
+- **The build stops at a page above that no link names.** The drive then holds that the path reads
+  as the title.
 - Cost: on a phone, the path starts below the first screen, because the picture and its cost lead.
-- Cost: the drive compares the path with the title of the page alone. A test of `curator/overseer`
-  holds that title against the rule of paths, and it reads no copy of this project.
+
+**The card of this project shows a screenshot, `shot.png`,** which stands beside the page on
+claude.ai and in no commit (#2008).
+
+- Rejected: a subcommand that takes it by Chromium alone. `--screenshot` takes the first frame,
+  before any time stands in the panel. With `--virtual-time-budget`, no time stands there either.
+  Verified by hand on Chromium 153, 2026-12-31.
+- Cost: a delegate takes it by hand, and nothing says that it lags the page.
 
 **Build and drive.** `tools/build.nim` names each subcommand and each system package. `drive` takes
 Chromium 153.0.8010.12 from the store of the repository, or the one that `TEACHER_CHROMIUM` names.
+
+**The drive runs as many pages at once as the machine has cores** (#2245). Each page has a Chromium,
+a server and a profile of its own, and one thread of Nim answers them all.
+
+- **The longest modes start first**, so no core waits for a long one at the end. The mode `names`
+  stands apart from `laws` for that reason too.
+- **The log keeps the order of the table**, and the lines of one mode together. Cost: a mode that
+  ended waits there for each mode before it.
+- **The costs of the page run alone after them**, and so does `measure`, which reads the real clock.
+- **What it gives:** 88 to 111 s over ten runs in a row, in place of 286 s, on 4 cores. All ten gave
+  the same log. Verified by hand, 2027-01-01.
+- **Cost:** each page with its suite stands in memory from the start, which takes 112 MB.
 
 `tools/page.nim`, `tools/drive.nim`, `tools/drive/collector.nim` and `tests/browser/report.nim`
 are copies of files of `contributor/bangu/rictadni`, and each header names its original. A curator
@@ -414,7 +495,7 @@ language with a decimal comma, and a project that needs one adds its own branch.
 - **The meaning is unverified.** Eight compounds stand in no list that this repository holds:
   `gusygau`, `jongau`, `nilbra`, `samtci`, `skagau`, `snorai`, `tolkli` and `zmarai`. Two of them,
   `jongau` and `samtci`, stand in the pages of the Lojban projects too.
-- **The title of the window stays English too,** and says so by its own `lang`. The build fills the
+- **The title of the page stays English too,** and says so by its own `lang`. The build fills the
   line for a search once, so only its English cell ever shows.
 - **Cost:** a press on a language writes each status line again. So a screen reader can speak each
   one, that of a file saved earlier among them.
@@ -443,6 +524,10 @@ reader, the writer, and the words that a line takes (Lines).
 - **A change rewrites one value where it stands.** So the comments and the spaces of a person stay.
 - **A line that nobody can read loses itself alone.** The page keeps the value before it, and names
   the line under the text. It opens the text by itself where the last visit left such a line.
+- **A line that counts for nothing is named too.** It is a word in no brackets, a setting that
+  stands twice, or what stands outside the list. A comment over several lines that hides a list is
+  one too. Tailor does so since 0.6.0. The terminal program and the window stop at such a line, as
+  at each other one that is wrong. Cost: a file that they took before can stop them now.
 - **Each fault is a switch of its own, by the name that the terminal program takes.** So the file
   says in words what a frame does. The first file leaves them out, and starts with the keys.
 - **The browser gives the first language and the first motion.** So the file leaves both out, until
@@ -470,11 +555,20 @@ which no undo of picks brings back.
   compare two pictures. Verified by hand in two tabs of Chromium, 2026-12-31.
 
 **The keys stand in the same text, as `(key "P" (motion flip))`.** So a person moves a key, or takes
-it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A key counts by
-its place on the board, and a field takes its letters for itself.
+it away. Criterion 2.1.4 of WCAG 2.2 asks for that where one letter alone is a key. A field takes
+its letters for itself.
 
-- **The keys of undo and redo are fixed**, as each editor has them. The form of tailor binds a key
-  to a setting alone, and undo is none.
+- **A key goes by its letter, and else by its place on the board.** A German board has Z where an
+  English one has Y, and a person binds what the key shows. A board with other letters, as a Russian
+  one, goes by the place. Cost: a digit goes by its place, as `2` on a French board, which writes
+  `é` there. `contributor/common/tailor` names each key the same way, so one person writes both
+  files.
+- **A key also presses the button of the table, or makes a signal.** `(key "C" (clear))` takes each
+  fault out, and `(key "U" (undo))` goes one step back. A signal goes to the dialogue of the lines,
+  so a key does what the same line in brackets does.
+- **Ctrl+Z undoes without any line in the file**, as each editor has it. A person who gives that key
+  to another act gets that act alone. Rejected: Ctrl+Z in the first file. A person who changed
+  something before keeps their own text, and would lose that key.
 - **A key that stays down steps on, but flips once.** All its steps are one act of undo, as those of
   the slider are. A key in the middle of a drag leaves the slider where it stands, as the key goes
   down and as it comes up.
@@ -497,24 +591,26 @@ thing than the person asked for.
   disagree. Cost: a project that leaves this part out forgets the language too (`README.md`).
 
 **What it costs a person who waits,** in milliseconds on the machine of Figures, 40 times each in
-five visits. Each cell gives the slowest one first, then the middle one:
+three visits, 2026-12-31. Each cell gives the slowest one first, then the middle one:
 
 | Act | Time |
 | --- | ---: |
-| Key that picks a picture | 6.2, 2.8 |
-| Key that changes the scale | 3.0, 1.6 |
-| One letter in the text | 5.4, 2.2 |
-| Typed line that changes a fault | 4.8, 3.3 |
-| First typed line of a visit | 13.1, 12.5 |
+| Key that picks a picture | 5.8, 2.7 |
+| Key that changes the scale | 1.9, 1.3 |
+| One letter in the text | 5.0, 2.0 |
+| Typed line that changes a fault | 5.0, 3.2 |
+| First typed line of a visit | 13.8, 12.8 |
 | Opening of the page, of about 260 | 25 more |
 
+These times are from before tailor 0.6.3, which adds 0.9% to the words of script of a typed line.
+
 - **The script grew from 0.6 to 1.3 MB,** and to 1.4 MB with the kept views. The time of the
-  opening goes mostly into reading it.
-- **The build works out the first file and the list of phrases.** Tailor derives that list anew for
-  each line, which took 12 of the 15 ms of a line here.
+  opening goes mostly into reading it. That time is from the first build with the settings.
+- **The build works out the first file**, and tailor its list of words. That list took 12 of the
+  15 ms of a line, while each line made it anew.
 - **Cost:** a change on the page reads the whole text twice, once to write its value and once to
   take what the text then says. So a press on a language counts 9 times as many words of script as
-  without the text. That takes 1.1 of its 2.4 ms.
+  without the text. In the first build with the settings, that took 1.1 of its 2.4 ms.
 
 Verified by `test_settings.nim`, over 400 random picks, in C and as a script. The program is held by
 `test_settings_terminal.nim` and `test_refusals.nim`. The suite of the page holds the rest in its
@@ -539,7 +635,7 @@ line. So text and voice each reach every act of the page, as touch and the keybo
 - **A button with nothing to do is not pressed,** and the answer says so.
 - **The answer follows the language,** since the page keeps how to say it and not its words.
 - **A line that presses a button of a closed part opens that part,** so the person sees its answer.
-- Cost: `plant` alone fits each switch, motion among them, since each one takes `on`.
+- Cost: `plant` alone fits each fault, so the page asks which one.
 
 **The voice comes from the host of the page, or else from the browser** (`app/voice_page.nim`).
 Where neither hears, the page shows no button. It listens between two presses alone. Hearing
@@ -547,19 +643,39 @@ takes a moment to end, so a press that comes before waits for that. Else a brows
 the button of a host would say the opposite of what the page does. A field that a person types into
 keeps what they typed.
 
+- **A browser lists the files of a person only after they pressed something**, and a voice is no
+  press. So the page asks for that press, and moves the focus to the button. Without this it said
+  "Open views" while nothing opened. The page asks for the ring too, since a browser draws none once
+  the person used the mouse. A file that goes out needs no press. Verified in Chromium 153 without
+  any gesture, 2026-12-31.
 - **Cost:** a browser can send the sound to a server of its maker, and the page cannot tell.
 - **Cost:** the page asks for English, since neither one offers Lojban. A Lojban line works typed.
 - **Unverified:** a real microphone, and the real host. The suite stands in for both. Its host has
   the form that `contributor/common/tailor` uses on its own pages.
+
+**Three keys alone reach each setting, once the person gives them to signals.** `(key "F2" (next))`
+walks over the settings, and the answer asks for each one, as `Picture?`. `take` opens it, and
+`next` then steps its value at once. `leave` ends that. The words `next`, `take` and `leave` do the
+same.
+
+- **`take` runs only what the answer names.** So the walk ends as the answer says something else, as
+  after an undo. The next step asks for the same setting again. A step by key also scrolls the page
+  until the answer stands in the window.
+- **The first file holds no such keys**, since a person who has few keys has to choose which ones.
+- **Cost:** a walk starts at the first setting again. So the last of 24 takes 24 presses, or two
+  where a fourth key says `previous`.
+- **Cost:** the walk reaches the settings and the button that clears. Each other button goes by the
+  focus of the keyboard, by its words, or by a key of its own for undo and redo.
 
 **Eyes, swipes and one button have no code here.** Each control of the page is a native one. So a
 tool of the system that steps or rests on controls can press it. Nobody tried one. The pages of
 tailor show the three for programs with controls of their own.
 
 Verified by `test_searches.nim`: each setting takes each of its values by each word that the page
-shows, in both languages. The modes `lines`, `lines_host` and `lines_none` hold it on the page.
+shows, in both languages. A walk by signals alone reaches each of them too. The modes `lines`,
+`lines_host` and `lines_none` hold it on the page, and the mode `settings` holds the three keys.
 
-A hundred and twenty-nine errors were planted one at a time in both parts, and each one fails a
+A hundred and fifty-seven errors were planted one at a time in both parts, and each one fails a
 suite. Verified by hand, 2026-12-31.
 
 ## Views
@@ -585,7 +701,10 @@ its place, so the comments of a person stay.
   does one of another tab. Rejected: the list from before the act alone, which lost both. Cost: the
   page keeps two texts for each such act, until the visit ends.
 - **What nobody can read stays out of the list.** A file joins with its views alone, and the page
-  names each other line of it. So the person corrects the file, and opens it again.
+  names each other line of it. So the person corrects the file, and opens it again. That holds for
+  a view past the last bracket too, and for a word in no brackets. *Remove broken views* takes such
+  lines out of the kept list, since an older file can have brought some. Cost: `loose` of
+  `app/views.nim` repeats a rule of tailor, whose reader takes lists of actions alone.
 - **A later edition can drop a fault or a picture,** and a kept view of it is then broken. The page
   names it, and one button takes such views out. A view of a file with its identifier takes its
   place.
@@ -610,7 +729,8 @@ list. It also gives a view to 400 random texts, whole and broken, and takes it b
 the page holds the rest in its mode `views`, over four visits.
 
 Fifty-nine errors were planted one at a time in this part, and each one fails a suite. Verified by
-hand, 2026-12-31.
+hand, 2026-12-31. So does each of seventeen more in the rule for lines that count for nothing.
+Verified by hand, 2027-01-01.
 
 ## Picks and undo
 
@@ -714,7 +834,8 @@ times of `contributor/bangu/ricysoho`. From them come three parts:
 
 - **The curve** gives the share of frames that end under each time. It has a mark at 240, 120, 60
   and 30 frames in a second, and a logarithmic scale of three decades. The time of one frame in 100
-  stands under it.
+  stands under it. A mark hides until the first figures give it a place, since each one would stand
+  at the same one.
 - **Two bars** split the mean frame and the slowest one by stage.
 - **The list** has one row for each stage, with its mean time and its longest.
 
@@ -809,6 +930,78 @@ mean and the longest time of a row, and the pieces of both bars. It holds the cu
 2,048 frames, and the steps of the first screen. Twenty-two errors were planted one at a time in the
 panel, and each one fails that suite. Verified by hand, 2026-12-25.
 
+## Window
+
+**One picture of the works also stands in a window of the system, with no browser under it.**
+`app/window.nim` draws it with the same studio, and keeps the same picks. So the page and the window
+share each rule that says what a person sees, and each one brings its own way to show it. Verified
+by the suite of the window, which the drive runs at the scales 1 and 1.5 of the screen.
+
+- **`contributor/common/glazier` opens the window,** tells its events and shows the pixels. SDL3
+  stands under it, and the drive builds that once from the archive of its publisher.
+- **The picture takes the largest square of the window,** on its own ground. The suite compares it
+  with a second studio that draws the same acts. At the scale 1, a window of 512 pixels shows each
+  pixel of the picture. In other sizes the window smooths it, and glazier holds how. The suite
+  smooths its own picture too, and allows 2 of 255.
+- **The title says what the page says beside the picture:** its name, its faults and the time of its
+  frame. Glazier draws no words in a window yet ([the list of parts (#2025)][parts]). So the list of
+  stages, the curve and the buttons wait for that.
+- **A window that is paused, hidden or minimised draws nothing until the next event,** and waits for
+  that event at no cost. A move of the pointer asks for no frame, since nothing here follows it.
+- **A window that plays draws at the pace of the screen.** A driver in software can have no screen
+  to wait for. The program then waits by the clock, 16 ms from one frame to the next. Without that
+  wait, it drew 136 to 228 times in each second, at 85% of one core (Xvfb, one run, 2027-01-01).
+
+**The keys are those of the settings file, so one file serves the page and the window.** A person
+saves the file on the page, and names it as the window starts. Ctrl+O asks for one in the dialog of
+the system, and takes it as a step that undo takes back.
+
+- **The window reads the file and never writes it.** A person changes the text on the page.
+  Rejected: a window that writes each change back. Two programs would then write one file.
+- **A line that nobody can read stops the program as it starts,** as in the terminal program. A file
+  that a person chooses later changes nothing then. The title names its first such line until the
+  next key.
+- **The title also answers where nobody can read a chosen file, and where no dialog opens.** A
+  person who starts the program from a desktop sees no error stream.
+- **Two keys of a new person do nothing here:** the scale of the curve and the census. Both belong
+  to the panel of the page.
+- **The four faults of a browser cost nothing here,** since no browser draws the window. The title
+  counts them all the same, because the file plants them.
+- **The wheel turns the colours,** by as much at each notch as the key of a new person. The system
+  tells no end of such an act. So all turns up to the next act are one step of undo.
+- **Cost:** a person with a mouse or a finger alone can turn the colours, and nothing else. The
+  buttons that they need come with text in a window.
+
+**A person on Windows gets the same program as one folder, and the runner starts it there.** The
+subcommand `windows` builds it on Linux, and `handWindows` of glazier lays the folder out with each
+licence. The name of the program is `teacher.exe`, since glazier names it after the project.
+
+- **`--try` shows each picture once with nobody at the window,** and compares what the card drew
+  with what the studio gave. It prints one line for each picture, and ends with 1 where one parts.
+  So a run on the runner needs no person. A person can use it too, where a picture looks wrong.
+- **The suite of the window asks the same routine.** Therefore both allow the same 2 of 255, and no
+  second rule says when a picture is right.
+- **Cost:** the trial holds the picture alone. So a window that is smaller than the program asked
+  for passes, and so does a wrong title. Where another window covers this one, the system may keep
+  no pixels of it. The trial could then report a picture that is right. Nobody met that.
+- **Cost:** the program brings one module that only a trial runs, `app/trial_window.nim`. Rejected:
+  a build of its own for the runner, since the run would then try another program than a person
+  gets.
+- **Cost:** a change of this project takes the two jobs for Windows more.
+- The program keeps its console on Windows, since a wrong file is named there as it starts.
+
+**`app/window.nim` binds `SDL_SetWindowTitle` and two flags of a window itself,** since glazier
+binds none of the three. The flags say that a window is minimised, or covered whole. Each line goes
+once glazier has it.
+
+Verified by hand, 2027-01-01: 40 errors were planted one at a time in the modules of the window. The
+suite fails for 39 of them. It passes where a screen of another scale asks for no new frame, because
+Xvfb has one scale. A picture that stood one pixel aside made `--try` end with 1. The trial passed
+under Wine 9.0 too, at the scales 1 and 1.5.
+
+Not verified: a real screen, a real card and a screen reader. No window manager runs beside the
+suite, so the suite hides the window and never minimises it.
+
 ## Contrast
 
 **One module replicates an authority, so that a project can see how a suite cites one.** It is the
@@ -873,11 +1066,12 @@ and each one fails a suite. Verified by hand, 2026-12-28.
 
 ## Tallier
 
-**Each dependency is a project of this repository.** `curator/tallier` measures, and `curator/crier`
-prints the findings (Options). For the poster (Poster), `curator/knoller` gives a pool of threads,
-and `contributor/common/glazier` writes the file. `contributor/common/tailor` reads the settings and
-the lines (Settings), and `curator/bouncer` checks each identifier (Views). One suite runs the
-parser of `contributor/bangu/ricysoho` (Languages).
+**Each dependency is a project of this repository.** `contributor/common/tallier` measures, and
+`curator/crier` prints the findings (Options). For the poster (Poster), `curator/knoller` gives a
+pool of threads, and `contributor/common/glazier` writes the file. Glazier also checks the shown
+words (Page), and opens the window (Window). `contributor/common/tailor` reads the settings and the
+lines (Settings), and `curator/bouncer` checks each identifier (Views). One suite runs the parser of
+`contributor/bangu/ricysoho` (Languages).
 
 Atlas restores one clone from `atlas.lock`, and that clone holds all seven. So `atlas.config` names
 the folder of tallier, and `nim.cfg` names each one. The licence is that of this repository.
@@ -957,7 +1151,7 @@ in Chromium. `tests/costs_page.nim` holds the counts, and `tests/browser/guard_p
 
 Twelve errors were planted one at a time in the page, and each one fails the guard. One makes a
 single frame in ten slow, one draws the panel in each frame, and one makes an act cheaper. One says
-each sentence of the opening twice, which adds 42,000 words of script to 649 million. Verified by
+each sentence of the opening twice, which adds 42,000 words of script to 609 million. Verified by
 hand, 2026-12-31.
 
 ## Font faces
@@ -970,8 +1164,8 @@ The store of the repository holds each font face, with its address and its diges
 - **Noto Sans Math** 2.539, from the same source. It draws `⊕` and the mathematical letters.
 - **Commit Mono** 5.3.0 of Fontsource, in the weight 400.
 
-Each one is under the SIL Open Font License 1.1. Each Noto file names that licence in its name
-table, and the package of Commit Mono names it in the npm registry. Verified by hand, 2026-12-24.
+Each one is under the SIL Open Font License 1.1, as its own name table says. Verified by hand,
+2026-12-31.
 
 ## Toolchain
 
@@ -1097,8 +1291,6 @@ here (Article XI.2).
 
 ## Open questions
 
-- **How does a key reach an act that is no setting,** as undo or clear? The file of tailor binds a
-  key to a setting with its value. A line reaches those acts by the words of their buttons.
 - **Which count would name `Called` in the panel and in the report?** Inspect and the guard of the
   page name it, each in a run of its own. No import counts the calls of a routine while a person
   watches.
@@ -1113,6 +1305,7 @@ here (Article XI.2).
 [list-v]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8041516054
 [list-b]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8042086477
 [lent]: https://github.com/mraxilus/delegations/issues/1998
+[parts]: https://github.com/mraxilus/delegations/issues/2025
 [list-w]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8064407645
 [list-c]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8062372235
 [list-k]: https://github.com/mraxilus/delegations/issues/1698#issuecomment-8050088682

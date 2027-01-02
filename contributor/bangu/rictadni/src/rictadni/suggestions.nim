@@ -67,12 +67,16 @@
 ##     Cost: model reaching for lujvo or cmavo must give five letters.
 ##     So it may give unlisted word or listed gismu of other sense.
 ##     Reader drops first, never second (unmeasured).
-##   Each tag holds confidence: chance in percent that person looking for passage searches by gismu.
+##   Each tag holds confidence: how many of 100 searches for passage name its gismu.
 ##   Architect asked for it (#1673).
+##     Prompt bounds search to three words, and so confidences of one answer to 300 together.
+##     Chance of each tag alone holds no such bound, and model states it twice too high (#1042).
+##       Cost: one word can name several gismu, so true sum can pass that bound.
 ##   Schema gives list of percents (`CONFIDENCES`), since schema of Claude refuses `minimum`.
 ##   Reader takes any whole percent from 1 to 99, since server of `chat` may ignore schema.
 ##   Gismu whose confidence reader takes not is kept without one, never with number made up.
-##     Cost: confidence is what model states, and no run compared it with searches (unmeasured).
+##     Cost: confidence is what model states; it fits searches that other model played, on average,
+##         and no real person searched (`PROVENANCE.md`, Confidences and searches).
 ##     Reader never sorts by it, so order of answer stands where two disagree.
 ##   Answer is read to `COUNT_TAGS_MAX` tags, which prompt states as cap, never target.
 ##   Elements past it are counted and named, never read.
@@ -83,7 +87,7 @@
 ##   So model sees words reader accepts.
 ##   It is same bytes on every request, so service caches it.
 ##     Rejected: definitions too, at five times size.
-##     Cost: prompt of 24,028 bytes on every request, which cache helps only within its
+##     Cost: prompt of 24,398 bytes on every request, which cache helps only within its
 ##       lifetime.
 ##   Passage is untrusted.
 ##   It goes inside one `<passage>` element with `&`, `<`, `>` and `"` escaped.
@@ -138,7 +142,7 @@
 ##     Linear time expected, unmeasured: no test holds it.
 ##     Rejected: `std/htmlparser`, deprecated in Nim 2.2, recursive, and keeping script text.
 ##     Cost: 23 named references decoded, so `&eacute;` stays as written.
-##   Cost: replies of 2xx are read in documented shapes alone until live reply is recorded.
+##   Cost: reply of 2xx from `openrouter` is read in documented shape alone, since no run got one.
 
 {.experimental: "strictFuncs".}
 
@@ -254,8 +258,8 @@ type  #  Define service, settings, reference, passage, reply, and verdict and an
     gismu*: Word  ## Hold gismu of list.
     gloss*: string  ## Hold English gloss model gave, made printable; empty where none.
     confidence*: Option[int]
-      ## Hold chance in percent, from 1 to 99, that person looking for passage searches by gismu.
-      ##   Model states it, and no run measured it; `none` where answer gave none reader takes.
+      ## Hold how many of 100 searches for passage name gismu, from 1 to 99, as model states it.
+      ##   `none` where answer gave none reader takes.
 
   Answer* = object
     ## Define outcome of asking for tags: one verdict per tag read, in order.
@@ -272,9 +276,10 @@ const  #  Fix caps, defaults of each service, and tables that read pages and rep
     ##   Model decides how many, most likely search first, and Architect chose 32.
     ##   Elements past it are counted and named, never read.
     ##   Schema of Claude takes no `maxItems`, so reader holds cap.
-  CONFIDENCES* = toSeq(countup(5, 95, 5))
-    ## List percents schema lets model give as confidence, and prompt states their ends and step.
-    ##   Steps of 5, since finer number claims more than model knows.
+  CONFIDENCES* = @[1, 2, 3, 5, 7] & toSeq(countup(10, 95, 5))
+    ## List percents schema lets model give as confidence, and prompt lists each one.
+    ##   Steps of 5 from 10 on, since finer number claims more than model knows.
+    ##   Finer steps below 10, since most gismu of passage stand in few searches of hundred.
     ##   No 0 and no 100, since neither chance leaves room for error.
   CONFIDENCES_READ* = 1..99
     ## Bound percents reader takes as confidence, whatever service holds of schema.
@@ -436,12 +441,14 @@ func constructPrompt(): string {.compileTime.} =
       "Answer with the JSON object of the schema. \"tags\" lists your tags, the most likely " &
       "search\nfirst. Each tag holds \"gismu\", spelled as the list below spells it, " &
       "\"gloss\", a short English\ngloss of the sense in which it tags the passage, and " &
-      "\"confidence\", a whole number of percent\nfrom " & $CONFIDENCES[0] & " to " &
-      $CONFIDENCES[^1] & " in steps of " & $(CONFIDENCES[1] - CONFIDENCES[0]) & ".\n\n" &
-      "The confidence of a tag is the chance that a person who looks for this passage " &
-      "searches by\nthat gismu. Judge each tag alone: 95 means that nearly every such person " &
-      "does, 50 that half\nof them do, and 5 that almost none does. The numbers need not add " &
-      "up to 100.\n\n" &
+      "\"confidence\", one of the numbers\n" & CONFIDENCES.join(", ") & ".\n\n" &
+      "The confidence of a tag counts searches. Picture 100 people who each kept this passage, " &
+      "and who\nnow look for it again. Each of them types one search of one to three words. " &
+      "The confidence is\nhow many of those 100 searches hold the word of the gismu, or " &
+      "another word for the same thing.\nOne search holds three words at most, so the " &
+      "numbers of all your tags together stay well below\n300: many words of a search name " &
+      "nothing on the list below. So 50 or more is for what every\nsecond search names, which " &
+      "few passages have more than once, and 2 is for what one search in\nfifty names.\n\n" &
       "Choose the gismu that a person might search by to find this passage again, even one " &
       "who\nforgets its title or the names in it. Give every gismu that a person might " &
       "plausibly search\nby, and stop where the next one would be a guess: what the passage " &

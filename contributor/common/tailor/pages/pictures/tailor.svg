@@ -1,11 +1,11 @@
 <!-- Desk of page: picture, clock and note. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#2a5d60"/>
+<rect width="320" height="200" fill="#322d27"/>
 <clipPath id="a"><rect x="34" y="36" width="144" height="128" rx="14"/></clipPath>
-<rect x="34" y="36" width="144" height="128" rx="14" fill="#61afb4"/>
-<g clip-path="url(#a)"><circle cx="138" cy="76" r="17" fill="#f3f3e3"/><path d="M20 176L78 88L120
-146L146 116L196 176z" fill="#1a4448"/></g>
-<circle cx="242" cy="70" r="34" fill="#f3f3e3"/>
+<rect x="34" y="36" width="144" height="128" rx="14" fill="#998d7e"/>
+<g clip-path="url(#a)"><circle cx="138" cy="76" r="17" fill="#fff0de"/><path d="M20 176L78 88L120
+146L146 116L196 176z" fill="#231f1b"/></g>
+<circle cx="242" cy="70" r="34" fill="#fff0de"/>
 <path d="M242 48V70L252 87" stroke="#f7b953" stroke-width="6" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
 <rect x="208" y="122" width="68" height="42" rx="14" fill="#f7b953"/>

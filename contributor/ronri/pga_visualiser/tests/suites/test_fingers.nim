@@ -51,7 +51,7 @@ suite "Fingers":
     check fingers.mature(interaction, due + 0.01) == some(3)
     check fingers.mature(interaction, due + 0.02).isNone
     check fingers.lift(interaction, 7, due + 0.03) == FingerLifting.Nothing
-    # Marker settles after lift, then hold is retired.
+    # Outline settles after lift, then hold is retired.
     check interaction.hold.isSome
     check fingers.mature(interaction, due + 0.04 + SECONDS_SWELL_SHRINK).isNone
     check interaction.hold.isNone

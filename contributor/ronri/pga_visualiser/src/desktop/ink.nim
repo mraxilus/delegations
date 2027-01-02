@@ -23,7 +23,8 @@
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 {.experimental: "strictFuncs".}
-{.localPassC: "-O2".}  # Debug build inks each frame too; its smallest routines keep no stack trace.
+when not defined(release):  # Flag given here would undo `-O3` of release build.
+  {.localPassC: "-O2".}  # Debug build inks each frame too; smallest routines keep no stack trace.
 
 import std/[bitops, math, strformat]
 

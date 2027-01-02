@@ -1,11 +1,10 @@
 # One operator for the transform of a multivector, built from the types of its operands
 
-`⟇⟇~∘` transforms 𝐦 by 𝐧 in one call: the sandwich 𝐧 ⟇ 𝐦 ⟇ 𝐧̰, which pin spells in three steps. Its
-typed form builds the terms of that sandwich from the types of both operands, when the code
-compiles, and writes them out in the fewer of two orders. So each value of each type transforms
-exactly. A full operator takes the three steps of pin, whatever the type of 𝐦 is. `pga.nim` names
-the operator `transform`, and two tests of the suite `Typed operators` hold both to the chain.
-Every edit quotes text of P04.
+`⟇⟇~∘` transforms 𝐦 by 𝐧 in one call: the sandwich 𝐧 ⟇ 𝐦 ⟇ 𝐧̰, which pin spells in three steps. It
+builds the terms of that sandwich from the types of both operands, when the code compiles. Then it
+shares the sums that they have in common, and writes them out in the fewer of two orders. So each
+value of each type transforms by its own terms. `pga.nim` names the operator `transform`, and two
+tests of the suite `Typed operators` hold both to the chain. Every edit quotes text of P04.
 
 ## Edit `pga/operators.nim`
 
@@ -18,36 +17,41 @@ Every edit quotes text of P04.
 #[ Sandwich ]#
 
 # Sandwich 𝐧 ⟇ 𝐦 ⟇ 𝐧̰ sums terms ±𝐧ᵢ𝐦ₖ𝐧ⱼ that Cayley tables give for types of both operands,
-#   when code compiles. So each value of each type transforms exactly. Full operator takes three
-#   steps of pin instead, whatever type 𝐦 has.
-# Sum has two orders, each written out from Cayley tables, and typed form keeps one of fewer
+#   when code compiles. So each value of each type transforms by its own terms.
+# Sum has two orders, each written out from Cayley tables, and operator keeps one of fewer
 #   multiplies and adds. So choice reads algebra alone, and holds on every machine.
 #   Matrix multiplies 𝐧 by 𝐧 first, as coefficients commute: one product per pair of 𝐧, then
-#     one multiply per entry.
+#     one multiply per entry. Entries that sum same pairs share groups of their terms.
 #   Chain multiplies 𝐧 by 𝐦 first, then by 𝐧̰: one 𝐭 serves each output, but each pair of 𝐧 is
 #     read twice.
 #   Neither order wins on every pair of types, so count decides.
 
-type  # Define terms of sandwich of 𝐦 by 𝐧, by output basis.
-  TermSandwich = object  ## Define one term c 𝐧ᵢ𝐧ⱼ𝐦ₖ of sandwich of 𝐦 by 𝐧.
-    operand: Basis  ## Basis k of transformed multivector 𝐦.
-    pair: array[2, Basis]  ## Bases i <= j of operator 𝐧; cross pair i < j reads 2𝐧ᵢ𝐧ⱼ.
+type  # Define terms of sandwich of 𝐦 by 𝐧, as matrix of entries.
+  TermSandwich = object  ## Define one term c 𝐧ᵢ𝐧ⱼ of entry.
+    pair: (Basis, Basis)  ## Bases i, j of operator 𝐧; cross pair i ≠ j reads 2𝐧ᵢ𝐧ⱼ.
     coefficient: int  ## Signed weight of product of pair, halved for cross pair.
-  CayleySandwich = array[Basis, seq[TermSandwich]]  ## Define terms of sandwich per output basis.
+  EntrySandwich = seq[TermSandwich]  ## Define factor of one basis of 𝐦 in one output.
+  MatrixSandwich = array[Basis, array[Basis, EntrySandwich]]  ## Define entries by output, operand.
+  ValuesSandwich = object  ## Define values that code of sandwich names, each by number.
+    names: seq[NimNode]  ## Code that reads each value; coefficients of 𝐧 first, by basis.
+    numbers: Table[(int, char, int), int]  ## Value by operation on two others.
+    steps: NimNode  ## Code so far, where each value stands right before its first read.
 
 
-func constructSandwich(a, b: Bases): CayleySandwich {.compileTime.} =
+func constructSandwich(a, b: Bases): MatrixSandwich {.compileTime.} =
   ## Construct sandwich 𝐧 ⟇ 𝐦 ⟇ 𝐧̰ over bases `a` of 𝐦 and pairs of bases `b` of 𝐧.
-  ##   Term 𝐧ᵢ𝐦ₖ𝐧ⱼ lands where 𝐞ᵢ ⟇ 𝐞ₖ ⟇ 𝐞̰ⱼ does. Coefficients commute, so pair i < j sums both
+  ##   Term 𝐧ᵢ𝐦ₖ𝐧ⱼ lands where 𝐞ᵢ ⟇ 𝐞ₖ ⟇ 𝐞̰ⱼ does. Coefficients commute, so cross pair sums both
   ##     orders, which comes out even in each algebra, and keeps half, as its product reads
   ##     one basis doubled. So each rigid term weighs ±1.
   ##   Walks each pair and operand basis once, so no term is searched for; VM bounds iterations.
+  ##   Bases of 𝐧 run by their flags, so those that hold last vector come last. Rigid metric drops
+  ##     each cross pair without one of them, so they alone are doubled.
   let
     product = CAYLEYS_WEDGE_DOT.anti
     reverse = CAYLEYS_REVERSE.anti
-  for i in b:
-    for j in b:
-      if ord(j) < ord(i): continue
+    bases = b.toSeq.sortedByIt(uint(it.toFlags))
+  for index, i in bases:
+    for j in bases[index..^1]:
       let orders = if i == j: @[(i, j)] else: @[(i, j), (j, i)]
       for k in a:
         var sums: seq[(Basis, int)]  # Coefficient of each output basis, over both orders.
@@ -69,106 +73,108 @@ func constructSandwich(a, b: Bases): CayleySandwich {.compileTime.} =
           if coefficient == 0: continue
           doAssert i == j or coefficient mod 2 == 0,
             "Cross pair must weigh even; got `" & $coefficient & "` at " & $output & "."
-          result[output].add TermSandwich(
-            operand: k, pair: [i, j], coefficient: if i == j: coefficient else: coefficient div 2
+          result[output][k].add TermSandwich(
+            pair: (i, j), coefficient: if i == j: coefficient else: coefficient div 2
           )
 
 
-func basesSandwiched(a, b: Bases): Bases {.compileTime.} =
-  ## Choose bases that sandwich of bases `a` of 𝐦 by pairs of bases `b` of 𝐧 reaches.
-  let table = constructSandwich(a, b)
+func basesReached(matrix: MatrixSandwich): Bases {.compileTime.} =
+  ## Choose output bases that some entry of sandwich reaches.
   for output in Basis:
-    if table[output].len > 0: result.incl output
+    for entry in matrix[output]:
+      if entry.len > 0: result.incl output
 
 
 macro emitSandwichedByBasis(A, B: static Bases, r, m, n: untyped): untyped =
   ## Emit one assignment per basis that sandwich of bases `A` of `m` by bases `B` of `n` reaches.
   ##   Writes out matrix and chain, then keeps one of fewer operations; tie keeps matrix.
   func countOperations(x: NimNode): int =
-    ## Count multiplies and adds of emitted code, each once; negation counts none.
+    ## Count multiplies, adds and subtractions of emitted code, each once; negation counts none.
     ##   Add of negated term is subtraction in C, so it counts as one add.
-    if x.kind == nnkInfix and (x[0].eqIdent("*") or x[0].eqIdent("+")): result = 1
+    if x.kind == nnkInfix: result = 1
     for child in x: result += countOperations(child)
 
-  func emitMatrix(table: CayleySandwich): NimNode =
-    ## Emit sandwich as matrix: product of each pair of `n` first, then each entry by basis of `m`.
+  func combine(
+    values: var ValuesSandwich, x: int, operation: char, y: int, name = ""
+  ): int =
+    ## Write `x operation y` under name where code does not hold it yet, and give its number.
+    ##   Looks value up by numbers, since hash of text costs VM eight iterations per word.
+    result = values.numbers.mgetOrPut((x, operation, y), values.names.len)
+    if result < values.names.len: return
+    values.names.add ident(if name == "": "sum_" & $result else: name)
+    values.steps.add newLetStmt(
+      values.names[result], infix(values.names[x], $operation, values.names[y])
+    )
+
+  func combineProduct(values: var ValuesSandwich, term: TermSandwich): int =
+    ## Combine product of pair of bases of `n`, as often as its term weighs, without its sign.
     ##   Cross pair reads its second basis doubled, so each basis doubles once at most.
-    ##   Entry other than one bare pair is named once, up to sign, so count reads each entry once.
+    let
+      (i, j) = term.pair
+      factor = if i == j: ord(j) else: values.combine(ord(j), '+', ord(j), "doubled_" & $j)
+      product = values.combine(ord(i), '*', factor, "pair_" & $i & "_" & $j)
+    result = product
+    for _ in 1..<abs(term.coefficient): result = values.combine(result, '+', product)
+
+  func combineEntry(
+    values: var ValuesSandwich, entry: EntrySandwich, siblings: seq[EntrySandwich], places: seq[int]
+  ): int =
+    ## Combine terms of entry at places, first one positive, as sum of two groups of them.
+    ##   Siblings sum same pairs under other signs. Two that differ agree, up to one sign, on
+    ##     each group. So both read same two groups, and each spends one add.
+    if places.len == 1: return values.combineProduct(entry[places[0]])
+    func isApart(terms: EntrySandwich, place: int): bool =
+      ## Check whether term at place differs in sign from first one.
+      (terms[place].coefficient < 0) != (terms[places[0]].coefficient < 0)
+
+    # Choose groups by first sibling that differs from first one, or as halves where none does.
+    var groups: array[2, seq[int]]
+    for sibling in siblings:
+      groups = [@[], @[]]
+      for place in places:
+        groups[ord(sibling.isApart(place) != siblings[0].isApart(place))].add place
+      if groups[1].len > 0: break
+    if groups[1].len == 0:
+      groups = [places[0..<places.len div 2], places[places.len div 2..^1]]
+
+    # Sum both groups, each up to its sign.
+    let
+      former = values.combineEntry(entry, siblings, groups[0])
+      latter = values.combineEntry(entry, siblings, groups[1])
+    values.combine(former, if entry.isApart(groups[1][0]): '-' else: '+', latter)
+
+  func emitMatrix(matrix: MatrixSandwich): NimNode =
+    ## Emit sandwich as matrix: each entry from products of pairs of `n`, then by basis of `m`.
+    ##   Each product and sum stands right before its first read, so few are live at once.
     var
-      products = newNimNode(nnkLetSection)
-      entries = newNimNode(nnkLetSection)
-      assignments = newStmtList()
-      doubled: Bases
-      paired: array[Basis, Bases]  # Bases that pair with each so far.
-      keys: seq[string]  # Code of each named entry, first term positive.
+      siblings: Table[seq[(Basis, Basis)], seq[EntrySandwich]]  # Entries by pairs that they sum.
+      values = ValuesSandwich(steps: newStmtList())
+    for b in Basis:
+      let basis = emitBasis(b)
+      values.names.add(quote do: `n`[`basis`])
+    for entries in matrix:
+      for entry in entries: siblings.mgetOrPut(entry.mapIt(it.pair), @[]).add entry
 
-    # Determine product of each pair once, in order table first reads it.
-    for output in Basis:
-      for term in table[output]:
-        let
-          (i, j) = (term.pair[0], term.pair[1])
-          (basis_i, basis_j) = (emitBasis(i), emitBasis(j))
-          name_doubled = ident("doubled_" & $j)
-        if j in paired[i]: continue
-        paired[i].incl j
-        if i != j and j notin doubled:
-          doubled.incl j
-          products.add newIdentDefs(
-            name_doubled, newEmptyNode(), quote do: `n`[`basis_j`] + `n`[`basis_j`]
-          )
-        products.add newIdentDefs(
-          ident("pair_" & $i & "_" & $j),
-          newEmptyNode(),
-          if i == j: quote do: `n`[`basis_i`] * `n`[`basis_j`]
-          else: quote do: `n`[`basis_i`] * `name_doubled`,
-        )
-
-    # Determine sum of each output over its entries, each entry signed sum of pair products.
-    for output in Basis:
-      if table[output].len == 0: continue
-      var terms_by_operand: array[Basis, seq[TermSandwich]]
-      for term in table[output]: terms_by_operand[term.operand].add term
+    # Determine sum of each output over its entries, and values that it reads before it.
+    for output in basesReached(matrix):
       var summands: seq[NimNode]
-      for k in Basis:
-        let terms_sandwich = terms_by_operand[k]
-        if terms_sandwich.len == 0: continue
-        let sign = if terms_sandwich[0].coefficient < 0: -1 else: 1
-        var terms: seq[NimNode]
-        for term in terms_sandwich:
-          let
-            coefficient = sign * term.coefficient
-            pair = ident("pair_" & $term.pair[0] & "_" & $term.pair[1])
-            magnitude =
-              if abs(coefficient) == 1: pair
-              else: infix(newCall(ident"Coefficient", newLit(abs(coefficient))), "*", pair)
-          terms.add(if coefficient < 0: prefix(magnitude, "-") else: magnitude)
-        var entry = terms[0]
-        if terms.len > 1 or entry.kind != nnkIdent:
-          let key = repr(emitSum(terms))
-          var index = keys.find(key)
-          if index < 0:
-            index = keys.len
-            keys.add key
-            entries.add newIdentDefs(ident("entry_" & $index), newEmptyNode(), emitSum(terms))
-          entry = ident("entry_" & $index)
+      for k, entry in matrix[output]:
+        if entry.len == 0: continue
         let
+          same = siblings.getOrDefault(entry.mapIt(it.pair))
+          factor = values.names[values.combineEntry(entry, same, toSeq(0..<entry.len))]
           basis_k = emitBasis(k)
-          summand = infix(entry, "*", quote do: `m`[`basis_k`])
-        summands.add(if sign < 0: prefix(summand, "-") else: summand)
+          summand = infix(factor, "*", quote do: `m`[`basis_k`])
+        summands.add(if entry[0].coefficient < 0: prefix(summand, "-") else: summand)
       let
         b = emitBasis(output)
         value = emitSum(summands)
-      assignments.add quote do:
+      values.steps.add quote do:
         `r`[`b`] = `value`
+    values.steps
 
-    # Construct body: products, then named entries, then assignments.
-    result = newStmtList()
-    if products.len > 0: result.add products
-    if entries.len > 0: result.add entries
-    result.add assignments
-
-  func emitChain(table: CayleySandwich): NimNode =
-    ## Emit sandwich as chain: 𝐭 = 𝐧 ⟇ 𝐦 first, then 𝐭 ⟇ 𝐧̰ for each basis that `table` reaches.
+  func emitChain(bases: Bases): NimNode =
+    ## Emit sandwich as chain: 𝐭 = 𝐧 ⟇ 𝐦 first, then 𝐭 ⟇ 𝐧̰ for each of `bases`.
     ##   Both antiproducts are spelled from Cayley tables, so 𝐭 holds only bases that output reads.
     ##   Sign of antireverse folds into each term of second antiproduct.
     let
@@ -183,7 +189,7 @@ macro emitSandwichedByBasis(A, B: static Bases, r, m, n: untyped): untyped =
       for y in B:
         for reversed in reverse[y]:
           for destination in product[x][reversed.basis]:
-            if table[destination.basis].len == 0: continue
+            if destination.basis notin bases: continue
             bases_read.incl x
             let
               (t, basis_y) = (ident("t_" & $x), emitBasis(y))
@@ -208,8 +214,7 @@ macro emitSandwichedByBasis(A, B: static Bases, r, m, n: untyped): untyped =
       products.add newIdentDefs(ident("t_" & $x), newEmptyNode(), emitSum(terms_t[x]))
     result = newStmtList()
     if products.len > 0: result.add products
-    for output in Basis:
-      if table[output].len == 0: continue
+    for output in bases:
       let
         b = emitBasis(output)
         value = emitSum(terms_output[output])
@@ -218,26 +223,38 @@ macro emitSandwichedByBasis(A, B: static Bases, r, m, n: untyped): untyped =
 
   # Keep order of fewer operations, from sum that types of both operands give.
   let
-    table = constructSandwich(A, B)
-    matrix = emitMatrix(table)
-    chain = emitChain(table)
+    sandwich = constructSandwich(A, B)
+    matrix = emitMatrix(sandwich)
+    chain = emitChain(basesReached(sandwich))
   if countOperations(chain) < countOperations(matrix): chain else: matrix
 
 
 func `⟇⟇~∘`*[A, B: static Bases](
   m: MultivectorOf[A], n: MultivectorOf[B],
-): typeof(zeroNamed[basesSandwiched(A, B)]()) {.inline, noinit.} =
+): typeof(zeroNamed[basesReached(constructSandwich(A, B))]()) {.inline, noinit.} =
   ## Transform multivector by operator of any types, i.e. 𝐧 ⟇ 𝐦 ⟇ 𝐧̰, in fewer of two orders.
   emitSandwichedByBasis(A, B, result, m, n)
 
 
-func `⟇⟇~∘`*[A: static Bases](m: MultivectorOf[A], n: Multivector): Multivector {.inline.} =
-  ## Transform multivector of any type by full operator, i.e. 𝐧 ⟇ 𝐦 ⟇ 𝐧̰, in three steps of pin.
-  (n ⟇ m) ⟇ (~∘ n)
-
-
 # Functions rather than templates, unlike full forms above: generic template over static bases
 #   crashes compiler where called ("field 'sons' is not accessible"), in Nim 2.4.0 and devel.
+```
+
+## Edit `pga/operators.nim`
+
+```nim
+import std/[macros, math, options]
+
+import ./[algebra, cayleys {.all.}, emitters, multivectors]
+```
+
+```nim
+import std/[algorithm, macros, math, options, sequtils]
+# Leave `[]` of tables out, since each `[]` that operators generate would try it too. That adds
+#   3.3 s to build of `import pga` at cga6d, i.e. third of it (2027-01-01).
+from std/tables import Table, getOrDefault, mgetOrPut
+
+import ./[algebra {.all.}, cayleys {.all.}, emitters, multivectors]
 ```
 
 ## Edit `pga.nim`
@@ -287,7 +304,7 @@ template checkTypedSandwich(A, B: static Bases) =
   ##   Also check its type holds each basis that chain reaches, and no other.
   block:
     var reached: Bases
-    for _ in 0 ..< SAMPLES:
+    for _ in 0..<SAMPLES:
       let
         m = sampleOf[A]()
         n = sampleOf[B]()
@@ -326,16 +343,17 @@ const EMPTY: Bases = {}
     checkTypedSandwich(BIVECTORS, EVEN)
     checkTypedSandwich(EVEN, ODD)
     checkTypedSandwich(SCATTERED, VECTORS)
+    checkTypedSandwich(ALL, ALL)
+    checkTypedSandwich(VECTORS, ALL)
+    checkTypedSandwich(EVEN, ALL)
 
 
-  test "Sandwich: equal chain exactly for full operator, and alias reads operator":
+  test "Sandwich: near chain of full forms for full samples, and alias reads operator":
     for (m, n, _) in sampleMultivectors():
-      let (v, e) = (sampleOf[VECTORS](), sampleOf[EVEN]())
-      checkSame(m ⟇⟇~∘ n, (n ⟇ m) ⟇ (~∘ n))
-      checkSame(v ⟇⟇~∘ n, (n ⟇ v) ⟇ (~∘ n))
-      checkSame(e ⟇⟇~∘ n, (n ⟇ e) ⟇ (~∘ n))
-      checkSame(transform(v, n), v ⟇⟇~∘ n)
-    check (sampleOf[VECTORS]() ⟇⟇~∘ sampleOf[ALL]()) is Multivector
+      let v = sampleOf[VECTORS]()
+      check m ⟇⟇~∘ n =~ (n ⟇ m) ⟇ (~∘ n)
+      check (v ⟇⟇~∘ n).toMultivector =~ (n ⟇ v) ⟇ (~∘ n)
+      checkSame(transform(m, n), m ⟇⟇~∘ n)
     let (v, e) = (sampleOf[VECTORS](), sampleOf[EVEN]())
     check transform(v, e).toMultivector =~ (v ⟇⟇~∘ e).toMultivector
 ```

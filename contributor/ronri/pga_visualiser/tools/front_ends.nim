@@ -69,11 +69,6 @@ const ALONE = [
   ),
   Reason(
     front_end: FrontEnd.Window,
-    text: "a browser that the window asks its system for, and that the page is in already",
-    names: "NoteAddressUnopened",
-  ),
-  Reason(
-    front_end: FrontEnd.Window,
     text: "a figure that the page writes through a routine that returns text",
     names: "appendDuration",
   ),

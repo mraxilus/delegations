@@ -14,7 +14,7 @@ import type { Page } from '@playwright/test';
 import { advance, waitUntil } from './clock';
 import { report } from './report';
 
-/** How deep band at each end to look in for mark's own labels.
+/** How deep band at each end to look in for reference line's own labels.
  *
  *  This harness's own sampling window, not copy of anything page declares: rates and
  *  durations are drawn over plot rather than in rows of their own, so there is no page-side
@@ -241,10 +241,10 @@ export async function driveAxis(page: Page): Promise<void> {
   await driveFloor(page, reach);
 }
 
-/** Assert axis stops at 30 fps mark rather than zooming into fast window's own noise.
+/** Assert axis stops at reference line of 30 fps rather than zooming into fast window's own noise.
  *
- *  Window holding nothing slow would otherwise draw axis far narrower. Room past that mark
- *  to write its own labels, which is why floor is little wider than mark rather than it.
+ *  Window holding nothing slow would otherwise draw axis far narrower. Room past that line
+ *  to write its own labels, which is why floor is little wider than line rather than it.
  */
 async function driveFloor(page: Page, reach: Reach): Promise<void> {
   const least = await page.evaluate(() => nimExtentLeast());
@@ -256,20 +256,20 @@ async function driveFloor(page: Page, reach: Reach): Promise<void> {
     return Number((said.match(/0–(\d+(?:\.\d+)?) ms/) ?? [])[1]);
   });
   report(
-    'and its axis follows the window without ever closing below the 30 fps mark',
+    'and its axis follows the window without ever closing below the line of 30 fps',
     Number.isFinite(reach.milliseconds) && reach.milliseconds >= 33 &&
       // Allow axis's own deadband at floor: glide settles near extent rather than exactly
       //   on it, and floor is extent like any other.
       Number.isFinite(floored) && floored >= least - 1 && floored <= least + 2,
     `a mixed window reads 0-${reach.milliseconds} ms, a fast one 0-${floored} ms`,
   );
-  await driveMarks(page, least);
+  await driveLines(page, least);
 }
 
 /** What axis wrote on itself, counted out of canvas by opacity. */
 interface AxisInk {
   width: number;
-  marks: number[];
+  lines: number[];
   named: Array<{ above: number; below: number }>;
   ink_margin: number;
 }
@@ -277,7 +277,7 @@ interface AxisInk {
 /** Read everything axis writes on itself out of canvas, by opacity.
  *
  *  Four things drawn there are laid down at four different alphas -- gridlines faintest,
- *  then dashed budget marks, then labels, then curve opaque -- so each can be counted apart
+ *  then dashed reference lines, then labels, then curve opaque -- so each can be counted apart
  *  from others without knowing where any of them went.
  */
 async function readAxisInk(page: Page): Promise<AxisInk> {
@@ -290,11 +290,11 @@ async function readAxisInk(page: Page): Promise<AxisInk> {
     const isLabel = (x: number, y: number): boolean =>
       alphaAt(x, y) > 120 && alphaAt(x, y) < 230;
 
-    // Find dashed mark as column that starts at very top and carries its alpha down. Both
+    // Find dashed line as column that starts at very top and carries its alpha down. Both
     //   halves are needed: percentages stacked in left margin put antialiased pixels at that
     //   alpha down similar span of column, and only full-height line begins at row 0. Dash
     //   pattern leaves gaps, so third of rows is bar.
-    const marks: number[] = [];
+    const lines: number[] = [];
     for (let x = 0; x < width; x += 1) {
       let down = 0, first = height;
       for (let y = 0; y < height; y += 1) {
@@ -302,15 +302,15 @@ async function readAxisInk(page: Page): Promise<AxisInk> {
         if (y < first) first = y;
         down += 1;
       }
-      if (first <= 2 && down > height * 0.3) marks.push(x);
+      if (first <= 2 && down > height * 0.3) lines.push(x);
     }
     let ink_margin = 0;
     for (let y = row; y < height - row; y += 1) {
       for (let x = 0; x < 26; x += 1) if (isLabel(x, y)) ink_margin += 1;
     }
-    // Check each mark is named at both ends: label ink in top row and in bottom row, within
-    //   reach of mark's own column on whichever side it took.
-    const named = marks.map((x) => {
+    // Check each line is named at both ends: label ink in top row and in bottom row, within
+    //   reach of line's own column on whichever side it took.
+    const named = lines.map((x) => {
       let above = 0, below = 0;
       for (let away = -16; away <= 16; away += 1) {
         const at = x + away;
@@ -320,17 +320,17 @@ async function readAxisInk(page: Page): Promise<AxisInk> {
       }
       return { above, below };
     });
-    return { width, marks, named, ink_margin };
+    return { width, lines, named, ink_margin };
   }, ROW_LABEL_DRAWN);
 }
 
-/** Assert both scales name their heights, and every mark is named at both ends.
+/** Assert both scales name their heights, and every line is named at both ends.
  *
  *  Linear drew bare rules and not one word, so reader could see that some height mattered
  *  without being told which; log named two of its three decades and left ceiling -- whole
  *  reason to switch to it -- unnamed. Checked in both, because only one was ever right.
  */
-async function driveMarks(page: Page, least: number): Promise<void> {
+async function driveLines(page: Page, least: number): Promise<void> {
   // Toggle through element itself rather than real click: drawer is shut at this point, and
   //   Playwright rightly refuses to click what reader cannot see. Under test here is what
   //   axis draws, not how switch is reached.
@@ -354,24 +354,24 @@ async function driveMarks(page: Page, least: number): Promise<void> {
   //   reader never converts between two in their head.
   const ink_floor = await readAxisInk(page);
   report(
-    'every budget mark is named as a rate above it and a duration below it',
-    ink_floor.marks.length >= 4 &&
-      ink_floor.named.every((mark) => mark.above > 0 && mark.below > 0),
-    `${ink_floor.marks.length} marks at columns ${ink_floor.marks.join(', ')}, ` +
+    'every reference line is named as a rate above it and a duration below it',
+    ink_floor.lines.length >= 4 &&
+      ink_floor.named.every((line) => line.above > 0 && line.below > 0),
+    `${ink_floor.lines.length} lines at columns ${ink_floor.lines.join(', ')}, ` +
       `named ${ink_floor.named.map((one) => `${one.above}/${one.below}`).join(' ')}`,
   );
   // At floor of exactly 1000/30, 30 fps line landed *on* right edge, half pixel outside
-  //   canvas, and its label flipped to cramped inside-left branch, alone among marks in
+  //   canvas, and its label flipped to cramped inside-left branch, alone among lines in
   //   reading right to left. Floor now carries room for it.
   report(
-    'the 30 fps mark stands inside the axis at its narrowest, with room to name it',
-    ink_floor.marks.length > 0 &&
-      (ink_floor.marks[ink_floor.marks.length - 1] ?? 0) <= ink_floor.width - 15,
-    `slowest mark at column ${ink_floor.marks[ink_floor.marks.length - 1]} ` +
+    'the line of 30 fps stands inside the axis at its narrowest, with room to name it',
+    ink_floor.lines.length > 0 &&
+      (ink_floor.lines[ink_floor.lines.length - 1] ?? 0) <= ink_floor.width - 15,
+    `slowest line at column ${ink_floor.lines[ink_floor.lines.length - 1]} ` +
       `of ${ink_floor.width}, on a 0-${least.toFixed(1)} ms floor`,
   );
 
-  // Slowest mark is drawn by same rule every other one is -- only where axis reaches it --
+  // Slowest line is drawn by same rule every other one is -- only where axis reaches it --
   //   so it is absent from fast window above and present once window holds frames that slow.
   //   Floor does not widen to accommodate it: 30 fps is what sets minimum.
   await feedWindow(page, 1024, [[1, 10, 80]]);
@@ -380,23 +380,23 @@ async function driveMarks(page: Page, least: number): Promise<void> {
   const wide = await page.evaluate(
     () => ({ extent: milliseconds_axis, floor: nimRateFrameLeast(), fast: nimRateFrameFast() }),
   );
-  // Mark is found where its rate puts it on canvas, within pixel of rounding either way.
+  // Line is found where its rate puts it on canvas, within pixel of rounding either way.
   const columnOf = (rate: number): number => (ink_wide.width * 1000) / (rate * wide.extent);
-  const isMarkAt = (rate: number): boolean =>
-    ink_wide.marks.some((x) => Math.abs(x - columnOf(rate)) <= 2);
+  const isLineAt = (rate: number): boolean =>
+    ink_wide.lines.some((x) => Math.abs(x - columnOf(rate)) <= 2);
   report(
-    'and the 15 fps mark appears only once the window holds a frame that slow',
-    // Count on fast window, place on slow one: faster marks may give way there (below).
-    ink_floor.marks.length === 4 && isMarkAt(15),
-    `${ink_floor.marks.length} marks on a fast window; on a slow one, 15 fps at column ` +
-      `${columnOf(15).toFixed(0)}: ${isMarkAt(15)}`,
+    'and the line of 15 fps appears only once the window holds a frame that slow',
+    // Count on fast window, place on slow one: faster lines may give way there (below).
+    ink_floor.lines.length === 4 && isLineAt(15),
+    `${ink_floor.lines.length} lines on a fast window; on a slow one, 15 fps at column ` +
+      `${columnOf(15).toFixed(0)}: ${isLineAt(15)}`,
   );
-  // On 90 ms axis fast mark's line stands so near floor's that its labels covered that line.
+  // On 90 ms axis line of fast rate stands so near floor's that its labels covered that line.
   report(
-    'a mark whose labels would cover a slower one gives way, and the floor mark holds',
-    isMarkAt(wide.floor) && !isMarkAt(wide.fast) &&
-      ink_wide.named.every((mark) => mark.above > 0 && mark.below > 0),
-    `0-${wide.extent.toFixed(1)} ms: marks at columns ${ink_wide.marks.join(', ')}; ` +
+    'a reference line whose labels would cover a slower one gives way, and that of the floor holds',
+    isLineAt(wide.floor) && !isLineAt(wide.fast) &&
+      ink_wide.named.every((line) => line.above > 0 && line.below > 0),
+    `0-${wide.extent.toFixed(1)} ms: lines at columns ${ink_wide.lines.join(', ')}; ` +
       `${wide.floor} fps at ${columnOf(wide.floor).toFixed(0)}, ${wide.fast} at ` +
       `${columnOf(wide.fast).toFixed(0)}`,
   );
@@ -459,7 +459,7 @@ export async function driveScaleSwitch(page: Page): Promise<void> {
       const canvas = document.getElementById('exceedance') as HTMLCanvasElement;
       const pixels = canvas.getContext('2d')
         ?.getImageData(0, 0, canvas.width, canvas.height).data ?? new Uint8ClampedArray();
-      // Curve alone, at opacity only it is drawn with, summarised as row each column's mark
+      // Curve alone, at opacity only it is drawn with, summarised as row each column's ink
       //   sits on, which is shape of curve and nothing else.
       const rows: number[] = [];
       for (let x = 0; x < canvas.width; x += 1) {

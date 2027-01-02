@@ -27,9 +27,9 @@ type  #  Define words of page by message and language.
 
   Message* {.pure.} = enum  ## Define each message that holds no value, by part of page.
     # Name page, and hold its bar.
-    PageTitle  ## Name tab of browser, and page itself.
+    PageTitle  ## Name tab of browser, and page itself, as its row in `README.md` does.
     PageSearch  ## Describe page to who looks for it on claude.ai.
-    BarTimes  ## Offer panel of times, on button that opens it.
+    BarTimes  ## Offer times, on button that shows them.
 
     # Take speech, and give what was heard away.
     SpeechListen  ## Offer to hear microphone, on button.
@@ -51,10 +51,10 @@ type  #  Define words of page by message and language.
     StateNoAudio  ## Say that file holds no audio that browser can read.
     StateNoModel  ## Say that model did not load or stopped, and what to do.
 
-    # Show syllables, and card of one that person chose.
+    # Show syllables, and sidebar with card of one that person chose.
     HeardRegion  ## Name place of syllables to screen reader.
     HeardBlank  ## Say in that place what to do, while it is empty.
-    CardRegion  ## Name card to screen reader.
+    SideRegion  ## Name sidebar that holds card and times, to screen reader.
     CardClose  ## Name button `×` that closes card, to screen reader.
     CardPlay  ## Offer to play that part of audio, on button.
     CardSyllable  ## Name kind of leaf under its letters, where it is clear.
@@ -62,8 +62,8 @@ type  #  Define words of page by message and language.
     CardReasons  ## Show heading over likely reasons.
 
     # Show times.
-    TimesTitle  ## Name panel.
-    TimesClose  ## Name button `×` that closes panel, to screen reader.
+    TimesTitle  ## Name times, over them.
+    TimesClose  ## Name button `×` that closes times, to screen reader.
     TimesBlank  ## Say that times come once page hears.
     TimesHeading  ## Say what each bar measures.
     TimesModel  ## Name work of model.
@@ -90,7 +90,7 @@ const  #  Fix words of each message.
     Message.PageTitle: ["Lojban speech to text"],
     Message.PageSearch: ["Speak Lojban, or open a recording, and see its syllables appear as the " &
         "page hears them. Capitals mark stress, and a syllable that was not clear stands between " &
-        "marks with its likely reasons. A panel shows how long each step takes. The page is a " &
+        "marks with its likely reasons. A sidebar shows how long each step takes. The page is a " &
         "speech recogniser and transcriber that runs inside the browser."],
     Message.BarTimes: ["Times"],
     Message.SpeechListen: ["Listen"],
@@ -112,7 +112,7 @@ const  #  Fix words of each message.
     Message.HeardRegion: ["Syllables heard"],
     Message.HeardBlank: ["Press Listen and speak Lojban, or open a recording. Your voice stays " &
         "on this device. The page first loads a model of 146 MB."],
-    Message.CardRegion: ["Syllable chosen"],
+    Message.SideRegion: ["Details"],
     Message.CardClose: ["Close the syllable"],
     Message.CardPlay: ["Play it"],
     Message.CardSyllable: ["Clear syllable"],

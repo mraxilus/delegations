@@ -36,7 +36,7 @@ const ROOT = join(__dirname, '..', '..');
 /** Folder `koch drive` writes control page into, and reads `written.json` from. */
 const DIRECTORY_FONT_FACES = join(ROOT, 'build', 'font-faces');
 
-/** Control page `koch drive` writes before `drive`; absent where verb runs alone. */
+/** Control page `koch drive` writes before `drive`; absent where subcommand runs alone. */
 const PATH_CONTROL = join(DIRECTORY_FONT_FACES, 'control.html');
 
 /** What collector read on each page, for `koch drive` to resolve. */

@@ -1,5 +1,5 @@
 ## Hold that archive of recordings is same bytes on each run, and credits each recording.
-##   Suite fetches nothing from network, so verb `pack` whole runs by hand alone.
+##   Suite fetches nothing from network, so subcommand `pack` whole runs by hand alone.
 ##     Its fetcher reads files of this machine here, through same command.
 
 {.experimental: "strictFuncs".}

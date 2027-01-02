@@ -256,11 +256,13 @@ suite "Internal: Every page this project publishes":
       ## Read first address of published page in text.
       let at = readme.find("https://claude.ai/artifact/")
       readme[at..<readme.find(AllChars - Letters - Digits - {':', '/', '.'}, at)]
-    let (repository, home) =
-      (readFile("../../../README.md").addressFirst, readFile("README.md").addressFirst)
-    check repository != home
+    let
+      (repository, domain, home) = (readFile("../../../README.md").addressFirst,
+        readFile("../README.md").addressFirst, readFile("README.md").addressFirst)
+    check repository != domain and domain != home and home != repository
     check LINKS_PATH == "<nav><a href=\"" & repository & "\" lang=\"en\">Delegations</a>" &
-        "<span aria-hidden=\"true\"> › </span>Síncopa<span aria-hidden=\"true\"> › </span>" &
+        "<span aria-hidden=\"true\"> › </span><a href=\"" & domain & "\">Síncopa</a>" &
+        "<span aria-hidden=\"true\"> › </span>" &
         "<a href=\"" & home & "\">Dance Ontology</a></nav>"
     check toTitle("Explorer") == "Delegations › Síncopa › Dance Ontology › Explorer"
     check HEAD_BODY.find(LINKS_PATH) in 0..<HEAD_BODY.find("<h1>" & TITLE & "</h1>")

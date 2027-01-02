@@ -33,6 +33,7 @@ const  # lo stodi pe le cipra pe le nu sisku
     ## lo traji cmalu klani be lo se sisku pe ro klesi be lo nu mapti to `IX.3` toi
   TEXT_LONGEST = 12  ## lo traji klani be lo lerfu be lo cunso selci'a
   QUERY_LONGEST = 3  ## lo traji klani be lo lerfu be lo cunso se sisku
+  LENGTH_MOST = 65535  ## le traji klani be lo lerfu be pa selci'a poi `search.nim` cu ka'e sisku
   MOST = 3  ## lo traji klani be lo se facki poi le cipra cu cipra ke'a
 
 
@@ -146,6 +147,22 @@ suite "Internal: Search":
     check not (early < short)
 
 
+  test "Match keeps each of its numbers up to longest text, and longer text is refused":
+    let
+      last = LENGTH_MOST - 1
+      far = 'a'.repeat(last) & "t"
+      wide = "t" & 'a'.repeat(last - 1) & "k"
+    for field in [Lojban, Command, Gloss]:
+      check matched("t", ' '.repeat(3) & 'a'.repeat(last - 1) & " t", field).get ==
+          Match(kind: Exact, field: field, at: last, length: LENGTH_MOST)
+      check matched("t", far, field).get == Match(kind: Letters, field: field, at: last,
+          length: LENGTH_MOST)
+      check matched("tk", wide, field).get == Match(kind: Letters, field: field,
+          gaps: last - 1, at: 0, length: LENGTH_MOST)
+    expect AssertionDefect: discard matched("t", far & "a", Lojban)
+    expect AssertionDefect: discard toEntry("klama", "come", far & "a")
+
+
   test "Normal form drops case, stops, commas and runs of whitespace, and holds again":
     check normal("  Copy as NIF. ") == "copy as nif"
     check normal("ko'a,\t \nmi") == "ko'a mi"
@@ -174,6 +191,25 @@ suite "Internal: Search":
     checkpoint $(counts, count_none)
     check counts.allIt(it >= COUNT_KIND_LEAST)
     check count_none >= COUNT_KIND_LEAST
+
+
+  test "Best match over several texts equals best of each text, over random texts":
+    var
+      rng = initRand(SEED_SEARCH)
+      count_found = 0
+    for k in 0..<COUNT_SEARCH:
+      let
+        query = newSeqWith(rng.rand(1..QUERY_LONGEST), rng.sample("ab '")).join.normal
+        texts = newSeqWith(rng.rand(0..4),
+            newSeqWith(rng.rand(0..TEXT_LONGEST), rng.sample("ab '")).join.normal)
+      var best = none(Match)
+      for text in texts:
+        let found = matched(query, text, Command)
+        if found.isSome and (best.isNone or found.get < best.get): best = found
+      checkpoint $(query, texts)
+      check matchedAny(query, texts, Command) == best
+      if best.isSome: count_found += 1
+    check count_found >= COUNT_KIND_LEAST
 
 
   test "Each part of a label matches the label in any case, and blank search matches each":

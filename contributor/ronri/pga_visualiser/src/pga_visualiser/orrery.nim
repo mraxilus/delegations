@@ -630,8 +630,8 @@ const  #  Fix how steeply demo's eye stands over Sol, and margin it frames with.
   INSET_ORRERY_SHOWN* = 24.0
     ## Fix how many pixels of margin arrangement is framed with, per side.
     ##   Wider than framed selection takes (`framing.INSET_POINT_SHOWN`).
-    ##     Fitted tightly, Neptune's marker ring touches frame edge.
-    ##       Marker is drawn in pixels about dot solve knows nothing about.
+    ##     Fitted tightly, Neptune's outline ring touches frame edge.
+    ##       Outline is drawn in pixels about dot solve knows nothing about.
 
 
 func addSol(scene: var Scene; now: float; ecliptic, orbit, tether: var Multivector) =

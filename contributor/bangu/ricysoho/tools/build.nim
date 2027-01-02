@@ -87,13 +87,16 @@ const  # lo stodi pe lo minde
       "cipra cu tcidu ke'a"),
     ("coreutils",
       "`sha256sum` noi `lists` .e `head` .e vo minde be lo selci'a .e `koch fetch-assets` pe " &
-      "`drive` cu cipra lo snina'u sepi'o ke'a ku'o .e `sleep` noi le jitfa `Chromium` pe " &
-      "`test_drive.nim` cu denpa sepi'o ke'a"),
+      "`drive` cu cipra lo snina'u sepi'o ke'a ku'o .e `sleep` .e `head` .e `timeout` vu'o noi " &
+      "lo jitfa `Chromium` pe `test_drive.nim` cu pilno ke'a"),
     ("curl",
       "lo samtci poi cpacu lo papri ku'o noi `translations` cu cpacu la .alis. .e la .oz. " &
       "sepi'o ke'a zi'e noi `koch fetch-assets` pe `drive` cu cpacu `Chromium` sepi'o ke'a zi'e " &
-      "noi le jitfa `Chromium` pe `test_drive.nim` cu cusku lo fanmo be le nu cipra be'o sepi'o " &
+      "noi lo jitfa `Chromium` pe `test_drive.nim` cu cpedu fi le samtci pe le nu cipra sepi'o " &
       "ke'a"),
+    ("util-linux",
+      "`setsid` noi pa jitfa `Chromium` pe `test_drive.nim` cu zbasu pa pruce poi jatna pa " &
+      "girzu pe vo'a ku'o sepi'o ke'a"),
     ("unzip",
       "lo samtci poi kargau le vreji pe `Chromium` ku'o noi `drive` cu nitcu ke'a"),
     ("libbrotli1",
@@ -251,7 +254,7 @@ proc main(): int =
   ## gasnu le minde poi le pamoi sumti cu cmene ke'a
   ##   .i lo minde po'u `cll` .e `tatoeba` .e `wikipedia` cpacu lo judri ta'i le remoi sumti
   ##   .i le pagbu poi cuxna lo minde cu selkra `case paramStr(1)` ta'i lo nu `koch` tcidu le pagbu
-  ##   .i `koch` cpacu `drive` .e `head` .e `system` le pagbu po'o to `test_driver.nim` toi
+  ##   .i `koch` cpacu `drive` .e `head` .e `system` le pagbu po'o to `test_build_script.nim` toi
   if paramCount() == 2 and paramStr(1) == "cll": return writeCll(paramStr(2))
   if paramCount() == 2 and paramStr(1) == "tatoeba": return writeTatoeba(paramStr(2))
   if paramCount() == 2 and paramStr(1) == "wikipedia": return writeWikipedia(paramStr(2))

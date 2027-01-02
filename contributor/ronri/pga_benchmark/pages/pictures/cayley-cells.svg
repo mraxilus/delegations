@@ -1,25 +1,25 @@
 <!-- Cells of table, each with room for two terms and count of those that it holds. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<rect x="46" y="23" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="46" y="77" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="46" y="131" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="124" y="23" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="124" y="77" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="124" y="131" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="202" y="23" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="202" y="77" width="72" height="46" rx="10" fill="#895412"/>
-<rect x="202" y="131" width="72" height="46" rx="10" fill="#895412"/>
-<circle cx="67" cy="46" r="11" fill="#fff0dd"/>
-<circle cx="145" cy="46" r="11" fill="#fff0dd"/>
-<circle cx="67" cy="100" r="11" fill="#fff0dd"/>
-<circle cx="223" cy="100" r="11" fill="#fff0dd"/>
-<circle cx="145" cy="154" r="11" fill="#fff0dd"/>
-<circle cx="223" cy="154" r="11" fill="#fff0dd"/>
-<circle cx="223" cy="46" r="11" fill="#fff0dd"/>
-<circle cx="145" cy="100" r="11" fill="#fff0dd"/>
-<circle cx="67" cy="154" r="11" fill="#fff0dd"/>
-<circle cx="253" cy="46" r="11" fill="#632300"/>
-<circle cx="175" cy="100" r="11" fill="#632300"/>
-<circle cx="97" cy="154" r="11" fill="#632300"/>
+<rect width="320" height="200" fill="#a43e41"/>
+<rect x="46" y="23" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="46" y="77" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="46" y="131" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="124" y="23" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="124" y="77" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="124" y="131" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="202" y="23" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="202" y="77" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<rect x="202" y="131" width="72" height="46" rx="10" fill="#7c2a2e"/>
+<circle cx="67" cy="46" r="11" fill="#ffefe3"/>
+<circle cx="145" cy="46" r="11" fill="#ffefe3"/>
+<circle cx="67" cy="100" r="11" fill="#ffefe3"/>
+<circle cx="223" cy="100" r="11" fill="#ffefe3"/>
+<circle cx="145" cy="154" r="11" fill="#ffefe3"/>
+<circle cx="223" cy="154" r="11" fill="#ffefe3"/>
+<circle cx="223" cy="46" r="11" fill="#ffefe3"/>
+<circle cx="145" cy="100" r="11" fill="#ffefe3"/>
+<circle cx="67" cy="154" r="11" fill="#ffefe3"/>
+<circle cx="253" cy="46" r="11" fill="#f7b953"/>
+<circle cx="175" cy="100" r="11" fill="#f7b953"/>
+<circle cx="97" cy="154" r="11" fill="#f7b953"/>
 </svg>

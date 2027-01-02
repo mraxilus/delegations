@@ -177,25 +177,32 @@ func median*(values: openArray[float]): float =
 func combineRuns*(runs: openArray[JsonNode]): JsonNode =
   ## Combine runtime documents of alternating runs of one binary into one.
   ##   Per implementation, it keeps median of run medians and least minimum. It keeps each
-  ##   run's median in run order as `ns_runs` too.
+  ##   run's median in run order as `ns_runs` too, and its clock as `clock_runs`.
   ##   Run medians pair by index across implementations, since one run times both.
   ##   Header, NaN share and allocations are first run's; every run computes same pools.
+  ##     Clock read is median of runs, since clock is what moves between them.
   if runs.len == 0: return newJNull()
   result = runs[0].copy
   result["taken"]["runs"] = %runs.len
+  if result["taken"].hasKey("clock_read"):
+    result["taken"]["clock_read"] = %runs.mapIt(it{"taken", "clock_read"}.getFloat).median.round(2)
   for id, measurand in result{"measurands"}.pairs:
     for implementation in IMPLEMENTATIONS:
       let measurement = measurand{implementation}
       if measurement.isNil or measurement.kind != JObject: continue
-      var medians, minimums: seq[float]
+      var medians, minimums, clocks: seq[float]
       for run in runs:
         let other = run{"measurands", id, implementation}
         if other.isNil or other.kind != JObject: continue
         medians.add other{"ns_median"}.getFloat
         minimums.add other{"ns_min"}.getFloat
+        if other.hasKey("clock"): clocks.add other["clock"].getFloat
       measurement["ns_median"] = %medians.median.round(2)
       measurement["ns_min"] = %minimums.min.round(2)
       measurement["ns_runs"] = %medians.mapIt(it.round(2))
+      if clocks.len > 0:
+        measurement["clock_runs"] = %clocks
+        measurement.delete "clock"  # Clock of each run stands beside its time instead.
 
 
 const METRICS_GATED* = [

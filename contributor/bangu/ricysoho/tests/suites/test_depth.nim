@@ -70,6 +70,11 @@ suite "Internal: Depth":
     let deep = (text & PARAGRAPH).readText
     check not deep.is_read and deep.refusal == RefusalText.Depth  # `LEVELS_MOST`
     check deep.start == text.len  # `LEVELS_MOST`
+    var texts: TextsKept
+    check texts.readText(text).is_read  # `LEVELS_MOST`
+    let again = texts.readText(text & PARAGRAPH)
+    check not again.is_read and again.refusal == RefusalText.Depth  # `LEVELS_MOST`
+    check again.start == text.len  # `LEVELS_MOST`
     check (text & PARAGRAPH).readTextMarked.tree.stop.isSome  # `LEVELS_MOST`
 
 

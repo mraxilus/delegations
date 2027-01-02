@@ -18,7 +18,7 @@
 ##   |------------|-------------------------------------------------------------------|
 ##   | Kind       | Tested against                                                    |
 ##   |------------|-------------------------------------------------------------------|
-##   | Point      | Projected marker, by pixel distance.                              |
+##   | Point      | Projected point, by pixel  distance.                              |
 ##   | Line       | Projected drawn segment, by distance to its nearest point.        |
 ##   | Plane      | Sight ray met with plane, by whether that point falls inside      |
 ##   |            |   drawn disc, and by distance from eye if it does.                |
@@ -88,7 +88,7 @@ const  #  Bound reach, depth and crowd of pick, and fill of backdrop.
     ##     Bare `>=` fails there by one ulp: point held at cap read as handle again.
     ##   Relative, as `framing.SLACK_FRAMED` is, since radii span many decades.
   RADIUS_PICK_POINT* = 34.0
-    ## Bound how far, in pixels, cursor may sit from point's marker and still hit it.
+    ## Bound how far, in pixels, cursor may sit from point's dot and still hit it.
     ##   Fingertip's contact patch is roughly this wide at phone density.
     ##   Where targets overlap, kind priority keeps generous radius from misfiring.
     ##     Point beats line beats plane.
@@ -119,8 +119,8 @@ const  #  Inset box that asks whether point or rim is in view.
     ##   Least radius rather than point's own.
     ##     Disc filling half of frame is shown once its centre is.
     ##     Framing against its disc would push camera out to hold rim.
-    ##   Deliberately not selection marker's radius.
-    ##     That ring swells while touch hold fills (see `marker.clearanceTouch`).
+    ##   Deliberately not selection outline's radius.
+    ##     That ring swells while touch hold fills (see `outline.clearanceTouch`).
     ##       Box breathing with gesture would re-frame view mid-hold.
     ##   Nothing equivalent for line, which has only to cross; `INSET_RIM_SHOWN` is plane's.
 
@@ -220,7 +220,7 @@ type  #  Define pick's position, rank, report and walk, frame's placements, and 
 func setTo*(screen: var ScreenPosition; x, y, depth: float) =
   ## Write coordinates into `screen`, one by one, never as constructor assigned whole.
   ##   On JS backend that is copy (read in emitted JS).
-  ##     Marker writes every point of its outline in every frame it is drawn.
+  ##     Outline writes every point of its path in every frame it is drawn.
   screen.x = x
   screen.y = y
   screen.depth = depth
@@ -259,7 +259,7 @@ func towards*(start, finish: ScreenPosition; fraction: float): ScreenPosition {.
 template weightClip(view_projection: Matrix4; x, y, z: float): float =
   ## Apply projection's fourth row to position: homogeneous weight perspective divides by.
   ##   One spelling for `projectToScreenInto` and `depthAlongSight`, so both read same bits.
-  ##     Plane's marker tests depth alone, then projects what it kept; see `marker.markerLoop`.
+  ##     Plane's outline tests depth alone, then projects what it kept; see `outline.outlineLoop`.
   ##   Template, not `inline` func: JS backend emits each `inline` func as call, as `pga.add`
   ##       (read in emitted JS).
   ##     Call would add one to each projection, which `counted.ts` counts.
@@ -275,7 +275,7 @@ func projectToScreenInto*(
   ##     Nested loops allocated two four-element arrays per call on JS backend.
   ##       That was once per live handle per pick, and copies dominated pick's profile.
   ##   Only three rows read are computed: depth is taken from w, which `isInFront` tests.
-  ##   Writes `screen` field by field: marker projects every point of its outline each frame.
+  ##   Writes `screen` field by field: outline projects every point of its path each frame.
   let
     x = position.x
     y = position.y
@@ -347,7 +347,7 @@ func isInFront*(screen: ScreenPosition): bool = screen.depth > DISTANCE_LIMIT_NE
 func isInFront*(view_projection: Matrix4, position: Position): bool =
   ## Report whether `position` would project in front of eye, reading its depth alone.
   ##   Same test as `isInFront` of its projection, through `depthAlongSight`'s same bits.
-  ##   For caller that tests many points and projects few, as plane's marker does.
+  ##   For caller that tests many points and projects few, as plane's outline does.
   depthAlongSight(view_projection, position) > DISTANCE_LIMIT_NEAR
 
 
@@ -364,8 +364,8 @@ func clipToEyeSide*(tail, head: Position; plane_near: Multivector): Option[(Posi
   ##   `depthAgainst` sign.
   ##     Held equal to componentwise interpolation `tessellate.addSegment` still performs
   ##     by suite case.
-  ##   Exported for `marker.markerRails`, which flanks exactly this run.
-  ##     Marker drawn past eye plane wraps to opposite side of screen.
+  ##   Exported for `outline.outlineRails`, which flanks exactly this run.
+  ##     Outline drawn past eye plane wraps to opposite side of screen.
   ##   None where whole segment lies behind plane.
   let
     depth_tail = depthAgainst(plane_near, tail.toMultivector)

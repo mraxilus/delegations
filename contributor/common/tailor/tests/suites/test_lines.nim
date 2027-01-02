@@ -203,6 +203,141 @@ suite "Internal: Lines":
       check dialogue.state == DESK_FIRST.said(line).state
 
 
+  test "lojban answer counts as yes or no where question waits, and nowhere else":
+    for line in ["go'i", ".i go'i", "na go'i", "nago'i", ".i na go'i"]:
+      let dialogue = DESK_FIRST.said("remove the pictura", line)
+      checkpoint line
+      check dialogue.action.isNone and dialogue.told.isNone
+      check dialogue.state.thing("picture").isNone == ("na" notin line)
+      for before in ["cup", "take", "move the cup", "draw 22", "size cup", "push cup"]:
+        let waiting = DESK_FIRST.said(before)
+        var other = waiting
+        other.say(line, Modality.Voice)
+        check other.state == waiting.state and other.action == waiting.action
+        check other.told.isSome
+      check DESK_FIRST.said("write", "33", line).state.things[^1].text == line
+
+
+  test "words that action takes keep each mark of person, and lose one pair of quotes around all":
+    for (typed, kept) in [("(draft) notes", "(draft) notes"), ("\"a\" b", "\"a\" b"),
+        ("a \"b\"", "a \"b\""), ("\"a\" and \"b\"", "\"a\" and \"b\""), ("\"a b\"", "a b"),
+        ("“a b”", "a b"), ("“a” b", "“a” b"), ("\"(a) b\"", "(a) b"), ("(a", "(a"),
+        ("?why, me!", "?why, me!"), ("\"half", "\"half"), ("(5 and 6)", "(5 and 6)"),
+        ("“a” b”", "“a” b”"), ("“a “b”", "“a “b”"), ("\" a b \"", "a b")]:
+      checkpoint typed
+      for dialogue in [DESK_FIRST.said("write " & typed & " at 33"),
+          DESK_FIRST.said("write " & typed, "33"), DESK_FIRST.said("write", "33", typed),
+          DESK_FIRST.said("write: " & typed & " (at 33)")]:
+        let (note, read) = (dialogue.state.things[^1], dialogue.state.toFile.toDesk.desk)
+        check note.text == kept and note.at.toDigits == "33"
+        check dialogue.last.get.given.anyIt(it.parameter == initText(kept))  # Before desk trims it.
+        check read.things[^1].text == kept
+
+
+  test "mark between name, words and place belongs to one of them":
+    for (line, kept) in {
+      "write:milk at 33": "milk", "write(draft) at 33": "(draft)",
+      "write\"milk\" at 33": "milk", "write:“milk” at 33": "milk",
+      "write - milk at 33": "milk", "write - (draft) at 33": "(draft)",
+      "write : milk at 33": "milk", "write , milk at 33": "milk", "write; milk at 33": "milk",
+      "write milk, at 33": "milk,", "write milk(at 33)": "milk", "write milk?(at 33)": "milk?",
+      "write (milk)(at 33)": "(milk)", "write\t(a b)\tat 33": "(a b)",
+      "write a \"b\"\tat 33": "a \"b\"",
+      "write :) milk at 33": ":) milk", "write ? milk at 33": "? milk",
+      "write ... milk at 33": "... milk", "write % of it at 33": "% of it",
+      "write ( draft ) at 33": "( draft )", "write milk :) at 33": "milk :)",
+      "write !important at 33": "!important", "write −5 degrees at 33": "−5 degrees",
+    }:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      check dialogue.state.things.len == DESK_FIRST.things.len + 1
+      check dialogue.state.things[^1].text == kept
+    check DESK_FIRST.said("write \" at 33").state == DESK_FIRST
+
+
+  test "quote and bracket go where their partner stands outside words, and stay where it has none":
+    for (line, kept) in {
+      "write \"milk at 33\"": "milk", "\"write milk\" at 33": "milk",
+      "\"write\" milk at 33": "milk", "write “milk at 33”": "milk", "“write milk” at 33": "milk",
+      "write \"milk\"at 33": "milk", "write \" milk \" at 33": "milk",
+      "write “ milk ” at 33": "milk", "write (milk at 33)": "milk",
+      "write milk ( at 33 )": "milk", "write 5\" at 33": "5\"",
+      "write 5\" pipe at 33": "5\" pipe",
+      "write (a at 33": "(a", "write a) at 33": "a)", "write \"a\" b (at 33)": "\"a\" b",
+      "write (a) b) at 33": "(a) b)",
+    }:
+      let dialogue = DESK_FIRST.said(line)
+      checkpoint line
+      check dialogue.state.things.len == DESK_FIRST.things.len + 1
+      check dialogue.state.things[^1].text == kept
+    check DESK_FIRST.said("\"write milk\"", "33").state.things[^1].text == "milk"
+
+
+  test "line in brackets is exact form, and is words where action takes them and form is none":
+    let waiting = DESK_FIRST.said("write", "33")
+    for line in ["(draft)", "(move the", "(remove cup", "(a) b", "(5)", "(take) the train",
+        "(remove cup) is on the list", "(leave) the door open", "(move clock 45) by Anna"]:
+      var dialogue = waiting
+      dialogue.say(line, Modality.Text, is_unsure = true)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.told == some(Message.SayYes.words)
+      dialogue.say("yes", Modality.Text)
+      check dialogue.state.things[^1].text == line
+    for line in ["(no)", "(stop)", "(cancel)", "(yes)", "(Undo)", "(leave", "()", "(", "(!)"]:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.action == some(Action.Write)
+      check dialogue.told.isSome
+    for (line, count) in {"(move clock 45)": 0, "(remove cup)": -1}:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST.said(line).state
+      check dialogue.state.things.len == DESK_FIRST.things.len + count
+    check DESK_FIRST.said("write", "33", "(leave)").action.isNone
+
+
+  test "typed apostrophe of phone reads as plain one":
+    for line in ["go’i", "na go’i", "na go‘i"]:
+      let dialogue = DESK_FIRST.said("remove the pictura", line)
+      checkpoint line
+      check dialogue.action.isNone and dialogue.told.isNone
+    check DESK_FIRST.said("write it’s late at 82").state.things[^1].text == "it’s late"
+
+
+  test "signals of one line that disagree run nothing, and question stays":
+    const lines = @["yes no", "no, yes", "take it back", "ok next", "no, undo", "undo redo",
+        "yes, yes, no", "never mind, go back", "done, undo"]
+    for line in lines & "go'i na go'i":
+      var dialogue = DESK_FIRST.said("remove the pictura", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.isReady
+      check dialogue.told == some(Message.SayYes.words)
+      dialogue.say("yes", Modality.Voice)
+      check dialogue.state.thing("picture").isNone
+    for line in lines:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.isWanting({Kind.Text})
+      check dialogue.told == some(Message.OneAction.words) and dialogue.is_refused
+      check DESK_FIRST.said("write " & line & " at 33").state.things[^1].text == line
+    let strange = DESK_FIRST.said("remove the pictura", "yes fnord")
+    check strange.state == DESK_FIRST and strange.told == some("fnord".wordUnknown)
+
+
+  test "signals of one line that agree are one, and done ends what okay goes on with":
+    for line in ["yes, done", "done, okay", "yes yes"]:
+      checkpoint line
+      check DESK_FIRST.said("remove the pictura", line).state.thing("picture").isNone
+    for line in ["done", "okay, done", "done, okay"]:
+      let dialogue = DESK_FIRST.said("write", "33", line)
+      checkpoint line
+      check dialogue.state == DESK_FIRST and dialogue.typed.len == 0
+      check dialogue.told == some(Message.WordsMissing.words)
+      let drawn = DESK_FIRST.said("draw", "22", "28", line)
+      check drawn.state == DESK_FIRST.said("draw", "22", "28", "done").state
+      check drawn.action.isNone
+
+
   test "signal heard with doubt runs nothing, and asks for it again":
     var dialogue = DESK_FIRST.said("move cup 45", "remove the pictura")
     let state = dialogue.state
@@ -526,7 +661,7 @@ suite "Internal: Lines of settings":
           dialogue.say(line, Modality.Text, is_unsure)
           if is_unsure: dialogue.say("yes", Modality.Text)
           checkpoint asked & ", " & line & ", " & $is_unsure
-          check dialogue.state.values[setting] == value and dialogue.undone.len == 1
+          check dialogue.state.values[setting] == value and dialogue.runs == 1
     for (asked, line, bench, value) in [("harder", "heat 30", Bench.Heat, "30"),
         ("harder", "speeed 30", Bench.Speed, "30"), ("bare", "crack plant", Bench.Crack, "on"),
         ("bare", "paint red", Bench.Paint, "red")]:
@@ -535,7 +670,7 @@ suite "Internal: Lines of settings":
       dialogue.say(line, Modality.Text)
       if dialogue.isReady: dialogue.say("yes", Modality.Text)
       checkpoint asked & ", " & line
-      check dialogue.state.values[bench] == value and dialogue.undone.len == 1
+      check dialogue.state.values[bench] == value and dialogue.runs == 1
 
 
   test "word for value belongs to settings that hold it, and to no other one":

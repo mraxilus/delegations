@@ -15,7 +15,8 @@ each thing whose tag holds it, net of the cmavo around it. So `selci'avei` comes
 `selselci'a` does not, because its two `se` cancel.
 
 A search can also use an English word. The keywords of the gismu list and the glosses of the
-lujvo list lead that word to gismu.
+lujvo list lead that word to gismu. It also finds a thing by the English that came with a suggested
+tag.
 
 ```text
 $ tagger tag notes/plan.md notci datnyvei
@@ -56,7 +57,9 @@ nim r tools/build.nim lists                       # write both lists again from 
 nim r tools/build.nim head                        # compare committed lists with lojban-common
 nim r tools/build.nim page                        # build tag page into build/page/tagger.html
 nim r tools/build.nim translations                # fetch text of Alice, for menu of tag page
-nim r tools/build.nim drive                       # build tag page, run its suite, collect it
+nim r tools/build.nim drive                       # build tag page, run its suite and its guard
+nim r tools/build.nim recount                     # write what the acts of the tag page cost
+nim r tools/build.nim shot                        # take a screenshot of the tag page at work
 ```
 
 The build needs the compiler that `rictadni.nimble` pins, and `libssl3`, because
@@ -81,29 +84,31 @@ the new folder holds no index. The first change writes the new folder, and the o
 it is.
 
 - `tag <name> <word>...` adds tags to a thing. A path, a URL or a title is a name.
-- `tag <name> -` adds each suggestion that `suggester --nif` prints, and keeps its confidence.
+- `tag <name> -` adds each suggestion that `suggester --nif` prints, and keeps its gloss and its
+  confidence.
 - `untag <name> <word>...` removes tags.
 - `find <term>...` prints each thing that any term finds. The things that meet every term come
   first, then the things that meet one term fewer, and so on. Things that meet the same number of
   terms keep the rank of a lujvo with a cmavo, then the order of the index. A term is a gismu, a
-  lujvo or an English word. The report names each term that finds nothing.
+  lujvo or an English word. An English word finds a thing by the gismu that the lists give for it,
+  or by the gloss of a suggestion. The report names each term that finds nothing.
 - `show [<name>]` prints things with their tags.
 - `read <word>...` explains a word: its rafsi, its gismu, its preferred form and its English.
 
 The index file is a text of the NIF data format, which the other Lojban projects also read and
 write. Two lines of header come first. Then each line holds one thing: its name, then each tag, with
-the confidence of the suggestion that it came from:
+the gloss and the confidence of the suggestion that it came from:
 
 ```
 (.nif27)
 (.lang "rictadni-1")
-(dacti "notes/plan.md" (tcita "notci" 85) (tcita "datni+vreji"))
+(dacti "notes/plan.md" (tcita "notci" "memo" 40) (tcita "datni+vreji"))
 ```
 
-A tag that a person typed has no number. NIF escapes an apostrophe, a bracket and a few other
+A tag that a person typed has neither. NIF escapes an apostrophe, a bracket and a few other
 characters of a name, so `Alice's` reads `Alice\27s` in the file. The tagger still reads an index
 file of the form before NIF, and the first change writes it as NIF. A tagger before version 0.2.0
-cannot read the file after that.
+cannot read the file after that. Nor can a tagger before version 0.15.0 read a file with a gloss.
 
 If the system cannot save a change, as on a full disk, the tool says why and exits 1. The old index
 then stays whole. Runs that change one index at the same time take turns, so each keeps the tags of
@@ -112,7 +117,7 @@ the others.
 The flag `--nif` before the subcommand prints the things in that same form, as
 `tagger --nif find vreji`. What `find` prints is no index file, since it puts the best match first,
 and the file holds names in order. Without the flag, `tagger` prints a line for each thing, with a
-tab after the name and no confidence.
+tab after the name, and with no gloss and no confidence.
 
 ## Suggest
 
@@ -125,8 +130,12 @@ The tool reads at most the first 32 elements of the answer, and prints each gism
 tagger tag notes/plan.md $(binaries/suggester - < notes/plan.md)
 page=https://www.gutenberg.org/ebooks/11
 tagger tag "$page" $(binaries/suggester "$page")
-binaries/suggester --nif "$page" | tagger tag "$page" -  # the same tags, each with its confidence
+binaries/suggester --nif "$page" | tagger tag "$page" -  # each tag with its gloss and confidence
 ```
+
+The last form is the best one for a later search. It keeps the gloss, so `wind` finds a page that
+the model tagged `brife`, whose keyword is breeze. A tag that the page holds already stays as it is.
+To give it a gloss, remove it with `untag` first.
 
 The command substitution has no quotes, so the shell splits the lines into words. A gismu has
 five letters, so no space and no glob character can enter. If you want fewer tags, cut the list,
@@ -135,9 +144,10 @@ for example with `binaries/suggester "$page" | head -n 10`.
 The argument `-` reads the text from standard input. Use it for a long or private text, because
 every user of the machine can read the command line of a process.
 
-The tool asks for a confidence of each gismu, from 5% to 95%. It is the chance that a person who
-looks for the text searches by that gismu, as the model judges it. No run has measured how right it
-is. The report gives it, and so does `--nif`, which prints the suggestions in a form for programs:
+The tool asks for a confidence of each gismu, from 1% to 95%. It is how many of 100 searches for the
+text name that gismu, as the model judges it. One answer states 17% on average, and 13% of the
+searches that another model played name the gismu. The report gives the confidence, and so does
+`--nif`, which prints the suggestions in a form for programs:
 
 ```sh
 binaries/suggester --nif - < notes/plan.md
@@ -148,7 +158,7 @@ The output is a text of the NIF data format, which the other Lojban projects als
 ```
 (.nif27)
 (.lang "rictadni-1")
-(stidi "cukta" "book" 85)
+(stidi "cukta" "book" 45)
 (stidi "ractu" "rabbit")
 ```
 
@@ -181,6 +191,28 @@ a mistyped flag never sends a paid request. Put `--` before a text that holds su
 
 Each variable still reads under its name before the rename, as `LOJBAN_TAGGER_MODEL` for
 `RICTADNI_MODEL`, where the variable of the new name is unset or empty.
+
+**You can keep four of these settings in a file.** It is `rictadni/settings.nif` in the folder of
+your configuration, as `~/.config`, or the file that `RICTADNI_SETTINGS` names. It is a text of the
+NIF data format, and a comment stands between two `#`:
+
+```
+(rictadni 1
+  (service openrouter)
+  (model "anthropic/claude-opus-5.5")  # best for poems #
+  (effort high)
+  (port 9000)
+)
+```
+
+- Each line is optional, and a variable goes before the file. If a variable names another service
+  than the file, the model of the file stays out.
+- `port` is the port of `--serve`, where the flag names none.
+- If one line cannot be read, the tool names it and exits 2, and sends nothing. The tool does not
+  check the name of a model, so the service refuses a mistyped one.
+- The file names no key, no endpoint, no workspace and no path. So you can give it away.
+- **A file of somebody else still chooses the service,** and so where your text and your key go. The
+  tool refuses a key of Anthropic for OpenRouter, and the other way round, by how the key opens.
 
 Where `RICTADNI_API_KEY` and `LOJBAN_TAGGER_API_KEY` are both unset, `claude` reads
 `ANTHROPIC_API_KEY`, and `openrouter` reads `OPENROUTER_API_KEY`. Each reads that name only for
@@ -235,19 +267,41 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 [home]: https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr
 [home.svg]: pages/pictures/rictadni.svg
+[shot]: shot.png
 
 The project has one page, so this page is its home page too. The tag page tries each function of the
 project. It tags a thing, reads each tag, and finds tagged things by a gismu, a lujvo or an English
 word. It also asks for the gismu that a person might search by to find a text.
 
 It takes the style that every Lojban page here shares, from [`ricyso'o`](../ricysoho/README.md).
-The text stays in front, and a card of the word chosen stands beside it. `/` or `Ctrl+K` opens the
-menu, which finds things and holds each other act. The tags stay in the storage of your browser, and
-the menu copies the command that tags the same thing for `tagger`.
+The text stays in front, in the whole width of the window. A card of the word chosen comes out at
+the right edge, and hides once you close it. `Alt+W` lets the text run on behind the card, or wraps
+it beside the card. `/` or `Ctrl+K` opens the menu, which finds things and holds each other act.
+
+`Ctrl+Z` takes the last change of the tags back, and `Ctrl+Shift+Z` does it again. The tags stay in
+the storage of your browser, and the menu copies the command that tags the same thing for `tagger`.
+
+The field of the menu also takes a line that names an act: `tag cukta`, `untag cukta`, `read cukta`,
+`open notes/text.md`, `find book` or `sample kits`. `times on` or `effort high` changes a setting.
+The menu says what a line will do, and `Enter` does it.
+
+*Settings* in the menu shows the text that holds your settings and your keys. Change it there, or
+save it as a file and open it again. `(key "F2" (tag "cukta"))` gives a key to an act. `suggester`
+reads the same file, so save it as `~/.config/rictadni/settings.nif` to use it there too. A file
+with no `key` line leaves this page with no keys, and the buttons still work.
 
 The menu also holds samples: Lojban texts that every page here shares. Open one, and it comes in
 front as a thing of its name, with its text. The fifth, Alice, comes only after you run the
 subcommand `translations`, because this repository holds no copy of that translation.
+
+`Alt+L`, or the microphone in the bar, lets you speak. Say a line of the menu, as `find book`, or
+the words of a button, as `keep all`. `take two` takes the second row of a list, or the second
+answer to a question. `sample` lists the samples. `write` puts what you say into the text, until you
+say `done`, and `scratch that` takes a line back. Your browser can send your voice to its maker.
+
+Three keys can reach all of the page, once somebody writes them in *Settings*: `(key "F2" (next))`,
+`(key "F3" (take))` and `(key "F4" (leave))`. `next` goes to the next control, and `take` presses
+it. In a field, `take` opens letters to choose from, and gismu or names that they begin.
 
 `Alt+P` shows what each act costs, split by what took the time, with the wait for Claude apart.
 `Try sizes` shows how that time grows with the index and with the text, the slowest of three runs
@@ -263,11 +317,12 @@ It has two front ends, which share one source, `pages/tagger.html`:
   ```
 
   Open `http://127.0.0.1:8461/`. The form sends each text to `suggester` itself, with your key and
-  the default model. The page then shows each gismu with its confidence, and the menu holds the
+  your settings. The page then shows each gismu with its confidence, and the menu holds the
   report.
-  `--serve:<port>` takes another port, and `RICTADNI_PAGE` names another built page. The server
-  answers only requests of its own host and origin, and no other site may frame it. It has no
-  token, so each user of your machine can spend your key through it.
+
+  `--serve:<port>` or the file of settings takes another port. `RICTADNI_PAGE` names another built
+  page. The server answers only requests of its own host and origin, and no other site may frame
+  it. It has no token, so each user of your machine can spend your key through it.
 - **As an Artifact on claude.ai.** Only its owner can open the published page, which the table above
   links. It asks Opus 5.5 at effort `high` through the Claude usage of the viewer, and needs no key.
 
@@ -278,8 +333,8 @@ page. They also run each act with the subcommands of `tagger`, compiled the same
 
 The tag page serves on your machine, and a suite posts a text to it and reads the report back.
 `nim r tools/build.nim drive` runs a suite of the page in Chromium, which drives each function
-through the events of the page. Its Artifact has not asked
-Claude live yet, so the answers of Opus at `high` without a schema are unmeasured.
+through the events of the page. Its Artifact has not asked Claude live yet. Its prompt has, through
+the Messages API: on 2027-01-01, its reader took each of 42 answers of Opus at `high`.
 
 The tags, the index, the search and the command line work, and the suites hold them to CLL. They
 read each word through `ricyso'o`.
@@ -287,5 +342,6 @@ read each word through `ricyso'o`.
 `suggester` works on recorded replies. On 2026-10-31, it read a live page,
 `https://www.gutenberg.org/ebooks/11`, through the HTTP proxy of a sandbox with TLS. On
 2026-11-26, it read one live reply of the Messages API through the proxy of a cloud sandbox. A
-text of 125 bytes gave 14 gismu, and the replay of that exchange file gave the same 14. Nothing
-here has been read line by line by a human.
+text of 125 bytes gave 14 gismu, and the replay of that exchange file gave the same 14. On
+2027-01-01, it read 36 live answers under the present prompt, each with a confidence for each gismu.
+Nothing here has been read line by line by a human.

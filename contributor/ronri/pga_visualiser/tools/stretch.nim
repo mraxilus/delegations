@@ -5,8 +5,8 @@
 ##   Text is repeated rather than padded, so it breaks into lines where text itself does.
 ##     Label of one word stays one word, as compound of German does.
 ##   Marks stand round each text, so drive also sees words that no row of catalogue gave.
-##   Pure, and names nothing of project: driver fills markup through it on koch's compiler, and
-##   bridge gives text out through it under build flag.
+##   Pure, and names nothing of project: build script fills markup through it on koch's compiler,
+##   and bridge gives text out through it under build flag.
 
 {.experimental: "strictFuncs".}
 

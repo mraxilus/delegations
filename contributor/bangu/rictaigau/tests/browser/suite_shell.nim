@@ -14,6 +14,7 @@ from ricysoho/samples import TEXT_TALE
 import ../../src/browser/text_layers
 from ../../src/browser/kept import Kept, keptAll
 from ../../src/browser/opening import LENGTH_OPENED, plain
+from ../../src/browser/settings import KEYS_FIRST
 import ./[page, report, samples]
 
 
@@ -58,12 +59,15 @@ const  # lo stodi pe le cipra
   FRAMES_CHOICE = 3  ## le klani be lo pixra poi pa cnino cuxna cu lidne pa nu vimcu ta'i ke'a
   FRAMES_JUMP = 30  ## le traji cmalu klani be lo pixra poi le cipra cu tcidu ba lo nu klama
   FRAMES_FACES = 4  ## le klani be lo pixra poi le papri cu punji lo cmene ca ke'a
-  NAME_REPOSITORY = cstring("Delegations")  ## le cmene be le papri pe le sorcu ne'i le pluta
+  NAMES_PATH = @[cstring("Delegations"), cstring("Bangu")]
+    ## le cmene be le papri pe le sorcu .e le cmene be le papri pe `bangu` ne'i le pluta
   PATH_SHOWN = cstring("Delegations › Bangu")  ## le pluta poi zvati le gapru be le cmene
   HEIGHT_PATH = 30.0  ## le traji ni clani be le pluta to `px` toi
   HEIGHT_SCROLLED = cstring("300vh")  ## le ni clani be pa papri poi ka'e muvdu
   PAGE_REPOSITORY = cstring("https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c")
     ## le judri be le papri poi jarco ro papri pe le sorcu to `#2008` toi
+  PAGE_DOMAIN = cstring("https://claude.ai/artifact/Anf9yuA6LAu1i3SzETepbg")
+    ## le judri be le papri poi jarco ro papri pe `bangu` to `#2008` toi
   FRAMES_FACES_IDLE = 120
     ## le traji klani be lo pixra poi le cipra cu denpa lo nu ro tadji be lo lerfu cu klama ca ke'a
   HEIGHT_LINE = 48.0  ## le traji ni clani be le linji poi gapru le selci'a to `px` toi
@@ -344,8 +348,8 @@ proc runSuite() {.async.} =
       "page shows first sample before its script runs"
   expectThat editor.contentEditable.to(cstring) == "false" and
       editor.getAttribute("aria-readonly").to(cstring) == "true" and
-      controlsShown() == @[NAME_REPOSITORY],
-      "box takes no letter that script loses, and no control shows but link of path; got `" &
+      controlsShown() == NAMES_PATH,
+      "box takes no letter that script loses, and no control shows but links of path; got `" &
       $controlsShown() & "`"
   expectThat editor.leads(stylesNamed("@font-face")), "page holds its text before its font faces"
   forgotten()
@@ -622,8 +626,8 @@ proc runSuite() {.async.} =
   commanded("new text")
   for word in ["mi klama", " ", "le zarci", " "]: editor.inputted("insertText", cstring(word))
   await settled()
-  expectThat controlsShown() == @[NAME_REPOSITORY, "palette-open"],
-      "one control shows beside text, and link of path; got `" & $controlsShown() & "`"
+  expectThat controlsShown() == NAMES_PATH & cstring("palette-open"),
+      "one control shows beside text, and links of path; got `" & $controlsShown() & "`"
   # pa samtci poi mulgau le ni ganra be ro lerfu cu mipri pa selci'a poi cliva le tanxe be vo'a
   expectThat countParted("#editor .w") > 0, "browser gives letters their true widths"
   expectThat ".bar".height <= HEIGHT_LINE, "line above text is one line; got `" &
@@ -635,9 +639,11 @@ proc runSuite() {.async.} =
   expectThat wordsShown().len == 0, "hint goes once writer chose word; got `" & $wordsShown() & "`"
   ended "Page shows text, one line with one control above it, and nothing below"
 
+  let pages_path = (1..2).mapIt(cstring(".path-page a:nth-of-type(" & $it & ")").node.getAttribute(
+      "href").to(cstring))
   expectThat ".path-page".node.textContent.to(cstring) == PATH_SHOWN and
-      ".path-page a".node.getAttribute("href").to(cstring) == PAGE_REPOSITORY,
-      "path leads to page of repository; got `" & $".path-page".node.textContent.to(cstring) & "`"
+      pages_path == @[PAGE_REPOSITORY, PAGE_DOMAIN], "path leads to page of repository, and to " &
+      "page of domain; got `" & $".path-page".node.textContent.to(cstring) & "`"
   expectThat ".path-page".bottom <= ".bar".top, "path stands above line of name"
   let height_path = ".path-page".height
   expectThat height_path in 1.0..HEIGHT_PATH, "path is one line; got `" & $height_path & "`"
@@ -649,8 +655,8 @@ proc runSuite() {.async.} =
   ended "Path to page of repository stands above name, and takes no room once text scrolls"
 
   expectThat hasDefault("/", editor), "/ opens menu from text"
-  for selector in ["#show-bars", "#show-english", "#show-gloss", "#show-structure",
-      "[data-reading=meaning]", "[data-reading=role]", "[data-language=en]", "[data-language=jbo]",
+  for selector in ["#set-bars", "#set-glosses", "#set-classes", "#set-structure",
+      "[data-value=meaning]", "[data-value=role]", "[data-value=en]", "[data-value=jbo]",
       "[data-sample]", "[data-work]", "[data-text]"]:
     # le batke pe lo selfi'i cu zvati va'o po'o lo nu le zbasu cu punji pa selfi'i
     if selector == "[data-work]" and countWorks() == 0: continue
@@ -660,23 +666,25 @@ proc runSuite() {.async.} =
   let input = node("#palette-input")
   expectThat input.placeholder.to(cstring) == "Search words and commands",
       "empty search says what it finds; got `" & $input.placeholder.to(cstring) & "`"
-  discard node("[data-language=jbo]").click()
+  discard node("[data-value=jbo]").click()
   expectThat input.placeholder.to(cstring) == "sisku lo valsi .e lo se zukte",
       "search speaks language of page; got `" & $input.placeholder.to(cstring) & "`"
-  discard node("[data-language=en]").click()
-  let was = node("#show-english").checked.to(bool)
-  discard node("#show-english").closest("label").click()
-  expectThat node("#show-english").checked.to(bool) != was and
+  discard node("[data-value=en]").click()
+  let was = node("#set-glosses").checked.to(bool)
+  discard node("#set-glosses").closest("label").click()
+  expectThat node("#set-glosses").checked.to(bool) != was and
       not node("#palette-back").hidden.to(bool), "switch flips and leaves menu open"
-  discard node("#show-english").closest("label").click()
-  node("#show-english").keyed("Escape")
+  discard node("#set-glosses").closest("label").click()
+  node("#set-glosses").keyed("Escape")
   expectThat node("#palette-back").hidden.to(bool), "Escape shuts menu from switch"
   discard node("#palette-open").click()
   let about = node("#about")
   expectThat not about.isNull, "menu has fold of keys, colours and sources"
   if not about.isNull:
     discard about.querySelector("summary").click()
-    expectThat about.querySelectorAll("kbd[data-shortcut]").length.to(int) > 0 and
+    await nextTask()
+    await nextTask()
+    expectThat about.querySelectorAll("#keys kbd").length.to(int) == KEYS_FIRST.len and
         about.querySelectorAll(".legend").length.to(int) == 2 and
         about.querySelectorAll(".credit").length.to(int) == 3 and "#credit-article".isShown,
         "fold shows keys, colours and notices of sources"
@@ -689,7 +697,7 @@ proc runSuite() {.async.} =
   node("#palette-input").searched("glosses")
   expectThat "#palette-list [role=option] kbd".node.textContent.to(cstring) == "Alt+G",
       "row of command teaches its key"
-  expectThat not "#show-bars".isShown, "search lists what matches alone"
+  expectThat not "#set-bars".isShown, "search lists what matches alone"
   node("#palette-input").keyed("Escape")
   ended "One menu shows each choice at once, beside text, and teaches keys"
 
@@ -743,7 +751,7 @@ proc runSuite() {.async.} =
       editor.focused
       selected(0, 0)
       let line_rest = caretBottom()
-      discard node("#show-structure").click()
+      discard node("#set-structure").click()
       await settled()
       let (panel, caret) = (node("#structure").getBoundingClientRect(), caretBottom())
       expectThat panel.left.to(float) >= node("#editor").getBoundingClientRect().right.to(float) and
@@ -759,7 +767,7 @@ proc runSuite() {.async.} =
       expectThat box.top.to(float) >= host.top.to(float) - 1 and
           box.top.to(float) < host.bottom.to(float), "box of word at caret stands in view of " &
           "structure"
-      discard node("#show-structure").click()
+      discard node("#set-structure").click()
       await settled()
   ended "Structure opens beside text, and hides no line of caret"
 
