@@ -8,6 +8,7 @@
 ##   | MEANINGS                 | every meaning lists give                                |
 ##   | toTokens(english)        | lowercase content words of English                      |
 ##   | isHolding(english, t)    | whether English holds each token of `t`                 |
+##   | bases(token)             | base forms token can have, as `file` of `files`         |
 ##   | meanings(english)        | every meaning whose English holds each word given       |
 ##   |--------------------------|---------------------------------------------------------|
 ##
@@ -29,7 +30,8 @@
 ##   Tokens of one letter, and function words of `WORDS_FUNCTION`, are dropped.
 ##   So article or preposition of gloss leads nowhere and never narrows phrase.
 ##     Cost: list is judgement, not standard; word it holds cannot be searched alone.
-##     Cost: no stemming, so `files` finds nothing `file` finds (open question in PROVENANCE).
+##     Cost: lists are never stemmed, so `files` and `file` lead apart, and search asks for base
+##         form where word finds nothing (`search.nim`).
 ##   Cost: every module importing this one compiles longer (PROVENANCE.md, Figures).
 ##     Reading every word of English notation, and both sorted tables, add that time.
 
@@ -58,6 +60,18 @@ const WORDS_FUNCTION* = [
   "or", "so", "someone", "something", "the", "to", "with",
 ]
   ## Hold English function words glosses use as glue, never as content; sorted for search.
+
+const ENDINGS = [
+  ("ches", "ch"), ("shes", "sh"), ("ies", "y"), ("men", "man"), ("ses", "s"), ("ves", "f"),
+  ("xes", "x"), ("zes", "z"), ("ing", "e"), ("ing", ""), ("est", "e"), ("est", ""), ("es", "e"),
+  ("es", ""), ("ed", "e"), ("ed", ""), ("er", "e"), ("er", ""), ("s", ""),
+]
+  ## Hold endings that Morphy of WordNet detaches, each with what it puts there, longest first.
+  ##   Table is that of `wordnet.py` of NLTK, which joins nouns, verbs and adjectives here.
+  ##     It adds `ves` to rules of WordNet itself.
+  ##     Order is of this project: Morphy gives every form that its words hold.
+  ##   Cost: word that doubles its last letter, as `running`, or changes inside, as `mice`, keeps
+  ##       its form, since WordNet lists such words one by one.
 
 static:
   doAssert WORDS_FUNCTION.isSorted,
@@ -108,6 +122,15 @@ func isHolding*(english: string, tokens: openArray[string]): bool =
   for token in tokens:
     if not english.isHolding(token): return false
   true
+
+
+func bases*(token: string): seq[string] =
+  ## List base forms token can have, each once, that of longest ending first.
+  ##   No list is asked, so form can be no word: caller takes first one that finds something.
+  for (ending, replacement) in ENDINGS:
+    if not token.endsWith(ending): continue
+    let base = token[0..^ending.len+1] & replacement
+    if base.toTokens == @[base] and base notin result: result.add base
 
 
 func textEnglish*(meaning: Meaning): string =

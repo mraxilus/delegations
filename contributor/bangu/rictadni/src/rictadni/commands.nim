@@ -110,7 +110,7 @@ func toThings(count: int): string =
 func describe(term: Term, is_alone = true): string =
   ## Render how term read: as tag with its gismu, or as English with its meanings.
   ##   Term not alone in query ranks only among resources satisfying same count of terms.
-  let text = "`" & term.reading.text & "`"
+  let text = "`" & term.text & "`"
   if term.reading.is_tag:
     let
       tanru = term.reading.tag.toTanru
@@ -133,7 +133,7 @@ func describe(term: Term, is_alone = true): string =
 func describeUnlisted(term: Term, count: int): string =
   ## Render how term read that is neither tag nor English of lists, with count of resources that
   ##   gloss shows for it.
-  "`" & term.reading.text & "` reads as neither tag nor English of lists, " & (
+  "`" & term.text & "` reads as neither tag nor English of lists, " & (
     if count > 0: "but gloss of suggestion holds it: " & count.toThings & " found."
     else: "and stands in no gloss, so finds nothing; " & term.reading.explain
   ) & "\n"
@@ -288,19 +288,22 @@ func answer*(arguments: openArray[string]; index: Index; input = none(string)): 
     if resource.isSome: result.printed = @[resource.get]
     if result.index.get.countTags(rest[0]) == index.countTags(rest[0]): result.index = none(Index)
   of Subcommand.Find:
-    let terms = rest.mapIt(it.readTerm)
-    result.printed = index.find(terms)
+    var terms = rest.mapIt(it.readTerm)
+    result.printed = index.findAnyForm(terms)
     for term in terms:
+      if term.base.len > 0:
+        result.report.add "`" & term.reading.text & "` finds nothing, so search takes `" &
+            term.base & "`.\n"
       let count = result.printed.countGlossed(term)
       if term.alternatives.len == 0:
         result.report.add term.describeUnlisted(count)
         continue
       result.report.add term.describe(is_alone = terms.len == 1)
       if count > 0:
-        result.report.add "`" & term.reading.text & "` finds " & count.toThings &
+        result.report.add "`" & term.text & "` finds " & count.toThings &
             " by gloss of suggestion alone.\n"
       elif not result.printed.anyIt(it.isSatisfying(term)):
-        result.report.add "`" & term.reading.text & "` finds nothing in index.\n"
+        result.report.add "`" & term.text & "` finds nothing in index.\n"
     result.code = (if result.printed.len > 0: 0 else: 1)
   of Subcommand.Show:
     if rest.len == 0:

@@ -20,7 +20,12 @@
 ##         gismu of every other.
 ##     Cost: thing tagged by hand, or before index kept glosses, is found by its gismu alone.
 ##     Cost: words of two glosses of one thing satisfy no phrase.
-##     Cost: no stemming, as in lists, so `winds` finds no `wind`.
+##   English word that no resource satisfies is read by its base form, as `volcanoes` by `volcano`.
+##     First form that some resource satisfies counts (`bases` of `english.nim`).
+##     So word that finds something finds what it did, and no resource leaves result.
+##     Rejected: base forms of every word, which find 90.5% and not 89.8% of simulated searches,
+##         and list more wrong things (`PROVENANCE.md`, Confidences and searches).
+##     Cost: phrase, as `rabbit holes` in one term, keeps its form.
 ##   Query finds each resource satisfying any of its terms, most terms first.
 ##   That is resources satisfying every term, then those satisfying one fewer, down to one.
 ##   Architect ruled so: term finding nothing, as English word no list holds, then empties no
@@ -88,6 +93,8 @@ import ./[english, index, runs, tags]
 type  #  Define one term of query, as read.
   Term* = object  ## Define one term of query, as read.
     reading*: ReadingTag  ## Hold term read as lojban tag, refused or not.
+    base*: string
+      ## Hold base form that term is read by, as word itself finds nothing; empty where it is not.
     meanings*: seq[Meaning]  ## Hold meanings term leads to as English; empty where lojban read.
     alternatives*: seq[seq[Word]]  ## Hold gismu sets, any one of which satisfies term.
     tokens*: seq[string]
@@ -96,6 +103,15 @@ type  #  Define one term of query, as read.
     specific*: seq[TanruUnit]
       ## Hold tanru units of lojban term holding cmavo, which rank resources first.
       ##   Empty where term holds none, or where its cmavo all fold away.
+
+
+func readEnglish(term: var Term, text: string) =
+  ## Read text as English into term: its words, its meanings, and gismu sets of those.
+  term.tokens = text.toTokens.deduplicate
+  term.meanings = text.meanings
+  for meaning in term.meanings:
+    let alternative = meaning.words.filterIt(it.kind == Kind.Gismu).deduplicate.sorted
+    if alternative notin term.alternatives: term.alternatives.add alternative
 
 
 func readTerm*(text: string): Term =
@@ -108,11 +124,11 @@ func readTerm*(text: string): Term =
     result.alternatives = @[tag.gismu.deduplicate.sorted]
     if folded.anyIt(it.links.len > 0 or it.part.word.kind == Kind.Cmavo): result.specific = folded
     return
-  result.tokens = text.toTokens.deduplicate
-  result.meanings = text.meanings
-  for meaning in result.meanings:
-    let alternative = meaning.words.filterIt(it.kind == Kind.Gismu).deduplicate.sorted
-    if alternative notin result.alternatives: result.alternatives.add alternative
+  result.readEnglish(text)
+
+
+func text*(term: Term): string = (if term.base.len > 0: term.base else: term.reading.text)
+  ## Read text that term is read by: base form where word itself finds nothing, else word as given.
 
 
 func gather(held: var seq[Word], resource: Resource) =
@@ -185,3 +201,32 @@ func find*(index: Index, terms: openArray[Term]): seq[Resource] =
   for count in countdown(terms.len, 1):
     for at in tiers[count].ranked: result.add index.resources[at]
     for at in tiers[count].rest: result.add index.resources[at]
+
+
+func isFinding(index: Index, term: Term): bool =
+  ## Test some resource satisfies term.
+  ##   Walk gathers words once for each resource, and stops at first one that does.
+  var held: seq[Word]
+  for at in 0..<index.resources.len:
+    held.gather(index.resources[at])
+    if held.isSatisfying(term) or index.resources[at].isGlossed(term): return true
+  false
+
+
+func findAnyForm*(index: Index, terms: var seq[Term]): seq[Resource] =
+  ## Find as `find` does, and read each English word that finds nothing by its base form.
+  ##   First form that some resource satisfies counts, and term then holds it in `base`.
+  ##   Index is walked again only where some word found nothing and has such form.
+  ##     Cost: walk for each form of such word, so at most three more (`test_english.nim`).
+  result = index.find(terms)
+  var is_changed = false
+  for term in terms.mitems:
+    if term.tokens.len != 1 or result.anyIt(it.isSatisfying(term)): continue
+    for base in term.tokens[0].bases:
+      var read = Term(reading: term.reading, base: base)
+      read.readEnglish(base)
+      if not index.isFinding(read): continue
+      term = read
+      is_changed = true
+      break
+  if is_changed: result = index.find(terms)
