@@ -302,14 +302,19 @@ proc testWords(bench: var Bench) =
   ## Hold words of panel.
   test "text that stands still is set again once its width is other":
     bench.openAnew
+    program.switchMotion(is_paused = true)  # So no figure comes between two frames.
     for (width, height) in SIZES:
+      var shown: array[2, seq[tuple[words: string, frame: FrameLaid]]]
       bench.resize(width, height)
-      bench.rest
-      let kept = toSeq(textsShown())
-      for i in TEXTS.low..TEXTS.high: TEXTS[i] = TextSet()  # So each one is set anew.
-      bench.step(seconds = 0)
+      for is_anew in [false, true]:
+        if is_anew:
+          for i in TEXTS.low..TEXTS.high: TEXTS[i] = TextSet()  # So frame sets each one anew.
+        SEEN.is_asked = true
+        bench.step
+        shown[ord(is_anew)] = toSeq(textsShown())
       checkpoint $(width, height)
-      check toSeq(textsShown()) == kept
+      check shown[0] == shown[1]
+    program.switchMotion(is_paused = false)
 
 
   test "each text stands in panel and over no other one, in each language and with longer words":
@@ -324,7 +329,8 @@ proc testWords(bench: var Bench) =
             if count == 2 and faults != {}: continue  # Window keeps no room for so many lines.
             program.restore(Picks(faults: faults))
             bench.panel.top = 0
-            bench.step(frames = FRAMES_TIMED + 1, seconds = 0.1)  # List has figures then.
+            bench.step(frames = FRAMES_TIMED + 2, seconds = SECONDS_TITLE)
+            check SEEN.figures.isSome  # So rows of list hold their figures too.
             checkpoint $(width, height, language, count, faults.len)
             var texts: seq[tuple[words: string, frame: FrameLaid]]
             for words, frame in textsShown(): texts.add (words, frame)
