@@ -1006,7 +1006,7 @@ proc checkFront() =
   ## Check front of page shows thing, its tags, its text and gismu suggested, and no more control.
   ##   Title gives whole path of page, as koch names it, and page itself shows none.
   let title = $DOCUMENT.title.to(cstring)
-  expectThat title.endsWith(" › " & texts(".bar .brand > :first-child")[0]),
+  expectThat title == "Delegations › Bangu › " & texts(".bar .brand > :first-child")[0],
     "tab shows whole path, with name of page last; got `" & title & "`"
   var controls: seq[string]
   for element in all("button, input, textarea, summary, a"):
@@ -1490,7 +1490,32 @@ proc checkSide() {.async.} =
     closeCardSuite()
     await painted()
   expectThat is_grown, "law covers tag that fills one row more"
-  for _ in added: discard all("#tags .remove")[0].click()
+
+  # Drop tag of first gismu at top of page, which cannot scroll up, until row of that tag goes.
+  #   Bar of phone grows beside sidebar, and gives room for that row; wide window has none.
+  let first = all("#tiles .tile")[0]
+  var (is_room, count_emptied) = (false, 0)
+  for _ in added:
+    press(first)
+    closeCardSuite()
+    await painted()
+    discard WINDOW.scrollTo(0, 0)
+    await painted()
+    let (height_before, foot_bar, place_first) =
+      (byId("tags").offsetHeight.to(int), bar.box.bottom, first.box.top)
+    press(first)
+    let is_emptied = byId("tags").offsetHeight.to(int) < height_before
+    await painted()
+    is_room = bar.box.bottom > foot_bar
+    if is_room and is_emptied and place_first < height:
+      first.checkPlace(place_first, "gismu at top of page stays as its tag empties row")
+      count_emptied.inc
+    closeCardSuite()
+    await painted()
+    let least = $all(".page")[0].style.minHeight.to(cstring)
+    expectThat least.len == 0, "page gives room at its foot back; got `" & least & "`"
+    discard all("#tags .remove")[0].click()
+  expectThat is_room == (count_emptied > 0), "law covers tag that empties row, where bar grows"
   checkTags(NAME_BESIDE)
   typeInto("name", NAME_TAGGED)
   discard WINDOW.scrollTo(0, 0)
