@@ -182,7 +182,10 @@ html { scroll-padding: min(var(--bar-room, 72px), 45vh) 0 96px; }
   justify-content: space-between; gap: 12px; min-height: 44px; background: var(--bg);
   padding: 4px max(16px, env(safe-area-inset-right, 0px)) 4px
     max(16px, env(safe-area-inset-left, 0px)); }
-@media (min-width: 761px) { .bar { padding-inline: 32px; } }
+@media (min-width: 761px) {
+  .bar { padding-inline: max(32px, env(safe-area-inset-left, 0px))
+    max(32px, env(safe-area-inset-right, 0px)); }
+}
 .place { font-size: 12px; line-height: 16px; color: var(--muted); }
 .place a { display: inline-block; margin-block: -4px; padding-block: 4px; color: inherit;
   text-underline-offset: 3px; }
@@ -228,7 +231,7 @@ button.count:hover { text-decoration: underline; }
   width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 64px);
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--edge);
   border-radius: 14px; box-shadow: 0 18px 50px rgba(26, 33, 48, .18); overflow: hidden; }
-@media (min-width: 761px) { .palette { right: 32px; } }
+@media (min-width: 761px) { .palette { right: max(32px, env(safe-area-inset-right, 0px)); } }
 .palette-body { overflow-y: auto; overscroll-behavior: contain; }
 .menu { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px;
   padding: 14px 16px; border-bottom: 1px solid var(--line); }
