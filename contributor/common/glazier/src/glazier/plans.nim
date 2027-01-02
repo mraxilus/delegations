@@ -28,7 +28,7 @@ type  #  Define how box looks, as class of style sheet has it.
 
 
 when not defined(js):
-  import std/[algorithm, math]
+  import std/[algorithm, math, sets]
 
   import ./[areas, extents, glyphs, letters, lines, shapes, stores]
 
@@ -72,7 +72,9 @@ when not defined(js):
       area: Area
       pixels, pixels_other: seq[uint8]
       outline: seq[StepOutline]
-      points, points_far: seq[Place]
+      points, points_near: seq[Place]
+      paths, paths_before: HashSet[uint64]
+        ## Hold digest of each line that this frame drew, and that last one did.
 
   static:
     doAssert sizeof(Quad) == 36, "Quad must have no gap; got `" & $sizeof(Quad) & "` bytes."
@@ -135,6 +137,8 @@ when not defined(js):
   func endFrame*(plan: var Plan) =
     ## Forget ink that frames show no more, once it fills more room than they need.
     for store in plan.stores.mitems: store.clean
+    swap(plan.paths, plan.paths_before)
+    plan.paths.clear
 
 
   func cover(plan: var Plan, bounds: Bounds) =
@@ -235,6 +239,10 @@ when not defined(js):
 
   const  #  Bound what is inked of large box.
     SIDE_BLOCK = 512  ## Set side of blocks that large corner comes in, 16 of them to page.
+    SIDE_BLOCK_LINE = 256
+      ## Set side of blocks that line comes in.
+      ##   All that lack ink get it in one go, so small ones cost no more and hide less ink.
+      ##   Smaller ones would take more boxes of card, whose tiles are half as wide.
     SIDE_INKED = 16_384  ## Bound side that is inked as long as it is, where `areas.nim` takes it.
     SPREAD_MOST = 20_000.0  ## Bound spread of shadow, which then covers any window around its box.
 
@@ -626,11 +634,36 @@ when not defined(js):
 
   #[ Lines ]#
 
+  const  #  Bound how lines are cut, and what counts as one place.
+    PAST_CUT = 1_024.0
+      ## Set how far past its blocks line is cut.
+      ##   Ends of side stand at quarter of pixel, and its slope has 16 bits, in browser too. So
+      ##       side that ends near turns by first rule, and one that ends far off by second.
+      ##   Edges of lines stood as near to true area with this one as with less, and nearer than
+      ##       with more.
+    PAST_FAR = 2.0^28
+      ## Set how far past window line is cut, so numbers of 32 bits count its blocks.
+    STEPS_PIXEL = 1024.0
+      ## Count places of each pixel that digest tells apart.
+      ##   Sum of place and way is rounded, so finer ones would take line that slid for new one.
+    SPLIT_STEP = 0.4142
+      ## Set at which share of step digest counts on to next one.
+      ##   Half would do, but places of some grid can all stand there, as those of 1/2048 pixel.
+      ##     Each would go up or down as it is rounded, so line that slid would be new.
+
+  type Way = object  ## Define line or outline that is drawn, in pixels of screen.
+    key: Key  ## Hold all that tells its ink from others, but for block.
+    thick, miter: float
+    alpha: float  ## Set how much its ink covers, where that holds alpha of its colour.
+    is_closed: bool
+
+
   func addNear(points: var seq[Place]; a, b, least, most: Place) =
     ## Add way from one place to next, and bring what lies outside of box to its edge.
     ##   Each place outside goes to nearest one of box. So way inside stays as it is, and outline
     ##       runs around each place inside as often as before.
     ##   Way is parted where it crosses lines of edges, since it stays straight between them alone.
+    ##   Of ways that go on along one edge, ends alone stay.
     var shares = [1.0, 1.0, 1.0, 1.0, 1.0]
     for i, (edge, at, length) in [
       (least.x, a.x, b.x - a.x), (most.x, a.x, b.x - a.x),
@@ -639,22 +672,36 @@ when not defined(js):
       if length != 0 and (edge - at) / length > 0: shares[i] = min(1.0, (edge - at) / length)
     shares.sort
     for share in shares:
-      let place = if share >= 1: b else: Place(
-        x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y)
-      )
-      points.add Place(x: clamp(place.x, least.x, most.x), y: clamp(place.y, least.y, most.y))
+      let
+        on_way = if share >= 1: b else: Place(
+          x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y)
+        )
+        place = Place(x: clamp(on_way.x, least.x, most.x), y: clamp(on_way.y, least.y, most.y))
+        last = points.high
+      if last >= 1 and (
+        (place.x in [least.x, most.x] and points[last].x == place.x and
+            points[last-1].x == place.x) or
+        (place.y in [least.y, most.y] and points[last].y == place.y and
+            points[last-1].y == place.y)
+      ): points[last] = place
+      else: points.add place
       if share >= 1: return
 
 
-  proc bringNear(plan: var Plan, past: float) =
-    ## Cut points to box that stands so far past window.
+  func bringNear(brought: var seq[Place], points: openArray[Place], near: Patch, past: float) =
+    ## Cut way through points to box that stands so far past patch.
+    ##   Runs for each point of each line that lacks ink, and adds most of them as they are.
     let
-      least = Place(x: -past, y: -past)
-      most = Place(x: float(plan.drawn.width) + past, y: float(plan.drawn.height) + past)
-    swap(plan.points, plan.points_far)
-    plan.points.setLen(0)
-    for i, point in plan.points_far:
-      plan.points.addNear(plan.points_far[max(0, i-1)], point, least, most)
+      least = Place(x: float(near.left) - past, y: float(near.top) - past)
+      most = Place(x: float(near.left + near.width) + past, y: float(near.top + near.height) + past)
+    brought.setLen(0)
+    var is_inside_before = false
+    for i, point in points:
+      let is_inside = point.x >= least.x and point.x <= most.x and point.y >= least.y and
+          point.y <= most.y
+      if is_inside and (is_inside_before or i == 0): brought.add point
+      else: brought.addNear(points[max(0, i-1)], point, least, most)
+      is_inside_before = is_inside
 
 
   func corners(points: openArray[Place]): tuple[least, most: Place] =
@@ -663,6 +710,129 @@ when not defined(js):
     for point in points:
       result.least = Place(x: min(result.least.x, point.x), y: min(result.least.y, point.y))
       result.most = Place(x: max(result.most.x, point.x), y: max(result.most.y, point.y))
+
+  func toSteps(value: float): float = floor(value * STEPS_PIXEL + SPLIT_STEP)
+    ## Count steps of digest up to place.
+
+
+  func digest(points: openArray[Place]): uint64 =
+    ## Mix places of line, counted from its corner.
+    ##   Runs for each point of each frame, so one that shows again costs this alone.
+    result = uint64(points.len)
+    for point in points:
+      for value in [point.x, point.y]:
+        result = (result xor cast[uint64](int64(value.toSteps))) * 0x9e3779b97f4a7c15'u64
+        result = result xor (result shr 29)
+
+
+  proc ink(plan: var Plan, way: Way, patch: Patch) =
+    ## Write ink of line that patch shows into `plan.pixels`.
+    let
+      reach = way.thick * max(1.0, way.miter) / 2
+      room = (PLACE_MOST - float(max(patch.width, patch.height))) / 2 - 1
+      own = Patch(width: patch.width, height: patch.height)
+    plan.points_near.bringNear(plan.points, patch, min(max(PAST_CUT, reach + 2), room))
+    for point in plan.points_near.mitems:
+      point = Place(x: point.x - float(patch.left), y: point.y - float(patch.top))
+    plan.pixels.setLen(patch.width * patch.height)
+    # Closed line holds its first point twice, so its way back was cut too.
+    let last = plan.points_near.high - ord(way.is_closed)
+    if way.key.kind == Kind.Inside:
+      plan.area.inkInside(own, plan.points_near.toOpenArray(0, last), plan.pixels)
+    else: plan.area.inkLine(
+      own, plan.points_near.toOpenArray(0, last), way.thick, way.miter, way.is_closed, plan.pixels,
+      way.alpha
+    )
+
+
+  proc addWay(plan: var Plan; way: Way; region: Bounds; x, y: int; colour: Colour) =
+    ## Draw line whose ink lies all in `region`, counted from that pixel of window.
+    ##   Line that is new is inked as far as it shows, since it can have changed in next frame.
+    ##   One that last frame drew elsewhere is inked in blocks, which serve wherever it slides to.
+    ##     Block is inked whole, past edge of window too.
+    ##     Cost: line is inked once more as it begins to slide. It is twice where both inks fill
+    ##         store, which then forgets them.
+    ##   Each pixel is that of ink of whole line, as far as line was not cut.
+    let
+      (wide, high) = (region.right - region.left, region.foot - region.top)
+      cut = plan.cuts[^1]
+      shown = Bounds(
+        left: cut.left - x - region.left,
+        top: cut.top - y - region.top,
+        right: cut.right - x - region.left,
+        foot: cut.foot - y - region.top,
+      ).within(Bounds(right: wide, foot: high))
+    if shown.isEmpty: return
+
+    func patch(bounds: Bounds): Patch =
+      ## Find pixels of box whose place is counted from corner of region.
+      Patch(
+        left: region.left + bounds.left,
+        top: region.top + bounds.top,
+        width: bounds.right - bounds.left,
+        height: bounds.foot - bounds.top,
+      )
+
+    func key(across, down: int): Key =
+      ## Name block of line.
+      result = way.key
+      (result.width, result.height) = (int32(across), int32(down))
+
+    template store: untyped = plan.stores[Stay.Moving]
+      ## Name where coverage of lines stays.
+
+    # Draw what this line showed before, or what new one shows.
+    let is_new = way.key.path notin plan.paths_before and way.key.path notin plan.paths
+    plan.paths.incl way.key.path
+    var
+      tiles: Slice[int]
+      key_shown = way.key
+    for side in [shown.left, shown.top, shown.right, shown.foot]: key_shown.path.mix float(side)
+    if not store.find(key_shown, tiles) and is_new:
+      plan.ink(way, shown.patch)
+      store.keepPatch(key_shown, shown.patch, plan.pixels)
+    if store.find(key_shown, tiles):
+      plan.addTiles(Stay.Moving, tiles, x, y, colour)
+      return
+
+    # Find which blocks show, since line goes on to other part of itself.
+    let blocks = Bounds(
+      left: shown.left div SIDE_BLOCK_LINE,
+      top: shown.top div SIDE_BLOCK_LINE,
+      right: (shown.right - 1) div SIDE_BLOCK_LINE + 1,
+      foot: (shown.foot - 1) div SIDE_BLOCK_LINE + 1,
+    )
+
+    func toPixels(blocks: Bounds): Bounds =
+      ## Give box of blocks in pixels, cut to region.
+      Bounds(
+        left: blocks.left * SIDE_BLOCK_LINE,
+        top: blocks.top * SIDE_BLOCK_LINE,
+        right: min(wide, blocks.right * SIDE_BLOCK_LINE),
+        foot: min(high, blocks.foot * SIDE_BLOCK_LINE),
+      )
+
+    func at(across, down: int): Bounds =
+      ## Give one block by its edges, counted in blocks.
+      Bounds(left: across, top: down, right: across + 1, foot: down + 1)
+
+    # Ink all blocks that lack it in one go, since each go walks whole line.
+    var lack: Bounds
+    for down in blocks.top..<blocks.foot:
+      for across in blocks.left..<blocks.right:
+        if not store.find(key(across, down), tiles): lack = lack.around(at(across, down))
+    if not lack.isEmpty:
+      let whole = lack.toPixels.patch
+      plan.ink(way, whole)
+      for down in lack.top..<lack.foot:
+        for across in lack.left..<lack.right:
+          if store.find(key(across, down), tiles): continue
+          store.keepPart(key(across, down), at(across, down).toPixels.patch, whole, plan.pixels)
+
+    # Draw what shows, in order that stands for every frame.
+    for down in blocks.top..<blocks.foot:
+      for across in blocks.left..<blocks.right:
+        if store.find(key(across, down), tiles): plan.addTiles(Stay.Moving, tiles, x, y, colour)
 
 
   proc addPoints(
@@ -680,67 +850,52 @@ when not defined(js):
       thick = thickness * plan.scale
       is_thin = kind == Kind.Line and thick <= 1  # Its ink holds alpha of colour (`inkLine`).
       reach = if kind == Kind.Inside: 0.0 elif is_thin: 1.0 else: thick * max(1.0, miter) / 2
+    if kind == Kind.Line: checkLine(thick, miter)
     plan.points.setLen(0)
     for point in points:
       let place = Place(x: point.x * plan.scale, y: point.y * plan.scale)
       if not (abs(place.x) < Inf and abs(place.y) < Inf): continue  # Canvas leaves it out too.
       plan.points.add place
     if plan.points.len < 2: return
+    if is_closed: plan.points.add plan.points[0]
 
-    # Cut what runs far past window, as browser cuts it at edge of its tile.
-    #   Ends of side stand at quarter of pixel, and its slope has 16 bits, in browser too. So side
-    #       that ends near window turns by first rule, and one that ends far off by second.
+    # Cut what runs so far past window that no number of 32 bits counts its blocks.
     var (least, most) = plan.points.corners
-    let
-      room = (PLACE_MOST - float(max(plan.drawn.width, plan.drawn.height))) / 2 - 1
-      past = min(max(4_096.0, reach + 2), room)
-    if min(least.x, least.y) < -past or most.x > float(plan.drawn.width) + past or
-        most.y > float(plan.drawn.height) + past:
-      if is_closed: plan.points.add plan.points[0]  # Way back is cut too.
-      plan.bringNear(past)
+    if max([-least.x, -least.y, most.x, most.y]) > PAST_FAR:
+      swap(plan.points, plan.points_near)
+      plan.points.bringNear(
+        plan.points_near, Patch(width: plan.drawn.width, height: plan.drawn.height), PAST_FAR
+      )
       (least, most) = plan.points.corners
-    let shown = Bounds(
-      left: int(floor(max(least.x - reach, -1.0))) - 1,
-      top: int(floor(max(least.y - reach, -1.0))) - 1,
-      right: int(ceil(min(most.x + reach, float(plan.drawn.width)))) + 1,
-      foot: int(ceil(min(most.y + reach, float(plan.drawn.height)))) + 1,
-    ).within(plan.cuts[^1])
-    if shown.isEmpty: return
 
     # Count everything from whole pixel at its corner, so line that moves by whole ones is kept.
-    let (left, top) = (floor(least.x), floor(least.y))
-    var digest = uint64(plan.points.len)
-    for point in plan.points.mitems:
-      point = Place(x: point.x - left, y: point.y - top)
-      digest.mix(point.x)
-      digest.mix(point.y)
-    for value in [float(shown.left) - left, float(shown.top) - top, miter, float(ord(is_closed))]:
-      digest.mix(value)
-    if is_thin: digest.mix(colour.alpha)
-    let
-      patch = Patch(
-        left: shown.left - int(left),
-        top: shown.top - int(top),
-        width: shown.right - shown.left,
-        height: shown.foot - shown.top,
-      )
-      key = Key(
-        kind: kind,
-        width: int32(patch.width),
-        height: int32(patch.height),
-        amount: float32(thick),
-        path: digest,
-      )
-    var tiles: Slice[int]
-    if not plan.stores[Stay.Moving].find(key, tiles):
-      plan.pixels.setLen(patch.width * patch.height)
-      if kind == Kind.Inside: plan.area.inkInside(patch, plan.points, plan.pixels)
-      else:
-        plan.area.inkLine(
-          patch, plan.points, thick, miter, is_closed, plan.pixels, if is_thin: colour.alpha else: 1
-        )
-      tiles = plan.stores[Stay.Moving].keepPatch(key, patch, plan.pixels)
-    plan.addTiles(Stay.Moving, tiles, int(left), int(top), if is_thin: colour.full else: colour)
+    let (left, top) = (
+      floor(least.x + SPLIT_STEP / STEPS_PIXEL), floor(least.y + SPLIT_STEP / STEPS_PIXEL)
+    )
+    for point in plan.points.mitems: point = Place(x: point.x - left, y: point.y - top)
+    var path = plan.points.digest
+    for value in [
+      float(ord(kind)), thick, miter, float(ord(is_closed)), if is_thin: colour.alpha else: 1
+    ]: path.mix(value)
+    let way = Way(
+      key: Key(kind: kind, amount: float32(thick), path: path),
+      thick: thick,
+      miter: miter,
+      alpha: if is_thin: colour.alpha else: 1,
+      is_closed: is_closed,
+    )
+    plan.addWay(
+      way,
+      Bounds(
+        left: int(floor(toSteps(least.x - left) / STEPS_PIXEL - reach)) - 1,
+        top: int(floor(toSteps(least.y - top) / STEPS_PIXEL - reach)) - 1,
+        right: int(ceil(toSteps(most.x - left) / STEPS_PIXEL + reach)) + 1,
+        foot: int(ceil(toSteps(most.y - top) / STEPS_PIXEL + reach)) + 1,
+      ),
+      int(left),
+      int(top),
+      if is_thin: colour.full else: colour,
+    )
 
 
   proc addLine*(
@@ -753,6 +908,7 @@ when not defined(js):
   ) =
     ## Draw line through points, in pixels of layout.
     ##   Line that stays as it is, or moves by whole pixels of screen, is inked once.
+    ##     What comes into sight as it moves is inked then, in blocks.
     if thickness > 0: plan.addPoints(points, colour, Kind.Line, thickness, miter, is_closed)
 
 
