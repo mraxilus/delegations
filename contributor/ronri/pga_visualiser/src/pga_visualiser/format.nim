@@ -4,8 +4,7 @@
 ## storage caller owns.
 ##   Every visible object's coefficients are redrawn once per object per frame.
 ##     So difference is allocator call per number against none.
-## Sits beside `sdl3`, `opengl` and `image`, not beside `scene` or `mesh`.
-##   It is binding over something external, C runtime's formatter.
+## Binds something external, C runtime's formatter, and so stands apart from `scene` and `mesh`.
 ## `snprintf` is C entry point, so browser build cannot reach it.
 ##   What magnitude should *read* as is project's own rule.
 ##     So `formatMagnitude` states it in plain Nim for that build.

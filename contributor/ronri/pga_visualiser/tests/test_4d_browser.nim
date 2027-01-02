@@ -14,7 +14,7 @@ matrix: "-d:nimUnittestAbortOnError:on -d:visualiser.history_capacity=4 -d:visua
 ## History capacity is `test_4d_small`'s, and objects and labels stay shipped.
 ##   History laws walk whole ring, which says nothing of backend and only runs longer at
 ##   default. Orrery's cases need shipped object capacity, and run here on page's own backend.
-## Cases needing C entry point (`snprintf`, PNG and GIF export, arena) are skipped here.
+## Cases needing C entry point (`snprintf`, files, arena) are skipped here.
 ##   Each guards itself with `when not defined(js)`.
 
 {.experimental: "strictFuncs".}

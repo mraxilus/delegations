@@ -10,10 +10,8 @@ import ./fixtures
 
 
 # Window alone reads tables of font face; page has browser for that.
-#   Unpacker loads library of C, which JS backend has none of.
 when not defined(js):
   import ../../src/desktop/[alternates, font_tables, kerning]
-  import ../../tools/woff2
 
 
   func words(values: varargs[int]): string =
@@ -116,40 +114,3 @@ when not defined(js):
         check glyphs == line
         alternates.shape(glyphs)
         check glyphs == expected
-
-
-
-  suite "Unpacking":
-    test "unpacked font face holds each table as `woff2` packed it":
-      # Brotli keeps bytes as they are where stream says so, and test writes such stream itself.
-      func stored(bytes: string): string =
-        ## Write bytes as Brotli stream that packs nothing: size less one, then bytes, then end.
-        let bits = (bytes.len - 1) shl 4 or 1 shl 20
-        for i in 0..2: result.add chr(bits shr (8 * i) and 0xff)
-        result.add bytes & "\x03"
-      const tables = [("CFF ", "outlines, 19 bytes."), ("cmap", "letters")]
-      var directory, stream: string
-      for (tag, bytes) in tables:
-        directory.add chr(if tag == "cmap": 0 else: 13) & chr(bytes.len)
-        stream.add bytes
-      let packed = stream.stored
-      var file = SIGNATURE_WOFF2 & "OTTO" & words(0, 0, tables.len, 0, 0, 0, 0, packed.len)
-      file.add repeat('\0', 48 - file.len) & directory & packed
-      let
-        unpacked = file.unpackWoff2
-        table = unpacked.toTable
-      check unpacked[0..3] == "OTTO"
-      check table.word(4) == tables.len
-      for i, (tag, bytes) in tables:
-        let record = 12 + 16 * i
-        check table.isTagged(record, tag)
-        let (at, length) = (table.long(record + 8), table.long(record + 12))
-        check at mod 4 == 0
-        check unpacked[at..<at+length] == bytes
-
-
-    test "file of other kind, and table that format rewrites, are refused":
-      expect ValueError: discard unpackWoff2("wOFF" & repeat('\0', 60))
-      # Table 10 is `glyf`, which format rewrites unless its version says otherwise.
-      let file = SIGNATURE_WOFF2 & "OTTO" & words(0, 0, 1) & repeat('\0', 34) & "\x0a\x05\x05"
-      expect ValueError: discard file.unpackWoff2

@@ -7,35 +7,30 @@ import std/sequtils
 import ./fixtures
 import ../../src/desktop/outside
 import ../../tools/[alike, catalogue, windows]
-
-
-const PACKAGE = """
-# Package description; its version = "9.9.9" is no line of its own.
-
-version = "0.1.30"
-author = "Somebody"
-"""  ## Hold package description, with word that search for version could take first.
-
+when not defined(js): from glazier/builds import densityScreen, PACKAGES
 
 
 suite "Windows":
-  test "a version is read from its own line of the package description":
-    check versionPackage(PACKAGE) == "0.1.30"
-    check versionPackage("author = \"Somebody\"") == ""  # Nothing stands in for missing one.
-
-
   test "each scale of screen that the walks ask for is one that Windows offers":
     # Windows offers steps of 25%, and its registry holds each in dots to inch.
-    for (_, scale, _) in WALKS_ALIKE: check densityScreen(scale) mod 24 == 0
-    check densityScreen("1") == 96
-    check densityScreen("1.5") == 144
+    when defined(js): skip()  # Build of window runs on C alone.
+    else:
+      for (_, scale, _) in WALKS_ALIKE: check densityScreen(scale) mod 24 == 0
 
 
-  test "the text beside the program names its version and source, in lines of Windows":
+  test "the build script names each package that the steps of glazier need":
+    when defined(js): skip()  # Build of window runs on C alone.
+    else:
+      const script = staticRead("../../tools/build.nim")
+      for packages in PACKAGES:
+        for (package, _) in packages: check "    (\"" & package & "\", " in script
+
+
+  test "the text beside the program names its version and source, in lines that no window wraps":
     let text = readme("0.1.30", "commit 0123")
     check "PGA Visualiser 0.1.30 for Windows" in text
     check "Source: commit 0123" in text
-    check text.count('\n') == text.count("\r\n")  # No line ends as those of Linux do.
+    check "graphics driver with OpenGL 3.3" in text
     for line in text.splitLines: check line.len <= 80
 
 
@@ -53,17 +48,6 @@ static const int one = 1;
       "Permission is hereby granted, free of charge.\n"
     expect AssertionDefect: discard licenceFaces("// No notice.", licence)
     expect AssertionDefect: discard licenceFaces(source, "Other terms.")
-
-
-  test "a part with a licence of its own that the folder does not name is found":
-    let paths = [
-      "sdl3/src/hidapi/LICENSE-orig.txt", "sdl3/src/hidapi/LICENSE.txt",
-      "sdl3/src/video/yuv2rgb/LICENSE", "sdl3/src/video/yuv2rgb/yuv_rgb.c",
-      "sdl3/src/video/SDL_video.c",
-    ]
-    check paths.foldersUnnamed([]) == @["sdl3/src/hidapi", "sdl3/src/video/yuv2rgb"]
-    check paths.foldersUnnamed(paths[0..0]) == @["sdl3/src/video/yuv2rgb"]  # One choice is enough.
-    check paths.foldersUnnamed([paths[1], paths[2]]).len == 0
 
 
   test "each run stands on one line, its settings first, and the mouse of the system has one":

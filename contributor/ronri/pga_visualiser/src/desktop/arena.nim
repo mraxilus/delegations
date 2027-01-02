@@ -8,10 +8,9 @@
 ##   |--------------|--------------------------------|---------------------------------------|
 ##   | Region       | Reclaimed                      | Backs                                 |
 ##   |--------------|--------------------------------|---------------------------------------|
-##   | Program      | Never; lives until process     | Pixel readback buffer, every          |
-##   | arena        | exit. Export's scratch is one  | storyboard GIF frame, and export's    |
-##   |              | stretch of it, overwritten by  | scratch: PNG's filtered scanlines,    |
-##   |              | each export.                   | GIF's quantized indices and LZW.      |
+##   | Program      | Never; lives until process     | Pixel readback buffer, and one frame  |
+##   | arena        | exit. Each export overwrites   | of film of storyboard.                |
+##   |              | both.                          |                                       |
 ##   | Frame arenas | Two, turned each frame; block  | Frame's placements, one for each      |
 ##   |              | coming round is reclaimed, so  | handle, then draw loop's scratch.     |
 ##   |              | last frame's bytes survive     |                                       |
@@ -25,10 +24,10 @@
 ##   Fixed arrays in `Scene`, threaded by free list; undo timeline holds whole copies of it.
 ##   `Meshes` is fixed arrays too, cleared in place; loop's text formatting writes into stack
 ##   buffers (`format.nim`).
-## Export's scratch is stretch of program arena, not of frame arenas.
+## Pixels of export stand in program arena, and not in frame arenas.
 ##   Tens of megabytes at most once per keypress.
 ##   Frame's work is tens of kilobytes every frame.
-##   In frame arenas it would reserve its capacity twice for turn it never uses.
+##   In frame arenas they would reserve their capacity twice for turn that they never use.
 ## Backing storage is plain global array, not runtime allocation.
 ##   Reserving block costs one line in binary's data segment.
 ##   Every arena is exhausted by `doAssert` rather than by growing.

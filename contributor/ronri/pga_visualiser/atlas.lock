@@ -8,8 +8,8 @@
     },
     "tallier": {
       "dir": "$deps/tallier",
-      "url": "https://github.com/mraxilus/delegations?subdir=curator%2Ftallier",
-      "commit": "d4dcaa89ee0332675a9e368fb5102632f1dca326",
+      "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fcommon%2Ftallier",
+      "commit": "9d8d4635b3d73061a8aee0ff0bdd8a04ac8838f8",
       "version": ""
     }
   },
@@ -19,13 +19,16 @@
     "#   It sits three directories inside replications repository, and Atlas clones whole",
     "#   repositories, so path names subdirectory rather than checkout root; `atlas.lock`",
     "#   records directory name, which Atlas derives from clone URL.",
-    "#   Tallier is folder `curator/tallier` of this repository, which Atlas clones whole too.",
+    "#   Tallier is folder `contributor/common/tallier` of this repository, cloned whole by Atlas too.",
+    "#   Glazier is folder of same clone, so its path stands beside that of tallier.",
+    "#     One commit in lock serves both.",
     "#   Metric is project-wide rather than per entry point: this visualiser is of rigid",
     "#   geometric algebra in four dimensions, and every target, test and front-end wants that",
     "#   one algebra (Article II.1). Capacities stay per entry point, since tests vary them.",
     "",
     "--path:\"dependencies/replications/lengyel/projective_geometric_algebra_illuminated\"",
-    "--path:\"dependencies/tallier/curator/tallier/src\"",
+    "--path:\"dependencies/tallier/contributor/common/glazier/src\"",
+    "--path:\"dependencies/tallier/contributor/common/tallier/src\"",
     "--define:\"pga.dimensions=4\"",
     "--define:\"pga.is_conformal=false\"",
     "",
@@ -39,7 +42,7 @@
     "content": [
       "# Package description read by Atlas and nimble; requirements live here (Article II.8).",
       "",
-      "version = \"0.1.41\"",
+      "version = \"0.1.43\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Interactive visualiser of rigid geometric algebra objects and operations.\"",
       "license = \"Prosperity-3.0.0\"",
@@ -55,9 +58,11 @@
       "#     That series first lexes seven operator characters (Nim pull request 26074).",
       "#     Library's head spells its operators with them.",
       "#   See PROVENANCE.md, Dependencies and vendoring.",
+      "# Tallier stands in this repository, and its clone holds glazier too, which opens window.",
+      "#   So one requirement serves both, and `nim.cfg` names folder of each.",
       "requires \"nim == 2.4.4\"",
       "requires \"https://gitlab.com/mraxilus/replications#681633c\"",
-      "requires \"tallier#d4dcaa89ee0332675a9e368fb5102632f1dca326\"",
+      "requires \"tallier#9d8d4635b3d73061a8aee0ff0bdd8a04ac8838f8\"",
       ""
     ]
   },

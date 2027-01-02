@@ -15,14 +15,12 @@ import ../../src/pga_visualiser/[
   neighbourhood, objects, orrery, outline, picking, scene, selection, shown, starfield, storyboard,
   tessellate, wording,
 ]
-# Arena, PNG encoder and GIF encoder are desktop-only.
-#   Each binds C entry point JS backend has none of.
-#   Their own suites are guarded to match, below.
-#   `std/endians` joins them because only desktop cases build scene-file bytes by hand.
+# Arena is desktop-only, and its own suite is guarded to match, below.
+#   `std/endians` joins it because only desktop cases build scene-file bytes by hand.
 #     They write format's own byte order rather than host's.
 when not defined(js):
   import std/endians
-  import ../../src/desktop/[arena, gif, image]
+  import ../../src/desktop/arena
 # Re-exported, so each suite module imports this one module and names nothing twice.
 export
   math, options, os, random, sets, strformat, strutils, tables, unicode, unittest,
@@ -30,7 +28,7 @@ export
   neighbourhood, objects, orrery, outline, picking, scene, selection, shown, starfield, storyboard,
   tessellate, wording
 when not defined(js):
-  export arena, endians, gif, image
+  export arena, endians
 
 randomize(0)
 
