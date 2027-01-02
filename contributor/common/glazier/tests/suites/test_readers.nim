@@ -251,6 +251,27 @@ suite "Internal: What Stands in Frame":
     check chosen == 3 and controls.standing.mapIt(it.form).count(FormStanding.Entry) == 0
 
 
+  test "what is declared first of all holds and is held as any other":
+    # Cut around first control has no name, and list that stands first gives its entries one.
+    var
+      controls: Controls
+      lists: Lists
+    for _ in 1..3:
+      controls.begin(HEIGHT, SECONDS_FRAME)
+      discard lists.choose(controls, "unit", (20.0, 20.0, 100.0, 20.0), ["one"], 0)
+      discard lists.open(controls, (600.0, HEIGHT), 20)
+      controls.finish
+      controls.unfold("unit")
+    check controls.standing.mapIt(it.toLine) == [
+      "List unit 0, focused", "Entry unit 0 in unit 0, chosen, lit"
+    ]
+    controls.begin(HEIGHT, SECONDS_FRAME)
+    controls.cut((0.0, 0.0, 50.0, 50.0)):
+      discard controls.press("one", (0.0, 0.0, 20.0, 20.0))
+    controls.finish
+    check controls.standing.mapIt(it.toLine) == ["Control Button one 0"]
+
+
 
 suite "Internal: What Reader Asks":
   test "each ask leaves each control as the page of Chromium left it":

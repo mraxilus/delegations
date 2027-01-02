@@ -824,7 +824,7 @@ suite "Internal: Fields":
       page.frame
       if page.ends == "f": ended = i
       if page.button.is_pressed: pressed = i
-    check ended in 1..<pressed and pressed <= 5  # Free frame follows each one that had acts.
+    check (ended, pressed) == (3, 5)  # Free frame follows each one that had acts.
     check page.button.is_focused and not page.button.is_ringed
 
 
