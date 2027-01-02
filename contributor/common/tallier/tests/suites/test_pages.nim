@@ -12,7 +12,9 @@ type Stage {.pure.} = enum Pick, DrawAll
   ## Define stages of suite.
 
 
-const FRAMES_TIED = 200  ## Count frames that open in same step of clock as task that draws them.
+const
+  FRAMES_TIED = 200  ## Count frames that open in same step of clock as task that draws them.
+  STARTS_SEARCHING = 4  ## Count starts that search for step of clock, as `STARTS_STEP` bounds them.
 
 
 var
@@ -95,16 +97,25 @@ suite "Internal: Pages":
 
   test "start copies no list, however many readings importer keeps":
     # Found by `curator/teacher` on 2026-12-31: press that started tally copied 542,879 values.
-    var
-      tally: Tally[Stage]
-      copies: seq[int]
-    for rows in [1, 500, 500, 2]:
+    # First starts of tally also search for step of clock, and keep it, so they are held apart.
+    proc countCopies(tally: var Tally[Stage], rows: int): int =
+      ## Start tally that keeps so many frames, and give what that copied.
       tally.keep(Unit.Frame, rows = rows)
       hookCopies()
       tally.start(is_counting = false)
-      copies.add unhookCopies()
+      result = unhookCopies()
       tally.stop
-    check copies.min == copies.max
+
+    var
+      kept: Tally[Stage]
+      first, later: seq[int]
+    for _ in 1..STARTS_SEARCHING: discard kept.countCopies(1)
+    for rows in [1, 500, 500, 2]:
+      var fresh: Tally[Stage]
+      first.add fresh.countCopies(rows)
+      later.add kept.countCopies(rows)
+    check first.min == first.max
+    check later.min == later.max
 
 
   test "tally that takes times alone leaves routine that copies as it stands":
