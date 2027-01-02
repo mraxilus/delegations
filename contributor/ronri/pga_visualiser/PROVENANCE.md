@@ -1361,8 +1361,7 @@ is the middle one of five runs in turn, over 400 frames of the opening scene (20
 
 The suite `Look` holds the heights that the browser gave to 14 sizes of letters, and the sizes that
 it cut at 1.25. The suite of glazier holds how the window stands on its screen. **Unverified**: a
-real dense
-screen, two screens of unlike scale, and macOS.
+real dense screen, two screens of unlike scale, and macOS.
 
 
 ## Ink of the window
@@ -2446,25 +2445,25 @@ window).
 
 ## Desktop front-end
 
-**Glazier opens the window, and this project binds neither SDL3 nor OpenGL.** `glazier` is the
+**Glazier opens the window, and binds SDL3 and OpenGL for this project.** `glazier` is the
 project of this repository for a program with a window. It gives the window, its events, its scale
 and the dialog of a file. It also writes each picture, film and scene. Its record holds why each
 part is as it is. Dear ImGui and AccessKit take the handles of that window, `window.handle` and
 `window.context`.
 
-**AccessKit alone is bound here**, since it owns what a screen reader asks. `accesskit.nim` declares
+**AccessKit is bound here**, since it owns what a screen reader asks. `accesskit.nim` declares
 only the symbols called, each through the header of the library. The library flag sits in the module
 that needs it, and never in configuration.
 
-Two calls of SDL3 stand here, because glazier makes neither:
+Two things of SDL3 that glazier has not stand here:
 
-- `HINT_CLICK_FOCUS`, which lets a click from another program act at once (Window for Windows). It
-  stands here until glazier sets it;
-- `outside.stayOnTop`, which the one run that moves the mouse of the system asks for.
+- the hint `HINT_CLICK_FOCUS`, which lets a click from another program act at once (Window for
+  Windows). It stands here until glazier sets it;
+- the call under `outside.stayOnTop`, for the one run that moves the mouse of the system.
 
 **A frame that no screen waits for waits by the clock.** `window.present` does so where the driver
 waits for none, and where the window is minimised. Else the loop takes a whole core for nobody. A
-scripted run never shows its window, so none of its frames waits.
+run with `--hidden` never shows its window, so none of its frames waits.
 
 **Dear ImGui is reached through C entry points, because there is no symbol to bind.** Its interface
 is C++ with overloads, default arguments and namespaces, and the `cpp` backend of Nim imports none
@@ -6326,10 +6325,16 @@ or read says so, and the scene stands.
 
 **The window says that a file is saved only once the system has each byte of it.**
 `glazier/saves` writes each scene, picture and film that the window saves. It writes a second file
-beside the path, and that one takes the place of the old file at the end. So the old file stands
-while a save runs, after one that the disk refuses, and where the program is killed. The record of
-glazier holds what it does with a link, a pipe and a file that is read-only. Cost: room on the disk
-for both files at once.
+beside the path, and a rename puts that one in the place of the old file. So the old file stands
+whole until then, also where the disk refuses the new one or the program is killed.
+
+A rename would lose a second name, another owner or an attribute of the old file. There the second
+file is copied over the old one, and a program killed during that copy leaves the two mixed. The
+record of glazier, Saves, gives each case. It costs:
+
+- room on the disk for both files at once;
+- a wait for the disk itself (`fsync`), inside the frame of the save;
+- a file `glazier_1.part` beside the path, where the program is killed.
 
 The page needs none of this: the browser saves a download, and answers for it.
 
@@ -6347,9 +6352,9 @@ parsers read hand-built files of versions 1 and 2 alike, and refuse a file one v
 ordinal 15 in version 1. The version-6 fold is pinned per ordinal.
 
 `Saving` holds what the window says of a save in four places. They are a full disk, a pipe, a link,
-and a file that cannot be written. The last one needs an ordinary user, and skips for root.
-`--drive-load`
-saves a scene and a picture into a folder that does not stand.
+and a file that cannot be written or read. The last one needs an ordinary user, and skips for root.
+It passes as an ordinary user too (2027-01-02). `--drive-load` saves a scene and a picture into a
+folder that does not stand.
 
 Verified by watching: the seeds arrive over 0.480 s, and the sixteen of the demo over 1.84 s in the
 browser. Verified by `suites.nim`: the on-disk bytes of a known float, and the magic of each scene
@@ -7388,7 +7393,7 @@ held together only where both run. It keeps 4 history steps, because the History
 the backend. Measured on Node 22 on 2026-09-24, its run took 48 s against 162 s at the default, and
 the orrery still runs. The reduced row makes any constant tuned to the default fail, and `LABEL_MAX`
 at 12 is under several labels that the suite constructs. Cases that need C, such as `snprintf`, the
-encoders, the arena, and save and load, guard themselves with `when not defined(js)`.
+arena, and save and load, guard themselves with `when not defined(js)`.
 
 A case that walks every pair of handles at 10,000 objects runs ten minutes without output, so the
 suite gathers the joiners once instead. Each JS entry point declares `targets: "js"` and no command
