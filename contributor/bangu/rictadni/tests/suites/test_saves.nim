@@ -112,9 +112,13 @@ suite "Internal: Saves":
   test "save keeps rights of old file, and new one gets those that person gives new files":
     let path = directory / "rights"
     for mode in RIGHTS:
+      # File that its owner may not write is refused; root may write each one.
+      let is_refused = (mode and 0o200) == 0 and geteuid() != 0
+      checkpoint mode.toOct(3)
       writeFile(path, "old")
       check chmod(cstring(path), Mode(mode)) == 0
-      check path.problem("new") == "" and readFile(path) == "new"
+      check path.problem("new") == (if is_refused: "Permission denied" else: "")
+      check readFile(path) == (if is_refused: "old" else: "new")
       check path.rights == mode
       removeFile(path)
     let mask = umask(Mode(0o022))
