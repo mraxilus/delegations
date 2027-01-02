@@ -23,10 +23,10 @@
 
 {.experimental: "strictFuncs".}
 
-import std/unicode
+import std/[math, unicode]
 
 when not defined(js):
-  import std/[math, options]
+  import std/options
 
   import ./[outlines, scripts, texts]
 
@@ -62,9 +62,8 @@ type  #  Define style of text, and line that is laid out.
   Line* = object  ## Define line that is laid out, whose room grows to longest one, once.
     letters: seq[Letter]
     width, width_fitting, height, baseline: float
-    size, scale: float  ## Hold size that letters are drawn at, and scale of screen.
-    size_asked: float
-      ## Hold size before it was cut to 1/64 of pixel, from which turn cuts its own.
+    size, scale: float
+      ## Hold size of letters before it is cut to 1/64 of pixel, and scale of screen.
     signs: seq[tuple[letter: Rune, script: Script]]
       ## Hold what each letter was in text while line is laid out.
     glyphs: seq[uint16]  ## Hold glyphs of one run of it then.
@@ -79,11 +78,11 @@ func width*(line: Line): float = line.width
 func height*(line: Line): float = line.height
   ## Read height of its box.
 
-func size*(line: Line): float = line.size
+func size*(line: Line): float = floor(line.size * 64) / 64
   ## Read size that its letters are drawn at, in pixels of screen, as `sizeDrawn` gives it.
 
-func sizeAsked*(line: Line): float = line.size_asked
-  ## Read that size before it was cut to 1/64 of pixel, for letters that turn.
+func sizeAsked*(line: Line): float = line.size
+  ## Read that size before it is cut to 1/64 of pixel, from which turn cuts its own.
 
 func scale*(line: Line): float = line.scale
   ## Read scale of screen that it was laid out for.
@@ -262,7 +261,7 @@ when not defined(js):
     ##   Longer than sixty lines: runs, letters in them and their places walk same lists.
     line.choose(faces, style, text)
     let size_cut = float(style.sizeCut(scale))
-    (line.size, line.size_asked, line.scale) = (style.sizeDrawn(scale), size_cut, scale)
+    (line.size, line.scale) = (size_cut, scale)
     let
       size_drawn = style.sizeDrawn(scale)
       spacing = trunc(

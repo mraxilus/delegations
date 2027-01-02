@@ -43,12 +43,14 @@ when not defined(js):
 
     Stay* {.pure.} = enum Kept, Moving  ## Define where coverage stays: for long, or for few frames.
 
+    Tint = array[4, uint16]  ## Define colour as card adds it up: lights times alpha, then alpha.
+
     Quad* = object  ## Define one box that card draws, laid out as shader reads it.
       box*: array[4, int16]
       texel*: array[2, uint16]
       kind*: array[4, uint8]  ## Hold steps across and down, and store; last one fills up.
       second*: array[2, uint16]  ## Hold way to coverage of border; last one fills up.
-      ground*, border*: array[4, uint16]  ## Hold lights times alpha, and alpha.
+      ground*, border*: Tint
 
     Act* {.pure.} = enum Quads, Picture, Begin, Finish  ## Define what card does at one step.
 
@@ -162,7 +164,7 @@ when not defined(js):
     Colour(red: colour.red, green: colour.green, blue: colour.blue, alpha: 1)
 
 
-  func toShares(colour: Colour): array[4, uint16] =
+  func toTint(colour: Colour): Tint =
     ## Give colour as card adds it up: lights times alpha, then alpha.
     let alpha = colour.alpha.toShare
     for i, light in [colour.red, colour.green, colour.blue, 1.0]:
@@ -175,8 +177,8 @@ when not defined(js):
     page: int;
     bounds: Bounds;
     x, y, step_x, step_y: int;
-    ground: Colour;
-    border = Colour();
+    ground: Tint;
+    border = default(Tint);
     second = 0;
   ) =
     ## Draw box whose coverage starts at pixel of page, as far as cut lets it show.
@@ -196,15 +198,15 @@ when not defined(js):
       ],
       kind: [uint8(step_x), uint8(step_y), uint8(ord(stay)), 0],
       second: [uint16(second), 0],
-      ground: ground.toShares,
-      border: border.toShares,
+      ground: ground,
+      border: border,
     )
 
 
   func addFlat(plan: var Plan, bounds: Bounds, colour: Colour) =
     ## Draw box that is full, by corner of page.
     plan.stores[Stay.Kept].begin
-    plan.addQuad(Stay.Kept, plan.stores[Stay.Kept].count - 1, bounds, 0, 0, 0, 0, colour)
+    plan.addQuad(Stay.Kept, plan.stores[Stay.Kept].count - 1, bounds, 0, 0, 0, 0, colour.toTint)
 
 
   func addTiles(
@@ -212,10 +214,11 @@ when not defined(js):
     stay: Stay;
     tiles: Slice[int];
     x, y: int;
-    ground: Colour;
-    border = Colour();
+    ground: Tint;
+    border = default(Tint);
   ) =
     ## Draw patch whose own place is counted from this pixel of screen.
+    ##   It takes colours as card does, since many patches share one, and each light takes math.
     for rank in tiles:
       let
         tile = plan.stores[stay].tile(rank)
@@ -247,8 +250,14 @@ when not defined(js):
     SPREAD_MOST = 20_000.0
       ## Bound spread of shadow, which then covers any window around its box, and border of drawing.
 
-  type Piece = tuple[shown, wide, first, inked: int]
-    ## Define part of side: first pixel that it shows and count, then first one inked and count.
+  type  #  Define where box stands, and in what parts its sides are inked.
+    Edges = object  ## Define box by whole pixels that it touches, and by its edges in those.
+      box: Frame
+      within: Box
+      is_whole: bool  ## Tell whether it stands on whole ones, so nothing has to ask its edges.
+
+    Piece = tuple[shown, wide, first, inked: int]
+      ## Define part of side: first pixel that it shows and count, then first one inked and count.
 
 
   func mix(digest: var uint64, value: float) =
@@ -306,6 +315,7 @@ when not defined(js):
       has_blocks = (1 + ord(has_second)) * (2 * corner + 1) >= SIDE_PAGE
       seen = plan.cuts[^1]
       (from_x, from_y) = (x + region.left, y + region.top)
+      (ground_tint, border_tint) = (ground.toTint, border.toTint)
 
     template store: untyped = plan.stores[Stay.Moving]
       ## Name where coverage of boxes stays.
@@ -326,7 +336,7 @@ when not defined(js):
             key_piece.path.mix float(first_x)
             key_piece.path.mix float(first_y)
             if store.find(key_piece, tiles):
-              plan.addTiles(Stay.Moving, tiles, x, y, ground, border)
+              plan.addTiles(Stay.Moving, tiles, x, y, ground_tint, border_tint)
               continue
             begun = store.rank
           let piece {.inject.} = Patch(
@@ -342,9 +352,9 @@ when not defined(js):
             has_second,
           )
           if has_blocks:
-            plan.addTiles(Stay.Moving, store.keep(key_piece, begun), x, y, ground, border)
+            plan.addTiles(Stay.Moving, store.keep(key_piece, begun), x, y, ground_tint, border_tint)
       if not has_blocks: tiles = store.keep(key, begun)
-    if not has_blocks: plan.addTiles(Stay.Moving, tiles, x, y, ground, border)
+    if not has_blocks: plan.addTiles(Stay.Moving, tiles, x, y, ground_tint, border_tint)
 
 
   func radiusSpread*(radius, spread: float; width, height: int): float =
@@ -356,39 +366,40 @@ when not defined(js):
     radius + spread * (1 - pow(1 - radius / spread, 3) * (1 - pow(coverage, 3)))
 
 
-  func toBox(frame: Frame, across = 0.0, down = 0.0): Box =
-    ## Give box by its edges, so far on from whole pixels.
-    Box(
-      left: float(frame.x) + across,
-      top: float(frame.y) + down,
-      right: float(frame.x + frame.width) + across,
-      foot: float(frame.y + frame.height) + down,
+  func toEdges(box: Frame): Edges =
+    ## Give box that stands on whole pixels by its edges.
+    Edges(box: box, within: Box(right: float(box.width), foot: float(box.height)), is_whole: true)
+
+
+  func toEdges(box: Box): Edges =
+    ## Give box that stands anywhere by whole pixels that it touches, and its edges in those.
+    let (left, top) = (floor(box.left), floor(box.top))
+    Edges(
+      box: (int(left), int(top), int(ceil(box.right - left)), int(ceil(box.foot - top))),
+      within: Box(
+        left: box.left - left,
+        top: box.top - top,
+        right: box.right - left,
+        foot: box.foot - top,
+      ),
     )
 
 
-  func standing(edges: Box): tuple[box: Frame, within: Box] =
-    ## Give whole pixels that box touches, and where its edges stand in those.
-    let (left, top) = (floor(edges.left), floor(edges.top))
-    result.box = (int(left), int(top), int(ceil(edges.right - left)), int(ceil(edges.foot - top)))
-    result.within = Box(
-      left: edges.left - left,
-      top: edges.top - top,
-      right: edges.right - left,
-      foot: edges.foot - top,
-    )
-
-
-  func mixEdges(digest: var uint64, box: Frame, within: Box) =
+  func mix(digest: var uint64, edges: Edges) =
     ## Add to digest where edges stand between two pixels; box on whole ones adds nothing.
-    if within == Box(right: float(box.width), foot: float(box.height)): return
+    if edges.is_whole: return
+    let within = edges.within
     for place in [within.left, within.top, within.right, within.foot]: digest.mix(place)
 
+  func cut(edge, radius: float): float = (if radius > 0: edge else: floor(edge + 0.5))
+    ## Round edge of sharp box to whole pixel, since browser cuts that out of its shadow so.
 
-  proc addShadow(plan: var Plan, edges: Box, style: StyleBox, radius: float) =
+
+  proc addShadow(plan: var Plan, edges: Edges, style: StyleBox, radius: float) =
     ## Draw shadow of box, and leave out what lies under box, as browser does.
     ##   Under opaque box it leaves out one pixel less on each side, so no ground shows between.
     let
-      (box, within) = edges.standing
+      (box, within) = (edges.box, edges.within)
       shadow = style.shadow
       (x, y) = (shadow.x.orZero * plan.scale, shadow.y.orZero * plan.scale)
       spread = min(shadow.spread.orZero * plan.scale, SPREAD_MOST)
@@ -416,7 +427,7 @@ when not defined(js):
       region = Patch(left: left, top: top, width: width - more.width, height: height - more.height)
     var digest = 0'u64
     for value in [x, y, spread, radius_shadow, inset]: digest.mix(value)
-    digest.mixEdges(box, within)
+    digest.mix(edges)
     let
       key = Key(
         kind: Kind.Shadow,
@@ -428,11 +439,7 @@ when not defined(js):
       )
       (right, foot) = (within.right - float(more.width), within.foot - float(more.height))
 
-    func cut(place: float): float =
-      ## Round edge of sharp box to whole pixel, since browser cuts it out of shadow so.
-      if radius - inset > 0: place else: floor(place + 0.5)
-
-    let
+      radius_hole = max(0.0, radius - inset)
       cast_shadow = Box(
         left: within.left + x - spread,
         top: within.top + y - spread,
@@ -440,12 +447,11 @@ when not defined(js):
         foot: foot + y + spread,
         radius: radius_shadow,
       )
-      radius_hole = max(0.0, radius - inset)
       hole = Box(
-        left: cut(within.left + inset),
-        top: cut(within.top + inset),
-        right: cut(right - inset),
-        foot: cut(foot - inset),
+        left: (within.left + inset).cut(radius_hole),
+        top: (within.top + inset).cut(radius_hole),
+        right: (right - inset).cut(radius_hole),
+        foot: (foot - inset).cut(radius_hole),
         radius: radius_hole,
       )
     plan.addFramed(
@@ -460,18 +466,23 @@ when not defined(js):
 
 
   proc addRound(
-    plan: var Plan; edges: Box; kind: Kind; radius, amount: float; ground: Colour; border = Colour()
+    plan: var Plan;
+    edges: Edges;
+    kind: Kind;
+    radius, amount: float;
+    ground: Colour;
+    border = Colour()
   ) =
     ## Draw box by its edges: all of it, its border, or both where they share one edge.
     ##   `amount` is how far box keeps off its edge, or how thick border is.
-    let (box, place) = edges.standing
+    let (box, place) = (edges.box, edges.within)
     var digest = 0'u64
     let
       is_sharp = kind == Kind.Border and radius <= 0
       is_thin = kind == Kind.Border and amount <= 1 and not is_sharp  # Ink holds alpha of colour.
     if is_thin: digest.mix(ground.alpha)
     if kind == Kind.Under: digest.mix(border.alpha)
-    digest.mixEdges(box, place)
+    digest.mix(edges)
     let
       # Curve that ends between two pixels leaves trace past its edge, and page shows it.
       #   Page cuts box whose border lets background through to its edge, so that one shows none.
@@ -552,7 +563,7 @@ when not defined(js):
       else: plan.area.inkBox(piece, within, plan.pixels)
 
 
-  proc addMoved(plan: var Plan; edges: Box; radius, thickness: float; ground, border: Colour) =
+  proc addMoved(plan: var Plan; edges: Edges; radius, thickness: float; ground, border: Colour) =
     ## Draw box whose edges stand between two pixels, and its border inside them.
     # Keep background off round border alone, as where box stands on whole pixels.
     if radius > 0 and ground.alpha > 0 and thickness > 0 and border.alpha < 1:
@@ -570,13 +581,25 @@ when not defined(js):
     ##       takes them on from there, as `translate` of page does, to between two pixels too.
     ##   Border stands within box, as `box-sizing: border-box` has it.
     var box = frame.frameDrawn(plan.scale)
-    let
-      (ground, border) = (style.ground, style.border)
-      (across, down) = (moved.x.orZero * plan.scale, moved.y.orZero * plan.scale)
+    let (ground, border) = (style.ground, style.border)
     if box.width <= 0 or box.height <= 0: return
-    if not (abs(across) + abs(down) < PLACE_SHOWN_MOST): return
-    box.x += int(floor(across))
-    box.y += int(floor(down))
+    var edges = box.toEdges
+    if moved != Place():
+      # Take box on by whole pixels first, so one that ends on such is drawn as any other.
+      let
+        (across, down) = (moved.x.orZero * plan.scale, moved.y.orZero * plan.scale)
+        (more_across, more_down) = (across - floor(across), down - floor(down))
+      if not (abs(across) + abs(down) < PLACE_SHOWN_MOST): return
+      (box.x, box.y) = (box.x + int(floor(across)), box.y + int(floor(down)))
+      edges = box.toEdges
+      if more_across != 0 or more_down != 0:
+        let (left, top) = (float(box.x) + more_across, float(box.y) + more_down)
+        edges = toEdges(Box(
+          left: left,
+          top: top,
+          right: left + float(box.width),
+          foot: top + float(box.height),
+        ))
     let
       side = min(box.width, box.height)
       radius = clamp(style.radius.orZero * plan.scale, 0.0, side / 2)
@@ -584,9 +607,8 @@ when not defined(js):
       thickness = if thick > 0 and border.alpha > 0: max(1, int(thick)) else: 0
       (is_grounded, is_bordered) = (ground.alpha > 0, thickness > 0)
       edge = box.toBounds
-      edges = box.toBox(across - floor(across), down - floor(down))
     if style.shadow.colour.alpha > 0: plan.addShadow(edges, style, radius)
-    if edges != box.toBox:
+    if not edges.is_whole:
       plan.addMoved(edges, radius, float(thickness), ground, border)
       return
 
@@ -639,13 +661,15 @@ when not defined(js):
       thickness = min(style.thickness.orZero * plan.scale, SPREAD_MOST)
       half = thickness / 2
     if side <= 0: return
-    if style.ground.alpha > 0: plan.addRound(edges, Kind.Box, radius, 0, style.ground)
+    if style.ground.alpha > 0: plan.addRound(edges.toEdges, Kind.Box, radius, 0, style.ground)
     if thickness > 0 and style.border.alpha > 0: plan.addRound(
-      Box(
-        left: edges.left - half,
-        top: edges.top - half,
-        right: edges.right + half,
-        foot: edges.foot + half,
+      toEdges(
+        Box(
+          left: edges.left - half,
+          top: edges.top - half,
+          right: edges.right + half,
+          foot: edges.foot + half,
+        )
       ),
       Kind.Border,
       if radius > 0: radius + half else: 0.0,
@@ -716,6 +740,7 @@ when not defined(js):
     let
       (size, scale) = (line.size, plan.scale)
       level = levelInk(colour.red.toShare, colour.green.toShare, colour.blue.toShare)
+      tint = colour.toTint
       # What moves text takes it on from where it stands on screen, so that is rounded first.
       left = floor(x * scale * 64) / 64
       across = float32(moved.x * scale)
@@ -752,7 +777,7 @@ when not defined(js):
             plan.area.inkHalo(patch, plan.outline, placing, reach, level, plan.pixels)
           else: plan.area.inkLetter(patch, plan.outline, placing, level, plan.pixels)
         tiles = plan.stores[Stay.Kept].keepPatch(key, patch, plan.pixels)
-      plan.addTiles(Stay.Kept, tiles, at, baseline, colour)
+      plan.addTiles(Stay.Kept, tiles, at, baseline, tint)
 
 
   func rounded(place: float, is_whole: bool): tuple[at: int, quarter: Quarter] =
@@ -783,6 +808,7 @@ when not defined(js):
       (size, scale) = (line.size, plan.scale)
       turn = floorMod(turn, 360.0)
       level = levelInk(colour.red.toShare, colour.green.toShare, colour.blue.toShare)
+      tint = colour.toTint
       (cosine, sine) = turn.sinesTurn
       (is_level, is_upright) = (sine.relaxed == 0, cosine.relaxed == 0)
       # Page sets corner of what it turns on whole pixel, and then place about which it turns.
@@ -819,7 +845,7 @@ when not defined(js):
         if plan.pixels.len > 0:
           plan.area.inkLetter(patch, plan.outline, placing, level, plan.pixels)
         tiles = plan.stores[Stay.Moving].keepPatch(key, patch, plan.pixels)
-      plan.addTiles(Stay.Moving, tiles, at_x.at, at_y.at, colour)
+      plan.addTiles(Stay.Moving, tiles, at_x.at, at_y.at, tint)
 
 
   proc addShade*(
@@ -1026,7 +1052,7 @@ when not defined(js):
       plan.ink(way, shown.patch)
       store.keepPatch(key_shown, shown.patch, plan.pixels)
     if store.find(key_shown, tiles):
-      plan.addTiles(Stay.Moving, tiles, x, y, colour)
+      plan.addTiles(Stay.Moving, tiles, x, y, colour.toTint)
       return
 
     # Find which blocks show, since line goes on to other part of itself.
@@ -1066,7 +1092,13 @@ when not defined(js):
     # Draw what shows, in order that stands for every frame.
     for down in blocks.top..<blocks.foot:
       for across in blocks.left..<blocks.right:
-        if store.find(key(across, down), tiles): plan.addTiles(Stay.Moving, tiles, x, y, colour)
+        if store.find(key(across, down), tiles): plan.addTiles(
+          Stay.Moving,
+          tiles,
+          x,
+          y,
+          colour.toTint
+        )
 
 
   proc addPoints(

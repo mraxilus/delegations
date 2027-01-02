@@ -69,8 +69,8 @@ type  #  Define letter, and where it stands.
       ## Tell whether letter points down where it pointed right, as mark of open section does.
       ##   Quarter then moves it down.
     quarter_down*: Quarter  ## Move letter down too, which one turned any other way takes.
-    turn: tuple[across, down: float32]
-      ## Hold where its line goes for each pixel, as `toPlacing` gives it; none is upright.
+    is_free: bool  ## Tell whether `toPlacing` turned it, whose `turn` counts then.
+    turn: tuple[across, down: float32]  ## Hold where its line goes for each pixel.
 
 static:
   doAssert sizeof(StepOutline) == 14,
@@ -156,6 +156,7 @@ when not defined(js):
     # Leave upright letter as it is, since browser does no math there.
     if sine == 0 and cosine > 0: return Placing(
       scale: size.cut / float(units),
+      is_free: true,
       turn: (1'f32, 0'f32)
     )
 
@@ -179,6 +180,7 @@ when not defined(js):
       part = 1 / size_turned
     Placing(
       scale: float(size_turned).cut / float(units),
+      is_free: true,
       turn: (across * part, down * part),
     )
 
@@ -213,7 +215,7 @@ when not defined(js):
   func toPlace(placing: Placing, at: tuple[x, y: int]): Point =
     ## Place point from its parts of pixel, turned where asked; both fit `float32` exactly.
     let phase = placing.quarter / QUARTERS
-    if placing.turn != (0'f32, 0'f32):
+    if placing.is_free:
       # Browser turns point once it is rounded, and rounds it no more.
       let
         (x, y) = (float32(at.x / POINTS), float32(-at.y / POINTS))
