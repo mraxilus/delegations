@@ -196,6 +196,19 @@ proc testButtons(bench: var Bench) =
       x += width
 
 
+proc testPaused(bench: var Bench) =
+  ## Hold what pause leaves in panel.
+  test "list keeps its figures while window is paused, until new ones come or person picks":
+    bench.openAnew
+    bench.step(frames = 60)
+    check SEEN.figures.isSome
+    for is_paused in [true, false]:
+      bench.click("motion")
+      check SEEN.is_paused == is_paused and SEEN.figures.isSome
+    bench.click("picture", ord(Work.Lace))
+    check SEEN.figures.isNone
+
+
 proc testKeysPanel(bench: var Bench) =
   ## Hold way through panel without pointer.
   test "Tab reaches each control in order of page, and keys act on one in focus":
@@ -252,6 +265,11 @@ proc testWheel(bench: var Bench) =
     bench.turnWheel(-3, x, y)
     bench.rest
     check bench.panel.top > 0
+    check abs(PICKED.turn - 0.25) < 1e-9
+    let top = bench.panel.top
+    bench.turnWheel(1, x, 20)  # List stands there, and hands wheel on to controls.
+    bench.rest
+    check bench.panel.top < top
     check abs(PICKED.turn - 0.25) < 1e-9
 
 
@@ -376,7 +394,7 @@ proc testWords(bench: var Bench) =
           check frame.isApart(ring) or frame.isInside(box.frame)
 
 
-  test "press on language changes each word of panel, and title too":  # Choice among languages.
+  test "press on language changes each word of panel":  # Choice among languages.
     bench.openAnew
     program.restore(Picks(faults: {Fault.low..Fault.high}))
     bench.step(frames = 60)
@@ -394,6 +412,16 @@ proc testWords(bench: var Bench) =
       check is_same == (words in names or not words.replace("ms", "").isWords)
     bench.click("language", ord(Language.English))  # Choice among languages.
     bench.click("motion")
+
+
+  test "title takes other language at once, as panel does":  # Choice among languages.
+    bench.openAnew
+    bench.step(frames = 60)
+    for language in [Language.Lojban, Language.English]:
+      bench.seek("language", ord(language))  # Choice among languages.
+      SEEN.seconds_title = 0  # As title that came just now.
+      bench.click("language", ord(language))  # Choice among languages.
+      check bench.title.startsWith(language.windowShown(Work.Attractor, 0, none(float)))
 
 
   test "font faces of window hold each character that it shows, in each language":
@@ -429,6 +457,7 @@ proc testPanel*(bench: var Bench) =
   testPlace()
   bench.openAnew
   testButtons(bench)
+  testPaused(bench)
   testKeysPanel(bench)
   testWheel(bench)
   testLooks()

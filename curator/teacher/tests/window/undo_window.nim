@@ -6,7 +6,7 @@ import std/[sequtils, unittest]
 
 import glazier/sdl3 except Event
 
-import ../../app/timeline
+import ../../app/[timeline, undo_window]
 import ./acts
 
 
@@ -75,4 +75,34 @@ proc testUndo*(bench: var Bench) =
       for at in order:
         bench.click("undo", ord(way))
         check PICKED.now == steps[at]
+    bench.openAnew
+
+
+  test "button takes back turn of wheel, which no step holds yet, and redo then rests":
+    bench.turnWheel(3)
+    bench.step(frames = 2)
+    check Way.Undo.isOpen and not Way.Redo.isOpen
+    bench.click("undo", ord(Way.Undo))
+    check PICKED.turn == 0 and Way.Redo.isOpen and not Way.Undo.isOpen
+    bench.turnWheel(1)
+    bench.step(frames = 2)
+    check Way.Undo.isOpen and not Way.Redo.isOpen
+
+
+  test "key that person holds at slider is one step, and each press of it is one":
+    bench.openAnew
+    for count in 1..3: bench.press(Scancode.Tab)  # Languages, pictures, slider.
+    bench.step(frames = 2)
+    var steps = @[PICKED.turn]
+    for repeats in [8, 0]:
+      for count in 0..repeats:
+        bench.hold(Scancode.ArrowRight, is_repeated = count > 0)
+        bench.step
+      bench.letGo(Scancode.ArrowRight)
+      bench.step(frames = 2)
+      steps.add PICKED.turn
+    check abs(steps[1] - 0.045) < 1e-9 and abs(steps[2] - 0.05) < 1e-9
+    for at in [1, 0]:
+      bench.click("undo", ord(Way.Undo))
+      check PICKED.turn == steps[at]
     bench.openAnew
