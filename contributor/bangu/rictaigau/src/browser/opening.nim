@@ -10,6 +10,12 @@
 ## ni'o le selci'a cu ponse no linji .e no skari
 ##   .i pa valsi cu zvati le stuzi poi `text_layers.nim` cu punji le valsi fi ke'a ca le pamoi pixra
 ##       Verified by `browser/suite_shell.nim`.
+##   .i la'e di'u na jetnu va'o lo lerfu pe la zbalermorna
+##   .i ki'u bo le cmalu samtci na ka'e facki lo du'u pa valsi cu cmene gi'a na lojbo
+##   .i se ki'u bo pa cmene cu ponse lo cmalu karsna
+##   .i ji'a pa glico valsi cu ponse lo drata lerfu
+##   .i le se jdima cu du lo nu su'o valsi cu muvdu su'e `32 px` ca lo nu le samtci cu bredi
+##   .i da'i va'o lo nu le selci'a cu stali lo latmo lerfu ze'a la'e di'u kei ro valsi cu muvdu
 ##   .i le prenu na ka'e ciska ze'a lo nu le samtci na bredi to `contenteditable` toi
 ##   .i ki'u bo le samtci cu basti le selci'a gi'e cirko ro lerfu poi se ciska pu lo nu ri bredi
 
@@ -29,6 +35,9 @@ const
     ## le linji poi le vreji be ro se cuxna cu vasru ke'a va'o lo nu le prenu cu cuxna lo lerfu pe
     ##     la zbalermorna to `#2342` toi
     ##   .i ti na tcidu le vreji sepi'o `settings.nim` ki'u lo nu le samtci cu bilga lo nu cmalu
+    ##   .i pa nu pinka poi vasru ri cu cuxna no da ki'u lo nu le linji na cfari ri
+    ##   .i le se jdima cu du lo nu pa linji poi le prenu cu ciska re kunti stuzi ke'a na se jundi
+    ##       pu lo nu le samtci cu bredi
     ##   .i `tests/suites/test_settings.nim` cu cipra lo du'u le linji cu du le linji pe le vreji
   BREAK = "<span class=\"brk\"></span>"  ## le dacti poi fendi re ju'agri to `.brk` toi
 
@@ -71,8 +80,10 @@ when defined(js):
     HISTORY {.importjs: "history", nodecl.}: JsObject
 
 
-  proc contains(text, part: cstring): bool {.importjs: "#.includes(#)".}
-    ## jdice lo du'u pa selci'a cu vasru `part`
+  proc hasLine(text, part: cstring): bool {.importjs: "(function(t, p) { " &
+      "return t.split('\\n').some(function(l) { return l.trim().indexOf(p) === 0; }); })(#, #)".}
+    ## jdice lo du'u `part` cu krasi pa linji be `text`
+    ##   .i pa linji ka'e fanmo lo nu pinka gi'e ka'e cfari lo kunti stuzi
 
 
   proc main() =
@@ -84,10 +95,10 @@ when defined(js):
     let held = keptAll()
     if held.len > 0: DOCUMENT.getElementById("editor").innerHTML = cstring(plain($held[0].text))
     let settings = storedAt(KEY_SETTINGS)
-    if settings.contains(LINE_LETTERS):
+    if settings.hasLine(LINE_LETTERS):
       var chosen = FONT_FIRST
       for font in Font:
-        if settings.contains(cstring(font.lined)): chosen = font
+        if settings.hasLine(cstring(font.lined)): chosen = font
       DOCUMENT.querySelector("#editor .early").classList.add("no-latin", cstring(chosen.classed))
 
 
