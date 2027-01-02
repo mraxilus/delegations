@@ -169,6 +169,7 @@ type
     BodyRemoved  # Body of routine.
     LinesOther  # Lines in no definition.
     EditWritten  # Edit that does not fit its file, so shown as its author wrote it.
+    EditPartial  # Why edit whose quote stands once still misfits.
     # Proposals: list and graph.
     TabsNamed  # Name of tabs, for screen reader.
     TabMarginalia
@@ -481,6 +482,10 @@ dense form    = each coefficient once, as sum of terms library's tables keep: no
   Message.BodyRemoved: [Language.English: "body removed"],
   Message.LinesOther: [Language.English: "other lines"],
   Message.EditWritten: [Language.English: "as written"],
+  Message.EditPartial: [
+    Language.English:
+      "This edit finds its quote once in the file that the change finds, but not on whole lines."
+  ],
   # Proposals: list and graph.
   Message.TabsNamed: [Language.English: "Proposals"],
   Message.TabMarginalia: [Language.English: "Marginalia"],
@@ -1262,15 +1267,12 @@ func textLinesOther*(keyword: string; language: Language = LANGUAGE_SHOWN): stri
 
 
 func textQuoted*(count: int; language: Language = LANGUAGE_SHOWN): string =
-  ## Say how often edit finds its quote, where that is not once on whole lines.
+  ## Say how often edit finds its quote, where that is not once.
   toShown(
     case language
     of Language.English:
-      if count == 1:
-        "This edit finds its quote 1 time in the file that the change finds, inside a longer line."
-      else:
-        "This edit finds its quote " & countedEnglish(count, "time", "times") &
-            " in the file that the change finds."
+      "This edit finds its quote " & countedEnglish(count, "time", "times") &
+          " in the file that the change finds."
   )
 
 
