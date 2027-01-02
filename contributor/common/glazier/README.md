@@ -276,8 +276,14 @@ proc saveScene(path: string, scene: Scene) =
     same costs little.
   - `StyleBox` holds the background, the border, the corners and the shadow of an element. The
     border stands inside the box, as `box-sizing: border-box` has it.
-  - `addHalo` draws a ring under text, as `stroke` with `stroke-linejoin: round` does. Add the text
-    after it. Where the style sheet has `text-shadow`, a ring is the nearest part here.
+  - `addHalo` draws a ring under text, as `stroke` with `stroke-linejoin: round` does, and
+    `addShade` its soft shadow, as `text-shadow` does. Add the text after either one.
+  - `moved` takes a box or a text on from where it stands, as `transform: translate` does. So a tip
+    can glide, and can end between two pixels. Give a box, its text and its shadow the same way.
+  - `addTextTurned` turns a line about a place in the window, as `rotate` does, by so many degrees
+    clockwise. Letters are inked anew for each other turn, so it is for a mark or a few words.
+  - `addRectangle` draws what `rect` of an `svg` draws: its edges stay between two pixels, and its
+    border stands astride them. So it is for what you measure in your scene.
   - `cut` shows what you add inside a box alone, and `fade` makes one picture of it that lets
     through what is below. One can stand inside the other.
   - Lay a line out again where `followScale` changes the scale. The pane refuses one of another

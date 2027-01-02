@@ -303,6 +303,21 @@ over each other.
   border.** The page lays each part of a line of one pixel or less over the part before it. So the
   ink of both holds the alpha of its colour. Without that, up to 42 of 255 were missing where a line
   turns back, and up to 18 at a round corner.
+- **What a page moves goes from whole pixels to between two.** Chromium sets a box on whole pixels
+  first, and `translate` takes it on from there. So `moved` stands beside the box. Rejected: a box
+  whose edges fall anywhere. Its size would then be a part of a pixel, which no page gives it.
+  - Each sharp edge covers a pixel by 1/256, and a round one goes through the walk of outlines.
+  - A sharp box is cut out of its own shadow by whole pixels even so, and a round one by its curve.
+  - Under a clear border, the page fills a sharp box, lays the border over it, and cuts both by the
+    round edge. Two inks do that here, and the lower one holds how clear the border is.
+- **Text that turns is turned after its points are rounded.** Skia rounds the turn to 1/1,024, and
+  takes out of the size by how much that stretches a letter. Each step stands in `toPlacing`.
+  - A line that goes along an axis stands on whole pixels across it. Any other one stands at
+    quarters both ways.
+  - The page sets the corner of what it turns on a whole pixel first, so text without a turn can
+    stand elsewhere by `addText`.
+- **The shadow of text is placed from where the text stands on the screen**, which is rounded first.
+  Each letter casts its own, so they add up where letters stand close.
 - **A number that is none draws nothing at a place, and counts as zero in a style.** A canvas leaves
   out such a point, and a style sheet drops such a value. It comes at run time, as where a part has
   no size yet and a program divides by it.
@@ -383,10 +398,27 @@ Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01
 | Lines and filled outlines | 66.0 M | 263,225 | 19,947 | 117 | 0 |
 | All of them, in cuts and groups | 61.0 M | 686,712 | 184,698 | 2,114 | 32 |
 
-- **Of the 50 pixels that part by more, 31 make up one letter**, which stands a quarter of a pixel
-  off (Text). The other 19 stand at round corners of six boxes, 13 of them at one box, by up to 38.
-  A round box has other pixels at some places of the page, which Ink names.
-- **The table leaves out each box, shadow and line that crosses a seam of the page.** A page is
+**What moves and what turns was drawn so on 2027-01-02.** Each row holds 216 things, at five scales.
+Those that cross a seam are left out again, but for text, which no seam changes.
+
+| Things | Pixels | Apart by 1 of 255 | By 2 | By 3 to 6 | By more |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Boxes that moved | 2.5 M | 787,239 | 30,122 | 1,548 | 8 |
+| Boxes that moved with their shadows | 3.5 M | 1,028,847 | 39,257 | 3,912 | 2 |
+| Rectangles of a drawing | 2.4 M | 664,610 | 41,538 | 2,294 | 466 |
+| Tips with their text | 1.9 M | 167,088 | 42,824 | 232 | 38 |
+| Text that turned | 80.4 M | 312,725 | 71,042 | 25 | 0 |
+| Text over its soft shadow | 20.3 M | 1,468,565 | 647,893 | 144,886 | 279 |
+
+- **The 466 pixels of rectangles stand at the round corners of six.** A round box has other pixels
+  at some places of the page, which Ink names.
+- **Shadows of letters part by up to 7 where many lie over each other**, since each layer is
+  rounded. Of the 279 pixels past that, 262 stand in six words, each at one letter or its shadow.
+  That letter stands a quarter of a pixel off (inferred), as in one tip.
+- **In the first table, 50 pixels part by more, and 31 of them make up one letter.** It stands a
+  quarter of a pixel off (Text). The other 19 stand at round corners of six boxes, 13 of them at one
+  box, by up to 38.
+- **Both tables leave out each box, shadow and line that crosses a seam of the page.** A page is
   drawn in tiles of 254 pixels, and an outline that crosses an edge of one is walked anew in each.
   Such an outline comes out otherwise there, by up to 82 of 255 in a few pixels. A window has no
   such tiles.
@@ -396,7 +428,7 @@ Random scenes of 640 by 400 pixels were drawn on both at five scales, on 2027-01
 - Cost: no cut with round corners, no dashes, and no colour that changes across a box. No user asked
   for one (repository issue 1986).
 
-### How the card draws it
+## How the card draws a pane
 
 - **Each patch is coverage alone, in one byte for each pixel**, so one letter serves every colour.
   Letters depend on the level of their colour too, as on the page (Ink).
@@ -1862,13 +1894,15 @@ around the shape can reach.
   for its user (Pane over the scene).
 
 *Checked.* These authorities hold it, each in `test_letters.nim` or `test_shapes.nim`. The last
-three are digests of all pixels, whose shapes come from a generator that the suite and a script
+four are digests of all pixels, whose shapes come from a generator that the suite and a script
 share.
 
 - **The area of each shape**, by samples of each pixel. The mean pixel stands at most 0.02 from it,
   where a full one is 1.
 - **Pictures of Chromium**, in `pictures_page.nim`: letters of a font face that is ours, their halos
   and shadows, turned letters, boxes, borders and lines.
+- **400 random letters that Chromium turned**, each eighth one by a quarter of a circle
+  (2027-01-02). Each pixel is that of the page.
 - **1,600 random letters and halos of Chromium, and 1,068 shadows.** The generator doubles points,
   lays curves on one line, and draws ovals and cusps.
 - **1,500 random boxes, borders and shadows of a style sheet**, circles among them.
