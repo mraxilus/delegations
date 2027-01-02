@@ -477,6 +477,10 @@ suite "Internal: Repairs of Examples":
   test "Word that no stage reads is fault before `su` too, which erases only words":
     check "mi broda su mi klama" in "mi klma su mi klama".textsRepaired
     check "mi klma su mi nelci le do".textsRepaired.len == 0
+    for rest in ["su gy", "su gy i"]:
+      let texts = ("klma " & rest).textsRepaired
+      check "broda " & rest in texts
+      check "bu " & rest notin texts
 
 
   test "Repair takes sign as one word, and changes digits of number":
