@@ -1,11 +1,9 @@
 # Program that compares P19 under both compilers
 
-This program prints each selection of a grade and an antigrade. It builds over P19 for Nim 2, and
-over P19 on the port. Two lines are equal where the library gives the same bits.
+This program prints each selection of a grade and an antigrade.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `select.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one there.
+Its name is `select.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write
+the libraries, build this program over each and compare the outputs.
 
 ```nim
 ## Print selection of each grade from each named type, at grade of build time and of run time.

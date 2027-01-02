@@ -1,14 +1,12 @@
 # Program that compares P13 under both compilers
 
-This program prints `⟇⟇~∘` and `transform` over 16 pairs of types. It builds over P13 for Nim 2, and
-over P13 on the port. Two lines are equal where the library gives the same bits.
+This program prints `⟇⟇~∘` and `transform` over 16 pairs of types.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `motor.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one there.
+Its name is `motor.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write the
+libraries, build this program over each and compare the outputs.
 
 ```nim
-## Print transform of each named type by each other one: size, then raw bits.
+## Print transform over 16 pairs of types: size, then raw bits.
 import std/syncio
 import pga
 

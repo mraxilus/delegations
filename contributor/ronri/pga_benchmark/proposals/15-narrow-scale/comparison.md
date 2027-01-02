@@ -1,44 +1,24 @@
 # Program that compares P15 under both compilers
 
-This program prints one narrowing for each number that it takes. It builds over P15 for Nim 2, and
-over P15 on the port. Two runs are equal where the library gives the same bits.
+This program prints one narrowing, for the number that it takes as its argument.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `narrow.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one and the
-line `{.feature: "assumeSync".}` there.
+Its name is `narrow.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write
+the libraries, build this program over each and compare the outputs.
 
 Run it once for each number from 0 to 1 199. A sample that the library refuses ends its run with
 exit code 1.
 
 ```nim
 ## Narrow one sample by number of its case, and print what type keeps; refused one stops program.
-import std/[math, options, os, syncio]
+import std/[os, syncio]
 import pga
 
-{.feature: "assumeSync".}
-
-var STATE = 88172645463325252'u64  ## Hold state of generator, from fixed seed.
 proc next(state: var uint64): float =
   ## Draw number in [0, 1), by xorshift.
   state = state xor (state shl 13)
   state = state xor (state shr 7)
   state = state xor (state shl 17)
   float(state shr 11) / float(1'u64 shl 53)
-
-proc sample(state: var uint64): Coefficient =
-  ## Sample coefficient whose size spans many orders, and is special value now and then.
-  let kind = int(next(state) * 40.0)
-  let sign = if next(state) < 0.5: -1.0 else: 1.0
-  if kind == 0: return Coefficient(Inf * sign)
-  if kind == 1: return Coefficient(NaN)
-  if kind < 14: return Coefficient(0.0)
-  if kind < 22: return Coefficient(sign * pow(10.0, next(state) * 30.0 - 20.0))
-  Coefficient(sign * next(state) * 4.0)
-
-proc nudged(c: Coefficient; scale: float; state: var uint64): Coefficient =
-  ## Move coefficient by about tolerance at scale.
-  c + Coefficient((next(state) * 4.0 - 2.0) * float(TOLERANCE_ABS) * scale)
 
 proc narrowed[A, B: static Bases](m: MultivectorOf[A]; like: MultivectorOf[B]) {.untyped.} =
   ## Narrow sample, and print what type holds; program stops where narrowing refuses it.

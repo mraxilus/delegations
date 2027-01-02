@@ -1,12 +1,9 @@
 # Program that compares P07 under both compilers
 
-This program prints `=~` and `grade` near their bounds. It builds over P07 for Nim 2, and over P07
-on the port. Two lines are equal where the library gives the same bits.
+This program prints `=~` and `grade` near their bounds.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `near.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one and the
-line `{.feature: "assumeSync".}` there.
+Its name is `near.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write the
+libraries, build this program over each and compare the outputs.
 
 ```nim
 ## Print comparison and grade of samples near their bounds, at each named type, special values too.

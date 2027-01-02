@@ -1,12 +1,9 @@
 # Program that compares P11 under both compilers
 
-This program prints `unitize` of single and mixed grades. It builds over P11 for Nim 2, and over P11
-on the port. Two lines are equal where the library gives the same bits.
+This program prints `unitize` of single and mixed grades.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `unit.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one and the
-line `{.feature: "assumeSync".}` there.
+Its name is `unit.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write the
+libraries, build this program over each and compare the outputs.
 
 ```nim
 ## Print unitized samples of each named type: single and mixed grades, and special values.

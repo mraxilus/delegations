@@ -1,12 +1,9 @@
 # Program that compares P16 under both compilers
 
-This program prints `=~` of two types near its bounds. It builds over P16 for Nim 2, and over P16 on
-the port. Two lines are equal where the library gives the same bits.
+This program prints `=~` of two types near its bounds.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `two.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one and the
-line `{.feature: "assumeSync".}` there.
+Its name is `two.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write the
+libraries, build this program over each and compare the outputs.
 
 ```nim
 ## Print comparison of samples of two types near their bounds, in both orders, special values too.

@@ -1,11 +1,11 @@
 # Program that compares P03 under both compilers
 
-This program prints the partner of each grade. It builds over P03 for Nim 2, and over P03 on the
-port. Two lines are equal where the library gives the same bits.
+This program prints the partner of each grade.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `partners.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one there.
+Its name is `partners.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write
+the libraries, build this program over each and compare the outputs.
+
+With `-d:mixed`, it then takes the partner of two grades, which stops it with exit code 1.
 
 ```nim
 ## Print partner of each grade, whole and typed.
@@ -56,4 +56,5 @@ when IS_CONFORMAL:
   for b in Basis:
     if int(b.grade) == 2: g[b] = next(STATE)
   show("even", ⊛g)
+  when defined(mixed): echo ⊛(1.0.e1 + 1.0.e12)  # Two grades have no one partner, so this stops.
 ```

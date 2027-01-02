@@ -1,13 +1,12 @@
 # Program that compares P10 under both compilers
 
-This program prints each function of a homogeneous scalar. It builds over P10 for Nim 2, and over
-P10 on the port. Two lines are equal where the library gives the same bits.
+This program prints each function of a homogeneous scalar.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `pairs.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one there.
+Its name is `pairs.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write the
+libraries, build this program over each and compare the outputs.
 
-Its lines differ in their last places, since Nimony has its own `sin`, `cos` and `exp`.
+Nimony has its own `sin`, `cos` and `exp`, so many lines differ in their last places. Read each part
+back as a 64-bit float, and compare the two at the scale of the larger one.
 
 ```nim
 ## Print each function of homogeneous scalar over grid and samples, as raw bits.
@@ -16,8 +15,10 @@ import pga
 
 proc bits(c: Coefficient): string = (if c != c: "nan" else: $cast[int64](float64(c) + 0.0))
   ## Spell coefficient as its raw bits, where both zeros read alike.
+
 proc text(m: MultivectorScalars): string = bits(m[Basis.scalar]) & "," & bits(m[Basis.scalarAnti])
-  ## Spell both parts of homogeneous scalar, or `none` where it is absent.
+  ## Spell both parts of homogeneous scalar.
+
 proc text(m: Option[MultivectorScalars]): string = (if m.isNone: "none" else: text(m.get))
   ## Spell both parts of homogeneous scalar, or `none` where it is absent.
 

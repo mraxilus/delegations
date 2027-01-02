@@ -1,13 +1,14 @@
 # Program that compares P04 under both compilers
 
-This program prints each operator and alias over each named type. It builds over P04 for Nim 2, and
-over P04 on the port. Two lines are equal where the library gives the same bits.
+This program prints each operator and alias of one operand over each named type. It prints each
+operator of two operands over each named type with a vector on its right, and each alias of two
+operands over two pairs of types.
 
-It stands here as Markdown for the reason that `regress.md` of P21 gives. To run it, save the fence
-below as `typed.nim`. Then build it under each compiler, with `-d:pga.dimensions` and
-`-d:pga.is_conformal` of each algebra. Nim 2 knows no `{.untyped.}`, so leave out each one there.
+Its name is `typed.nim`. `proposals/21-nimony-port/regress.md`, How to run it, says how to write the
+libraries, build this program over each and compare the outputs.
 
-Each proposal above P04 runs this program too. `-d:pairs` adds every pair of named types.
+Each proposal above P04 runs this program too. So its last lines also name each helper that one of
+them hides. `-d:pairs` adds every pair of named types.
 
 ```nim
 ## Print each operator over each named type, and each pair of them: bytes of result, then raw bits.
@@ -23,6 +24,11 @@ proc show[B: static Bases](name: string, m: MultivectorOf[B]) =
   let whole = m.toMultivector
   for b in Basis: line.add " " & bits(whole[b])
   echo line
+
+proc show(name: string, m: Option[MultivectorScalars]) =
+  ## Print value of form that can be absent, or `none`.
+  if m.isSome: show(name, m.get)
+  else: echo name & " none"
 
 var STATE = 88172645463325252'u64  ## Hold state of generator, from fixed seed.
 
@@ -42,8 +48,8 @@ template unary(name: string; T: untyped) {.untyped.} =
   block:
     var m = default(T)
     m.fill(STATE)
-    show(name & " bulk", ∙m)
-    show(name & " weight", ∘m)
+    show(name & " ∙", ∙m)
+    show(name & " ∘", ∘m)
     show(name & " /", /m)
     show(name & " \\", \m)
     show(name & " ~", ~m)
@@ -59,16 +65,37 @@ template unary(name: string; T: untyped) {.untyped.} =
     show(name & " ^∙", ^∙m)
     show(name & " ^∘", ^∘m)
     show(name & " ^", ^m)
+    show(name & " -", -m)
+    show(name & " s+", 2.5 + m)
+    show(name & " +s", m + 2.5)
+    show(name & " s-", 2.5 - m)
+    show(name & " -s", m - 2.5)
     show(name & " s*", 2.5 * m)
     show(name & " *s", m * 2.5)
     show(name & " s∧", 2.5 ∧ m)
+    show(name & " ∧s", m ∧ 2.5)
+    echo name & " =~ " & $(m =~ m) & " " & $(m =~ -m)
+    show(name & " add", m.add(2.5))
     show(name & " attitude", m.attitude)
-    show(name & " reverse", m.reverse)
+    show(name & " complementLeft", m.complementLeft)
+    show(name & " complementRight", m.complementRight)
+    show(name & " dualBulk", m.dualBulk)
+    show(name & " dualWeight", m.dualWeight)
+    show(name & " negate", m.negate)
     show(name & " norm", m.norm)
+    show(name & " normalizeBulk", m.normalizeBulk)
+    show(name & " normalizeWeight", m.normalizeWeight)
+    show(name & " reverse", m.reverse)
+    show(name & " reverseAnti", m.reverseAnti)
+    show(name & " subtract", m.subtract(2.5))
     show(name & " unitize", m.unitize)
     when IS_RIGID:
       show(name & " ∩", ∩m)
       show(name & " ∪", ∪m)
+      show(name & " bulk", m.bulk)
+      show(name & " weight", m.weight)
+      show(name & " normBulk", m.normBulk)
+      show(name & " normWeight", m.normWeight)
       show(name & " support", m.support)
       show(name & " supportAnti", m.supportAnti)
     when IS_CONFORMAL:
@@ -77,12 +104,29 @@ template unary(name: string; T: untyped) {.untyped.} =
       show(name & " |■²", `|■²`m)
       show(name & " |□²", `|□²`m)
       show(name & " |⊘²", `|⊘²`m)
+      show(name & " |■", |■m)
+      show(name & " |□", |□m)
+      show(name & " |⊘", |⊘m)
       show(name & " ⊟", ⊟m)
       show(name & " ⊞", ⊞m)
       show(name & " ⊙", ⊙m)
       show(name & " ⊡", ⊡m)
-      if m.toMultivector.grade.isSome: show(name & " ⊛", ⊛m)
+      if m.toMultivector.grade.isSome:
+        show(name & " ⊛", ⊛m)
+        show(name & " partner", m.partner)
+      show(name & " bulkFlat", m.bulkFlat)
+      show(name & " bulkRound", m.bulkRound)
+      show(name & " carrier", m.carrier)
+      show(name & " carrierCo", m.carrierCo)
       show(name & " center", m.center)
+      show(name & " container", m.container)
+      show(name & " normBulkFlat", m.normBulkFlat)
+      show(name & " normBulkRound", m.normBulkRound)
+      show(name & " normRadius", m.normRadius)
+      show(name & " normWeightFlat", m.normWeightFlat)
+      show(name & " normWeightRound", m.normWeightRound)
+      show(name & " weightFlat", m.weightFlat)
+      show(name & " weightRound", m.weightRound)
 
 template binary(name: string; T, U: untyped) {.untyped.} =
   ## Print each operator of two operands, over sample of each type.
@@ -101,6 +145,8 @@ template binary(name: string; T, U: untyped) {.untyped.} =
     show(name & " ∧☆", m ∧☆ n)
     show(name & " ∨★", m ∨★ n)
     show(name & " ∨☆", m ∨☆ n)
+    show(name & " +", m + n)
+    show(name & " -", m - n)
 
 template aliased(name: string; T, U: untyped) {.untyped.} =
   ## Print each alias of two operands, over sample of each type.
@@ -109,9 +155,22 @@ template aliased(name: string; T, U: untyped) {.untyped.} =
     var n = default(U)
     m.fill(STATE)
     n.fill(STATE)
-    show(name & " wedgeDot", m.wedgeDot(n))
+    show(name & " add", m.add(n))
+    show(name & " contractBulk", m.contractBulk(n))
+    show(name & " contractWeight", m.contractWeight(n))
+    show(name & " dot", m.dot(n))
+    show(name & " dotAnti", m.dotAnti(n))
+    show(name & " expandBulk", m.expandBulk(n))
+    show(name & " expandWeight", m.expandWeight(n))
     show(name & " projectCentral", m.projectCentral(n))
+    show(name & " projectCentralAnti", m.projectCentralAnti(n))
+    show(name & " projectOrthogonal", m.projectOrthogonal(n))
     show(name & " projectOrthogonalAnti", m.projectOrthogonalAnti(n))
+    show(name & " subtract", m.subtract(n))
+    show(name & " wedge", m.wedge(n))
+    show(name & " wedgeAnti", m.wedgeAnti(n))
+    show(name & " wedgeDot", m.wedgeDot(n))
+    show(name & " wedgeDotAnti", m.wedgeDotAnti(n))
 
 template right(name: string; T: untyped) {.untyped.} =
   ## Print operators of type with each named type on its right.
@@ -121,6 +180,7 @@ template right(name: string; T: untyped) {.untyped.} =
   when DIMENSIONS >= 3: binary(name & "x3", T, Multivector3)
   when DIMENSIONS >= 4: binary(name & "x4", T, Multivector4)
   when DIMENSIONS >= 5: binary(name & "x5", T, Multivector5)
+  when DIMENSIONS >= 6: binary(name & "x6", T, Multivector6)
   binary(name & "xs", T, MultivectorScalars)
   binary(name & "xe", T, MultivectorEven)
   binary(name & "xo", T, MultivectorOdd)
@@ -138,10 +198,21 @@ each("2", Multivector2)
 when DIMENSIONS >= 3: each("3", Multivector3)
 when DIMENSIONS >= 4: each("4", Multivector4)
 when DIMENSIONS >= 5: each("5", Multivector5)
+when DIMENSIONS >= 6: each("6", Multivector6)
 each("s", MultivectorScalars)
 each("e", MultivectorEven)
 each("o", MultivectorOdd)
 each("a", Multivector)
 aliased("1_2", Multivector1, Multivector2)
 aliased("1_e", Multivector1, MultivectorEven)
+
+# Name each helper that proposal above port hides, which importer must not see.
+echo "hidden stored ", declared(stored)
+echo "hidden reached ", declared(reached)
+echo "hidden computeTerms ", declared(computeTerms)
+echo "hidden elementOrigin ", declared(elementOrigin)
+echo "hidden coefficientOr ", declared(coefficientOr)
+echo "hidden widened ", declared(widened)
+echo "hidden partnerContainer ", declared(partnerContainer)
+echo "hidden partnerMeet ", declared(partnerMeet)
 ```
