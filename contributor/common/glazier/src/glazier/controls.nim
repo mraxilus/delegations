@@ -902,6 +902,13 @@ func step(controls: var Controls, is_back: bool): bool =
   true
 
 
+func giveNamed(controls: var Controls, at: int) =
+  ## Give keyboard to control that program names, unless it has that.
+  if controls.focus == some(controls.shown[at].id): return
+  controls.is_ringed = controls.has_key or not controls.is_by_pointer
+  controls.give at
+
+
 func focus*(controls: var Controls, name: string, index = 0, is_marking = false) =
   ## Give keyboard to control by end of this frame, or of next one where none is under way.
   ##   Ring shows where person works by keys, as after `focus()` of page: key came since last press
@@ -1591,9 +1598,10 @@ func clickFirst(controls: var Controls) =
 
     if isWaiting(): return
     if at >= 0 and controls.shown[at].is_enabled:  # Neither sheet nor part is.
-      if controls.focus != some(id): controls.focusAt at
+      if controls.isField(at): controls.giveNamed at
+      elif controls.focus != some(id): controls.focusAt at
       if isWaiting(): return  # It has keyboard by now, and gets press once that is told.
-      if controls.isPressable(at): controls.pressed = some(id)
+      if controls.isPressable(at): (controls.pressed, controls.held_key) = (some(id), none(Id))
       elif controls.isList(at):
         controls.actOn(at, ActField(act: if controls.opened == some(id): Act.Escape else: Act.Open))
     controls.clicks.delete 0
@@ -1606,9 +1614,6 @@ func click*(controls: var Controls, name: string, index = 0) =
   ##     So does field, as by `focus`, so ring of what comes after it still shows by keys before it.
   ##   One that is grey, or does not stand in last frame, does nothing.
   ##   Nothing but field scrolls into view by it, as on page.
-  if controls.isField(controls.shown.find(some(name.toId(index)))):
-    controls.focus(name, index)
-    return
   controls.clicks.add name.toId(index)
   if not controls.is_laying: controls.clickFirst
 
@@ -1750,6 +1755,7 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   controls.around = -1
   controls.is_laying = true
   (controls.is_ended, controls.opened_laid) = (false, none(Id))
+  if is_cut: controls.acts = controls.acts_answered & controls.acts
   controls.has_acts = controls.isAnswering or controls.moved_sliders.len > 0 or
       controls.acts.len > 0
   (controls.answered, controls.pressed) = (controls.pressed, none(Id))
@@ -1763,7 +1769,6 @@ func begin*(controls: var Controls; height, now: float; scale = 1.0) =
   if controls.acts.len > 0 or controls.focus != controls.focus_answered: controls.acted_at = now
   controls.focus_answered = controls.focus
   controls.looks_drawn = controls.looks
-  if is_cut: controls.acts = controls.acts_answered & controls.acts
   swap(controls.acts_answered, controls.acts)
   controls.acts.setLen(0)
   (controls.is_left, controls.is_pulling) = (false, false)
@@ -2233,9 +2238,7 @@ func finish*(controls: var Controls) =
 
   # Give keyboard to control that program names.
   let wanted = controls.shown.find(controls.wanted)
-  if wanted >= 0 and controls.isStop(wanted) and controls.focus != controls.wanted:
-    controls.is_ringed = controls.has_key or not controls.is_by_pointer
-    controls.give wanted
+  if wanted >= 0 and controls.isStop(wanted): controls.giveNamed wanted
   if controls.isField(wanted) and controls.is_marking_wanted:
     controls.actOn(wanted, ActField(act: Act.MarkByProgram))
   controls.unmet = if controls.focus == controls.wanted: none(Id) else: controls.wanted
