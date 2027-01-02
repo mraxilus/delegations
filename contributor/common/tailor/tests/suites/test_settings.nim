@@ -890,6 +890,8 @@ suite "Internal: File of settings":
 
     check readActions[Versioned]("(lamp 1 (version))", "lamp").actions.len == 1
     check not compiles("".withKeys("lamp", [initKey("F2", Versioned.Version, [])]))
+    check compiles(initSettings[Versioned]().toFile("lamp", [Versioned.Version], [initKey("F2",
+        Versioned.Version, [])]))
     check compiles("".withKeys("lamp", [initKey("F2", Whole.Reset, [])]))
 
 
