@@ -675,6 +675,22 @@ suite "Internal: Plans":
       check count > 0 and most <= APART_MOST_LINE and sum / count < APART_MEAN_LINE
 
 
+  test "a line slides as any other one where its ends stand as far off as a number can say":
+    for frame in 0..2:
+      var shares: array[3, Shares]
+      for i, far in [2_000.0, 1e12, 1e300]:
+        var plan: Plan
+        for before in 0..frame:  # It takes blocks from second frame on.
+          plan.clean
+          plan.endFrame
+          plan.begin(1, (WIDTH, HEIGHT))
+          let across = float(7 * before)
+          plan.addLine([Place(x: across - far, y: 50), Place(x: across + far, y: 50)], INK, 3)
+        shares[i] = plan.shown(Stay.Moving)
+      checkpoint &"frame {frame}"
+      check shares[0].anyIt(it == 255) and shares[1] == shares[0] and shares[2] == shares[0]
+
+
   test "a line that turns straight back before it runs far off shows all its way":
     for is_across in [false, true]:
       for far in [-9_000.0, 9_000.0]:
