@@ -117,7 +117,7 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
   SPREAD_BONE = 0.02  ## Set it for length, as marks on skin slide.
   REACH_TOUCH = 0.12  ## Set how far apart middles of two joined hands stand.
     ##   Middle half of holds stands 79 to 138 mm apart on two couples of Harmony4D.
-    ##     On 12 dances of CoMPAS3D, it stands 143 to 190 mm. Measured 2026-12-27.
+    ##     Measured 2026-12-27.
   SPREAD_TOUCH = 0.045  ## Set it for that distance.
   WEIGHT_TOUCH = 3.0  ## Count each touch for three, since joined hands do not part.
   OPEN_TOUCH = 0.5  ## Weigh hands that are open so much against joined ones at one place.
@@ -131,10 +131,14 @@ const  #  Set how far off each source may be, in metres where nothing else is sa
     ##     At 2 mm it came out worse than without, where sensor points twice as badly.
   SPREAD_PRESS = 0.01  ## Set how far solid may stand in other one, past what flesh gives.
   GIVE = 0.02  ## Let flesh of two solids give so much before it counts.
-  SPREAD_BALANCE = 0.035  ## Set how far weight stands off line between feet, each way over floor.
-  WEIGHT_BALANCE = 0.15
+  SPREAD_BALANCE = 0.05
+    ## Set how far weight stands off line between feet, each way over floor.
+    ##   Couples of Harmony4D stood 5.9 cm off it half of time, and under 12.5 in 95 of 100 moments.
+    ##     Measured 2027-01-02 on 13 dances.
+  WEIGHT_BALANCE = 0.3
     ## Count balance of each moment for so much, since dancer leans alike for some moments on end.
     ##   Counted whole, weight stood 2 cm off feet half of time, where measured dancers have 5.
+    ##   With this it stands 5.3 cm off it, on 27 views of those 13 dances.
   SHARES_GIVE = 1e-6  ## Let shares of weight miss one by this much.
   TRUST_LEAST = 1e-6
     ## Ask guess for this much trust at least: kilometre off.

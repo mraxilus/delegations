@@ -412,8 +412,8 @@ func round*(figure: Figure, arm: Arm): float =
 func isBehindHead(figure: Figure; state: State; arm: Arm; at: Vector): bool =
   ## Decide whether joined hand held high lies behind own head, or past it.
   ##   Dancers hold it on side that arm reaches partner by, further out than half breadth of head.
-  ##     Of 1,083 joined hands behind line of head, 97 in 100 lay so, and 3 in 1,000 past head.
-  ##       Those are 18 dancers of CoMPAS3D, with partner behind and hand held high (2026-12-27).
+  ##     Of 37 such hands of couples of Harmony4D, 36 lay so, and none past head (2027-01-02).
+  ##     Of 1,083 such hands of CoMPAS3D, which checks alone, 97 in 100 lay so (2026-12-27).
   ##   Read off middle of own body, whose head looks way that chest does.
   let own = figure.chests[arm.dancer].toOwn(at)
   own.y < 0.0 and own.x * state.sideBeside(arm) < RADIUS_HEAD * figure.stature[arm.dancer]

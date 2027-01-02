@@ -26,6 +26,53 @@ The Architect says that the workbook may hold slips, and that its idea and its f
 So the audit names each slip, and nothing here follows a row that the notes of the workbook
 contradict.
 
+## Data that a number may rest on
+
+**No number in the code rests on data whose terms forbid to sell with it.** The Architect set that
+on 2027-01-02, since the app can be sold one day. So each number comes from free data, from a
+clinic, or from a choice that gives its reason. Three numbers still rest on CMU, whose terms nobody
+read at their source. Reading alone holds this.
+
+| Data | Terms | Use here |
+| --- | --- | --- |
+| Harmony4D, couples who dance ballroom | MIT, read at its source | sets numbers, and measures |
+| CMU, one couple who dances salsa | unconfirmed | sets three numbers, and measures |
+| CoMPAS3D, nine couples who dance salsa | CC BY-NC 4.0, read on its card | measures alone |
+
+- **A figure of this record that names CoMPAS3D says how a rule fares on dancers.** It sets no
+  number, and so nothing that ships holds anything of that data.
+- Unresolved: the terms of the CMU database. One copy quotes them as free for "commercial projects"
+  too (Comfort and pain), and other pages disagree. The site itself did not answer on 2027-01-02.
+- Cost: the free couples dance no salsa. So the own recordings of the Architect take their place,
+  once they stand (#1904).
+
+The table gives what each number that dancers could have set rests on. Probes outside the tree
+measured the figures of Harmony4D on 2027-01-02.
+
+| Number | Value | What it rests on |
+| --- | --- | --- |
+| `limits.BEHIND_LOW` | 60 | AAOS, 60 degrees of extension, in [Table 2 of a study][extension] |
+| `limits.BEHIND_LEVEL` | 45 | clinical horizontal abduction, 40 to 45, recalled |
+| `holds.HOLDS` | each as common | a choice: shares that were counted gained nothing |
+| `holds.CHANGES` | 0.4 a second | a choice: one change for each basic step |
+| `attitudes.LAG` | 1 s | 12 forearms of Harmony4D |
+| `attitudes.WANDER` | 0.1 | the same forearms, which fare alike from 0.03 to 2 |
+| `attitudes.WINDOW` | 20 s | the same forearms, which fare alike from 10 to 40 |
+| `poses.SPREAD_BALANCE` | 0.05 m | 13 dances of Harmony4D |
+| `poses.WEIGHT_BALANCE` | 0.3 | 27 views of them: settled 5.3 cm off the feet, measured 5.9 |
+| `ask.APART_EASE` | 0.62 m | 13 dances of Harmony4D, whose median is 0.66 m |
+| `ask.CARRY_DANCE` | bent square | a choice, near 2,155 free arms of Harmony4D |
+| `states.isBehindHead` | beside the head | 36 of 37 such hands of Harmony4D |
+| `dance.SPEED_MOST` | 13 m/s | CMU, whose fastest arm goes 12.3 m/s |
+| `THROW_MOST`, in the tests | 189 m/s² | CMU |
+| `FLICK_MOST`, in the tests | 0.94 | CMU |
+
+- Unresolved: the last three, which bound how fast an arm goes. The bodies of Harmony4D were
+  measured ten times a second, and that is too seldom for it. A band reads its arm far more often,
+  so own recordings can set all three.
+
+[extension]: https://doi.org/10.1186/1758-2555-4-32
+
 ## Language
 
 **Every term is agreed with the Architect before it is written.** Each concept is set out with
@@ -3194,10 +3241,11 @@ one moment short of it, as Limits of the couple model says.
   figures. A law of `tests/test_couple.nim` still asks more than 0.85 of that wrap, and changes with
   #601. It is "connection held low or high winds round body, past wrap and as far as lock".
 - **The arms low behind the back that the ruled edge refuses.** On #611 the adults decide in the
-  lower front quarter alone (variant V2). Here they decide everywhere under level, because the
-  captured couple does go there (Comfort and pain). Of 4,916 arm-moments of the turns held low, 321
-  lie more than 2 degrees past the ruled edge. The furthest lies 32 past it. The next paragraph
-  gives what the ruled edge does here, and the Architect rules which edge holds (#611D4).
+  lower front quarter alone (variant V2). Here they decide everywhere under level, because those
+  adults moved free, and the ten men were strapped (Comfort and pain). Of 4,916 arm-moments of the
+  turns held low, 321 lie more than 2 degrees past the ruled edge. The furthest lies 32 past it. The
+  next paragraph gives what the ruled edge does here, and the Architect rules which edge holds
+  (#611D4).
 - **A swan whose hoop is held deeper than the fingertips** (#375, 2026-10-03). Each grip lies 0.14 m
   past the wrist, and the fingertips are at 0.175 m.
 - **The way into a high lock** (#375, item 6). The map tries its shape in each state, and #796D1
@@ -3514,14 +3562,16 @@ Verified by the law "pair passed over for its room is one that measuring would n
 
 ## Comfort and pain
 
-**The limits of the joints are held to dancers whose salsa was measured.** The evidence is CoMPAS3D,
-18 dancers through 69 dances, which hold 1.25 million arm-moments. Eight dances of two more come
-from the Carnegie Mellon database, as subjects 60 and 61.
+**The limits of the joints are checked on dancers whose salsa was measured.** The evidence is
+CoMPAS3D, 18 dancers through 69 dances, which hold 1.25 million arm-moments. Eight dances of two
+more come from the Carnegie Mellon database, as subjects 60 and 61. No limit takes its number from
+them (Data that a number may rest on).
 
-**The upper arm keeps the wider edge, since real dancers use it.** The edge that `simulation/` reads
-refuses an arm that hangs within some 10 degrees of the side of the body. The trunks of its ten men
-were strapped, and 16 of the 18 dancers let an arm hang there. So the sixteen adults of Haering 2015
-decide too, below horizontal. The Architect left this choice to the delegate, on #611.
+**The upper arm keeps the wider edge, since the people who gave it moved free.** The edge that
+`simulation/` reads refuses an arm that hangs within some 10 degrees of the side of the body. The
+trunks of its ten men were strapped. So the sixteen adults of Haering 2015 decide too, below
+horizontal. The dancers agree: 16 of the 18 let an arm hang there. The Architect left this choice to
+the delegate, on #611.
 
 | Measure on the 18 dancers | Edge of `simulation/` | Edge here |
 | --- | ---: | ---: |
@@ -3532,14 +3582,17 @@ The shoulder was found in two ways that share no mark: off the marks on its skin
 of the fitted bodies. The two agree on the middle hanging arm to 1 degree. Measured 2026-12-26 by a
 probe outside the tree. The skeleton of the older database gives 30.3% for the edge of
 `simulation/`. Its shoulder most likely lies further out, and nobody tested that. So this record
-rests one choice alone on it: how far behind the own chest a hanging arm goes, which is next.
+rests no choice on it.
 
 **The furthest of 26 people is no measure of comfort, so an arm also stays within reach of those who
 dance.** It goes at most 60 degrees behind its own chest while it hangs, and 45 while it is level
-(`limits.behindMost`). The 60 is the furthest arm of the two dancers of the older database. Half way
-up, the furthest of the 18 dancers goes 64. With a level arm, the middle one goes 26 and the
-furthest 55, each at 999 moments in 1,000. Cost: a dancer as supple as the furthest is refused some
-10 degrees of a level arm.
+(`limits.behindMost`). Both are what a clinic finds in healthy people. The 60 was read at its
+source, and the 45 is recalled. Cost: a dancer as supple as the furthest one is refused some 10
+degrees of a level arm.
+
+The furthest arm of the two dancers of the older database goes 60 too. Half way up, the furthest of
+the 18 dancers goes 64. With a level arm, the middle one goes 26 and the furthest 55, each at 999
+moments in 1,000.
 
 **The end of a turn outward leans with the arm** (`limits.rollUpper`). An arm out to the side turns
 125 degrees out, and one that hangs or goes back turns some 80. Rejected: one end for each
@@ -3580,11 +3633,11 @@ solver to it.
 the 95th percentile of men in NASA-STD-3000, Figure 3.3.2.3.1-1, is 150 too. A hand on its own
 shoulder needs 148, and the film shows one there.
 
-**No arm is thrown harder than the arms of the captured couple.** The picture shows no depth, so an
-arm can flip toward the camera and back in one frame, and no mark speaks against it. The capture
-gives the bound of 189 m/s², read over a twentieth of a second. One of its moments in ten thousand
-goes beyond. The law "no arm of social dance is thrown harder than arms of couple who were captured"
-holds it.
+**No arm is thrown harder than the arms of the captured couple, which is that of CMU.** The picture
+shows no depth, so an arm can flip toward the camera and back in one frame, and no mark speaks
+against it. The capture gives the bound of 189 m/s², read over a twentieth of a second. One of its
+moments in ten thousand goes beyond. The law "no arm of social dance is thrown harder than arms of
+couple who were captured" holds it.
 
 The capture also bounds how far a hand turns on its wrist and back. The law "no hand of social dance
 turns on its wrist and back within sixth of second" holds that.
@@ -3726,9 +3779,10 @@ holds it on its own side, and an arm in a wrap on the other side. It lies furthe
 breadth of the head. A hand ahead of the own body is not asked. Of the 268 such hands in the
 stations of the passages, 7 lie ahead and on another side than this.
 
-Real dancers do so. The evidence is 18 dancers of CoMPAS3D, with the partner behind and a joined
-hand held high. Of 1,083 such hands behind the line of the head, 97 in 100 lie so. 3 in 100 lie
-behind the head, and 3 in 1,000 past it. Measured 2026-12-27 by a probe outside the tree.
+Real dancers do so. The evidence is 13 dances of Harmony4D, with the partner behind and a joined
+hand held high. Of 37 such hands behind the line of the head, 36 lie so, and none lies past it.
+Measured 2027-01-02 by a probe outside the tree. The 18 dancers of CoMPAS3D agree: of 1,083 such
+hands, 97 in 100 lie so, and 3 in 1,000 past the head (2026-12-27).
 
 - **The solver pushes the hand out to that side** (`settle.weighBeside`), as a wish and no limit.
   The state then judges the pose. A dance takes no such wish, so each dance settles as it did.
@@ -4790,10 +4844,10 @@ the curve by 3.0 mm. Measured 2026-12-26 by a probe outside the tree. A frame of
 blend, so a stream can also let each sample stand until the next one.
 
 **A span keeps the moment when it was last seen** (`capture/spans.nim`). So a reader tells a hold
-that goes on from a source that fell silent. Over 69 dances of CoMPAS3D, the couples changed their
-hold 31 times a minute, and a hold lasted 2.1 s at the median. A stream at 30 frames a second would
-say the same thing some 60 times. Each thing that can last has a lane of its own. Verified by the
-suite `Internal: Spans`.
+that goes on from a source that fell silent. A hold is expected to last as long as one basic step
+of salsa, which is 2.5 s at 190 beats a minute. A stream at 30 frames a second would say the same
+thing some 75 times. Each thing that can last has a lane of its own. Verified by the suite
+`Internal: Spans`.
 
 **Two marks set the clock of a device** (`capture/clocks.nim`). Each device counts time by its own
 crystal, which runs a little fast or slow. A mark is a moment that the device and the session both
@@ -4978,8 +5032,10 @@ These laws verify it:
 In the first law, a sensor that rested first leans 0.6 degrees off on average. The live form leans
 4.5 there.
 
-The forearms of the probe below judged this form too, in halves: one half set its numbers, and the
-other one gave these figures. Each says how many degrees the limb points off. Measured 2026-12-28.
+56 forearms of CoMPAS3D judged this form too, in halves: one half set the settings of that day, and
+the other one gave these figures. Each says how many degrees the limb points off. The pull lagged by
+0.7 s there, and the drift wandered by 0.13. Measured 2026-12-28, and not again with the settings of
+now.
 
 | Way | Drift, degrees a second | Median | 90% within | 99% within |
 | --- | --- | --- | --- | --- |
@@ -5008,10 +5064,31 @@ that rest, so they compare with each other alone.
   second chip that drifts as its maker says.
 - Unresolved: without a rest, the drift about the upright stays open, so the heading drifts on.
 
-A probe outside the tree took 56 forearms through dances of CoMPAS3D, with sensors made up. They
-have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film got each
-fifth way wrong, and the others 22 degrees off on average. The way of the limb came out 3.3 degrees
-off at the median, and under 8.6 degrees nine times in ten. Measured 2026-12-27.
+**The settings of the sensor come from 12 forearms of couples of Harmony4D.** A probe outside the
+tree laid their dances one after other into three dances of 2.5 to 3.5 minutes, with sensors made
+up. They have noise, drift, a scale that is off by a hundredth, and a strap laid at random. The film
+got each fifth way wrong, and half of the others more than 20 degrees off. Measured 2027-01-02.
+
+| Mean of the pull lags by | Median | 90% within | 99% within |
+| --- | ---: | ---: | ---: |
+| 0.5 s | 2.05 | 3.98 | 6.29 |
+| 0.7 s | 1.77 | 3.34 | 5.15 |
+| 1.0 s, as here | 1.62 | 3.09 | 4.89 |
+| 1.4 s | 1.56 | 3.01 | 4.80 |
+| 2.0 s | 1.56 | 3.02 | 4.82 |
+
+- Rejected: a lag of 1.4 s. The bend of a limb that swings to and fro once a second then misses by
+  more than 1 mm. The law "bend that sensor felt comes out alike, though third of readings were
+  lost" refuses that.
+- A chip that drifts six times as much gives the same table, within 0.02 degrees.
+- Cost: each of four starts of the mean reads the first second whole. That is 0.3% more instructions
+  than with 0.7 s, by the probe `followBand`.
+- Cost: those dances are ballroom, and their bodies were measured ten times a second. An arm in
+  salsa is flung round faster, and then errs more.
+
+An older probe took the 56 forearms of CoMPAS3D through the live form, whose mean runs over half a
+second. The way of the limb came out 3.3 degrees off at the median, and under 8.6 degrees nine times
+in ten. Measured 2026-12-27. So 3.3 against 1.6 compares two forms and two kinds of dance.
 
 - Rejected: a network that reads the raw pull and turn. Four sensors then brought 3 to 6 mm at the
   wrist, where they bring some 40 mm through their ways (#1904).
@@ -6395,15 +6472,15 @@ settled with the solids and no sensor, and each of their moments counts.
 | Joints off the truth mid-window, without and with | 84.0 and 83.8 mm | 50.5 and 50.5 mm |
 | The same at the last moment | 108.4 and 108.4 mm | 59.5 and 59.6 mm |
 
-Measured 2026-12-28 by a probe outside the tree. The weight of the term is set on these windows, so
-its likeness to the measured couple is a fit, and no finding. The guess of that couple was near
-balance before. So the term matters where a guess leans far, and no table here measures that case.
+Measured 2026-12-28 by a probe outside the tree, with a spread of 0.035 m and a weight of 0.15. That
+pair pulls as the one of now, within 2 in 100. It was set on these windows, so its likeness here is
+a fit. The guess was near balance before, and no table measures a guess that leans far.
 
-- **The spread is that of real dancers.** On 70 dances of CoMPAS3D, the weight stands 3.7 cm off the
-  line between the feet for half of the time. It stands under 10.9 cm off it for 95 in 100. A probe
-  outside the tree measured these 633,442 moments on 2026-12-28.
-- Rejected: move the weight back by what its speed gains, as a push of the floor asks. It suits
-  those 70 dances a little better, at 3.2 and 10.1 cm. But a body that falls speeds up just as its
+- **The spread is that of real dancers.** On 13 dances of Harmony4D, the weight stands 5.9 cm off
+  that line half of the time, and under 12.5 cm for 95 in 100. The settled couple of 27 views stands
+  5.3 and 11.4 cm off it. Measured 2027-01-02, outside the tree.
+- Rejected: move the weight back by what its speed gains, as a push of the floor asks. It suits 70
+  dances of CoMPAS3D some 0.5 cm better. But a body that falls speeds up just as its
   lean asks, so it meets that balance at no cost. A dancer whose guess stood 25 cm behind their feet
   then ended 28 to 33 cm behind them at both ends of a window. Of the 180 windows, the last moment
   was 0.3 to 0.4 mm worse than with no balance.
@@ -6541,33 +6618,44 @@ each of them weighed", against each of the 16,807 runs of five moments.
 - **A hold that was decided counts as decided.** At a chance of 0.97, 6.6% of the joined hands of
   the clear film stayed over 0.2 m apart. At 0.999, it was 0.7%.
 - **No hand holds two**, so seven holds are all there are.
-- **A hold stays by a chance that falls off with time**, so moments may lie however far apart.
-  Verified by the law "moments however far apart are read, and those far apart each speak for
-  themselves".
+- **A hold stays by a chance that falls off with time**, so moments may lie however far apart. To
+  stay is never less likely than any one change. Verified by two laws. One is "moments however far
+  apart are read, and those far apart each speak for themselves". The other is "hold that nobody
+  sees for one moment stays, however far moments lie apart".
 - **One moment that errs changes no hold.** Verified by the law of that name.
 
-The table says how often the whole hold was right, all four pairs of hands with it. It was measured
-2026-12-27, at ten moments a second.
+**Each of the seven holds is as common as the others before the model looks.** Shares that were
+counted on dances gained nothing, so no dance has to be counted, and another style of dance needs no
+other shares. The last column below took the shares of 46 dances of CoMPAS3D in place of even ones.
 
-| Judged on | Moment by moment | Run of holds |
-| --- | ---: | ---: |
-| Second couple of Harmony4D, one camera | 87% | 96% |
-| First couple, which the model learned from | 94% | 93% |
-| Clear film, 28 s | 65% | 84% |
-| Blurred film, 28 s | 63% | 77% |
+The table says how often the whole hold was right, all four pairs of hands with it. A probe outside
+the tree measured it on 2027-01-02, at ten moments a second and with one camera. The model of that
+probe learned from CoMPAS3D, and it stays outside the tree.
 
-These shares were taken with a chance of staying that falls in a straight line with time. On 6,000
-made-up runs at this step, that line and the law of time differ in 0.15% of the moments. The share
-that is right differs by 0.1 points at most. So no whole figure of the table hangs on it, and the
-table was not taken again (measured 2026-12-28 by a probe outside the tree).
+| Judged on | Moment by moment | Run of holds | Run, with counted shares |
+| --- | ---: | ---: | ---: |
+| Eight dances of Harmony4D, 12 views | 91% | 87% | 87% |
+| Five dances of other couples of it, 15 views | 70% | 74% | 73% |
+| Clear film, 28 s | 45% | 55% | 55% |
+| Blurred film, 28 s | 28% | 26% | 26% |
+
+- **How often a hold changes matters little.** From 0.3 to 0.6 changes a second, the first two rows
+  move by 1 point at most, and the films do not move. At 0.2, the blurred film falls to 14%.
+- Cost: a run gains where hands are hidden, and loses some where the model is sure of each moment.
+  The first row shows that loss. The blurred film loses 2 points too, and why is not known.
+- **An older probe read more of both films:** 84% of the moments of the clear one, and 77% of the
+  blurred one (2026-12-27). It differs in four ways. The pose set by hand gave the lengths of the
+  limbs, two chances gave one mean, shares were counted, and each run was refuted once. Which of
+  these gave the difference is not measured.
 
 Both films are judged by the holds that people saw. For the last seven seconds of the clear one, the
-left arm of the lead runs behind the shoulders of the follow. Its hand comes out on her far side and
-is seen there. The reader puts that wrist where the arm goes in, and the hold brings it out again.
+left arm of the lead runs behind the shoulders of the follow. Its hand comes out on the far side of
+the follow, and is seen there. The reader puts that wrist where the arm goes in, and the hold brings
+it out again.
 
-The chance on the films is the mean of two. The model gives one off its own guess of where the hands
-are. The other takes how far apart the settled pose has them. With the first alone, the blurred film
-reads 62%.
+That older probe judged each rejection below, and the 62% here. Its chance is the mean of two. The
+model gives one off its own guess of where the hands are. The other takes how far apart the settled
+pose has them. With the first alone, the blurred film reads 62%.
 
 - Rejected: weighing a pair down where the pose itself has a hand hidden. It gained nothing on the
   clear film, and lost 5 points on the blurred one.
@@ -6585,8 +6673,6 @@ reads 62%.
 - Unresolved: what stands wrong on the blurred film. No hold is read from 9.8 to 12.2 s, nor from
   29.2 to 31.8 s, where people saw one or two. In each such stretch of both films, the reader loses
   a hand behind a body. The next gain has to come from the pictures of the hands themselves.
-- Cost: the shares are those of 46 dances of CoMPAS3D, by six couples. Another style of dance has
-  other shares, and changes its hold more or less often.
 - Cost: a later moment can change an earlier hold, so a live dance names some of them late.
 
 ## Pages and build
