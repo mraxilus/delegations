@@ -299,7 +299,7 @@ async function driveEditorKeys(browser: Browser): Promise<void> {
     `${await seat.value('bars')} ${await page.getAttribute(row('bars'), 'title')}`);
   await page.click('#tab-text');
   await page.fill('#file', (await seat.file()).replace('"Ctrl+Slash" (bars', '"ctrl+/" (bars'));
-  report('text names key that no keyboard has, and one that is near',
+  report('text says that no key goes by name, and gives one that is near',
     (await seat.texts('#file-problems li')).join().includes('Write `Ctrl+Slash`.'),
     (await seat.texts('#file-problems li')).join('; '));
 }

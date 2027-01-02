@@ -314,7 +314,7 @@ proc drawKeys() =
   for setting in Setting:
     let chords = FILE_KEYS.filterIt(it.action == some(setting)).mapIt(it.chord).deduplicate
     setting.nodeTold.attribute("aria-keyshortcuts",
-      cstring(chords.mapIt(it.toShortcut).join(" ")))
+      cstring(chords.mapIt(it.toShortcut).filterIt(it.len > 0).join(" ")))
     setting.nodeTold.attribute("title",
       cstring((@[$shown(setting.described.helps)] & chords.mapIt(it.toShown)).join(" · ")))
 
@@ -1159,7 +1159,7 @@ proc isKeyTaken(event: JsObject): bool =
     key = $event.key.to(cstring)
     is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
     is_alt = event.altKey.to(bool)
-    chord = event.toPress.toChord
+    pressed = FILE_KEYS.keyPressed(event.toPress)
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
@@ -1167,13 +1167,14 @@ proc isKeyTaken(event: JsObject): bool =
   #   One that field takes itself waits outside fields.
   #     So does signal, since field has undo of its own.
   #   Key that stays down steps on, but flips or takes once, since nobody means each one after.
-  for binding in FILE_KEYS:
-    let is_waiting = is_typing and (binding.signal.isSome or chord.isTyping)
-    if binding.chord != chord or is_waiting: continue
-    let is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
-        binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
-    if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
-    return true
+  if pressed.isSome:
+    let
+      binding = pressed.get
+      is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
+          binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
+    if not is_typing or not (binding.signal.isSome or binding.chord.isTyping):
+      if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
+      return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
     let is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool)
     run(if is_redo: Command.Redo else: Command.Undo)
