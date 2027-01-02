@@ -68,11 +68,6 @@ type  #  Define what build compiles, and what it puts in menu.
     text*: string  ## Hold its text, as `toText` lays it out; blank line parts two paragraphs.
     source*: string  ## Hold who made it, and where.
 
-  Place = object
-    ## Define place of page among pages of repository, as `koch name-pages` prints it; suite builds
-    ##   one (`test_page`).
-    title*: string  ## Hold its whole path in words, which tab of browser shows.
-    path*: string  ## Hold path over its name as HTML, with link to each page above it.
 
 const  #  Fix paths, tokens and names of page build and drive.
   USAGE = "Usage: nim r tools/page.nim <page|translations|drive|recount|shot>\n"
@@ -113,8 +108,7 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold script of page that shows stretched words.
   PATH_PAGE_COUNTED = DIRECTORY_DRIVE / "page_counted.html"
     ## Hold page whose acts guard counts, as host wraps it.
-  PLACE_COUNTED = Place(title: "rictadni", path: "<nav>rictadni</nav>")
-    ## Hold place of that page, which stays where koch names other.
+  TITLE_COUNTED = "rictadni"  ## Hold title of that page, which stays where koch names other.
   PATH_SHOT = DIRECTORY_PAGE / "shot.png"
     ## Hold screenshot, which stands beside published page and never in repository.
   SIZE_SHOT = "1280,800"  ## Hold width and height of screenshot, as `GUIDE.md` gives them.
@@ -128,7 +122,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   PAGE_CONTROL = "control"  ## Name `written.json` gives control page.
   PAGE_TAGGER = "tagger"  ## Name `written.json` gives tag page.
   PATH_KOCH = ".." / ".." / ".." / "koch.nim"
-    ## Hold koch, which serves store and names place of page.
+    ## Hold koch, which serves store and names title of page.
   VARIABLE_CHROMIUM = "RICTADNI_CHROMIUM"  ## Hold variable that names Chromium to drive with.
   FILE_CHROMIUM = "chrome-headless-shell-linux64-153.0.8010.12.zip"  ## Hold Chromium of store.
   DIRECTORY_CHROMIUM = ROOT_BUILT / "chromium"  ## Hold directory Chromium of store unpacks into.
@@ -143,8 +137,7 @@ const  #  Fix paths, tokens and names of page build and drive.
   TOKEN_EXAMPLE_TEXT = "@EXAMPLE_TEXT@"  ## Hold token of text of worked example in shell.
   TOKEN_EXAMPLE_ANSWER = "@EXAMPLE_ANSWER@"  ## Hold token of answer of worked example in shell.
   TOKEN_WORKS = "@WORKS@"  ## Hold token of works fetched, as JSON, in shell.
-  TOKEN_TITLE = "@TITLE@"  ## Hold token of title of page in shell (`Place`).
-  TOKEN_PATH = "@PATH@"  ## Hold token of path over name of page in shell (`Place`).
+  TOKEN_TITLE = "@TITLE@"  ## Hold token of title of page in shell (`titlePage`).
   NAMES_WORKS = [("alis", "la .alis.")]
     ## Hold each work of menu: its name in `TRANSLATIONS`, and name that menu shows.
   NAME_EXAMPLE = "alice"  ## Hold worked example page shows before any text is asked.
@@ -227,9 +220,10 @@ proc fontFaces(shell: string): Table[string, string] =
   for k in 0..<names.len: result[names[k]] = readFile(paths[k])
 
 
-proc placePage(): Place =
-  ## Ask `koch name-pages` for title of page and path over its name.
+proc titlePage(): string =
+  ## Ask `koch name-pages` for title of page, which tab of browser shows: its whole path in words.
   ##   It prints title, address and path of each page, and project has one.
+  ##   Person uses this page as program, so it shows no path (GUIDE.md, How to build home pages).
   ##   Sibling: `placePage` of `ricysoho/tools/page.nim` (II.9).
   let
     root = PATH_KOCH.parentDir.absolutePath
@@ -240,7 +234,7 @@ proc placePage(): Place =
   if code != 0 or lines.len != 3 or lines.anyIt(it.len == 0):
     raise newException(OSError, "`koch name-pages` should print title, address and path of one " &
         "page; got exit `" & $code & "`: `" & output.strip & "`.")
-  Place(title: lines[0], path: lines[2])
+  lines[0]
 
 
 func filledWords(shell: string, language: Language): string =
@@ -271,8 +265,8 @@ func filledWords(shell: string, language: Language): string =
     at = result.find(mark, start)
 
 
-func filledTokens(shell, script, works: string; place: Place): string =
-  ## Fill shared style, script, works as JSON, place of page and worked example `NAME_EXAMPLE` into
+func filledTokens(shell, script, works, title: string): string =
+  ## Fill shared style, script, works as JSON, title of page and worked example `NAME_EXAMPLE` into
   ##   shell, each as content of its element.
   ##   Refuse shell that holds token other than once in header comment and once in element.
   ##   Apart from font faces, so suite fills real shell with no store (`test_page.nim`).
@@ -286,8 +280,7 @@ func filledTokens(shell, script, works: string; place: Place): string =
     TOKEN_EXAMPLE_TEXT: example.argument.escapeMarkup,
     TOKEN_EXAMPLE_ANSWER: example.answer.escapeMarkup,
     TOKEN_WORKS: works.escapeMarkup,
-    TOKEN_TITLE: place.title.escapeMarkup,
-    TOKEN_PATH: place.path,
+    TOKEN_TITLE: title.escapeMarkup,
   }:
     if result.count(">" & token & "<") != 1 or result.count(token) != 2:
       raise newException(ValueError, "Shell should hold token `" & token & "` once in header " &
@@ -326,7 +319,7 @@ proc refused(works: openArray[Work], root: string): seq[string] =
     if fileExists(root / path) and not is_read: result.add path
 
 
-proc builtPage(script: string, works: openArray[Work], place: Place): string =
+proc builtPage(script: string, works: openArray[Work], title: string): string =
   ## Fill shell: words and tokens, then each font face of shared style as `data:` source.
   ##   Refuse token left unfilled.
   ##   Font faces go last, so no other step reads their bytes.
@@ -334,7 +327,7 @@ proc builtPage(script: string, works: openArray[Work], place: Place): string =
     raise newException(ValueError, "Script should never close its element; it would close " &
         "element it stands in.")
   result = readFile(PATH_SHELL).filledWords(LANGUAGE_PAGE)
-      .filledTokens(script, works.toJson, place)
+      .filledTokens(script, works.toJson, title)
   for name, bytes in result.fontFaces:
     result = result.replace("url(" & TOKEN_EMBED & name & "@)",
         "url(data:" & mediaType(name) & ";base64," & encode(bytes) & ")")
@@ -348,7 +341,7 @@ proc writePage(): int =
   if not compileJs([Job(source: PATH_ENTRY, output: PATH_COMPILED)]): return 1
   let
     works = works(getCurrentDir())
-    page = builtPage(readFile(PATH_COMPILED), works, placePage())
+    page = builtPage(readFile(PATH_COMPILED), works, titlePage())
   writeFile(PATH_PAGE, page)
   echo PATH_PAGE
   echo "sha256 ", page.digestText, ", bytes ", page.len
@@ -465,10 +458,10 @@ proc passesSuites(chromium: string): bool =
 
 
 proc writePageCounted() =
-  ## Write page whose acts are counted: as it ships, but with no work fetched and with fixed place.
-  ##   Work stands on machine of person alone, and place comes from koch, so neither moves count.
+  ## Write page whose acts are counted: as it ships, but with no work fetched and with fixed title.
+  ##   Work stands on machine of person alone, and title comes from koch, so neither moves count.
   writeFile(PATH_PAGE_COUNTED, SKELETON_HOSTED[0] &
-      builtPage(readFile(PATH_COMPILED), [], PLACE_COUNTED) & SKELETON_HOSTED[1])
+      builtPage(readFile(PATH_COMPILED), [], TITLE_COUNTED) & SKELETON_HOSTED[1])
 
 
 proc runGuard(chromium: string): int =
@@ -490,15 +483,10 @@ proc recount(): int =
   if chromium.len == 0: return 1
   createDir(DIRECTORY_DRIVE)
   writePageCounted()
-  result = execCmd("nim r --hints:off " & [
+  execCmd("nim r --hints:off " & [
     COMMAND_RECOUNT, "--chromium:" & chromium.absolutePath, "--page:" & PATH_PAGE_COUNTED,
     PATH_PROBES, PATH_COSTS,
   ].quoteShellCommand)
-  if result != 0: return
-
-  # Break line that names browser, since `tallier` writes it wider than 100 characters (#2221).
-  const flag = "--font-render-hinting"
-  writeFile(PATH_COSTS, readFile(PATH_COSTS).replace(flag, "\" &\n    \"" & flag))
 
 
 proc takeShot(): int =

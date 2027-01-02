@@ -56,16 +56,16 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
-**The profiler `tallier` and the module of settings `tailor` come from the same clone, at the same
-commit.** Atlas takes one package from one repository, so two requirements on this repository find
-no release that suits both. So `nim.cfg` names the folders `contributor/common/tallier` and
-`contributor/common/tailor` of the clone, and `rictadni.nimble` names the parser alone. That Atlas
-finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one
-moves the others.
+**The profiler `tallier`, the settings of `tailor` and the save of `glazier` come from the same
+clone, at the same commit.** Atlas takes one package from one repository, so two requirements on
+this repository find no release that suits both. So `nim.cfg` names the folders
+`contributor/common/glazier`, `contributor/common/tailor` and `contributor/common/tallier` of the
+clone, and `rictadni.nimble` names the parser alone. That Atlas finds no such release is verified by
+hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the others.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `f6560169cd2a285cd2d35590d42c9709dbb74f94` of
-  `main`, dated 2027-01-01. The licence is the Prosperity Public License 3.0.0, as
+  `contributor/bangu/ricysoho`. The commit is `3bf6ab6792327ac7b9a133a7ad94b51859a1c684` of
+  `main`, dated 2027-01-02. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
   Lojban sentence. The subcommands `lists` and `head` print one where a list is missing, and
@@ -361,6 +361,37 @@ gloss by `toTokens`, where the search reads the gloss in place.
   counts that over 200 things, whose tags each hold a gloss and a confidence, 2027-01-01. Profile of
   the tag page gives the time that a person waits.
 - **Cost:** no test reads how well the gloss of a real suggestion fits what a person types.
+
+**An English word that finds nothing is read by its forms: `volcanoes` by `volcano`, and `chore` by
+the gloss `chores`.** The first form is the word itself, and then come its base forms, that of the
+longest ending first. A form finds what the lists give for it, and each gloss with a word of that
+form. The first form that finds something counts, and the report names it.
+
+The endings are those that Morphy of WordNet detaches. The table is that of `wordnet.py` of NLTK,
+read at its branch `develop` on 2027-01-02. Verified by `suites/test_english.nim`, over each word of
+the lists and over random glosses. Verified by `suites/test_search.nim` too, against an oracle that
+splits each gloss. Each of 16 breaks of the code fails a suite (by hand, 2027-01-02).
+
+- So a word that finds something finds what it did, and only an empty answer changes.
+- **Rejected: the forms of each word, also of one that finds something.** They find no more, put
+  fewer things first, and list more wrong ones (Confidences and searches).
+- **Rejected: base forms of the word alone, and not of the gloss.** `programs` would then find a
+  text glossed `program`, and `program` no text glossed `programs`. They find less too.
+- **Rejected: a stemmer, as that of Porter.** It gives stems that are no words, as `happi` for
+  `happy` (recalled). So the lists and each gloss would need stems of their own.
+- **Cost:** some base forms are other words. Morphy takes `-er` and `-est` from adjectives alone,
+  and the table takes them from each word. So `beer` finds a text on a `bee`, and `seed` one that
+  `see` finds. Each found nothing before, and the report says which form search took. Without both
+  endings, search finds 89.7% of its things, and not 90.5%.
+- **Cost:** WordNet lists some words one by one, and those keep their form here. They double a
+  letter, as `running`, or change inside, as `mice` and `knives`. Words in `-y` are so too, as
+  `studied` and `happiest`. A phrase, as `rabbit holes` in one term, keeps its form as well.
+- **Cost:** in a query of several terms, a word that now finds something adds to the count of terms.
+  Of 5,248 searches that put their thing first, 61 no longer do.
+- **Cost:** a word that finds nothing walks the index once more, and twice where a form finds
+  something. So a plural takes 1.8 ms in the menu over 1,000 things, and 1.3 ms without. Over 10,000
+  things, it takes 10 to 11 ms, and 4 to 6 ms without. Each is the middle one of 72 searches, in
+  Chromium 158 on a Linux machine of four cores, with both pages in turn, 2027-01-02.
 
 **A query shows each resource that one of its terms finds, and the resources that meet the most
 terms come first.** The Architect ruled so (D5 c on #779). The resources that meet every term come
@@ -897,11 +928,14 @@ answers. Each was then asked each kept search of the groups, 6,600 in all, on 20
 | Gismu alone | 57.6% | 47.2% | 0.60 |
 | The gloss too | 87.6% | 79.5% | 0.78 |
 | The gloss only where the lists lead a word nowhere | 79.7% | 70.5% | 0.68 |
-| The gloss, and word forms by a short list of endings | 90.7% | 81.6% | 1.00 |
+| The gloss, and the base forms of a word that finds nothing alone | 89.8% | 81.5% | 0.85 |
+| The gloss, and the forms of a word that finds nothing | 90.5% | 82.3% | 0.86 |
+| The gloss, and the forms of each word | 90.5% | 81.8% | 0.99 |
 
-No search lost its thing. Of the 20 people alone for each text, 96% find it, where 74% do by gismu
-alone. A script outside the tree counted the last two rows, and gives the first two as the tool
-does.
+No search lost its thing. Of the 20 people alone for each text, 74% find it by gismu alone, 96% with
+the gloss, and 97% with the forms. The tool itself counted each row but the third and the last. A
+script outside the tree counted those two, and gives the others as the tool does. With the forms,
+5.2% of the searches of groups find nothing at all, where 8.5% do without them (2027-01-02).
 
 Cost: the lead came from these same searches, so they cannot test it. The same maker trained the
 model that writes the gloss and the model that plays the people.
@@ -1267,7 +1301,7 @@ Cost: somebody has to write them there first, with a whole keyboard.
 - **Cost:** the board holds the letters of ASCII alone, as that of `tailor` does. It also holds `"`,
   which each key in the settings needs.
 
-To tag a thing with `cukta` takes 29 presses from the top of the page, 6 of them to the field. A
+To tag a thing with `cukta` takes 27 presses from the top of the page, 4 of them to the field. A
 step takes 0.8 ms at most on the page, and 3.2 ms in a menu of 10,007 rows. A letter of a name takes
 4.6 ms at most beside 10,000 names. Each one is the slowest of 15 steps or 8 letters, of two runs.
 
@@ -1348,22 +1382,25 @@ text takes the whole width of the window.
 - **The sidebar shows with the act, and the text wraps beside it one frame later.** The wrap of a
   long text is the slow part, so the person reads the card first.
 - **The gismu that a person pressed keeps its height in the window.** A text that wraps grows over
-  it, and so do its tags once they fill a row more. So the page scrolls by as much. A short page has
-  no room for that, so the text has the height of one window under it while a card is open.
-- Without that room, the gismu moved down by two lines at 1280 pixels, and *Suggest gismu* came
-  under the finger. A second click then asks the model, which costs money.
+  it, and so do its tags once they fill a row more. So the page scrolls by as much.
+- **A page with no room to scroll gets what it lacks at its foot.** The shared sidebar gives that
+  for its own change. The tags change before the card opens, so `holdAt` of `app/browser.nim` gives
+  it there. Without that room, a gismu moves down by two lines at 1280 pixels, and *Suggest gismu*
+  comes under the finger. A second click then asks the model, which costs money.
 - **Where what opened the card is not in view, the first thing under the bar stays.** That is a card
   from the menu, and a card that closes once the person read on. `placeRead` of `app/page.nim` finds
   it.
 - **Nothing that the page holds goes behind the bar.** The bar of a phone takes a second row beside
-  the sidebar, so a gismu pressed right under it goes down by as much.
+  the sidebar. So a gismu that it would cover goes down, to 28 pixels under it (#1920D4).
 - **A press gives a button the focus in each browser.** Safari gives it none, which is recalled and
   not tested there. The card then knows what opened it, and gives the focus back to it.
 - **Where the thing has no name, the line that asks for it comes into view instead.** The press then
-  keeps no tag.
-- **A small window keeps 170 pixels for the bar where the page scrolls to something.** Beside the
-  sidebar, the bar has two rows there, and three with the longest notice. Those take 162 pixels at
-  320 pixels.
+  keeps no tag. The sidebar holds that line in place of the gismu, or the line would leave the
+  window as the text wraps.
+- **Where the page scrolls to something, it keeps the height of the bar and 28 pixels more.** The
+  sidebar measures the bar, whose rows grow beside a card and with a long notice. `measureBar` of
+  `app/page.nim` starts that with the first paint, since a notice can come before any card. In a low
+  window, the room is at most 45% of the height.
 - **The setting `lines` says what the text does: `wrap` beside the card, or run on `behind` it.**
   `Alt+W` changes it, as in the editor, and so do the menu, a typed line and the file. What the
   person reads stays where it stands then too. Cost: behind the card, the end of a line is out of
@@ -1371,9 +1408,9 @@ text takes the whole width of the window.
 - **A command, a report and the settings take up to 400 pixels of a small window.** A phone gives
   the sidebar 196 pixels, which hold some 20 letters of such a text on a line. The page behind stays
   as it is beside a narrower one, so nothing moves.
-- **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
-  leaves its room, so the page gets no shorter under the finger. It stands under the gismu, where
-  that of the editor sticks to the foot of the window. There it would cover two gismu on a phone.
+- **The line that says what a click on a gismu does goes with the first card,** as in the editor.
+  It stands under the gismu, where that of the editor sticks to the foot of the window. There it
+  would cover two gismu on a phone.
 - `fitSide` of `ricysoho/sidebar` keeps the card over the keyboard of a phone. Cost: inside
   `claude.ai` no page hears of a keyboard, so that routine guesses where it stands.
 
@@ -1383,8 +1420,12 @@ What the sidebar costs a person:
   place then finds the sidebar or a gap. That held for 4 of 11 gismu there, and for 6 at 390.
 - The top of the page can go behind the bar as the page scrolls, and the name of the thing with it.
   The button of the card still names that thing.
-- At its top, the page cannot scroll up. So a gismu moves up there, where a tag dropped empties a
-  row.
+- At its top, a page wider than a phone cannot scroll up. So a gismu moves up there by 38 pixels,
+  where a tag dropped empties a row: 5 of 38 presses at 768 and at 1280. On a phone, the bar that
+  grows gives the room.
+- Where the thing has no name, a gismu leaves the finger, by up to 389 pixels at 390 and 158 at
+  1280. After 2 of 6 presses at 390, *Suggest gismu* stood under the finger. Held in its place, the
+  gismu would take the line that asks for the name out of view.
 - In a window of at most 400 pixels, a command or a report covers the whole page. A person closes it
   to reach anything else.
 - With a text of 64 KiB at 390 pixels, the card shows in 18 ms in one run, and in 26 ms in the
@@ -1398,12 +1439,21 @@ Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pix
 gismu that have no focus, at the top and at the foot of the page. It opens a card from the menu, and
 closes one whose opener is gone. It reads the places of the sidebar, of the text and of the gismu in
 both values of the setting. It also goes back to each control beside the sidebar, and plays a
-keyboard that covers part of the window. Verified by hand, 2027-01-01: nine breaks each fail there:
+keyboard that covers part of the window. At the foot of the page, it presses a gismu whose tag fills
+a row more.
+
+Verified by hand, 2027-01-01 and 2027-01-02: eleven breaks each fail there:
 
 - no room to scroll, and no hold of the gismu while its tags change or while the text wraps;
+- a line that asks for a name and leaves the window, and a bar that nobody measures before a card;
 - a routine for the keyboard that nobody calls;
 - a report as narrow as a card, a gismu that breaks in two, and a first line that stays;
 - a setting that changes nothing until the next card, and one whose two values do the opposite.
+
+Verified by hand, 2027-01-02, with a real pointer in Chromium 158. Each of 282 presses of a gismu
+left it where it stood, or right under the bar that grew over that place. They ran at five sizes of
+the window and at three places of the page. Each of 44 presses that dropped a tag at the top of a
+phone left it there too.
 
 Unverified: a real phone with a real keyboard.
 
@@ -1780,14 +1830,12 @@ buys.
   the next `recount` would keep it so.
 - Verified by hand, 2026-12-31, with nine breaks of the page, each in one act. Four made it dearer,
   and five left its work out. The guard named the act each time.
-- **The page that is counted holds no Alice, and a fixed path.** Alice stands on the machine of a
-  person alone, and koch gives the path. So neither one moves a count. Cost: no probe opens Alice.
+- **The page that is counted holds no Alice, and a fixed title.** Alice stands on the machine of a
+  person alone, and koch gives the title. So neither one moves a count. Cost: no probe opens Alice.
 - **Each act starts once the browser drew the last one,** and a click moves the focus first, as a
   pointer does. Without both, some styles of one act counted in the next one.
-- Cost: six acts count no styles and no layouts, and the load counts no nodes either. The answer of
-  the model comes in a promise, so its act is one of them. The five others hide the part that holds
-  the focus: `closeMenu`, `openThing`, `closeCard`, `openSample` and `keepAll`. Chromium takes one
-  empty pass of styles more there in some runs, which `tallier` can leave out later (#2221).
+- Cost: the act `askGismu` counts no styles and no layouts, since the answer of the model comes in a
+  promise. The load counts neither, and no nodes.
 - Cost: work that an act puts into a promise or a later timer counts in no act, but in that of the
   model. No other act works so while the panel of times is closed.
 - Cost: the counts are of Chromium of the store, so a new one asks for a `recount`. Where
@@ -1845,29 +1893,17 @@ script of the page shows them. The status follows the exit code, so a refused ru
 The shell keeps the empty box of text and one `</main>`, since the server writes into both.
 
 **The page is the home page of the project, since the project has no other one (#2008).** So
-`README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
-as its title. The same path stands over the name in the bar, and links the page of the repository
-and that of the domain.
+`README.md` lists it in a table of pages, with its picture. Its state there is `tool`, since a
+person uses it as a program. The tab takes the whole path of the page as its title, and the page
+itself shows no path. The Architect ruled that a path belongs to a page to read, and looks out of
+place over the name of a program.
 
-`koch name-pages` prints both, and `placePage` of `tools/page.nim` asks for them at each build. So a
-new page above this one enters the path with no edit here. The page adds `translate="no"` to the
-path, since names stand in no table of words.
+`koch name-pages` prints that title, and `titlePage` of `tools/page.nim` asks for it at each build.
+So a new page above this one enters the title with no edit here.
 
-- The path has the look of the shared style, and the bar keeps its height of 44 pixels with it.
-  Measured by hand in Chromium at 320, 360, 390 and 1280 pixels, 2026-12-31.
-- Two rules of the page differ from the shared look. The path stays on one line, since a notice
-  stands beside it here. Each link has room for a finger above it and none under it, where that room
-  would leave the box of the path. Verified by `browser/suite_page.nim`.
-- Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
-  The bar then stays 12 pixels higher until the next act changes the notice. A second language can
-  bring such words.
+- Cost: nothing on the page leads back to the page of the domain.
 - Cost: each build of the page runs koch once more, and needs the whole repository around it, as the
   font faces do.
-- Cost: only the Architect can open those links, also where `suggester --serve` shows the page.
-- Two other forms lost, each tried on the page at 390 and at 1280 pixels:
-  - The path before the name on one line takes the place of a notice on a phone.
-  - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
-    of the bar.
 - **The card on the page of the domain shows the page at work,** since a person uses it as a
   program. `nim r tools/build.nim shot` takes that screenshot from the built page, 1280 wide and 800
   high. `tools/drive/shot.nim` holds what it shows: the worked example with its three likeliest
@@ -1879,10 +1915,8 @@ path, since names stand in no table of words.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
-Verified by `suites/test_page.nim`, which holds where the build writes both. Verified in Chromium by
-`browser/suite_page.nim`, at 1280 pixels, and with long words at 390. The title is the path and the
-name in the bar. The bar keeps its height, and the path its one line. A finger reaches each link
-from the edge of the page, and the ring of its focus stays in the window.
+Verified by `suites/test_page.nim`, which holds that the build writes the title and no path.
+Verified in Chromium by `browser/suite_page.nim`, where the title is that whole path.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
@@ -2183,40 +2217,55 @@ answers each subcommand from its arguments and the index read before it. `app/ta
 file, calls `run`, and saves the file where the index changed. Verified by
 `suites/test_commands.nim`, and by `suites/test_tagger.nim`, which builds the binary and drives it.
 
-**A change is saved whole, or the old index stays and the run says so.** `writeFile` and the end of
+**A change is saved whole, or the run says what stands there.** `writeFile` and the end of
 a program drop the last answer of the system. On a full disk, they would leave an empty index, and
-`tag` would print its line and exit 0. So `saveFile` in `app/saves.nim` gives the text to a second
-file beside the index, and reads each answer. It then renames that file over the index. Where the
-system refuses one step, `tagger` names its error and exits 1.
+`tag` would print its line and exit 0. So `saveFile` in `app/saves.nim` gives the text to
+`glazier/saves`. That writes a second file beside the index, reads each answer, and puts that file
+in the place of the index. Where the system refuses one step, `tagger` names its error and exits 1.
 
 - Both programs also read whether their own output arrived, and exit 1 where it did not. So
   `tagger show > copy` never leaves a cut copy with no word of it.
-- The new file takes the rights of the old one, and its owner and group where the system allows it.
-  Where it refuses the group, the rights of the group go, since they were for other people.
+- The file keeps its rights, its owner, its group, its other names and its attributes. Where a
+  rename would lose one of them, `glazier` writes the new text over the old file instead. So it
+  does for each save on macOS, where it does not know what a rename loses (read in its source).
+- Cost: a run that reads the index while it is written over can meet a part of each text. The trial
+  took an index of 5,000 things with two names, as `tag` ran on. Of 101 reads, 4 did so, and none in
+  a second trial (2027-01-02).
+- Cost: a disk that fails as the index is written over leaves it broken. So does a program that is
+  killed there. The second file is then the whole one, and a person renames it. `tagger` names that
+  file after an error, and a killed one cannot. A full disk does not do this, since `glazier` asks
+  for the room first.
+- A file that the person may not write is refused, also where it is their own file and where they
+  may write its folder. The index then stays as it was.
 - A link stays a link, and the file that it names is saved. A link into a folder that does not
   exist is refused, as where the disk that holds the index is not there.
-- A pipe, a device or a folder at the path is refused. A rename puts a file in its place, as it
-  would for `/dev/null`.
-- Cost: a save waits for the disk itself, about 0.5 ms for an index of 200 things (Figures).
-- Cost: a program that is killed in a save leaves the second file, as
-  `rictadni_<letters>.writing`.
-- Cost: a rename cuts the other names of a file that has more than one, and drops its attributes.
+- A pipe, a device or a folder at the path is refused, also behind a link, and for a private file
+  too. `glazier` would give its bytes to a device, as `/dev/null`, which keeps none, and would wait
+  at a pipe that nobody reads.
+- Cost: a save waits for the disk itself, and for the folder that holds the file (Figures).
+- Cost: a program that is killed in a save leaves the second file, as `glazier_1.part`.
+- Cost: `glazier` resolves the whole path first. So a person who stands in a folder, and may not
+  pass one above it, is refused there, also for a name with no folder.
 - Rejected: the flag `-d:nimPreviewCheckedFlush`. In `nim.cfg` it reaches the page too, and
   `pga_benchmark` found that it renames symbols there.
-- Rejected for now: `glazier/saves`, which also keeps each name of a file and its attributes. It
-  makes no file that is private from its start, as an exchange file is, and it follows a link there.
-  So this project would save in two ways. The request for that stands on #1986.
+- Rejected: a save of its own, which this project had. The shared one keeps more of the old file,
+  and its tests refuse each call to the system in turn.
 
 Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
 refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under
-such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. The tests of
-the owner and the group need root, and skip elsewhere. **Unverified:** the answers of `fsync` and
-`fclose`, which such a bound never refuses, and a disk over a network. A loss of power is unverified
-too, and so is Windows, for which `nim check` alone ran.
+such a bound. The tests of the owner and the group need root, and skip elsewhere. The suite of
+`glazier` holds the answers of `fsync` and `fclose`, which such a bound never refuses.
+
+Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. On 2027-01-02, `strace`
+failed each write of a save in turn, over an index with two names. Two of the writes left it broken,
+`tagger` said so, and the file that it named held each thing.
+
+**Unverified:** a disk over a network, a loss of power, and macOS and Windows. For Windows,
+`nim check` of `tagger` alone ran here.
 
 **Runs that change one index take turns, so each keeps what the others changed.** Without a turn,
 two runs read one index, and the last rename drops the change of the other. The wait for the disk
-makes that more likely (Figures). A turn is a lock on the folder of the index, since each save puts
+makes that more likely (Figures). A turn is a lock on the folder of the index, since a save can put
 a new file at the path. It lasts from before the read to after the save. `find`, `show` and `read`
 change nothing, so they never wait.
 
@@ -2229,6 +2278,8 @@ change nothing, so they never wait.
 - Cost: a file system without locks gives no turn, and the last rename wins there. It is so too on
   Windows, and in a folder that its writer may not read.
 - Cost: any program that locks the folder makes a change wait.
+- Cost: one index with a name in each of two folders gives two turns. With 8 runs at once, 4 by each
+  name, 119 of 240 tags were lost, and 2 of 30 indexes broke (2027-01-02).
 - Cost: `tag` and `untag` make the folder of the index before they read a word that they refuse. So
   where they cannot, they name the folder, and not the word.
 
@@ -2401,9 +2452,9 @@ What the probes hold, and what they leave out:
   with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
   longest word of Figures, which would take about 20 million instructions. No subcommand keeps
   anything from its last call, so a first call costs what a later one does.
-- **The index holds 200 things,** and each gismu of it has a gloss and a confidence. The seven
-  probes that read it run 4.7 to 7.0 million instructions, 2027-01-01. Of the 4.7 million of `show`
-  for one thing, nearly all is that read. The six others run 0.02 to 2.8 million. Cost: a small rise
+- **The index holds 200 things,** and each gismu of it has a gloss and a confidence. The eight
+  probes that read it run 5.1 to 7.6 million instructions, 2027-01-02. Of the 5.1 million of `show`
+  for one thing, nearly all is that read. The six others run 0.02 to 3.3 million. Cost: a small rise
   in one subcommand is a small part of its count.
 - **`tests/probes_page.nim` counts each of the five subcommands once more, as JavaScript in the tag
   page** (Drive of the tag page). Both programs take their index from `tests/things.nim`.
@@ -2597,6 +2648,10 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 - **The save of the index.** On 2026-12-31, `tag` took 2.6 ms at `34a8176a` and 3.2 ms at
   `8778615f`, over an index of 200 things. Over 10,000 things, it took 11.6 ms and 12.1 ms. Each is
   the middle one of 40 runs, in release on Nim 2.4.4, and the two programs ran in turn.
+  - On 2027-01-02, `tag` and `untag` took 3.7 to 3.9 ms over 200 things with the save of `glazier`.
+    With the save that this project had, they took 3.6 to 3.7 ms. The slowest took 5.3 to 6.9 ms and
+    once 25 ms, against 5.1 to 6.3 ms. Each of the two runs took 300 of each act with each program,
+    in turn, and each act changed the index of its program.
 - **Runs at once.** The table gives the tags that stayed, of those that a run said it kept, on
   2026-12-31. Each cell is 50 rounds, in release on Nim 2.4.4, with one tag for each run. A round
   starts from no index, and in the last column from an index of the old folder.
@@ -2615,10 +2670,6 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 
 ## Open questions
 
-- **Stemming.** `files` finds nothing that `file` finds. A stemmer would widen the English, at the
-  cost of a rule that no standard of the project gives. Of the simulated searches of groups, 91%
-  would find the thing, and not 88%. Each would list 1.0 wrong things, and not 0.8 (Confidences and
-  searches).
 - **How much the gloss helps on other texts.** The searches that show its gain are those that gave
   the lead. A trial on texts and searches that no run used has to show it. #1042 holds its plan and
   its rule. It costs about $1.40 at list price, and waits for credit on the key.

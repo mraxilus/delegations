@@ -4,6 +4,17 @@
 ##     Files, network and start of program are left out (`PROVENANCE.md`, Tests).
 ##   Tag page runs same subcommands, which `probes_page.nim` counts there as JavaScript.
 ##   Each text here is fixed, or made from lists of project, so probe does same work in each run.
+##   Page alone waits for most routines that it imports, so `probes_page.nim` counts them, and
+##       these lines answer `koch check-costs`.
+##     Unprobed: toggleSide: `readTag` and `closeCard` there open and close card so.
+##     Unprobed: fitSide: page calls it once as it loads.
+##     Unprobed: initDialogue, names, say, toParameter: `typeLine` and `runLine` there read line so.
+##     Unprobed: readSettings, initSettings, ran: `typeSettings` there reads text so.
+##     Unprobed: initThing, withSettings: one press changes one value of text that stays small.
+##     Unprobed: rootMissing: page asks it once for each file that person opens.
+##     Unprobed: faults, initKey, toFile: build works them out.
+##   Files are left out, as above, and time of save is that of disk (`PROVENANCE.md`, Figures).
+##     Unprobed: add, finish, initSave: `saveFile` calls each once in run.
 
 {.experimental: "strictFuncs".}
 
@@ -114,6 +125,9 @@ proc findTag() {.apart.} = answer(["find", LUJVO])
 proc findEnglish() {.apart.} = answer(["find", ENGLISH_BROAD])
   ## Find things by English word of most meanings.
 
+proc findForm() {.apart.} = answer(["find", ENGLISH_FORMED])
+  ## Find things by plural, whose base form alone finds some, so index is walked once for its forms.
+
 proc readWord() {.apart.} = answer(["read", LUJVO])
   ## Explain one lujvo.
 
@@ -167,6 +181,7 @@ proc main() =
   test untagThing
   test findTag
   test findEnglish
+  test findForm
   test readWord
   test readLong
   test answerGiven

@@ -111,7 +111,7 @@ suite "Internal: Tagger":
       ("notes/plan.md", @["datni", "vreji", "datnyvei"]),
       ("photo", @["pixra"]),
     ]).toNif  # file holds what each run added, written text of index
-    check not fileExists(path & ".writing")  # sibling renamed over index, none left
+    check not fileExists(path.parentDir / "glazier_1.part")  # second file took place of index
     let gismu = runTagger(binary, path, ["find", "vreji"])
     check gismu.code == 0 and gismu.output == "notes/plan.md\tdatni vreji datnyvei\n"  # gismu
     check gismu.report == "`vreji` reads as tag `vreji`.\n"  # report on standard error

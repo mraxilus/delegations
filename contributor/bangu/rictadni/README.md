@@ -16,7 +16,7 @@ each thing whose tag holds it, net of the cmavo around it. So `selci'avei` comes
 
 A search can also use an English word. The keywords of the gismu list and the glosses of the
 lujvo list lead that word to gismu. It also finds a thing by the English that came with a suggested
-tag.
+tag. A word that finds nothing is read by another form of it, as `files` by `file`.
 
 ```text
 $ tagger tag notes/plan.md notci datnyvei
@@ -90,8 +90,11 @@ it is.
 - `find <term>...` prints each thing that any term finds. The things that meet every term come
   first, then the things that meet one term fewer, and so on. Things that meet the same number of
   terms keep the rank of a lujvo with a cmavo, then the order of the index. A term is a gismu, a
-  lujvo or an English word. An English word finds a thing by the gismu that the lists give for it,
-  or by the gloss of a suggestion. The report names each term that finds nothing.
+  lujvo or an English word.
+  - An English word finds a thing by the gismu that the lists give for it, or by the gloss of a
+    suggestion. A word that finds nothing so is read by another form: `files` by `file`, and `file`
+    by a gloss with `files`.
+  - The report names each such word, and each term that finds nothing.
 - `show [<name>]` prints things with their tags.
 - `read <word>...` explains a word: its rafsi, its gismu, its preferred form and its English.
 
@@ -111,8 +114,8 @@ file of the form before NIF, and the first change writes it as NIF. A tagger bef
 cannot read the file after that. Nor can a tagger before version 0.15.0 read a file with a gloss.
 
 If the system cannot save a change, as on a full disk, the tool says why and exits 1. The old index
-then stays whole. Runs that change one index at the same time take turns, so each keeps the tags of
-the others.
+then stays whole, or the tool names the file that holds the new one whole. Runs that change one
+index at the same time take turns, so each keeps the tags of the others.
 
 The flag `--nif` before the subcommand prints the things in that same form, as
 `tagger --nif find vreji`. What `find` prints is no index file, since it puts the best match first,
@@ -263,7 +266,7 @@ holds the same text. `head -n 1` prints the line that names the format.
 
 | Page | State | What it shows |
 | --- | --- | --- |
-| [rictadni][home] ![][home.svg] | home | tags on any text or file, in Lojban words that find it |
+| [rictadni][home] ![][home.svg] | tool | tags on any text or file, in Lojban words that find it |
 
 [home]: https://claude.ai/artifact/VCrXVVid41EzZSx67N9SCr
 [home.svg]: pages/pictures/rictadni.svg

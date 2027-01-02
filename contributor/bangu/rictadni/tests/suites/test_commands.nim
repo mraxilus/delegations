@@ -283,6 +283,26 @@ suite "Internal: Commands":
     check partial.code == 0 and partial.output == datni.output  # ruling: `gerku` empties nothing
     check partial.report == "`datni` reads as tag `datni`.\n`gerku` reads as tag `gerku`.\n" &
         "`gerku` finds nothing in index.\n"  # ruling: report still names it
+    let files = run(["find", "files"], index)
+    check files.code == 0 and files.output == file.output  # plural finds what word finds
+    let taken = "`files` finds nothing as typed, so search takes each form of `file`, as English.\n"
+    check files.report == taken & file.report
+    check run(["find", "files", "gerku"], index).report == taken & file.report & none.report
+      # Report names form beside other terms too.
+    var glossed: Index
+    for (name, gloss) in [("breeze", "winds"), ("kitchen", "kettles")]:
+      glossed.addTagsKept(name, [TagKept(tag: readTag("gerku").tag, gloss: gloss)])
+    let wind = run(["find", "wind"], glossed)
+    check wind.printed.mapIt(it.name) == @["breeze"]
+    check wind.report.startsWith("`wind` finds nothing as typed, so search takes each form of " &
+        "`wind`, as English.\n`wind` reads as English: ")  # lists know word, and gloss its plural
+    check run(["find", "winding"], glossed).report.endsWith(
+      "`wind` finds 1 thing by gloss of suggestion alone.\n"
+    )  # each line after first names form that found it
+    check run(["find", "kettled"], glossed).report ==
+        "`kettled` finds nothing as typed, so search takes each form of `kettle`, as English.\n" &
+        "`kettle` reads as neither tag nor English of lists, but gloss of suggestion holds form " &
+        "of it: 1 thing found.\n"  # lists know neither
     let unknown = run(["find", "qwzx"], index)
     check unknown.code == 1  # unknown term finds nothing
     check unknown.report == "`qwzx` reads as neither tag nor English of lists, and stands in no " &
@@ -291,8 +311,10 @@ suite "Internal: Commands":
     let pool = poolQueries()
     for terms in served(pool):
       let found = run(@["find"] & terms, index)
-      var lines = ""
-      for resource in index.find(terms.mapIt(it.readTerm)):
+      var
+        lines = ""
+        read = terms.mapIt(it.readTerm)
+      for resource in index.findForms(read):
         lines.add run(["show", resource.name], index).output
       check found.output == lines  # each resource `find` gives, in its order, as `show` prints it
       check found.code == (if found.output.len > 0: 0 else: 1)  # exit follows output

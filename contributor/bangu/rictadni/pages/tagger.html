@@ -16,8 +16,8 @@
        Placeholder `@STYLE@` takes shared style, whose placeholders `@EMBED:<file>@` take font
        faces of store. `@SCRIPT@` takes script, and `@EXAMPLE_TEXT@` and `@EXAMPLE_ANSWER@` take
        worked example `alice` of `tools/examples.nim`. `@WORKS@` takes each sample that git holds no
-       copy of, as JSON. `@TITLE@` and `@PATH@` take whole path of page and path over its name, as
-       `koch name-pages` prints them. Build replaces each before page ships.
+       copy of, as JSON. `@TITLE@` takes whole path of page, as `koch name-pages` prints it. Build
+       replaces each before page ships.
        Fields `entry` and `query` take 500 characters, since time to read one word grows with square
        of its length: 119 ms at 500 letters, 1,188 ms at 2,000 (Chromium 158 on Linux, 2026-12-24).
        Cost: browser cuts longer paste, and gives no notice.
@@ -30,12 +30,6 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>@STYLE@</style>
 <style>
-/* Path of page over its name, as `koch name-pages` prints it, in shared look of each Lojban page.
-   It stays on one line, since notice of bar stands beside it.
-   Pad of link stands over it alone, since pad under it would leave box of path. */
-.bar .place { white-space: nowrap; }
-.bar .place a { margin-bottom: 0; padding-bottom: 0; }
-
 /* Text in front, and card of word chosen beside it. */
 .work { flex: 1; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 72px
     max(16px, env(safe-area-inset-left, 0px)); }
@@ -121,17 +115,6 @@ p.problem { margin: 8px 0 0; color: var(--fail); font-size: 14px; line-height: 1
 /* Line that says what click on gismu does stands under gismu, where that of editor sticks to foot
    of window, since it would cover them there on small phone. */
 .start { position: static; }
-/* What shared sidebar lacks yet: `ricysoho` takes these three rules (#1920), and its pin that holds
-   them drops them here.
-   Text that wraps beside sidebar is longer, so page needs room under it to scroll by as much.
-     Without that room, gismu that person pressed moves down, and Suggest stands under finger.
-     Room is there with sidebar, and not with wrap, since tags can fill one row more before it.
-   Line that says what click does keeps its room once it goes, so page gets no shorter.
-   Bar of phone has two rows beside sidebar, and three with longest notice: 162 px at 320 px.
-     So page scrolls to field, problem or button under that height, or under near half of window. */
-.page.sided .text { margin-bottom: 100vh; }
-.page.met .start { display: block; visibility: hidden; }
-@media (max-width: 480px) { html { scroll-padding-top: min(170px, 45vh); } }
 .meanings button { width: 100%; padding: 6px 0; text-align: left; border: 0;
   border-top: 1px solid var(--line); background: none; font-size: 14px; line-height: 1.45;
   cursor: pointer; }
@@ -257,11 +240,8 @@ main pre[hidden] { font: 400 13px/1.5 var(--sans); }
 
 <div class="page" lang="en">
   <header class="bar">
-    <div>
-      <div class="place" translate="no">@PATH@</div>
-      <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
-        data-word="BarAbout"></span></h1>
-    </div>
+    <h1 class="brand"><span lang="jbo" translate="no">rictadni</span> <span class="hidden-text"
+      data-word="BarAbout"></span></h1>
     <div class="tools">
       <p class="notice" id="notice" role="status" aria-live="polite"></p>
       <button type="button" class="find voice" id="voice" aria-keyshortcuts="Alt+L"
