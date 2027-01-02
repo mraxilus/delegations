@@ -687,7 +687,7 @@ suite "Internal: Fields":
       discard window
 
 
-  test "presses pair where they come soon and near each other, and third one marks all":
+  test "presses pair where they come soon and near each other, and a fourth one begins anew":
     for (seconds, x, y, marked) in [
       (0.49, 2.0, 2.0, WORD), (0.5, -2.0, -2.0, WORD), (0.51, 0.0, 0.0, ""),
       (0.1, 2.5, 0.0, ""), (0.1, 0.0, -2.5, ""),
@@ -701,11 +701,11 @@ suite "Internal: Fields":
       check (seconds, x, y, page.marked) == (seconds, x, y, marked)
     var page = initPage()
     page.rest
-    for marked in [WORD, TEXTS[0], TEXTS[0]]:
-      page.press(50, 34, count = (if marked == WORD: 2 else: 1))
+    for i, marked in ["", WORD, TEXTS[0], "", WORD, TEXTS[0], ""]:
+      page.press(50, 34)
       page.now -= SECONDS_APART  # Next press comes at once.
       page.rest
-      check page.marked == marked
+      check (i, page.marked) == (i, marked)
     # Press elsewhere begins row anew, and so does one of other button.
     for act in ["middle 400 300", "press 50 154 1", "right 50 34"]:
       page = initPage()
