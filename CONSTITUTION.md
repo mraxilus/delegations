@@ -665,12 +665,15 @@ suite "Chapter 2":
    onto another.
 8. A presentation target ships the font faces that it draws with, and never names one that a
    viewer may lack. They belong to Noto Serif for headings and titles, Noto Sans for body and
-   interface text, and Commit Mono for code, data and figures. Enable the ligatures of
-   Commit Mono wherever the renderer shapes text, because a glyph atlas that does no shaping
-   needs none. The split is a preference of the Architect rather than a finding, so taste
-   decides, and the record says so. A Noto font face ships whole and never as a subset, since
-   Noto was chosen to cover every character of a page. Merge font faces by codepoint range where
-   none covers everything, then render each codepoint against `.notdef` to verify the coverage.
+   interface text, and Commit Mono for code, data and figures. Where no Noto font draws a
+   script, a family that the checker lists leads the text shown in that script, and no other text.
+
+   Enable the ligatures of Commit Mono wherever the renderer shapes text, because a glyph atlas
+   that does no shaping needs none. The split is a preference of the Architect rather than a
+   finding, so taste decides, and the record says so. A Noto font face ships whole and never as a
+   subset, since Noto was chosen to cover every character of a page. Merge font faces by codepoint
+   range where none covers everything, then render each codepoint against `.notdef` to verify the
+   coverage.
 9. A space inside an expression stands only where this list puts it, or where the tokeniser
    demands it:
    - one space on each side of a binary operator, and of `=`;

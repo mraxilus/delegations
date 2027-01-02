@@ -7,7 +7,7 @@
 
 import std/[math, options, sequtils, strutils, unittest]
 
-import ../../src/glazier/[controls, scrolls]
+import ../../src/glazier/[controls, lists, scrolls]
 
 import ./[controls_page, recordings]
 
@@ -690,6 +690,90 @@ suite "Internal: Controls":
           var expected = at
           while expected notin standing: expected = (expected + (if is_back: 4 else: 1)) mod 5
           check controls.frame(standing) == names[expected]
+
+
+  test "the pointer has the shape that the page gives it over each control":
+    # Each row was read from X server on 2027-01-01, as Chromium 159 showed it by itself.
+    const
+      names = ["button", "grey button", "tick", "choice", "link", "name", "view", "slider", "list"]
+      pressed = [
+        KindControl.Button, KindControl.Button, KindControl.Tick, KindControl.Choice,
+        KindControl.Link, KindControl.Name, KindControl.View,
+      ]
+    var
+      controls: Controls
+      lists: Lists
+    for i in 1..2:
+      controls.begin(SIZE.height, float(i))
+      for rank, kind in pressed:
+        discard controls.press(
+          names[rank], (0.0, 20.0 * float(rank), 50.0, 20.0), kind, is_enabled = rank != 1
+        )
+      discard controls.slide("slider", (0.0, 140.0, 50.0, 20.0), 0, 0, 1)
+      discard lists.choose(controls, "list", (0.0, 160.0, 50.0, 20.0), ["a", "b"], 0)
+      discard lists.open(controls, SIZE, 20)
+      controls.finish
+    for rank, name in names:
+      controls.takeMotion(20, 10 + 20 * float(rank), 3)
+      let shape = if name == "link": PointerShape.Hand else: PointerShape.Arrow
+      check (name, controls.shape) == (name, shape)
+    controls.takeMotion(300, 10, 3)
+    check controls.shape == PointerShape.Arrow
+
+    # Slider that is dragged keeps its own over link, and window that pointer left has arrow.
+    controls.takeMotion(20, 150, 3)
+    discard controls.takeButtonDown(ButtonMouse.Left, 20, 150, 3)
+    controls.takeMotion(20, 90, 3)
+    check controls.shape == PointerShape.Arrow
+    discard controls.takeButtonUp(ButtonMouse.Left, 20, 90, 3)
+    controls.takeMotion(20, 90, 3)
+    check controls.shape == PointerShape.Hand
+    controls.takeLeave(3)
+    check controls.shape == PointerShape.Arrow
+
+    # Grey link is as one that leads nowhere, over which page shows arrow.
+    controls.begin(SIZE.height, 3)
+    discard controls.press("link", (0.0, 80.0, 50.0, 20.0), KindControl.Link, is_enabled = false)
+    controls.finish
+    controls.takeMotion(20, 90, 3)
+    check controls.shape == PointerShape.Arrow
+
+
+  test "a program gives a control its shape, and what stands on top of it hides that":
+    var controls: Controls
+
+    proc draw(now: float, is_covered: bool) =
+      ## Lay out two controls, and sheet over first one.
+      controls.begin(SIZE.height, now)
+      discard controls.press(
+        "scene",
+        (0.0, 0.0, 600.0, 400.0),
+        KindControl.View,
+        shape = PointerShape.Across
+      )
+      discard controls.press("one", FRAME_ONE, shape = PointerShape.Hand)
+      discard controls.press("grey", FRAME_TWO, is_enabled = false, shape = PointerShape.Hand)
+      if is_covered: controls.sheet("sheet", FRAME_ONE): discard
+      controls.finish
+
+    # Shape is that of topmost control, also where it is grey.
+    draw(1, is_covered = false)
+    for (x, y, shape) in [
+      (30.0, 30.0, PointerShape.Hand), (30.0, 90.0, PointerShape.Hand),
+      (30.0, 60.0, PointerShape.Across),
+    ]:
+      controls.takeMotion(x, y, 1)
+      check (x, y, controls.shape) == (x, y, shape)
+
+    # Button that is held changes nothing: pointer shows what it stands over.
+    controls.takeMotion(30, 30, 1)
+    discard controls.takeButtonDown(ButtonMouse.Left, 30, 30, 1)
+    controls.takeMotion(30, 60, 1)
+    check controls.shape == PointerShape.Across
+    discard controls.takeButtonUp(ButtonMouse.Left, 30, 60, 1)
+    controls.takeMotion(30, 30, 1)
+    draw(2, is_covered = true)
+    check controls.shape == PointerShape.Arrow and controls.isMoving
 
 
   test "a control may stand past its sheet, and a part cuts what stands past it":
