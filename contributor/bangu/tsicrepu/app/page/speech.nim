@@ -17,14 +17,15 @@
 when compileOption("profiler"):
   import std/nimprof
 
-import std/[algorithm, asyncjs, jsffi, options, sequtils]
+import std/[algorithm, asyncjs, jsffi, options, sequtils, strutils]
 
 import ricysoho/sidebar
+import tailor/dialogues
 import tallier
 
 import ../../src/tsicrepu
 import ../../src/tsicrepu/runtimes_page
-import ./[browser, excerpts, exchanges, files, hearer, shown, words]
+import ./[actions, browser, commands, excerpts, exchanges, files, hearer, shown, ways, words]
 
 
 const  #  Fix how page feeds worker, and symbols of model.
@@ -50,13 +51,17 @@ type  #  Define what page holds.
   Speech = object  ## Define audio of one speech, i.e. of one recording or one use of microphone.
     pieces: seq[JsObject]
     rate: int  ## Give rate of audio.
+    is_live: bool  ## Tell whether microphone gave it, so person can speak commands in it.
+    is_resting: bool
+      ## Tell whether it is heard for commands alone; worker can owe some of it after microphone
+      ##     stopped, so each speech holds this itself.
 
   Page = object  ## Define state of page.
     worker: JsObject  ## Hold worker, `nil` until person first asks for speech.
     is_open: bool  ## Tell whether model hears.
     said: string  ## Hold last state that page said.
     is_failed: bool  ## Tell whether model did not load, which only new visit can mend.
-    failure: Option[Message]
+    failure: string
       ## Hold what last act of person could not do; it stands until next act, so answer of worker
       ##     writes nothing over it.
     bytes: int  ## Count bytes of model that came.
@@ -65,6 +70,7 @@ type  #  Define what page holds.
     opened: Future[void]  ## Hold last recording that person opened, until its audio is given.
     count_opening: int  ## Count recordings whose audio browser still reads.
     microphone: JsObject  ## Hold microphone while it is heard.
+    is_resting: bool  ## Tell whether microphone that is open now is heard for commands alone.
     speeches: seq[Speech]  ## Hold each speech since page was empty.
     is_given: bool  ## Tell whether last speech still takes audio.
     pace: Option[Pace]  ## Hold pace at which worker heard last, which suite of page reads.
@@ -75,6 +81,7 @@ type  #  Define what page holds.
     is_behind: bool
       ## Tell whether audio waits that came while model opened, or while other speech was heard.
     seconds_waited: float  ## Give length of audio that came until worker caught up with it.
+    sieve: Sieve  ## Hold state of what parts commands from text.
     leaves: seq[Leaf]
     at: int  ## Count bytes of text of leaves.
     chosen: int  ## Give leaf whose card is open.
@@ -103,14 +110,15 @@ proc enable(id: cstring, is_enabled = true) = byId(id).disabled = not is_enabled
 func state(page: Page): string =
   ## Give words of what page does now, first of what person waits for longest.
   const whole = BYTES_MODEL + BYTES_LIBRARY
-  if page.is_failed: Message.StateNoModel.words(LANGUAGE_PAGE)
-  elif page.failure.isSome: page.failure.get.words(LANGUAGE_PAGE)
+  if page.failure.len > 0: page.failure
+  elif page.is_failed: Message.StateNoModel.words(LANGUAGE_PAGE)
   elif page.worker.isAbsent:  # Page loads nothing before it has audio.
     if page.count_opening > 0: Message.StateReading.words(LANGUAGE_PAGE) else: ""
   elif page.bytes < whole:
     LANGUAGE_PAGE.loading(page.bytes div BYTES_STEP * BYTES_STEP, whole)
   elif not page.is_open: Message.StateOpening.words(LANGUAGE_PAGE)
-  elif not page.microphone.isAbsent: Message.StateListening.words(LANGUAGE_PAGE)
+  elif not page.microphone.isAbsent:
+    words(if page.is_resting: Message.StateResting else: Message.StateListening, LANGUAGE_PAGE)
   elif page.starts.high < page.speeches.len:
     LANGUAGE_PAGE.hearing(
       int(page.seconds_heard - page.seconds_done) div SECONDS_STEP * SECONDS_STEP,
@@ -121,10 +129,21 @@ func state(page: Page): string =
   else: Message.StateDone.words(LANGUAGE_PAGE)
 
 
+proc showVoice() =
+  ## Show what person can say now, where page waits for one of few words.
+  let is_shown = not STATE.microphone.isAbsent and (STATE.is_resting or isAsked())
+  show("voice", is_shown)
+  if not is_shown: return
+  let occasion = if isAsked(): Occasion.Asked else: Occasion.Resting
+  write("voice-words", if isAsked(): "" else: Message.VoiceWake.words(LANGUAGE_PAGE))
+  write("voice-lines", SAYINGS.filterIt(it.occasion == occasion).mapIt(it.said).join(" / "))
+
+
 proc sayState(is_asked = false) =
   ## Say what page does now, where that changed since page last said it.
   ##   Screen reader says each change, so page writes no words again.
   ##   Act of person asks for words in any case, since other ones can stand there.
+  showVoice()
   let words = STATE.state
   if words == STATE.said and not is_asked: return
   STATE.said = words
@@ -133,15 +152,19 @@ proc sayState(is_asked = false) =
 
 proc forgetFailure() =
   ## Forget what last act could not do, as person starts next one, so page says its state again.
-  ##   Model that failed serves no act, so page says that at each one.
-  STATE.failure = none(Message)
+  ##   Page says at each act that its model failed, until act has words of its own.
+  STATE.failure = ""
   sayState(is_asked = STATE.is_failed)
 
 
-proc sayFailure(message: Message) =
+proc sayFailure(words: string) =
   ## Say what act of person could not do, until next act.
-  STATE.failure = some(message)
+  STATE.failure = words
   sayState(is_asked = true)
+
+
+proc sayFailure(message: Message) = sayFailure(message.words(LANGUAGE_PAGE))
+  ## Say message so.
 
 
 proc allowClear() = enable("clear", STATE.speeches.len > 0 or STATE.count_opening > 0)
@@ -155,6 +178,8 @@ proc isCardOpen(): bool = not byId("card").hidden.to(bool)
   ## Tell whether sidebar holds card, which it does only while syllable is chosen.
 proc isTimesOpen(): bool = not byId("times").hidden.to(bool)
   ## Tell whether sidebar holds times.
+proc isSettingsOpen(): bool = not byId("settings").hidden.to(bool)
+  ## Tell whether sidebar holds settings.
 
 
 proc buttonChosen(): JsObject = byId("heard").querySelector(cstring("[aria-pressed=true]"))
@@ -178,9 +203,11 @@ proc placeRead(): JsObject =
 proc layOut(place: JsObject) =
   ## Open sidebar where it holds something, else close it, and keep place as lines change.
   ##   Shared routine shows sidebar at once, and cuts lines one frame later.
+  ##   Place is read after it, since it moves syllable that taller bar of phone would hide.
+  byId("page").toggleSide(
+    is_shown = isCardOpen() or isTimesOpen() or isSettingsOpen(), place = place)
   STATE.held = place
   if not place.isAbsent: STATE.top_held = place.topOf
-  byId("page").toggleSide(is_shown = isCardOpen() or isTimesOpen(), place = place)
 
 
 
@@ -215,9 +242,13 @@ proc post(ask: Ask) =
   if not STATE.worker.isAbsent: STATE.worker.post ask.toJs
 
 
-proc toggleTimes() =
+proc showTimes(is_shown: bool) =
   ## Open times in sidebar, or close them, and time work only while they are open.
-  let (is_shown, place) = (not isTimesOpen(), placeRead())
+  ##   Key that stood in times goes to button that opens them.
+  if is_shown == isTimesOpen(): return
+  let
+    place = placeRead()
+    is_within = byId("times").contains(DOCUMENT.activeElement).to(bool)
   show("times", is_shown)
   layOut(place)
   discard byId("times-open").setAttribute(cstring("aria-pressed"), cstring($is_shown))
@@ -225,12 +256,28 @@ proc toggleTimes() =
   if is_shown: STATE.tally.start(is_counting = false) else: STATE.tally.stop()
   post Ask(turn: STATE.turn, kind: AskKind.Time, is_timed: is_shown)
   drawTimes()
+  if is_within: byId("times-open").takeKey
 
 
 proc closeTimes() =
   ## Close times, and take key to button that opens them.
-  toggleTimes()
+  ##   Safari gives no key to button that pointer presses, so this asks nobody where key stands.
+  ask(Action.Times)
   byId("times-open").takeKey
+
+
+
+#[ Settings ]#
+
+proc toggleSettings() =
+  ## Open settings in sidebar, or close them, and take key along.
+  ##   Card stands last in page, so key goes there at once, past each syllable.
+  let (is_shown, place) = (not isSettingsOpen(), placeRead())
+  show("settings", is_shown)
+  layOut(place)
+  discard byId("settings-open").setAttribute(cstring("aria-pressed"), cstring($is_shown))
+  drawSettings()
+  takeKey(if is_shown: byId("settings-title") else: byId("settings-open"))
 
 
 
@@ -250,7 +297,6 @@ proc closeCard() =
 proc toggleCard(button: JsObject, is_by_key: bool) =
   ## Open card of syllable that person chose, or close it where it is open already.
   ##   Card stands last in page, so key goes there at once; pointer leaves key at syllable.
-  ##   Bar takes second line on phone as sidebar opens, and could then hide syllable.
   let former = buttonChosen()
   if button.matches(cstring("[aria-pressed=true]")).to(bool):
     closeCard()
@@ -263,13 +309,25 @@ proc toggleCard(button: JsObject, is_by_key: bool) =
   byId("card-parts").innerHTML = cstring(leaf.toParts(LANGUAGE_PAGE))
   show("card")
   layOut(button)
-  button.showBelow(byId("bar"))
   takeKey(if is_by_key: byId("card-play") else: button)
 
 
 proc stopSound() =
   ## Stop sound of card, where one plays; page still asks it whether room holds its echo.
   if not STATE.sound.isAbsent: STATE.sound.stop
+
+
+proc showSyllable(words: string) =
+  ## Open card of syllable that person named by its number or its place.
+  let
+    chosen = if isCardOpen(): some(STATE.chosen) else: none(int)
+    at = STATE.leaves.findSyllable(chosen, words)
+  if at.isNone:
+    sayFailure Message.LineNoSyllable
+    return
+  if at == chosen: return
+  toggleCard(
+    byId("heard").querySelector(cstring("[data-leaf='" & $at.get & "']")), is_by_key = true)
 
 
 proc playChosen() =
@@ -287,49 +345,89 @@ proc playChosen() =
   STATE.sound = samples.play(speech.rate, SECONDS_FADE, SECONDS_ECHO)
 
 
-proc draw(answer: Answer) =
-  ## Write next leaves, and count their time and their delay.
-  let heard = byId("heard")
+proc takeBack(count: int) =
+  ## Take last leaves out of text again, since person meant them as command.
+  if count == 0: return
+  let kept = STATE.leaves.len - count
+  if isCardOpen() and STATE.chosen >= kept: closeCard()
+  STATE.is_parted = byId("heard").querySelector(cstring("[data-leaf='" & $kept & "']")).dropFrom
+  STATE.leaves.setLen kept
+  STATE.at = if kept > 0: STATE.leaves[^1].finish else: 0
+  STATE.held = nil
+
+
+proc write(leaves: var seq[Leaf]): Option[Command] =
+  ## Write next leaves as text, and give command that closes them, which leaves text again.
+  let is_near = countBelow() < PIXELS_NEAR
+  if STATE.speeches[STATE.starts.high].is_live:
+    let
+      is_resting = STATE.speeches[STATE.starts.high].is_resting
+      sifted = STATE.sieve.sift(leaves, is_resting, isAsked())
+    if sifted.is_text and isAsked(): leaveQuestion()
+    takeBack(sifted.count_gone)
+    result = sifted.command
+  else: STATE.sieve.pass(leaves)
+  if leaves.len > 0:
+    discard byId("heard").insertAdjacentHTML(
+      cstring("beforeend"),
+      cstring(leaves.toMarkup(STATE.leaves.len, STATE.at, STATE.is_parted))
+    )
+    STATE.is_parted = false
+    STATE.leaves.add leaves
+    STATE.at = STATE.leaves[^1].finish
+  show("blank", STATE.leaves.len == 0)
+  for id in ["copy-text", "copy-nif"]: enable(cstring(id), STATE.leaves.len > 0)
+  if is_near: scrollToEnd()
+  discard countBelow()  # Lay page out now, inside time of drawing.
+
+
+proc drawTimed(answer: Answer, leaves: var seq[Leaf]) =
+  ## Write next leaves, count time of it, and obey command that closes them.
+  let command = STATE.tally.act(Work.Drawing): write(leaves)
+  if answer.times.is_taken and STATE.tally.len(Unit.Act) > 0:
+    STATE.sums.drawing += STATE.tally.reading(Unit.Act).get.whole[Measure.Time].get(0)
+  if command.isSome: obey(command.get.line, Modality.Voice, command.get.isAsking)
+
+
+proc draw(answer: var Answer) =
+  ## Write leaves of answer, count their time and their delay, and obey commands among them.
+  ##   Page obeys each command before it writes what follows, since command can end text.
   if STATE.pace != some(answer.pace):
     STATE.pace = some(answer.pace)
-    discard heard.setAttribute(cstring("data-pace"), cstring($answer.pace))
+    discard byId("heard").setAttribute(cstring("data-pace"), cstring($answer.pace))
   STATE.seconds_heard += answer.seconds
   if STATE.is_behind:
     STATE.seconds_waited = STATE.seconds
     STATE.is_behind = STATE.seconds - STATE.seconds_heard > SECONDS_PIECE
-  if answer.leaves.len > 0:
-    STATE.tally.act(Work.Drawing):
-      let is_near = countBelow() < PIXELS_NEAR
-      show("blank", false)
-      discard heard.insertAdjacentHTML(
-        cstring("beforeend"),
-        cstring(answer.leaves.toMarkup(STATE.leaves.len, STATE.at, STATE.is_parted))
-      )
-      STATE.is_parted = false
-      if is_near: scrollToEnd()
-      discard countBelow()  # Lay page out now, inside time of drawing.
-    STATE.leaves.add answer.leaves
-    STATE.at = STATE.leaves[^1].finish
-    for id in ["copy-text", "copy-nif"]: enable(cstring(id))
-    if not STATE.microphone.isAbsent:  # Clock of speech stands still once microphone stops.
-      for leaf in answer.leaves:
-        let finish = int(leaf.time_finish) / 1_000
-        if leaf.kind != KindLeaf.Pause and finish >= STATE.seconds_waited:
-          STATE.delays.add STATE.seconds - finish  # Audio that waited delays no listener.
+  if not STATE.microphone.isAbsent:  # Clock of speech stands still once microphone stops.
+    for leaf in answer.leaves:
+      let finish = int(leaf.time_finish) / 1_000
+      if leaf.kind != KindLeaf.Pause and finish >= STATE.seconds_waited:
+        STATE.delays.add STATE.seconds - finish  # Audio that waited delays no listener.
   if answer.times.is_taken:
     STATE.sums.seconds += answer.seconds
     STATE.sums.model += answer.times.model
     STATE.sums.sounds += answer.times.sounds
-    if answer.leaves.len > 0 and STATE.tally.len(Unit.Act) > 0:
-      STATE.sums.drawing += STATE.tally.reading(Unit.Act).get.whole[Measure.Time].get(0)
+
+  # Write recording at once, and speech of microphone phrase by phrase.
+  if answer.leaves.len > 0:
+    if STATE.speeches[STATE.starts.high].is_live:
+      for part in answer.leaves.parts:
+        if answer.turn != STATE.turn: return  # Command before this phrase emptied page.
+        var leaves = part
+        drawTimed(answer, leaves)
+    else: drawTimed(answer, answer.leaves)
   drawTimes()
 
 
 proc closeNext() =
-  ## Close card, else times; times go first where they hold focus.
+  ## Close part of sidebar that holds focus, else card, then times, then settings.
   ##   Original: `keyPressed` of `rictadni/app/page.nim`, whose Escape does same (II.10).
-  if not isTimesOpen(): closeCard()
-  elif not isCardOpen() or byId("times").contains(DOCUMENT.activeElement).to(bool): closeTimes()
+  let focus = DOCUMENT.activeElement
+  if isSettingsOpen() and (byId("settings").contains(focus).to(bool) or
+      not (isCardOpen() or isTimesOpen())): toggleSettings()
+  elif isTimesOpen() and (byId("times").contains(focus).to(bool) or not isCardOpen()):
+    closeTimes()
   else: closeCard()
 
 
@@ -340,7 +438,8 @@ proc give(samples: JsObject, rate: int, is_live = false) =
   ## Give worker next samples; first ones of speech open it, and say their rate.
   if not STATE.is_given:
     (STATE.is_given, STATE.is_behind) = (true, true)  # Next answer tells whether anything waits.
-    STATE.speeches.add Speech(rate: rate)
+    STATE.speeches.add Speech(
+      rate: rate, is_live: is_live, is_resting: is_live and STATE.is_resting)
     allowClear()
     post Ask(turn: STATE.turn, kind: AskKind.Start, rate: rate, is_live: is_live)
   STATE.speeches[^1].pieces.add samples
@@ -369,6 +468,7 @@ proc stop() =
   if STATE.microphone.isAbsent: return
   close(STATE.microphone)
   STATE.microphone = nil
+  STATE.is_resting = false
   write("listen", Message.SpeechListen.words(LANGUAGE_PAGE))
   finish()
   sayState()
@@ -382,7 +482,7 @@ proc fail(reason: cstring) =
   sayState()
 
 
-proc take(answer: Answer) =
+proc take(answer: var Answer) =
   ## Take one message of worker.
   case answer.kind
   of AnswerKind.Loaded:
@@ -408,7 +508,9 @@ proc startWorker() =
   ## Start worker and load model, once person first asks for speech.
   if not STATE.worker.isAbsent: return
   STATE.worker = startWorker("script")
-  STATE.worker.onMessage(proc (message: JsObject) = message.to(Answer).take)
+  STATE.worker.onMessage(proc (message: JsObject) =
+    var answer = message.to(Answer)
+    answer.take)
   STATE.worker.onFailure(fail)
   post Ask(kind: AskKind.Open, files: Files(
     library: LIBRARY.cstring.toAddress,
@@ -432,10 +534,11 @@ proc clear() =
   STATE.speeches.setLen 0
   STATE.starts = @[0]
   STATE.leaves.setLen 0
+  STATE.sieve = Sieve()
   STATE.delays.setLen 0
   STATE.opened = nil
   STATE.held = nil
-  (STATE.count_opening, STATE.failure) = (0, none(Message))
+  (STATE.count_opening, STATE.failure) = (0, "")
   (STATE.is_given, STATE.is_parted, STATE.at) = (false, false, 0)
   (STATE.seconds, STATE.seconds_heard, STATE.seconds_done) = (0.0, 0.0, 0.0)
   (STATE.seconds_waited, STATE.sums) = (0.0, Sums())
@@ -444,6 +547,16 @@ proc clear() =
   allowClear()
   show("blank")
   drawTimes()
+
+
+proc rest(at: int, is_resting: bool) =
+  ## Stop writing that speech, or go on, while page hears commands in it still.
+  ##   Voice stops so, since microphone that it closed would never hear it again.
+  ##   Worker can owe command of speech whose microphone person stopped or opened anew.
+  ##     That command then holds for its own speech alone.
+  if at in STATE.speeches.low..STATE.speeches.high: STATE.speeches[at].is_resting = is_resting
+  if not STATE.microphone.isAbsent and at >= STATE.speeches.high: STATE.is_resting = is_resting
+  sayState(is_asked = true)
 
 
 proc toggleMicrophone() {.async.} =
@@ -471,6 +584,21 @@ proc toggleMicrophone() {.async.} =
   microphone.start(giveLive, stop)
   write("listen", Message.SpeechStop.words(LANGUAGE_PAGE))
   sayState(is_asked = true)
+
+
+proc startHearing(by: Modality) =
+  ## Open microphone, or write again what open one hears; voice opens none.
+  if by == Modality.Voice: rest(STATE.starts.high, false)
+  elif STATE.microphone.isAbsent: discard toggleMicrophone()
+  elif STATE.is_resting: rest(STATE.speeches.high, false)
+  else: sayFailure Message.LineListening
+
+
+proc stopHearing(by: Modality) =
+  ## Stop microphone, which voice leaves open.
+  if by == Modality.Voice: rest(STATE.starts.high, true)
+  elif STATE.microphone.isAbsent: sayFailure Message.LineNotListening
+  else: stop()
 
 
 proc giveRecording(file: JsObject; before: Future[void]; turn: int) {.async.} =
@@ -506,41 +634,68 @@ proc openRecording(file: JsObject) =
   STATE.opened = giveRecording(file, STATE.opened, STATE.turn)
 
 
-proc copy(text: string) {.async.} =
+proc copy(text: string, id_button: cstring) {.async.} =
   ## Copy text, and say whether browser allowed it.
+  ##   Some browsers copy only after press, and voice is none, so page then leads to button.
   forgetFailure()
+  if STATE.leaves.len == 0:
+    sayFailure Message.LineNothing
+    return
   if await copyText(cstring(text)): write("status", Message.SpeechCopied.words(LANGUAGE_PAGE))
-  else: sayFailure Message.SpeechNotCopied
+  elif isActive(): sayFailure Message.SpeechNotCopied
+  else:
+    discard byId(id_button).focus()
+    sayFailure Message.LinePressCopy
 
 
 
 #[ Page ]#
 
+proc run(action: Action; words: string; by: Modality) =
+  ## Do what button, key, line or file asks; `ways.nim` does rest itself.
+  case action
+  of Action.Listen: discard toggleMicrophone()
+  of Action.Hear: startHearing(by)
+  of Action.Stop: stopHearing(by)
+  of Action.Open: chooseFile("file", "open")
+  of Action.Text: discard copy(STATE.leaves.toText, "copy-text")
+  of Action.Nif: discard copy(STATE.leaves.toNif, "copy-nif")
+  of Action.Clear:
+    clear()
+    sayState(is_asked = true)
+  of Action.Syllable: showSyllable(words)
+  of Action.Play: (if isCardOpen(): playChosen() else: sayFailure Message.LineNoCard)
+  of Action.Close: closeCard()
+  of Action.Change: toggleSettings()
+  of Action.Line: discard byId("line").focus()
+  of Action.Times, Action.Save .. Action.Before: discard
+
+
 proc wire() =
-  ## Give each button and key its act.
-  byId("listen").listen("click", proc (event: JsObject) = discard toggleMicrophone())
-  byId("open").listen("click", proc (event: JsObject) = discard byId("file").click())
+  ## Give each button and key its action.
+  for (id, action) in {
+    "listen": Action.Listen, "open": Action.Open, "clear": Action.Clear, "copy-text": Action.Text,
+    "copy-nif": Action.Nif, "card-close": Action.Close, "card-play": Action.Play,
+    "times-open": Action.Times, "settings-open": Action.Change, "settings-close": Action.Change,
+  }:
+    closureScope:
+      let asked = action
+      byId(cstring(id)).listen("click", proc (event: JsObject) = ask(asked))
+  byId("times-close").listen("click", proc (event: JsObject) = closeTimes())
   byId("file").listen("change", proc (event: JsObject) =
     let file = byId("file").files[0]
     if not file.isAbsent: openRecording(file)
     byId("file").value = cstring(""))  # Same file can then be chosen again.
-  byId("clear").listen("click", proc (event: JsObject) =
-    clear()
-    sayState(is_asked = true))
-  byId("copy-text").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toText))
-  byId("copy-nif").listen("click", proc (event: JsObject) = discard copy(STATE.leaves.toNif))
   byId("heard").listen("click", proc (event: JsObject) =
     let button = event.target.closest(cstring("[data-leaf]"))
     if not button.isAbsent: toggleCard(button, event.isByKey))
-  byId("card-close").listen("click", proc (event: JsObject) = closeCard())
-  byId("card-play").listen("click", proc (event: JsObject) = playChosen())
-  byId("times-open").listen("click", proc (event: JsObject) = toggleTimes())
-  byId("times-close").listen("click", proc (event: JsObject) = closeTimes())
   DOCUMENT.listen("keydown", proc (event: JsObject) =
-    if event.key.to(cstring) == "Escape": closeNext()
-    elif event.altKey.to(bool) and event.code.to(cstring) == "KeyP":
-      discard event.preventDefault()
-      toggleTimes())
+    if not pressKey(event) and event.key.to(cstring) == "Escape": closeNext())
+  openWays(Handlers(
+    run: run,
+    show: proc (chosen: Chosen) = showTimes(chosen.isOn(Action.Times)),
+    say: proc (words: string) = (if words.len > 0: sayFailure(words) else: forgetFailure())
+  ))
 
 
 when isMainModule:

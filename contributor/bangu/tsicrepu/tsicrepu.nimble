@@ -8,7 +8,7 @@
 #   Parser is package, at commit of `main` that `atlas.lock` holds.
 #   `atlas.config` names repository and folder it lives in, since requirement reads no folder.
 
-version = "0.1.8"
+version = "0.3.0"
 author = "Emmanuel M. Smith"
 description = "Write lojban speech as syllables, for parser to read."
 license = "Prosperity-3.0.0"
@@ -16,4 +16,4 @@ srcDir = "src"
 
 requires "nim == 2.4.4"
 requires "https://github.com/status-im/nim-protobuf-serialization"
-requires "ricysoho#9be6d84bcbe49c20b6f1a77aad546751ea3bd26c"
+requires "ricysoho#3bf6ab6792327ac7b9a133a7ad94b51859a1c684"

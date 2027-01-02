@@ -33,6 +33,34 @@ proc count*(selector: cstring): int {.importjs: "document.querySelectorAll(#).le
 proc press*(key, code: cstring, has_alt = false) {.importjs:
   "document.dispatchEvent(new KeyboardEvent('keydown', {key: #, code: #, altKey: #}))".}
   ## Press key as person does.
+proc pressIn*(id, key, code: cstring) {.importjs: """((id, key, code) => {
+  const event = new KeyboardEvent('keydown', {key, code, bubbles: true});
+  document.getElementById(id).dispatchEvent(event);
+})(#, #, #)""".}
+  ## Press key as person does whose focus is on element.
+proc writeIn*(id, text: cstring) {.importjs: """((id, text) => {
+  const field = document.getElementById(id);
+  field.value = text;
+  field.dispatchEvent(new Event('input', {bubbles: true}));
+})(#, #)""".}
+  ## Write text into field as person does, with none of its letters apart.
+proc written*(id: cstring): string = $byId(id).value.to(cstring)
+  ## Read what field holds.
+proc submit*(id: cstring) {.importjs: "document.getElementById(#).requestSubmit()".}
+  ## Send form as Enter in its field does.
+proc giveText*(id, text: cstring): Future[void] {.importjs: """(async (id, text) => {
+  const files = new DataTransfer(), input = document.getElementById(id);
+  files.items.add(new File([text], 'settings.nif.txt'));
+  input.files = files.files;
+  input.dispatchEvent(new Event('change', {bubbles: true}));
+  await new Promise(done => setTimeout(done, 20));
+})(#, #)""".}
+  ## Give page file of that text, as person who chooses it does.
+proc textStored*(): cstring {.importjs: "Object.values(localStorage).join('')@".}
+  ## Read all that page keeps in browser.
+proc breakStorage*() {.importjs:
+  "(Storage.prototype.setItem = () => { throw new Error('full'); })@".}
+  ## Let browser refuse to keep anything, as private window can.
 proc clickAt*(selector: cstring) {.importjs:
   "document.querySelector(#).dispatchEvent(new MouseEvent('click', {detail: 1, bubbles: true}))".}
   ## Click element as pointer does; plain `click()` comes as key does, with no count of clicks.
@@ -171,6 +199,8 @@ proc watchPlayed*() {.importjs: """(() => {
   };
 })()""".}
   ## Remember each sound that page plays from now on.
+proc countPlayed*(): int {.importjs: "window.sounds_played.length@".}
+  ## Count sounds that page played.
 proc countPlaying*(): int {.importjs:
   "window.sounds_played.filter(sound => sound.is_playing).length@".}
   ## Count sounds that page plays now, and did not stop.
@@ -300,10 +330,11 @@ proc feedMicrophone*(kind_samples, kind_finish, kind_heard: int) {.importjs: """
   const post = Worker.prototype.postMessage, watched = new WeakSet();
   window.count_waiting = 0;
   Worker.prototype.postMessage = function (message, ...rest) {
-    if (!watched.has(this)) this.addEventListener('message', ({data}) => {
-      if (data.kind === kinds[2]) window.count_waiting--;
+    if (!watched.has(this)) this.addEventListener('message', ({data, isTrusted}) => {
+      if (isTrusted && data.kind === kinds[2]) window.count_waiting--;
     });
     watched.add(this);
+    [window.worker_fed, window.turn_fed] = [this, message.turn];
     if (kinds.slice(0, 2).includes(message.kind)) window.count_waiting++;
     return post.call(this, message, ...rest);
   };
@@ -327,6 +358,15 @@ proc sayLive*(address: cstring): Future[void] {.importjs: """(async address => {
 })(#)""".}
   ## Say recording of server into microphone of `feedMicrophone`, in pieces as browser gives them.
   ##   At most four pieces wait, i.e. 0.2 s, so page falls behind on no machine.
+
+proc countWaiting*(): int {.importjs: "window.count_waiting@".}
+  ## Count asks that worker of `feedMicrophone` did not answer.
+proc turnFed*(): int {.importjs: "window.turn_fed@".}
+  ## Give turn of last ask to that worker.
+proc answerAs*(answer: JsObject) {.importjs: """((data) =>
+  window.worker_fed.dispatchEvent(new MessageEvent('message', {data: structuredClone(data)}))
+)(#)""".}
+  ## Give page answer of suite, as if that worker heard it.
 
 proc delayResume*() {.importjs: """(() => {
   const resume = AudioContext.prototype.resume;

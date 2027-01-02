@@ -71,8 +71,8 @@ const  #  Fix usage, files that recogniser needs, and packages of subcommands.
       "<listen <file>|live [<file>]|page|pack|drive|recount|passage|score <file>|" &
       "judge <file> [<best> [<words>...]]|stress|teach <steps> <file> [<reading>...]|system>\n"
     ## Hold text printed on usage error.
-  PATH_KOCH* = "../../../koch.nim"
-    ## Name checker of repository, which serves its store and names its pages.
+  PATH_KOCH = "../../../koch.nim"
+    ## Name checker of repository, which serves its store.
   VARIABLE_ASSETS = "TSICREPU_ASSETS"  ## Name variable that gives folder of files.
   DIRECTORY_COPIES = "build" / "heard"  ## Name folder of copies that hearing makes.
   PATH_LIVE = "build" / "live"  ## Name program that listens live, built before audio starts.

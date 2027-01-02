@@ -9,7 +9,7 @@
     "ricysoho": {
       "dir": "$deps/ricysoho",
       "url": "https://github.com/mraxilus/delegations?subdir=contributor%2Fbangu%2Fricysoho",
-      "commit": "9be6d84bcbe49c20b6f1a77aad546751ea3bd26c",
+      "commit": "3bf6ab6792327ac7b9a133a7ad94b51859a1c684",
       "version": ""
     },
     "nim-faststreams": {
@@ -55,12 +55,13 @@
     "#   `protobuf_serialization` reads model that learns; rest are packages it needs.",
     "#   `ricysoho` is folder `contributor/bangu/ricysoho` of repository Atlas clones",
     "#     whole, and requirement names no folder, so path below names it by hand.",
-    "#   `glazier` and `tallier` are folders `contributor/common/glazier` and",
-    "#     `contributor/common/tallier` of same clone, which second and third path name.",
+    "#   `glazier`, `tailor` and `tallier` are folders of `contributor/common` in same",
+    "#     clone, which next three paths name.",
     "#   `--noNimblePath` keeps packages nimble installed on machine out of every build.",
     "",
     "--path:\"dependencies/ricysoho/contributor/bangu/ricysoho/src\"",
     "--path:\"dependencies/ricysoho/contributor/common/glazier/src\"",
+    "--path:\"dependencies/ricysoho/contributor/common/tailor/src\"",
     "--path:\"dependencies/ricysoho/contributor/common/tallier/src\"",
     "",
     "############# begin Atlas config section ##########",
@@ -89,7 +90,7 @@
       "#   Parser is package, at commit of `main` that `atlas.lock` holds.",
       "#   `atlas.config` names repository and folder it lives in, since requirement reads no folder.",
       "",
-      "version = \"0.1.8\"",
+      "version = \"0.3.0\"",
       "author = \"Emmanuel M. Smith\"",
       "description = \"Write lojban speech as syllables, for parser to read.\"",
       "license = \"Prosperity-3.0.0\"",
@@ -97,7 +98,7 @@
       "",
       "requires \"nim == 2.4.4\"",
       "requires \"https://github.com/status-im/nim-protobuf-serialization\"",
-      "requires \"ricysoho#9be6d84bcbe49c20b6f1a77aad546751ea3bd26c\"",
+      "requires \"ricysoho#3bf6ab6792327ac7b9a133a7ad94b51859a1c684\"",
       ""
     ]
   },

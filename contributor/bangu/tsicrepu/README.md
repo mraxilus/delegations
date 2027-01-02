@@ -231,7 +231,7 @@ Each subcommand that hears needs `protoc`, which puts the part that tells stress
 The suites need `curl`, which posts in place of a page.
 
 The build needs the compiler that `tsicrepu.nimble` pins, and the Nim packages that `atlas.lock`
-pins. They are `ricysoho`, with `tallier` and `glazier` from the same clone, and
+pins. They are `ricysoho`, with `tailor`, `tallier` and `glazier` from the same clone, and
 `protobuf_serialization` with the packages that it needs.
 `nim r koch fetch-deps contributor/bangu/tsicrepu` restores them, and `nim r koch test` does so
 before it runs the suites.
@@ -265,7 +265,29 @@ also drops a recording that the page still reads or hears.
 
 `Alt+P` shows in the same sidebar how long the model, the code around it and the drawing take for a
 second of speech. It also shows how late the slowest syllable and the middle one came. `Escape`
-closes the card of a syllable, and then these times.
+closes the part of the sidebar that you work in. Elsewhere it closes the card of a syllable first,
+then these times, and then the settings.
+
+**Every button also has a line, and you can give it a key.** Type what to do in the field under the
+buttons, as `clear`, `copy text` or `times on`. `last`, `previous` and `syllable 12` open the card
+of a syllable. `/`, `Alt+L` and `Alt+P` are the first three keys.
+
+`Settings` lists each line with its key, and shows the file that holds your settings and keys.
+Change a key there, as `(key "F2" (clear))`, and it counts at once. Your browser keeps the file, and
+you can save it, open another one, or start over.
+
+**While the page listens, you can also speak to it.** Say one of these lines between two pauses, and
+it leaves the text again. Where the page heard you with doubt, it asks, and `go'i` says yes.
+`Settings` lists all 23 lines.
+
+| Say | The page |
+| --- | --- |
+| `ko sisti` | stops writing, and waits |
+| `ko tirna` | writes again |
+| `ko vimcu` | asks, and empties itself once you say `go'i` |
+| `ko fukygau` | copies the text |
+| `ko jarco lo fanmo` | opens the card of the last syllable |
+| `ko jarco lo liste` | opens the settings with every line |
 
 The model runs inside the browser, so your voice stays on your device. The page loads 146 MB first,
 and then needs no network. Build it, then serve its folder:

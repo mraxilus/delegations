@@ -25,7 +25,14 @@
   font-weight: 600; }
 .chip:disabled { opacity: .45; cursor: default; }
 .chip:disabled:hover { border-color: var(--rule); }
-#status { margin: 0; min-height: 1.5em; color: var(--muted); font-size: 15px; }
+.line input { width: 100%; max-width: 420px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink);
+  font: 16px var(--sans); }
+.line input::placeholder { color: var(--muted); opacity: 1; }
+.state { display: flex; flex-wrap: wrap; gap: 0 12px; min-height: 1.5em; color: var(--muted);
+  font-size: 15px; }
+.state p { margin: 0; }
+.said { color: var(--ink); }
 #blank { margin: 0; max-width: 60ch; color: var(--ink-soft); font-size: 17px; }
 
 /* Syllable is button; one that is not clear differs in line under it too. */
@@ -41,7 +48,7 @@
 /* Shared sidebar (#1920) holds card of syllable that person chose, and times below it.
      So lines end beside one thing alone, and nothing lies over them.
    Each is card of shared style; page adds look of reasons, and of bars of three works. */
-.side .card:not([hidden]) + .card { margin-top: 24px; padding-top: 16px;
+.side .card:not([hidden]) ~ .card { margin-top: 24px; padding-top: 16px;
   border-top: 1px solid var(--line); }
 #card-parts { display: contents; }
 .reasons { margin: 4px 0 0; padding: 0; list-style: none; font-size: 15px; }
@@ -52,23 +59,40 @@
 #times-sounds-bar { --work: var(--work-reading); }
 #times-drawing-bar { --work: var(--work-drawing); }
 
-/* Buttons take one line beside sidebar, and scroll there, so text below them stays where it is.
-     On phone they would take five, and move short text down by 200 pixels. */
+#settings { font-size: 13px; }
+#settings p { margin: 0; line-height: 1.5; }
+#settings-actions, #settings-sayings { margin: 0; padding: 0; list-style: none; }
+#settings-actions li, #settings-sayings li { padding: 5px 0; border-top: 1px solid var(--line); }
+#settings-actions code, #settings-sayings code { margin-right: 6px; font: 600 12px var(--mono);
+  white-space: nowrap; }
+#settings-actions kbd { margin-left: 4px; }
+#settings-title:focus { outline: none; }
+#settings-text { width: 100%; min-height: 148px; padding: 8px 10px; resize: vertical;
+  border: 1px solid var(--edge); border-radius: 8px; background: var(--surface); color: var(--ink);
+  font: 12px/1.6 var(--mono); }
+#settings-problems { color: var(--fail); white-space: pre-line; }
+#settings-problems:empty { display: none; }
+
+/* Buttons take as many lines beside sidebar as without it, and scroll there.
+     Text below them then stays in place, also where page cannot scroll above its start.
+     On phone they would else take five lines in place of two.
+     Window of 331 to 582 pixels gives them two lines, and wider one gives one. */
 .page.cut .row { flex-wrap: nowrap; margin: -4px; padding: 4px; overflow-x: auto; }
 .page.cut .row .chip { flex: none; }
+@media (max-width: 582px) {
+  .page.cut .row { display: grid; grid: auto auto / auto-flow max-content; justify-items: start; }
+}
 </style>
 </head>
 <body>
 <main class="page" lang="en" id="page">
   <header class="bar" id="bar">
-    <div>
-      <!-- Build puts path of page here, as `koch name-pages` prints it. -->
-      <div class="place" lang="jbo" translate="no">@PATH@</div>
-      <h1 class="brand" data-word="PageTitle"></h1>
-    </div>
+    <h1 class="brand" data-word="PageTitle"></h1>
     <div class="tools">
       <button class="find" type="button" id="times-open" aria-pressed="false">
-        <span data-word="BarTimes"></span><kbd>Alt+P</kbd></button>
+        <span data-word="BarTimes"></span><kbd id="times-key"></kbd></button>
+      <button class="find" type="button" id="settings-open" aria-pressed="false"
+        data-word="BarSettings"></button>
     </div>
   </header>
   <div class="work">
@@ -81,7 +105,15 @@
       <button class="chip" type="button" id="copy-nif" disabled data-word="SpeechCopyNif"></button>
       <button class="chip" type="button" id="clear" disabled data-word="SpeechClear"></button>
     </div>
-    <p id="status" role="status"></p>
+    <form class="line" id="line-form">
+      <input type="text" id="line" autocomplete="off" autocapitalize="none" spellcheck="false"
+        enterkeyhint="go" data-word-aria-label="LineLabel" data-word-placeholder="LineLabel">
+    </form>
+    <div class="state">
+      <p id="status" role="status"></p>
+      <p id="voice" hidden><span id="voice-words"></span>
+        <span class="said" id="voice-lines" lang="jbo" translate="no"></span></p>
+    </div>
     <p id="blank" data-word="HeardBlank"></p>
     <div class="heard" id="heard" lang="jbo" translate="no" role="region"
         data-word-aria-label="HeardRegion"></div>
@@ -126,6 +158,28 @@
           </div>
           <p id="times-speed"></p>
           <p id="times-delay"></p>
+        </div>
+      </div>
+      <div class="card" id="settings" hidden>
+        <div class="top">
+          <div class="titles">
+            <h2 class="title" id="settings-title" tabindex="-1" data-word="BarSettings"></h2></div>
+          <button class="close" type="button" id="settings-close"
+            data-word-aria-label="SettingsClose">&times;</button>
+        </div>
+        <p data-word="SettingsHint"></p>
+        <ul id="settings-actions"></ul>
+        <p data-word="VoiceHint"></p>
+        <ul id="settings-sayings"></ul>
+        <textarea id="settings-text" spellcheck="false" autocapitalize="none" translate="no"
+          data-word-aria-label="SettingsEntry"></textarea>
+        <p id="settings-problems" role="status"></p>
+        <div class="actions">
+          <button type="button" id="settings-save" data-word="SettingsSave"></button>
+          <button type="button" id="settings-open-file" data-word="SettingsOpen"></button>
+          <button type="button" id="settings-reset" data-word="SettingsReset"></button>
+          <button type="button" id="settings-before" data-word="SettingsBefore"></button>
+          <input type="file" id="settings-file" accept=".nif,.txt" hidden>
         </div>
       </div>
     </div>
