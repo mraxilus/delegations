@@ -21,7 +21,7 @@
 ##
 ## ni'o pa pagbu be pa tarmi cu se ciska pa da to `callgsubr` toi
 ##   .i lo tarmi be ro cnino lertarmi cu cpedu ri
-##   .i se ki'u bo pa lertai cu zenba le ni clani be vo'a `20–24 kB` po'o
+##   .i se ki'u bo pa lertai cu zenba le ni clani be vo'a `26–29 kB` po'o
 ##
 ## ni'o lo jdima
 ##   .i le lertai cu ponse so'o latmo lerfu poi klama pa drata lertai
@@ -48,7 +48,9 @@ type
 const
   (FLAG_ON, FLAG_SHORT_X, FLAG_SHORT_Y, FLAG_REPEAT, FLAG_SAME_X, FLAG_SAME_Y) =
       (1, 2, 4, 8, 16, 32)
+    ## ro sinxa be pa stuzi pe pa korbi to `OpenType 1.9.1, glyf` toi
   (PART_WORDS, PART_PLACED, PART_MORE, PART_SCALED) = (1, 2, 32, 0x08 or 0x40 or 0x80)
+    ## ro sinxa be pa lertarmi poi pagbu pa drata lertarmi to `OpenType 1.9.1, glyf` toi
   (CLASS_MARK, KIND_PAIR, KIND_ATTACHED, FLAG_FILTERED) = (3, 2, 4, 0x10)
     ## le klesi be lo cpana lertarmi .e le klesi be lo jbini .e le sinxa be lo nu
     ##     toljundi lo lertarmi poi na cmima pa liste to `OpenType 1.9.1, GDEF` .e `GPOS` toi
@@ -56,8 +58,15 @@ const
     ## le ni pa cmalu lerfu cu barda ta'i le pagbu be le ni pa lerfu cu barda
     ##   .i pa lerfu be le se ciska cu barda `29 px`
     ##   .i pa cmalu cu barda `11 px`
-  (SHARE_TAIL, SHARE_APART, SHARE_TALL) = (0.24, 0.06, 0.78)
+  (SHARE_TAIL, SHARE_APART) = (0.24, 0.06)
     ## le ni pa rebla be pa latmo lerfu cu clani .e le ni le cmalu cu gapru le barda
+    ##   .i le pamoi cu du le rebla be `y` ne'i la'o gy. Noto Sans .gy.
+    ##   .i le remoi cu du `0.7 px` ne'i le se ciska gi'e fendi le rebla pa karsna
+  (SHARE_OVER*, SQUEEZES*) = (1 / 29, [1.0, 0.86, 0.74])
+    ## le ni pa cmalu ka'e cu ganra zmadu le lertarmi be ri .e le ni pa lerfu cu cinla
+    ##   .i pa cmalu poi zmadu cu se pixra ta'i pa cinla lerfu
+    ##   .i ki'u bo le cmalu be `mo'u` da'i cu simxu lo ka pencu ne'i la'o gy. Crisa .gy.
+    ##   .i le traji cinla cu ka'e se tcidu ji'a to lo nu catlu pa pixra cu krasi la'e di'u toi
   CURVES_MOST = 7  ## le traji klani be lo korcu linji pe pa selmi'e to `5177, Appendix B` toi
 
 
@@ -125,16 +134,17 @@ func middle(a, b: Point): Point = ((a.x + b.x) / 2, (a.y + b.y) / 2)
   ## le stuzi poi le ni darno `a` cu dunli le ni darno `b`
 
 
-func drawn*(tables: OrderedTable[string, string], glyph: int, scale: float): Letter =
+func drawn*(tables: OrderedTable[string, string], glyph: int, scale: Point): Letter =
   ## pa latmo lerfu ta'i lo pagbu poi ro tarmi ka'e cpedu ke'a to `5177, 4.7` toi
+  ##   .i `scale` cu du le ni ganra .e le ni clani ta'i le pagbu be le ni pu barda
   let k = min(glyph, tables["hhea"].uint16At(34) - 1)
-  result.width = int(round(scale * float(tables["hmtx"].uint16At(4 * k))))
+  result.width = int(round(scale.x * float(tables["hmtx"].uint16At(4 * k))))
   var
     pen: (int, int)
     curves: seq[string]
   func rounded(point: Point): (int, int) =
     ## le stuzi ne'i le cnino lertai
-    (int(round(scale * point.x)), int(round(scale * point.y)))
+    (int(round(scale.x * point.x)), int(round(scale.y * point.y)))
   func step(a, b: (int, int)): string = toNumber(b[0] - a[0]) & toNumber(b[1] - a[1])
     ## le muvdu be `a` bei `b`
   template flush() =
@@ -191,6 +201,13 @@ func label*(letters: openArray[(int, Letter)], middle, low, nominal: int): strin
     pen = (x + letter.stop[0], low + letter.stop[1])
     x += letter.width
   result.add char(14)
+
+
+func coverageRead*(table: string, at: int): seq[int] =
+  ## ro lertarmi pe pa liste poi pa javni cu cpedu ke'a to `OpenType 1.9.1, Coverage table` toi
+  for k in 0..<table.uint16At(at + 2):
+    if table.uint16At(at) == 1: result.add table.uint16At(at + 4 + 2 * k)
+    else: result.add toSeq(table.uint16At(at + 4 + 6 * k)..table.uint16At(at + 6 + 6 * k))
 
 
 func classed(table: string, first, count: int): string =
@@ -261,13 +278,6 @@ func filtered(table: string): string =
   for hole in holes.sorted(Descending): result.insert(toBytes16(0), hole)
 
 
-func covered(table: string, at: int): seq[int] =
-  ## ro lertarmi pe pa liste poi pa javni cu cpedu ke'a to `OpenType 1.9.1, Coverage table` toi
-  for k in 0..<table.uint16At(at + 2):
-    if table.uint16At(at) == 1: result.add table.uint16At(at + 4 + 2 * k)
-    else: result.add toSeq(table.uint16At(at + 4 + 6 * k)..table.uint16At(at + 6 + 6 * k))
-
-
 func raised(table: string, tops: openArray[float]): float =
   ## le traji gapru be ro cpana lertarmi ba lo nu `GPOS` cu muvdu ri
   ##   .i `tops` cu du le gapru be ro tarmi pu la'e di'u
@@ -280,7 +290,7 @@ func raised(table: string, tops: openArray[float]): float =
     for n in 0..<table.uint16At(lookup + 4):
       let
         at = lookup + table.uint16At(lookup + 6 + 2 * n)
-        marks = table.covered(at + table.uint16At(at + 2))
+        marks = table.coverageRead(at + table.uint16At(at + 2))
         classes = table.uint16At(at + 6)
         (at_marks, at_bases) = (at + table.uint16At(at + 8), at + table.uint16At(at + 10))
       for m, mark in marks:
@@ -308,42 +318,54 @@ func grown*(
     low = int(ceil(max(tops.max, tables["GPOS"].raised(tops)) +
         (SHARE_TAIL + SHARE_APART) * SHARE_SPELLED * float(size)))
 
-  # ro latmo lerfu cu se pixra pa roi
-  var (letters, parts) = (initTable[char, (int, Letter)](), shared)
-  for (_, text) in labels:
-    for letter in text:
-      if letter in letters: continue
-      let drawn = base.drawn(shapes[letter], scale)
-      letters[letter] = (parts.len, drawn)
-      parts.add drawn.code
+    (wide, widths) = (tables["hhea"].uint16At(34), tables["hmtx"])
+  func width(glyph: int): int = widths.uint16At(4 * min(glyph, wide - 1))
+    ## le ni ganra be pa pu lertarmi
+
+  # ro cnino lertarmi cu cpacu pa tarmi
+  #   .i pa lerfu cu se pixra pa roi ta'i ro ni cinla poi pa cmalu cu cpedu ke'a
+  var
+    (letters, parts) = (initTable[(char, int), (int, Letter)](), shared)
+    made = codes
+    bounds: seq[(Point, Point)]
+  for (head, text) in labels:
+    var placed: seq[(int, Letter)]
+    for level, squeeze in SQUEEZES:
+      placed.setLen 0
+      for letter in text:
+        if (letter, level) notin letters:
+          let drawn = base.drawn(shapes[letter], (squeeze * scale, scale))
+          letters[(letter, level)] = (parts.len, drawn)
+          parts.add drawn.code
+        placed.add letters[(letter, level)]
+      if float(placed.mapIt(it[1].width).sum - head.width) <= SHARE_OVER * float(size): break
+    made.add placed.mapIt((it[0] - shared.len.bias, it[1])).label(head.width div 2, low, nominal)
+    let points = made[^1].traced(@[], parts).mapIt(it.b)
+    bounds.add ((points.mapIt(it.x).min, points.mapIt(it.y).min),
+        (points.mapIt(it.x).max, points.mapIt(it.y).max))
   doAssert parts.len.bias == shared.len.bias,
       "Parts should keep their places; got `" & $parts.len & "`."
 
-  # ro cnino lertarmi cu cpacu pa tarmi
-  let (wide, widths) = (tables["hhea"].uint16At(34), tables["hmtx"])
-  func width(glyph: int): int = widths.uint16At(4 * min(glyph, wide - 1))
-    ## le ni ganra be pa pu lertarmi
-  var made = codes
-  for (head, text) in labels:
-    made.add text.mapIt((letters[it][0] - parts.len.bias, letters[it][1]))
-        .label(head.width div 2, low, nominal)
-
-  # ro cartu cu cpacu le klani be le lertarmi .e le gapru be ri
-  let high = low + int(SHARE_TALL * SHARE_SPELLED * float(size))
+  # ro cartu cu cpacu le klani be le lertarmi .e le tanxe be ri to `OpenType 1.9.1, head` toi
   var box: array[4, int]
   for k in 0..3: box[k] = tables["head"].int16At(36 + 2 * k)
-  box[3] = max(box[3], high)
+  let (left, right) = (int(floor(bounds.mapIt(it[0].x).min)), int(ceil(bounds.mapIt(it[1].x).max)))
+  box = [min(box[0], left), box[1], max(box[2], right),
+      max(box[3], int(ceil(bounds.mapIt(it[1].y).max)))]
   tables["CFF "] = tables["CFF "].rebuilt(made, parts, labels.len, some(box))
-  for k, letter in box[3].toBytes16: tables["head"][42+k] = letter
-  for k, letter in made.len.toBytes16:
-    tables["maxp"][4+k] = letter
-    tables["hhea"][34+k] = letter
+  for (name, at, value) in [("head", 36, box[0]), ("head", 40, box[2]), ("head", 42, box[3]),
+      ("maxp", 4, made.len), ("hhea", 34, made.len),
+      ("hhea", 12, min(tables["hhea"].int16At(12), left)),
+      ("hhea", 14, min(tables["hhea"].int16At(14), -right)),
+      ("hhea", 16, max(tables["hhea"].int16At(16), right))]:
+    for k, letter in value.toBytes16: tables[name][at+k] = letter
 
   # le ni ganra be ro cnino lertarmi cu du li 0
   var metrics: string
   for glyph in 0..<count:
     let at = if glyph < wide: 4 * glyph + 2 else: 4 * wide + 2 * (glyph - wide)
     metrics.add glyph.width.toBytes16 & widths[at..at+1]
-  tables["hmtx"] = metrics & repeat("\0\0\0\0", labels.len)
+  for (start, _) in bounds: metrics.add toBytes16(0) & int(floor(start.x)).toBytes16
+  tables["hmtx"] = metrics
   tables["GDEF"] = tables["GDEF"].classed(count, labels.len)
   tables["GPOS"] = tables["GPOS"].filtered

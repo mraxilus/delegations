@@ -148,8 +148,8 @@ const  # lo stodi be le kevna
   (KIND_PAIR, FLAG_MARKS, FORM_ADVANCE) = (2, 8, 4)
     ## le klesi be pa cartu be lo re lerfu .e le sinxa be lo nu toljundi lo cpana karsna .e le
     ##     tarmi be pa namcu poi galfi le ni ganra to `OpenType 1.9.1, GPOS` toi
-  HEIGHT_LINE = 1.3  ## le ni pa linji be le se ciska cu clani to `em` .e `ricysoho/style` toi
-  PLACES_SPELLED = 22
+  HEIGHT_LINE* = 1.3  ## le ni pa linji be le se ciska cu clani to `em` .e `ricysoho/style` toi
+  PLACES_SPELLED = 2 * (ord(Vowel.high) + 1) + 2
     ## le klani be lo tcini be pa lertarmi poi pa latmo lerfu cu gapru ke'a
     ##   .i ri cu du 10 karsna poi basna .e 10 drata karsna .e re tcini be pa mulno karsna
   MAGIC_SUM = 0xB1B0AFBA'u32  ## le namcu poi le sumji be le lertai cu vimcu ke'a to `head` toi
@@ -214,15 +214,6 @@ func glyphsRead*(table: string, span = CODE_FIRST..CODE_FIRST+63): Table[int, in
         let glyph = if offset == 0: code
           else: table.uint16At(at_range + offset + 2 * (code - first))
         if glyph != 0: result[code] = (glyph + delta) and 0xFFFF
-
-
-func coverageRead(table: string, at: int): seq[int] =
-  ## ro lertarmi poi pa javni cu jitro ke'a
-  for k in 0 ..< table.uint16At(at + 2):
-    if table.uint16At(at) == 1: result.add table.uint16At(at + 4 + 2 * k)
-    else:
-      for glyph in table.uint16At(at + 4 + 6 * k) .. table.uint16At(at + 6 + 6 * k):
-        result.add glyph
 
 
 func swapped*(table: string, glyph: int): Option[int] =
