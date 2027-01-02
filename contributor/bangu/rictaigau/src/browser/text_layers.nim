@@ -1289,7 +1289,7 @@ proc later(work: Work, handler: proc(), milliseconds: int): int =
 type Copy {.pure.} = enum  ## le selci'a poi pa nu fukpi cu denpa ke'a to `copied` toi
   None, Gloss, Nif
 type Layer {.pure.} = enum  ## pa klesi poi le prenu cu ka'e mipri ke'a ne'i le se ciska
-  Bars, Glosses, Classes, Latin, Colours
+  Bars, Glosses, Classes, Latin, Colours, Spelling
 type Side = tuple[is_card, is_structure, is_behind: bool]  ## le tarmi be le mlana
 type Line = tuple[offset: int, is_early: bool, top: float]
   ## pa linji poi le prenu cu catlu ke'a gi'e zvati `top` ne'i le se viska to `lineWatched` toi
@@ -1337,7 +1337,7 @@ var  # lo selra'e pe le papri pe lo nu ciska
     ## le romoi se zukte be le prenu cu nu pencu
     ##   .i ca ri le papri cu cuxna no stuzi be lo nu ciska
     ##   .i ki'u bo pa fonxa cu mipri xadba le se viska ca lo nu pa stuzi be lo nu ciska cu se cuxna
-  HIDDEN = (1 shl ord(Layer.Glosses)) or (1 shl ord(Layer.Classes))
+  HIDDEN = (1 shl ord(Layer.Glosses)) or (1 shl ord(Layer.Classes)) or (1 shl ord(Layer.Spelling))
     ## ro `Layer` poi le prenu cu mipri ke'a to `bit` toi
     ##   .i ro pagbu cu morji le namcu poi le pixra be ri cu mapti ke'a to `looked` toi
   FONT_SHOWN = FONT_FIRST  ## le lertai be lo lerfu pe la zbalermorna to `fontSeen` toi
@@ -3224,7 +3224,7 @@ func constructClassesFont(): array[Font, cstring] {.compileTime.} =
 
 const
   CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin",
-      "no-colours"]
+      "no-colours", "no-spelling"]
     ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
   CLASS_FONT = constructClassesFont()
     ## le klesi pe `CSS` poi cuxna ro lertai be lo lerfu pe la zbalermorna
@@ -3241,16 +3241,24 @@ proc fontSeen(): int =
   if (HIDDEN and Layer.Latin.bit) == 0: 0 else: 1 + ord(FONT_SHOWN)
 
 
+proc hiddenSeen(): int =
+  ## ro `Layer` poi pa pagbu cu mipri ke'a
+  ##   .i lo latmo lerfu bu'u le gapru cu se mipri va'o lo nu le selci'a cu latmo
+  ##   .i se ki'u bo lo nu cuxna ri cu cenba no da va'o la'e di'u
+  if fontSeen() == 0: HIDDEN or Layer.Spelling.bit else: HIDDEN
+
+
 proc lookNow(): int =
   ## le ca se jarco be ro pagbu ta'i pa namcu to `HIDDEN` .e `NAMES` .e `FONT_SHOWN` toi
-  HIDDEN or ((NAMES * (Font.high.ord + 2) + fontSeen()) shl (ord(Layer.high) + 1))
+  hiddenSeen() or ((NAMES * (Font.high.ord + 2) + fontSeen()) shl (ord(Layer.high) + 1))
 
 
 proc looked(element: JsObject) =
   ## mipri ja jarco ro linji .e ro glico valsi .e ro selma'o ne'i le dacti be pa pagbu ta'i `HIDDEN`
   let was = element.lookOf
   if was == lookNow(): return
-  for layer in Layer: element.toggled(CLASS_HIDDEN[layer], (HIDDEN and layer.bit) != 0)
+  let hidden = hiddenSeen()
+  for layer in Layer: element.toggled(CLASS_HIDDEN[layer], (hidden and layer.bit) != 0)
   for font in Font: element.toggled(CLASS_FONT[font], fontSeen() == 1 + ord(font))
   element.lookSet(lookNow())
 
@@ -8427,6 +8435,14 @@ proc lettered(flow: Flow, font: Font) =
   if not flow.isNil and fontSeen() > 0: flow.lookedAnew
 
 
+proc spelled(flow: Flow, is_shown: bool) =
+  ## jarco ja mipri lo latmo lerfu bu'u le gapru to `#2398` toi
+  ##   .i no pagbu cu cenba va'o lo nu le papri cu jarco lo latmo lerfu
+  ##   .i no valsi cu cenba lo ka ganra to `filtered` pe `tools/spellings.nim` toi
+  HIDDEN = if is_shown: HIDDEN and not Layer.Spelling.bit else: HIDDEN or Layer.Spelling.bit
+  if not flow.isNil and fontSeen() > 0: flow.lookedAnew
+
+
 proc placedLater() =
   ## cpedu lo nu `placedNow` cu gunka ba lo nu le mlana cu se pixra to `#1489` toi
   ##   .i ki'u bo le skami cu ganra ro linji pe le se viska ca `cutNow`
@@ -10806,6 +10822,7 @@ proc applied(action: Action) =
   of Action.Glosses: DRAWING.switched(Layer.Glosses, is_on or IS_GLOSS_LENT)
   of Action.Classes: DRAWING.switched(Layer.Classes, is_on)
   of Action.Colours: DRAWING.coloured(is_on)
+  of Action.Spelling: DRAWING.spelled(is_on)
   of Action.Structure: structureShown(is_on)
   of Action.Names: meant(value == "meaning")
   of Action.Lines: lined(value == "behind")

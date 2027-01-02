@@ -13,7 +13,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[algorithm, sequtils, sets, strutils, tables, unittest]
+import std/[algorithm, options, sequtils, sets, strutils, tables, unittest]
 
 import ../../tools/letters {.all.}  # `single` .e `mapped` cu na se dunda ro drata samtci
 import ../../tools/outlines
@@ -39,6 +39,15 @@ const  # lo stodi pe le cipra
     ##   .i le re lertai cu frica le ka pa `em` cu vasru lo xokau namcu
   FEATURES_WORD = ["calt", "ccmp"]  ## ro tcila poi pa valsi cu pilno ke'a
   FEATURES_FULL = ["ccmp", "ss01"]  ## ro tcila poi pa cmene cu pilno ke'a to `editor.html` toi
+  FEATURE_SPELLED = "ss02"  ## le tcila poi jarco lo cmalu latmo lerfu to `#2398` toi
+  GLYPH_SPELLED = 300  ## le pamoi lertarmi be lo cmalu latmo lerfu ne'i le cmalu lertai
+  SPELLED: seq[tuple[text: string, is_full: bool, labels: string]] = @[
+    ("lo cifylisri", false, "lo ci fy li s ri"), ("coi", false, "coi"), ("la'oi", false, "la 'oi"),
+    ("tai tei toi tau", false, "tai tei toi tau"), ("ia iau uo", false, "ia iau uo"),
+    (".i .ui .y'ybu", false, "i ui y 'y bu"), ("ha'o h’y", false, "'a 'o ' 'y"),
+    ("klAma KLAma", false, "k lA ma k lA ma"), ("katrinas", true, "k a t r i n a s"),
+    ("djein uein", true, "d j ei n u ei n"), ("ELi,ot", true, "E l i o t")]
+    ## ro cmalu latmo lerfu poi pa selci'a cu jarco ke'a
   EXAMPLES: seq[Example] = @[
     ("do drani roda rode rodi", false, "d o _ d r a n i _ r o d a _ r o d e _ r o d i", "1c2"),
     ("tai tei toi tau", false, "t ai _ t ei _ t oi _ t au", "1c4"),
@@ -171,6 +180,12 @@ let FONT_BASE = assembled("\0\1\0\0", leveledMade(2000, LEVELS_BASE))
   ## pa lertai poi le zbasu lertai cu cpacu ro ni clani ke'a
 
 
+func classRead(table: string, at, glyph: int): int =
+  ## le klesi be pa lertarmi ta'i le pamoi tarmi be le cartu be lo klesi
+  let k = glyph - table.uint16At(at + 2)
+  if k in 0..<table.uint16At(at + 4): table.uint16At(at + 6 + 2 * k) else: 0
+
+
 proc applied(table: string; lookup: int; glyphs: var seq[int]; at: int): int =
   ## pilno pa javni bu'u `at` gi'e dunda le stuzi pe le bavla'i nu pilno .a li -1
   let
@@ -204,6 +219,26 @@ proc applied(table: string; lookup: int; glyphs: var seq[int]; at: int): int =
         glyphs = glyphs[0..<at] & table.uint16At(join) & glyphs[at+2..^1]
         return at + 1
     of KIND_CHAIN:
+      if table.uint16At(here) == 2:
+        # pa javni cu cuxna ja'i le klesi be le lertarmi .e le klesi be ro bavla'i
+        if covered(glyphs[at]) < 0: continue
+        let
+          (inputs, looks) = (here + table.uint16At(here + 6), here + table.uint16At(here + 8))
+          class = table.classRead(inputs, glyphs[at])
+          place = table.uint16At(here + 12 + 2 * class)
+        if place == 0: continue
+        for k in 0..<table.uint16At(here + place):
+          let
+            rule = here + place + table.uint16At(here + place + 2 + 2 * k)
+            count = table.uint16At(rule + 4)
+            wanted = toSeq(0..<count).mapIt(table.uint16At(rule + 6 + 2 * it))
+          doAssert table.uint16At(rule) == 0 and table.uint16At(rule + 2) == 1
+          if at + count >= glyphs.len or toSeq(1..count).mapIt(table.classRead(looks,
+              glyphs[at+it])) != wanted: continue
+          let length = glyphs.len
+          discard table.applied(table.uint16At(rule + 10 + 2 * count), glyphs, at)
+          return at + 1 + glyphs.len - length
+        continue
       # le re mlana .e le lertarmi cu bilga lo nu mapti
       var
         cursor = here + 2
@@ -266,6 +301,23 @@ func glyphNamed(name: string): int =
 
 
 
+iterator textsShort(): string =
+  ## ro selci'a poi clani `LENGTH_MOST` gi'e vasru lo lerfu pe `ALPHABET` po'o
+  var
+    text = repeat(ALPHABET[0], LENGTH_MOST)
+    digits = newSeq[int](LENGTH_MOST)
+  while true:
+    for k, digit in digits: text[k] = ALPHABET[digit]
+    yield text
+    var k = 0
+    while k < digits.len and digits[k] == ALPHABET.high:
+      digits[k] = 0
+      inc k
+    if k == digits.len: break
+    inc digits[k]
+
+
+
 suite "Write-up of zbalermorna, 4th edition":
   test "Figure 1c2-1i1: each Latin text draws as its figure, in a word and in a name":
     let (font, font_plain) = (fontMade(has_short = true).lettered(FONT_BASE).toShaper,
@@ -291,10 +343,7 @@ suite "Write-up of zbalermorna, 4th edition":
     var
       count = 0
       failed: seq[string]  # le pamoi selci'a poi srera
-      text = repeat(ALPHABET[0], LENGTH_MOST)
-      digits = newSeq[int](LENGTH_MOST)
-    while true:
-      for k, digit in digits: text[k] = ALPHABET[digit]
+    for text in textsShort():
       inc count
       let (word, name) = (font.shaped(text, FEATURES_WORD), font.shaped(text, FEATURES_FULL))
       var is_right = true
@@ -309,18 +358,61 @@ suite "Write-up of zbalermorna, 4th edition":
       #   .i ku'i pa barda `I` cu ka'e xadba karsna gi'e claxu ri
       if 'I' notin text and word.count(stress) != text.count('A'): is_right = false
       if not is_right and failed.len < 5: failed.add text
-      var k = 0
-      while k < digits.len and digits[k] == ALPHABET.high:
-        digits[k] = 0
-        inc k
-      if k == digits.len: break
-      inc digits[k]
     check failed == newSeq[string]()
     check count == COUNT_TEXTS
 
 
 
 suite "Internal: Letters":
+  test "Small Latin letters over each glyph spell its text, and no glyph changes under them":
+    let
+      plain = fontMade(has_short = true).lettered(FONT_BASE).toShaper
+      spelled = spellings(GLYPHS, some((GLYPH_DOT_SHORT, GLYPH_MARK_SHORT)), GLYPH_SPELLED)
+      font = Shaper(glyphs: plain.glyphs,
+          rules: rules(GLYPHS, some((GLYPH_DOT_SHORT, GLYPH_MARK_SHORT)), spelled))
+    check spelled.mapIt(it.glyph) == toSeq(GLYPH_SPELLED..<GLYPH_SPELLED + spelled.len)
+    check spelled.mapIt((it.head, it.place)).toHashSet.len == spelled.len
+    for (text, is_full, labels) in SPELLED:
+      checkpoint text
+      let shown = font.shaped(text, (if is_full: @FEATURES_FULL else: @FEATURES_WORD) &
+          FEATURE_SPELLED)
+      check shown.filterIt(it >= GLYPH_SPELLED).mapIt(spelled[it-GLYPH_SPELLED].text).join(" ") ==
+          labels
+
+    var
+      count = 0
+      failed: seq[string]
+    for text in textsShort():
+      inc count
+      for features in [@FEATURES_WORD, @FEATURES_FULL]:
+        let
+          shown = font.shaped(text, features & FEATURE_SPELLED)
+          labels = shown.filterIt(it >= GLYPH_SPELLED).mapIt(spelled[it-GLYPH_SPELLED])
+        var is_right = shown.filterIt(it < GLYPH_SPELLED) == plain.shaped(text, features)
+        for k, glyph in shown:
+          # ro cmalu cu lidne le lertarmi poi ri jarco ke'a
+          if glyph >= GLYPH_SPELLED and (k == shown.high or
+              shown[k+1] != spelled[glyph-GLYPH_SPELLED].head): is_right = false
+        let (written, wanted) = (labels.mapIt(it.text).join, text.multiReplace((".", ""), (",",
+            ""), (" ", "")))
+        if written.toLowerAscii != wanted.toLowerAscii: is_right = false
+        # pa barda karsna cu barda ne'i le cmalu ji'a
+        #   .i ku'i `I` cu ka'e xadba karsna gi'e cmalu
+        #   .i ji'a `Ai` cu binxo `AI` ki'u lo nu le re lerfu cu ponse pa lertarmi
+        if "Ai" notin text and "Au" notin text and 'I' notin text and written != wanted:
+          is_right = false
+        if not is_right and failed.len < 5: failed.add text
+    check failed == newSeq[string]()
+    check count == COUNT_TEXTS
+
+
+  test "Line gives small letters the room that they need over it, and none where font needs none":
+    for (top, room) in [(1200, 0.25), (950, 0.0), (700, 0.0), (1000, 0.05)]:
+      var tables = leveledMade(1000, [800, -200, 0, 800, -200, 0, 800, 200, 0])
+      for k, letter in top.toBytes16: tables["head"][42+k] = letter
+      check abs(assembled("OTTO", tables).roomAbove - room) < 1e-9
+
+
   test "Font keeps each other table, and its sums hold":
     for has_short in [false, true]:
       let

@@ -97,6 +97,7 @@ type  # lo klesi pe lo cmene .e lo batke
     Manri  ## cmene le batke poi cuxna le lertai po'u la'o gy. Manri .gy.
     Dunda  ## cmene le batke poi cuxna le lertai po'u la'o gy. Dunda .gy.
     Drakono  ## cmene le batke poi cuxna le lertai po'u la'o gy. Drakono .gy.
+    Spelling  ## le batke poi jarco lo latmo lerfu bu'u le gapru be lo lerfu pe la zbalermorna
     Bars  ## le batke poi jarco lo linji
     Quotes  ## le batke poi jarco lo linji ne'a le zunle be lo clani se sitna to `#2311D1` toi
     Glosses  ## le batke poi jarco lo glico valsi be ro valsi
@@ -135,6 +136,7 @@ type  # lo klesi pe lo cmene .e lo batke
     ShowMeaning  ## cmene le se zukte poi cuxna lo smuni .a lo klesi be ro linji
     ShowLetters  ## cmene le se zukte poi cuxna le lerfu be le se ciska
     ShowFont  ## cmene le se zukte poi cuxna le lertai be lo lerfu pe la zbalermorna
+    ShowSpelling  ## le se zukte poi jarco ja mipri lo latmo lerfu bu'u le gapru
     ShowBars  ## le se zukte poi jarco ja mipri lo linji
     ShowQuotes  ## le se zukte poi jarco ja mipri lo linji ne'a le zunle be lo clani se sitna
     ShowGlosses  ## le se zukte poi jarco ja mipri lo glico valsi
@@ -218,6 +220,8 @@ type  # lo klesi pe lo cmene .e lo batke
     Glosses = "glosses"  ## jarco ja mipri lo glico valsi
     Classes = "classes"  ## jarco ja mipri lo selma'o
     Colours = "colours"  ## jarco ja mipri lo skari be lo valsi .e lo linji to `#2368` toi
+    Spelling = "spelling"
+      ## jarco ja mipri lo latmo lerfu bu'u le gapru be lo lerfu pe la zbalermorna to `#2398` toi
     Structure = "structure"  ## jarco ja mipri le tricu
     Lines = "lines"  ## cuxna le stuzi be le se ciska ne'a le mlana to `#1920` toi
     Letters = "letters"  ## cuxna le lerfu be le se ciska to `#2342` toi
@@ -285,6 +289,7 @@ const  # ro cmene .e ro batke
     ["Manri", "manri"],
     ["Dunda", "dunda"],
     ["Drakono", "drakono"],
+    ["Latin above zbalermorna", "lo latmo bu'u le gapru be la zbalermorna"],
     ["Bars", "linji"],
     ["Quotations", "se sitna"],
     ["Glosses", "glico valsi"],
@@ -327,6 +332,8 @@ const  # ro cmene .e ro batke
     ["Meaning or role on each bar", "lo smuni .a lo klesi be ro linji"],
     ["Letters of the text", "le lerfu be le se ciska"],
     ["Font of the text in zbalermorna", "le lertai be le se ciska va'o lo nu pilno la zbalermorna"],
+    ["Latin letters above each character of zbalermorna",
+      "lo latmo lerfu bu'u le gapru be ro lerfu pe la zbalermorna"],
     ["Bars under each phrase", "lo linji ni'a ro pagbu"],
     ["Lines beside each long quotation", "lo linji ne'a ro clani se sitna"],
     ["Glosses under each word", "lo glico valsi ni'a ro valsi"],

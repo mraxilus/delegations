@@ -532,7 +532,7 @@ proc runSuite() {.async.} =
   for (selector, key) in [("label:has(#set-bars)", "Alt+R"),
       ("label:has(#set-quotations)", "Alt+Q"), ("label:has(#set-glosses)", "Alt+G"),
       ("label:has(#set-classes)", "Alt+C"), ("label:has(#set-colours)", "Alt+K"),
-      ("label:has(#set-structure)", "Alt+U"),
+      ("label:has(#set-spelling)", "Alt+A"), ("label:has(#set-structure)", "Alt+U"),
       ("[data-keyed=names]", "Alt+M"), ("[data-keyed=lines]", "Alt+W"),
       ("[data-keyed=language]", "Alt+L")]:
     expectThat keysShown(cstring(selector)) == cstring(key), "menu shows key of " & selector &
