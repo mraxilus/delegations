@@ -63,6 +63,8 @@ type  #  Define style of text, and line that is laid out.
     letters: seq[Letter]
     width, width_fitting, height, baseline: float
     size, scale: float  ## Hold size that letters are drawn at, and scale of screen.
+    size_asked: float
+      ## Hold size before it was cut to 1/64 of pixel, from which turn cuts its own.
     signs: seq[tuple[letter: Rune, script: Script]]
       ## Hold what each letter was in text while line is laid out.
     glyphs: seq[uint16]  ## Hold glyphs of one run of it then.
@@ -79,6 +81,9 @@ func height*(line: Line): float = line.height
 
 func size*(line: Line): float = line.size
   ## Read size that its letters are drawn at, in pixels of screen, as `sizeDrawn` gives it.
+
+func sizeAsked*(line: Line): float = line.size_asked
+  ## Read that size before it was cut to 1/64 of pixel, for letters that turn.
 
 func scale*(line: Line): float = line.scale
   ## Read scale of screen that it was laid out for.
@@ -256,9 +261,9 @@ when not defined(js):
     ## Lay part of text out in one line, after what `begun` holds, and with hyphen where asked.
     ##   Longer than sixty lines: runs, letters in them and their places walk same lists.
     line.choose(faces, style, text)
-    (line.size, line.scale) = (style.sizeDrawn(scale), scale)
+    let size_cut = float(style.sizeCut(scale))
+    (line.size, line.size_asked, line.scale) = (style.sizeDrawn(scale), size_cut, scale)
     let
-      size_cut = float(style.sizeCut(scale))
       size_drawn = style.sizeDrawn(scale)
       spacing = trunc(
         float32(style.spacing) * float32(style.size) * float32(scale) * 65_536
