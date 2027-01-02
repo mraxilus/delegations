@@ -6513,7 +6513,8 @@ proc main() =
     if not options.isDriven: speech.open(window.handle)
     window.show
   defer: speech.close()
-  if not (options.is_hidden or options.isDriven): window.fit((PIXELS_WIDTH, PIXELS_HEIGHT))
+  if not (options.is_hidden or options.isDriven or len(options.path_storyboard) > 0):
+    window.fit((PIXELS_WIDTH, PIXELS_HEIGHT))
   when defined(windows):
     if options.is_outside_driven:
       window.fit(SIZE_OUTSIDE_DRIVEN)
