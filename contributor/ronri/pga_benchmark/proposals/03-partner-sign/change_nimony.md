@@ -10,13 +10,17 @@ This is P03 written on P21, P04, P01 and P08. The two tables are those of `chang
   `pga/operators.nim`.
 - **A type of one grade runs no scan.** The condition spells the grades by their masks, since `when`
   folds those.
+- **The suite holds the chain within the tolerance.** The two tables add the terms of the chain in
+  another order, so from 5D on some last places differ. At cga5d the worst of 2 000 bivectors
+  differs by 2.5 · 10⁻¹³ of its size, under both compilers. Typed and whole operands still give the
+  same bits.
 
 ### Evidence
 
 The program of `comparison.md` prints the partner of 20 samples of each grade, whole, typed and
 through its alias. The bits are those of P03 for Nim 2, at each conformal algebra. With `-d:mixed`,
 an operand of two grades stops it under both compilers, with the message of `change.md`, at each
-conformal algebra. A sign planted wrong shows in this program.
+conformal algebra. A sign planted wrong shows in this program, and fails the test of the chain.
 
 The program of P04 agrees with P03 for Nim 2 too, over each named type, at all nine algebras and at
 cga3d with 32-bit floats. So does the program of P21, over whole multivectors, at rga3d, rga4d,
@@ -219,10 +223,22 @@ defineOperator(
 ```
 
 ```nim
-  test "Partner, two tables in chain: equals its chain exactly, typed by bases they reach":
+  test "Partner, two tables in chain: equals full form exactly, typed by bases they reach":
     when IS_RIGID: skip()  # RGA holds no round object, so no partner.
     when IS_CONFORMAL:
       # Partner folds sign by grade of each term, so samples of one grade alone.
-      checkTyped(`⊛`, chainPartnerVector, VECTORS, as_exact = true)
-      checkTyped(`⊛`, chainPartnerBivector, BIVECTORS, as_exact = true)
+      checkTypedMap(`⊛`, VECTORS)
+      checkTypedMap(`⊛`, BIVECTORS)
+
+
+  test "Partner, two tables in chain: equals its chain within tolerance":
+    when IS_RIGID: skip()  # RGA holds no round object, so no partner.
+    when IS_CONFORMAL:
+      # Tables add terms of chain in another order, so last places differ from 5D on.
+      for _ in 0..<SAMPLES:
+        let
+          m = sampleOf[static(VECTORS)]().toMultivector
+          n = sampleOf[static(BIVECTORS)]().toMultivector
+        check ⊛m =~ chainPartnerVector(m)
+        check ⊛n =~ chainPartnerBivector(n)
 ```
