@@ -9,6 +9,7 @@
 import std/[sequtils, strutils, tables, unittest]
 
 import ../../tools/outlines
+import ./shapes
 
 
 const  # lo stodi pe le cipra
@@ -101,3 +102,24 @@ suite "Internal: Outlines":
     check indexRead("\x00\x00X", 0) == (newSeq[string](), 2)
     check (coded(17, 700) & coded(18, -300, 12)).entriesRead ==
         {17: @[700.0], 18: @[-300.0, 12.0]}.toTable
+
+
+  test "Empty shape takes its new width, and each other shape draws as before":
+    let
+      call = coded(10, -107)
+      drawing = coded(21, 50, 60) & call & call & ENDED
+      codes = [ENDED, drawing, coded(223.0 - float(WIDTH_NOMINAL)) & ENDED, drawing]
+      (table, at_shapes) = codes.tableMade([coded(5, 30, 40) & "\x0B"])
+    check table.outlines[1].len > 1 and table.outlines[1] == table.outlines[3]
+    # pa kunti tarmi cu cusku no namcu .a pa namcu
+    for glyph in [0, 2]:
+      for width in [0, 500, 2000]:
+        let
+          made = table.widened(glyph, width)
+          (held, _) = made.indexRead(at_shapes)
+        check made.outlines == table.outlines
+        check held[glyph].len == 4 and held[glyph][0] == char(28) and held[glyph][3] == ENDED[0]
+        check int(cast[int16](held[glyph][1].ord shl 8 or held[glyph][2].ord)) ==
+            width - WIDTH_NOMINAL
+        for k, code in codes:
+          if k != glyph: check held[k] == code

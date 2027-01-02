@@ -65,6 +65,10 @@ func constructHeights(): array[Category, float] {.compileTime.} =
     result[category] = if mark in ["thin", "dot"]: 2.0 else: 3.0
 
 
+type Script {.pure.} = enum  ## le lertai be le se ciska to `#2342` toi
+  Latin, Zbalermorna
+
+
 const  # lo stodi pe le papri
   NAME_WORKER = "rictaigau layers"  ## le cmene be le gunka
   KEY_LANGUAGE = cstring("ricysoho-language")  ## le vreji poi le samtci cu ralte le bangu ne'i ke'a
@@ -182,12 +186,15 @@ const  # lo stodi pe le papri
     ## le ni re linji poi jibni le zunle be pa se sitna cu simxu lo ka darno ta'i `px` to `Rail` toi
     ##   .i pa linji cu ganra `3 px`
   GAP_QUOTE = 6  ## le ni jbini be le linji poi jibni .e le selci'a be le se sitna ta'i `px`
-  STEP_MOST = 10
+  STEP_MOST: array[Script, int] = [10, 15]
     ## le traji ni pa kunti stuzi pe le krasi be pa linji cu ganra to `px` .e `stepped` toi
-    ##   .i le kunti stuzi pe le lerfu cu ganra `6 px` po'o
+    ##   .i le kunti stuzi pe lo latmo lerfu cu ganra `6 px` po'o
     ##   .i da'i re ri cu lidne pa jufra gi'e na se zgana le prenu
-  STEP_LEAST = 4  ## le traji cmalu ni le mintu cu ganra ne'i le se ciska be pa fonxa poi se katna
-  SHARE_STEP = 0.02
+    ##   .i le kunti stuzi pe la zbalermorna cu ganra `14.5 px`
+    ##   .i se ki'u bo vo stuzi cu simsa vo kunti stuzi ne'i ri ji'a to `#2342` toi
+  STEP_LEAST: array[Script, int] = [4, 8]
+    ## le traji cmalu ni le mintu cu ganra ne'i le se ciska be pa fonxa poi se katna
+  SHARE_STEP: array[Script, float] = [0.02, 0.043]
     ## le pagbu be le ni pa linji cu ganra be'o poi pa kunti stuzi cu cpacu ke'a
     ##   .i pa linji cu lidne su'e xa kunti stuzi
     ##   .i se ki'u bo ro ri cu cpacu `12 %` ne'i pa fonxa
@@ -200,7 +207,8 @@ const  # lo stodi pe le papri
     ##   .i `1 ms` cu se ralte ki'u ro drata gunka pe le nu danre
   MS_LOOKED_FRAME = 3.0
     ## le mintu temci ca ro nu gunka poi bavla'i pa pixra to `loadLater` toi
-    ##   .i ro drata gunka pe le papri cu temci ji'i `1–2 ms`
+    ##   .i ro drata gunka pe le papri cu temci ji'i `1–2 ms` ne'i `headless Chromium` de'i
+    ##       `2027-01-02`
     ##   .i le se jdima cu du lo nu su'e ci drata pixra cu jarco re tarmi
   SCREENS_KEPT* = 2 * SCREENS_LOADED
     ## le klani be lo se viska poi le papri na vimcu ro pagbu pe ke'a ne'i le gapru .e le cnita
@@ -325,6 +333,8 @@ const  # lo stodi pe le papri
 
 
 type  # lo klesi pe le se tcidu pe le papri
+  Steps = array[Script, int]
+    ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra ta'i ro lertai
   Word* = object  ## pa valsi pe lo se tcidu ge'u ta'i lo stuzi pe `UTF-16`
     s*: int  ## le stuzi pe le pamoi lerfu
     e*: int  ## le stuzi poi lidne le romoi lerfu
@@ -768,7 +778,7 @@ type  # lo klesi pe le se tcidu pe le papri
     edits_clicked: int  ## `EDITS` ca lo nu le prenu cu cuxna `clicked` to `keyKept` toi
     width: int
     left: float  ## le zunle be `box` ca le romoi nu merli to `refitted` toi
-    step: int  ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
+    steps: Steps  ## le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
     observer: JsObject
     is_looked: bool  ## su'o pagbu cu denpa le cnino se jarco to `lookedAnew` toi
     is_turning: bool  ## su'o ju'agri cu denpa le cnino tarmi be lo se sitna to `quoted` toi
@@ -3207,13 +3217,16 @@ proc indented(view: View, u: int, element: JsObject) =
   element.typedSet(view.model.text.slice(unit.s, unit.e).spacesTyped)
 
 
+func constructClassesFont(): array[Font, cstring] {.compileTime.} =
+  ## zbasu le klesi be ro lertai
+  for font, class in result.mpairs: class = cstring(font.classed)
+
+
 const
   CLASS_HIDDEN: array[Layer, cstring] = ["no-bars", "no-english", "no-gloss", "no-latin",
       "no-colours"]
     ## le klesi pe `CSS` pe `ricysoho/style` poi mipri ro `Layer`
-  CLASS_FONT = toScript([Font.Balvi: Font.Balvi.classed, Font.Crisa: Font.Crisa.classed,
-      Font.Manri: Font.Manri.classed, Font.Dunda: Font.Dunda.classed,
-      Font.Drakono: Font.Drakono.classed])
+  CLASS_FONT = constructClassesFont()
     ## le klesi pe `CSS` poi cuxna ro lertai be lo lerfu pe la zbalermorna
 
 
@@ -3527,9 +3540,9 @@ func widthsSteady(
       is_bare = hosts.len > 1 or (hosts.len == 1 and hosts[0].text.lengthUnits > steps)
 
 
-proc measured(view: View, step: int): Measures =
+proc measured(view: View, steps: Steps): Measures =
   ## tcidu ro stuzi poi `filled` cu nitcu ke'a gi'e ciska no da
-  ##   .i `step` cu du le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
+  ##   .i `steps` cu du le ni pa kunti stuzi pe le krasi be pa linji cu ganra to `stepped` toi
   ##   .i ro pagbu be lo linji cu se facki ta'i `Token`
   ##   .i se ki'u bo pa nu merli cu sisku no dacti
   result = Measures()
@@ -3551,6 +3564,8 @@ proc measured(view: View, step: int): Measures =
       tokens = element.tokensOf
       is_classed = (element.lookOf and Layer.Classes.bit) == 0
       is_glossed = (element.lookOf and Layer.Glosses.bit) == 0
+      script = if (element.lookOf and Layer.Latin.bit) == 0: Script.Latin
+        else: Script.Zbalermorna
     var tops, lefts, rights, columns, lines: seq[float]
     for token in tokens:
       if token.word < 0: continue
@@ -3568,7 +3583,7 @@ proc measured(view: View, step: int): Measures =
       if lines.len == 0 or top - lines[^1] >= 0.5: lines.add top
     let edges = element.rect
     view.steady[u] = tokens.widthsSteady(lefts, rights, tops, edges.left.to(float),
-        view.insets[u].steps + STEPS_WRAPPED, step, view.insets[u].px)
+        view.insets[u].steps + STEPS_WRAPPED, steps[script], view.insets[u].px)
     result.wides.add (element, rights.len > 0 and rights.max > edges.right.to(float) + 0.5)
     if lefts.len > 0 and view.insets[u].rails.anyIt(it.turn != Turn.Straight):
       let is_down = view.insets[u].rails[^1].turn in TURNS_OPENING
@@ -3576,7 +3591,7 @@ proc measured(view: View, step: int): Measures =
       if not is_down: at = tokens.mapIt(it.word >= 0).find(true)
       result.turns.add (element, tokens[at].shown.drawing.rect.top.to(float) -
           edges.top.to(float), lefts[if is_down: lefts.high else: 0] - edges.left.to(float),
-          step)
+          steps[script])
 
     # ro pagbu be pa linji ne'i pa linji be lo selci'a cu zvati pa cmima be `stretches`
     #   .i pa linji poi vasru le bavla'i valsi ji'a cu ganra le kunti stuzi poi bavla'i le valsi
@@ -3727,13 +3742,13 @@ proc filled(view: View, measures: Measures) =
     shown.pieceDropped(row)
 
 
-proc built(views: seq[View], step: int) =
+proc built(views: seq[View], steps: Steps) =
   ## basti ro pagbu be pa linji poi zvati pa linji be lo selci'a pa tanxe poi ponse re mluni korbi
   ##   .i le papri cu zbasu le tanxe pe ro pagbu be ro ju'agri pe `views` poi se pixra gi'e ponse
   ##       no tanxe
   ##   .i le papri cu tcidu ro stuzi pe ro ju'agri pu lo nu ciska
   ##   .i ki'u bo no nu ciska cu rinka lo nu le papri cu rapli lo nu kanji le stuzi
-  let measures = views.mapIt(it.measured(step))
+  let measures = views.mapIt(it.measured(steps))
   for k, view in views: view.filled(measures[k])
 
 
@@ -4975,7 +4990,7 @@ proc namedReached(flow: Flow, key: Option[Key]): bool =
   flow.is_named_late = false
   var views = flow.views.filterIt(it.key_named.isSome)
   if key.isSome and key.get.view notin views: views.add key.get.view
-  views.built(flow.step)
+  views.built(flow.steps)
   for view in views:
     let key_view = key.within(view)
     if view.namedUnits(key_view, view.unitsRenamed(key_view), edge): result = true
@@ -4999,7 +5014,7 @@ proc namedAnew(flow: Flow) =
     views = flow.views.filterIt(it.is_loaded.anyIt(it) or it.key_named.isSome)
     is_named = flow.clicked.isSome or views.anyIt(it.always.len > 0)
     edge = if is_named: flow.edgeRight else: 0.0
-  views.built(flow.step)
+  views.built(flow.steps)
   # pa tanxe cu ka'e cfari bu'u pa drata valsi ba lo nu le ni ganra cu cenba
   #   .i se ki'u bo ro cnino pagbu be lo linji cu cpacu le klesi be le se carmi
   if flow.key_marked.isSome: flow.marked(flow.key_marked)
@@ -5025,7 +5040,7 @@ proc shownUnits(
   # le papri cu tcidu le pritu be le tanxe pu lo nu `built` cu ciska to `namedUnits` toi
   #   .i va'o lo nu le papri cu cmene no da kei le papri cu tcidu no stuzi
   let edge = if is_named: flow.edgeRight else: 0.0
-  if not is_barless: views.built(flow.step)
+  if not is_barless: views.built(flow.steps)
   let key = if flow.hovered.isSome: flow.hovered else: flow.clicked
   for (view, u) in slots: flow.markedIn(key, view, u)
   if not is_named: return
@@ -6093,8 +6108,8 @@ proc loadSoon(flow: Flow) =
 proc loadLater(flow: Flow) =
   ## cpedu lo nu `unitsLoaded` cu gunka ba le bavla'i pixra to `#1489` toi
   ##   .i le nu gunka na cmima le nu pixra
-  ##   .i ki'u bo le skami cu pixra ze'a `3–4 ms`
-  ##   .i ji'a le papri cu gunka ze'a `3–5 ms`
+  ##   .i ki'u bo le skami cu pixra ze'a `3–4 ms` gi'e da'i jmina le temci be le papri
+  ##   .i le papri cu gunka ze'a `3–5 ms` ne'i `headless Chromium` de'i `2027-01-02`
   ##   .i da'i va'o lo nu le papri cu gunka ca le pixra kei ri cu temci lo zmadu be `8.33 ms`
   ##   .i ca lo nu denpa kei le samtci cu ka'e spuda pa nu danre
   flow.loadDropped
@@ -6737,11 +6752,16 @@ proc stepped(flow: Flow, width: float): bool =
   ##   .i ri du pa mulno klani be `px`
   ##   .i se ki'u bo so'u nu cenba le ni ganra cu muvdu ro jufra
   ##   .i ti cusku lo du'u ri cenba
-  let step = clamp(int(round(width * SHARE_STEP)), STEP_LEAST, STEP_MOST)
-  result = step != flow.step
+  ##   .i la zbalermorna cu ponse lo ganra zmadu kunti stuzi .e lo barda zmadu lerfu
+  ##   .i se ki'u bo ro lertai cu ponse pa namcu be vo'a
+  var steps: Steps
+  for script, step in steps.mpairs:
+    step = clamp(int(round(width * SHARE_STEP[script])), STEP_LEAST[script], STEP_MOST[script])
+  result = steps != flow.steps
   if not result: return
-  flow.step = step
-  flow.box.styled("--step", cstring($step & "px"))
+  flow.steps = steps
+  flow.box.styled("--step-latin", cstring($steps[Script.Latin] & "px"))
+  flow.box.styled("--step-zbalermorna", cstring($steps[Script.Zbalermorna] & "px"))
   flow.box.styled("--steps-wrapped", cstring($STEPS_WRAPPED))
 
 
@@ -8336,7 +8356,7 @@ proc lookedAnew(flow: Flow) =
   ## punji le cnino se jarco ro pagbu to `#1489` .e `#1948` toi
   ##   .i ti zbasu no valsi gi'e basti no valsi
   ##   .i le pagbu poi vasru le linji poi se jgari cu cenba ca le gunka be le nu danre
-  ##   .i ro drata cu cenba ca le bavla'i pixra to `unitsLoaded` toi
+  ##   .i ro drata cu cenba ba le bavla'i pixra to `loadLater` toi
   ##   .i pa valsi poi ca'o se ciska cu mulno ca la'e di'u
   ##   .i ki'u bo le linji be ri cu cmene ta'i le pu se tcidu
   inc flow.revision
@@ -9447,8 +9467,11 @@ func far(view: View, seen: Slice[int]): int =
 proc quoteTurnedNow(flow: Flow, view: View) =
   ## `view` cu cpacu le tarmi poi `IS_QUOTE_APART` cu cuxna ke'a
   ##   .i pa pagbu poi na cenba le stuzi be vo'a cu jarco le pu pixra ze'a lo nu ri denpa
+  ##   .i `spliced` cu cpedu lo bavla'i pixra
+  ##   .i ti basti la'e di'u lo nu gunka poi bavla'i le pixra to `#1489` toi
   flow.spliced(@[Splice(a: view.at, b: view.at + 1, views: @[view.quoteTurned])],
       TEXT_CURRENT.lengthUnits, is_now = false)
+  flow.loadLater
 
 
 proc quotesTurned() =
@@ -9498,7 +9521,7 @@ proc quoteSeenTurned(flow: Flow): bool =
 proc quoted(is_apart: bool) =
   ## jarco ja mipri lo linji ne'a le zunle be ro clani se sitna to `#2311D1` toi
   ##   .i va'o lo nu mipri kei ro linji be pa se sitna cu cnita ro valsi be ri
-  ##   .i ti cu cenba no se sitna gi'e cpedu lo bavla'i pixra
+  ##   .i ti cu cenba no se sitna gi'e cpedu lo bavla'i nu gunka
   ##   .i pa ju'agri poi se viska cu cenba ca ro pixra to `loadStepped` .e `#1489` toi
   ##   .i ki'u bo pa ju'agri cu cpedu `7 ms`
   ##   .i ku'i pa nu danre cu ponse `4 ms` po'o
@@ -11988,6 +12011,10 @@ proc letterMeasured(): float {.importjs:
 proc facesAsked() {.importjs:
   "(function() { document.fonts.forEach(function(f) { f.load(); }); })()".}
   ## le samtci cu cpacu ro tadji be lo lerfu pu lo nu pa pagbu be le papri cu nitcu ri
+  ##   .i lo mu lertai be lo lerfu pe la zbalermorna cu klama ji'a va'o lo latmo lerfu
+  ##   .i ki'u bo pa nu danre `Alt+Z` cu jarco ri ca le pamoi pixra
+  ##   .i le se jdima cu du lo nu le samtci cu gunka ze'a `1.5–2.2 ms` ba lo nu le papri cu bredi
+  ##       to `headless Chromium` de'i `2027-01-02` toi
   ##   .i da'i le tadji pe le karda cu klama ca lo nu le pamoi karda cu kalri
   ##   .i ki'u bo le pevycpu cu kalri no karda to `#1920` toi
 

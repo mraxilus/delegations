@@ -27,6 +27,7 @@ const  # lo stodi pe le cipra
       ("alis", "A l I s")]
     ## ro valsi pe `TEXT_LETTERS` poi ponse lo mulno karsna .e ro lerfu be ri ne'i le kevna
   WORDS_LATIN = ["hello world", "weekend"]  ## ro selci'a pe `TEXT_LETTERS` poi stali lo latmo
+  TEXT_DOTS = "la .djein. .a do"  ## pa cmene .e pa valsi poi pixra pa denpa sinxa
   WORDS_DOTTED = 5  ## le klani be lo denpa sinxa pe `TEXT_LETTERS` poi pa valsi cu pixra ke'a
   CONSONANTS_PAIR = "ptkflscmxbdgvrzjn"  ## ro zunsna poi le cipra cu merli le jbini be ke'a
   TEXT_COLOURED = "mi noi nelci do cu klama re zarci pu lo nu do cadzu .i la .djan. cusku lu .ui " &
@@ -41,6 +42,18 @@ const  # lo stodi pe le cipra
     ## le traji nu frica be lo blabi pe le jbini be lo lerfu pe la'o gy. Manri .gy. be'o .e le traji
     ##     cmalu jbini be re tarmi ta'i le pagbu be le ni pa lerfu cu clani
     ##   .i le pamoi cu du `0.116` ne'i le krasi lertai
+  TEXT_STEPPED = "mi tavla do le zdani be mi .e le zarci be do .e le mlatu be mi .e le gerku " &
+      "be do .e le zdani be do .i do sipna\nmi\n mi\n    mi\n      mi"
+    ## re jufra
+    ##   .i le pamoi cu clani
+    ##   .i le prenu cu fendi le remoi gi'e ciska lo kunti stuzi
+  STEPS_STEPPED = [2.0, 6.0, 6.0, 6.0, 6.0]
+    ## le krasi be ro linji be le remoi jufra pe `TEXT_STEPPED` ta'i lo kunti stuzi to `#2311` toi
+    ##   .i le pamoi jufra cu cfari le zunle
+    ##   .i ro drata linji be ri cu cfari vo kunti stuzi ba la'e di'u
+  WIDTHS_STEPPED = [cstring("343px"), "600px"]
+    ## le ni ganra be le se ciska ne'i pa fonxa .e pa skami
+    ##   .i le papri cu fendi le pamoi jufra ne'i ro ri
   WAIT_MOST = 6000  ## lo klani be lo nu le cipra cu denpa pa se tcidu ta'i pa pixra
 
 
@@ -108,6 +121,12 @@ proc hued(selector: cstring, is_seen = false): seq[int] {.importjs: "(function(q
   ##   .i va'o lo nu `is_seen` cu jetnu kei lo dacti poi se viska po'o cu se kancu
 proc width(node: JsObject): float {.importjs: "#.getBoundingClientRect().width".}
   ## le ni ganra be pa dacti
+proc linesStarted(flow: JsObject): seq[float] {.importjs: "(function(f) { var all = [], " &
+  "left = f.getBoundingClientRect().left; f.querySelectorAll('.unit').forEach(function(u) { " &
+  "var top = -Infinity; u.querySelectorAll('.w').forEach(function(w) { " &
+  "var r = w.getBoundingClientRect(); if (r.top > top + 10) { all.push(r.left - left); " &
+  "top = r.top; } }); }); return all; })(#)".}
+  ## le krasi be ro linji be lo selci'a ta'i `px`
 proc top(node: JsObject): float {.importjs: "#.getBoundingClientRect().top".}
   ## le gapru be pa dacti
 proc widthPlain(node: JsObject, text: cstring): float {.importjs: "(function(n, t) { " &
@@ -355,6 +374,49 @@ proc runSuite() {.async.} =
   expectThat cstring("#editor").hued(is_seen = true).allIt(it > 0), "parts take their colours back"
   ended "Key changes colours of parts in view at once, and each other part after it"
 
+  # pa kunti stuzi pe la zbalermorna cu ganra zmadu le latmo
+  #   .i se ki'u bo da'i vo stuzi pe lo latmo lerfu cu simsa re stuzi to `#2311` toi
+  editor.focused
+  selected(0, current().text.len)
+  editor.inputted("insertText", TEXT_STEPPED)
+  editor.unfocused
+  editor.keyed("KeyZ")
+  for width in WIDTHS_STEPPED:
+    editor.style.width = width
+    await nextFrame()
+    await settled()
+    await nextFrame()
+    let
+      starts = node("#editor .flow").linesStarted
+      space_wide = wordNamed("do").widthPlain(" ")
+      count_wrapped = starts.len - 1 - STEPS_STEPPED.len
+      steps = @[0.0] & newSeqWith(max(0, count_wrapped), 4.0) & @STEPS_STEPPED
+    expectThat count_wrapped > 0 and zip(starts, steps).allIt(
+        abs(it[0] - it[1] * space_wide) <= 0.5 * it[1] + 0.5), "line stands as many spaces " &
+        "deep as its place says, and spaces that person typed count toward that; got `" &
+        $starts & "` with space of `" & $space_wide & "` in " & $width
+  editor.style.width = ""
+  ended "Continued line of zbalermorna stands four of its own spaces deep"
+
+  # le kunti stuzi pe re denpa sinxa cu vasru pa denpa sinxa poi pagbu pa cmene
+  #   .i se ki'u bo le pamoi po'o cu se jarco
+  editor.focused
+  selected(0, current().text.len)
+  editor.inputted("insertText", TEXT_DOTS)
+  editor.unfocused
+  await settled()
+  await nextFrame()
+  let
+    hosts = queryAll("#editor .tx").filterIt('.' in $it.textContent.to(cstring))
+    texts = hosts.mapIt($it.textContent.to(cstring))
+  expectThat texts == @[" .", ". ", "."], "each dot has place of its own; got `" & $texts & "`"
+  expectThat hosts.mapIt(it.colour == "rgba(0, 0, 0, 0)") == @[false, false, true],
+      "both dots of name stay in sight, and dot before vowel hides"
+  editor.keyed("KeyZ")
+  await settled()
+  await nextFrame()
+  ended "Dot of name stays in sight beside dot that next word draws"
+
   # le selci'a poi le papri cu jarco ke'a pu lo nu le samtci cu cfari cu ponse le mintu lerfu
   for font in Font:
     storedTo(KEY_SETTINGS, cstring(TEXT_FIRST.written(CHOICES_FIRST, CHOICES_FIRST.picked(
@@ -363,6 +425,13 @@ proc runSuite() {.async.} =
     openedAgain()
     expectThat ($node("#editor .early").family).contains(($font).capitalizeAscii),
         "text before script takes font that person chose: " & $font
+  for (written, is_chosen) in [("(letters latin)\n# " & LINE_LETTERS, false),
+      ("(letters latin) # or " & LINE_LETTERS, false), ("  " & LINE_LETTERS & "  # mine", true)]:
+    storedTo(KEY_SETTINGS, cstring(written))
+    editor.innerHTML = cstring(plain("mi tavla"))
+    openedAgain()
+    expectThat ("Zbalermorna" in $node("#editor .early").family) == is_chosen,
+        "line that person wrote by hand chooses letters, and comment does not: `" & written & "`"
   forgotten()
   editor.innerHTML = cstring(plain("mi tavla"))
   openedAgain()

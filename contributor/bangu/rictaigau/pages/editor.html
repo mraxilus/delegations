@@ -98,6 +98,7 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
    .i se ki'u bo lo nu fukpi .e lo nu sisku cu na cenba
    .i pa cmene .e pa fu'ivla cu ponse lo mulno karsna to `tools/letters.nim` toi
    .i pa selci'a poi na lojbo cu stali lo latmo lerfu ji'a ne'i le pixra
+   .i ku'i ri cu ponse lo drata lerfu pu lo nu le samtci cu tcidu ri to `opening.nim` toi
    .i pa denpa sinxa poi lidne pa karsna cu se mipri ki'u lo nu le lertai cu pixra ri ne'i le valsi
    .i ri na ganra .ije ku'i ro kunti stuzi poi lidne ri cu ganra
    .i ro lertai cu klama `tools/page.nim` to `letters` toi
@@ -240,23 +241,26 @@ body::after { content: ""; display: block; height: var(--room, 0px); }
 .editor .unit:not(.off) { transform: translate(0, 0); }
 /* le papri cu pixra ro canlu poi lidne pa linji to `indented` pe `text_layers.nim` .e `#2311` toi
    .i `--step` cu du le ni pa kunti stuzi cu ganra ne'i ri to `stepped` pe `text_layers.nim` toi
+   .i pa pagbu cu cpacu le namcu pe le lertai be vo'a to `#2342` toi
    .i `--typed` cu du le klani be lo kunti stuzi poi le prenu cu ciska ke'a
-   .i pa kunti stuzi pe le lerfu cu ganra `.26em`
+   .i `--space` cu du le ni pa kunti stuzi pe le lertai cu ganra
    .i le se jdima cu du lo nu pa linji cu vasru lo mleca valsi */
 @property --typed { syntax: "*"; inherits: false; }
 /* no valsi cu cpacu le stuzi be le pagbu be vo'a .i ki'u bo pa nu cenba ri cu galfi le pagbu po'o
    .i pa linji fanmo po'o cu cpacu `--later` to `.col:not(.cell)` toi */
 @property --later { syntax: "*"; inherits: false; }
 @property --inset { syntax: "*"; inherits: false; }
-.editor .unit { --later: 0; --inset: 0px;
+.editor .unit { --later: 0; --inset: 0px; --step: var(--step-latin); --space: .26em;
   padding-left: calc((var(--later) + var(--steps-wrapped)) * var(--step) + var(--inset));
   text-indent: calc(-1 * var(--steps-wrapped) * var(--step) -
-    min(var(--typed, 0), var(--later)) * .26em); }
+    min(var(--typed, 0), var(--later)) * var(--space)); }
 /* le selci'a poi na pu se tcidu cu stali le stuzi be vo'a pe le pamoi pixra to `opening.nim` toi */
 .editor .unit.unread { --steps-wrapped: 0; }
+.editor .unit.no-latin { --step: var(--step-zbalermorna); --space: .5em; }
 .editor .unit .col { text-indent: 0; }
 .editor .unit > .col:not(.cell) { --later: inherit;
-  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) * .26em); }
+  margin-left: calc(-1 * min(var(--typed, 0), var(--later) + var(--steps-wrapped)) *
+    var(--space)); }
 /* ro linji poi vasru le mulno se sitna cu jibni le zunle be ri to `railed` .e `#2311D1` toi
    .i ri carna le dizlo bu'u zo lu gi'e carna le pritu bu'u zo li'u to `railsPlaced` toi
    .i pa linji poi cfari pu zo lu cu cfari ci sferi to `.resumed` .e `.more` toi

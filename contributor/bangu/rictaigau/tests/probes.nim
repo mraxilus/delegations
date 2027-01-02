@@ -30,7 +30,7 @@
 ## ni'o no cipra cu kancu ti
 ##   Unprobed: faults, initKey, initSettings, toFile: le samtci cu pilno ri ca lo nu se fanva po'o
 ##   Unprobed: rootMissing: ri gunka pa roi po'o ca lo nu le prenu cu kalri pa datnyvei
-##   Unprobed: grow, placeFree, readCorner: `text_layers.nim` po'o cu pilno ri
+##   Unprobed: grow, placeFree, readCorner: ri karbi so'u namcu po'o gi'e tcidu no liste
 
 {.experimental: "strictFuncs".}
 
@@ -212,7 +212,7 @@ proc copyGlosses() {.apart.} =
 
 proc openSettings() {.apart.} =
   ## tcidu le vreji be ro se cuxna be pa prenu .e ro batke
-  ##   .i le papri cu jarco no da pu la'e di'u
+  ##   .i le papri na spuda no batke gi'e na jarco no se cuxna be le prenu pu la'e di'u
   let taken = TEXT_PERSON.taken(CHOICES_FIRST)
   WRITTEN += taken.keys.len + taken.choices.values[Action.Glosses].len
 
