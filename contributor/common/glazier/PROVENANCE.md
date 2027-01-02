@@ -829,6 +829,10 @@ The suite leaves these out of the comparison, each by name.
   of them, and 24 were planted by hand, as a group that ends at a part inside it. Tests catch 231,
   and one does not build. Of the 14 that pass, one only makes `Tab` slower, and one counts for a
   finger that went exactly 15.05 px. The others can change nothing.
+- **Verified by 125 more in what stands over what, and in what a screen reader asks** (2027-01-02).
+  A script made them, and tests catch 112. Of the other 13, three cost time alone. None of the
+  others shows, as a corner of one pixel in place of none. 50 more were planted by hand, and each
+  one fails.
 - **Unverified:** a finger on a real screen, and a trackpad that tells its fingers.
 
 ## What a screen reader hears and asks
@@ -866,8 +870,6 @@ the asks.** The suite plays the same acts, and no state parts but for the list h
   number alone. On Windows it takes text (recalled).
 - **A text that says no number changes none.** The bus gives numbers alone, so the page was not
   asked.
-- **22 faults were planted in these lines by hand, and each one fails a test.** Nine more in the
-  list of what stands do too.
 - **Unverified:** a screen reader at work. Nothing here speaks to one yet.
 
 ## Fields
