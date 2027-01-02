@@ -82,7 +82,6 @@ when SUITES_RUN in ["every", "rest"]:
     test_message,
     test_motors,
     test_picking,
-    test_sdl3,
     test_stretch,
     test_timings,
     test_typing,

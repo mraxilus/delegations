@@ -166,9 +166,9 @@ const  #  Fix window's title and size, font faces and their variables, and expor
   WIDTH_WINDOW_LEAST = 320
     ## Bound how narrow person may make window: smallest phone that page is walked at.
   HEIGHT_WINDOW_LEAST = 480
-  DIRECTORY_FONT_FACES* {.define: "visualiser.directory_font_faces".} = "../build/fonts"
+  DIRECTORY_FONT_FACES* {.define: "visualiser.directory_font_faces".} = "../build/window/fonts"
     ## Name directory shipped font faces sit in, relative to binary rather than to any machine.
-    ##   `tools/build.nim assets` fetches them there, each pinned by tag and digest.
+    ##   `tools/window.nim` fetches them there, each pinned by tag and digest.
     ##   `binaries/` sits beside `build/`.
     ##     So binary and font faces move together and neither is found by absolute path.
     ##     See Article X.8 and CONTRIBUTOR.md, "System dependencies".
@@ -907,7 +907,7 @@ proc fontFaceAt(name_environment, font_face: string): string =
     named = getEnv(name_environment)
     path = if named.len > 0: named else: getAppDir() / DIRECTORY_FONT_FACES / font_face
   if fileExists(path): return path
-  echo &"No font face at `{path}`; set `{name_environment}`, or run `tools/build.nim assets`."
+  echo &"No font face at `{path}`; set `{name_environment}`, or run `tools/build.nim desktop`."
   ""
 
 
