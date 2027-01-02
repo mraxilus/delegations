@@ -57,6 +57,7 @@ type  #  Define action as text gives it.
 const  #  Name nodes that are no action of program.
   NODE_KEY = "key"  ## Open node that binds key.
   EDITION = 1  ## Hold number of form that this module writes; it rises once older reader fails.
+  WORD_BARE = Message.WordBare.words  ## Say that word stands in no node.
 
 
 func initKey*[A](chord: string, action: A, parameters: openArray[Parameter]): Key[A] =
@@ -178,6 +179,7 @@ func roots*(spans: seq[Span], root: string): seq[int] =
 
 func nodes*(spans: seq[Span], root: string): seq[int] =
   ## List nodes of each list of program, and those that broken node swallowed, in order of text.
+  ##   Action inside `(key ...)` goes with its key, so it is no node here.
   for list in spans.roots(root): result.add spans.nodes(list)
 
 
@@ -189,34 +191,51 @@ func edition(spans: seq[Span], list: int): Option[int] =
 
 
 func isVersion(spans: seq[Span], node: int): bool =
-  ## Tell whether node is first line of NIF file.
+  ## Tell whether node is one that opens NIF file, wherever it stands.
   let given = spans[node].children
   given.len == 1 and not spans[given[0]].is_literal and spans[given[0]].word == VERSION[1..^2]
 
 
 func strays(spans: seq[Span], roots: seq[int], root: string): seq[Stray] =
   ## Find what counts for nothing beside lists of program that caller found.
-  var is_held = newSeq[bool](spans.len)  # By span: whether list holds it, or is one of program.
-  for span in spans:
-    for child in span.children: is_held[child] = true
+
+  # Mark what counts, or goes with node that holds it; node around list of program goes with none.
+  #   Node comes before each one in it, so one walk goes past lists and nodes together.
+  var
+    is_held = newSeq[bool](spans.len)
+    next = 0  # Place among lists of program of first one past node.
+  for node, span in spans:
+    while next < roots.len and roots[next] <= node: inc next
+    let is_around = not span.is_open and next < roots.len and
+      spans[roots[next]].first < span.stop
+    for child in span.children: is_held[child] = not is_around
+    if is_around: is_held[node] = true
+
+  # Name each bare word, past name of list and its edition.
   for list in roots:
     is_held[list] = true
     let edition = spans.edition(list)
     for i, child in spans[list].children:
       if i > 0 and not spans[child].is_list and edition != some(child):
-        result.add Stray(node: child, words: Message.WordBare.words)
+        result.add Stray(node: child, words: WORD_BARE)
+
+  # Name what is left; all share one reason, built once first of them stands.
+  var outside: Words
   for node, span in spans:
-    if not is_held[node] and not span.is_open and not spans.isVersion(node):
-      result.add Stray(node: node, words: root.nodeOutside)
+    if is_held[node] or span.is_open or spans.isVersion(node): continue
+    if outside[Language.English].len == 0: outside = root.nodeOutside
+    result.add Stray(node: node, words: outside)
 
 
 func strays*(spans: seq[Span], root: string): seq[Stray] =
   ## Find what counts for nothing: word that stands bare in list of program, and whatever stands
-  ##     outside each list, save first line of file.
+  ##     outside each list, save node that opens NIF file.
   ##   Bare words come first, then what stands outside, and each of both in order of text.
   ##   Program that reads its nodes itself calls it, as one whose node holds several values.
+  ##   Program can take each one out of text, and no list of it goes too.
+  ##     So node around such list is none, and what stands beside that list in it is.
   ##   Text without list of program is file of other one, so nothing of it is named.
-  ##   List without end has its own problem, so it is no stray.
+  ##   List without end has its own problem, so neither it nor what stands right in it is stray.
   let roots = spans.roots(root)
   if roots.len > 0: result = spans.strays(roots, root)
 
@@ -270,8 +289,9 @@ func readActions*[A](text, root: string): tuple[
   # Name what counts for nothing once for each line, since comment of shell leaves each of its
   #     words so.
   for stray in spans.strays(roots, root):
-    let problem = Problem(line: spans[stray.node].line, words: stray.words)
-    if result.problems.len == 0 or result.problems[^1] != problem: result.problems.add problem
+    let is_named = result.problems.len > 0 and
+      result.problems[^1].line == spans[stray.node].line and result.problems[^1].words == stray.words
+    if not is_named: report(stray.node, stray.words)
 
   # Read each list there; first action of key counts.
   var chords: HashSet[string]
