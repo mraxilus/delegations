@@ -15,15 +15,18 @@ This is P10 written on P21 and P04. Each function and each absent value is that 
 ### Evidence
 
 The program of `comparison.md` runs each function on a grid of 100 pairs and on 300 samples, at all
-nine algebras, and at cga3d with 32-bit floats. At 64 bits, it prints 6 801 lines in each RGA and 7
-201 in each CGA. The same results are absent as in P10 for Nim 2, and 85 to 93% of the lines hold
-the same bits. The others lie within 6 · 10⁻¹⁵ of their size. Against it, 11 tangents at cga4d and
-at cga5d hold a part that is zero under one compiler, and at most 6 · 10⁻¹⁷ under the other.
+nine algebras, and at cga3d with 32-bit floats. It prints 6 801 lines in each RGA and 7 201 in each
+CGA. The same results are absent as in P10 for Nim 2, and 85 to 93% of the lines hold the same bits.
+At 64 bits the others lie within 6 · 10⁻¹⁵ of their size, and at 32 bits within 1.4 · 10⁻⁶. Against
+it, 11 tangents at cga4d and at cga5d hold a part that is zero under one compiler, and at most
+6 · 10⁻¹⁷ under the other. Three planted faults show at cga4d. They are a lost sign of ε² in `sin`,
+coefficients that the plugin does not swap, and a lost sign of ε² in the tables, which stops the
+build.
 
-The two programs of P04 agree with P10 for Nim 2 too. They hold each operator over each named type
-at all nine algebras, and at cga3d with 32-bit floats. They also hold each operator over whole
-multivectors at rga3d, rga4d, cga3d and cga5d. The suites of the library pass at all nine. Equation
-4.45 no longer skips in the conformal ones.
+The program of P04 agrees with P10 for Nim 2 too, over each named type, at all nine algebras and at
+cga3d with 32-bit floats. So does the program of P21, over whole multivectors, at rga3d, rga4d,
+cga3d and cga5d. The size of the type of no bases alone differs, as P04 says. The suites of the
+library pass at all nine. Equation 4.45 no longer skips in the conformal ones.
 
 ## Edit `pga.nim`
 
@@ -195,10 +198,12 @@ func constructSquares*(
   ## Construct square of non-unit element under each product, which complement makes equal.
   ##   Also hold that complement swaps 𝟏 and 𝟙 with no sign, as plugin swaps their names.
   for (b, b_complement) in [(Basis.scalar, Basis.scalarAnti), (Basis.scalarAnti, Basis.scalar)]:
-    let element = b_complement.toSigned.toBasesSigned
-    doAssert complements.left[b] == element and complements.right[b] == element,
-      &("Complement must swap `", b, "` for `", b_complement, "`, unsigned; got `",
-        complements.right[b], "`.")
+    let
+      element = b_complement.toSigned.toBasesSigned
+      (left, right) = (complements.left[b], complements.right[b])
+    doAssert left == element and right == element,
+      &("Complement must swap `", b, "` for `", b_complement, "`, unsigned; got `", left,
+        "` and `", right, "`.")
   result = Spatial[Coefficient](
     base: constructSquare(
       wedge_dots.base, exomorphisms.base, reverses.base, Basis.scalar, Basis.scalarAnti
@@ -208,7 +213,8 @@ func constructSquares*(
     ),
   )
   doAssert result.base == result.anti,
-    &("Complement must carry ⟑ to ⟇, so squares agree; got `", result.base, "`.")
+    &("Complement must carry ⟑ to ⟇, so squares agree; got `", result.base,
+      "` and `", result.anti, "`.")
 
 
 
