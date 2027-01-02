@@ -2637,6 +2637,8 @@ as the run begins, so the first click comes from outside, as from another progra
   frames, so no script can say in which one it arrives.
 - It shows its window on top of each other one, 900 by 640 pixels, because Windows gives the mouse
   to no hidden window. So nobody can work on a machine beside it.
+- Under Wine it runs alone, before all others. Wine ties the programs of one system to the screen of
+  the first one, and stops a second one as its window closes.
 - Rejected: the same run on Linux, by `XTest` of X11. It asks for one more library, and X11 has no
   setting of lines for one notch, which Windows has.
 
