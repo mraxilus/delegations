@@ -734,6 +734,57 @@ suite "Internal: File of settings":
       check text.read.problems.mapIt(it.line) == lines
 
 
+  test "each node of random text counts or is stray, and text without its strays says same":
+    const pieces = [
+      "(lamp 1", "(lamp", "(lamp 9", "(light 35)", "(glow off)", "(key \"F2\" (next))",
+      "(key \"F2\" (", "(fan 3)", ")", ")", ")", "(", "light", "\"two words\"", "1", "(.nif27)",
+      "( .nif27 )", "(\".nif27\")", "# mine #", "#", "\"", "\n", "\n", "\n"
+    ]
+    var
+      generator = initRand(0)
+      (count_strays, count_texts) = (0, 0)
+    for _ in 1..SAMPLES:
+      let text = newSeqWith(1 + generator.rand(14), generator.sample(pieces)).join(" ")
+      var problems: seq[Problem]
+      let
+        spans = text.readSpans(problems)
+        roots = spans.roots("lamp")
+        strays = spans.strays("lamp")
+        nodes = spans.nodes("lamp")
+      checkpoint text
+      if roots.len == 0:
+        check strays.len == 0
+        continue
+      inc count_texts
+      count_strays += strays.len
+
+      # Each node that no other one holds is list of program, first line of file, or stray.
+      let held = spans.mapIt(it.children).concat
+      for node, span in spans:
+        if node in held or node in roots or span.is_open: continue
+        let is_first = text[span.first..<span.stop] in ["(.nif27)", "( .nif27 )"]
+        check strays.anyIt(it.node == node) != is_first
+      check strays.allIt(it.node notin nodes)
+
+      # Reader names each stray once for its line, and nothing else of its kind.
+      let
+        kinds = [Message.WordBare.words, "lamp".nodeOutside]
+        read = text.readActions[:Setting]("lamp")
+      check read.problems.filterIt(it.words in kinds).len ==
+          strays.mapIt((spans[it.node].line, it.words)).deduplicate.len
+
+      # Text without them keeps each action and each key, and holds none more.
+      var without = text
+      for stray in strays:
+        for at in spans[stray.node].first ..< spans[stray.node].stop:
+          if without[at] != '\n': without[at] = ' '
+      var problems_without: seq[Problem]
+      check without.readSpans(problems_without).strays("lamp").len == 0
+      let read_without = without.readActions[:Setting]("lamp")
+      check read_without.actions == read.actions and read_without.keys == read.keys
+    check count_texts > SAMPLES div 4 and count_strays > count_texts
+
+
   test "table with row of words and no button builds with no `pressed`":
     check compiles(initSettings[Worded]().ran(Worded.Find, [initText("x")]))
     check not compiles(initSettings[Whole]().ran(Whole.Reset, []))

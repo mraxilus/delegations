@@ -49,6 +49,10 @@ type  #  Define action as text gives it.
     signal*: Option[Signal]
     line*: int  ## Hold line where file holds it; 0 where code built it.
 
+  Stray* = object  ## Define node of text that counts for nothing.
+    node*: int  ## Give place of its span, which holds its bytes and its line.
+    words*: Words  ## Say why.
+
 
 const  #  Name nodes that are no action of program.
   NODE_KEY = "key"  ## Open node that binds key.
@@ -166,15 +170,55 @@ func nodes(spans: seq[Span], list: int): seq[int] =
         spans[given[2]].is_list: action_key = given[2]
 
 
-func roots(spans: seq[Span], root: string): seq[int] =
+func roots*(spans: seq[Span], root: string): seq[int] =
   ## Find each list of program, save one that stands inside other one.
   for list in spans.findLists(root):
     if result.len == 0 or spans[list].first >= spans[result[^1]].stop: result.add list
 
 
-func nodes(spans: seq[Span], root: string): seq[int] =
-  ## List nodes of each list of program.
+func nodes*(spans: seq[Span], root: string): seq[int] =
+  ## List nodes of each list of program, and those that broken node swallowed, in order of text.
   for list in spans.roots(root): result.add spans.nodes(list)
+
+
+func edition(spans: seq[Span], list: int): Option[int] =
+  ## Give node that holds number of form of list, which stands right past its name.
+  let given = spans[list].children
+  if given.len > 1 and not spans[given[1]].is_list and not spans[given[1]].is_literal and
+      spans[given[1]].word.allCharsInSet(Digits): result = some(given[1])
+
+
+func isVersion(spans: seq[Span], node: int): bool =
+  ## Tell whether node is first line of NIF file.
+  let given = spans[node].children
+  given.len == 1 and not spans[given[0]].is_literal and spans[given[0]].word == VERSION[1..^2]
+
+
+func strays(spans: seq[Span], roots: seq[int], root: string): seq[Stray] =
+  ## Find what counts for nothing beside lists of program that caller found.
+  var is_held = newSeq[bool](spans.len)  # By span: whether list holds it, or is one of program.
+  for span in spans:
+    for child in span.children: is_held[child] = true
+  for list in roots:
+    is_held[list] = true
+    let edition = spans.edition(list)
+    for i, child in spans[list].children:
+      if i > 0 and not spans[child].is_list and edition != some(child):
+        result.add Stray(node: child, words: Message.WordBare.words)
+  for node, span in spans:
+    if not is_held[node] and not span.is_open and not spans.isVersion(node):
+      result.add Stray(node: node, words: root.nodeOutside)
+
+
+func strays*(spans: seq[Span], root: string): seq[Stray] =
+  ## Find what counts for nothing: word that stands bare in list of program, and whatever stands
+  ##     outside each list, save first line of file.
+  ##   Bare words come first, then what stands outside, and each of both in order of text.
+  ##   Program that reads its nodes itself calls it, as one whose node holds several values.
+  ##   Text without list of program is file of other one, so nothing of it is named.
+  ##   List without end has its own problem, so it is no stray.
+  let roots = spans.roots(root)
+  if roots.len > 0: result = spans.strays(roots, root)
 
 
 func readKey[A](spans: seq[Span], node: int): Result[Key[A]] =
@@ -218,32 +262,16 @@ func readActions*[A](text, root: string): tuple[
     return
 
   # Say where newer program wrote file, since it can hold actions that this one lacks.
-  #   Name also what stands bare in list, past its name and edition: once for each line, since
-  #       comment of shell leaves each of its words so.
-  var line_bare = 0
   for list in roots:
-    for i, child in spans[list].children:
-      if i == 0 or spans[child].is_list: continue
-      let edition = if i == 1 and not spans[child].is_literal: spans[child].word else: ""
-      if edition.len > 0 and edition.allCharsInSet(Digits):
-        if edition.isNewer: report(list, Message.EditionNewer.words)
-      elif spans[child].line != line_bare:
-        report(child, Message.WordBare.words)
-        line_bare = spans[child].line
+    let edition = spans.edition(list)
+    if edition.isSome and spans[edition.get].word.isNewer:
+      report(list, Message.EditionNewer.words)
 
-  # Name what stands outside each list of program, save first line of file; list without end has
-  #     its own problem.
-  var
-    held = newSeq[bool](spans.len)
-    line_outside = 0
-  for span in spans:
-    for child in span.children: held[child] = true
-  for list in roots: held[list] = true
-  for i, span in spans:
-    if held[i] or span.is_open or span.line == line_outside or
-        text[span.first ..< span.stop] == VERSION: continue
-    report(i, root.nodeOutside)
-    line_outside = span.line
+  # Name what counts for nothing once for each line, since comment of shell leaves each of its
+  #     words so.
+  for stray in spans.strays(roots, root):
+    let problem = Problem(line: spans[stray.node].line, words: stray.words)
+    if result.problems.len == 0 or result.problems[^1] != problem: result.problems.add problem
 
   # Read each list there; first action of key counts.
   var chords: HashSet[string]
