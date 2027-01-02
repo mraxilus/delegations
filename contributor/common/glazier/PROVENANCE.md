@@ -314,8 +314,9 @@ over each other.
   takes out of the size by how much that stretches a letter. Each step stands in `toPlacing`.
   - A line that goes along an axis stands on whole pixels across it. Any other one stands at
     quarters both ways.
-  - The page sets the corner of what it turns on a whole pixel first, so text without a turn can
-    stand elsewhere by `addText`.
+  - The page sets the corner of what it turns on a whole pixel first, but not where the turn is
+    none. So the mark of a shut section stands where `addText` puts it, and jumps by half a pixel at
+    most as it begins to turn.
 - **The shadow of text is placed from where the text stands on the screen**, which is rounded first.
   Each letter casts its own, so they add up where letters stand close.
 - **A number that is none draws nothing at a place, and counts as zero in a style.** A canvas leaves
@@ -412,9 +413,13 @@ Those that cross a seam are left out again, but for text, which no seam changes.
 
 - **The 466 pixels of rectangles stand at the round corners of six.** A round box has other pixels
   at some places of the page, which Ink names.
+  - A round rectangle under a border that is thicker than the rectangle fills up, and the page
+    leaves a hole. One of 30 by 20 px under a border of 40 px parts in 191 pixels, by 255.
+  - A border of less than a pixel around a rectangle of one pixel parts at both ends, by up to 110.
 - **Shadows of letters part by up to 7 where many lie over each other**, since each layer is
-  rounded. Of the 279 pixels past that, 262 stand in six words, each at one letter or its shadow.
-  That letter stands a quarter of a pixel off (inferred), as in one tip.
+  rounded. At a blur of 12 px that is 10. Of the 279 pixels past that, 262 stand in six words, each
+  at one letter or its shadow. That letter stands a quarter of a pixel off (inferred), as in one
+  tip.
 - **In the first table, 50 pixels part by more, and 31 of them make up one letter.** It stands a
   quarter of a pixel off (Text). The other 19 stand at round corners of six boxes, 13 of them at one
   box, by up to 38.
@@ -462,7 +467,7 @@ Of the second one, 0.1 ms is the work of `plans.nim`, and the software in place 
 rest.
 
 *Checked.* `suite_panes.nim` of `tests/window` runs at each scale (Suites of the window). It holds
-38 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
+58 crops of the page, and 40 random scenes against a slow painter that cuts nothing in pieces. It
 also holds that a frame that shows the same inks nothing and takes no memory, and that a program
 loses no setting. The scripts that drew the pages stand on repository issue 2025.
 
@@ -475,6 +480,10 @@ way, round a share by one step, or ask the card for a name that nobody uses.
 Tests catch 42. One of the others takes a pixel more of a margin, and one asks later for a blur that
 is refused anyway. The third lets a text stand at a place that is no number. Such a number turns to
 the lowest whole one on x86, and to zero on ARM, where that text would show.
+
+282 more were planted on 2027-01-02 in the lines that move, turn and shade. Tests caught 234, and
+tests that came of the others catch 11 more. The last 37 widen a margin, or move a bound that no
+window comes near. A review named ten rules that could go unnoticed, and tests hold each one now.
 
 **Unverified:** a real graphics card, whose blending can round in another way.
 
