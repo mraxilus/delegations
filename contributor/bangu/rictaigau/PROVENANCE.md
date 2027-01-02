@@ -1790,7 +1790,14 @@ ni'o **le prenu cu ka'e mipri ro skari be lo klesi to `coloured` .e `#2368` toi*
   .i ku'i pa srera cu stali lo ka xunre ki'u lo nu no drata sinxa cu cusku la'e di'u
   .i ji'a le liste be ro skari cu stali ki'u lo nu ri ctuca lo nu pa skari cu sinxa ma kau
   .i pa skari cu muvdu no da
-  .i se ki'u bo ro pagbu poi se viska cu cenba ca le gunka be le nu danre gi'e na denpa `relooked`
+  .i se ki'u bo ro pagbu poi se viska cu cenba ca le gunka be le nu danre
+      Verified by `browser/suite_letters.nim`.
+  .i ro drata pagbu cu cenba ba le pamoi pixra to `relooked` toi
+      Verified by `browser/suite_letters.nim`.
+  .i le gunka be le nu danre cu temci ji'i `1 ms`
+  .i le pamoi pixra cu temci `7 ms`
+  .i da'i va'o lo nu ro se pixra pagbu cu cenba ca le nu danre kei ri temci `18–20 ms`
+  .i ro namcu pe di'u cu se merli ne'i `Alice` ne'i `headless Chromium` de'i `2027-01-02`
 
 ## ni'o ni'o ni'o lo nu le papri cu pixra pa cnino se tcidu
 
