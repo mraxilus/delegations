@@ -64,8 +64,8 @@ finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost
 moves the others.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
-  `contributor/bangu/ricysoho`. The commit is `f6560169cd2a285cd2d35590d42c9709dbb74f94` of
-  `main`, dated 2027-01-01. The licence is the Prosperity Public License 3.0.0, as
+  `contributor/bangu/ricysoho`. The commit is `3bf6ab6792327ac7b9a133a7ad94b51859a1c684` of
+  `main`, dated 2027-01-02. The licence is the Prosperity Public License 3.0.0, as
   `ricysoho.nimble` gives it.
 - Cost: the parser gives its messages in Lojban. So a report of `tagger` on a broken index holds a
   Lojban sentence. The subcommands `lists` and `head` print one where a list is missing, and
@@ -1348,22 +1348,25 @@ text takes the whole width of the window.
 - **The sidebar shows with the act, and the text wraps beside it one frame later.** The wrap of a
   long text is the slow part, so the person reads the card first.
 - **The gismu that a person pressed keeps its height in the window.** A text that wraps grows over
-  it, and so do its tags once they fill a row more. So the page scrolls by as much. A short page has
-  no room for that, so the text has the height of one window under it while a card is open.
-- Without that room, the gismu moved down by two lines at 1280 pixels, and *Suggest gismu* came
-  under the finger. A second click then asks the model, which costs money.
+  it, and so do its tags once they fill a row more. So the page scrolls by as much.
+- **A page with no room to scroll gets what it lacks at its foot.** The shared sidebar gives that
+  for its own change. The tags change before the card opens, so `holdAt` of `app/browser.nim` gives
+  it there. Without that room, a gismu moves down by two lines at 1280 pixels, and *Suggest gismu*
+  comes under the finger. A second click then asks the model, which costs money.
 - **Where what opened the card is not in view, the first thing under the bar stays.** That is a card
   from the menu, and a card that closes once the person read on. `placeRead` of `app/page.nim` finds
   it.
 - **Nothing that the page holds goes behind the bar.** The bar of a phone takes a second row beside
-  the sidebar, so a gismu pressed right under it goes down by as much.
+  the sidebar. So a gismu that it would cover goes down, to 28 pixels under it (#1920D4).
 - **A press gives a button the focus in each browser.** Safari gives it none, which is recalled and
   not tested there. The card then knows what opened it, and gives the focus back to it.
 - **Where the thing has no name, the line that asks for it comes into view instead.** The press then
-  keeps no tag.
-- **A small window keeps 170 pixels for the bar where the page scrolls to something.** Beside the
-  sidebar, the bar has two rows there, and three with the longest notice. Those take 162 pixels at
-  320 pixels.
+  keeps no tag. The sidebar holds that line in place of the gismu, or the line would leave the
+  window as the text wraps.
+- **Where the page scrolls to something, it keeps the height of the bar and 28 pixels more.** The
+  sidebar measures the bar, whose rows grow beside a card and with a long notice. `measureBar` of
+  `app/page.nim` starts that with the first paint, since a notice can come before any card. In a low
+  window, the room is at most 45% of the height.
 - **The setting `lines` says what the text does: `wrap` beside the card, or run on `behind` it.**
   `Alt+W` changes it, as in the editor, and so do the menu, a typed line and the file. What the
   person reads stays where it stands then too. Cost: behind the card, the end of a line is out of
@@ -1371,9 +1374,9 @@ text takes the whole width of the window.
 - **A command, a report and the settings take up to 400 pixels of a small window.** A phone gives
   the sidebar 196 pixels, which hold some 20 letters of such a text on a line. The page behind stays
   as it is beside a narrower one, so nothing moves.
-- **The line that says what a click on a gismu does goes with the first card,** as in the editor. It
-  leaves its room, so the page gets no shorter under the finger. It stands under the gismu, where
-  that of the editor sticks to the foot of the window. There it would cover two gismu on a phone.
+- **The line that says what a click on a gismu does goes with the first card,** as in the editor.
+  It stands under the gismu, where that of the editor sticks to the foot of the window. There it
+  would cover two gismu on a phone.
 - `fitSide` of `ricysoho/sidebar` keeps the card over the keyboard of a phone. Cost: inside
   `claude.ai` no page hears of a keyboard, so that routine guesses where it stands.
 
@@ -1398,12 +1401,20 @@ Verified in Chromium by `browser/suite_page.nim`, in windows of 1280 and 390 pix
 gismu that have no focus, at the top and at the foot of the page. It opens a card from the menu, and
 closes one whose opener is gone. It reads the places of the sidebar, of the text and of the gismu in
 both values of the setting. It also goes back to each control beside the sidebar, and plays a
-keyboard that covers part of the window. Verified by hand, 2027-01-01: nine breaks each fail there:
+keyboard that covers part of the window. At the foot of the page, it presses a gismu whose tag fills
+a row more.
+
+Verified by hand, 2027-01-01 and 2027-01-02: eleven breaks each fail there:
 
 - no room to scroll, and no hold of the gismu while its tags change or while the text wraps;
+- a line that asks for a name and leaves the window, and a bar that nobody measures before a card;
 - a routine for the keyboard that nobody calls;
 - a report as narrow as a card, a gismu that breaks in two, and a first line that stays;
 - a setting that changes nothing until the next card, and one whose two values do the opposite.
+
+Verified by hand, 2027-01-02, with a real pointer in Chromium 158. Of 390 presses of a gismu at five
+widths and at three places of the page, 388 left it where it stood. The other two would stand behind
+the bar, and went under it.
 
 Unverified: a real phone with a real keyboard.
 
@@ -1780,8 +1791,8 @@ buys.
   the next `recount` would keep it so.
 - Verified by hand, 2026-12-31, with nine breaks of the page, each in one act. Four made it dearer,
   and five left its work out. The guard named the act each time.
-- **The page that is counted holds no Alice, and a fixed path.** Alice stands on the machine of a
-  person alone, and koch gives the path. So neither one moves a count. Cost: no probe opens Alice.
+- **The page that is counted holds no Alice, and a fixed title.** Alice stands on the machine of a
+  person alone, and koch gives the title. So neither one moves a count. Cost: no probe opens Alice.
 - **Each act starts once the browser drew the last one,** and a click moves the focus first, as a
   pointer does. Without both, some styles of one act counted in the next one.
 - Cost: six acts count no styles and no layouts, and the load counts no nodes either. The answer of
@@ -1845,29 +1856,17 @@ script of the page shows them. The status follows the exit code, so a refused ru
 The shell keeps the empty box of text and one `</main>`, since the server writes into both.
 
 **The page is the home page of the project, since the project has no other one (#2008).** So
-`README.md` lists it in a table of pages, with its picture. The tab takes the whole path of the page
-as its title. The same path stands over the name in the bar, and links the page of the repository
-and that of the domain.
+`README.md` lists it in a table of pages, with its picture. Its state there is `tool`, since a
+person uses it as a program. The tab takes the whole path of the page as its title, and the page
+itself shows no path. The Architect ruled that a path belongs to a page to read, and looks out of
+place over the name of a program.
 
-`koch name-pages` prints both, and `placePage` of `tools/page.nim` asks for them at each build. So a
-new page above this one enters the path with no edit here. The page adds `translate="no"` to the
-path, since names stand in no table of words.
+`koch name-pages` prints that title, and `titlePage` of `tools/page.nim` asks for it at each build.
+So a new page above this one enters the title with no edit here.
 
-- The path has the look of the shared style, and the bar keeps its height of 44 pixels with it.
-  Measured by hand in Chromium at 320, 360, 390 and 1280 pixels, 2026-12-31.
-- Two rules of the page differ from the shared look. The path stays on one line, since a notice
-  stands beside it here. Each link has room for a finger above it and none under it, where that room
-  would leave the box of the path. Verified by `browser/suite_page.nim`.
-- Cost: at 390 pixels, words of the bar that are twice as long take one line more beside the path.
-  The bar then stays 12 pixels higher until the next act changes the notice. A second language can
-  bring such words.
+- Cost: nothing on the page leads back to the page of the domain.
 - Cost: each build of the page runs koch once more, and needs the whole repository around it, as the
   font faces do.
-- Cost: only the Architect can open those links, also where `suggester --serve` shows the page.
-- Two other forms lost, each tried on the page at 390 and at 1280 pixels:
-  - The path before the name on one line takes the place of a notice on a phone.
-  - A row of its own above the bar pushes the page down by 32 pixels. The open menu then covers part
-    of the bar.
 - **The card on the page of the domain shows the page at work,** since a person uses it as a
   program. `nim r tools/build.nim shot` takes that screenshot from the built page, 1280 wide and 800
   high. `tools/drive/shot.nim` holds what it shows: the worked example with its three likeliest
@@ -1879,10 +1878,8 @@ path, since names stand in no table of words.
 - The picture is the one that `curator/overseer` drew: a circle for each tag, larger where its
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
-Verified by `suites/test_page.nim`, which holds where the build writes both. Verified in Chromium by
-`browser/suite_page.nim`, at 1280 pixels, and with long words at 390. The title is the path and the
-name in the bar. The bar keeps its height, and the path its one line. A finger reaches each link
-from the edge of the page, and the ring of its focus stays in the window.
+Verified by `suites/test_page.nim`, which holds that the build writes the title and no path.
+Verified in Chromium by `browser/suite_page.nim`, where the title ends with the name in the bar.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
