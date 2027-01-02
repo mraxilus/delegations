@@ -27,6 +27,7 @@
 ##   | `is_ended`           | event `change`                                |
 ##   | `field`              | `<input type=text>`, `<input type=number>`    |
 ##   | `list`               | `<select>`                                    |
+##   | `shape`              | `cursor` of style sheet                       |
 ##   | `start`              | sequential focus navigation starting point    |
 ##   | `boxMeant`           | `touch_adjustment.cc`                         |
 ##   |----------------------|-----------------------------------------------|
@@ -37,9 +38,9 @@
 
 import std/[hashes, math, options, sequtils, sets]
 
-import ./[carets, extents, numbers, scrolls, typing]
+import ./[carets, extents, numbers, pointers, scrolls, typing]
 
-export extents.FrameLaid
+export extents.FrameLaid, pointers.PointerShape
 
 
 const  #  Fix how part shows control that Tab went to, how long tap shows, and how slider counts.
@@ -131,6 +132,7 @@ type  #  Define what frame declared.
     top, most: float  ## Hold where part stood, and how far it can go.
     is_chosen: bool  ## Tell whether it is chosen one of its group.
     is_number: bool  ## Tell whether it is field of number, which drag and arrows move.
+    shape: PointerShape  ## Hold how pointer looks over it.
     track: Track  ## Hold what slider said.
 
   Listening {.pure.} = enum Stay, Start, Stop, Move
@@ -1473,6 +1475,18 @@ func isPointerTaken*(controls: Controls): bool =
   controls.side == Side.Controls or
       (controls.side == Side.Nobody and controls.isOurs(controls.shown.find(controls.over)))
 
+
+func shape*(controls: Controls): PointerShape =
+  ## Say how pointer looks where it stands, as browser does; `showPointer` of window shows it.
+  ##   Topmost box under it says so, whatever button holds.
+  ##     Slider or number keeps its own while it is dragged, wherever pointer goes.
+  ##   It is arrow where no box stands. Program shows other one in its place over its scene, where
+  ##       `isPointerTaken` is false. So scene keeps its own too while it is turned.
+  ##   It changes with each motion, so program that draws no frame for one asks it right after that.
+  if controls.carry.isSome and controls.carry.get.is_moved: return PointerShape.Across
+  let at = controls.shown.find(controls.over)
+  if at >= 0: result = controls.shown[at].shape
+
 func place*(controls: Controls): Option[tuple[x, y: float]] = controls.place
   ## Read where pointer stands in window, as for control that follows it while it is held.
 
@@ -1547,7 +1561,8 @@ func field(
   ##   Its ring shows whoever gave it keyboard, as on page, since person has to see where they type.
   let id = name.toId(index)
   controls.lay Box(
-    id: id, layer: Layer.Field, is_enabled: is_enabled, is_number: is_number, frame: frame
+    id: id, layer: Layer.Field, is_enabled: is_enabled, is_number: is_number, frame: frame,
+    shape: if is_enabled: PointerShape.Beam else: PointerShape.Arrow
   )
   result = controls.answer(id)
   result.is_ringed = result.is_focused
@@ -1706,16 +1721,21 @@ func press*(
   kind = KindControl.Button,
   index = 0,
   is_enabled = true,
-  is_chosen = false
+  is_chosen = false,
+  shape = (
+    if kind == KindControl.Link and is_enabled: PointerShape.Hand else: PointerShape.Arrow
+  )
 ): Press =
   ## Declare control in this frame, and say what person does to it.
   ##   Its name stands for it from frame to frame, and `index` tells those of one name apart.
   ##   One that is not enabled takes pointer and answers nothing, and Tab goes past it.
   ##   `is_chosen` says which `Choice` of group is chosen, so Tab finds it.
+  ##   `shape` is that of pointer over it. Link alone shows hand where program says nothing.
+  ##     It counts for grey one too, as `cursor` of page does, so give that one arrow.
   let id = name.toId(index)
   controls.lay Box(
     id: id, layer: Layer.Control, kind: kind, is_enabled: is_enabled, is_chosen: is_chosen,
-    frame: frame
+    frame: frame, shape: shape
   )
   result = controls.answer(id)
   if not is_enabled: result = Press(is_over: result.is_over, rested: result.rested)
