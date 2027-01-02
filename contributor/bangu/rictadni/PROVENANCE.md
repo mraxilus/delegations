@@ -362,25 +362,35 @@ gloss by `toTokens`, where the search reads the gloss in place.
   the tag page gives the time that a person waits.
 - **Cost:** no test reads how well the gloss of a real suggestion fits what a person types.
 
-**An English word that finds nothing is read by its base form, as `volcanoes` by `volcano`.** The
-endings are those that Morphy of WordNet detaches. The table is that of `wordnet.py` of NLTK, read
-at its branch `develop` on 2027-01-02. The first form that finds something counts, and the one of
-the longest ending comes first. The report names it. Verified by `suites/test_english.nim`, over
-each word of the lists, and by `suites/test_search.nim`, against an oracle over queries of one term.
+**An English word that finds nothing is read by its forms: `volcanoes` by `volcano`, and `chore` by
+the gloss `chores`.** The first form is the word itself, and then come its base forms, that of the
+longest ending first. A form finds what the lists give for it, and each gloss with a word of that
+form. The first form that finds something counts, and the report names it.
+
+The endings are those that Morphy of WordNet detaches. The table is that of `wordnet.py` of NLTK,
+read at its branch `develop` on 2027-01-02. Verified by `suites/test_english.nim`, over each word of
+the lists and over random glosses. Verified by `suites/test_search.nim` too, against an oracle that
+splits each gloss. Each of 16 breaks of the code fails a suite (by hand, 2027-01-02).
 
 - So a word that finds something finds what it did, and only an empty answer changes.
-- **Rejected: each base form of each word.** More searches find their thing so, and each lists more
-  wrong things (Confidences and searches).
+- **Rejected: the forms of each word, also of one that finds something.** They find no more, put
+  fewer things first, and list more wrong ones (Confidences and searches).
+- **Rejected: base forms of the word alone, and not of the gloss.** `programs` would then find a
+  text glossed `program`, and `program` no text glossed `programs`. They find less too.
 - **Rejected: a stemmer, as that of Porter.** It gives stems that are no words, as `happi` for
   `happy` (recalled). So the lists and each gloss would need stems of their own.
-- **Cost:** a word that doubles its last letter, as `running`, or that changes inside, as `mice`,
-  keeps its form. WordNet lists such words one by one. A phrase, as `rabbit holes` in one term,
-  keeps its form too.
+- **Cost:** some base forms are other words. Morphy takes `-er` and `-est` from adjectives alone,
+  and the table takes them from each word. So `beer` finds a text on a `bee`, and `seed` one that
+  `see` finds. Each found nothing before, and the report says which form search took. Without both
+  endings, search finds 89.7% of its things, and not 90.5%.
+- **Cost:** WordNet lists some words one by one, and those keep their form here. They double a
+  letter, as `running`, or change inside, as `mice` and `knives`. Words in `-y` are so too, as
+  `studied` and `happiest`. A phrase, as `rabbit holes` in one term, keeps its form as well.
 - **Cost:** in a query of several terms, a word that now finds something adds to the count of terms.
-  Of 5,248 searches that put their thing first, 45 no longer do.
-- **Cost:** the index is walked again for each base form of such a word, at most three times. So a
-  plural that finds nothing takes 2 ms in the menu over 1,000 things, and 1.4 ms without. Over
-  10,000 things, it takes 9 to 11 ms, and 4 ms without. Each is the middle one of 48 searches, in
+  Of 5,248 searches that put their thing first, 61 no longer do.
+- **Cost:** a word that finds nothing walks the index once more, and twice where a form finds
+  something. So a plural takes 1.8 ms in the menu over 1,000 things, and 1.3 ms without. Over 10,000
+  things, it takes 10 to 11 ms, and 4 to 6 ms without. Each is the middle one of 72 searches, in
   Chromium 158 on a Linux machine of four cores, with both pages in turn, 2027-01-02.
 
 **A query shows each resource that one of its terms finds, and the resources that meet the most
@@ -918,14 +928,14 @@ answers. Each was then asked each kept search of the groups, 6,600 in all, on 20
 | Gismu alone | 57.6% | 47.2% | 0.60 |
 | The gloss too | 87.6% | 79.5% | 0.78 |
 | The gloss only where the lists lead a word nowhere | 79.7% | 70.5% | 0.68 |
-| The gloss, and the base form of a word that finds nothing | 89.8% | 81.5% | 0.85 |
-| The gloss, and each base form of each word, on both sides | 90.5% | 81.8% | 0.99 |
+| The gloss, and the base forms of a word that finds nothing alone | 89.8% | 81.5% | 0.85 |
+| The gloss, and the forms of a word that finds nothing | 90.5% | 82.3% | 0.86 |
+| The gloss, and the forms of each word | 90.5% | 81.8% | 0.99 |
 
 No search lost its thing. Of the 20 people alone for each text, 74% find it by gismu alone, 96% with
-the gloss, and 97% with the base forms. The tool itself counted the second row and the fourth, and
-the first. A script outside the tree counted the third and the last, and gives the others as the
-tool does. With the base forms, 5.8% of the searches of groups find nothing at all, where 8.5% do
-without them (2027-01-02).
+the gloss, and 97% with the forms. The tool itself counted each row but the third and the last. A
+script outside the tree counted those two, and gives the others as the tool does. With the forms,
+5.2% of the searches of groups find nothing at all, where 8.5% do without them (2027-01-02).
 
 Cost: the lead came from these same searches, so they cannot test it. The same maker trained the
 model that writes the gloss and the model that plays the people.
@@ -1906,7 +1916,7 @@ So a new page above this one enters the title with no edit here.
   chance is higher. Rejected: the bars of the page itself, since the card of `rictaigau` has bars.
 
 Verified by `suites/test_page.nim`, which holds that the build writes the title and no path.
-Verified in Chromium by `browser/suite_page.nim`, where the title ends with the name in the bar.
+Verified in Chromium by `browser/suite_page.nim`, where the title is that whole path.
 
 Verified by `suites/test_suggester.nim`, which posts to the real server in replay mode. It reads
 back the text in the box, and the report, the gismu and the exit of the child. It also runs the
@@ -2442,9 +2452,9 @@ What the probes hold, and what they leave out:
   with the most meanings in `find`, and the whole index in `show`. The lujvo is half as long as the
   longest word of Figures, which would take about 20 million instructions. No subcommand keeps
   anything from its last call, so a first call costs what a later one does.
-- **The index holds 200 things,** and each gismu of it has a gloss and a confidence. The seven
-  probes that read it run 4.7 to 7.0 million instructions, 2027-01-01. Of the 4.7 million of `show`
-  for one thing, nearly all is that read. The six others run 0.02 to 2.8 million. Cost: a small rise
+- **The index holds 200 things,** and each gismu of it has a gloss and a confidence. The eight
+  probes that read it run 5.1 to 7.6 million instructions, 2027-01-02. Of the 5.1 million of `show`
+  for one thing, nearly all is that read. The six others run 0.02 to 3.3 million. Cost: a small rise
   in one subcommand is a small part of its count.
 - **`tests/probes_page.nim` counts each of the five subcommands once more, as JavaScript in the tag
   page** (Drive of the tag page). Both programs take their index from `tests/things.nim`.

@@ -16,7 +16,7 @@ each thing whose tag holds it, net of the cmavo around it. So `selci'avei` comes
 
 A search can also use an English word. The keywords of the gismu list and the glosses of the
 lujvo list lead that word to gismu. It also finds a thing by the English that came with a suggested
-tag. A word that finds nothing is read by its base form, as `files` by `file`.
+tag. A word that finds nothing is read by another form of it, as `files` by `file`.
 
 ```text
 $ tagger tag notes/plan.md notci datnyvei
@@ -92,7 +92,8 @@ it is.
   terms keep the rank of a lujvo with a cmavo, then the order of the index. A term is a gismu, a
   lujvo or an English word.
   - An English word finds a thing by the gismu that the lists give for it, or by the gloss of a
-    suggestion. A word that finds nothing so is read by its base form.
+    suggestion. A word that finds nothing so is read by another form: `files` by `file`, and `file`
+    by a gloss with `files`.
   - The report names each such word, and each term that finds nothing.
 - `show [<name>]` prints things with their tags.
 - `read <word>...` explains a word: its rafsi, its gismu, its preferred form and its English.
