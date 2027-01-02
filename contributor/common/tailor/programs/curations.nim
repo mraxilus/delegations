@@ -154,6 +154,7 @@ func readCuration*[A: enum](text: string): Curation[A] =
   result.words = WORDS_KNOWN.toSeq
   if roots.len == 0:
     result.problems.add Problem(line: 1, words: ROOT_PLACES.rootMissing)
+    result.problems.sortByLine
     return
   result.words = spans.readWords
   for node in spans.findNodes(WORD):
@@ -191,6 +192,7 @@ func readCuration*[A: enum](text: string): Curation[A] =
     result.tags[setting] = result.ways[setting].toTags(result.words)
     if result.tags[setting].len == 0: report(child, name.settingBare)
     elif result.tags[setting].toGismu.places(result.tree).len == 0: report(child, name.topicMissing)
+  result.problems.sortByLine
 
 
 

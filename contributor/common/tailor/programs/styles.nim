@@ -106,6 +106,7 @@ button { cursor: pointer; }
   border-radius: 8px; background: var(--surface); font-size: 14px; }
 .buttons button:hover { border-color: var(--muted); }
 .lower { flex: 1; min-height: 0; overflow: auto; }
+#unkept { margin: 0; padding: 8px 32px 0; color: var(--fail); font-size: 14px; }
 .lower > div { display: grid; gap: 14px; max-width: 1000px; margin: 0 auto; padding: 32px; }
 .lower p { margin: 0; max-width: 62ch; color: var(--ink-soft); }
 .lower table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -125,7 +126,7 @@ button { cursor: pointer; }
   #views button { flex: 1; }
 }
 @media (max-width: 700px) {
-  .bar { padding-inline: 16px; }
+  .bar, #unkept { padding-inline: 16px; }
   .find kbd, .ways > span { display: none; }
   .lower tr:first-child th span { display: inline-block; writing-mode: vertical-rl;
     transform: rotate(180deg); }

@@ -109,6 +109,11 @@ suite "Internal: Desk":
     check other.problems.len == 3
 
 
+  test "problems of desk come in order of its lines":
+    let read = "(desk 1\n (move clock 45)\n (move lamp 12)\n (turn clock)\n word\n)".toDesk
+    check read.problems.mapIt(it.line) == @[3, 4, 5]
+
+
   test "note takes its first word as name, save word that line reads":
     let
       desk = TEXT_FIRST.toDesk.desk

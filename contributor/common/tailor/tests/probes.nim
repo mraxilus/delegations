@@ -29,8 +29,16 @@ func rows(): array[Row, Described] =
 
 const
   LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+  TEXT_STRAY = "(desk 1\n" & "bare words of comment\n".repeat(500) & ")\n" & "(a)\n".repeat(1000)
+    ## Hold file where 3,000 parts count for nothing, as file of other program that person opens.
   CURATION_FIRST = readCuration[Setting](TEXT_PLACES)
     ## Hold what project decides; constant, since list built at start moves counts of other probes.
+  PRESSES = [
+    Press(key: "k", code: "KeyK", modifiers: {Modifier.Control}), Press(key: "/", code: "Slash"),
+    Press(key: "к", code: "KeyR", modifiers: {Modifier.Alt}), Press(key: "F12", code: "F12"),
+    Press(key: "ArrowUp", code: "ArrowUp"), Press(key: "`", code: "Backquote"),
+  ]
+    ## Hold keys that go by sign, by own name and by place, with last sign of list among them.
   TOPICS_NAMED = (
     CURATION_FIRST.tree & CURATION_FIRST.tree.candidates(CURATION_FIRST.tagsListed)
   ).filterIt(it.len > 1)
@@ -51,6 +59,12 @@ proc readBroken() {.apart.} =
   ## Read file with some thousand broken nodes, each named at its line.
   ##   Reader that counts lines from first byte for each one takes many times as much.
   FOUND += TEXT_BROKEN.toDesk.problems.len
+
+
+proc readStrays() {.apart.} =
+  ## Read file whose parts stand bare, or outside list, and name each such line once.
+  ##   Reader that went by lines alone took 23% fewer, and gave no part that program can take out.
+  FOUND += TEXT_STRAY.toDesk.problems.len
 
 
 proc sayDesk() {.apart.} =
@@ -143,11 +157,20 @@ proc nameTopics() {.apart.} =
   for topic in TOPICS_NAMED: FOUND += topic.toLujvo.len
 
 
+proc nameKeys() {.apart.} =
+  ## Name keys that person presses, as page does before it looks for each one in file.
+  ##   Menu shows each name to person and to screen reader.
+  for press in PRESSES:
+    let chord = press.toChord
+    FOUND += chord.len + chord.toShown.len + chord.toShortcut.len + ord(chord.isTyping) +
+        ord(chord.problem.isNone)
+
+
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
-    readBroken, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor, sayTable,
-    searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics
+    readBroken, readStrays, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor,
+    sayTable, searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics, nameKeys
   ]:
     let before = FOUND
     probe()

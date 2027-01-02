@@ -10,6 +10,7 @@
 ##   | `parameters` | six kinds of parameter, and what action needs of them                |
 ##   | `texts`      | nodes of NIF, each with place where it stands                        |
 ##   | `files`      | actions out of file, and out of line in brackets                     |
+##   | `chords`     | key that person presses, by name that file gives it                  |
 ##   | `dialogues`  | action in making, input focus of all modalities, their few signals   |
 ##   | `lines`      | action out of line that person typed or spoke                        |
 ##   | `settings`   | program of settings out of one table, and its file                   |
@@ -19,6 +20,7 @@
 ##
 ##   Import `tailor` for whole surface; `dialogues` and `lines` say which routines program gives.
 ##     Program of settings alone gives table in their place (`settings`).
+##   Page imports `tailor/pages` too, for key, file and text that browser keeps.
 
 {.experimental: "strictFuncs".}
 
@@ -26,8 +28,10 @@ when compileOption("profiler"):
   import std/nimprof
 
 import tailor/[
-  amounts, dialogues, files, lines, outlines, parameters, places, settings, texts, topics, words
+  amounts, chords, dialogues, files, lines, outlines, parameters, places, settings, texts, topics,
+  words
 ]
 
 export
-  amounts, dialogues, files, lines, outlines, parameters, places, settings, texts, topics, words
+  amounts, chords, dialogues, files, lines, outlines, parameters, places, settings, texts, topics,
+  words

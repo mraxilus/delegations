@@ -518,6 +518,7 @@ func toDesk*(text: string): tuple[desk: Desk, problems: seq[Problem]] =
     let outcome = result.desk.ran(told.action, told.parameters, told.name)
     if outcome.problem.isNone: result.desk = outcome.state
     else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
+  result.problems.sortByLine
 
 
 const TEXT_FIRST* = VERSION & """

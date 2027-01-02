@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[jsffi, options, sequtils, strutils]
 
-import ../src/tailor
+import ../src/tailor, ../src/tailor/pages
 
 import ./[browser, frames_shown]
 
@@ -53,10 +53,11 @@ var  #  Hold state that browser gives page once.
   REST*: JsObject  ## Hold choice that eyes rest on.
   REST_TIMER*: int
   VOICE_PAGE: Voiced
-  DOWNLOADS: JsObject
   GROUP_KEY = ""  ## Name field that changed last, so that its quick changes are one step of undo.
   GROUP_TIME = -1e9
   GROUP_COUNT = 0  ## Count groups, so that field after pause starts new one.
+  IS_KEPT = true  ## Tell whether browser kept last text of page.
+  IS_JOINING = false  ## Tell whether page takes text of other tab now, so that it sends none back.
 
 
 
@@ -121,12 +122,12 @@ proc buildLanguages*() =
 proc keepLanguage*(language: Language) =
   ## Take language that person chose, and keep it.
   LANGUAGE_PAGE = language
-  store(KEY_LANGUAGE, cstring($language))
+  discard keep(KEY_LANGUAGE, cstring($language))
 
 
 proc findLanguage*() =
   ## Take language that person chose before, else first one that browser asks for.
-  let kept = $stored(KEY_LANGUAGE)
+  let kept = $kept(KEY_LANGUAGE)
   if kept == $Language.Lojban or (kept.len == 0 and isAsking(cstring($Language.Lojban))):
     LANGUAGE_PAGE = Language.Lojban
 
@@ -333,33 +334,57 @@ proc restsOn*(node: JsObject, dwelt: proc ()) =
 
 #[ File ]#
 
+proc keepText*(key: cstring, text: string) =
+  ## Keep text of page in browser, and say over page where browser refuses.
+  ##   Text that came from other tab is kept there already.
+  if IS_JOINING: return
+  IS_KEPT = keep(key, cstring(text))
+  byId("unkept").hidden = IS_KEPT
+
+
+proc follow*(key: cstring, joined: proc (text: string)) =
+  ## Take text that other tab of this page kept, so both show one thing.
+  ##   Tab whose own text browser refused takes none, since that text stands nowhere else.
+  key.whenOther(proc (text: string) =
+    if not IS_KEPT: return
+    IS_JOINING = true
+    joined(text)
+    IS_JOINING = false)
+
+
+proc unreadable(name: cstring) =
+  ## Say that file gives no text, as folder does.
+  tell(($name).refusedFile)
+
+
 proc wireFile*(
-  name: cstring, text: proc (): string, opened: proc (text, name: string)
+  name: string, text: proc (): string, opened: proc (text, name: string)
 ) =
   ## Lead buttons under text of page to file: save, copy and open.
-  ##   Browser lists files only after press, and refuses voice, eyes and camera in silence.
-  ##     So page leads person to button there, and next press opens list.
+  ##   Voice and eyes list no files (`chooseFile`), so page leads person to button there.
+  let take = proc (text, name: cstring) = opened($text, $name)
   byId("save").listen("click", proc (event: JsObject) =
-    DOWNLOADS.save(name, cstring(text()), proc (state: cstring) =
+    cstring(text()).toBlob.give(name, proc (giving: Giving) =
       let framed =
-        case $state
-        of "saved": Framed.Saved
-        of "declined": Framed.NotSaved
-        else: Framed.CannotSave
+        case giving
+        of Giving.Asked: return  # Host shows its question itself.
+        of Giving.Taken: Framed.Saved
+        of Giving.Declined: Framed.NotSaved
+        of Giving.Crowded: Framed.SaveLater
+        of Giving.Failed: Framed.CannotSave
       tell(framed.words)))
   byId("copy").listen("click", proc (event: JsObject) =
     copy(cstring(text()), proc (is_done: bool) =
       tell((if is_done: Framed.Copied else: Framed.CannotCopy).words)))
   byId("open").listen("click", proc (event: JsObject) =
-    if isPressed(): discard byId("pick").click()
-    else:
-      byId("open").leadTo
-      tell(Framed.PressOpen.words))
-  byId("pick").listen("change", proc (event: JsObject) =
-    let file = byId("pick").files[0]
-    if not file.isNil: file.readText(proc (text, name: cstring) =
-      byId("pick").value = cstring("")
-      opened($text, $name)))
-  usable("downloads", proc (found: JsObject) =
-    DOWNLOADS = found
-    if found.isNil and isFramed(): byId("save").hidden = true)
+    if not byId("pick").chooseFile(byId("open")): tell(Framed.PressOpen.words))
+  byId("pick").whenChosen(take, unreadable)
+  let pane = byId("view-text")
+  pane.listen("dragover", proc (event: JsObject) = event.prevented)
+  pane.listen("drop", proc (event: JsObject) =
+    let file = event.dataTransfer.files[0]
+    if file.isUndefined: return  # Words that person drags go where browser puts them.
+    event.prevented
+    file.readFile(take, unreadable))
+  byId("save").hidden = true
+  whenGiving(proc () = byId("save").hidden = false)

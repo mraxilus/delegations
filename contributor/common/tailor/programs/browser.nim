@@ -1,4 +1,4 @@
-## Reach browser from page, with speech, files and capabilities of host.
+## Reach browser from page, with speech and capabilities of host.
 ##   Each binding stands here once, so pages hold no JavaScript of their own.
 ##   Speech comes from host where it lends dictation, else from browser, else from nowhere.
 ##     Page then says so, and typed line takes same words.
@@ -75,6 +75,16 @@ proc laid*(parent: JsObject, nodes: seq[JsObject]) {.importjs: """((parent, node
     held.focus({preventScroll: true});
 })(#, #)""".}
   ## Put nodes in that order, and keep focus of keyboard, which browser drops from moved node.
+proc rewritten*(field: JsObject, text: cstring) {.importjs: """((field, text) => {
+  const [before, at, end] = [field.value, field.selectionStart, field.selectionEnd];
+  if (before === text) return;
+  field.value = text;
+  if (document.activeElement !== field) return;
+  const shift = text.startsWith(before.slice(0, end)) ? 0 :
+    text.endsWith(before.slice(at)) ? text.length - before.length : null;
+  if (shift !== null) field.setSelectionRange(at + shift, end + shift);
+})(#, #)""".}
+  ## Write other text into field, and leave caret of person at words where it stood.
 proc rect*(node: JsObject): JsObject {.importjs: "#.getBoundingClientRect()".}
   ## Read place of node in window.
 proc sized*(node: JsObject, handler: proc ()) {.importjs:
@@ -126,14 +136,8 @@ proc anglesClock*(): cstring {.importjs: """((d) =>
 
 
 
-#[ Kept values and language ]#
+#[ Language ]#
 
-proc stored*(key: cstring): cstring {.importjs:
-  "((k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } })(#)".}
-  ## Read kept value; empty where storage fails or holds none.
-proc store*(key, value: cstring) {.importjs:
-  "((k, v) => { try { localStorage.setItem(k, v); } catch (e) {} })(#, #)".}
-  ## Keep value, where storage works.
 proc isAsking*(tag: cstring): bool {.importjs: """((t) => {
   const firsts = (navigator.languages || []).map((l) => l.split('-')[0].toLowerCase());
   return (firsts.find((first) => first === t || first === 'en') || 'en') === t;
@@ -146,41 +150,12 @@ proc isAsking*(tag: cstring): bool {.importjs: """((t) => {
 
 proc usable*(name: cstring, handler: proc (found: JsObject)) {.importjs:
   "((n, h) => { if (window.claude && window.claude.use) " &
-  "window.claude.use(n).then(h, () => h(null)); else h(null); })(#, #)".}
+  "(async () => window.claude.use(n))().then(h, () => h(null)); else h(null); })(#, #)".}
   ## Ask host for capability; null where page stands alone or host refuses.
-proc isFramed*(): bool {.importjs: "(window.parent !== window)".}
-  ## Tell whether page stands inside another one.
-proc isPressed*(): bool {.importjs: "(navigator.userActivation?.isActive ?? true)".}
-  ## Tell whether person pressed something just now; browser that cannot tell says so.
-  ##   Original: `isPressed` of `curator/teacher/app/lines_page.nim` (Article II.9).
-proc leadTo*(node: JsObject) {.importjs: "#.focus({focusVisible: true})".}
-  ## Move focus to node with its ring, which browser leaves out once person used mouse.
-  ##   Original: `leadTo` of same file.
-proc readText*(file: JsObject, handler: proc (text, name: cstring)) {.importjs:
-  "((f, h) => f.text().then((t) => h(t, f.name)))(#, #)".}
-  ## Read whole file that person picked.
-proc saveHost(downloads: JsObject, name, text: cstring, ended: proc (state: cstring)) {.importjs:
-  "((d, n, t, h) => d.save({filename: n, data: t}).then(() => h('saved'), " &
-  "(e) => h((e && e.code) || 'unavailable')))(#, #, #, #)".}
-  ## Offer file through host.
-proc saveAlone(name, text: cstring) {.importjs: """((n, t) => {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([t], {type: 'text/plain'}));
-  link.download = n; link.click(); URL.revokeObjectURL(link.href);
-})(#, #)""".}
-  ## Offer file through browser.
 proc copy*(text: cstring, ended: proc (is_done: bool)) {.importjs:
   "((t, h) => { try { navigator.clipboard.writeText(t).then(() => h(true), () => h(false)); } " &
   "catch (e) { h(false); } })(#, #)".}
   ## Copy text, and say whether browser allowed it.
-
-
-proc save*(downloads: JsObject, name, text: cstring, ended: proc (state: cstring)) =
-  ## Offer file to person, by host where it lends downloads.
-  if downloads.isNil:
-    saveAlone(name, text)
-    ended("saved")
-  else: downloads.saveHost(name, text, ended)
 
 
 

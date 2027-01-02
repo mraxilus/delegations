@@ -21,6 +21,7 @@ func textsShown*(): seq[Words] =
   result.add [
     Scale(low: 1, high: 5).amountUnfit, Scale(low: -2.5, high: 60, step: 0.5).amountUnfit,
     Scale(low: 2.5e-13, high: 3e18, is_smooth: true).amountUnfit, lettersUnfit(9), "Alt+T".keyTwice,
+    "Alt+ß".keyUnknown(""), "ctrl+k".keyUnknown("Ctrl+K"),
     valueUnfit(VALUES_SWITCH.mapIt(it.shown)), "cat".wordUnknown, "fly".actionUnknown,
     "cat".thingUnknown, "clock".roomMissing, parametersUnfit(2, 1), "desk".rootMissing,
     "desk".nodeOutside, "theme".settingTwice,

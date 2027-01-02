@@ -168,13 +168,21 @@ static:
         "`."
 
 
-const KEYS_FIRST = [  #  List keys of new person, each with its action.
-  ("Alt+T", Setting.Theme, initThing(FLIP)), ("Alt+F", Setting.Typeface, initThing(FLIP)),
-  ("Alt+Up", Setting.Size, initAmount(2, is_step = true)),
-  ("Alt+Down", Setting.Size, initAmount(-2, is_step = true)),
-  ("Alt+G", Setting.Glosses, initThing(FLIP)), ("Alt+B", Setting.Bars, initThing(FLIP)),
-  ("Alt+L", Setting.Labels, initThing(FLIP)), ("Alt+C", Setting.Colours, initThing(FLIP)),
+const KEYS_FIRST* = [
+  initKey("Alt+T", Setting.Theme, [initThing(FLIP)]),
+  initKey("Alt+F", Setting.Typeface, [initThing(FLIP)]),
+  initKey("Alt+Up", Setting.Size, [initAmount(2, is_step = true)]),
+  initKey("Alt+Down", Setting.Size, [initAmount(-2, is_step = true)]),
+  initKey("Alt+G", Setting.Glosses, [initThing(FLIP)]),
+  initKey("Alt+B", Setting.Bars, [initThing(FLIP)]),
+  initKey("Alt+L", Setting.Labels, [initThing(FLIP)]),
+  initKey("Alt+C", Setting.Colours, [initThing(FLIP)]),
+  initKey[Setting]("Ctrl+Z", Signal.Undo),
+  initKey[Setting]("Ctrl+Y", Signal.Redo),
+  initKey("Alt+Comma", Setting.Spacing, [initAmount(-0.25, is_step = true)], since = 1),
+  initKey("Alt+Period", Setting.Spacing, [initAmount(0.25, is_step = true)], since = 1),
 ]
+  ## List keys of new person; each text that browser keeps takes one with `since` once.
 
 
 
@@ -205,10 +213,7 @@ func actionsOffered*(editor: Editor, actions: typedesc[Setting]): seq[Setting] =
 
 func toFile*(editor: Editor): string =
   ## Write whole file of new person, with its keys.
-  let keys = KEYS_FIRST.mapIt(initKey(it[0], it[1], [it[2]])) & @[
-    initKey[Setting]("Ctrl+Z", Signal.Undo), initKey[Setting]("Ctrl+Y", Signal.Redo)
-  ]
-  editor.settings.toFile(ROOT, editor.listed, keys)
+  editor.settings.toFile(ROOT, editor.listed, KEYS_FIRST)
 
 
 

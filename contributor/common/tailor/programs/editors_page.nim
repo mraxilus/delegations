@@ -18,7 +18,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, jsffi, options, sequtils, strutils]
 
-import ../src/tailor
+import ../src/tailor, ../src/tailor/pages
 
 import ./[browser, curations, editors, editors_shown, findings, frames, frames_shown, wordings]
 
@@ -42,7 +42,7 @@ const  #  Fix kept names.
   KEY_FILE = cstring("tailor-proof-file")  ## Name text of person, as first build of page kept it.
   KEY_PLACES = cstring("tailor-editor-places")
   KEY_VIEW = cstring("tailor-editor-view")
-  FILE_SAVED = cstring("editor-settings.nif.txt")
+  FILE_SAVED = "editor-settings.nif.txt"
     ## Name file that page saves; host refuses `.nif`.
   STEPS = [("-1", Direction.Left), ("+1", Direction.Right)]
     ## Name each button that steps amount, by its data.
@@ -60,6 +60,7 @@ var  #  Hold state of page; it has one person and one file, so state is global.
   TALK: Dialogue[Editor, Setting]
   CATALOGUE: Catalogue[Setting]  ## Hold settings of menu, ready for search.
   TEXT_FILE: string  ## Hold text of person.
+  PLACES_KEPT: string  ## Hold text of project that browser has, or that of new person.
   FILE_SETTINGS: Settings[Setting]  ## Hold values that text stood for as page read it.
   FILE_KEYS: seq[Key[Setting]]
   FILE_PROBLEMS: seq[Problem]
@@ -300,7 +301,7 @@ proc drawText(id, text: string, problems: seq[Problem]) =
   let
     field = byId(cstring(id))
     list = byId(cstring(id & "-problems"))
-  if $field.value.to(cstring) != text: field.value = cstring(text)
+  field.rewritten(cstring(text))
   list.replaceChildren()
   for problem in problems:
     list.add make("li", "", $shown(problemShown(problem.line, problem.words)))
@@ -311,11 +312,13 @@ proc drawText(id, text: string, problems: seq[Problem]) =
 proc drawKeys() =
   ## Name on each row keys that file binds to it, where pointer rests and for screen reader.
   ##   Row shows none of them, since they made menu busy; text lists them all.
+  let is_apple = isApple()
   for setting in Setting:
     let chords = FILE_KEYS.filterIt(it.action == some(setting)).mapIt(it.chord).deduplicate
-    setting.nodeTold.attribute("aria-keyshortcuts", cstring(chords.join(" ")))
-    setting.nodeTold.attribute("title",
-      cstring((@[$shown(setting.described.helps)] & chords).join(" · ")))
+    setting.nodeTold.attribute("aria-keyshortcuts",
+      cstring(chords.mapIt(it.toShortcut(is_apple)).filterIt(it.len > 0).join(" ")))
+    let titles = @[$shown(setting.described.helps)] & chords.mapIt(it.toShown(is_apple))
+    setting.nodeTold.attribute("title", cstring(titles.join(" · ")))
 
 
 proc drawGrid() =
@@ -357,13 +360,17 @@ proc draw(answer = none(Words)) =
 #[ Texts ]#
 
 proc readFile(text: string, start = TALK.state.settings): Settings[Setting] =
-  ## Read text of person, and name each setting there that stands in no menu.
+  ## Read text of person, and name each setting there that stands in no menu, and each key that no
+  ##   keyboard has.
   let read = text.readSettings(ROOT, start)
   (TEXT_FILE, FILE_KEYS, FILE_PROBLEMS) = (text, read.keys, read.problems)
+  for key in read.keys:
+    let problem = key.chord.problem
+    if problem.isSome: FILE_PROBLEMS.add Problem(line: key.line, words: problem.get)
   for told in readActions[Setting](text, ROOT).actions:
     if told.action in CATALOGUE.listed: continue
     FILE_PROBLEMS.add Problem(line: told.line, words: ($told.action).settingHidden)
-  FILE_PROBLEMS = FILE_PROBLEMS.inOrder
+  FILE_PROBLEMS.sortByLine
   read.settings
 
 
@@ -371,10 +378,13 @@ proc search(query: string)
 
 
 proc takePlaces() =
-  ## Lay menu out by text of project, where that text changed.
+  ## Keep text of project, and lay menu out by it, where that text changed.
+  ##   Comment alone moves nothing in menu, and is kept too.
+  if TALK.state.places != PLACES_KEPT:
+    PLACES_KEPT = TALK.state.places
+    KEY_PLACES.keepText(PLACES_KEPT)
   if CATALOGUE.curation == TALK.state.curation and CATALOGUE.listed.len > 0: return
   CATALOGUE = TALK.state.curation.initCatalogue
-  store(KEY_PLACES, cstring(TALK.state.places))
   if HELD.isSome and HELD.get notin CATALOGUE.listed: HELD = none(Setting)
   if FOCUS.isSome and FOCUS.get notin CATALOGUE.listed: FOCUS = none(Setting)
   while OPEN.len > 0 and not CATALOGUE.placed.anyIt(it.topic.isUnder(OPEN)):
@@ -392,7 +402,7 @@ proc settle(answer = none(Words)) =
     TEXT_FILE = TEXT_FILE.withSettings(ROOT, FILE_SETTINGS, TALK.state.settings)
     FILE_SETTINGS = TALK.state.settings
   discard readFile(TEXT_FILE)
-  store(KEY_FILE, cstring(TEXT_FILE))
+  KEY_FILE.keepText(TEXT_FILE)
   if TALK.last.isSome and TALK.runs != RUNS_LAST:
     MARKS.count(TALK.last.get)
     drawGrid()
@@ -1057,18 +1067,6 @@ proc turnSwipes(is_on: bool) =
 
 #[ Keys ]#
 
-func toChord(code, key: string, is_control, is_alt, is_shift: bool): string =
-  ## Write key as file names it: its letter, else place of key, with those held in one order.
-  ##   Letter goes first, since German keyboard has Z in place of Y, and French one others so.
-  ##   Alt on Mac writes sign in place of letter, so place of key stands in for it there.
-  var name = code
-  for prefix in ["Key", "Digit", "Arrow"]:
-    if code.startsWith(prefix): name = code[prefix.len .. ^1]
-  if key.len == 1 and key[0] in Letters: name = key.toUpperAscii
-  (if is_control: "Ctrl+" else: "") & (if is_alt: "Alt+" else: "") &
-      (if is_shift: "Shift+" else: "") & name
-
-
 proc focusControl(setting: Setting) =
   ## Move focus of keyboard to values of setting, on one in force.
   let
@@ -1166,20 +1164,22 @@ proc isKeyTaken(event: JsObject): bool =
     key = $event.key.to(cstring)
     is_control = event.ctrlKey.to(bool) or event.metaKey.to(bool)
     is_alt = event.altKey.to(bool)
-    chord = toChord($event.code.to(cstring), key, is_control, is_alt, event.shiftKey.to(bool))
+    pressed = FILE_KEYS.keyPressed(event.toPress)
     target = event.target
     is_typing = not target.closest("textarea, input[type=text]").isNil
 
   # Give key that file names what it calls there, in each view.
-  #   One without modifier waits outside fields, and so does signal, since field has own undo.
+  #   One that field takes itself waits outside fields.
+  #     So does signal, since field has undo of its own.
   #   Key that stays down steps on, but flips or takes once, since nobody means each one after.
-  for binding in FILE_KEYS:
-    let is_waiting = is_typing and (binding.signal.isSome or not (is_control or is_alt))
-    if binding.chord != chord or is_waiting: continue
-    let is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
-        binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
-    if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
-    return true
+  if pressed.isSome:
+    let
+      binding = pressed.get
+      is_going = binding.signal.get(Signal.Take) in SIGNALS_STEPPING or
+          binding.parameters.anyIt(it.kind == Kind.Amount and it.is_step)
+    if not is_typing or not (binding.signal.isSome or binding.chord.isTyping):
+      if is_going or not event.repeat.to(bool): said(binding.toLine, Modality.Keys)
+      return true
   if is_control and key.toLowerAscii in ["z", "y"] and not is_typing:
     let is_redo = key.toLowerAscii == "y" or event.shiftKey.to(bool)
     run(if is_redo: Command.Redo else: Command.Undo)
@@ -1216,7 +1216,7 @@ proc keyPressed(event: JsObject) =
 proc openView(view: View) =
   ## Show one view alone; text that settings change stands beside menu and beside file.
   VIEW_SHOWN = view
-  store(KEY_VIEW, cstring($view))
+  discard keep(KEY_VIEW, cstring($view))
   for each in View:
     let tab = byId(cstring("tab-" & $each))
     tab.attribute("aria-selected", cstring($(each == view)))
@@ -1251,8 +1251,34 @@ proc fileOpened(text, name: string) =
   if problems.anyIt(it.words == ROOT.rootMissing):
     draw(some(ROOT.rootMissing))
     return
-  fileEdited(text, start = initSettings[Setting](), key = "")
+  fileEdited(text.withKeys(ROOT, KEYS_FIRST), start = initSettings[Setting](), key = "")
   draw(some(name.openedFile))
+
+
+proc fileJoined(text: string) =
+  ## Take text that other tab of this page kept; tab that emptied storage leaves first text to both.
+  ##   Undo takes back its values, and not its comments and keys, as with file that person opens.
+  ##   Text that lost its list, as inside comment that person still writes, stays and takes none.
+  ##     Cost: their next letter then puts whole text in place of what other tab did.
+  ##   Cost: text of older version, as of tab that stood open for days, gets later keys at next
+  ##       visit.
+  for each in [TEXT_FILE, text]:
+    if each.len > 0 and
+        readActions[Setting](each, ROOT).problems.anyIt(it.words == ROOT.rootMissing): return
+  var state = TALK.state
+  state.settings = readFile(
+    if text.len > 0: text else: initEditor(state.places).toFile, initSettings[Setting]())
+  FILE_SETTINGS = state.settings
+  TALK.grouped("joined"): TALK.join(state)
+  settle()
+
+
+proc placesJoined(text: string) =
+  ## Take text of project that other tab kept; empty one is that of new person.
+  let places = if text.len > 0: text else: TEXT_PLACES
+  TALK.grouped("joined"): TALK.join(TALK.state.withPlaces(places))
+  settle()
+  drawText("places", places, CATALOGUE.curation.problems)
 
 
 
@@ -1557,14 +1583,9 @@ proc wireFields() =
   WINDOW.listen("pointermove", proc (event: JsObject) =
     if IS_EYES: looked(event.clientX.to(float), event.clientY.to(float)))
   wireFile(FILE_SAVED, proc (): string = TEXT_FILE, fileOpened)
+  KEY_FILE.follow(fileJoined)
+  KEY_PLACES.follow(placesJoined)
   byId("reset").listen("click", proc (event: JsObject) = run(Command.StartOver))
-  let pane = byId("view-text")
-  pane.listen("dragover", proc (event: JsObject) = event.prevented)
-  pane.listen("drop", proc (event: JsObject) =
-    event.prevented
-    let file = event.dataTransfer.files[0]
-    if not file.isNil:
-      file.readText(proc (text, name: cstring) = fileOpened($text, $name)))
 
 
 proc wireWays() =
@@ -1585,12 +1606,13 @@ proc wireWays() =
 proc main() =
   ## Read kept texts and language, build page, and wire every modality.
   let
-    (places, text, view) = ($stored(KEY_PLACES), $stored(KEY_FILE), $stored(KEY_VIEW))
+    (places, view) = ($kept(KEY_PLACES), $kept(KEY_VIEW))
     curation = readCuration[Setting](places)
     is_own = curation.listed.len > 0 and not curation.isSame(initEditor().curation)
-  TALK = initDialogue[Editor, Setting](initEditor(if is_own: places else: TEXT_PLACES))
+  PLACES_KEPT = if is_own: places else: TEXT_PLACES  # Comment alone gives way to text of page.
+  TALK = initDialogue[Editor, Setting](initEditor(PLACES_KEPT))
   CATALOGUE = TALK.state.curation.initCatalogue
-  TALK.state.settings = readFile(if text.len > 0: text else: TALK.state.toFile)
+  TALK.state.settings = readFile(KEY_FILE.openText(ROOT, TALK.state.toFile, KEYS_FIRST))
   FILE_SETTINGS = TALK.state.settings
   for setting in Setting: byId("menu").add setting.buildRow
   buildMarks[Setting]()

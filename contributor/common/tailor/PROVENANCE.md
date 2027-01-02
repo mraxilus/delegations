@@ -24,7 +24,8 @@ Architect ruled the first half (#1935D4). The modalities here are touch, keys, t
 swipes, and one button for a person who can press nothing else.
 
 - **The module holds no page and no colour.** A page turns each event into a signal of the dialogue,
-  and draws what the dialogue holds. So a terminal or a window can stand in its place.
+  and draws what the dialogue holds. So a terminal or a window can stand in its place. What a
+  browser lends to each page stands in `pages.nim`, which the umbrella leaves out (Pages).
 - **One exception stands so far: only a press opens the list of files of a browser.** Chromium
   refuses it to code that no press started, as that of a voice or of eyes, and tells nobody.
   `contributor/bangu/tsicrepu` found it, and `curator/teacher` met it on its own page. The first
@@ -208,7 +209,16 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     loss. Cost: a person who hides several settings on purpose is told too.
   - Rejected: the comment of a shell, since other readers of NIF would then read another file.
   - A line gets one notice of a kind, however many words of a comment it leaves bare. The problems
-    come in the order of their lines.
+    come in the order of their lines, also where the file holds no list of the program. Each reader
+    of this project keeps that order, and its suite holds it.
+  - **A program that reads its nodes itself names the same parts**, by `strays`, beside `roots` and
+    `nodes`. `curator/teacher` asked for it, since the node of a view there holds several values.
+    Each part comes with its node, so a page can also take it out of the text. `readActions` names
+    them by the same routine. Verified by `test_settings.nim`, over 1,500 random texts. Cost: three
+    more routines on the surface.
+  - **A node around the list of a program is no such part**, as `(copied (desk 1 …))`, since the
+    list would go out of the text with it. Each part beside the list in that node is named in its
+    place. A node without end keeps its one problem.
   - A setting that stands more than once keeps its last value that counts, and the notice stands
     there. Only a table of settings names it, since another program can repeat an action, as the
     desk does.
@@ -238,6 +248,46 @@ types, the node in the file, and the answer of a page. `files.nim` reads both by
     now, so a note that holds this one word needs `write finish`.
   - Verified by `test_lines.nim` and `test_settings.nim`, over each signal, and by the drive for
     undo, the next step, take and leave.
+- **A key goes by what it types, else by its own name, else by its place** (`chords.nim`). So
+  `Slash` in a file is the key that types `/`, on each keyboard. The names are those of the W3C,
+  with `Up` for `ArrowUp`. The rule is that of `contributor/bangu/rictadni`, which built it first.
+  - Rejected: each program names its keys itself. Four copies did so, and [they
+    differed][copies], so one line of a file meant two keys.
+  - Rejected: the place of a key alone. The `Comma` of a file would be `;` on a French keyboard.
+  - **One press has several names, and the file can hold any of them** (`names`). A French keyboard
+    types `-` on the key of `6`, so that key is `Minus` and `6`. Each letter and each digit then
+    works on each keyboard. Cost: where a file holds both, the key does what `Minus` says.
+  - A key of the number pad has its own name, as `Numpad7`, and that of its twin. So a file can
+    hold the pad apart, and one that says `7` takes both.
+  - Verified over 39 layouts of `xkb-data` 2.41, with 23,400 presses, on 2027-01-02. Each name that
+    `rictadni` gave still works. From the other three copies, only signs moved to the key that types
+    them.
+  - Cost: where a key types nothing of the list, its place on an American keyboard names it. So
+    `Alt` and Z on a German Mac is `Alt+Y`, and `?` on a German keyboard is `Shift+Minus`.
+  - The routine takes plain values and no event, since `curator/teacher` holds one file for a page
+    and a window.
+  - **The reader takes each name, and the program asks `problem` about it.** A pedal or a board of
+    keys can give a name of its own. The notice also gives a near name, as `Ctrl+K` for `ctrl-k`.
+  - Not tried: a real keyboard of another country, and a Mac.
+- **A stored text takes a key that a later version of its program brings.** The program gives each
+  such key the version that brought it, as `since = 2`, and calls `withKeys` on each text that comes
+  in. The text names the version that it had, as `(version 2)`. So a key that a person took out
+  stays out. Asked by `contributor/bangu/rictaigau`, whose page keeps such texts. Verified by
+  `test_settings.nim`, over each set of three keys at each version.
+  - A chord that the text binds already stays with the person. The key that wants it is left out for
+    good, and the menu still reaches its action.
+  - A text that names no version is older than each key with `since`. A text whose version nobody
+    can read stays as it is, so that no key comes back by a slip.
+  - Rejected: a file that holds only what differs from the keys of the program. [Visual Studio
+    Code][keybindings] does so, read on 2027-01-02. A new key then needs no version. But a person
+    takes a key out there by a line with `-` before its command. Here, its line goes.
+  - Cost: one line of the file is for the program and not for the person. A person who takes that
+    line out gets each later key again. So does one whose slip breaks the name of the list, since
+    the next list names no version. The program counts its versions by hand, and a key that takes no
+    `since` reaches new persons alone.
+  - A program whose own action is named `version` keeps that action, and the build refuses
+    `withKeys` there. Rejected: to refuse the name everywhere, since a program without later keys
+    loses nothing.
 - **The name of an action is one plain word, and the build refuses another one.** The writer puts it
   bare, so `(reset view)` would call an action `reset`. `key` is refused too, since it opens the
   node of a key. The other words of a row can be any words, as "set back". Rejected: a name in
@@ -470,6 +520,8 @@ page in full. So each fault is a real report, and how often it comes is not know
 
 [code-a]: https://github.com/microsoft/vscode/issues/37138
 [code-b]: https://github.com/microsoft/vscode/issues/211151
+[copies]: https://github.com/mraxilus/delegations/issues/1935#issuecomment-8297926244
+[keybindings]: https://code.visualstudio.com/docs/configure/keybindings
 [sub-a]: https://forum.sublimetext.com/t/49642
 [sub-b]: https://forum.sublimetext.com/t/14070
 [emacs-a]: https://debbugs.gnu.org/db/22/22791.html
@@ -585,6 +637,43 @@ page shows three things of the desk. That of the desk shows a cup on its way to 
 the editor shows the outline with one branch open. The colours are those of the domain (`GUIDE.md`,
 How to build home pages).
 
+### What a browser lends to a page
+
+**`src/tailor/pages.nim` holds the key, the file and the kept text of a page, and a program imports
+it by its name.** So a terminal and a window link no browser. It shows nothing and holds no word,
+since each page says in its own words what came of an act. Asked by `contributor/bangu/tsicrepu`.
+
+- **Rejected: each page writes these parts itself.** Five pages kept a text, and four gave a file.
+  Three of them lost a text in silence where the browser refused. One freed the address of a file
+  at once, and a browser can read it later.
+- **Rejected: `glazier` gives them**, since its record leaves the files of a page to the browser.
+- **`keep` tells whether the browser kept the text.** Both pages then say over each view that they
+  keep nothing. Browsers can refuse in a private window, in the frame of a host, or once their
+  storage is full.
+- **`openText` reads the kept text, adds each later key and keeps the result at once.** A page that
+  calls `withKeys` itself can forget the last step, and the keys then go at the next read.
+- **A page in a frame gives a file by `downloads` of its host, or shows no button.** A frame of
+  `claude.ai` starts no file by a link. Cost: a page in any other frame shows no button, also where
+  a link would work.
+- **The address of a file stays for one minute.** A browser can read it after the press. The
+  minute is a choice, and nobody measured how late a browser reads.
+- **A file goes in as a `Blob`, and a text becomes one by `toBlob`.** So no call can swap the text
+  and the name, which both are strings elsewhere.
+- **A second tab takes each text that the first one keeps** (`whenOther`, and `follow` of both
+  pages). Otherwise the tab that changes something last undoes the work of the other in silence.
+  - The dialogue takes it by `join`, so a note that somebody is writing goes on. Undo takes the
+    change back, and quick changes of the other tab are one step.
+  - A tab that takes a text sends none back. Before that rule, two tabs that acted at once sent up
+    to 14 texts each.
+  - A text in the field that is not whole yet stays. Cost: its next letter puts the whole text of
+    that field in place of what the other tab did, and that tab then shows so.
+  - A tab whose own text the browser refused takes none, since that text stands nowhere else.
+  - Cost: undo brings back no comment and no key of a text that another one replaced. It holds
+    values alone, as where a person opens a file.
+- Verified by the drive in Chromium 159, with a real second tab. A host, a folder and a refusal
+  stand in for real ones there, and so does the storage of `test_pages.nim`. Not tried: Firefox,
+  Safari, and the host of `claude.ai`.
+
 ### Page of the desk
 
 **The page turns events into signals, and draws what the dialogue holds.** No rule of any action
@@ -630,9 +719,11 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **A key of the file works in each view**, and a change of the file binds it anew at once. A
   signal waits outside a field of words, since a browser gives that field an undo of its own. A key
   that stays down goes on for a step and an undo, and takes once.
-- **A key goes by its letter, and by its place where it has none.** Y and Z change places on a
-  German keyboard, and A and Q on a French one. Cost: Alt on a Mac writes a sign in place of a
-  letter, so the place stands in for it there. Verified by the drive, with a German Z.
+- **A key goes by what it types** (Text and files). Y and Z change places on a German keyboard, and
+  A and Q on a French one. Verified by the drive, with a German `Z` and a German `/`. The text names
+  each key by whose name no key goes.
+  - A key of the file that no field takes for itself, as `F2` or `Escape`, works in each field. So a
+    person who binds `Escape` no longer leaves a field by it.
   - A key that a person holds to steer a view is no action here, since an action runs once. Such a
     key goes by its place, where the hand rests, and the program reads it itself. That is how
     `contributor/ronri/pga_visualiser` moves its eye, by its own account on 2026-12-31.
@@ -650,6 +741,8 @@ a setting. Verified by the drive: each of seven modalities alone changed each of
 - **One tab changes the text of the project.** The Architect asked for it, so that a person sees
   what a topic is worth. It names each topic with what it sorts, and each topic left out with its
   reason.
+  - Cost: a comment alone in that text gives way to the text of the page at the next visit. Only
+    what moves the menu counts as the person's own.
 - **Words take the board of letters by eyes, swipes, steps and one button.** Verified by the drive:
   each of them wrote a capital or a digit, by a turn of the board.
 - **A line opens a file, and a voice is led to the button.** The browser counts a voice as no press.
@@ -728,6 +821,12 @@ row:
 - **`tests/probes.nim` holds one probe for each kind of action**, and `koch check-costs` compares
   them at each change. The dearest line is a word that leads by its tag alone, at 1.8 million
   instructions. Each such line builds the index of settings anew.
+- **A page copies each problem of a file that goes through a routine.** So `sortByLine` sorts them
+  in place. `readBroken` takes 2.4% fewer words of script by it, and 7% fewer copies. Measured on
+  2027-01-02 in Chromium 159.0.8154.112.
+- **A file full of parts that count for nothing is read more slowly than by line alone.** With 3,000
+  such parts, it takes 30% more instructions, and 3 ms in place of 2 ms. That buys the node of each
+  part. `readStrays` counts it. Taken on 2027-01-02 in Node 22, as the median of 300 reads, twice.
 - **A page shows a cost that a compiled program hides.** To look for the marks around the words of a
   note made `sayWords` 0.5% dearer in instructions, and 2.1% in words of script. A page fills a
   table of 256 numbers before each search for a mark of more than one byte. A compiled program calls
