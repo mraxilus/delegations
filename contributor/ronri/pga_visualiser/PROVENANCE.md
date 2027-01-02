@@ -804,8 +804,9 @@ figures, so 1000.1 would read as 1000 and the arrow would stand still there. The
 field leaves the view.
 
 `isStanding` takes the text for the number where the two part by one part in ten million at most.
-The camera holds its field of view in single precision, and derives its distance again. The cost: a
-number that changes by less keeps its old text.
+The camera derives its distance again, so 0.1 comes back as 0.09999999999999999. Of 2,000 distances
+from 0.1 to 200, 558 came back with other last bits (run on 2027-01-01). The cost: a number that
+changes by less than that part keeps its old text.
 
 **Each step of an arrow is a number that is done**, so the camera moves at once. `stepped` finds the
 multiple by the text of the number, because no double holds a tenth. A number of 10¹⁵ steps or more
@@ -935,8 +936,11 @@ in the source of Chromium, and tried in its full build under real keys and mouse
 - the field shows the entry that keys reached. Escape and a press beside the list keep that one;
 - a press or a turn of the wheel beside the list shuts it, and does nothing else;
 - `F4`, and alt with an arrow, open the list, and alt with an arrow shuts it;
-- a letter goes to the next entry that begins with it, in a list that is open or shut;
-- a list that the pointer opened lets go of the keyboard once another entry is taken.
+- a letter goes to the next entry that begins with it, in a list that is open or shut.
+
+One rule is of the page, and not of Chromium. A list that the pointer opened lets go of the keyboard
+once another entry is taken (`keyboard.ts`). So the keys of the view work at once. Chromium keeps
+the keyboard on the field, as `contributor/common/glazier` measured on 2027-01-01.
 
 `choosing.nim` holds the choice and the place of the list, without a window, and `gui_shim.cpp`
 draws it. An entry is as high as its line, with 4 pixels over and under it, and 24 at least. Its
