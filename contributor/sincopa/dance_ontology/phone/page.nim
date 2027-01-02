@@ -2,6 +2,7 @@
 ##
 ##   Usage: `page <dir>` reads `<dir>/phone.js` and writes `<dir>/phone.html`.
 ##   Every word comes from table of recorder, and script writes those that change.
+##   It says which app it is under its title, so person knows whether newer one is there.
 ##   Page is made for phone that is held upright: one column, and each control wide as thumb.
 ##   Cards of bands are written by script, since nobody knows how many bands join.
 ##   List of bands to add stands above cards while it holds any.
@@ -14,6 +15,8 @@ when compileOption("profiler"):
 
 import std/[os, strformat]
 
+import ./manifest
+import ../capture/bands
 import ../design/page
 import ../recorder/words
 
@@ -94,6 +97,7 @@ func document(script: string): string =
 {STYLE}{SHEET}
 <main>
 <h1 id="title">{Message.Recorder.say}</h1>
+<p class="stand" id="version">{LANGUAGE_PAGE.versionShown(VERSION_APP, PROGRAM_BAND)}</p>
 <p class="lede" id="lede">{Message.LedeNight.say}</p>
 <p class="notice" id="notice" role="alert" hidden></p>
 <div class="elapsed" id="elapsed"></div>
