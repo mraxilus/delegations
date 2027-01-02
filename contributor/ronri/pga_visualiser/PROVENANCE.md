@@ -1158,7 +1158,7 @@ These differences stay:
 - a press of the middle button with `ctrl` held pastes on the page. In the window Dear ImGui drops
   each letter that comes under `ctrl`;
 - text that another program copied before the window opened stays out of its fields on Linux, until
-  some program copies again. SDL3 3.2.30 offers only what it saw copied, and a browser asks at each
+  some program copies again. SDL3 offers only what it saw copied, and a browser asks at each
   paste.
 
 *Checked.* Verified by the suite of `typing` on 2026-12-28. It holds each run of keys, and 111 of
@@ -2287,17 +2287,19 @@ the layer ends the late frames of a drag on that phone.
 **Font faces come from the store of the repository, and which font faces is this project's.** `koch
 fetch-assets` holds any file fetched at build time: the names, the digests and the fetch, in
 `curator/overseer/src/assets.nim`. The `assets` subcommand of this project copies the font faces of
-both front-ends out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one
+the page out of it (repository issues 116 and 124). It writes `build/fonts/store.list`, one
 line for each font face, naming the store entry it was copied from. `web` compares its input against
 that entry before it embeds. Verified by a break of it, twice: `store.list` moved away, and one byte
 appended to a copied font face.
 
 The page takes Commit Mono as the Latin `woff2` of `@fontsource`. It takes Noto Sans at 400 and 600,
-Noto Sans Math, Noto Sans Symbols 2 and Noto Serif, as TrueType from their own releases. The desktop
-takes its own list, `FONT_FACES_DESKTOP`, and the two lists share files. `stb_truetype` reads no
-`woff2`, so `assets` unpacks that of Commit Mono into `otf` (`woff2.nim`). Rejected: the `otf` that
-its author publishes, which is of another version, and whose figure 1 has another shape. All are
+Noto Sans Math, Noto Sans Symbols 2 and Noto Serif, as TrueType from their own releases. All are
 under the SIL Open Font License 1.1.
+
+The window takes the same files of the store, by `fetchFaces` of glazier, into `build/window/fonts`.
+`stb_truetype` reads no `woff2`, so that step unpacks the one of Commit Mono into `otf`. Rejected:
+the `otf` that its author publishes, which is of another version, and whose figure 1 has another
+shape.
 
 **Three font faces, three roles, and nothing else picks between them.** The standard of the
 Architect is Noto Serif for titles, Noto Sans for body, and Commit Mono for code and monospace. The
@@ -2478,54 +2480,22 @@ cloned into `dependencies/imgui` and never committed. A compiler flag sets `IMGU
 because the notation carries bold operands past a 16-bit `ImWchar`. An edit to `imconfig.h` would
 not survive a reclone. `checkImgui` reads the `HEAD` of the checkout, and refuses by name.
 
-**Neither SDL3 nor Dear ImGui arrives as a package, so `desktop` fetches both at their pins.**
-Ubuntu 24.04 carries no SDL3 at all. SDL3 is cloned at its tag, and built into `build/sdl3`, a
-prefix inside the tree, so no step needs root, and `clean` removes it. `checkSdl3` reads what
-`pkg-config` reports there, and the commit that the clone stands at, before anything is compiled:
-`3.2.30`, zlib licence. Neither library is in `PACKAGES_SYSTEM`, and `cmake`, `pkg-config` and `git`
-stay there for their sake.
+**`tools/window.nim` builds the window, by the steps of `glazier/builds`.** The build script imports
+no package, since it runs before any package stands. So its `desktop` and `windows` start that
+program. It also prints the command that runs a window on a screen of its own, under Xvfb or Wine.
+The build script adds the flags of each run behind it, and holds no setting of either.
 
-**The pin is a release tag, and the commit that the tag resolves to binds the bytes.** `release-`
-prefixed to `VERSION_SDL3` is the ref that fetches. `COMMIT_SDL3`,
-`f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc`, is what has to arrive, read through `checkCommit` on the
-warm tree too, before cmake (repository issue 126). A moved tag fetches other sources while
-`pkg-config` still answers `3.2.30`. The tag stays because `--depth 1 --branch` needs a ref. That is
-also why a shallow clone is safe here, and not for Dear ImGui, whose pin sits behind a branch head.
+**SDL3 is release 3.4.22, from the archive of its publisher, and its SHA-256 binds each byte.** The
+pin is that of glazier, whose record says why, and which part of SDL3 each package serves. It lands
+in `build/sdl3`, a prefix inside the tree, so no step needs root. Rejected: SDL3 3.2, whose series
+got no fix since 2026-01-01.
 
-**An odd patch number names no tag**, because the series releases on even numbers alone (repository
-issue 90). 3.2.30 is the newest of a series still maintained (repository issue 111).
+**Dear ImGui arrives as no package either, so the same program clones it at its pin**, and refuses a
+checkout at another commit. A shallow clone cannot serve, because the pin sits behind the head of a
+branch.
 
-**The build dependencies of SDL3 itself are declared too.** `libxext-dev` arrives under nothing
-else, and without it cmake reports `SDL_X11 (Wanted: ON): OFF` and exits 1. The cost of the prefix
-is `-rpath`, derived from the checkout through `getCurrentDir()`, because a committed `/opt/...`
-builds on one machine. Rejected: `/usr/local`, which needs a root that CI is not granted.
-
-**An SDL3 that lacks a part of the window is refused before its build.** Where the headers of a part
-are missing, cmake exits 0 and leaves that part out. So `sdl3` reads the build config that cmake
-wrote, through `findingParts` of `tools/sdl3.nim`, and names the package to install. It asks for one
-define of each part, because cmake probes one header for each:
-
-- **OpenGL and GLX, from `libgl-dev`.** Without them each window fails to open;
-- **XFixes, from `libxfixes-dev`.** Without it SDL3 never hears that another program copied text, so
-  `ctrl+v` pastes nothing of it. Measured on 2026-12-31: the same paste brought `copied` with it,
-  and nothing without it;
-- **XInput2 with its fingers, from `libxi-dev`.** Without it no touch screen of X11 reaches the
-  window, by the source of SDL3 (read). No touch screen was at hand to try.
-
-**A kept SDL3 is judged by the same read.** `sdl3` copies the build config into the prefix after the
-install, and `isKept` reads that copy. A prefix without the copy is built again, once. The limit is
-an SDL3 of the machine, which states no config, so its version alone decides. Rejected: a search of
-`libSDL3.so` for the text of a missing part, since SDL3 promises no such text.
-
-**cmake configures SDL3 fresh.** Its cache keeps each probe that failed, so a second configure
-leaves OpenGL out after the headers arrive. Costs: `--fresh` needs cmake 3.24, and Ubuntu 24.04
-carries 3.28. It also drops the objects of a build that stopped, 259 of 259 on 2026-12-24. The
-configure and its refusal took 17 s that day, on a container of 4 cores.
-
-Verified by `test_sdl3.nim`, over the lines that cmake wrote with the headers and without them.
-Verified by runs of `desktop` on 2026-12-24, with `/usr/include/GL` hidden: exit 1 before the build,
-with the package named. With the headers back, the same command built SDL3 and the binary, and the
-next run kept it. A prefix without the copy, and one whose copy lacks GLX, were built again.
+`system` prints the packages that all of this needs. Cost: that list copies the one of glazier by
+hand. A package that glazier adds then fails the build here, by its name, until somebody adds it.
 
 **The renderer owns the OpenGL names, and draws the records of `mesh` through them, one program for
 each record kind.** Each program has a vertex shader that widens compact records over static corner
@@ -2586,7 +2556,7 @@ their text anew, so the scroll moves by what they gain or lose. Rejected: the sc
 browser keeps it, because the list then runs away under the reader. Verified by the walk: 60
 objects, scrolled at 390 pixels, then at 600, 390, 560 and 1440.
 
-*Checked.* Verified by a run. The program compiles and links against SDL3 3.2.30 and libGL through
+*Checked.* Verified by a run. The program compiles and links against SDL3 3.4.22 and libGL through
 `nim cpp`. Dear ImGui starts over a hidden window of glazier, with a real OpenGL 3.3 core context
 under Xvfb, and draws through both its backends.
 
@@ -2604,27 +2574,18 @@ extracts the folder and starts the program. `wine` builds it, runs each scripted
 it, and compares it with the page at each scale of the screen. Both share the runs, the script and
 the comparison with the window for Linux, so neither can fall behind it.
 
-**The compiler is GCC 13 of `mingw-w64`, through the setting `-d:mingw` of Nim.** SDL3 is built from
-the sources that `desktop` pins, with the toolchain file that SDL3 ships. Everything links static,
-so the program needs no library beside it. Rejected: the library files of SDL3 and of the compiler
-beside the program, since a person can move the program without them.
+**Glazier gives the compiler, the flags and the folder for a person** (its record, Folder for a
+person on Windows). The compiler is GCC 13 of `mingw-w64`. Everything links static, so the program
+needs no library beside it.
 
 The zip holds the font faces, the licence of this project, and the licence of each part whose terms
-ask for it. Each font face in the folder `fonts` names its own licence. A text for the person says
-how to start the program, and which commit it comes from.
+ask for it. Glazier names those of the parts that it brings, as SDL3 and zlib. `LICENCES` of
+`tools/window.nim` names the others. A text for the person says how to start the program, and which
+commit it comes from.
 
 Dear ImGui holds two more font faces inside its source, ProggyClean and ProggyForever. The build
 composes their licence from the notices in that source. The library of PGA has its own copy of the
 licence of this project, which names another address of its source. So the zip holds that copy too.
-
-Two parts of SDL3 stand in a folder with a licence file of its own, HIDAPI and `yuv2rgb`. The zip
-holds the text of both. The build reads each file named `LICENSE` in the sources of SDL3, and
-refuses one whose folder `LICENCES_WINDOWS` does not name. So a new pin of SDL3 cannot add such a
-part without its text in the zip.
-
-Cost: the build reads SDL3 alone, and a licence that stands only in a source file passes unseen.
-Three parts of SDL3 have such a one. The terms of `libm` and of `stb_image` ask nothing of a binary,
-and SDL3 leaves OpenVR out by default.
 
 **Windows gives a program the calls of OpenGL 1.1 alone, and the driver holds the rest.** So
 `openWindow` of glazier asks the driver for each other call once the context stands. A driver that
@@ -2642,11 +2603,8 @@ Linux alone, so the check of the diagnostics asks that no stage shows a count he
 **A run that nobody attends writes its failure, and shows no box.** A program without a console has
 Nim show a failure in a box. Nobody clicks it in such a run, so the run would never end.
 
-Three facts of Wine 9.0 of Ubuntu 24.04 can stop or spoil a run, so the build script handles each:
-
-- it aborts where `/run/user/<id>` is missing, so `wine` names that folder;
-- it cannot name a file in letters past ASCII unless its locale is of UTF-8;
-- it mixes lines of its own into what the program prints.
+Glazier also makes the system of Wine for each scale of the screen, and handles what can spoil a run
+there. Wine 9.0 aborts where `/run/user/<id>` is missing, and then `wine` names that folder.
 
 *Checked.* Verified by `wine` on 2026-12-27, on 4 cores, from an empty `build/windows`, in 9 m 42 s.
 All 33 scripted runs passed. All 139 states of the script equalled the page, in logs and in
@@ -2764,7 +2722,8 @@ layout of any machine. The font faces come from the release repository of the No
 and a digest pin each family, because the families move on their own: `NotoSans-v2.013`,
 `NotoSansMath-v2.539` and `NotoSansSymbols2-v2.006`. A read of each `cmap` against the ranges that
 `gui_shim.cpp` declares gives the coverage: math holds 1,773 of the 1,952 wanted. The font faces
-cost about 2.5 MB fetched into `build/fonts`, because `stb_truetype` reads uncompressed font faces.
+cost about 2.5 MB fetched into `build/window/fonts`, because `stb_truetype` reads uncompressed font
+faces.
 
 **Every codepoint that the build writes is asked of the font face that sets it** (Article X.8).
 `shown.codepointsShown` gathers the text from where it is composed, for `--drive-font-faces` and for
@@ -7244,7 +7203,7 @@ subcommand in `check.yml`, where each merge would wait on a library that moves w
 here.
 
 **AccessKit arrives as archives that its own project built** (Words said aloud). `accesskit` of
-`tools/build.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
+`tools/window.nim` fetches the release 0.24.0 of `AccessKit/accesskit-c`, of 2026-12-06, and refuses
 each byte that its SHA-256 does not name. It takes the header, one archive for Linux and one for
 Windows, and two licences, into `build/accesskit`. The licence is MIT or Apache 2.0, and a part from
 Chromium has a BSD licence. The zip for Windows holds the text of both.
@@ -7440,7 +7399,6 @@ on the runner as well as locally. Assumed: nothing about the suite itself.
 - The pinned library copies a set at each `+` on JS, and its products take only the full
   multivector (Dependencies and vendoring).
 - Only the `endian` subcommand runs the suite on a big-endian host, and no runner runs it (Testing).
-  One of its 764 cases fails there: it loads Brotli, which a program that links static cannot do.
 - Only the `wine` subcommand compares the window for Windows with the page, and no runner runs it
   (Window for Windows).
 - A page on WebGL1 without `EXT_frag_depth` keeps linear depth. It keeps the fault of the far
