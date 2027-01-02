@@ -857,10 +857,16 @@ is to carry both to the system (repository issue 2025), and nothing of it stands
 - **`write` and `stepBy` are done at once**, so each one tells its end, and the keyboard stays.
   Later acts wait for the frame that answers them. A button that saves would else come before the
   text.
+- **The text that a number shows already changes nothing.** It can hide figures, and the reader
+  cannot tell. Rejected: to take it, which made 1,234,567.891 into 1,235,000.
+- **Several steps are one act**, and one undo takes them back. Rejected: an act for each, since a
+  million of them took 6.7 s.
 
 **Chromium 159 was asked 500 times over the bus of the system (AT-SPI), with keys of a person among
 the asks.** The suite plays the same acts, and no state parts but for the list here (2027-01-02).
 
+- **A click of the reader on a button on which `Space` is down presses it once.** A button of the
+  mouse that is down presses again as it lifts. Both are as on the page, which was asked so by hand.
 - **A press of a slider gives it the keyboard alone.** Chromium sends its handle to the middle then,
   as if a hand had pressed there. Nobody chose that place.
 - **A slider without a step moves by a hundredth of its way**, as by an arrow. Chromium moves it by

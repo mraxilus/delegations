@@ -534,13 +534,15 @@ if speech.isHeard:  # It makes a new list at each call, so call it where somebod
 | presses a control | `controls.click("save")` | `is_pressed`, and the keyboard goes there |
 | gives the keyboard | `controls.focus("save")` | `is_focused`, and it comes into view |
 | writes a text or number | `controls.write("name", "Point a")` | `is_changed` and `is_ended` |
-| moves a slider or a number | `controls.stepBy("speed", 1)` | the same, by so many steps |
+| moves a slider or a number | `controls.stepBy("speed", 1)` | the same, all steps as one act |
 | takes an entry of an open list | `controls.takeEntry(2)` | the `index` of that list |
 
 - **`click` opens a list, and shuts one that is open.** A field, a slider and a scene get the
   keyboard alone.
 - **A click waits until your answers to the acts before it show.** So two clicks in one round are
   two presses, each in a frame of its own.
+- **Ask between two frames, or in one.** Between `takeEvent` and `take`, an ask stops the program,
+  since a frame has to answer it before the next event.
 - **A field says `start` and `until`**, the bytes between which its text is marked. The caret stands
   at `until`. `fields.shown(field)` is the text that it shows, also for a number.
 
