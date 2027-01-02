@@ -363,7 +363,7 @@ proc readFile(text: string, start = TALK.state.settings): Settings[Setting] =
   for told in readActions[Setting](text, ROOT).actions:
     if told.action in CATALOGUE.listed: continue
     FILE_PROBLEMS.add Problem(line: told.line, words: ($told.action).settingHidden)
-  FILE_PROBLEMS = FILE_PROBLEMS.inOrder
+  FILE_PROBLEMS.sortByLine
   read.settings
 
 

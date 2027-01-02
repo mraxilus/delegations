@@ -276,8 +276,8 @@ func readActions*[A](text, root: string): tuple[
     ## Name problem at line of its node.
     result.problems.add Problem(line: spans[node].line, words: said)
   if roots.len == 0:
-    result.problems.add Problem(line: 1, words: root.rootMissing)
-    result.problems = result.problems.inOrder
+    result.problems.insert Problem(line: 1, words: root.rootMissing)  # First line, so first one.
+    result.problems.sortByLine
     return
 
   # Say where newer program wrote file, since it can hold actions that this one lacks.
@@ -289,8 +289,8 @@ func readActions*[A](text, root: string): tuple[
   # Name what counts for nothing once for each line, since comment of shell leaves each of its
   #     words so.
   for stray in spans.strays(roots, root):
-    let is_named = result.problems.len > 0 and
-      result.problems[^1].line == spans[stray.node].line and result.problems[^1].words == stray.words
+    let is_named = result.problems.len > 0 and result.problems[^1].words == stray.words and
+      result.problems[^1].line == spans[stray.node].line
     if not is_named: report(stray.node, stray.words)
 
   # Read each list there; first action of key counts.
@@ -311,7 +311,7 @@ func readActions*[A](text, root: string): tuple[
     for action in A:
       if spans[node].children.len > 0 and spans.words(node)[0].word == $action:
         result.broken.add action
-  result.problems = result.problems.inOrder
+  result.problems.sortByLine
 
 
 func toFile*(root: string, lines: openArray[string]): string =

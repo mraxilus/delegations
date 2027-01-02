@@ -93,12 +93,21 @@ func isHiding(text: string, first, stop: int): bool =
     at = text.find('\n', at, stop)
 
 
-func inOrder*(problems: sink seq[Problem]): seq[Problem] =
-  ## Give problems in order of their lines, as person goes through text.
+func sortByLine*(problems: var seq[Problem]) =
+  ## Put problems in order of their lines, as person goes through text.
+  ##   Those of one line keep their order among themselves.
   ##   Most lists stand so already, and one walk tells it.
+  ##     Sorts in place, since page copies each problem that goes through routine and back.
+  for i in 1..problems.high:
+    if problems[i].line >= problems[i-1].line: continue
+    problems.sort(proc (a, b: Problem): int = cmp(a.line, b.line))
+    return
+
+
+func inOrder*(problems: sink seq[Problem]): seq[Problem] =
+  ## Give problems in order of their lines.
   result = problems
-  for i in 1..result.high:
-    if result[i].line < result[i-1].line: return result.sortedByIt(it.line)
+  result.sortByLine
 
 
 func readSpans*(text: string, problems: var seq[Problem]): seq[Span] =

@@ -360,7 +360,7 @@ func readSettings*[A: enum](
   for action in A:
     if counts[action] > 1:
       result.problems.add Problem(line: lines[action], words: ($action).settingTwice)
-  result.problems = result.problems.inOrder
+  result.problems.sortByLine
 
 
 func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =
