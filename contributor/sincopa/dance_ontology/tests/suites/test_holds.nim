@@ -2,7 +2,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/[math, options, random, sequtils, unittest]
+import std/[math, options, random, sequtils, strformat, unittest]
 
 import ../../capture/holds {.all.}
 import ../../couple/figure
@@ -11,6 +11,7 @@ import ../../couple/figure
 const
   RUNS = 60  ## Draw so many runs in each law.
   STEP = 0.1  ## Set moments so many seconds apart.
+  HALVINGS = 20  ## Halve step so often, until hold can change but once within it.
   COMMON: Pairs[float] = [
     Side.Left: [Side.Left: 0.1, Side.Right: 0.4],
     Side.Right: [Side.Left: 0.3, Side.Right: 0.2]]
@@ -33,22 +34,30 @@ func seen(rng: var Rand; holds: seq[Hold]; near, far: Slice[float]): seq[Pairs[f
     result.add pairs
 
 
-func score(holds: openArray[int]; chances: seq[Pairs[float]]): float =
+func staying(step: float): float =
+  ## Give chance that hold is same one step later, by many short steps one after other.
+  ##   Hold that left can come back, and each other hold is as likely to be next.
+  result = 1.0 - CHANGES * step / 2.0^HALVINGS
+  for _ in 0..<HALVINGS: result = result^2 + (1.0 - result)^2 / float(HOLDS.high)
+
+
+func score(holds: openArray[int]; chances: seq[Pairs[float]]; step: float): float =
   ## Weigh one run by itself, as reference for whole search.
-  let change = 1.0 - exp(-CHANGES * STEP)
+  let stays = staying(step)
   for moment, i in holds:
     if moment > 0:
-      result += ln(if holds[moment-1] == i: 1.0 - change else: change / float(HOLDS.len))
+      result += ln(if holds[moment-1] == i: stays else: (1.0 - stays) / float(HOLDS.high))
     for a in Side:
       if HOLDS[i][a].isNone: continue
       let b = HOLDS[i][a].get
-      result += OWN * STEP * (odds(chances[moment][a][b]) - odds(COMMON[a][b]))
+      result += OWN * step * (odds(chances[moment][a][b]) - odds(COMMON[a][b]))
 
 
 suite "Internal: Holds":
   test "run is best of all runs, each of them weighed":
     var rng = initRand(2201)
-    for _ in 0 ..< RUNS div 6:
+    for trial in 0 ..< RUNS div 6:
+      let step = [STEP, 5.0][trial mod 2]  # Moments close together, and far apart.
       var chances: seq[Pairs[float]]
       for _ in 0..<5:
         var pairs: Pairs[float]
@@ -65,9 +74,9 @@ suite "Internal: Holds":
         for i in 0..4:
           holds[i] = rest mod HOLDS.len
           rest = rest div HOLDS.len
-        let now = holds.score(chances)
+        let now = holds.score(chances, step)
         if now > best: (best, likeliest) = (now, holds)
-      let run = lasting(chances, STEP, COMMON)
+      let run = lasting(chances, step, COMMON)
       for i in 0..4: check run[i] == HOLDS[likeliest[i]]
 
 
@@ -137,6 +146,18 @@ suite "Internal: Holds":
           if i in 15..44: COMMON
           else: rng.seen(@[hold], near = 0.9..0.99, far = 0.001..0.05)[0])
       for held in lasting(chances, STEP, COMMON): check held == hold
+
+
+  test "hold that nobody sees for one moment stays, however far moments lie apart":
+    # Past four seconds, unseen hold once gave way to none at all (2027-01-02).
+    var rng = initRand(2208)
+    for step in [STEP, 2.0, 5.0, 10.0, 30.0]:
+      for _ in 0..<RUNS:
+        let
+          hold = rng.sample(HOLDS)
+          seens = rng.seen(@[hold, hold], near = 0.9..0.99, far = 0.001..0.01)
+        checkpoint &"`{hold}` is unseen `{step}` s after it was seen"
+        check lasting(@[seens[0], COMMON, seens[1]], step, COMMON) == newSeqWith(3, hold)
 
 
   test "hold whose hands settled pose leaves apart is let go, and any other stays":
