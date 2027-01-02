@@ -18,7 +18,7 @@ when compileOption("profiler"):
 
 import std/[algorithm, jsffi, options, sequtils, strutils]
 
-import ../src/tailor
+import ../src/tailor, ../src/tailor/pages
 
 import ./[browser, curations, editors, editors_shown, findings, frames, frames_shown, wordings]
 
@@ -42,7 +42,7 @@ const  #  Fix kept names.
   KEY_FILE = cstring("tailor-proof-file")  ## Name text of person, as first build of page kept it.
   KEY_PLACES = cstring("tailor-editor-places")
   KEY_VIEW = cstring("tailor-editor-view")
-  FILE_SAVED = cstring("editor-settings.nif.txt")
+  FILE_SAVED = "editor-settings.nif.txt"
     ## Name file that page saves; host refuses `.nif`.
   STEPS = [("-1", Direction.Left), ("+1", Direction.Right)]
     ## Name each button that steps amount, by its data.
@@ -311,12 +311,13 @@ proc drawText(id, text: string, problems: seq[Problem]) =
 proc drawKeys() =
   ## Name on each row keys that file binds to it, where pointer rests and for screen reader.
   ##   Row shows none of them, since they made menu busy; text lists them all.
+  let is_apple = isApple()
   for setting in Setting:
     let chords = FILE_KEYS.filterIt(it.action == some(setting)).mapIt(it.chord).deduplicate
     setting.nodeTold.attribute("aria-keyshortcuts",
-      cstring(chords.mapIt(it.toShortcut).filterIt(it.len > 0).join(" ")))
-    setting.nodeTold.attribute("title",
-      cstring((@[$shown(setting.described.helps)] & chords.mapIt(it.toShown)).join(" · ")))
+      cstring(chords.mapIt(it.toShortcut(is_apple)).filterIt(it.len > 0).join(" ")))
+    let titles = @[$shown(setting.described.helps)] & chords.mapIt(it.toShown(is_apple))
+    setting.nodeTold.attribute("title", cstring(titles.join(" · ")))
 
 
 proc drawGrid() =
@@ -379,7 +380,7 @@ proc takePlaces() =
   ## Lay menu out by text of project, where that text changed.
   if CATALOGUE.curation == TALK.state.curation and CATALOGUE.listed.len > 0: return
   CATALOGUE = TALK.state.curation.initCatalogue
-  store(KEY_PLACES, cstring(TALK.state.places))
+  discard keep(KEY_PLACES, cstring(TALK.state.places))
   if HELD.isSome and HELD.get notin CATALOGUE.listed: HELD = none(Setting)
   if FOCUS.isSome and FOCUS.get notin CATALOGUE.listed: FOCUS = none(Setting)
   while OPEN.len > 0 and not CATALOGUE.placed.anyIt(it.topic.isUnder(OPEN)):
@@ -397,7 +398,7 @@ proc settle(answer = none(Words)) =
     TEXT_FILE = TEXT_FILE.withSettings(ROOT, FILE_SETTINGS, TALK.state.settings)
     FILE_SETTINGS = TALK.state.settings
   discard readFile(TEXT_FILE)
-  store(KEY_FILE, cstring(TEXT_FILE))
+  KEY_FILE.keepText(TEXT_FILE)
   if TALK.last.isSome and TALK.runs != RUNS_LAST:
     MARKS.count(TALK.last.get)
     drawGrid()
@@ -1211,7 +1212,7 @@ proc keyPressed(event: JsObject) =
 proc openView(view: View) =
   ## Show one view alone; text that settings change stands beside menu and beside file.
   VIEW_SHOWN = view
-  store(KEY_VIEW, cstring($view))
+  discard keep(KEY_VIEW, cstring($view))
   for each in View:
     let tab = byId(cstring("tab-" & $each))
     tab.attribute("aria-selected", cstring($(each == view)))
@@ -1248,6 +1249,11 @@ proc fileOpened(text, name: string) =
     return
   fileEdited(text, start = initSettings[Setting](), key = "")
   draw(some(name.openedFile))
+
+
+proc fileJoined(text: string) =
+  ## Take text that other tab of this page kept, so both show one thing; one undo takes it back.
+  fileEdited(text, start = initSettings[Setting](), key = "")
 
 
 
@@ -1551,15 +1557,8 @@ proc wireFields() =
   WINDOW.listen("pointerdown", proc (event: JsObject) = IS_KEYED = false)
   WINDOW.listen("pointermove", proc (event: JsObject) =
     if IS_EYES: looked(event.clientX.to(float), event.clientY.to(float)))
-  wireFile(FILE_SAVED, proc (): string = TEXT_FILE, fileOpened)
+  wireFile(FILE_SAVED, KEY_FILE, proc (): string = TEXT_FILE, fileOpened, fileJoined)
   byId("reset").listen("click", proc (event: JsObject) = run(Command.StartOver))
-  let pane = byId("view-text")
-  pane.listen("dragover", proc (event: JsObject) = event.prevented)
-  pane.listen("drop", proc (event: JsObject) =
-    event.prevented
-    let file = event.dataTransfer.files[0]
-    if not file.isNil:
-      file.readText(proc (text, name: cstring) = fileOpened($text, $name)))
 
 
 proc wireWays() =
@@ -1580,12 +1579,12 @@ proc wireWays() =
 proc main() =
   ## Read kept texts and language, build page, and wire every modality.
   let
-    (places, text, view) = ($stored(KEY_PLACES), $stored(KEY_FILE), $stored(KEY_VIEW))
+    (places, view) = ($kept(KEY_PLACES), $kept(KEY_VIEW))
     curation = readCuration[Setting](places)
     is_own = curation.listed.len > 0 and not curation.isSame(initEditor().curation)
   TALK = initDialogue[Editor, Setting](initEditor(if is_own: places else: TEXT_PLACES))
   CATALOGUE = TALK.state.curation.initCatalogue
-  TALK.state.settings = readFile(if text.len > 0: text else: TALK.state.toFile)
+  TALK.state.settings = readFile(KEY_FILE.openText(ROOT, TALK.state.toFile, KEYS_FIRST))
   FILE_SETTINGS = TALK.state.settings
   for setting in Setting: byId("menu").add setting.buildRow
   buildMarks[Setting]()

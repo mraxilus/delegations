@@ -18,7 +18,7 @@ when compileOption("profiler"):
 
 import std/[jsffi, math, options, sequtils, strutils]
 
-import ../src/tailor
+import ../src/tailor, ../src/tailor/pages
 
 import ./[browser, desks, desks_shown, frames, frames_shown]
 
@@ -36,7 +36,7 @@ type  #  Define views of page, and motions of pointer.
 const  #  Fix keys, pauses and drawings.
   #   Each pause and travel below was chosen by hand on this page, and no person was measured.
   KEY_FILE = cstring("tailor-desk-file")
-  FILE_SAVED = cstring("desk.nif.txt")
+  FILE_SAVED = "desk.nif.txt"
     ## Name file that page saves; host refuses `.nif`.
   KEYS_ACTION: array[Action, char] = ['m', 'p', 's', 'j', 'd', 'w', 'r']
     ## Hold key of each action.
@@ -399,10 +399,10 @@ proc drawTold(answer = none(Words)) =
 
 proc drawFile() =
   ## Write desk as text, where person does not write there now.
-  let text = cstring(TALK.state.toFile)
-  store(KEY_FILE, text)
+  let text = TALK.state.toFile
+  KEY_FILE.keepText(text)
   if IS_FILE_EDITED: return
-  byId("file").value = text
+  byId("file").value = cstring(text)
   byId("file-problems").replaceChildren()
 
 
@@ -1049,6 +1049,15 @@ proc fileOpened(text, name: string) =
   byId("told").add make("span", "", $shown(problemShown(problem.line, problem.words)))
 
 
+proc fileJoined(text: string) =
+  ## Take desk that other tab of this page kept, so both show one thing; one undo takes it back.
+  let read = text.toDesk
+  IS_FILE_EDITED = false
+  if read.desk == TALK.state: return
+  TALK.replace(read.desk)
+  draw()
+
+
 
 #[ Start ]#
 
@@ -1113,7 +1122,7 @@ proc wireFields() =
   byId("file").listen("blur", proc (event: JsObject) =
     IS_FILE_EDITED = false
     if ($byId("file").value.to(cstring)).toDesk.problems.len == 0: drawFile())
-  wireFile(FILE_SAVED, proc (): string = TALK.state.toFile, fileOpened)
+  wireFile(FILE_SAVED, KEY_FILE, proc (): string = TALK.state.toFile, fileOpened, fileJoined)
   byId("reset").listen("click", proc (event: JsObject) =
     TALK.replace(TEXT_FIRST.toDesk.desk)
     draw(some(Shown.FirstAgain.words)))
@@ -1147,7 +1156,7 @@ proc tick() =
 proc main() =
   ## Read kept desk and language, build page, and wire every modality.
   let
-    kept = ($stored(KEY_FILE)).toDesk  # Desk that person emptied is kept too.
+    kept = ($kept(KEY_FILE)).toDesk  # Desk that person emptied is kept too.
     is_kept = kept.problems.len == 0
   TALK = initDialogue[Desk, Action](if is_kept: kept.desk else: TEXT_FIRST.toDesk.desk)
   findLanguage()

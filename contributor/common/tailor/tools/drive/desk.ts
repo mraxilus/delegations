@@ -637,6 +637,22 @@ async function readNote(page: Page, note: string):
   });
 }
 
+/** Second tab of desk, which shows what first one does. */
+async function driveDeskTabs(browser: Browser): Promise<void> {
+  const seat = await Seat.open(browser, PAGE);
+  const other = new Seat(await seat.page.context().newPage());
+  await other.page.goto(seat.page.url());
+  const shows = (page: Page, words: string): Promise<unknown> => page.waitForFunction((words) =>
+    (document.querySelector('#file') as HTMLTextAreaElement).value.includes(words), words);
+  await seat.line('(move clock 52)');
+  await shows(other.page, '(move clock 52)');
+  await other.line('undo');
+  await seat.page.waitForFunction(() =>
+    !(document.querySelector('#file') as HTMLTextAreaElement).value.includes('(move clock 52)'));
+  report('two tabs show one desk, and undo in one reaches other',
+    await seat.file() === await other.file(), `${await seat.file()} ${await other.file()}`);
+}
+
 /** Open page with each letter that it draws in view, for judge of font faces. */
 export async function openDesk(browser: Browser): Promise<Page> {
   const seat = await Seat.open(browser, PAGE);
@@ -649,4 +665,4 @@ export async function openDesk(browser: Browser): Promise<Page> {
 /** Drives of this page, each on page of its own. */
 export const DRIVES_DESK = [driveDeskTouch, driveDeskKeys, driveDeskText, driveDeskVoice,
   driveDeskEyes, driveDeskSwipes, driveDeskButton, driveDeskHidden, driveDeskMeeting,
-  driveDeskFields, driveDeskPhone, driveDeskWords, driveDeskNote];
+  driveDeskFields, driveDeskPhone, driveDeskWords, driveDeskNote, driveDeskTabs];

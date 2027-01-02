@@ -19,7 +19,7 @@ type Framed* {.pure.} = enum  ## Define each message that both pages show, and t
   LineLabel, LanguagesLabel, LettersLabel, Space, Yes, No, MoreWays, Eyes, Swipes, OneButton,
   # What page answers.
   NotListening, MicrophoneRefused, HeardNothing, StoppedHidden, HearsNothing, Saved, NotSaved,
-  CannotSave, Copied, CannotCopy, PressOpen,
+  CannotSave, Copied, CannotCopy, PressOpen, KeepsNothing,
   # Grid of actions and modalities.
   AboutVoice, Alone, Together, NotYet,
   # Names of what stands beside modality that gave it.
@@ -75,6 +75,10 @@ const  #  Hold words that both pages show.
     Framed.PressOpen: [
       "Press the marked button yourself. A browser lists files only after a press.",
       "ko danre lo batke .i lo samtci cu nitcu lo nu do danre"
+    ],
+    Framed.KeepsNothing: [
+      "This view keeps nothing once you close it. Save the file to keep it.",
+      "lo papri cu na ralte lo lerpoi ba lo nu do cliva .i ko sorcu lo vreji"
     ],
     Framed.AboutVoice: [
       "Voice needs a browser that can hear you, and it hears English alone. Your pointer stands " &
@@ -149,6 +153,11 @@ func problemShown*(line: int, words: Words): Words =
 func openedFile*(name: string): Words =
   ## Say which file page opened.
   [&"Opened {name}.", &"se tcidu zoi gy. {name} .gy."]
+
+
+func refusedFile*(name: string): Words =
+  ## Say which file gives page no text.
+  [&"Cannot read {name}.", &"na kakne lo nu tcidu zoi gy. {name} .gy."]
 
 
 func marksCounted*(count, total: int): Words =

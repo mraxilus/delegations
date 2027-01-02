@@ -307,7 +307,7 @@ suite "Internal: Lines of editor":
 suite "Internal: State of editor":
   test "file of new person holds each setting of menu and each key":
     let read = FIRST.toFile.readSettings(ROOT, FIRST.settings)
-    check read.problems.len == 0 and read.keys.len == 10
+    check read.problems.len == 0 and read.keys.len == KEYS_FIRST.len
     check read.settings.values == FIRST.settings.values
     for setting in Setting:
       check ("(" & $setting & " ") in FIRST.toFile == (setting in FIRST.listed)

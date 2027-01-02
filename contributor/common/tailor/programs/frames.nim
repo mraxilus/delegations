@@ -9,7 +9,7 @@ when compileOption("profiler"):
 
 import std/[jsffi, options, sequtils, strutils]
 
-import ../src/tailor
+import ../src/tailor, ../src/tailor/pages
 
 import ./[browser, frames_shown]
 
@@ -53,7 +53,6 @@ var  #  Hold state that browser gives page once.
   REST*: JsObject  ## Hold choice that eyes rest on.
   REST_TIMER*: int
   VOICE_PAGE: Voiced
-  DOWNLOADS: JsObject
   GROUP_KEY = ""  ## Name field that changed last, so that its quick changes are one step of undo.
   GROUP_TIME = -1e9
   GROUP_COUNT = 0  ## Count groups, so that field after pause starts new one.
@@ -121,12 +120,12 @@ proc buildLanguages*() =
 proc keepLanguage*(language: Language) =
   ## Take language that person chose, and keep it.
   LANGUAGE_PAGE = language
-  store(KEY_LANGUAGE, cstring($language))
+  discard keep(KEY_LANGUAGE, cstring($language))
 
 
 proc findLanguage*() =
   ## Take language that person chose before, else first one that browser asks for.
-  let kept = $stored(KEY_LANGUAGE)
+  let kept = $kept(KEY_LANGUAGE)
   if kept == $Language.Lojban or (kept.len == 0 and isAsking(cstring($Language.Lojban))):
     LANGUAGE_PAGE = Language.Lojban
 
@@ -333,33 +332,45 @@ proc restsOn*(node: JsObject, dwelt: proc ()) =
 
 #[ File ]#
 
+proc keepText*(key: cstring, text: string) =
+  ## Keep text of page in browser, and say beside file where browser refuses.
+  byId("unkept").hidden = keep(key, cstring(text))
+
+
+proc unreadable(name: cstring) =
+  ## Say that file gives no text, as folder does.
+  tell(($name).refusedFile)
+
+
 proc wireFile*(
-  name: cstring, text: proc (): string, opened: proc (text, name: string)
+  name: string; key: cstring; text: proc (): string; opened: proc (text, name: string);
+  joined: proc (text: string)
 ) =
-  ## Lead buttons under text of page to file: save, copy and open.
-  ##   Browser lists files only after press, and refuses voice, eyes and camera in silence.
-  ##     So page leads person to button there, and next press opens list.
+  ## Lead buttons under text of page to file: save, copy and open; and take text of other tab.
+  ##   Voice and eyes list no files (`chooseFile`), so page leads person to button there.
+  let take = proc (text, name: cstring) = opened($text, $name)
   byId("save").listen("click", proc (event: JsObject) =
-    DOWNLOADS.save(name, cstring(text()), proc (state: cstring) =
+    text().give(name, proc (giving: Giving) =
       let framed =
-        case $state
-        of "saved": Framed.Saved
-        of "declined": Framed.NotSaved
-        else: Framed.CannotSave
+        case giving
+        of Giving.Asked: return  # Host shows its question itself.
+        of Giving.Taken: Framed.Saved
+        of Giving.Declined: Framed.NotSaved
+        of Giving.Crowded, Giving.Failed: Framed.CannotSave
       tell(framed.words)))
   byId("copy").listen("click", proc (event: JsObject) =
     copy(cstring(text()), proc (is_done: bool) =
       tell((if is_done: Framed.Copied else: Framed.CannotCopy).words)))
   byId("open").listen("click", proc (event: JsObject) =
-    if isPressed(): discard byId("pick").click()
-    else:
-      byId("open").leadTo
-      tell(Framed.PressOpen.words))
-  byId("pick").listen("change", proc (event: JsObject) =
-    let file = byId("pick").files[0]
-    if not file.isNil: file.readText(proc (text, name: cstring) =
-      byId("pick").value = cstring("")
-      opened($text, $name)))
-  usable("downloads", proc (found: JsObject) =
-    DOWNLOADS = found
-    if found.isNil and isFramed(): byId("save").hidden = true)
+    if not byId("pick").chooseFile(byId("open")): tell(Framed.PressOpen.words))
+  byId("pick").whenChosen(take, unreadable)
+  let pane = byId("view-text")
+  pane.listen("dragover", proc (event: JsObject) = event.prevented)
+  pane.listen("drop", proc (event: JsObject) =
+    let file = event.dataTransfer.files[0]
+    if file.isUndefined: return  # Words that person drags go where browser puts them.
+    event.prevented
+    file.readFile(take, unreadable))
+  byId("save").hidden = true
+  whenGiving(proc () = byId("save").hidden = false)
+  whenOther(key, joined)
