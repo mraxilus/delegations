@@ -15,6 +15,7 @@
 ##   | `refused`    | browser has no microphone, and file holds no audio                        |
 ##   | `missing`    | server lacks model, while microphone works                                |
 ##   | `asked`      | server lacks model, which page learns while browser asks for microphone   |
+##   | `short`      | text is shorter than window of phone, in words of page as they ship       |
 ##   | `stretched`  | words of page are longer and in brackets, in window of `data-width`       |
 ##   |--------------|---------------------------------------------------------------------------|
 ##
@@ -238,18 +239,20 @@ proc expectStill(place: JsObject, top: float, act: string) =
 
 proc checkShort() {.async.} =
   ## Hold that text shorter than window stays where it is as sidebar opens.
-  ##   Fault that it pins: last syllable went down by 54 pixels on phone, where bar takes second
-  ##       line then, since such page could not scroll.
+  ##   Fault that it pins: last syllable moved by 54 pixels on phone, where bar takes second line
+  ##       then, since such page could not scroll.
   DOCUMENT.querySelector(cstring("details")).open = false  # Open sources would let page scroll.
-  let
-    leaf = DOCUMENT.querySelector(cstring(".leaf:last-of-type"))
-    top = leaf.topOf
   expectThat countBelow() == 0, "short text ends inside window"
-  discard leaf.click()
-  await waitFor(proc (): bool = isSettled(true))
-  leaf.expectStill(top, "sidebar beside short text")
-  discard byId("card-close").click()
-  await waitFor(proc (): bool = isSettled(false))
+  for selector in [".leaf", ".leaf:last-of-type"]:
+    let
+      leaf = DOCUMENT.querySelector(cstring(selector))
+      top = leaf.topOf
+    discard leaf.click()
+    await waitFor(proc (): bool = isSettled(true))
+    leaf.expectStill(top, "card of `" & selector & "` in short text")
+    discard byId("card-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    leaf.expectStill(top, "closed card of `" & selector & "` in short text")
 
 
 proc checkSide() {.async.} =
@@ -308,21 +311,31 @@ proc checkSide() {.async.} =
     await waitFor(proc (): bool = isSettled(false))
     read.expectStill(top_read, "card of syllable that bar hides")
 
-  # Choose syllable that stands right below bar, which takes more lines on phone as sidebar opens.
-  WINDOW.scrollBy(0, leaf.topOf - bar.bottomOf)
-  discard leaf.click()
-  await waitFor(proc (): bool = isSettled(true))
-  expectThat leaf.topOf - bar.bottomOf >= -1, "bar hides nothing of syllable that person chose"
-  discard byId("card-close").click()
-  await waitFor(proc (): bool = isSettled(false))
+  # Choose syllable right below bar, then one that bar hides in part, and close its card.
+  #   Bar takes more lines on phone as sidebar opens, and would hide both there.
+  for pixels in [0.0, PIXELS_HIDDEN]:
+    WINDOW.scrollBy(0, leaf.topOf - bar.bottomOf + pixels)
+    let (top, bottom) = (leaf.topOf, bar.bottomOf)
+    discard leaf.click()
+    await waitFor(proc (): bool = isSettled(true))
+    let top_open = if bar.bottomOf > bottom: bar.bottomOf + PIXELS_UNDER else: top
+    leaf.expectStill(top_open, "card of syllable of which bar hid `" & $pixels & "` pixels")
+    discard byId("card-close").click()
+    await waitFor(proc (): bool = isSettled(false))
+    leaf.expectStill(top_open, "closed card of syllable of which bar hid `" & $pixels & "` pixels")
 
   # Open and close times at each of several lines.
   #   First syllable of wide line can follow others in short one, which page must not take for it.
+  #   Each line starts from same scroll, since text that moved would else bring last line back.
+  let start = WINDOW.scrollY.to(int)
+  var place_last: JsObject
   for turn in 1..LINES_WALKED:
-    WINDOW.scrollBy(0, PIXELS_LINE)
+    WINDOW.scrollTo(0, start + turn * PIXELS_LINE)
     let
       place = firstBelow(".leaf", bar)
       top = place.topOf
+    expectThat place != place_last, "line " & $turn & " is next one"
+    place_last = place
     discard byId("times-open").click()
     await waitFor(proc (): bool = isSettled(true))
     let top_open = if top < bar.bottomOf: bar.bottomOf + PIXELS_UNDER else: top
@@ -731,6 +744,16 @@ proc runAsked() {.async.} =
   expectThat Message.StateNoModel.isSaid, "page still says that model does not work"
 
 
+proc runShort() {.async.} =
+  ## Hold that text of one phrase, and of four, stays in place beside sidebar on phone.
+  ##   Fault that it pins: buttons took one line in place of two there, and text went up by 37
+  ##       pixels as card closed. Stretched words take more lines, and hide it.
+  await hear(SPOKEN)
+  await checkShort()
+  repeatHeard(4)
+  await checkShort()
+
+
 proc runStretched() {.async.} =
   ## Hold that each word shown comes from table, and that none leaves its box or window.
   let width = $DOCUMENT.body.getAttribute(cstring("data-width")).to(cstring)
@@ -768,6 +791,7 @@ proc run() {.async.} =
   of "refused": await runRefused()
   of "missing": await runMissing()
   of "asked": await runAsked()
+  of "short": await runShort()
   of "stretched": await runStretched()
   else: expectThat false, "mode has suite; got `" & mode & "`"
   report "Mode `" & mode & "` ended with `" & $countFailures() & "` failures."

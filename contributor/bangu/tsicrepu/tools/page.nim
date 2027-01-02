@@ -8,11 +8,11 @@
 ##   |         | font face of store and words of `app/page/words.nim` into shell            |
 ##   |         | `pages/speech.html`, and write `build/page/index.html`; put library and    |
 ##   |         | model beside it, model in parts (`app/page/files.nim`)                     |
-##   | drive   | build page, run `tests/browser/suite_speech.nim` on it with recordings and |
-##   |         | with false microphone, and on page of stretched words at each width; hold  |
-##   |         | what its acts cost (`tests/browser/guard_page.nim`); run collector on page |
-##   |         | and on control page of `koch drive` in Chromium, and write                 |
-##   |         | `build/font-faces/written.json` for `koch drive`                           |
+##   | drive   | build page; run `tests/browser/suite_speech.nim` on it with recordings,    |
+##   |         | with false microphone and on phone, and on page of stretched words at each |
+##   |         | width; hold what its acts cost (`tests/browser/guard_page.nim`); run       |
+##   |         | collector on page and on control page of `koch drive` in Chromium, and     |
+##   |         | write `build/font-faces/written.json` for `koch drive`                     |
 ##   | recount | build page, and write what its acts cost to `tests/costs_page.nim`         |
 ##   |---------|----------------------------------------------------------------------------|
 ##   Exit: 0 done, 1 build or drive failed, 2 usage error.
@@ -67,7 +67,8 @@ const  #  Fix paths, tokens and names of page build and drive.
     ## Hold directory that serves page one recording, and no model.
   DEFINE_STRETCHED = "-d:tsicrepu.stretched=true"
     ## Hold flag that gives each message longer and in brackets (`app/page/words.nim`).
-  WIDTHS_STRETCHED = [2560, 1920, 1280, 390]
+  WIDTH_PHONE = 390  ## Hold width of window of phone.
+  WIDTHS_STRETCHED = [2560, 1920, 1280, WIDTH_PHONE]
     ## Hold widths of window that suite reads stretched words at: two wide screens, laptop, phone.
   HEIGHT_WINDOW = 844  ## Hold height of window of each run of suite.
   WIDTH_WINDOW = 1280  ## Hold width of window of each run on page as it ships.
@@ -395,8 +396,8 @@ proc runDrive(): int =
     microphone = "--use-file-for-fake-audio-capture=" &
         (DIRECTORY_DRIVE / FILE_SPOKEN & ".wav").absolutePath
   var is_passed = true
-  for mode in ["recordings", "refused"]:
-    if not chromium.passesSuite(page, suite, mode, WIDTH_WINDOW, [FLAG_SOUND]): is_passed = false
+  for (mode, width) in {"recordings": WIDTH_WINDOW, "refused": WIDTH_WINDOW, "short": WIDTH_PHONE}:
+    if not chromium.passesSuite(page, suite, mode, width, [FLAG_SOUND]): is_passed = false
   for mode in ["microphone", "first", "cleared", "paced", "lost", "missing", "asked"]:
     let
       root = if mode in ["missing", "asked"]: DIRECTORY_MISSING else: DIRECTORY_PAGE
