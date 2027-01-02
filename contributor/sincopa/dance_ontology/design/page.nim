@@ -45,8 +45,7 @@ body { margin: 0; padding: 2rem 1.25rem 5rem; background: var(--paper);
   color: var(--ink); font: 16px/1.6 var(--sans); }
 .page { max-width: 62rem; margin: 0 auto; }
 h1, h2, h3 { font-family: var(--serif); text-wrap: balance; }
-""" & STYLE_PATH &
-    """h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.05; margin: 0.7rem 0 0;
+h1 { font-size: clamp(1.8rem, 5vw, 2.4rem); line-height: 1.05; margin: 0.7rem 0 0;
   letter-spacing: -0.025em; font-weight: 650; }
 .top { border-bottom: 2px solid var(--ink); padding-bottom: 1.25rem;
   margin-bottom: 1.5rem; }

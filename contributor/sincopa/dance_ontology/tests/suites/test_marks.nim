@@ -6,6 +6,7 @@ import std/[json, math, options, os, strformat, strutils, tables, unittest]
 
 import ../../design/[checks, marks, parts, plain, rig_page]
 import ../../src/dance_ontology/draw/[body, geometry, pose, route, style, terms]
+from ../../design/page import document
 from ../../design/rig_page {.all.} import cardsBody, HEAD_BODY
 from ../../design/rig_recording import PATH_RIG
 import ../../tools/[bundle, title]
@@ -265,13 +266,18 @@ suite "Internal: Every page this project publishes":
         "<span aria-hidden=\"true\"> › </span>" &
         "<a href=\"" & home & "\">Dance Ontology</a></nav>"
     check toTitle("Explorer") == "Delegations › Síncopa › Dance Ontology › Explorer"
-    # Page that person uses as program shows no path over its name, by its own links or shared ones.
-    check "<h1>" & TITLE & "</h1>" in HEAD_BODY
-    check repository notin HEAD_BODY and domain notin HEAD_BODY
+    # Page that person uses as program shows no path over its name: its title alone holds steps.
+    #   Drive looks for path that script of page writes, or that stands outside `HEAD_BODY`.
+    let simulation = document(TITLE, HEAD_BODY)
+    check "<title>" & toTitle(TITLE) & "</title>" in simulation
+    check "<h1>" & TITLE & "</h1>" in simulation
+    check simulation.count(" › ") == toTitle(TITLE).count(" › ")
+    for address in [repository, domain, home]: check address notin simulation
     let explorer = folded(readFile("pages/app/index.html"), "script();", "app")
     check "<title>" & toTitle("Explorer") & "</title>" in explorer
     check "<div id=\"app\">" in explorer
-    check repository notin explorer and domain notin explorer
+    check explorer.count(" › ") == toTitle("Explorer").count(" › ")
+    for address in [repository, domain, home]: check address notin explorer
 
 
   test "viewer's prose keeps each sentence and each paragraph inside its bound":
