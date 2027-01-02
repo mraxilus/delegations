@@ -362,6 +362,27 @@ gloss by `toTokens`, where the search reads the gloss in place.
   the tag page gives the time that a person waits.
 - **Cost:** no test reads how well the gloss of a real suggestion fits what a person types.
 
+**An English word that finds nothing is read by its base form, as `volcanoes` by `volcano`.** The
+endings are those that Morphy of WordNet detaches. The table is that of `wordnet.py` of NLTK, read
+at its branch `develop` on 2027-01-02. The first form that finds something counts, and the one of
+the longest ending comes first. The report names it. Verified by `suites/test_english.nim`, over
+each word of the lists, and by `suites/test_search.nim`, against an oracle over queries of one term.
+
+- So a word that finds something finds what it did, and only an empty answer changes.
+- **Rejected: each base form of each word.** More searches find their thing so, and each lists more
+  wrong things (Confidences and searches).
+- **Rejected: a stemmer, as that of Porter.** It gives stems that are no words, as `happi` for
+  `happy` (recalled). So the lists and each gloss would need stems of their own.
+- **Cost:** a word that doubles its last letter, as `running`, or that changes inside, as `mice`,
+  keeps its form. WordNet lists such words one by one. A phrase, as `rabbit holes` in one term,
+  keeps its form too.
+- **Cost:** in a query of several terms, a word that now finds something adds to the count of terms.
+  Of 5,248 searches that put their thing first, 45 no longer do.
+- **Cost:** the index is walked again for each base form of such a word, at most three times. So a
+  plural that finds nothing takes 2 ms in the menu over 1,000 things, and 1.4 ms without. Over
+  10,000 things, it takes 9 to 11 ms, and 4 ms without. Each is the middle one of 48 searches, in
+  Chromium 158 on a Linux machine of four cores, with both pages in turn, 2027-01-02.
+
 **A query shows each resource that one of its terms finds, and the resources that meet the most
 terms come first.** The Architect ruled so (D5 c on #779). The resources that meet every term come
 first, then the resources that meet one term fewer, and so on down to one term. So a term that
@@ -897,11 +918,14 @@ answers. Each was then asked each kept search of the groups, 6,600 in all, on 20
 | Gismu alone | 57.6% | 47.2% | 0.60 |
 | The gloss too | 87.6% | 79.5% | 0.78 |
 | The gloss only where the lists lead a word nowhere | 79.7% | 70.5% | 0.68 |
-| The gloss, and word forms by a short list of endings | 90.7% | 81.6% | 1.00 |
+| The gloss, and the base form of a word that finds nothing | 89.8% | 81.5% | 0.85 |
+| The gloss, and each base form of each word, on both sides | 90.5% | 81.8% | 0.99 |
 
-No search lost its thing. Of the 20 people alone for each text, 96% find it, where 74% do by gismu
-alone. A script outside the tree counted the last two rows, and gives the first two as the tool
-does.
+No search lost its thing. Of the 20 people alone for each text, 74% find it by gismu alone, 96% with
+the gloss, and 97% with the base forms. The tool itself counted the second row and the fourth, and
+the first. A script outside the tree counted the third and the last, and gives the others as the
+tool does. With the base forms, 5.8% of the searches of groups find nothing at all, where 8.5% do
+without them (2027-01-02).
 
 Cost: the lead came from these same searches, so they cannot test it. The same maker trained the
 model that writes the gloss and the model that plays the people.
@@ -2636,10 +2660,6 @@ byte for byte, and the source of the parser differs only in `lujvo.nim` and `tan
 
 ## Open questions
 
-- **Stemming.** `files` finds nothing that `file` finds. A stemmer would widen the English, at the
-  cost of a rule that no standard of the project gives. Of the simulated searches of groups, 91%
-  would find the thing, and not 88%. Each would list 1.0 wrong things, and not 0.8 (Confidences and
-  searches).
 - **How much the gloss helps on other texts.** The searches that show its gain are those that gave
   the lead. A trial on texts and searches that no run used has to show it. #1042 holds its plan and
   its rule. It costs about $1.40 at list price, and waits for credit on the key.
