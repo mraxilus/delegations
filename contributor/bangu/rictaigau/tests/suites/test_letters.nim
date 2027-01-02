@@ -16,8 +16,10 @@
 import std/[algorithm, options, sequtils, sets, strutils, tables, unittest]
 
 import ../../tools/letters {.all.}  # `single` .e `mapped` cu na se dunda ro drata samtci
-import ../../tools/outlines
+import ../../tools/[outlines, spellings]
 import ./shapes
+
+from ricysoho/style import STYLE_TREE
 
 
 type Example = tuple[text: string, is_full: bool, shown, figure: string]
@@ -411,6 +413,35 @@ suite "Internal: Letters":
       var tables = leveledMade(1000, [800, -200, 0, 800, -200, 0, 800, 200, 0])
       for k, letter in top.toBytes16: tables["head"][42+k] = letter
       check abs(assembled("OTTO", tables).roomAbove - room) < 1e-9
+    check ".flow { font: 1em/" & $HEIGHT_LINE & " " in STYLE_TREE
+
+
+  test "Font that says which glyphs are marks takes one label for each letter, and rules show it":
+    var shapes = newSeqWith(80, SHAPE_BOX)
+    shapes[GLYPH_SPACE] = "\x0E"
+    let
+      classes = laid([number(2), number(1), number(5), number(5), number(3)])
+      gaps = laid([number(1), number(0), part(laid([number(0)])), part(laid(@[number(1)] &
+          "kern".tag & @[part(laid([number(0), number(0)]))])), part(laid([number(0)]))])
+      box = glyphMade([@[(50, 0, true), (450, 0, true), (450, 500, true)]], is_short = false)
+      base = baseMade([box])
+    var tables_base = leveledMade(1000, LEVELS_BASE)
+    for name in ["glyf", "loca", "hmtx"]: tables_base[name] = base[name]
+    tables_base["hhea"][34..35] = toBytes16(1)
+    tables_base["cmap"] = mapped(toSeq(0x21..0x7E).mapIt((it, 0)).toOrderedTable)
+    let
+      source = fontMade(has_short = false, {"CFF ": shapes.tableMade(is_named = true).table,
+          "GPOS": gaps, "GDEF": laid([number(1), number(0), part(classes), number(0), number(0),
+          number(0)]), "maxp": "\0\0\x50\0" & toBytes16(shapes.len), "hmtx": WIDTHS.mapIt(
+          it.toBytes16 & "\0\0").join & repeat("\0\0", shapes.len - WIDTHS.len)})
+      made = source.lettered(assembled("\0\1\0\0", tables_base)).tablesRead
+      spelled = spellings(GLYPHS, none((int, int)), shapes.len)
+      font = Shaper(glyphs: made["cmap"].glyphsRead(0..0x7F), rules: made["GSUB"])
+      shown = font.shaped("tavla", @FEATURES_WORD & FEATURE_SPELLED)
+    check made["maxp"].uint16At(4) == shapes.len + spelled.len
+    check made["CFF "].outlines.len == shapes.len + spelled.len
+    check shown.filterIt(it >= shapes.len).mapIt(spelled[it-shapes.len].text).join(" ") == "ta v la"
+    check font.shaped("tavla", @FEATURES_WORD).allIt(it < shapes.len)
 
 
   test "Font keeps each other table, and its sums hold":

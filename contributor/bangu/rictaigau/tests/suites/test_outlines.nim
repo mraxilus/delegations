@@ -134,7 +134,10 @@ suite "Internal: Outlines":
 
 
   test "List of any length goes into table and comes back":
-    for lengths in [newSeq[int](), @[0], @[3, 0, 5], @[200, 60], @[70_000, 1]]:
+    # pa stuzi cu ponse pa bivjetka .a re ri .a ci ri
+    #   .i ro re klani cu lamji le korbi be ri
+    for lengths in [newSeq[int](), @[0], @[3, 0, 5], @[200, 60], @[254], @[255], @[256],
+        @[65_534], @[65_535], @[65_536], @[70_000, 1]]:
       let items = lengths.mapIt(repeat('a', it))
       checkpoint $lengths
       check indexRead(".." & items.indexLaid & "X", 2) == (items, 2 + items.indexLaid.len)
@@ -146,7 +149,7 @@ suite "Internal: Outlines":
       codes = @[ENDED, coded(21, 50, 60) & call & call & ENDED, coded(21, 9, 8) & call & ENDED]
       fresh = coded(21, 5, 6) & coded(29, -107) & ENDED
       part = coded(5, 30, 40) & "\x0B"
-      (table, _) = codes.tableMade([part], is_named = true)
+      (table, _) = codes.tableMade([part], ["held", "too"], is_named = true)
       box = [-7, -300, 1200, 40_000]
       made = table.rebuilt(codes & fresh, @[part], count_new = 1, some(box))
       (tops, at_texts) = made.indexRead(made.indexRead(made[2].ord)[1])
@@ -156,5 +159,7 @@ suite "Internal: Outlines":
     check made.outlines[^1] == (coded(21, 5, 6) & coded(5, 30, 40) & ENDED).traced
     check made.shapesRead == (codes & fresh, @[part], WIDTH_NOMINAL)
     let at_names = int((parts[15] & char(15)).entriesRead[15][0])
-    check made.namesRead(at_names, 4) == @[1, 2, 391] and texts == @["z0"]
+    check made.namesRead(at_names, 4) == @[1, 2, 391 + 2] and
+        texts == @["held", "too", "z0"]
     check (parts[5] & char(5)).entriesRead[5] == box.mapIt(float(it))
+    check (parts[KEY_LINE] & char(5)).entriesRead[5] == @[-100.0]  # le cmene cu ponse re bivjetka

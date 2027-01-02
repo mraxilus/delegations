@@ -13,9 +13,6 @@ import ../../tools/spellings {.all.}  # ro cmalu fancu cu na se dunda ro drata s
 import ./shapes
 
 
-type Dot = (int, int, bool)  ## pa stuzi pe pa korbi .e lo du'u le korbi cu pagre ri
-
-
 const  # lo stodi pe le cipra
   CONTOUR_STRAIGHT: seq[Dot] = @[(10, 20, true), (110, 20, true), (110, 420, true)]
   CONTOUR_ROUND: seq[Dot] = @[(300, 0, false), (600, 300, false), (300, 600, false),
@@ -24,58 +21,10 @@ const  # lo stodi pe le cipra
     ##   .i ro xadba stuzi cu pagre to `OpenType 1.9.1, glyf` toi
   CONTOUR_MIXED: seq[Dot] = @[(200, 100, false), (300, 200, true), (200, 300, true),
       (100, 200, false)]
-  SIZE_BASE = 1000  ## le klani be lo pagbu be pa `em` ne'i le krasi be lo latmo lerfu
+  CONTOUR_TAILED: seq[Dot] = @[(0, -240, true), (80, -240, true), (80, 500, true)]
+    ## pa lerfu poi ponse pa rebla mu'a le lerfu po'u `y`
   PIECES = 16  ## le klani be lo sirji linji poi `traced` cu basti pa korcu linji ke'a
   GLYPHS_MARK = [5, 6, 9]  ## ro cpana lertarmi ne'i le cmalu cartu po'u `GDEF`
-
-
-func glyphMade(contours: openArray[seq[Dot]], is_short: bool): string =
-  ## pa lertarmi ta'i la'o gy. TrueType .gy. to `OpenType 1.9.1, glyf` toi
-  ##   .i pa stuzi cu se cusku le muvdu be fi le lidne
-  ##   .i la'e di'u cu pilno pa bivjetka .a no bivjetka va'o lo nu `is_short` cu jetnu
-  let dots = contours.toSeq.concat
-  var
-    flags, moves: array[2, string]
-    bits = dots.mapIt(ord(it[2]))
-  for side, (short, same) in [(2, 16), (4, 32)]:
-    var last = 0
-    for k, dot in dots:
-      let
-        value = if side == 0: dot[0] else: dot[1]
-        move = value - last
-      last = value
-      if is_short and move == 0: bits[k] = bits[k] or same
-      elif is_short and abs(move) < 256:
-        bits[k] = bits[k] or short or (if move > 0: same else: 0)
-        moves[side].add char(abs(move))
-      else: moves[side].add move.toBytes16
-  # pa sinxa poi se krefu cu se ciska pa roi
-  var k = 0
-  while k < bits.len:
-    var n = k
-    while is_short and n + 1 < bits.len and bits[n+1] == bits[k]: inc n
-    flags[0].add(if n > k: char(bits[k] or 8) & char(n - k) else: $char(bits[k]))
-    k = n + 1
-  var (ends, last) = ("", -1)
-  for contour in contours:
-    last += contour.len
-    ends.add last.toBytes16
-  result = contours.len.toBytes16 & repeat('\0', 8) & ends & toBytes16(3) & "..." & flags[0] &
-      moves[0] & moves[1]
-  if result.len mod 2 == 1: result.add '\0'
-
-
-func baseMade(glyphs: openArray[string], is_long = false): OrderedTable[string, string] =
-  ## ro cartu pe pa lertai poi vasru `glyphs`
-  ##   .i le lertarmi `k` cu ganra `600 + 100 * k`
-  var (loca, at) = ("", 0)
-  for glyph in glyphs.toSeq & "":
-    loca.add(if is_long: toBytes16(at shr 16) & at.toBytes16 else: toBytes16(at div 2))
-    at += glyph.len
-  {"glyf": glyphs.toSeq.join, "loca": loca, "head": repeat('\0', 18) & SIZE_BASE.toBytes16 &
-      repeat('\0', 30) & toBytes16(ord(is_long)) & "\0\0", "hhea": repeat('\0', 34) &
-      glyphs.len.toBytes16, "hmtx": toSeq(0..<glyphs.len).mapIt(toBytes16(600 + 100 * it) &
-      "\0\0").join}.toOrderedTable
 
 
 func curved(contour: seq[Dot]): seq[seq[Point]] =
@@ -121,8 +70,9 @@ func anchor(y: int): Field = part(laid([number(1), number(0), number(y)]))
   ## pa stuzi poi pa karsna cu cpana ke'a
 
 
-proc pairsMade(): string =
+proc pairsMade(is_last = false): string =
   ## pa cartu po'u `GPOS` poi ponse pa javni be lo karsna .e re javni be lo jbini
+  ##   .i le javni be lo karsna cu bavla'i le drata va'o lo nu `is_last` cu jetnu
   ##   .i le pamoi be lo jbini cu tcidu ro cpana
   ##   .i le drata cu toljundi ri
   let
@@ -131,9 +81,37 @@ proc pairsMade(): string =
     attached = laid([number(1), marks, bases, number(1),
         part(laid([number(1), number(0), anchor(20)])),
         part(laid([number(2), anchor(300), number(0)]))])
-  laid([number(1), number(0), part("SCRIPTS!"), part("FEATURES"), part(laid([(4, 0, attached),
-      (2, 0, "PAIRS ONE ."), (2, 8, "PAIRS TWO .")].mapIt(part(laid([number(it[0]),
-      number(it[1]), number(1), part(it[2])]))).listed))])
+  var lookups = @[(4, 0, attached), (2, 0, "PAIRS ONE ."), (2, 8, "PAIRS TWO .")]
+  if is_last: lookups.rotateLeft(1)
+  laid([number(1), number(0), part("SCRIPTS!"), part("FEATURES"), part(laid(lookups.mapIt(
+      part(laid([number(it[0]), number(it[1]), number(1), part(it[2])]))).listed))])
+
+
+const  # lo cmalu lertai poi cpacu lo latmo lerfu
+  BASE = baseMade([glyphMade([CONTOUR_STRAIGHT], false), glyphMade([CONTOUR_ROUND], false),
+      glyphMade([CONTOUR_TAILED], false)])
+    ## le krasi be lo latmo lerfu
+  LETTERS_BASE = {'a': 0, 'b': 1, 'y': 2}.toTable  ## le lertarmi be ro latmo lerfu pe `BASE`
+  HEIGHT_MARK = 700 + 280
+    ## le traji gapru be pa cpana lertarmi ne'i `fontPlain`
+    ##   .i ro tarmi cu dizlo `700`
+    ##   .i le cpana cu muvdu le gapru ta'i `280`
+
+
+proc fontPlain(): OrderedTable[string, string] =
+  ## ro cartu pe pa cmalu lertai poi cpacu lo latmo lerfu
+  let
+    shape = toNumber(50) & toNumber(60) & char(21) & toNumber(400) & char(6) & toNumber(640) &
+        char(7) & toNumber(-400) & char(6) & char(14)
+    classes = laid([number(2), number(1), number(5), number(5), number(3)])
+    source = ["\x0E", shape, shape, "\x0E", "\x0E", shape].tableMade(is_named = true).table
+  {"CFF ": source, "maxp": "\0\0\x50\0" & toBytes16(6),
+      "head": repeat('\0', 18) & toBytes16(1000) & repeat('\0', 16) &
+      [0, -200, 500, 700].map(toBytes16).join & repeat('\0', 10),
+      "hhea": repeat('\0', 34) & toBytes16(2),
+      "hmtx": [500, 1, 620, 2, 3, 4, 5, 6].map(toBytes16).join,
+      "GDEF": laid([number(1), number(0), part(classes), number(0), number(0), number(0)]),
+      "GPOS": pairsMade()}.toOrderedTable
 
 
 suite "Internal: Small Latin letters in a font of zbalermorna":
@@ -165,7 +143,7 @@ suite "Internal: Small Latin letters in a font of zbalermorna":
           @[CONTOUR_STRAIGHT, CONTOUR_ROUND, CONTOUR_MIXED], @[CONTOUR_ROUND & CONTOUR_ROUND &
           CONTOUR_ROUND]]:
         let
-          letter = baseMade([contours.glyphMade(is_short = true)]).drawn(0, scale)
+          letter = baseMade([contours.glyphMade(is_short = true)]).drawn(0, (scale, scale))
           code = [(-107, letter)].label(letter.width div 2, 0, 0)
           edges = code.traced(@[], @[letter.code])
           lines = contours.map(curved).concat
@@ -185,7 +163,7 @@ suite "Internal: Small Latin letters in a font of zbalermorna":
   test "Letters of one label stand side by side around their middle, and label has no width":
     let
       tables = baseMade([glyphMade([CONTOUR_STRAIGHT], false), glyphMade([CONTOUR_ROUND], false)])
-      letters = [tables.drawn(0, 0.5), tables.drawn(1, 0.5)]
+      letters = [tables.drawn(0, (0.5, 0.5)), tables.drawn(1, (0.5, 0.5))]
       parts = letters.mapIt(it.code)
       code = [(-107, letters[0]), (-106, letters[1]), (-107, letters[0])].label(1000, 900, 353)
       edges = code.traced(@[], parts)
@@ -218,7 +196,14 @@ suite "Internal: Small Latin letters in a font of zbalermorna":
       check made.uint16At(8) == 0
       check made[made.uint16At(10) ..< made.uint16At(10) + 8] == "CLASSES!"
       check made.uint16At(at) == 1 and made.uint16At(at + 2) == 1
-      check made.covered(at + made.uint16At(at + 6)) == GLYPHS_MARK
+      let
+        list = at + made.uint16At(at + 6)
+        ranges = toSeq(0..<made.uint16At(list + 2)).mapIt(list + 4 + 6 * it)
+      check made.coverageRead(list) == GLYPHS_MARK
+      var place = 0
+      for range in ranges:
+        check made.uint16At(range + 4) == place  # le stuzi be le pamoi lertarmi ne'i le liste
+        place += made.uint16At(range + 2) - made.uint16At(range) + 1
 
 
   test "Gaps that read every mark skip new glyphs alone, and no other rule changes":
@@ -240,38 +225,55 @@ suite "Internal: Small Latin letters in a font of zbalermorna":
 
 
   test "Highest mark stands at its own top, moved as far as its anchor moves":
-    check pairsMade().raised([0.0, 0, 0, 0, 0, 100]) == float(100 + 300 - 20)
+    for is_last in [false, true]:
+      check is_last.pairsMade.raised([0.0, 0, 0, 0, 0, 100]) == float(100 + 300 - 20)
 
 
   test "Font that grows keeps each old glyph, and each label stands over the middle of its own":
+    let source = fontPlain()
+    var tables = source
+    tables.grown(BASE, LETTERS_BASE, [(1, "ab"), (2, "b")])
     let
-      shape = toNumber(50) & toNumber(60) & char(21) & toNumber(400) & char(6) & toNumber(640) &
-          char(7) & toNumber(-400) & char(6) & char(14)
-      base = baseMade([glyphMade([CONTOUR_STRAIGHT], false), glyphMade([CONTOUR_ROUND], false)])
-      classes = laid([number(2), number(1), number(5), number(5), number(3)])
-      (source, _) = ["\x0E", shape, shape, "\x0E", "\x0E", shape].tableMade(is_named = true)
-    var tables = {"CFF ": source, "maxp": "\0\0\x50\0" & toBytes16(6),
-        "head": repeat('\0', 18) & toBytes16(1000) & repeat('\0', 16) &
-        [0, -200, 500, 700].map(toBytes16).join & repeat('\0', 10),
-        "hhea": repeat('\0', 34) & toBytes16(2),
-        "hmtx": [500, 1, 620, 2, 3, 4, 5, 6].map(toBytes16).join,
-        "GDEF": laid([number(1), number(0), part(classes), number(0), number(0), number(0)]),
-        "GPOS": pairsMade()}.toOrderedTable
-    tables.grown(base, {'a': 0, 'b': 1}.toTable, [(1, "ab"), (2, "b")])
+      drawing = tables["CFF "].outlines
+      bounds = drawing[6..^1].mapIt((it.mapIt(it.b.x).min, it.mapIt(it.b.x).max,
+          it.mapIt(it.b.y).min, it.mapIt(it.b.y).max))
     check tables["maxp"].uint16At(4) == 8 and tables["hhea"].uint16At(34) == 8
-    check tables["hmtx"] == [500, 1, 620, 2, 620, 3, 620, 4, 620, 5, 620, 6, 0, 0, 0,
-        0].map(toBytes16).join
-    let drawing = tables["CFF "].outlines
-    check drawing.len == 8 and drawing[0..5] == source.outlines
-    for glyph in [6, 7]:
-      let
-        xs = drawing[glyph].mapIt(it.b.x)
-        low = drawing[glyph].mapIt(it.b.y).min
-      check xs.min < 310 and xs.max > 310 and abs(xs.min + xs.max - 620) < 100
-      # ro pu tarmi cu dizlo `700`
-      #   .i le cpana cu muvdu le gapru ta'i `280`
-      check low > float(700 + 280)
-      check drawing[glyph].mapIt(it.b.y).max <= float(tables["head"].int16At(42))
-    check tables["head"].int16At(38) == -200
+    check drawing.len == 8 and drawing[0..5] == source["CFF "].outlines
+    for (left, right, low, _) in bounds:
+      check left < 310 and right > 310 and abs(left + right - 620) < 100
+      check low > float(HEIGHT_MARK)
     check tables["GDEF"].classRead(6) == 3 and tables["GDEF"].classRead(7) == 3
     check tables["GPOS"] == pairsMade().filtered
+
+    # le tanxe be ro lertarmi cu vasru le cnino ji'a ne'i ro cartu poi cusku ri
+    let
+      (lefts, right) = (bounds.mapIt(int(floor(it[0]))), int(ceil(bounds.mapIt(it[1]).max)))
+      box = [min(0, lefts.min), -200, max(500, right), int(ceil(bounds.mapIt(it[3]).max))]
+      (tops, _) = tables["CFF "].indexRead(tables["CFF "].indexRead(4)[1])
+    check toSeq(0..3).mapIt(tables["head"].int16At(36 + 2 * it)) == box
+    check tops[0].entriesRead[5] == box.mapIt(float(it))
+    check [12, 14, 16].mapIt(tables["hhea"].int16At(it)) == [min(0, lefts.min), -right, right]
+    check tables["hmtx"] == (@[500, 1, 620, 2, 620, 3, 620, 4, 620, 5, 620, 6] & @[0, lefts[0], 0,
+        lefts[1]]).map(toBytes16).join
+
+
+  test "Label with a tail stands clear of the highest mark under it":
+    var tables = fontPlain()
+    tables.grown(BASE, LETTERS_BASE, [(1, "y")])
+    check tables["CFF "].outlines[6].mapIt(it.b.y).min > float(HEIGHT_MARK)
+
+
+  test "Label wider than its glyph takes narrower letters, which stand as high as the others":
+    # ro cmima cu vasru le ni le xinmo cu ganra kei .e le porsi be le ni cinla
+    #   .i pa lertarmi poi se cmalu ke'a cu ganra `620`
+    const rows = [("b", 450, 0), ("bb", 1150, 0), ("abb", 1815, 1), ("bbb", 1850, 2)]
+    var tables = fontPlain()
+    tables.grown(BASE, LETTERS_BASE, rows.mapIt((1, it[0])))
+    let drawing = tables["CFF "].outlines
+    for k, (text, width, level) in rows:
+      checkpoint text
+      let
+        xs = drawing[6+k].mapIt(it.b.x)
+        wanted = float(width) * SHARE_SPELLED * SQUEEZES[level]
+      check abs(xs.max - xs.min - wanted) < 3
+      check drawing[6+k].mapIt(it.b.y).max == drawing[6].mapIt(it.b.y).max  # le traji cu du `b`

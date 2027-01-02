@@ -166,3 +166,11 @@ suite "Internal: Settings":
     for font in Font:
       let text = TEXT_FIRST.written(CHOICES_FIRST, CHOICES_FIRST.picked(Action.Font, $font))
       for other in Font: check (other.lined in text) == (other == font)
+
+
+  test "Text holds line for small Latin letters only once person asked for them":
+    let chosen = CHOICES_FIRST.picked(Action.Spelling, ON)
+    check LINE_SPELLING notin TEXT_FIRST
+    check LINE_SPELLING in TEXT_FIRST.written(CHOICES_FIRST, chosen)
+    check LINE_SPELLING notin TEXT_FIRST.written(CHOICES_FIRST, chosen).written(chosen,
+        CHOICES_FIRST)
