@@ -56,13 +56,12 @@ Only a doc comment of `suites/test_build.nim` names the folder, where it quotes 
 Verified by `suites/test_build.nim`, which copies a project under 34 folder names: the old name, the
 new one and 32 seeded names.
 
-**The profiler `tallier`, the settings of `tailor` and the save of `glazier` come from the same clone,
-at the same commit.** Atlas takes one package from one repository, so two requirements on this repository find
-no release that suits both. So `nim.cfg` names the folders `contributor/common/glazier`,
-`contributor/common/tailor` and `contributor/common/tallier` of the clone, and `rictadni.nimble`
-names the parser alone. That Atlas
-finds no such release is verified by hand with `atlas install`, 2026-12-25. Cost: the pin of one
-moves the others.
+**The profiler `tallier`, the settings of `tailor` and the save of `glazier` come from the same
+clone, at the same commit.** Atlas takes one package from one repository, so two requirements on
+this repository find no release that suits both. So `nim.cfg` names the folders
+`contributor/common/glazier`, `contributor/common/tailor` and `contributor/common/tallier` of the
+clone, and `rictadni.nimble` names the parser alone. That Atlas finds no such release is verified by
+hand with `atlas install`, 2026-12-25. Cost: the pin of one moves the others.
 
 - Origin: this repository on GitHub, `https://github.com/mraxilus/delegations`, in the folder
   `contributor/bangu/ricysoho`. The commit is `3bf6ab6792327ac7b9a133a7ad94b51859a1c684` of
@@ -2189,27 +2188,27 @@ in the place of the index. Where the system refuses one step, `tagger` names its
 
 - Both programs also read whether their own output arrived, and exit 1 where it did not. So
   `tagger show > copy` never leaves a cut copy with no word of it.
-- The file keeps its rights, its owner, its group, its other names and its attributes. Where a rename
-  would lose one of them, `glazier` writes the new text over the old file instead. Cost: a run that
-  reads the index at that moment can meet a part of each text.
+- The file keeps its rights, its owner, its group, its other names and its attributes. Where a
+  rename would lose one of them, `glazier` writes the new text over the old file instead. Cost: a
+  run that reads the index at that moment can meet a part of each text.
 - A file that the person may not write is refused, also where they may write its folder.
 - A link stays a link, and the file that it names is saved. A link into a folder that does not
   exist is refused, as where the disk that holds the index is not there.
-- A pipe, a device or a folder at the path is refused. `glazier` would give its bytes to a device, as
-  `/dev/null`, which keeps none, and would wait at a pipe that nobody reads.
+- A pipe, a device or a folder at the path is refused. `glazier` would give its bytes to a device,
+  as `/dev/null`, which keeps none, and would wait at a pipe that nobody reads.
 - Cost: a save waits for the disk itself, and for the folder that holds the file (Figures).
 - Cost: a program that is killed in a save leaves the second file, as `glazier_1.part`.
 - Rejected: the flag `-d:nimPreviewCheckedFlush`. In `nim.cfg` it reaches the page too, and
   `pga_benchmark` found that it renames symbols there.
-- Rejected: a save of its own, which this project had. The shared one keeps more of the old file, and
-  its tests refuse each call to the system in turn.
+- Rejected: a save of its own, which this project had. The shared one keeps more of the old file,
+  and its tests refuse each call to the system in turn.
 
 Verified by `suites/test_saves.nim`, over 64 pairs of a length and a bound past which the system
 refuses bytes. `suites/test_tagger.nim` and `suites/test_suggester.nim` drive both programs under
 such a bound. Verified by hand on 2026-12-31, on a disk of 64 KiB with no byte left. The tests of
 the owner and the group need root, and skip elsewhere. The suite of `glazier` holds the answers of
-`fsync` and `fclose`, which such a bound never refuses. **Unverified:** a disk over a network, a loss
-of power, and Windows, for which `nim check` alone ran here.
+`fsync` and `fclose`, which such a bound never refuses. **Unverified:** a disk over a network, a
+loss of power, and Windows, for which `nim check` alone ran here.
 
 **Runs that change one index take turns, so each keeps what the others changed.** Without a turn,
 two runs read one index, and the last rename drops the change of the other. The wait for the disk
