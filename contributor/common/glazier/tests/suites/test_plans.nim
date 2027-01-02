@@ -532,10 +532,14 @@ suite "Internal: Plans":
           rand(2..40), Place(x: rand(-32_000..51_200) / 64, y: rand(-25_600..38_400) / 64)
         )
       var plan: Plan
-      for frame in 0..4:
-        # It stays as near to window as line may run uncut.
-        let (across, down) = (rand(-300..300), rand(-200..200) * rand(1))
+      for frame in 0..5:
+        # It stays as near to window as line may run uncut, or stands still while its cut changes.
+        let
+          slides = ord(frame > 2)
+          (across, down) = (rand(-300..300) * slides, rand(-200..200) * rand(slides))
+          (wide, high) = (sample([WIDTH, 40, 150]), sample([HEIGHT, 30, 90]))
         plan.begin(1, (WIDTH, HEIGHT))
+        plan.beginCut (0.0, 0.0, float(wide), float(high))
         let moved = points.mapIt(Place(x: it.x + float(across), y: it.y + float(down)))
         if is_inside:
           plan.addInside(moved, INK)
@@ -546,10 +550,14 @@ suite "Internal: Plans":
             Patch(width: WIDTH, height: HEIGHT), moved, thick, 4, is_closed, ink,
             if thick <= 1: alpha else: 1
           )
+        plan.endCut
+        for i, share in ink.mpairs:
+          if i mod WIDTH >= wide or i div WIDTH >= high: share = 0
         checkpoint &"{points} by {across}, {down}, {thick} thick, closed: {is_closed}"
         if plan.steps.len > 0: check @(plan.shown(Stay.Moving)) == ink.mapIt(int(it))
         else: check ink.allIt(it == 0)
         plan.clean
+        plan.endFrame
 
 
   test "a line that slides is inked only where it comes into sight":
@@ -580,21 +588,39 @@ suite "Internal: Plans":
       check count(-1_500) in second + 1 .. second + 6
 
 
-  test "a line that changes in each frame is inked only as far as it shows":
+  test "a line that changes in each frame is inked only as far as it shows, and so is its outline":
     var
       plan: Plan
       ranks: seq[int]
     for frame in 0..9:
+      let points = (-50..50).mapIt(
+        Place(x: 30 * float(it), y: float(110 + it * (it + frame) mod 9))
+      )
       plan.begin(1, (WIDTH, HEIGHT))
       plan.beginCut (100.0, 100.0, 20.0, 20.0)
+      for thickness in [4.0, 1.5]: plan.addLine(points, INK, thickness)
+      plan.endCut
+      plan.clean
+      plan.endFrame
+      ranks.add plan.stores[Stay.Moving].rank
+    check ranks == toSeq(1..10).mapIt(2 * it)  # It is one small tile for each, and no block.
+
+
+  test "a line that comes back after a pause is new, so the plan recalls none for good":
+    var
+      plan: Plan
+      ranks: seq[int]
+    for (turn, left) in [(1, 100.0), (2, 100.0), (3, 100.0), (1, 160.0)]:
+      plan.begin(1, (WIDTH, HEIGHT))
+      plan.beginCut (left, 100.0, 20.0, 20.0)
       plan.addLine(
-        (-50..50).mapIt(Place(x: 30 * float(it), y: float(110 + it * (it + frame) mod 9))), INK
+        (-50..50).mapIt(Place(x: 30 * float(it), y: float(110 + it * (it + turn) mod 9))), INK
       )
       plan.endCut
       plan.clean
       plan.endFrame
       ranks.add plan.stores[Stay.Moving].rank
-    check ranks == toSeq(1..10)  # It is one small tile each time, and no block around it.
+    check ranks == [1, 2, 3, 4]
 
 
   test "a line that fills several pages of ink is inked once or twice as it slides, and no more":
@@ -672,7 +698,7 @@ suite "Internal: Plans":
     plan.addLine([Place(x: -9e5, y: 900), Place(x: 9e5, y: 900)], INK, 16_000)
     check plan.quads.mapIt(int(it.box[2] - it.box[0]) * int(it.box[3] - it.box[1])).foldl(a + b) ==
         2_880 * 1_800
-    for (thickness, miter, words) in [(1e13, 4.0, "Line must have"), (4.0, 1e13, "Joint must")]:
+    for (thickness, miter, words) in [(1e300, 4.0, "Line must have"), (4.0, 1e300, "Joint must")]:
       var said = ""
       try: plan.addLine([Place(x: 9, y: 9), Place(x: 90, y: 9)], INK, thickness, miter)
       except AssertionDefect as failed: said = failed.msg
