@@ -79,6 +79,7 @@ type  #  Define where panel stands, and what it takes, gives and keeps.
     top, height: float  ## Hold how far its rows went, and how tall they are.
     is_grown: bool  ## Tell whether last frame laid them by other height.
     left, right, x, y, foot: float  ## Hold edges of flow, its place, and foot of its row.
+    list: FrameLaid  ## Hold box of list that stays over controls, of no height where it scrolls.
 
 
 func place*(size: windows.Extent): Placed =
@@ -401,6 +402,7 @@ proc draw*(panel: var Panel; window: Window; frame: FrameLaid; shown: Shown): As
       top = (if is_split: panel.y else: frame.y)
       rows: FrameLaid = (frame.x, top, frame.width, frame.y + frame.height - top)
       height_last = panel.height
+    panel.list = (frame.x, frame.y, frame.width, top - frame.y)
     panel.controls.part("controls", rows, height_last, panel.top):
       panel.pane.cut(rows):
         panel.begin(rows, rows.y - panel.top + (if is_split: GAP else: EDGE))
@@ -414,6 +416,21 @@ proc draw*(panel: var Panel; window: Window; frame: FrameLaid; shown: Shown): As
   panel.controls.finish
   if panel.controls.isDragCut: result.is_turned = true
   window.draw(panel.pane)
+
+
+proc take*(panel: var Panel; window: Window; event: Event): bool =
+  ## Take event of window, and tell whether panel has it.
+  ##   Wheel over fixed list scrolls controls under it, as on page, where both stand in one part.
+  ##     So its turn goes on to margin of their box, where no control is that could light up.
+  ##     Part of its own over list would share that way, yet it would take stop of Tab.
+  var event = event
+  if event.kind.toEventKind == EventKind.MouseWheel:
+    let
+      (list, foot) = (panel.list, panel.list.y + panel.list.height)
+      (x, y) = (float(event.wheel.mouse_x), float(event.wheel.mouse_y))
+    if x >= list.x and x < list.x + list.width and y >= list.y and y < foot:
+      (event.wheel.mouse_x, event.wheel.mouse_y) = (cfloat(list.x + 1), cfloat(foot + 1))
+  panel.controls.take(window, event)
 
 
 func isMoving*(panel: Panel): bool = panel.is_grown or panel.controls.isMoving

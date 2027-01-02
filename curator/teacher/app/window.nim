@@ -103,8 +103,9 @@ proc showTitle(window: Window, milliseconds = none(float)) =
 proc measureAgain() =
   ## Forget time of each frame so far, and take that of next ones where window plays.
   ##   Times alone are taken, since counts slow what they count (`costs.nim`).
+  ##   Panel keeps its figures, so person who pauses can read them; pick alone drops them.
   TALLY_WINDOW.stop
-  (SEEN.seconds_title, SEEN.figures) = (0.0, none(TimesFrame))
+  SEEN.seconds_title = 0
   if not SEEN.is_paused: TALLY_WINDOW.start(is_counting = false)
 
 
@@ -142,7 +143,9 @@ proc restore(chosen: Picks) =
   SEEN.turns.setLen(0)
   PICKED.put(chosen)
   turnColours(PICKED.turn)
-  if PICKED.revision != revision: measureAgain()
+  if PICKED.revision == revision: return
+  SEEN.figures = none(TimesFrame)
+  measureAgain()
 
 
 proc pick(chosen: Picks) =
@@ -163,6 +166,12 @@ proc switchMotion(is_paused: bool) =
   measureAgain()
 
 
+proc speak(language: Language) =  # Choice among languages.
+  ## Show words of this language from next frame on, those of title too.
+  if language != SEEN.language: SEEN.seconds_title = SECONDS_TITLE
+  SEEN.language = language
+
+
 proc settingsNow(): Kept =
   ## Read each setting as window shows it; panel of page stands nowhere here.
   result = KEPT_FIRST
@@ -178,7 +187,7 @@ proc showSettings(kept: Kept, is_act: bool, extent: settings.Extent) =
   if is_act: pick(picks) else: restore(picks)
   if kept.isOn(Setting.Motion) == SEEN.is_paused: switchMotion(not SEEN.is_paused)
   for language in Language:  # Choice among languages.
-    if $language == kept.values[Setting.Speech]: SEEN.language = language
+    if $language == kept.values[Setting.Speech]: language.speak
 
 
 proc answer(asked: Asked) =
@@ -186,26 +195,29 @@ proc answer(asked: Asked) =
   if asked.place.isSome:
     PICKED.turnTo(asked.place.get)
     turnColours(PICKED.turn)
-  if asked.is_turned: recordUndo(PICKED.now)
+  if asked.is_turned: endActUndo()
   if asked.picks.isSome: pick(asked.picks.get)
   if asked.is_switched: switchMotion(not SEEN.is_paused)
-  if asked.language.isSome: SEEN.language = asked.language.get  # Choice among languages.
+  if asked.language.isSome: asked.language.get.speak  # Choice among languages.
   if asked.way.isSome: goUndo(asked.way.get)
 
 
 proc take(window: Window, panel: var Panel, event: Event) =
   ## Do what person asks by one event.
   ##   Key that person set goes before control in focus, as on page.
-  ##   Wheel over panel scrolls it, and turns colours elsewhere.
+  ##   Wheel over panel scrolls its controls, and turns colours elsewhere.
   let kind = event.kind.toEventKind
   if kind != EventKind.MouseMotion: SEEN.is_asked = true  # Panel says itself what pointer changes.
   case kind
   of EventKind.KeyDown:
+    turnKeyUndo(is_down = true)
     if takeKeySettings(window, event.key, SEEN.language): return
     if takeKeyUndo(event.key): return
-  of EventKind.KeyUp, EventKind.WindowFocusLost: endKeySettings()
+  of EventKind.KeyUp, EventKind.WindowFocusLost:
+    endKeySettings()
+    turnKeyUndo(is_down = false)
   else: discard
-  if panel.controls.take(window, event): return
+  if panel.take(window, event): return
   case kind
   of EventKind.Quit: SEEN.is_open = false
   of EventKind.MouseWheel: turnWheel(float(event.wheel.y))

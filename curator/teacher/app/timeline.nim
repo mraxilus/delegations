@@ -42,9 +42,14 @@ func isRedoable*(timeline: Timeline): bool = timeline.at < timeline.bound - 1
   ## Tell whether step stands after it.
 
 
+func isAt*(timeline: Timeline, picks: Picks): bool =
+  ## Tell whether picks are those of step at cursor, so no act came since.
+  timeline.steps[timeline.slot(timeline.at)] == picks
+
+
 func record*(timeline: var Timeline, picks: Picks) =
   ## Take new step after one that page shows; same picks again are no step.
-  if timeline.steps[timeline.slot(timeline.at)] == picks: return
+  if timeline.isAt(picks): return
   if timeline.at == STEPS_MAX - 1: timeline.first = timeline.slot(1)  # Oldest step goes.
   else: inc timeline.at
   timeline.steps[timeline.slot(timeline.at)] = picks
