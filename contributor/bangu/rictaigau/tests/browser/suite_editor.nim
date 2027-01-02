@@ -2073,6 +2073,18 @@ proc quotesSeenFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "out[words.length === 1 ? 0 : 1]++; }); return out; })(#)".}
   ## le klani be ro zo lu poi se viska gi'e ponse pa pagbu po'o ku'o .e le klani be ro drata zo lu
   ##     poi se viska ku'o .e le klani be ro pagbu poi se viska gi'e kunti
+proc framesWatched(frame: JsObject) {.importjs: "(function(f) { " &
+    "var w = f.contentWindow, d = f.contentDocument, ask = w.requestAnimationFrame; " &
+    "var look = function() { return Array.from(d.querySelectorAll('.editor .unit'))" &
+    ".map(function(u) { return u.className + u.childElementCount; }).join(); }; " &
+    "w.WATCHED = { frames: 0, changed: 0, free: function() { w.requestAnimationFrame = ask; } }; " &
+    "w.requestAnimationFrame = function(run) { return ask.call(w, function(t) { " &
+    "var was = look(); run(t); w.WATCHED.frames++; " &
+    "if (look() !== was) w.WATCHED.changed++; }); }; })(#)".}
+  ## kancu ro nu pixra .e ro nu pixra poi le gunka be ke'a cu galfi su'o pagbu
+proc framesFreed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
+    "var w = f.contentWindow.WATCHED; w.free(); return [w.frames, w.changed]; })(#)".}
+  ## dunda re namcu pe `framesWatched` gi'e fanmo ri
 proc railsLitFramed(frame: JsObject): seq[int] {.importjs: "(function(f) { " &
     "var d = f.contentDocument, lit = {}, out = [0, 0, 0]; " &
     "d.querySelectorAll('.editor .unit i[data-b]').forEach(function(n) { " &
@@ -8877,6 +8889,19 @@ proc screenTested(editor: JsObject, is_refused: bool) {.async.} =
         "page shows; got `" & $parts.filterIt(it notin fresh) & "`"
   page.documentElement.style.overflowAnchor = ""
   ended "Option turns each quotation in view, one in each frame, and keeps line of caret"
+
+  # ro nu gunka poi cnino ro pagbu na cmima lo nu pixra to `loadLater` .e `#1489` toi
+  #   .i ki'u bo le gunka .e le pixra da'i cu sumji lo zmadu be `8.33 ms`
+  for action in [Action.Glosses, Action.Bars, Action.Quotes]:
+    for _ in 0..<2:
+      frame.framesWatched
+      page.getElementById("editor").keyed(cstring(codeFirst(action)), "", true, false)
+      await frame.stilled
+      await frame.settledFramed
+      let watched = frame.framesFreed
+      expectThat watched[0] >= COUNT_LOOKED_LEAST and watched[1] == 0, "no frame after switch of " &
+          $action & " changes part itself; got `" & $watched & "`"
+  ended "Each step after switch runs between two frames, and no frame runs one"
   (frame.style.width, frame.style.height) = (cstring(WIDTH_PHONE), cstring(HEIGHT_PHONE))
   frame.contentWindow.viewLowered(0.0, HEIGHT_FRAME)
   await frame.stilled
