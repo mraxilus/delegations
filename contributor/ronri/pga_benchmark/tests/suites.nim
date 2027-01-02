@@ -8,8 +8,8 @@
 when compileOption("profiler"): import std/nimprof
 
 import std/[
-  algorithm, compilesettings, importutils, json, macros, math, options, os, random, sequtils,
-  strutils, tables, unittest,
+  algorithm, compilesettings, importutils, json, macros, math, options, os, osproc, random,
+  sequtils, strutils, tables, unittest,
 ]
 from std/unicode import runeLen
 
@@ -17,7 +17,7 @@ import tallier except Gap, Row, Tally  # Names of `gaps.nim`, `rows.nim` and `tr
 
 import ../src/pga_benchmark
 import ../src/pga_benchmark/[
-  bound, cells, changes, definitions, dense, files, gaps, guard, head, inspector, markdown,
+  bound, cells, changes, clock, definitions, dense, files, gaps, guard, head, inspector, markdown,
   measurements, model, notes, proposals, report, trace,
 ]
 import ../src/pga_benchmark/pages/[
@@ -25,13 +25,15 @@ import ../src/pga_benchmark/pages/[
   search, shell, worded, words,
 ]
 from ../src/pga_benchmark/evaluations {.all.} import
-  algebrasEvaluated, buildCosts, Candidate, checkClaims, chosen, compareNan, compileCost, CostBuild,
-  digestEdits, ENTRY_LIBRARY, functionsChanged, pairTimes, prepareBase, prepareCopy, readLibrary,
-  Reason, RUNS_EVALUATION, termsSorted, Toolchain
+  algebrasEvaluated, buildCosts, Candidate, checkClaims, chosen, clocksApart, compareNan,
+  compileCost, CostBuild, digestEdits, ENTRY_LIBRARY, functionsChanged, PAIRS_STEADY, pairTimes,
+  prepareBase, prepareCopy, readLibrary, Reason, RUNS_EVALUATION, termsSorted, Toolchain
 from ../src/pga_benchmark/batches {.all.} import
-  BATCHES, isCountingProved, LUT_ROUTINE_BY_ROUND, nodeFigure, nodeMeasurand, Round, SUM_ROUND,
-  TALLY_ROUNDS
+  BATCHES, isCountingProved, LUT_ROUTINE_BY_ROUND, nodeFigure, nodeMeasurand, Round, runBatches,
+  SUM_ROUND, TALLY_ROUNDS
 from ../src/pga_benchmark/catalogue {.all.} import isTypingSound
+from ../src/pga_benchmark/clock {.all.} import
+  CLOCK_RESTED, CYCLES_MULTIPLY, READINGS_LEAST, READINGS_MOST, rest, STEPS_CHAIN
 from ../src/pga_benchmark/inspect {.all.} import
   keyLibrary, keyReference, keyedCatalogue, stemLibrary
 from ../src/pga_benchmark/inspector {.all.} import countsFolded, DEPTH_CALLS_MOST
@@ -71,6 +73,7 @@ const  # Name library checkout and sources suites read, and floors that laws hol
     else: 1
     ## Bound count of reference functions own nimcache holds at pin, which optimality law must read.
     ##   Fewer means guard skips one, or reference turned template; either moves floor by choice.
+  FLOOR_TYPES_SIZED = 50  ## Bound least types that reader of C sizes in two files of this build.
   FLOOR_ROWS_BOUND =
     when DIMENSIONS == 4 and IS_RIGID: 107
     elif DIMENSIONS == 5 and IS_CONFORMAL: 130
@@ -520,50 +523,117 @@ suiteInProc "Internal: Measurements":
       else:
         check p.typed.card == 0
 
-  test "every pool starts on cache line":
+  test "every pool starts at start of page, and results start half page on":
     # Pool off line puts 128-byte multivector across three lines, not two. It puts typed object
     #   across lines in other patterns. So library and reference read different layouts.
-    template heldToLine(pool: untyped) =
-      ## Hold pool to start on cache line.
-      checkpoint astToStr(pool) & " starts at " & $(cast[uint](addr pool[0]) mod 64)
-      check cast[uint](addr pool[0]) mod 64 == 0  # first object starts on line
-    heldToLine(POOL_GENERAL)
-    heldToLine(POOL_GRADED[0])
-    heldToLine(POOL_SCALAR)
+    # Distance of results from operands moved time of one build from run to run (`Results`).
+    template heldToPage(pool: untyped) =
+      ## Hold pool to start at start of page.
+      checkpoint astToStr(pool) & " starts at " & $(cast[int](addr pool[0]) mod BYTES_PAGE)
+      check cast[int](addr pool[0]) mod BYTES_PAGE == 0  # first object starts page
+    var
+      scalars {.noinit.}: Results[float]
+      odd {.noinit.}: byte  # Moves stack, so next one starts on page by its type alone.
+      whole {.noinit.}: Results[Multivector]
+    checkpoint $cast[uint](addr odd)
+    check cast[int](addr scalars.elements) mod BYTES_PAGE == BYTES_PAGE div 2  # narrowest result
+    check cast[int](addr whole.elements) mod BYTES_PAGE == BYTES_PAGE div 2  # widest result
+    heldToPage(POOL_GENERAL)
+    heldToPage(POOL_GRADED[0])
+    heldToPage(POOL_SCALAR)
     when declared(POOL_POINT):
-      heldToLine(POOL_POINT)
-      heldToLine(POOL_LINE)
-      heldToLine(POOL_MOTOR)
-      heldToLine(POOL_POINT_WIDENED)
-      heldToLine(POOL_LINE_WIDENED)
-      heldToLine(POOL_MOTOR_WIDENED)
-      heldToLine(POOL_MOTOR_TYPED)
+      heldToPage(POOL_POINT)
+      heldToPage(POOL_LINE)
+      heldToPage(POOL_MOTOR)
+      heldToPage(POOL_POINT_WIDENED)
+      heldToPage(POOL_LINE_WIDENED)
+      heldToPage(POOL_MOTOR_WIDENED)
+      heldToPage(POOL_MOTOR_TYPED)
     when declared(POOL_PLANE):
-      heldToLine(POOL_PLANE)
-      heldToLine(POOL_PLANE_WIDENED)
+      heldToPage(POOL_PLANE)
+      heldToPage(POOL_PLANE_WIDENED)
     when declared(POOL_POINTROUND):
-      heldToLine(POOL_POINTROUND)
-      heldToLine(POOL_DIPOLE)
-      heldToLine(POOL_CIRCLE)
-      heldToLine(POOL_POINTROUND_WIDENED)
-      heldToLine(POOL_DIPOLE_WIDENED)
-      heldToLine(POOL_CIRCLE_WIDENED)
+      heldToPage(POOL_POINTROUND)
+      heldToPage(POOL_DIPOLE)
+      heldToPage(POOL_CIRCLE)
+      heldToPage(POOL_POINTROUND_WIDENED)
+      heldToPage(POOL_DIPOLE_WIDENED)
+      heldToPage(POOL_CIRCLE_WIDENED)
     when declared(POOL_SPHERE):
-      heldToLine(POOL_SPHERE)
-      heldToLine(POOL_SPHERE_WIDENED)
+      heldToPage(POOL_SPHERE)
+      heldToPage(POOL_SPHERE_WIDENED)
     when declared(POOL_POINTFLAT):
-      heldToLine(POOL_POINTFLAT)
-      heldToLine(POOL_LINEFLAT)
-      heldToLine(POOL_POINTFLAT_WIDENED)
-      heldToLine(POOL_LINEFLAT_WIDENED)
+      heldToPage(POOL_POINTFLAT)
+      heldToPage(POOL_LINEFLAT)
+      heldToPage(POOL_POINTFLAT_WIDENED)
+      heldToPage(POOL_LINEFLAT_WIDENED)
     when declared(POOL_PLANEFLAT):
-      heldToLine(POOL_PLANEFLAT)
-      heldToLine(POOL_PLANEFLAT_WIDENED)
+      heldToPage(POOL_PLANEFLAT)
+      heldToPage(POOL_PLANEFLAT_WIDENED)
 
 
   test "summarise reads median and minimum per object":
-    check summarise([300'i64, 100, 200], 100) == (median: 2.0, minimum: 1.0)  # odd count
-    check summarise([400'i64, 100, 300, 200], 100) == (median: 2.5, minimum: 1.0)  # even count
+    check summarise([300.0, 100, 200], 100) == (median: 2.0, minimum: 1.0)  # odd count
+    check summarise([400.0, 100, 300, 200], 100) == (median: 2.5, minimum: 1.0)  # even count
+
+
+  test "time of same cycles reads same at every clock, and as wall time at clock of times":
+    for clock in [2.0, 3.58, 3.88, CLOCK_TIMES]:
+      let cycles = 1000.0
+      check abs(nsSteady(cycles / clock, clock) - cycles / CLOCK_TIMES) < 1e-9  # clock drops out
+    check nsSteady(250.0, CLOCK_TIMES) == 250.0  # nothing to restate
+
+
+  test "core rests until clock is back, and as long as it may where clock never comes":
+    proc scripted(clocks: seq[float]): proc (): float =
+      ## Read clocks given in turn, then last one for ever.
+      var index = -1
+      result = proc (): float =
+        index = min(index + 1, clocks.high)
+        clocks[index]
+
+    const (high, low) = (3.88, 3.58)
+    var clock_rested = Inf
+    check rest(scripted(@[high]), clock_rested) == READINGS_MOST  # first rest finds clock of host
+    check clock_rested == high
+    for (clocks, count, clock) in [
+      (@[high], READINGS_LEAST, high),  # light loop came before
+      (low.repeat(50) & high, 50 + READINGS_LEAST, high),  # heavy loop came before
+      (high.repeat(40) & @[0.9, high], READINGS_LEAST, high),  # one low reading is interrupt
+      (high.repeat(40) & @[low, low, high], 42 + READINGS_LEAST, high),  # clock fell late
+      (@[high * 0.99], READINGS_LEAST, high),  # clock moved within bound, and no rest follows it
+      (@[high + 0.1], READINGS_LEAST, high + 0.1),  # host raised clock
+      (@[high], READINGS_MOST, high),  # and lowered it again
+    ]:
+      checkpoint $clocks.len & " readings given"
+      check rest(scripted(clocks), clock_rested) == count
+      check clock_rested == clock
+    check rest(scripted(3.7.repeat(READINGS_LEAST) & low), clock_rested) == READINGS_MOST
+    check clock_rested == low  # host lowered clock for long, and last readings give it
+    check rest(scripted(@[low]), clock_rested) == READINGS_LEAST
+    check rest(scripted(@[high]), clock_rested) == READINGS_LEAST
+    check clock_rested == high  # clock came back, so next rest waits for it again
+
+
+  test "longest rest outlasts low clock, and least one shows that none is on its way":
+    # Window of low clock and time to lower it were measured 2027-01-01, on `linux amd64, 4 cores`.
+    const
+      ms_reading = float(STEPS_CHAIN * CYCLES_MULTIPLY) / 4.08e6  # at highest clock of that host
+      (ms_window, ms_lowering) = (4.2, 0.11)
+    check float(READINGS_MOST - READINGS_LEAST) * ms_reading > ms_window
+    check float(READINGS_LEAST) * ms_reading > 2.0 * ms_lowering
+    CLOCK_RESTED = Inf
+    restClock()  # real one ends, whatever clock it meets
+    check CLOCK_RESTED < Inf  # and it read clock of this core
+
+
+  test "clock of round is higher of readings beside it, so interrupt of one shortens no round":
+    const
+      readings = [3.9, 3.8, 0.4, 3.8, 3.6]  # Third one met interrupt.
+      (ns, clocks) = roundsSteady([100.0, 200.0, 200.0, 100.0], readings)
+    check clocks == [3.9, 3.8, 3.8, 3.8]  # low one serves no round
+    for r, clock in clocks:
+      check ns[r] == [100.0, 200.0, 200.0, 100.0][r].nsSteady(clock)  # each at clock of its own
 
 
   test "optional result folds its value, and none folds nothing and carries no NaN":
@@ -592,21 +662,26 @@ suiteInProc "Internal: Measurements":
           (measurand.reference.len > 0)  # reference implementation present where written
       check MEASUREMENTS[Implementation.Dense][index].is_measured ==
           (measurand.reference.len == 0)  # dense form present on every general measurand
-    check MEASUREMENTS[Implementation.Library].anyIt(it.ns_median > 0.0)  # clock was read
+    check MEASUREMENTS[Implementation.Library].anyIt(it.ns_median > 0.0)  # time was read
+    check MEASUREMENTS[Implementation.Library].allIt(it.clock > 0.0)  # clock was read beside each
 
 
   test "runs combine to median of run medians, least minimum, and each run's median":
-    func run(library, reference: float): JsonNode =
+    func run(library, reference, clock_read: float): JsonNode =
       ## Build one run's document: one measurand, both implementations.
-      %*{"taken": {"date": "2026-09-30"}, "measurands": {"wedge": {
-        "library": {"ns_median": library, "ns_min": library - 1.0, "share_nan": 0.0},
+      %*{"taken": {"date": "2026-09-30", "clock_read": clock_read}, "measurands": {"wedge": {
+        "library": {
+          "ns_median": library, "ns_min": library - 1.0, "clock": clock_read, "share_nan": 0.0
+        },
         "reference": {"ns_median": reference, "ns_min": reference - 1.0, "share_nan": 0.0}}}}
     let
-      combined = combineRuns([run(12.0, 4.0), run(10.0, 5.0), run(11.0, 3.0)])
+      combined = combineRuns([run(12.0, 4.0, 3.6), run(10.0, 5.0, 3.9), run(11.0, 3.0, 3.8)])
       library = combined{"measurands", "wedge", "library"}
     check combined{"taken", "runs"}.getInt == 3  # run count recorded
+    check combined{"taken", "clock_read"}.getFloat == 3.8  # median clock, and not first run's
     check library{"ns_median"}.getFloat == 11.0 and library{"ns_min"}.getFloat == 9.0  # combined
     check library{"ns_runs"} == %*[12.0, 10.0, 11.0]  # run order kept, pairs with reference
+    check library{"clock_runs"} == %*[3.6, 3.9, 3.8] and not library.hasKey("clock")  # in order
     check combined{"measurands", "wedge", "reference", "ns_runs"} == %*[4.0, 5.0, 3.0]  # paired
     check median([4.0, 1.0, 3.0, 2.0]) == 2.5  # even count, mean of middle two
 
@@ -1014,6 +1089,123 @@ suiteInProc "Internal: Inspector":
     check shared.len == 1 and shared[0].parameters == @["Multivector"]
 
 
+  test "fill counts bytes of type it names, and never width of result":
+    # Case: `+` at rga4d fills set of its bases, 2 bytes, and read as fill of 128 (#2238).
+    const
+      fixture = [
+        "typedef NU16 tySet_tyEnum_Basis__s;",
+        "typedef NF tyArray__a[16];",
+        "typedef NF tyArray__b[3];",
+        "typedef struct tyObject_Opaque__o tyObject_Opaque__o;",
+        "struct tyObject_MultivectorOf__h {",
+        "\tNIM_ALIGN(16) tyArray__a elements;",
+        "};",
+        "struct tyObject_Padded__p {",
+        "\tNIM_BOOL is_set;",
+        "\ttyArray__b elements;",
+        "\ttyObject_MultivectorOf__h* whole;",
+        "\tNU8 last;",
+        "};",
+        "struct tyObject_Nested__n {",
+        "\tNF x;",
+        "\ttyObject_MultivectorOf__h whole;",
+        "};",
+        "typedef NF32 tyArray__c[5];",
+        "typedef NU32 tySet_tyEnum_Basis__w;",
+        "typedef NU8 tySet_tyEnum_Wide__v[17];",
+        "struct tyObject_Word__d {",
+        "\tNF x;",
+        "};",
+        "struct tyObject_Unsized__u {",
+        "\tNF x;",
+        "\ttyObject_Opaque__o rest;",
+        "};",
+        "N_LIB_PRIVATE N_NIMCALL(void, plus___u0__m)(tyObject_MultivectorOf__h* m_p0, " &
+        "tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&bases_1)), sizeof(tySet_tyEnum_Basis__s));",
+        "}",
+        "N_LIB_PRIVATE N_NIMCALL(void, bar___u0__m)(tyObject_MultivectorOf__h* m_p0, " &
+        "tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_MultivectorOf__h));",
+        "i_1 = ((NI) 0);",
+        "{",
+        "\twhile (1) {",
+        "if ((!((i_1 < ((NI) 4))))) {",
+        "\tgoto LA7;",
+        "}",
+        "nimZeroMem(((void*) (&T2_)), sizeof(tyObject_Padded__p));",
+        "i_1 += ((NI) 1);",
+        "}",
+        "LA7: ;",
+        "}",
+        "plus___u0__m(m_p0, Result);",
+        "}",
+        "N_LIB_PRIVATE N_NIMCALL(void, star___u0__m)(tyObject_MultivectorOf__h* Result) {",
+        "i_1 = ((NI) 0);",
+        "{",
+        "\twhile (1) {",
+        "if ((!((i_1 < ((NI) 3))))) {",
+        "\tgoto LA7;",
+        "}",
+        "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_Unsized__u));",
+        "i_1 += ((NI) 1);",
+        "}",
+        "LA7: ;",
+        "}",
+        "}",
+        "N_LIB_PRIVATE N_NIMCALL(void, amp___u0__m)(tyObject_MultivectorOf__h* Result) {",
+        "nimZeroMem(((void*) (&T1_)), sizeof(tyObject_Nested__n));",
+        "nimZeroMem(((void*) (&T2_)), sizeof(tyArray__c));",
+        "nimZeroMem(((void*) (&T3_)), sizeof(tySet_tyEnum_Basis__w));",
+        "nimZeroMem(((void*) (&T4_)), sizeof(tySet_tyEnum_Wide__v));",
+        "nimZeroMem(((void*) (&T5_)), sizeof(tyObject_Word__d));",
+        "}",
+      ].join("\n") & "\n"
+      bytes_padded = 8 + 24 + 8 + 8  # Each field at its own alignment, and whole at widest.
+    let
+      functions = functionsIn(fixture, [(16, "Multivector")])
+      total = totals(functions)
+      (set, whole, unsized, each) = (functions[0], functions[1], functions[2], functions[3])
+    check total[set.name].bytes_zeroed == 2 and total[set.name].fills_zero == 0  # one store
+    check modelBytesMoved(set, total[set.name], 128).bytes_zeroed == 2  # model takes them so
+    check total[whole.name].bytes_zeroed == 128 + 4 * bytes_padded + 2  # per trip, callee folded
+    check total[whole.name].fills_zero == 1 + 4  # set of callee is no object
+    check total[unsized.name].fills_unsized == 3 and total[set.name].fills_unsized == 0  # per trip
+    check total[each.name].bytes_zeroed == (16 + 128) + 5 * 4 + 4 + 17 + 8  # alignment kept inside
+    check total[each.name].fills_zero == 3  # set of 4 bytes and object of 8 are one store each
+    expect AssertionDefect: discard modelBytesMoved(unsized, total[unsized.name], 128)  # refused
+
+
+  test "gcc gives each type that reader sizes same bytes and alignment":
+    # C of this build holds types of bench, of library and of standard library, so gcc judges each.
+    let
+      directory = getTempDir() / "pga_benchmark_sizes_" & $getCurrentProcessId()
+      library = querySetting(SingleValueSetting.libPath)
+    createDir directory
+    var
+      count_judged = 0
+      paths = @[CACHE / "@psystem.nim.c"]
+    for path in walkFiles(CACHE / "*measurements.nim.c"): paths.add path
+    for path in paths:
+      let
+        source = readFile(path)
+        copied = directory / "sizes.c"
+      var asserted = ""
+      for name, size in source.sizesTypes:
+        if not name.startsWith("ty"): continue  # scalar of `nimbase.h`, judged inside each other
+        asserted.add "_Static_assert(sizeof(" & name & ") == " & $size.bytes & " && _Alignof(" &
+            name & ") == " & $size.alignment & ", \"" & name & "\");\n"
+        inc count_judged
+      writeFile(copied, source & asserted)
+      let (output, code) = execCmdEx("gcc -w -fsyntax-only -I" & quoteShell(library) & " " &
+        quoteShell(copied))
+      if code != 0: checkpoint output
+      check code == 0  # each assertion holds
+    removeDir directory
+    checkpoint $count_judged & " types judged"
+    check count_judged >= FLOOR_TYPES_SIZED  # reader sized types at all
+
+
   test "terms inside loops of constant bound count once per trip":
     const
       multivector_mangled = "tyObject_Multivector__h"
@@ -1142,11 +1334,13 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
       parameters: @["Multivector", "Multivector"],
       stem_result: "Multivector",
     )
-    let m = modelBytesMoved(f, Counts(fills_zero: 1, intermediates: 2, copies: 1), 128)
+    let
+      counts = Counts(fills_zero: 1, bytes_zeroed: 130, intermediates: 2, copies: 1)
+      m = modelBytesMoved(f, counts, 128)
     check m.bytes_read == 256 and m.bytes_written == 128  # two in, one out
-    check m.bytes_zeroed == 128 and m.bytes_copied == 128  # one width each
+    check m.bytes_zeroed == 130 and m.bytes_copied == 128  # bytes of fills, and one width
     check m.bytes_intermediates == 256  # two locals, one width each
-    check m.bytes_moved == 896  # sum of every cause
+    check m.bytes_moved == 898  # sum of every cause
     check sizeOfStem("Point", 128) == 32 and sizeOfStem("float", 128) == 8  # typed sizes
     check sizeOfStem("Unknown", 128) == 0  # unknown stems add nothing
     check sizeOfStem("Point", 64, "referenceZrigid2") == 24  # 2D point, not 3D one
@@ -1309,11 +1503,19 @@ N_NIMCALL(void, inner__u0__m)(tyObject_Multivector__h* m_p0, tyObject_Multivecto
     var functions_timing = 0
     for path in walkFiles(CACHE / "*measurements.nim.c"):
       for f in functionsIn(readFile(path)):
-        let clocks = f.body.count("getMonoTime")
-        if clocks == 0: continue
+        let times = f.body.count("getMonoTime")
+        if times == 0: continue
         inc functions_timing
-        checkpoint f.name & " reads clock " & $clocks & " times"
-        check clocks == 2  # one timed loop: clock read before and after each round
+        let
+          clocks = f.body.count("readClock")
+          rest = f.body.find("restClock")
+        checkpoint f.name & " reads time " & $times & " times, and clock " & $clocks
+        check times == 2  # one timed loop: time read before and after each round
+        check clocks == 2  # clock read once before first round, and after each one
+        check f.body.count("restClock") == 1 and rest < f.body.find("readClock")
+          # core rests before clock is read, so loop before this one lowers no clock here
+        check rest < f.body.find("getAllocStats")  # rest can allocate, and its loop cannot
+        check f.body.count("roundsSteady") == 1  # each round restated, and once
     let pairs_measured = CATALOGUE.len + CATALOGUE.countIt(it.reference.len > 0) +
         (if HAS_FORMS_DENSE: CATALOGUE.countIt(it.reference.len == 0) else: 0)
     checkpoint $functions_timing & " timing functions for " & $pairs_measured & " measured pairs"
@@ -1885,6 +2087,21 @@ suiteInProc "Internal: Batches":
     TALLY_ROUNDS.stop()
 
 
+  test "batches of measurand start once core has rested, and clock is read after each one":
+    TALLY_ROUNDS.start(is_counting = false)
+    check runBatches(Round.low).allIt(it > 0.0)  # clock of each batch
+    check nodeMeasurand(Round.low, is_counting = false)["ns_median"].getFloat > 0.0
+    TALLY_ROUNDS.stop()
+    var count_found = 0
+    for path in walkFiles(CACHE / "*batches.nim.c"):
+      for f in functionsIn(readFile(path)):
+        if not f.name.startsWith("runBatches"): continue
+        inc count_found
+        check f.body.count("restClock") == 1 and f.body.count("readClock") == 1  # one loop
+        check f.body.find("restClock") < f.body.find("readClock")  # as in `measurements.nim`
+    check count_found == 1
+
+
   macro listTwins(): untyped =
     ## List procedure of `measurements.nim` that times library at each measurand, in order.
     result = nnkBracket.newTree()
@@ -1927,6 +2144,9 @@ suiteInProc "Internal: Batches":
     times.sort
     let ns = times[BATCHES div 2] * 1e6 / float(ROUNDS * OBJECTS)
     check abs(nodeMeasurand(idle, is_counting = false)["ns_median"].getFloat - ns) <= 1e-9 * ns
+    let halved =
+      nodeMeasurand(idle, is_counting = false, [0.1, CLOCK_TIMES / 2.0, CLOCK_TIMES])  # median
+    check abs(halved["ns_median"].getFloat - ns / 2.0) <= 1e-9 * ns  # half clock, half cycles
 
     # Hold busy ones to their own count where idle ones outnumber them, as in ring of three rounds.
     for _ in 1..2*BATCHES: TALLY_ROUNDS.batch(idle, 1): discard
@@ -2655,7 +2875,11 @@ suiteInProc "Internal: Proposals":
     record_sign = "# P01: Sign\n" & shape
 
   func numbered(
-    number: int; status = "proposed"; bases: seq[int] = @[]; compiler = "nim"
+    number: int;
+    status = "proposed";
+    bases: seq[int] = @[];
+    compiler = "nim";
+    change, change_nimony = "";
   ): Proposal =
     ## Read well-formed proposal at number, with status, building on proposals `bases` number.
     let
@@ -2663,7 +2887,7 @@ suiteInProc "Internal: Proposals":
       heading = "# P" & align($number, 2, '0') & ": P\n"
     parseProposal(
       heading,
-      "",
+      change,
       %*{
         "status": status,
         "implemented_in": "abc",
@@ -2672,6 +2896,7 @@ suiteInProc "Internal: Proposals":
         "claims": [],
       },
       directory,
+      change_nimony,
     )[0]
 
 
@@ -2997,6 +3222,87 @@ suiteInProc "Internal: Proposals":
 
 
 
+  test "edits to port go after port over its bases, then after those of each base it lacks":
+    func adding(name: string): string =
+      ## Write change that adds one file of name.
+      "# Add " & name & "\n\nWhy.\n\n## Add `" & name & "`\n\n```nim\ndiscard\n```\n"
+
+    let
+      held = numbered(1, change = adding("held.nim"))
+      held_above = numbered(2, bases = @[1], change = adding("held_above.nim"))
+      port = numbered(3, bases = @[2], compiler = "nimony", change = adding("port.nim"))
+      base = numbered(
+        4, bases = @[1], change = adding("base.nim"), change_nimony = adding("base_ported.nim")
+      )
+      base_above = numbered(5, bases = @[4], change_nimony = adding("base_above_ported.nim"))
+      own = numbered(
+        6, bases = @[5], change = adding("own.nim"), change_nimony = adding("own_ported.nim")
+      )
+      bare = numbered(7, bases = @[4], change = adding("bare.nim"))
+      empty = numbered(8)
+      over = numbered(9, bases = @[7, 8], change_nimony = adding("over_ported.nim"))
+      dropped = numbered(10, "withdrawn", compiler = "nimony", change = adding("dropped.nim"))
+      all = [held, held_above, port, base, base_above, own, bare, empty, over, dropped]
+      (changes, why) = changesNimony(all, own)
+    check why.len == 0 and changes.mapIt(it.edits[0].path) ==
+        @["held.nim", "held_above.nim", "port.nim", "base_ported.nim", "base_above_ported.nim"]
+      # Base that port holds goes in as written for Nim, and other one as written for port.
+      #   Each base stands after those it builds on, and withdrawn port counts for none.
+    check own.change_nimony.edits[0].path == "own_ported.nim"
+    check own.change.edits[0].path == "own.nim"  # both texts stand, each in its own field
+    check changesNimony(all, over)[1].mapIt(it.message) ==
+        @["Edits to port need those of each base; got none for `P07`."]  # empty one needs none
+    check changesNimony([held, base], base)[1][0].message.endsWith("one proposed port; got `0`.")
+
+
+  test "text for port that holds no edit is finding at its own file":
+    let (_, why) = parseProposal(
+      "# P01: P\n",
+      "",
+      %*{"status": "proposed", "builds_on": [], "claims": []},
+      "proposals/01-p",
+      "## Bad\n",
+    )
+    check why.anyIt(it.path == "proposals/01-p/change_nimony.md")
+
+
+  test "page shows edits to port under heading of their own, over port, after edits at pin":
+    func adding(name: string): string =
+      ## Write change that adds one file of name.
+      "# Add " & name & "\n\nWhy.\n\n## Add `" & name & "`\n\n```nim\ndiscard\n```\n"
+
+    func rendered(proposal: Proposal, others: seq[Proposal]): string =
+      ## Render page of proposal beside others, over empty library.
+      bodyProposal(
+        proposal,
+        others & @[proposal],
+        nil,
+        initTable[string, string](),
+        initTable[string, string](),
+        initTable[string, JsonNode](),
+        Spread(),
+        initTable[string, string](),
+        "bd6b23c590d7",
+        "",
+      )
+
+    let
+      port = numbered(1, compiler = "nimony", change = adding("port.nim"))
+      edit = "# Edit\n\nReason of edit.\n\n## Edit `port.nim`\n\n```nim\ndiscard\n```\n\n" &
+          "```nim\nreplaced\n```\n"
+      twice = numbered(2, change = adding("own.nim"), change_nimony = edit)
+      body = rendered(twice, @[port])
+      (at_pin, at_port) = (body.find("own.nim"), body.find(words(Message.FilesNimonyTitle)))
+    check at_pin > 0 and at_port > at_pin and body.find("Reason of edit.", at_port) > 0
+    check body.find("replaced", at_port) > 0  # code of edit follows its reason
+    check body.find(words(Message.FileEdited), at_port) > 0  # quote stands in file that port adds
+    check body.find(words(Message.FileAbsent)) < 0
+    check words(Message.FilesNimonyTitle) notin rendered(
+      numbered(2, change = adding("own.nim")), @[port]
+    )
+
+
+
 suiteInProc "Internal: Evaluations":
   func run(ns: openArray[(string, float, float)]): JsonNode =
     ## Build one bench run: library median and NaN share per measurand.
@@ -3083,6 +3389,23 @@ suiteInProc "Internal: Evaluations":
   test "evaluation measures 3D algebras, and all four only when thorough":
     check algebrasEvaluated(false) == @["rga4d", "cga5d"]  # default, 3D Euclidean
     check algebrasEvaluated(true) == @["rga4d", "cga5d", "rga3d", "cga4d"]  # thorough adds
+
+
+  test "evaluation keeps each algebra that last one holds":
+    func earlier(names: varargs[string]): JsonNode =
+      ## Build evaluation that holds algebras named.
+      result = %*{"algebras": {}}
+      for name in names: result["algebras"][name] = newJObject()
+    check algebrasEvaluated(false, earlier("rga4d", "cga4d")) == @["rga4d", "cga5d", "cga4d"]
+    check algebrasEvaluated(false, earlier("rga4d", "cga5d")) == @["rga4d", "cga5d"]  # none more
+    check algebrasEvaluated(true, earlier("rga4d")) == algebrasEvaluated(true)  # no second one
+    let each = algebrasEvaluated(
+      [Candidate(name: "old"), Candidate(name: "new")],
+      is_thorough = false,
+      {"old": earlier("rga4d", "rga3d"), "other": earlier("cga4d")}.toTable,
+    )
+    check each["old"] == @["rga4d", "cga5d", "rga3d"]  # from its own evaluation
+    check each["new"] == @["rga4d", "cga5d"] and each.len == 2  # from none, and of no other one
 
 
   test "evaluation tries all, stale or named candidates, and never one that Nim does not build":
@@ -3200,6 +3523,58 @@ suiteInProc "Internal: Evaluations":
       times = pairTimes(before, after)
     check times["a"][0].getFloat == 11.0 and times["a"][1].getFloat == 5.5  # medians
     check times["a"][2].getFloat == 0.5  # ratio of each run, then median
+
+
+  test "pair of runs that met two clocks is left out, where enough pairs of one clock are left":
+    func timed(ns, clock: float): JsonNode =
+      ## Build document of one run of measurand `a` at clock given.
+      %*{"measurands": {"a": {"library": {"ns_median": ns, "clock": clock, "share_nan": 0.0}}}}
+
+    func sides(steady, apart: int): (seq[JsonNode], seq[JsonNode]) =
+      ## Build runs of both sides: pairs of one clock, which read ×2, and of two, which read ×3.
+      for k in 1..steady: (result[0].add timed(10.0, 3.88); result[1].add timed(20.0, 3.89))
+      for k in 1..apart: (result[0].add timed(10.0, 3.88); result[1].add timed(30.0, 3.58))
+
+    for (steady, apart, ratio, is_apart) in [
+      (RUNS_EVALUATION, 0, 2.0, false),  # one clock throughout
+      (PAIRS_STEADY, RUNS_EVALUATION - PAIRS_STEADY, 2.0, false),  # fewest that stand alone
+      (PAIRS_STEADY - 1, RUNS_EVALUATION - PAIRS_STEADY + 1, 3.0, true),  # one fewer: each counts
+    ]:
+      let (before, after) = sides(steady, apart)
+      checkpoint $steady & " pairs at one clock, " & $apart & " at two"
+      check pairTimes(before, after)["a"][2].getFloat == ratio
+      check clocksApart(before, after) ==
+          (if is_apart: %*{"a": [3.88, 3.58, 3.2514]} else: newJObject())  # 3 * 3.88 / 3.58
+    let old = @[run([("a", 10.0, 0.0)])]  # run that names no clock
+    check clocksApart(old, old).len == 0 and pairTimes(old, old)["a"][2].getFloat == 1.0
+
+
+  test "loop that meets both clocks by chance in each build is not apart":
+    func timed(is_low: bool): JsonNode =
+      ## Build document of one run of measurand `a`, whose cycles no clock moves.
+      let clock = if is_low: 3.58 else: 3.88
+      %*{"measurands": {"a": {"library": {"ns_median": 10.0, "clock": clock, "share_nan": 0.0}}}}
+
+    var before, after: seq[JsonNode]
+    for run in 0..<RUNS_EVALUATION:  # Each build is low in half of its runs; half of pairs agree.
+      before.add timed(run mod 2 == 0)
+      after.add timed(run mod 4 < 2)
+    check clocksApart(before, after).len == 0
+    check pairTimes(before, after)["a"][2].getFloat == 1.0
+
+
+  test "fewest pairs of one clock outvote odd pairs, at share measured 2027-01-01":
+    const
+      share_odd = 0.157
+        ## Hold share of pairs past 2% of code that did not change: 211 loops over 41 pairs at
+        ##   cga5d, on `linux amd64, 4 cores`, 2027-01-01.
+      bound = 2.5e-4  ## Bound chance per measurand, as for whole runs below.
+    var off = 0.0  # chance that more than half of pairs are odd
+    for k in PAIRS_STEADY div 2 + 1 .. PAIRS_STEADY:
+      off += float(binom(PAIRS_STEADY, k)) * pow(share_odd, float(k)) *
+          pow(1.0 - share_odd, float(PAIRS_STEADY - k))
+    checkpoint "pairs " & $PAIRS_STEADY & ", chance " & $off
+    check off < bound
 
 
   test "runs of evaluation outvote whole runs that machine slows, at share measured 2026-11-01":
@@ -3764,6 +4139,37 @@ suiteInProc "Internal: Edits":
       check "finds its quote " & $count & " times" in html  # count of quote reaches page
 
 
+  test "function that change runs at other clock says so, with its ratio in wall time":
+    let
+      baselines = {"rga4d": %*{"measurands": {
+        "a": {"library": "f(M)"}, "b": {"library": "f(M)"}, "c": {"library": "f(M)"},
+        "d": {"library": "g(M)"}, "e": {"library": "h(M)"}, "i": {"library": "k(M)"},
+        "j": {"library": "k(M)"}, "l": {"library": "p(M)"}}}}.toTable
+      counts = %*{"multiplies": 10, "bytes_moved": 100}
+      moved = %*{"before": counts, "after": {"multiplies": 5, "bytes_moved": 50}}
+      times = %*{"a": [10.0, 4.6, 0.46], "b": [10.0, 5.0, 0.5], "c": [10.0, 7.0, 0.7],
+          "d": [10.0, 5.0, 0.5], "e": [10.0, 10.0, 1.0], "i": [10.0, 5.0, 0.5],
+          "j": [10.0, 5.0, 0.5], "l": [10.0, 5.0, 0.5]}
+      evaluation = %*{"pin_suites": {}, "algebras": {"rga4d": {
+        "suites": {"ok": 3, "failed": 0},
+        "functions": {"f(M)": moved, "g(M)": moved, "k(M)": moved, "p(M)": moved},
+        "times": times,
+        "clocks_apart": {
+          "a": [3.88, 3.58, 0.5], "b": [3.88, 3.58, 0.54], "c": [3.88, 3.58, 0.76],
+          "d": [3.88, 3.58, 0.5],  # each build met both clocks, so wall time agrees with cycles
+          "e": [3.88, 3.58, 1.08],  # change left `h(M)` alone
+          "i": [3.58, 3.88, 0.46],  # `j` met one clock, so half of `k(M)` alone did this
+          "l": [3.88, 3.87, 0.54],  # host moved clock of pairs, and both builds ran at one
+        }}}}
+      spread = Spread(low: 0.9, high: 1.1, count: 30)
+      said = "In most runs, <code>f(M)</code> ran at 3.58 GHz with the change and at 3.88 GHz at " &
+          "pin. So it took ×0.54 of the wall time of pin there."  # median of its three rows
+    for html in [htmlEvidence(evaluation, baselines, spread),
+        tableTimes(evaluation, baselines, spread)]:
+      check said in html
+      check html.count("GHz with the change") == 1  # no other function ran at clock of its own
+
+
   test "evidence shows one row per function that moved, gains first, and counts rest":
     let
       baselines = {"rga4d": %*{"measurands": {
@@ -3962,32 +4368,41 @@ suiteInProc "Internal: Pages":
         check font_face.endsWith(".ttf")  # Article X.8: Noto font face whole, never subset
 
 
-  test "spread is assumed until quiet evaluations give enough ratios":
-    let quiet = %*{"taken": {"runs": RUNS_EVALUATION},
-        "algebras": {"rga4d": {"functions": {}, "times": {"a": [1.0, 1.0, 1.0]}}}}
-    check spread([quiet]).count == 0  # too few ratios: spread assumed
-    check spread([quiet]).low < 1.0 and spread([quiet]).high > 1.0  # around no change
-
-
-  test "spread reads evaluations over runs in use alone, and holds 99% of their ratios":
+  test "spread reads functions left alone where others moved, over runs in use, and holds 99%":
     var
+      measurands = newJObject()
       times = newJObject()  # 400 ratios, evenly from ×0.90 to ×1.10
       times_few = newJObject()  # 100 ratios, each ×1.00
-    for i in 0 ..< 400: times["m" & $i] = %*[1.0, 1.0, 0.9 + 0.2 * float(i) / 399.0]
+    for i in 0 ..< 400:
+      measurands["m" & $i] = %*{"library": "f" & $i}
+      times["m" & $i] = %*[1.0, 1.0, 0.9 + 0.2 * float(i) / 399.0]
     for i in 0 ..< 100: times_few["m" & $i] = %*[1.0, 1.0, 1.0]
+    measurands["sum"] = %*{"library": "+"}
+    measurands["chain"] = %*{"library": ""}  # composition, which no function names
     let
-      current = %*{"taken": {"runs": RUNS_EVALUATION},
-          "algebras": {"rga4d": {"functions": {}, "times": times}}}
-      older = %*{"taken": {"runs": 5}, "algebras": {"cga5d": {"functions": {},
-          "times": {"a": [1.0, 1.0, 0.5], "b": [1.0, 1.0, 2.0]}}}}
+      baselines = {"rga4d": %*{"measurands": measurands},
+          "cga5d": %*{"measurands": measurands}}.toTable
+      moved = %*{"+": {"before": {"adds": 2}, "after": {"adds": 1}}}
+      current = %*{"taken": {"runs": RUNS_EVALUATION}, "algebras": {
+        "rga4d": {"functions": moved, "times": times},
+        "cga5d": {"functions": {}, "times": {"m0": [1.0, 1.0, 0.1], "m1": [1.0, 1.0, 9.0]}},
+      }}
+      older = %*{"taken": {"runs": 5}, "algebras": {"cga5d": {"functions": moved,
+          "times": {"m0": [1.0, 1.0, 0.5], "m1": [1.0, 1.0, 2.0]}}}}
       few = %*{"taken": {"runs": RUNS_EVALUATION},
-          "algebras": {"rga4d": {"functions": {}, "times": times_few}}}
-      read = spread([current, older])
-    check read.count == 400  # evaluation over five runs left out
+          "algebras": {"rga4d": {"functions": moved, "times": times_few}}}
+      quiet = %*{"taken": {"runs": RUNS_EVALUATION},
+          "algebras": {"rga4d": {"functions": {}, "times": times}}}
+    times["sum"] = %*[1.0, 1.0, 0.2]  # function that change moved
+    times["chain"] = %*[1.0, 1.0, 0.3]
+    let read = spread([current, older], baselines)
+    check read.count == 400  # moved, chain, quiet algebra and evaluation over five runs left out
     check read.low == times["m2"][2].getFloat and read.high == times["m397"][2].getFloat
       # 99%: two ratios of 400 cut from each end
     check "99% of 400 time ratios" in textSpread(read.low, read.high, read.count, 1)
-    check spread([few]).count == 0  # 100 ratios cut none from each end: spread assumed
+    for document in [few, quiet]:  # 100 ratios cut none from each end, and quiet one gives none
+      let assumed = spread([document], baselines)
+      check assumed.count == 0 and assumed.low < 1.0 and assumed.high > 1.0
 
 
   test "every grid in shell and docket bounds its columns, so wide content scrolls in place":
@@ -4375,9 +4790,9 @@ suiteInProc "Internal: Pages":
       docket = htmlBar(urls, "docket")
       proposal = htmlBar(urls, "proposals", is_view = false)
       path_home = "<nav aria-label=\"Path\"><a href=\"" & URL_REPOSITORY & "\">Delegations</a>" &
-          "<span aria-hidden=\"true\"> › </span>Ronri"
+          "<span aria-hidden=\"true\"> › </span><a href=\"" & URL_DOMAIN & "\">Ronri</a>"
     check path_home & "<span aria-hidden=\"true\"> › </span><a href=\"https://x/h\">" &
-        "PGA Benchmark</a></nav>" in docket  # path links repository and home
+        "PGA Benchmark</a></nav>" in docket  # path links repository, domain and home
     check path_home & "</nav>" in htmlBar(urls, "home")  # home leaves itself out of its path
     check "PGA Benchmark</nav>" in htmlBar(initTable[string, string](), "docket")
       # unpublished home named, unlinked
@@ -4454,7 +4869,7 @@ suiteInProc "Internal: Pages":
         var drawings: seq[string]
         for row in rows: drawings.add staticRead("../" & row.picture)
         drawings
-      colours = ["#b57324", "#895412", "#e4a969", "#fff0dd", "#632300"]
+      colours = ["#a43e41", "#7c2a2e", "#e28f86", "#ffefe3", "#f7b953"]
         ## List colours of `ronri`, ground first, as table of `GUIDE.md` gives them.
     check rows.len == parseJson(published).len  # one row for each page, and no other
     for name, page in parseJson(published).pairs:
@@ -4621,12 +5036,13 @@ suiteInProc "Internal: Shown words":
         @["places", "place", "places"]]
     check textFact(Fact.BoxesTabled, 1) == "box the library builds from a table of its own"
     check [0, 1, 2].mapIt(textSpread(0.9, 1.1, it, it)) == [
-      "Times outside ×0.90 to ×1.10 count as moved. That spread is assumed, since too few " &
-          "evaluations here change nothing.",
-      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 1 time ratio in " &
-          "evaluations over 1 run that change no library function.",
-      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 2 time ratios in " &
-          "evaluations over 2 runs that change no library function."]
+      "Times outside ×0.90 to ×1.10 count as moved. That spread is assumed, since the " &
+          "evaluations here time too few functions that a change left alone.",
+      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 1 time ratio, over " &
+          "1 run. Each one times a function that a change left alone, while it moved others.",
+      "Times outside ×0.90 to ×1.10 count as moved. That spread holds 99% of 2 time ratios, " &
+          "over 2 runs. Each one times a function that a change left alone, while it moved " &
+          "others."]
     check [0, 1, 2].mapIt(textListed(["a", "b", "c"][0..it])) == ["a", "a and b", "a, b and c"]
 
 
@@ -4969,6 +5385,27 @@ suiteInProc "Internal: Proposal list":
     )  # trunk of P05 stands rightmost, so lines out of P01 and P02 pass it by
 
 
+  test "links alone of their base share trunk of their card, whatever its other bases serve":
+    # Case: P21 builds on six proposals, four of which serve it alone. Each took line of its own
+    #   beside trunk, so its gap tried 5040 orders in each layout tried, and pages took minutes.
+    #   Second graph is mixed as that one is, since P01 serves P06 too.
+    # Columns alone show it, since bands give each selection nearest lane, by bus or by trunk.
+    for (bases, card, others, count_lines) in [
+      (toSeq(1..6), listed(7, bases = toSeq(1..6)), newSeq[Proposal](), 6),
+        # Base in row of card runs straight into it, so six of seven selections draw line down.
+      (toSeq(2..4), listed(5, bases = toSeq(1..4)), @[listed(1), listed(6, bases = @[1])], 4),
+    ]:
+      let
+        overview = htmlLayers(bases.mapIt(listed(it)) & @[card] & others, urls)
+        columns = overview[0..<overview.find("<div class=\"layers-bands\"")]
+      var lefts: seq[string]  # Place across figure of each line that runs down it.
+      for selection in bases.mapIt("p" & $it) & @[card.name]:
+        lefts.add shownBy(columns, selection).filterIt(it.startsWith(" v\"")).mapIt(
+            left(it[it.find("style=\"") + 7..^2]))
+      check lefts.len == count_lines
+      check lefts.deduplicate.len == 1
+
+
   test "arrowhead ends its line at its base, so line hides none of its point":
     # Case: on Proposals page (#1481), line ran under its head to card, and hid its point.
     const shell = staticRead("../pages/shell.html")
@@ -5130,7 +5567,7 @@ suiteInProc "Internal: Proposal list":
     privateAccess(layers.Route)
     const
       seed = 1978  # Any seed serves.
-      count_graphs = 150
+      count_graphs = 350
       floor_tried_columns = 5000  # Floor of other orders that law must read.
       floor_tried_bands = 400  # Floor of other lanes that law must read.
     var

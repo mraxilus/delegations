@@ -1,7 +1,7 @@
-## Hold that driver gives wave of each recording, and never follows file that names another.
+## Hold that build script gives wave of each recording, and never follows file that names another.
 ##   `ffmpeg` makes each recording here, so suite skips where machine lacks it; runner has it, since
 ##       `koch test` installs what `system` prints.
-##   Model stays out, since verb `drive` fetches it and hears real speech through it.
+##   Model stays out, since subcommand `drive` fetches it and hears real speech through it.
 
 {.experimental: "strictFuncs".}
 
@@ -56,7 +56,7 @@ func loudness(wave: Wave): float = wave.levels[20..<80].sum / 60
 
 
 
-suite "Internal: Driver":
+suite "Internal: Build script":
   setup:
     let
       directory = createTempDir("tsicrepu", "")

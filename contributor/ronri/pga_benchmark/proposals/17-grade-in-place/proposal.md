@@ -73,8 +73,8 @@ None.
   the one `fill` take the place of `result = some(b.grade)`, `none[Grade]()` and the last line.
 - **P15, `narrow-scale`.** It changes the bound of `grade` as P07 writes it. Its quote holds the
   line `if bound == Inf: return none[Grade]()`, so it takes this change together with P07.
-- **P21, `nimony-port`.** The port copies `grade` of pin. It keeps that copy until it takes this
-  change.
+- **P21, `nimony-port`.** The port keeps `grade` of pin. Under Nimony the option costs no copy, and
+  no other module reaches its private fields. `deviations.md` of P21 gives both, under Layer 0.
 
 ## Evidence
 
@@ -109,9 +109,13 @@ the gain stands far outside it. On C at rga4d, the change reads on both sides of
 these runs show no gain and no loss. At cga5d, it reads 2% to 11% under it, and the twin spreads by
 up to 7%. So a small gain is likely there, and these runs do not show it.
 
-Its evaluation of 2026-12-25 moves only code that reads a grade. At cga5d, the C of `grade` falls
+Its evaluation of 2027-01-01 moves only code that reads a grade. At cga5d, the C of `grade` falls
 from 1 797 lines to 401, and that of the partner `⊛`, which calls it, from 2 233 to 837. The bench
-times the partner in five rows, at ×1.00 to ×1.01 of pin, on a Xeon of family 6 model 167. The other
-317 rows run unchanged code, and read ×0.95 to ×1.08. Two evaluations at library commit `7ef9f4d`
-read the same five rows. They read ×0.98 to ×1.08 on a Xeon of model 207, and ×0.94 to ×0.97 on one
-of model 85. So the evaluations show no gain in the partner.
+times the partner in five rows, at ×0.89 to ×0.95 of pin, on a Xeon of family 6 model 167. The other
+317 rows run unchanged code, and read ×0.96 to ×1.03.
+
+That gain in the partner is likely the place of its code, and not its work. The evaluation of P10
+leaves the C of the partner as at pin, and reads the same five rows at ×0.89 to ×0.95. Two
+evaluations of this proposal at library commit `7ef9f4d` read them at ×0.98 to ×1.08 on a Xeon of
+model 207, and at ×0.94 to ×0.97 on one of model 85. So no evaluation shows a gain of the partner
+apart from its place.

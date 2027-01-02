@@ -62,6 +62,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     D = 7,
     E = 8,
     F = 9,
+    O = 18,  ## Allow `--drive-alike` to post it: it finds entry of list.
     Q = 20,
     S = 22,
     V = 25,
@@ -84,6 +85,7 @@ type  #  Define mirrors of window, context, keys, buttons and events of SDL.
     Slash = 56,
       ## Allow `--drive-search` to post one.
       ##   `/` is read by keycode instead, which names character printed; see `keycode`.
+    F4 = 61,  ## Allow `--drive-alike` to post it: it opens list.
     Home = 74,
     PageUp = 75,
     Delete = 76,
@@ -188,6 +190,8 @@ const  #  Mirror modifiers, flags and attributes of SDL that this module passes.
   HINT_TOUCH_MOUSE* = "SDL_TOUCH_MOUSE_EVENTS"
     ## Name hint that turns first finger into mouse as well; see `main.main`.
   HINT_PEN_MOUSE* = "SDL_PEN_MOUSE_EVENTS"  ## Name hint that does so for pen.
+  HINT_CLICK_FOCUS* = "SDL_MOUSE_FOCUS_CLICKTHROUGH"
+    ## Name hint that hands on click which brings window forward; SDL drops it else.
   MODIFIER_CONTROL* = 0x00C0'u16  ## Test key event's modifiers for either control key.
   MODIFIER_SHIFT* = 0x0003'u16  ## Test key event's modifiers for either shift key.
   MODIFIER_ALT* = 0x0300'u16  ## Test key event's modifiers for either alt key.
@@ -340,10 +344,6 @@ proc glSwapWindow*(window: Window): bool
   {.importc: "SDL_GL_SwapWindow", header: HEADER, discardable, sideEffect.}
   ## Present back buffer.
 
-proc openAddress*(address: cstring): bool
-  {.importc: "SDL_OpenURL", header: HEADER, sideEffect.}
-  ## Open address in browser of system; report whether it took it.
-
 proc getModState*(): uint16 {.sideEffect, header: HEADER, importc: "SDL_GetModState".}
   ## Read which modifier keys are held right now, testable against `MODIFIER_` masks.
   ##   Mouse-button event carries no modifiers, so shift-clicking has to ask.
@@ -392,6 +392,14 @@ proc setWindowMinimumSize*(window: Window; width, height: cint): bool
   {.importc: "SDL_SetWindowMinimumSize", header: HEADER, discardable, sideEffect.}
   ## Bound how small person may make window.
 
+proc setPrimarySelectionText*(text: cstring): bool
+  {.importc: "SDL_SetPrimarySelectionText", header: HEADER, discardable, sideEffect.}
+  ## Give text to middle button, as X11 gives what was marked last.
+
+proc setWindowAlwaysOnTop*(window: Window; is_on_top: bool): bool
+  {.importc: "SDL_SetWindowAlwaysOnTop", header: HEADER, discardable, sideEffect.}
+  ## Keep window over those of other programs.
+
 
 
 #[ Binding Validation ]#
@@ -426,6 +434,8 @@ const LUT_SYMBOL_BY_MIRROR = [
   (int(Scancode.Delete), "SDL_SCANCODE_DELETE"),
   (int(Scancode.E), "SDL_SCANCODE_E"),
   (int(Scancode.F), "SDL_SCANCODE_F"),
+  (int(Scancode.F4), "SDL_SCANCODE_F4"),
+  (int(Scancode.O), "SDL_SCANCODE_O"),
   (int(Scancode.W), "SDL_SCANCODE_W"),
   (int(Scancode.ShiftLeft), "SDL_SCANCODE_LSHIFT"),
   (int(Scancode.AltLeft), "SDL_SCANCODE_LALT"),

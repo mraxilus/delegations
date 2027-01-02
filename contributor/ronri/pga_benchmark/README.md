@@ -37,7 +37,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P02 Typed multivectors][p02] ![][p02.svg] | withdrawn | one type for each grade, now in P04 |
 | [P03 Partner sign][p03] ![][p03.svg] | proposed | the partner of an object, with no scaling |
 | [P04 Basis-set forms][p04] ![][p04.svg] | proposed | results that hold only what they can reach |
-| [P05 Multivector align][p05] ![][p05.svg] | proposed | multivectors that start on a cache line |
+| [P05 Multivector align][p05] ![][p05.svg] | proposed | large `seq`s that start on a cache line |
 | [P06 Float width][p06] ![][p06.svg] | implemented | floats of 64 or 32 bits, chosen at the build |
 | [P07 Part scale][p07] ![][p07.svg] | proposed | a comparison that still holds for far objects |
 | [P08 Compound tables][p08] ![][p08.svg] | proposed | five chains of products, each in one step |
@@ -54,6 +54,7 @@ itself fails where two blocks of a card touch, and a control page of the project
 | [P19 Typed selection][p19] ![][p19.svg] | proposed | one grade, taken from a value of any type |
 | [P20 Typed queries][p20] ![][p20.svg] | proposed | values of any type, printed as in the book |
 | [P21 Nimony port][p21] ![][p21.svg] | proposed | the library on Nimony, the new compiler of Nim |
+| [P22 Index checks][p22] ![][p22.svg] | proposed | geometric products, ×3.7 as fast on a page |
 
 Progress and Performance show the library as it is. A **proposal** page shows a future state of the
 library, argued in its `proposal.md` and checked by its evaluation. Each proposal has the same
@@ -85,7 +86,7 @@ When the library adds a table, each proposal that the table concerns takes it in
 |-----------|---------------|---------|
 | `baseline/` | measurements at pin, and the docket of identifiers | docket, `gaps.md` |
 | `changes/` | one small change to the library for each file: why, then quoted edits | marginalia |
-| `proposals/<NN>-<name>/` | `proposal.md`, `change.md` if any, `claims.json`, programs | its page |
+| `proposals/<NN>-<name>/` | `proposal.md`, its edits if any, `claims.json`, programs | its page |
 | `evaluations/` | what each change or proposal measured when tried at pin | proposals |
 | `marginalia/notes.md` | notes on library source, each quoting the lines it is about | marginalia |
 | `pages/` | shell every page is built in, library map, publications | every page |
@@ -228,6 +229,7 @@ checked against.
 [p19]: https://claude.ai/artifact/GS2SNTrFVykWRNeYr7uqtb
 [p20]: https://claude.ai/artifact/5Fx5G1aubzhcufvgzFYB5J
 [p21]: https://claude.ai/artifact/L3Em5xnxr3K4CUyUo4AWN9
+[p22]: https://claude.ai/artifact/EFxyPaMAB3U42dDP2TghnJ
 
 [home.svg]: pages/pictures/home.svg
 [progress.svg]: pages/pictures/progress.svg
@@ -257,3 +259,4 @@ checked against.
 [p19.svg]: pages/pictures/typed-selection.svg
 [p20.svg]: pages/pictures/typed-queries.svg
 [p21.svg]: pages/pictures/nimony-port.svg
+[p22.svg]: pages/pictures/index-checks.svg

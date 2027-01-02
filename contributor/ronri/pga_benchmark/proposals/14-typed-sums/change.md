@@ -3,10 +3,10 @@
 `+` and `-` take two multivectors of any basis-set types, a scalar beside a multivector of any
 type, and negation takes any type. Two operands of one type keep that type. Two types give the
 exact union of their bases, as the named type with exactly those bases where one exists. Each
-body writes one loop for each run of consecutive bases, at constant bounds, so no set is read at
-run time. The edits of `pga/multivectors.nim` start from the patch of D3 of pga_visualiser. Its
-tests stand in a suite of their own, `Arithmetic`, at the end of `tests/suites.nim`. Every edit
-quotes text of pin.
+body writes one line for each basis, as `result[E1] = m[E1] + n[E1]`. So no set and no index is
+read at run time. The edits of `pga/multivectors.nim` start from the patch of D3 of
+pga_visualiser. Its tests stand in a suite of their own, `Arithmetic`, at the end of
+`tests/suites.nim`. Every edit quotes text of pin.
 
 ## Edit `pga/multivectors.nim`
 
@@ -77,49 +77,52 @@ func zeroCombined[A, B: static Bases](): auto {.inline.} =
   when A == B: default(MultivectorOf[A]) else: zeroNamed[A + B]()
 
 
-func runsOf(A, B: Bases): seq[Slice[Basis]] {.compileTime.} =
-  ## Split union of `A` and `B` into runs of consecutive bases, each held alike by each operand.
+func emitWrites(r: NimNode, values: seq[(Basis, NimNode)]): NimNode {.compileTime.} =
+  ## Emit one line per basis that writes its value to `r`, e.g. `r[E1] = m[E1] + n[E1]`.
+  ##   Each basis is literal, so its index folds. In loop, narrow type reads its index from table
+  ##     that Nim puts in C file of library, which gcc cannot fold into caller.
+  ##   Build checked each index, so bounds checks are off here. Nim 2.4.4 keeps them in JS, where
+  ##     V8 stops inlining past its budget. In C they leave no test, but mark routine as one that
+  ##     can raise, so each caller tests error flag.
+  ##   Cost: Nim 2 gives routine pointer to result of more than 24 bytes, which can overlap operand
+  ##     for all gcc knows. So such sum adds one number at a time where nothing inlines it.
+  let lines = newStmtList()
+  for (basis, value) in values:
+    let at = newLit(basis)
+    lines.add quote do:
+      `r`[`at`] = `value`
+  quote do:
+    {.push boundChecks: off.}
+    `lines`
+    {.pop.}
+
+
+macro combineByBasis(A, B: static Bases, r, m, n: untyped, op: static string): untyped =
+  ## Combine `m` and `n` into `r`, at each basis of union of `A` and `B`.
+  ##   Basis absent from one operand copies other one, and negates it where `-` lacks left one.
+  ##     So zero there gives −0, where 0 − 0 gives +0. Both compare as equal.
+  var values: seq[(Basis, NimNode)]
   for basis in A + B:
-    if result.len > 0 and ord(result[^1].b) + 1 == ord(basis) and
-        (result[^1].b in A) == (basis in A) and (result[^1].b in B) == (basis in B):
-      result[^1].b = basis
-    else:
-      result.add basis..basis
-
-
-macro emitCombinedByRun(A, B: static Bases, r, m, n: untyped, op: static string): untyped =
-  ## Emit one loop per run of consecutive bases of union of `A` and `B`, at constant bounds.
-  ##   So no set is read at runtime; basis absent from one operand reads that operand as zero.
-  ##   Loop, as at pin: one line per basis spills register at cga5d under SSE2.
-  result = newStmtList()
-  for run in runsOf(A, B):
     let
-      b = genSym(nskForVar, "b")
-      first = newCall(ident"Basis", newLit(ord(run.a)))
-      last = newCall(ident"Basis", newLit(ord(run.b)))
-      left = quote do: `m`[`b`]
-      right = quote do: `n`[`b`]
-      value =
-        if run.a in A and run.a in B: infix(left, op, right)
-        elif run.a in A: left
-        elif op == "-": prefix(right, "-")
-        else: right
-    result.add quote do:
-      for `b` in `first`..`last`:
-        `r`[`b`] = `value`
+      at = newLit(basis)
+      left = quote do: `m`[`at`]
+      right = quote do: `n`[`at`]
+    values.add (basis,
+      if basis in A and basis in B: infix(left, op, right)
+      elif basis in A: left
+      elif op == "-": prefix(right, "-")
+      else: right
+    )
+  emitWrites(r, values)
 
 
-macro emitNegatedByRun(B: static Bases, r, m: untyped): untyped =
-  ## Emit one loop of negation per run of consecutive bases of `B`, at constant bounds.
-  result = newStmtList()
-  for run in runsOf(B, B):
-    let
-      b = genSym(nskForVar, "b")
-      first = newCall(ident"Basis", newLit(ord(run.a)))
-      last = newCall(ident"Basis", newLit(ord(run.b)))
-    result.add quote do:
-      for `b` in `first`..`last`:
-        `r`[`b`] = -`m`[`b`]
+macro negateByBasis(B: static Bases, r, m: untyped): untyped =
+  ## Negate `m` into `r`, at each basis of `B`.
+  var values: seq[(Basis, NimNode)]
+  for basis in B:
+    let at = newLit(basis)
+    values.add (basis, prefix(quote do: `m`[`at`], "-"))
+  emitWrites(r, values)
 
 
 func `+`*[A, B: static Bases](
@@ -127,7 +130,7 @@ func `+`*[A, B: static Bases](
 ): typeof(zeroCombined[A, B]()) {.inline, noinit.} =
   ## Add multivectors, i.e. 𝐦 + 𝐧.
   ##   Different types give exact union of their bases, named where a named type has them.
-  emitCombinedByRun(A, B, result, m, n, "+")
+  combineByBasis(A, B, result, m, n, "+")
 
 
 func `+`*[B: static Bases](
@@ -137,7 +140,7 @@ func `+`*[B: static Bases](
   ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
   var 𝐬 {.noinit.}: MultivectorOf[{Basis.scalar}]
   𝐬[Basis.scalar] = s
-  emitCombinedByRun({Basis.scalar}, B, result, 𝐬, m, "+")
+  combineByBasis({Basis.scalar}, B, result, 𝐬, m, "+")
 
 
 func `+`*[B: static Bases](
@@ -147,7 +150,7 @@ func `+`*[B: static Bases](
   ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
   var 𝐬 {.noinit.}: MultivectorOf[{Basis.scalar}]
   𝐬[Basis.scalar] = s
-  emitCombinedByRun(B, {Basis.scalar}, result, m, 𝐬, "+")
+  combineByBasis(B, {Basis.scalar}, result, m, 𝐬, "+")
 ```
 
 ## Edit `pga/multivectors.nim`
@@ -182,7 +185,7 @@ func `-`*(m: Multivector, s: Coefficient): Multivector {.inline, noinit.} =
 ```nim
 func `-`*[B: static Bases](m: MultivectorOf[B]): MultivectorOf[B] {.inline, noinit.} =
   ## Negate multivector, i.e. −𝐦.
-  emitNegatedByRun(B, result, m)
+  negateByBasis(B, result, m)
 
 
 func `-`*[A, B: static Bases](
@@ -190,7 +193,7 @@ func `-`*[A, B: static Bases](
 ): typeof(zeroCombined[A, B]()) {.inline, noinit.} =
   ## Subtract multivectors, i.e. 𝐦 − 𝐧.
   ##   Different types give exact union of their bases, named where a named type has them.
-  emitCombinedByRun(A, B, result, m, n, "-")
+  combineByBasis(A, B, result, m, n, "-")
 
 
 func `-`*[B: static Bases](
@@ -200,7 +203,7 @@ func `-`*[B: static Bases](
   ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
   var 𝐬 {.noinit.}: MultivectorOf[{Basis.scalar}]
   𝐬[Basis.scalar] = s
-  emitCombinedByRun({Basis.scalar}, B, result, 𝐬, m, "-")
+  combineByBasis({Basis.scalar}, B, result, 𝐬, m, "-")
 
 
 func `-`*[B: static Bases](
@@ -210,7 +213,7 @@ func `-`*[B: static Bases](
   ##   Result holds bases of 𝐦 and scalar, named where a named type has them.
   var 𝐬 {.noinit.}: MultivectorOf[{Basis.scalar}]
   𝐬[Basis.scalar] = s
-  emitCombinedByRun(B, {Basis.scalar}, result, m, 𝐬, "-")
+  combineByBasis(B, {Basis.scalar}, result, m, 𝐬, "-")
 ```
 
 ## Edit `tests/suites.nim`

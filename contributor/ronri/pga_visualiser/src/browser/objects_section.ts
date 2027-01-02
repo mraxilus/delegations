@@ -9,6 +9,24 @@
 /* coefficients -- mirrors panel.layoutObjects / layoutObject exactly.      */
 /* ---------------------------------------------------------------------- */
 
+/** Scroll field to its caret, as browser does for letters that it takes itself.
+ *    It does not for those that script gives, nor again as count beside field takes room from it.
+ *    Same places as its own, and as those of `drawField` in window, which says how they were read.
+ */
+function revealCaret(field: HTMLInputElement): void {
+  const pen = document.createElement('canvas').getContext('2d');
+  if (pen === null) return;
+  const { fontFamily, fontSize, fontWeight } = getComputedStyle(field);
+  pen.font = [fontWeight, fontSize, fontFamily].join(' ');
+  pen.textRendering = 'geometricPrecision'; // Else each letter takes whole pixels there.
+  const caret = pen.measureText(field.value.slice(0, field.selectionEnd ?? 0)).width;
+  const whole = pen.measureText(field.value).width;
+  field.scrollLeft = Math.min(
+    Math.max(field.scrollLeft, Math.round(caret + 0.5) - field.clientWidth),
+    Math.round(caret - 0.5), Math.round(whole - field.clientWidth - 0.2),
+  );
+}
+
 /** Refuse letters that name has no room for, as field of window does.
  *    Name holds bytes (`scene.LABEL_MAX`), which `maxLength` cannot count.
  *    Cost: letters that input method composes come unasked, and name marks its cut with `…`.
@@ -28,6 +46,7 @@ function boundName(field: HTMLInputElement): void {
       field.setSelectionRange(from, until);
     }
     document.execCommand('insertText', false, fitting);
+    revealCaret(field);
   });
 }
 
@@ -110,6 +129,11 @@ function endEditSession() {
 const KEY_ROW_EMPTY = 'empty';
 const KEY_ROW_UNMATCHED = 'unmatched';
 const KEY_ROW_PENDING = 'pending';
+// Hold key of each of them by name that marks know its row by; see `marking.Head`.
+const KEYS_HEAD = new Map([
+  [nimMarkHead(Head.New), KEY_ROW_PENDING], [nimMarkHead(Head.Empty), KEY_ROW_EMPTY],
+  [nimMarkHead(Head.Unmatched), KEY_ROW_UNMATCHED],
+]);
 // What each standing row was picture of when it was built. Compared, never ordered; row that
 //   leaves window takes its entry with it, so map is exactly rows standing.
 let signatures_row = new Map<string, string>();
@@ -175,11 +199,39 @@ function buildRowFor(key: string) {
     const p = document.createElement('div');
     p.className = 'help-text';
     p.style.margin = '8px 0 0';
-    p.textContent =
-      nimWording(key === KEY_ROW_EMPTY ? Wording.NoteListEmpty : Wording.NoteListUnmatched);
+    p.textContent = textsOfRow(key).join('');
     return p;
   }
   return buildObjectRow(key === KEY_ROW_PENDING ? null : parseInt(key, 10));
+}
+
+/** Name row of this key as marks know it: by object, or as row that heads list. */
+function handleOfKey(key: string): number {
+  for (const [handle, head] of KEYS_HEAD) if (head === key) return handle;
+  return Number(key);
+}
+
+/** Read name that row of object shows: staged one while its form is open. */
+function labelOfRow(handle: number | null, is_open: boolean): string {
+  return handle === null || is_open ? openSession().label : nimObjectLabel(handle);
+}
+
+/** Read line under that name, likewise. */
+function lineOfRow(handle: number | null, is_open: boolean): string {
+  return handle === null || is_open
+    ? nimDescribeCoefficients(openSession().coefficients) : geometryTextFor(handle);
+}
+
+/** Read each text of row that is no word of control, in order; see `textOfMarks`.
+ *    Nameless object shows no name, so none is counted.
+ */
+function textsOfRow(key: string): string[] {
+  if (key === KEY_ROW_EMPTY) return [nimWording(Wording.NoteListEmpty)];
+  if (key === KEY_ROW_UNMATCHED) return [nimWording(Wording.NoteListUnmatched)];
+  const handle = key === KEY_ROW_PENDING ? null : parseInt(key, 10);
+  const is_open = handle === null || isEditing(handle);
+  return [labelOfRow(handle, is_open), lineOfRow(handle, is_open)]
+    .filter((text) => text.trim() !== '');
 }
 
 // **Only rows near viewport exist.** List is window over its keys: two spacers stand in.
@@ -209,9 +261,11 @@ const index_of_row = new WeakMap<Element, number>();
 // Scene and session keys were last built against; unchanged means keys need no rebuilding.
 let stamp_keys_list = '';
 const spacer_top = document.createElement('div');
+const spacer_between = document.createElement('div'); // Parts far rows from those near view.
 const spacer_bottom = document.createElement('div');
-spacer_top.className = 'object-spacer';
-spacer_bottom.className = 'object-spacer';
+for (const spacer of [spacer_top, spacer_between, spacer_bottom]) {
+  spacer.className = 'object-spacer';
+}
 list_objects.append(spacer_top, spacer_bottom);
 // Drawer's one scroller, which window below is measured against.
 const scroller = document.querySelector('.drawer-scroll');
@@ -297,7 +351,11 @@ function refreshObjectsUI() {
   refreshAddButton();
   refreshUndoRedoButtons();
   row_search.hidden = nimSceneCount() === 0 && !isComposing(); // Nothing to search, as in window.
-  if (!isDrawerObjectsOpen()) { is_list_shown_last = false; return; }
+  if (!isDrawerObjectsOpen()) {
+    if (is_list_shown_last) forgetTyping([field_search, ...list_objects.querySelectorAll('input')]);
+    is_list_shown_last = false;
+    return;
+  }
   // Time list as it comes into view, from here: click that opens it runs little before this.
   const is_opening = !is_list_shown_last;
   is_list_shown_last = true;
@@ -342,11 +400,13 @@ function refreshObjectsUI() {
     list_objects.dataset.count = String(handles.length);
     // Count and `select all` speak only while search narrows; blank query shows everything,
     //   and heading already counts that.
+    const is_narrowed = is_searching && shown_search.hidden;
     shown_search.hidden = !is_searching;
     button_select_search.hidden = !is_searching;
     if (is_searching) {
       shown_search.textContent = nimShownCounted(handles_shown.length, nimSceneCount());
     }
+    if (is_narrowed) revealCaret(field_search); // Text that came at once can fit wider field alone.
     writeDisabled(button_select_search, handles_shown.length === 0);
   }
   renderObjectWindow();
@@ -434,29 +494,26 @@ function renderObjectWindow() {
   // Walk to window's edges. Numbers, not map: five thousand adds is microseconds.
   const count = keys_list.length;
   let row_first = 0;
-  let top_first = 0;
-  while (
-    row_first < count && top_first + (heights_list[row_first] ?? PIXELS_ROW_ESTIMATE) <= from
-  ) {
-    top_first += heights_list[row_first] ?? PIXELS_ROW_ESTIMATE;
+  let top = 0;
+  while (row_first < count && top + (heights_list[row_first] ?? PIXELS_ROW_ESTIMATE) <= from) {
+    top += heights_list[row_first] ?? PIXELS_ROW_ESTIMATE;
     row_first += 1;
   }
   let row_after = row_first;
-  let top_after = top_first;
-  while (row_after < count && top_after < until) {
-    top_after += heights_list[row_after] ?? PIXELS_ROW_ESTIMATE;
+  while (row_after < count && top < until) {
+    top += heights_list[row_after] ?? PIXELS_ROW_ESTIMATE;
     row_after += 1;
   }
-  let top_end = top_after;
-  for (let at = row_after; at < count; at += 1) top_end += heights_list[at] ?? PIXELS_ROW_ESTIMATE;
+  const runs = runsStanding({ first: row_first, after: row_after });
+  const places = runs.flatMap(({ first, after }) =>
+    Array.from({ length: after - first }, (_, at) => first + at));
 
   // Rows outside window, or for keys scene no longer has, go; signatures with them.
   //   Snapshotted, not walked live: loop below inserts into this very collection.
-  const wanted = new Set<string>();
-  for (let at = row_first; at < row_after; at += 1) wanted.add(keys_list[at] ?? '');
+  const wanted = new Set(places.map((at) => keys_list[at] ?? ''));
   const standing = new Map<string, HTMLElement>();
   for (const node of Array.from(list_objects.children) as HTMLElement[]) {
-    if (node === spacer_top || node === spacer_bottom) continue;
+    if (node.classList.contains('object-spacer')) continue;
     const key = node.dataset.key ?? '';
     if (wanted.has(key)) standing.set(key, node);
     else dropRow(node, key);
@@ -467,7 +524,17 @@ function renderObjectWindow() {
   //   that changes nothing writes nothing, and tap on `hide` stays immediate. Built as diff
   //   rather than by making tap-driven callers call something narrower: list of `the cheap
   //   callers` is contract thirteenth caller breaks silently.
-  for (let at = row_first; at < row_after; at += 1) {
+  //   Spacer between both runs stands after first one, and goes where there is one run alone.
+  const [run_first, run_second] = runs;
+  if (run_second === undefined) spacer_between.remove();
+  let place = 1;
+  for (const at of places) {
+    if (at === run_second?.first) {
+      if (list_objects.children[place] !== spacer_between) {
+        list_objects.insertBefore(spacer_between, list_objects.children[place] ?? null);
+      }
+      place += 1;
+    }
     const key = keys_list[at] ?? '';
     const signature = signatureOfObjectRow(key);
     let node = standing.get(key);
@@ -482,27 +549,53 @@ function renderObjectWindow() {
     index_of_row.set(node, at);
     node.classList.toggle('first', at === 0);
     // Already in right place is common case; otherwise this moves it there.
-    const place = 1 + (at - row_first);
     if (list_objects.children[place] !== node) {
       list_objects.insertBefore(node, list_objects.children[place] ?? null);
     }
+    place += 1;
   }
-  const above = top_first + 'px';
-  const below = (top_end - top_after) + 'px';
-  if (spacer_top.style.height !== above) spacer_top.style.height = above;
-  if (spacer_bottom.style.height !== below) spacer_bottom.style.height = below;
+  const run_last = run_second ?? run_first;
+  writeHeight(spacer_top, 0, run_first?.first ?? count);
+  writeHeight(spacer_between, run_first?.after ?? 0, run_second?.first ?? 0);
+  writeHeight(spacer_bottom, run_last?.after ?? count, count);
   restoreFocus();
+  restoreMarks();
 }
 
-// **Tab walks whole list, though rows out of view do not stand.** Row that holds focus goes with
-//   its window, or as it is built again, and browser then forgets it. So control that held focus is
-//   remembered, and takes it back once its row stands.
-//   Window keeps rows that Tab can reach laid out instead (`panel.nim`, `layoutRows`).
+/** Write height of rows that spacer stands in for. */
+function writeHeight(spacer: HTMLElement, first: number, after: number): void {
+  let height = 0;
+  for (let at = first; at < after; at += 1) height += heights_list[at] ?? PIXELS_ROW_ESTIMATE;
+  const written = height + 'px';
+  if (spacer.style.height !== written) spacer.style.height = written;
+}
+
+/** Name rows that stand, in one run or in two, by first one and by one after last. */
+interface Run { first: number; after: number }
+
+/** Add to rows near view row that holds keyboard, and one on either side for Tab to land in.
+ *    Browser forgets focus of row that goes, and keys would then move view: window keeps it.
+ */
+function runsStanding(near: Run): Run[] {
+  const row = document.activeElement?.closest<HTMLElement>('#objects-list [data-key]');
+  const at = row ? keys_list.indexOf(row.dataset.key ?? '') : -1;
+  if (at < 0) return [near];
+  const held = { first: Math.max(at - 1, 0), after: Math.min(at + 2, keys_list.length) };
+  if (near.after === near.first) return [held];
+  if (held.after < near.first) return [held, near];
+  if (near.after < held.first) return [near, held];
+  return [{
+    first: Math.min(held.first, near.first), after: Math.max(held.after, near.after),
+  }];
+}
+
+// **Row that holds focus goes as it is built again, and browser then forgets it.** So control that
+//   held focus is remembered, and takes it back once its row stands.
 interface Dropped { control: HTMLElement; key: string | undefined; at: number }
 let focus_dropped: Dropped | null = null;
 
 // What pointer presses: name of object is among them, though it takes no focus.
-const SELECTOR_PRESSED = 'button, input, select, .object-label';
+const SELECTOR_PRESSED = 'a[href], button, input, select, .object-label';
 
 function controlsOf(within: HTMLElement): HTMLElement[] {
   return Array.from(within.querySelectorAll<HTMLElement>(SELECTOR_PRESSED));
@@ -533,7 +626,10 @@ document.addEventListener('focusin', () => { focus_dropped = null; });
 document.addEventListener('pointerdown', () => { focus_dropped = null; }, { capture: true });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return;
-  resumeLeft(e.shiftKey);
+  if (resumeLeft(e.shiftKey)) {
+    e.preventDefault();
+    return;
+  }
   // Bring row that Tab is about to land in back, and leave move itself to browser.
   //   List is entered at its first row from search, and at its last one from heading under it.
   if (!isDrawerObjectsOpen()) return;
@@ -623,7 +719,7 @@ function buildObjectRow(handle: number | null) {
   // While session is open its staged values drive row, so swatch, label and.
   //   coefficient line preview edit without scene having changed.
   const inkOf = () => (is_open ? openSession().ink : nimObjectInk(handle));
-  const labelOf = () => (is_open ? openSession().label : nimObjectLabel(handle));
+  const labelOf = () => labelOfRow(handle, is_open);
 
   // Selection checkbox:
   //   mirrors/toggles membership in `handles_selection`, exactly same helper
@@ -653,6 +749,7 @@ function buildObjectRow(handle: number | null) {
   //   Checkbox before it is what keyboard reaches, and it says same thing to screen reader.
   if (!is_pending) {
     label.addEventListener('click', () => {
+      if (nimIsMarked()) return; // Drag over name marks it, and picks nothing.
       const is_only = handles_selection.length === 1 && handles_selection[0] === handle;
       if (is_only) clearSelection(); else selectOnly(handle, null);
     });
@@ -736,6 +833,8 @@ function buildObjectRow(handle: number | null) {
       nimSetVisible(handle, !was_visible);
       nameVisibility(!was_visible); // Local flip, no full rebuild.
       row.classList.toggle('hidden-object', was_visible);
+      // Say what row now draws, so undo finds it changed and draws it again.
+      signatures_row.set(String(handle), signatureOfObjectRow(String(handle)));
       relabelSelectionMenu();
       refreshUndoRedoButtons();
     });
@@ -767,9 +866,7 @@ function buildObjectRow(handle: number | null) {
 
   const line_coefficient = document.createElement('div');
   line_coefficient.className = 'object-coefficient';
-  const describeStaged = () =>
-    is_open ? nimDescribeCoefficients(openSession().coefficients)
-           : geometryTextFor(handle);
+  const describeStaged = () => lineOfRow(handle, is_open);
   line_coefficient.textContent = describeStaged();
   row.appendChild(line_coefficient);
 

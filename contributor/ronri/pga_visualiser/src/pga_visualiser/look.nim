@@ -6,8 +6,8 @@
 ##       coordinates.
 ## Drive holds both equal: it reads place, size and colour of each text and box off both front ends,
 ##     in one state after another (`tools/alike.nim`).
-##   Rejected: style sheet that takes its declarations from here. Driver that builds page compiles
-##       no code of this project, and drive must hold places anyway.
+##   Rejected: style sheet that takes its declarations from here. Build script of page compiles no
+##       code of this project, and drive must hold places anyway.
 ##   Cost: change of look is written in two files, and drive names what second one lacks.
 ##
 ##   |--------------|--------------------------------------|-----------------------------|
@@ -63,7 +63,6 @@ type
     radius*: float  ## Round corners by this much, in pixels, and at most to half circle.
 
   Control* {.pure.} = enum  ## Define kinds of control, each with look of its own.
-    Path,  ## Mark path above name of application, which opens page of repository.
     Brand,  ## Mark name of application, which opens panel.
     Act,  ## Mark button that does one thing once.
     ActFirst,  ## Mark one button that leads its section.
@@ -163,7 +162,6 @@ const
 func constructLooks(): array[Control, Look] {.compileTime.} =
   ## Construct look of each kind of control.
   ##   Control that differs from other one in little is copied from it, then changed.
-  result[Control.Path] = Look(size: 10, line: 1.4, ink: Tone.Muted)
   result[Control.Brand] = Look(
     face: Face.Title, size: 12.5, spacing: 0.01, ink: Tone.Body,
     fill: Tone.Surface, border: Tone.Border, pad_x: 14, pad_y: 7, radius: RADIUS_PILL,
@@ -237,8 +235,8 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
     face: Face.Mono, size: 9, spacing: 0.06, line: 1.45, ink: Tone.Faint,
     border: Tone.Border, pad_x: 5, radius: RADIUS_PILL,
   )
-  result[Control.Message] = Look(
-    face: Face.Mono, size: 11.5, ink: Tone.Body,
+  result[Control.Message] = Look(  # Line of 12 pixels, which operator of other font face leaves so.
+    face: Face.Mono, size: 11.5, line: 12.0 / 11.5, ink: Tone.Body,
     fill: Tone.SurfaceSolid, border: Tone.Border, pad_x: 13, pad_y: 8, radius: 10,
   )
   result[Control.Tip] = Look(
@@ -259,14 +257,15 @@ func constructLooks(): array[Control, Look] {.compileTime.} =
   )
     # Browsers hand room between letters down as length, so both have that of their heading.
   result[Control.FieldName] = Look(size: 10.5, spacing: 0.04, is_upper: true, ink: Tone.Faint)
-  result[Control.Field] = Look(
-    face: Face.Mono, size: 12.5, ink: Tone.Body,
+  result[Control.Field] = Look(  # Line of 14 pixels, which basis of other font face leaves so.
+    face: Face.Mono, size: 12.5, line: 14.0 / 12.5, ink: Tone.Body,
     fill: Tone.SurfaceSolid, border: Tone.Border, pad_x: 8, pad_y: 7, radius: 8,
   )
   result[Control.Reading] = Look(face: Face.Mono, size: 12.5, ink: Tone.Muted, pad_y: 8)
   result[Control.CellName] = Look(size: 8.5, spacing: 0.04, is_upper: true, ink: Tone.Faint)
   result[Control.Cell] = result[Control.Field]
   result[Control.Cell].size = 10.5
+  result[Control.Cell].line = 0.0  # Number holds no letter of other font face.
   result[Control.Cell].pad_x = 5
   result[Control.Cell].pad_y = 5
   result[Control.Note] = Look(size: 11, line: 1.4, ink: Tone.Faint)
@@ -321,6 +320,11 @@ proc setScaleScreen*(scale: float) = SCALE_SCREEN = scale
 
 proc roundScreen*(length: float): float = floor(length * SCALE_SCREEN + 0.5 + HAIR) / SCALE_SCREEN
   ## Round length of layout to whole pixels of screen, as browsers do with each edge of box.
+
+
+proc scrollMost*(content, view: float): float = max(0.0, roundScreen(content) - roundScreen(view))
+  ## Measure how far part scrolls whose content is so tall, in view so tall; none where it fits.
+  ##   Browsers round both to whole pixels of screen first, wherever part stands on it.
 
 
 proc ceilScreen*(length: float): float = ceil(length * SCALE_SCREEN) / SCALE_SCREEN

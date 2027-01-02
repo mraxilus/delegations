@@ -180,11 +180,11 @@ proc checkBoxes() =
 
 proc checkMessages() =
   ## Hold that page shows each message of table, so no part of it is lost or hidden.
-  ##   Head of page holds two for search and tab, and label of curve one for who hears page.
+  ##   Head of page holds one for search, and label of curve one for who hears page.
   ##   Page shows one word of gap, for side it is on, and names claims that roll took once one did.
   ##   Card of phone has name of role as its head, so no column names it there.
-  const elsewhere = {Message.Title, Message.Search, Message.NameAll, Message.UnitSure,
-    Message.UnitCareful, Message.LimitRolledHead}
+  const elsewhere = {Message.Search, Message.NameAll, Message.UnitSure, Message.UnitCareful,
+    Message.LimitRolledHead}
   let
     shown = runsOfText().to(seq[JsObject]).mapIt(($it.data.to(cstring)).strip)
     has_cards = all("thead")[0].getClientRects().length.to(int) == 0
@@ -258,7 +258,6 @@ proc checkVoice() =
         "` comes from table"
   for element in all(".heard"):
     expectThat element.text.startsWith("["), "`" & element.text & "` comes from table"
-  expectThat DOCUMENT.title.to(cstring).`$`.startsWith("["), "title comes from table"
   ended "Each shown word comes from table"
 
 

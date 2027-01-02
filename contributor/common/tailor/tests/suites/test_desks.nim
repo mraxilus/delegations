@@ -96,6 +96,11 @@ suite "Internal: Desk":
       check again.problem.isSome
 
 
+  test "file of desk can hold one action many times, and names no such one":
+    let read = "(desk 1 (move cup 22) (move cup 34) (move cup 45))".toDesk
+    check read.problems.len == 0 and read.desk.place("cup") == "45".toPoint
+
+
   test "broken node of file loses itself alone, and is named at its line":
     let read = TEXT_FIRST.replace("(move cup 67)", "(move cup 60)").toDesk
     check read.problems.mapIt(it.line) == @[9]

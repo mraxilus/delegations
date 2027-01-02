@@ -14,12 +14,19 @@ import ./fixtures
 const  #  Name project of cases, and script that stands for koch.
   PROJECT = "contributor/bangu/reader"  ## Name project whose probes are counted.
   PROBES = PROJECT & "/" & PATH_PROBES  ## Locate its probes.
+  IMPORTER = "contributor/bangu/tagger"  ## Name project that imports it.
+  OTHER = "contributor/bangu/teller"  ## Name second importer.
+  WAYFARER = "curator/wayfarer"  ## Name project that holds no probes.
   COUNTS = PROJECT & "/counts"  ## Locate file that script reads in place of count.
   FAILING = "none"  ## Stand for counts of probes that fail.
   SCRIPT = """
 #!/bin/sh
 env | grep -v '^_=' > "${3#--root:}/environment"
 project="${3#--root:}/$2"
+if [ -n "$4" ]; then
+  echo "${3#--root:} ${4#--beside:}" >> "$0.beside"
+  project="${4#--beside:}/$2"
+fi
 if [ ! -f "$project/counts" ]; then
   i=0
   while [ $i -lt 3000 ]; do
@@ -34,6 +41,7 @@ cat "$project/counts"
 """
     ## Print counts that project holds in tree at `--root`, or fail as koch does.
     ##   It leaves its environment in that tree, but for `_`, which some shells set.
+    ##   Tree at `--beside` gives counts in place of that one, and both are noted beside script.
     ##   Failure writes more than pipe holds, so check that reads streams in turn never ends.
 
 
@@ -96,7 +104,7 @@ proc moveMain(root: string; files: openArray[(string, string)]) =
 proc found(root: string; bodies: varargs[string]): seq[Finding] =
   ## Compare work of repository with its `main`.
   let commits = bodies.mapIt(Commit(subject: "perf(reader): read once", body: it))
-  runCosts(root / "koch", root, "main", [Job(directory: PROJECT, pin: NimVersion)], commits)
+  runCosts(root / "koch", root, "main", [Job(directory: PROJECT, pin: NimVersion)], commits).own
 
 
 suite "Costs beside base":
@@ -259,13 +267,89 @@ suite "Costs beside base":
     removeFile(root / jobs[DROPPED].directory / PATH_PROBES)
     removeFile(root / jobs[BROKEN].directory / "counts")
     for _ in 1..COUNT_ROUNDS:
-      let found = runCosts(root / "koch", root, "main", jobs, [])
+      let found = runCosts(root / "koch", root, "main", jobs, []).own
       check found.mapIt((it.rule, it.path)) == [
         ("koch.cost-rise", jobs[DEARER].directory & "/" & PATH_PROBES),
         ("koch.cost-absent", jobs[DROPPED].directory & "/" & PATH_PROBES),
         ("koch.cost-count", jobs[BROKEN].directory & "/" & PATH_PROBES),
       ]
       check found.len > 0 and "`901` for `" & $(100 + DEARER) & "`" in found[0].render
+
+
+  test "importer is counted in tree of base beside both, and its rise fails nothing":
+    # Case: search of `rickuhi` read 48% more beside parser of #1933, and no check said so (#2310).
+    let root = repoCounted(text(cost("read of probes", 27)), text(cost("read of probes", 27)))
+    defer: removeDir(root)
+    let
+      tree_base = root / ".git" / DIRECTORY_COSTS
+      (jobs, importers) = ([Job(directory: PROJECT)], [Job(directory: IMPORTER)])
+      before = text(cost("repair of probes", 1_000), cost("join of probes", 40))
+
+    proc compared(after: string): Compared =
+      ## Compare importer whose counts beside branch are those, and hold that none fails run.
+      if after == FAILING: removeFile(root / IMPORTER / "counts")
+      else: root.writeInto(IMPORTER & "/counts", after)
+      result = runCosts(root / "koch", root, "main", jobs, [], importers)
+      check result.own.len == 0
+
+    # Importer with no probes at base has nothing to compare, and is left out.
+    root.writeInto(IMPORTER & "/" & PATH_PROBES, "discard\n")
+    check compared(before).importers.len == 0
+    check not fileExists(root / "koch.beside")
+
+    root.moveMain({IMPORTER & "/" & PATH_PROBES: "discard\n", IMPORTER & "/counts": before})
+    discard root.git("stash -q -u")
+    discard root.git("rebase -q main")
+    check compared(before).importers.len == 0
+    let sides = readFile(root / "koch.beside").splitLines
+    check tree_base & " " & tree_base in sides  # before
+    check tree_base & " " & root in sides  # after
+    check sides.len == 3  # two counts, and end of file
+
+    # Rise past bound is named with its size, and smaller one is not.
+    let found = compared(
+      text(cost("repair of probes", 1_480), cost("join of probes", 42))).importers
+    check found.mapIt((it.rule, it.path)) == [("koch.cost-rise", IMPORTER & "/" & PATH_PROBES)]
+    check "48.0% more" in found[0].render and "`1480` for `1000`" in found[0].render
+
+    # Importer that builds not beside branch gives no count, and fails nothing.
+    check compared(FAILING).importers.len == 0
+
+
+  test "importer that fails leaves next one counted, and so does changed project with no probes":
+    let root = repoCounted(text(cost("read of probes", 27)), text(cost("read of probes", 27)))
+    defer: removeDir(root)
+    let importers = [IMPORTER, OTHER]
+    var files: seq[(string, string)]
+    for directory in importers:
+      files.add (directory & "/" & PATH_PROBES, "discard\n")
+      files.add (directory & "/counts", text(cost("read of probes", 100)))
+    root.writeInto(PROBES, "discard 1\n")  # Move of `main` has to find change to stash.
+    root.moveMain(files)
+    discard root.git("stash -q -u")
+    discard root.git("rebase -q main")
+    removeFile(root / IMPORTER / "counts")
+    root.writeInto(OTHER & "/counts", text(cost("read of probes", 200)))
+    for project in [PROJECT, WAYFARER]:
+      let found = runCosts(
+        root / "koch", root, "main", [Job(directory: project)], [],
+        importers.mapIt(Job(directory: it)))
+      check found.own.len == 0
+      check found.importers.mapIt(it.path) == [OTHER & "/" & PATH_PROBES]
+
+
+  test "rises of importer come dearest first, and each one past five percent alone":
+    let
+      before = [cost("a of probes", 100), cost("b of probes", 100), cost("c of probes", 100)]
+      after = [cost("a of probes", 106), cost("b of probes", 150), cost("c of probes", 105)]
+      near = checkImporter(
+        IMPORTER, [cost("a of probes", 1_000)], [cost("a of probes", 1_051)]).mapIt(it.render)
+      found = checkImporter(IMPORTER, before, after).mapIt(it.render)
+    check found.len == 2
+    check "b of probes" in found[0] and "a of probes" in found[1]
+    check near.len == 1 and "5.1% more" in near[0]
+    # Probe that either side lacks has nothing to rise from.
+    check checkImporter(IMPORTER, before, [cost("d of probes", 900)]).len == 0
 
 
   test "project with no probes gives reason in place of counts, and is left out":

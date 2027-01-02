@@ -66,7 +66,7 @@ _Avoid_: cmevla, name word
 
 **fu'ivla**:
 lo brivla poi se lebna fi lo datybau gi'e na gismu gi'e na lujvo ja'i `CLL` to `4.7` toi
-_Avoid_: borrowing, loanword
+_Avoid_: borrowing, loanword, zi'evla
 
 **selma'o**:
 lo cmavo genlei poi jarco lo du'u le gerna pe `CLL` curmi lo nu ro lo cmavo pe ke'a zvati ma kau to

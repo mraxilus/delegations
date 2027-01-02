@@ -16,6 +16,9 @@
 ##     Loop that also chose operands took 7 ns more per call at rga4d. Compiler had judged it
 ##       cold, and divided twice there (2026-12-25).
 ##
+##   Core rests before batches of each measurand, and clock is read after each one. Time is given
+##     at `CLOCK_TIMES`, as `bench` gives each (`clock.nim`).
+##
 ##   Each batch bears name of its measurand, so its figure takes no batch of another.
 ##     Tallier keeps newest 64 batches of any name, so each figure is read before next measurand.
 ##     Cost: enum of names, which macro lists beside routines, and row per name in each reading.
@@ -25,7 +28,7 @@
 
 when compileOption("profiler"): import std/nimprof
 
-import std/[json, macros, options, os, strutils]
+import std/[json, macros, options, os]
 
 # Typed references name objects that P09, `object-names`, names in `pga`; reference wins.
 import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFlat, Point,
@@ -33,7 +36,7 @@ import pga except Circle, Dipole, Flector, Line, LineFlat, Motor, Plane, PlaneFl
 import tallier
 import tallier/probes
 
-import ./[catalogue, kinds, pools, report]
+import ./[catalogue, clock, kinds, pools, report]
 when defined(testing): from ./measurements import fold, isAnyNan
 
 
@@ -86,7 +89,7 @@ macro defineRounds(): untyped =
     result.add quote do:
       proc `name`() {.apart.} =
         ## Apply expression to each object of pool once.
-        var results {.noinit, align(64).}: array[OBJECTS, typeof(block:
+        var results {.noinit.}: Results[typeof(block:
           let
             `m` {.used.} = `pool_m`[0]  # Read by `body`.
             `n` {.used.} = `pool_n`[0]  # Read by `body` of binary measurand; unary leaves it.
@@ -95,12 +98,13 @@ macro defineRounds(): untyped =
           let j = (i * 7 + 3) mod OBJECTS
           template `m`(): untyped {.used.} = `pool_m`[i]  # Read by `body`.
           template `n`(): untyped {.used.} = `pool_n`[j]  # Read by binary `body`; unary leaves it.
-          when typeof(results[0]) is object and sizeof(results[0]) <= 3 * sizeof(float):
+          when typeof(results.elements[0]) is object and
+              sizeof(results.elements[0]) <= 3 * sizeof(float):
             let value = `body`  # Bound first, so call site fills no temporary.
-            results[i] = value
+            results.elements[i] = value
           else:
-            results[i] = `body`
-        keep(results)
+            results.elements[i] = `body`
+        keep(results.elements)
   let (round, lut) = (ident"Round", ident"LUT_ROUTINE_BY_ROUND")
   result.add quote do:
     type `round` {.pure.} = `named`  ## Define name of each round, in order of catalogue.
@@ -118,17 +122,28 @@ var  # Hold tally and text of control, mutable since both change as program runs
 
 #[ Figures ]#
 
+proc runBatches(round: Round): array[BATCHES, float] =
+  ## Take batches of round once core has rested, and read clock after each one.
+  restClock()
+  for clock in result.mitems:
+    TALLY_ROUNDS.batch(round, ROUNDS): LUT_ROUTINE_BY_ROUND[round]()
+    clock = readClock()
+
+
 proc nodeFigure(round: Round, measure: Measure): JsonNode =
   ## Read median of measure over batches of round, `null` where tallier took none.
   let figure = TALLY_ROUNDS.median(Unit.Call, round, measure)
   if figure.isSome: %figure.get else: newJNull()
 
 
-proc nodeMeasurand(round: Round, is_counting: bool): JsonNode =
+proc nodeMeasurand(
+  round: Round; is_counting: bool; clocks: openArray[float] = [CLOCK_TIMES]
+): JsonNode =
   ## Read measurand of round: nanoseconds per object, or counts of one whole batch.
+  ##   Time ran at median of clocks given, and reads as time at `CLOCK_TIMES`.
   if not is_counting:
     let ms = TALLY_ROUNDS.median(Unit.Call, round, Measure.Time).get
-    return %*{"ns_median": ms * 1e6 / float(ROUNDS * OBJECTS)}
+    return %*{"ns_median": nsSteady(ms * 1e6, clocks.median) / float(ROUNDS * OBJECTS)}
   %*{
     "copies": nodeFigure(round, Measure.Copies),
     "fills": nodeFigure(round, Measure.Fills),
@@ -156,10 +171,7 @@ proc main(): int =
     stderr.write "Counter of tallier inert under -d:useMalloc; refusing to report.\n"
     return 1
   var measurands = newJObject()
-  for round, routine in LUT_ROUTINE_BY_ROUND:
-    for _ in 1..BATCHES:
-      TALLY_ROUNDS.batch(round, ROUNDS): routine()
-    measurands[$round] = nodeMeasurand(round, IS_COUNTING)
+  for round in Round: measurands[$round] = nodeMeasurand(round, IS_COUNTING, runBatches(round))
   TALLY_ROUNDS.stop()
   var written = document(
     "batches",
@@ -169,6 +181,7 @@ proc main(): int =
   written["taken"]["batches"] = %BATCHES
   written["taken"]["rounds"] = %ROUNDS
   written["taken"]["objects"] = %OBJECTS
+  written["taken"]["clock"] = %CLOCK_TIMES
   written["measurands"] = measurands
   writeFile(paramStr(1), pretty(written) & "\n")
   echo "algebra ", NAME_ALGEBRA, " measurands ", measurands.len, " batches ", BATCHES,

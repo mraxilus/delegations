@@ -38,7 +38,7 @@ const  #  Fix how far one turn of wheel by one notch goes, as in browser of same
   LINES_PAGE* = int(high(uint32))  ## Stand for whole page, as `WHEEL_PAGESCROLL` of Windows does.
   SHARE_PAGE = 0.875
     ## Move part by this share of its height for page.
-    ##   Page keys take it too, in `scrollFocused` of shim; change both together.
+    ##   Page keys take it too, in `scrollByKey` of shim; change both together.
 
 const  #  Fix curve that every glide follows, and how long it takes.
   EASE_BY = 0.42

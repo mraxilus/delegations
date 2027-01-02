@@ -94,10 +94,13 @@ let was_distance_shown = false;
 function forgetGiven(is_view_shown: boolean, is_distance_shown: boolean) {
   if (was_distance_shown && !is_distance_shown) {
     fields_camera.distance.value = '';
+    forgetTyping([fields_camera.distance]);
     camera_written.distance = NaN;
   }
   if (was_view_shown && !is_view_shown) {
-    [fields_camera.fov, ...fields_motor].forEach((field) => { field.value = ''; });
+    const fields = [fields_camera.fov, ...fields_motor];
+    fields.forEach((field) => { field.value = ''; });
+    forgetTyping(fields);
     camera_written.fov = NaN;
     motor_written.fill(NaN);
   }

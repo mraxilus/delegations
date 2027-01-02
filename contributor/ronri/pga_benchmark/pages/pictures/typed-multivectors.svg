@@ -1,9 +1,9 @@
 <!-- One type for each grade, as wide as grade is. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<rect x="56" y="86" width="32" height="28" rx="12" fill="#fff0dd"/>
-<rect x="100" y="45" width="32" height="110" rx="12" fill="#fff0dd"/>
-<rect x="144" y="18" width="32" height="164" rx="12" fill="#632300"/>
-<rect x="188" y="45" width="32" height="110" rx="12" fill="#fff0dd"/>
-<rect x="232" y="86" width="32" height="28" rx="12" fill="#fff0dd"/>
+<rect width="320" height="200" fill="#a43e41"/>
+<rect x="56" y="86" width="32" height="28" rx="12" fill="#ffefe3"/>
+<rect x="100" y="45" width="32" height="110" rx="12" fill="#ffefe3"/>
+<rect x="144" y="18" width="32" height="164" rx="12" fill="#f7b953"/>
+<rect x="188" y="45" width="32" height="110" rx="12" fill="#ffefe3"/>
+<rect x="232" y="86" width="32" height="28" rx="12" fill="#ffefe3"/>
 </svg>

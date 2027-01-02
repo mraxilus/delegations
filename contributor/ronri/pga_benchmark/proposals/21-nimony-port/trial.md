@@ -9,9 +9,14 @@ its script and its styles. This file holds the figures, the builds and the scene
 gain of 1.5 times on the whole frame, and a page that opens no later than today's. It was set before
 the first figure.
 
+**The figures hold the port as it stood before layer 0 went in,** and the library at pin. With the
+six proposals in it, the library of the port takes the same part of a frame: 0.56 ms against 0.55 at
+512 satellites, and 2.08 against 2.10 at 2 048. Those are medians of 5 rounds in turns, on
+2027-01-01. The scene adds no multivector in a frame, so P14 changes nothing there.
+
 Each compiler builds the library as it is, and once more with typed values. A typed value holds the
 numbers of its own bases alone, as 4 for a point and 8 for a motor. P04 brings them to Nim 2. The
-port has none, since it follows the library at pin, so `typed.md` adds them for this trial alone.
+port gives a type to each sum alone so far, so `typed.md` adds the products for this trial.
 
 ## Figures
 
@@ -99,9 +104,9 @@ multivector at 4D takes 128 bytes, and each operator makes a new one.
 ## Builds
 
 Each build compiles `scene.nim` below. `<pin>` is the library at pin, and `<typed>` is a copy of it
-with P14 and P04 applied. `<port>` is a copy with `change.md`, and `<port-typed>` one with
-`change.md` and then `typed.md`. The tools are Nim 2.4.4, Nimony 6.0.0, `clang` 18.1.3, and
-`wasi-libc` of Ubuntu 24.04.
+with P14 and P04 applied. `<port>` is a copy with `change.md` as commit `147b4ac16` holds it, and
+`<port-typed>` one with that `change.md` and then `typed.md`. The tools are Nim 2.4.4, Nimony 6.0.0,
+`clang` 18.1.3, and `wasi-libc` of Ubuntu 24.04.
 
 ```sh
 nim js -d:danger --path:<pin> -o:nim2.js scene.nim

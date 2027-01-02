@@ -4,7 +4,7 @@
 
 {.experimental: "strictFuncs".}
 
-import std/strutils
+import std/[options, strutils]
 
 import ../src/rictadni/[index, nif, tags]
 import ../src/rictadni/lists/gismu
@@ -24,19 +24,21 @@ const  #  Fix size of index, and words that probes read and write.
 
 func initTextIndex*(): string =
   ## Write index file of `COUNT_THINGS` things, each with 1 to 8 gismu, as `tagger` writes it.
+  ##   Each gismu has gloss and confidence, as one that came from suggestion has.
   ##   Lujvo comes last, on one thing, so `find` has one to rank and `untag` one to remove.
-  var tags: seq[Tag]
+  var tags: seq[TagKept]
   for entry in LIST_GISMU:
     let reading = entry.word.readTag
-    if reading.is_tag and entry.word != GISMU: tags.add reading.tag
+    if reading.is_tag and entry.word != GISMU:
+      tags.add TagKept(tag: reading.tag, gloss: entry.keyword, confidence: some(50))
   var
     index: Index
     next = 0
   for k in 0..<COUNT_THINGS:
-    var held: seq[Tag]
+    var held: seq[TagKept]
     for _ in 0 .. k mod COUNT_TAGS_THING:
       held.add tags[next]
       next = (next + STRIDE_TAGS) mod tags.len
-    index.addTags("thing/" & align($k, 3, '0'), held)
+    index.addTagsKept("thing/" & align($k, 3, '0'), held)
   index.addTags(THING, [LUJVO.readTag.tag])
   index.toNif

@@ -21,7 +21,7 @@
 ##   Press object, keep still, and once press has lasted `SECONDS_LONG_PRESS` it selects object.
 ##   Elapsed fraction lives here rather than in either presentation layer.
 ##     How long hold takes and whether one is due are rules about gesture.
-##   Both drive object's marker drawn part-built, which is what makes wait bearable.
+##   Both drive object's outline drawn part-built, which is what makes wait bearable.
 ##
 ## Shared between desktop (`main.nim`) and browser (`bridge.nim`) render paths;
 ## see PROVENANCE.md's "Render paths".
@@ -62,22 +62,22 @@ const  #  Fix timings, slops, wheel notch and reach of menu, for pointer and tou
     ##   Long enough that tap, or first instant of drag meant to orbit camera, never matures.
     ##   Short enough that deliberate hold does not feel stuck.
     ##   Tolerable only because it is shown.
-    ##     `progressHold` drives object's marker drawn part-built.
+    ##     `progressHold` drives object's outline drawn part-built.
     ##     So hold reads as filling rather than as nothing happening.
 
   SECONDS_SWELL_GROW* = 0.12
-    ## Take this long to swell touched object's marker clear of finger, before its fill begins.
-    ##   Own phase ahead of fill, so marker is already at size it fills at.
+    ## Take this long to swell touched object's outline clear of finger, before its fill begins.
+    ##   Own phase ahead of fill, so outline is already at size it fills at.
     ##     Bar that grows and fills at once is two motions saying one thing, and growing wins.
-    ##   Quick enough to read as marker getting out of way rather than delay.
+    ##   Quick enough to read as outline getting out of way rather than delay.
     ##   Lengthens press end to end, to `SECONDS_SWELL_GROW + SECONDS_LONG_PRESS`.
     ##     Fill keeps whole duration, so part reader watches is unchanged.
 
   SECONDS_SWELL_SHRINK* = 0.15
-    ## Take this long to settle swollen marker back to true size after finger lifts.
+    ## Take this long to settle swollen outline back to true size after finger lifts.
     ##   Slower than grow: grow is getting out of way.
-    ##     This is marker arriving at what it stays as.
-    ##     Outline that snaps reads as second marker replacing first.
+    ##     This is outline arriving at what it stays as.
+    ##     Outline that snaps reads as second one replacing first.
 
   FRACTION_STRETCH_LEAST* = 0.05
     ## Read pointer no nearer pivot's row than this share of canvas height, on right drag
@@ -315,14 +315,14 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
     Selection  ## Mark selection itself.
 
   Hold* = object  ## Define press that selects its object once it has lasted long enough.
-    handle*: int  ## Name object pressed, whose marker fills as press matures.
+    handle*: int  ## Name object pressed, whose outline fills as press matures.
     started*: float  ## Record when press landed, on clock every caller passes as `now`.
     is_taken*: bool  ## Tell whether this hold's maturity has been acted on.
       ##   One-shot lives here because hold outlives its release.
       ##     Flag release handler resets goes stale while hold settles.
       ##     Maturity test then stays true, and selection fires second time and undoes itself.
     released*: Option[float]  ## Record when finger lifted, if it has.
-      ##   Marker stays swollen while finger is down, and settles only once this says it may.
+      ##   Outline stays swollen while finger is down, and settles only once this says it may.
       ##     Swell as function of fill was back to true size exactly when selection landed.
 
   GripFinger* = object  ## Define what one of two fingers holds, from landing to lift.
@@ -381,7 +381,7 @@ type  #  Define words of drag, key and button, and state interaction holds betwe
       ##     nothing is hovered.
       ##   Touch reads it through `isConstructibleByTouch`.
     index_focus*: Option[int]  ## Name object keyboard stands on.
-      ##   Drawn with hover's marker, so reader without pointer sees where they are.
+      ##   Drawn with hover's outline, so reader without pointer sees where they are.
       ##   Separate from `index_hover`: `updateHover` recomputes hover every frame.
       ##     So focus stored there would be erased before drawn once.
     is_dragging*: bool  ## Tell whether construction drag is in progress.
@@ -606,7 +606,7 @@ func backOut*(standing: set[BackOut]): Option[BackOut] =
 
 func isGesturing*(interaction: Interaction): bool =
   ## Report whether drag or hold under finger is in progress, which Escape abandons.
-  ##   Released hold only settles its marker, and is no gesture.
+  ##   Released hold only settles its outline, and is no gesture.
   interaction.is_dragging or
       (interaction.hold.isSome and interaction.hold.get.released.isNone)
 
@@ -1503,7 +1503,7 @@ func applyAction*(
 func pruneFocus*(interaction: var Interaction, scene: Scene) =
   ## Drop keyboard focus whose object has gone, same guard selection keeps.
   ##   Handle carried across frames may be freed by any other input path.
-  ##     Focus left pointing at dead one would have marker drawn off freed storage.
+  ##     Focus left pointing at dead one would have outline drawn off freed storage.
   if interaction.index_focus.isSome and not scene.isAlive(interaction.index_focus.get):
     interaction.index_focus = none(int)
 
@@ -1990,7 +1990,7 @@ func beginHold*(interaction: var Interaction, handle: int, now: float) =
 
 
 func releaseHold*(interaction: var Interaction, now: float) =
-  ## Note that finger has lifted, starting marker's settle back to true size.
+  ## Note that finger has lifted, starting outline's settle back to true size.
   ##   Distinct from `cancelHold`: press ending as press is meant to settles.
   ##     Press that stopped being one (moved into camera gesture, second finger, escape) snaps away.
   ##   Records moment rather than clearing hold: swell still has phase to run.
@@ -2013,7 +2013,7 @@ func progressHold*(interaction: Interaction, now: float): float =
   ##     This is clock being shown.
   ##     Eased clock reads as stalling just before it fires.
   ##       There reader decides whether hold works.
-  ##   Starts only once `SECONDS_SWELL_GROW` has passed, so marker is at size it fills at
+  ##   Starts only once `SECONDS_SWELL_GROW` has passed, so outline is at size it fills at
   ##   before filling; see `swellHold`.
   if interaction.hold.isNone: return 0.0
   let elapsed = now - interaction.hold.get.started - SECONDS_SWELL_GROW
@@ -2021,7 +2021,7 @@ func progressHold*(interaction: Interaction, now: float): float =
 
 
 func swellHold*(interaction: Interaction, now: float): float =
-  ## Report how far touched object's marker is swollen clear of finger, 0 to 1.
+  ## Report how far touched object's outline is swollen clear of finger, 0 to 1.
   ##   Zero at true size, one fully out, zero with no press.
   ##   Own clock, not fill's, in four phases:
   ##
@@ -2033,8 +2033,8 @@ func swellHold*(interaction: Interaction, now: float): float =
   ##   | settle | `SECONDS_SWELL_SHRINK` after lift            | 1 falling to 0  |
   ##
   ##   Held phase is point of arrangement.
-  ##     Swell as half sine over fill put marker back at true size exactly when selection landed.
-  ##     Marker stays out until finger says otherwise.
+  ##     Swell as half sine over fill put outline back at true size exactly when selection landed.
+  ##     Outline stays out until finger says otherwise.
   ##   Eased at both ends through `tessellate.easeOutCubic`, unlike `progressHold`: these
   ##   are transitions, that is clock.
   if interaction.hold.isNone: return 0.0
@@ -2060,7 +2060,7 @@ func isHoldSpent*(interaction: Interaction, now: float): bool =
 
 func isHoldMature*(interaction: Interaction, now: float): bool =
   ## Report whether press in progress has lasted long enough to select its object.
-  ##   Stated against `progressHold`, so moment marker finishes filling is moment
+  ##   Stated against `progressHold`, so moment outline finishes filling is moment
   ##   selection lands.
   interaction.hold.isSome and progressHold(interaction, now) >= 1.0
 

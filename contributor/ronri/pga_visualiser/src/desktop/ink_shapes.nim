@@ -15,7 +15,7 @@
 ## Desktop-only; unreachable from browser build. See PROVENANCE.md's "Render Paths".
 
 {.experimental: "strictFuncs".}
-{.localPassC: "-O2".}  # Debug build inks each frame too, as in `ink.nim`.
+when not defined(release): {.localPassC: "-O2".}  # Debug build inks each frame too; see `ink.nim`.
 {.used.}  # Shim alone calls what this exports, and Nim sees no use of it.
 
 import std/[math]

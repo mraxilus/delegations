@@ -7,10 +7,10 @@ import std/sequtils
 import ./fixtures
 import ../../src/pga_visualiser/[exceedance, timings]
 
-const  #  Fix frames that suite draws, and widths it places marks in.
+const  #  Fix frames that suite draws, and widths it places reference lines in.
   WIDTH_PLOT = 410.0  ## Stand for window's panel, about width of page's drawer too.
   WIDTHS_LABEL = [18.0, 18.0, 18.0, 24.0, 24.0, 30.0, 30.0, 36.0]
-    ## Give wider label of each mark, in order of `MARKS`.
+    ## Give wider label of each line, in order of `LINES_REFERENCE`.
   WIDTH_RULES = 24.0  ## Give widest label of rules, which stand at left edge.
 
 func sharesCounted(times: openArray[float]): array[BUCKETS, float] =
@@ -21,16 +21,17 @@ func sharesCounted(times: openArray[float]): array[BUCKETS, float] =
 
 
 suite "Exceedance":
-  test "marks rise in duration, and each band closes at one of them":
-    for index in 1..MARKS.high: check MARKS[index].milliseconds > MARKS[index-1].milliseconds
-    # Band of duration just under mark is band that mark closes, and mark itself opens next.
-    for index, mark in MARKS:
-      check speedAt(mark.milliseconds - 0.01) == mark.speed
-      let after = if index < MARKS.high: MARKS[index+1].speed else: Speed.Poor
-      check speedAt(mark.milliseconds) == after
+  test "reference lines rise in duration, and each band closes at one of them":
+    for index in 1..LINES_REFERENCE.high:
+      check LINES_REFERENCE[index].milliseconds > LINES_REFERENCE[index-1].milliseconds
+    # Band of duration just under line is band that line closes, and line itself opens next.
+    for index, line in LINES_REFERENCE:
+      check speedAt(line.milliseconds - 0.01) == line.speed
+      let after = if index < LINES_REFERENCE.high: LINES_REFERENCE[index+1].speed else: Speed.Poor
+      check speedAt(line.milliseconds) == after
     check speedAt(0.0) == Speed.Fast
     check speedAt(5000.0) == Speed.Poor
-    # Frame at floor of project is good no more, and one at its fast mark is fast no more.
+    # Frame at floor of project is good no more, and one at its fast line is fast no more.
     check speedAt(1000.0 / RATE_FRAME_LEAST) == Speed.Fair
     check speedAt(1000.0 / RATE_FRAME_FAST) == Speed.Good
 
@@ -44,7 +45,7 @@ suite "Exceedance":
     check span(shares) == some((first: 8, last: 67))
     check shares[8] == 1.0
     check shares[9] == 0.75
-    # One frame alone spans one bucket, and slowest bucket holds frame past last mark.
+    # One frame alone spans one bucket, and slowest bucket holds frame past last line.
     check span(sharesCounted([16.0])) == some((first: 32, last: 32))
     check span(sharesCounted([5000.0])).get.last == BUCKETS - 1
 
@@ -103,7 +104,7 @@ suite "Exceedance":
     check extentWanted(BUCKETS - 1) >= 1000.0
     for bucket in 0..<BUCKETS:
       check extentWanted(bucket) >= float(bucket + 1) * MILLISECONDS_BUCKET
-    # Mark of 30 stands on narrowest axis, with room beside it.
+    # Line of 30 stands on narrowest axis, with room beside it.
     check 1000.0 / 30.0 < MILLISECONDS_AXIS_LEAST
 
 
@@ -128,8 +129,8 @@ suite "Exceedance":
       check abs(heightAt(share, is_logarithmic = true) - height) < 1e-9
 
 
-  test "mark gives way to slower one and to labels of rules, and none is drawn off plot":
-    # Walk extents from narrowest axis to widest, since each crowds marks another way.
+  test "reference line gives way to slower one and to labels of rules, and none is drawn off plot":
+    # Walk extents from narrowest axis to widest, since each crowds lines another way.
     for step in 0..200:
       let
         extent = MILLISECONDS_AXIS_LEAST + 5.0 * float(step)
@@ -137,10 +138,10 @@ suite "Exceedance":
       var
         x_before = -Inf
         slowest_reached = -1
-      for index, mark in MARKS:
-        if mark.milliseconds <= extent: slowest_reached = index
+      for index, line in LINES_REFERENCE:
+        if line.milliseconds <= extent: slowest_reached = index
         if not placed[index].is_shown: continue
-        check mark.milliseconds <= extent
+        check line.milliseconds <= extent
         check placed[index].x in 0.0..WIDTH_PLOT+0.5
         let
           reach = WIDTHS_LABEL[index] + PIXELS_HALO
@@ -148,14 +149,14 @@ suite "Exceedance":
         check ink_left > x_before
         check ink_left > WIDTH_RULES
         x_before = if placed[index].is_label_left: placed[index].x else: placed[index].x + reach
-      # Slowest mark that axis reaches always stands.
+      # Slowest line that axis reaches always stands.
       check placed[slowest_reached].is_shown
-    # Every mark up to 30 stands on narrowest axis, as healthy session shows.
+    # Every line up to 30 stands on narrowest axis, as healthy session shows.
     let healthy = place(WIDTHS_LABEL, WIDTH_PLOT, MILLISECONDS_AXIS_LEAST, WIDTH_RULES)
     check healthy.mapIt(it.is_shown) == [true, true, true, true, false, false, false, false]
 
 
-  test "label of mark at right edge stands left of its line":
+  test "label of reference line at right edge stands left of it":
     let placed = place(WIDTHS_LABEL, WIDTH_PLOT, 1000.0 / 15.0, WIDTH_RULES)
     check placed[4].is_shown and placed[4].is_label_left
     check placed[3].is_shown and not placed[3].is_label_left

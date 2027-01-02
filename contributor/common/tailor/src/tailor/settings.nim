@@ -8,9 +8,13 @@
 ##   | enum of settings      | actions, each by name that line and file hold          |
 ##   | `described(setting)`  | each routine that dialogue and reader of lines ask for |
 ##   | `sought`, if it wants | what words lead to that table lacks, as by tags        |
-##   | `pressed`, for button | nothing, since program alone knows what button does     |
+##   | `pressed`, for button | nothing, since program alone knows what button does    |
+##   | `ran`, if it wants    | refusal that no table can say, in file as in line      |
 ##   |-----------------------|--------------------------------------------------------|
 ##
+##   Own `ran` leads to one of module where it names type, as `ran[Row](settings, action, given)`.
+##     It judges each value alone, since values of file come in any order.
+##     Cost: without that type it calls itself, until program runs out of stack.
 ##   File holds node for each setting and node for each key, in any order (`files.nim`).
 ##     Order means nothing between two settings, and only values stand there, never steps.
 ##     Setting that file lacks has its first value, so file gives same state at each read.
@@ -51,7 +55,8 @@ type  #  Define what table says of setting, and state of all of them.
     shown*: Words
     helps*: Words  ## Hold what it changes; empty where its name says so already.
     said*: seq[string]  ## Hold other words that name it.
-    has_value*: bool = true  ## Tell whether it holds value; one without is button, as "clear".
+    has_value*: bool = true
+      ## Tell whether it holds value; one without is button, as "clear", or takes words, as "find".
     kind*: Kind  ## Tell which parameter it takes: thing for value of list, amount or text.
     values*: seq[Value]
     low*, high*: float  ## Bound amount; high one bounds letters of text.
@@ -65,6 +70,11 @@ type  #  Define what table says of setting, and state of all of them.
     values*: array[A, string]  ## Hold each value as its text, without marks.
     chosen*: set[A]
       ## Name settings that file or action gave value; page can work each other one out.
+    revision*: int
+      ## Hold number of what program keeps itself, as text, so one undo gives back that too.
+      ##   Program lists each version, and gives place of new one with state to `replace`.
+      ##     Letters that follow change that version in place, else each one takes step of undo.
+      ##   Module only carries it: no file holds it, and neither setting nor button moves it.
 
 
 const  #  Name values that many settings share.
@@ -140,8 +150,11 @@ func faults*(
   for language in languages:
     expect(shown.allIt(it[language].len > 0), "words are missing in `" & $language & "`")
   if not about.has_value:
-    let bare = Described(shown: about.shown, helps: about.helps, said: about.said, has_value: false)
-    expect(about == bare, "button holds value, or bound of one")
+    # Row of words keeps their kind and their bound; each other field would mean nothing.
+    var bare = Described(shown: about.shown, helps: about.helps, said: about.said, has_value: false)
+    if about.kind == Kind.Text and about.high >= 1:
+      (bare.kind, bare.high) = (about.kind, about.high)
+    expect(about == bare, "row that holds no value has one, or bound of one")
     return
   expect(about.kind != Kind.Thing or about.values.len > 1, "list holds fewer than two values")
   expect(about.names.deduplicate.len == about.values.len, "two values share one name")
@@ -170,6 +183,10 @@ func initSettings*[A: enum](): Settings[A] =
   for action in A: result.values[action] = action.described.first
 
 
+func isAlike*[A: enum](a, b: Settings[A]): bool = a.values == b.values and a.revision == b.revision
+  ## Tell whether both hold same values, since `chosen` shows in file alone.
+
+
 func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
   ## Give value of setting as parameter that its action takes.
   mixin described
@@ -178,10 +195,12 @@ func parameter*[A: enum](settings: Settings[A], action: A): Parameter =
 
 func needs*[A: enum](action: A): Needs =
   ## Give one parameter that setting takes; action lasts, so that person steps value on.
-  ##   Button takes none, so its name alone runs it.
+  ##   Button takes none, so its name alone runs it; action of words ends once it has them.
   mixin described
   let about = action.described
-  if about.has_value: Needs(slots: @[about.toSlot], is_lasting: true) else: Needs()
+  if about.has_value or about.kind == Kind.Text:
+    Needs(slots: @[about.toSlot], is_lasting: about.has_value)
+  else: Needs()
 
 
 func offers*[A: enum](
@@ -213,27 +232,29 @@ func pressed*[A: enum](settings: Settings[A], action: A): Settings[A] {.error:
 
 
 func isHoldingButton[A: enum](): bool =
-  ## Tell whether table holds row with no value.
+  ## Tell whether table holds row with neither value nor words.
   mixin described
   for action in A:
-    if not action.described.has_value: return true
+    if not action.described.has_value and action.described.kind != Kind.Text: return true
 
 
 func ran*[A: enum](
   settings: Settings[A], action: A, parameters: openArray[Parameter]
 ): Outcome[Settings[A]] =
-  ## Set one value, or press button.
+  ## Set one value, or press button; action of words changes none, and page reads words in `last`.
   mixin described, pressed
   result.state = settings
-  when isHoldingButton[A]():
-    if not action.described.has_value:
+  if parameters.len == 0:
+    when isHoldingButton[A]():
       result.state = settings.pressed(action)
-      return
+      result.state.revision = settings.revision  # Button that starts all over keeps text.
+    return
   let read = action.described.toValue(settings.values[action], parameters[0])
-  if read.value.isSome:
+  if read.value.isNone: result.problem = some(read.problem)
+  elif action.described.has_value:
     result.state.values[action] = read.value.get
     result.state.chosen.incl action
-  else: result.problem = some(read.problem)
+  elif read.value.get.strip.len == 0: result.problem = some(Message.WordsMissing.words)
 
 
 func find*[A: enum](settings: Settings[A], point: Point): Option[string] = none(string)
@@ -305,7 +326,8 @@ func readSettings*[A: enum](
   ## Read each value and key of file, and give setting that file lacks its first value.
   ##   Setting whose node is broken keeps value from before, as each one does where list is lost.
   ##     So value that person types letter by letter never falls back between two letters.
-  mixin described
+  ##   Program that has `ran` of its own decides here too, so file and line refuse same values.
+  mixin described, ran
   result.settings = before
   let read = readActions[A](text, root)
   result.keys = read.keys
@@ -316,17 +338,29 @@ func readSettings*[A: enum](
       result.settings.values[action] = action.described.first
       result.settings.chosen.excl action
 
-  # Take each value; step or button would give other state at each read.
+  # Take each value; step would give other state at each read, and row without value holds none.
+  #   Setting that stands more than once takes its last value that counts, and is named there.
+  var
+    counts: array[A, int]
+    lines: array[A, int]
   for told in read.actions:
-    let is_step = told.parameters.len == 0 or
+    let is_step = not told.action.described.has_value or
         (told.parameters[0].kind == Kind.Amount and told.parameters[0].is_step) or
         (told.parameters[0].kind == Kind.Thing and told.parameters[0].thing == FLIP)
     if is_step:
       result.problems.add Problem(line: told.line, words: Message.StepInFile.words)
       continue
     let outcome = result.settings.ran(told.action, told.parameters)
-    if outcome.problem.isNone: result.settings = outcome.state
-    else: result.problems.add Problem(line: told.line, words: outcome.problem.get)
+    if outcome.problem.isSome:
+      result.problems.add Problem(line: told.line, words: outcome.problem.get)
+      continue
+    result.settings = outcome.state
+    inc counts[told.action]
+    lines[told.action] = told.line
+  for action in A:
+    if counts[action] > 1:
+      result.problems.add Problem(line: lines[action], words: ($action).settingTwice)
+  result.problems = result.problems.inOrder
 
 
 func withSettings*[A: enum](text, root: string, before, after: Settings[A]): string =

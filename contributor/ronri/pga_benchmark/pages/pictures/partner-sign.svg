@@ -1,9 +1,9 @@
 <!-- Two tables, first of which holds signs too. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<path d="M146 100H174" stroke="#e4a969" stroke-width="5" stroke-linecap="round"
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M146 100H174" stroke="#e28f86" stroke-width="5" stroke-linecap="round"
 stroke-linejoin="round" fill="none"/>
-<g fill="#fff0dd"><rect x="32" y="47" width="22" height="22" rx="6"/>
+<g fill="#ffefe3"><rect x="32" y="47" width="22" height="22" rx="6"/>
 <rect x="116" y="47" width="22" height="22" rx="6"/>
 <rect x="60" y="75" width="22" height="22" rx="6"/>
 <rect x="88" y="75" width="22" height="22" rx="6"/>
@@ -11,7 +11,7 @@ stroke-linejoin="round" fill="none"/>
 <rect x="88" y="103" width="22" height="22" rx="6"/>
 <rect x="32" y="131" width="22" height="22" rx="6"/>
 <rect x="116" y="131" width="22" height="22" rx="6"/></g>
-<g fill="#632300"><rect x="60" y="47" width="22" height="22" rx="6"/>
+<g fill="#f7b953"><rect x="60" y="47" width="22" height="22" rx="6"/>
 <rect x="88" y="47" width="22" height="22" rx="6"/>
 <rect x="32" y="75" width="22" height="22" rx="6"/>
 <rect x="116" y="75" width="22" height="22" rx="6"/>
@@ -19,7 +19,7 @@ stroke-linejoin="round" fill="none"/>
 <rect x="116" y="103" width="22" height="22" rx="6"/>
 <rect x="60" y="131" width="22" height="22" rx="6"/>
 <rect x="88" y="131" width="22" height="22" rx="6"/></g>
-<g fill="#fff0dd"><rect x="182" y="47" width="22" height="22" rx="6"/>
+<g fill="#ffefe3"><rect x="182" y="47" width="22" height="22" rx="6"/>
 <rect x="210" y="47" width="22" height="22" rx="6"/>
 <rect x="238" y="47" width="22" height="22" rx="6"/>
 <rect x="266" y="47" width="22" height="22" rx="6"/>

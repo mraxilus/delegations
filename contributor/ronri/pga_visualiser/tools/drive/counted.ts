@@ -1,4 +1,4 @@
-// Count work of marker and of moving lattice, in engine with its optimiser off; not Nim
+// Count work of outline and of moving lattice, in engine with its optimiser off; not Nim
 //   because counts come from V8's precise coverage, over DevTools protocol Playwright speaks.
 //   Check of cost gates on counts, and time is its budget (Article VII.10): `pins.ts` times
 //     same work as budget, and these counts pin each fault.
@@ -35,14 +35,14 @@ const BUILD_BASELINE: BuildCounted = {
   nim: '2.4.4',
 };
 
-/** Copies and calls of one marker and its pulse for each object of opening scene.
+/** Copies and calls of one outline and its pulse for each object of opening scene.
  *
  *  Each baseline is repair's count at current pin, and band is zero; readings, and fault's, are in
  *  `PROVENANCE.md`. Count under baseline passes, and baseline is then counted again.
- *  Copies pin marker written in place too: built whole and held point by point, it read 15,888.
+ *  Copies pin outline written in place too: built whole and held point by point, it read 15,888.
  */
-const COPIES_MARKER = 6120; // Fault: outline summed sample by sample, or marker built whole.
-const CALLS_MARKER = 30291;
+const COPIES_OUTLINE = 6120; // Fault: path summed sample by sample, or outline built whole.
+const CALLS_OUTLINE = 30291;
 
 /** Calls, copies and bytes lattice adds to `FRAMES_LATTICE` frames of moving camera. */
 const CALLS_LATTICE = 3032192; // Fault: fade sampled at each boundary.
@@ -51,7 +51,7 @@ const BYTES_LATTICE = 219136;
 
 /** Calls and copies of one page frame after each kind is picked, as page's own loop draws it.
  *
- *  Net over whole frame: build, overlay, marker and label. Pins work any change adds where no
+ *  Net over whole frame: build, overlay, outline and label. Pins work any change adds where no
  *  span above reads it, as move of library pin can. Opening scene holds points and plane.
  *  Frame counted is `FRAMES_SETTLED + 1` after pick, and camera still eases toward pick on it:
  *  zero slide of still frame added no call to it (measured), so it is no still frame.
@@ -99,7 +99,7 @@ const FACTOR_DOLLY_OUT = 1.1;
 
 /** Kinds picked, each on page of its own, in whose frames each camera move is set against still.
  *
- *  Pick adds marker, overlay and aim to each frame. Page is fresh, so camera starts at opening
+ *  Pick adds outline, overlay and aim to each frame. Page is fresh, so camera starts at opening
  *  pose: moves of pairs before would leave pose that aim corrects, which moves still frame.
  */
 const KINDS_PAIRED = ['point', 'plane'] as const;
@@ -168,7 +168,7 @@ const SECONDS_COUNTED = 1;
 /** Name JS backend gives its deep copy. */
 const NAME_COPY = 'nimCopy';
 
-/** Nimble file, whose requirement names compiler release build driver refuses any other than. */
+/** Nimble file, whose requirement names compiler release build script refuses any other than. */
 const PATH_NIMBLE = join(__dirname, '..', '..', 'pga_visualiser.nimble');
 
 /** Calls in page's own script over one counted span. */
@@ -504,7 +504,7 @@ function reportCount(
   report(name, is_build_same && value <= baseline, `${value}, ${verdict}; ${beside}`);
 }
 
-/** Count marker, pool strip and moving lattice on page of their own, with optimiser off.
+/** Count outline, pool strip and moving lattice on page of their own, with optimiser off.
  *
  *  Browser of its own, since engine flags are process's. Page is on simulated clock, paused,
  *  so no frame or timer runs between counter reset and read: span counts work it asked for.
@@ -527,30 +527,30 @@ export async function driveCounted(
     `Chromium ${build.chromium}, flags ${build.flags}, Nim ${build.nim}`,
   );
 
-  const markersShaped = (): number => {
+  const outlinesShaped = (): number => {
     const canvas = document.getElementById('gl') as HTMLCanvasElement;
     const handles = nimSceneHandles();
     for (const handle of handles) {
-      nimSelectionMarker(handle, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
+      nimSelectionOutline(handle, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
       nimSelectionPulse(handle, canvas.clientWidth, canvas.clientHeight, 1, false, 0);
     }
     return handles.length;
   };
   // First call does work no later call repeats, so steady state is what is counted.
-  await page.evaluate(markersShaped);
-  const marker = await countOver(devtools, page, markersShaped, null);
-  const sites_marker = await sitesCopy(devtools, marker.calls);
+  await page.evaluate(outlinesShaped);
+  const outline = await countOver(devtools, page, outlinesShaped, null);
+  const sites_outline = await sitesCopy(devtools, outline.calls);
   reportCount(
-    'a marker and its pulse copy no more than the repair does, summing no sample',
-    marker.calls.by_name.get(NAME_COPY) ?? 0, COPIES_MARKER, is_build_same,
-    `copies over ${marker.value} objects, ${sites_marker}`,
+    'an outline and its pulse copy no more than the repair does, summing no sample',
+    outline.calls.by_name.get(NAME_COPY) ?? 0, COPIES_OUTLINE, is_build_same,
+    `copies over ${outline.value} objects, ${sites_outline}`,
   );
   reportCount(
-    'a marker and its pulse make no more calls than the repair does',
-    callsAll(marker.calls), CALLS_MARKER, is_build_same, `calls over ${marker.value} objects`,
+    'an outline and its pulse make no more calls than the repair does',
+    callsAll(outline.calls), CALLS_OUTLINE, is_build_same, `calls over ${outline.value} objects`,
   );
 
-  // Fill pool strip as open drawer does on scene edit; first fill warms it, as first marker does.
+  // Fill pool strip as open drawer does on scene edit; first fill warms it, as first outline does.
   const poolFilled = (): number => nimPoolCellColors().length / 3;
   await page.evaluate(poolFilled);
   const pool = await countOver(devtools, page, poolFilled, null);
@@ -570,7 +570,7 @@ export async function driveCounted(
     );
     return data.furniture_ribbon_vertices.byteLength;
   };
-  // First frame does work no later frame repeats, as first marker does.
+  // First frame does work no later frame repeats, as first outline does.
   await page.evaluate(frameBuilt, { seconds: SECONDS_COUNTED, is_grid_shown: true });
   let calls_lattice = 0;
   let copies_lattice = 0;

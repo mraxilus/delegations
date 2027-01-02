@@ -13,7 +13,7 @@ from ricysoho/layers import nil
 from ../../dependencies/ricysoho/contributor/bangu/ricysoho/tests/articles_wikipedia/articles import
     PARAGRAPHS_WIKIPEDIA
 import ../../src/browser/text_layers
-from ../../src/browser/editor import Action, SHORTCUTS
+from ../../src/browser/editor import Action
 import ./[page, report, samples]
 
 
@@ -415,7 +415,11 @@ proc runSuite() {.async.} =
     # le papri cu sisku le pagbu poi se viska ta'i lo nu fendi le liste re roi
     #   .i se ki'u bo le klani be le stuzi poi se tcidu cu zenba ta'i le dugri be le klani be lo
     #       pagbu
-    let rects_more = 2 * int(log2(PARAGRAPHS_FAR / PARAGRAPHS_NEAR))
+    #   .i re nu sisku cu fasnu
+    #   .i pa nu sisku cu ka'e zmadu le dugri fo li 1
+    #   .i ki'u bo le klani cu ka'e na du lo tenfa be li 2
+    #   .i de'i `2027-01-01` le klani cu zenba fi li 5 ne'i `headless Chromium`
+    let rects_more = 2 * (int(log2(PARAGRAPHS_FAR / PARAGRAPHS_NEAR)) + 1)
     for k, (name, near) in counts[0]:
       let far = counts[1][k][1]
       expectThat far[0] == near[0] and far[2] == near[2] and far[1] <= near[1] + rects_more,
@@ -558,7 +562,7 @@ proc runSuite() {.async.} =
   #   .i ro valsi poi se cuxna cu zvati le zunle xadba
   #   .i ki'u bo pa valsi poi cnita le mlana cu muvdu ji'a to `asided` .e `suite_editor.nim` toi
   block:
-    DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
+    DOCUMENT.getElementById("editor").chorded("w", cstring(codeFirst(Action.Lines)))
     var counts: array[2, seq[(string, seq[int])]]
     for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
       await textWritten(paragraphsPlain(count))
@@ -585,7 +589,7 @@ proc runSuite() {.async.} =
     expectThat counts[0] == counts[1], "choice does equal work in text of `" & $PARAGRAPHS_FAR &
         "` and of `" & $PARAGRAPHS_NEAR & "` paragraphs; got `" & $counts[1] & "` for `" &
         $counts[0] & "`"
-    DOCUMENT.getElementById("editor").chorded("w", cstring(SHORTCUTS[Action.Lines].code))
+    DOCUMENT.getElementById("editor").chorded("w", cstring(codeFirst(Action.Lines)))
   ended "Click changes look of its own paragraph alone, in its own task, and dims no word, " &
       "where text runs on behind sidebar"
 
@@ -679,7 +683,7 @@ proc runSuite() {.async.} =
   #   .i pa nu tcidu cu denpa ze'a lo nu le papri cu ponse no linji pe le cnino selci'a
   #   .i ji'a zo ni'o cu pagbu no linji gi'e krasi le mupli
   block:
-    let toggle = DOCUMENT.getElementById("show-structure")
+    let toggle = DOCUMENT.getElementById("set-structure")
     discard toggle.click()
     await textWritten(TEXT_REPLACED)
     selected(0, 0)
@@ -706,7 +710,7 @@ proc runSuite() {.async.} =
 
   # le tricu cu tcidu le linji be pa jufra po'o
   block:
-    let toggle = DOCUMENT.getElementById("show-structure")
+    let toggle = DOCUMENT.getElementById("set-structure")
     discard toggle.click()
     var counts: array[2, int]
     for size, count in [PARAGRAPHS_NEAR, PARAGRAPHS_FAR]:
@@ -730,7 +734,7 @@ proc runSuite() {.async.} =
       opener = DOCUMENT.getElementById("palette-open")
       input = DOCUMENT.getElementById("palette-input")
       back = DOCUMENT.getElementById("palette-back")
-      glosses = DOCUMENT.getElementById("show-english")
+      glosses = DOCUMENT.getElementById("set-glosses")
     discard opener.click()
     await nextFrame()
     let rows_rest = rowsListed()
@@ -931,7 +935,7 @@ proc runSuite() {.async.} =
     input.keyed("Escape")
     editor.keyed("/")
     expectThat rowsListed() == rows, "opening after search shows rows at rest"
-    discard DOCUMENT.querySelector("[data-language=\"jbo\"]").click()
+    discard DOCUMENT.querySelector("[data-value=\"jbo\"]").click()
     let rows_lojban = rowsListed()
     expectThat rows_lojban.len == rows.len and rows_lojban != rows, "open menu shows its rows in " &
         "language that person picks there; got `" & $rows_lojban & "`"
@@ -939,7 +943,7 @@ proc runSuite() {.async.} =
     editor.keyed("/")
     expectThat rowsListed() == rows_lojban, "opening after change of language shows rows in that " &
         "language"
-    discard DOCUMENT.querySelector("[data-language=\"en\"]").click()
+    discard DOCUMENT.querySelector("[data-value=\"en\"]").click()
     input.keyed("Escape")
     # pa linji cu cenba va'o lo nu le se zukte be ri cu cenba
     editor.keyed("/")

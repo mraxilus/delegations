@@ -7,6 +7,7 @@
 ##     proposals/<NN>-<name>/change.md    candidate edits to library at pin (`changes.nim`)
 ##     proposals/<NN>-<name>/claims.json  status, proposals it builds on, claims evaluation checks
 ##     proposals/<NN>-<name>/*.nim        programs claim runs, named relative to directory
+##     proposals/<NN>-<name>/change_nimony.md  same proposal as edits to port, where it has them
 ##     ```
 ##
 ##   Number is proposal's for good, as RFC's is: allotted in order, never reused, and cited as
@@ -29,6 +30,11 @@
 ##     proposed as any other is, so `drive` holds its change to pin.
 ##     Proposal for Nim builds on none for Nimony, since Nim reads no source of Nimony. Other
 ##     way stands, since port takes in text that its bases write for Nim.
+##   Proposal for Nim may carry its change twice, as edits at pin and as edits to port. So it
+##     moves onto port alone, and those built on it keep form that evaluation can build.
+##     `changesNimony` lists what goes before those edits, and `drive` applies them all in order.
+##     Cost: two texts of one proposal can part, and no check compares them. Second takes place
+##       of first once evaluation builds with Nimony.
 ##
 ##   Change is optional: proposal that only adds programs above library carries none. Claims
 ##     are data rather than prose, so evaluation checks them and page shows verdicts beside them.
@@ -87,6 +93,8 @@ type  # Define proposal as read from its directory, its status, and figure it em
     compiler*: Compiler  ## Tell which compiler builds library with its change.
     body*: seq[Block]  ## Hold blocks of `proposal.md` after title.
     change*: Change  ## Hold candidate edits; none where proposal carries no `change.md`.
+    change_nimony*: Change
+      ## Hold edits to port; none where proposal carries no `change_nimony.md`.
     builds_on*: seq[string]  ## Name proposals whose changes apply first; empty where none.
     claims*: JsonNode  ## List claims evaluation checks, in order.
   Figure* = object  ## Define one figure proposal embeds.
@@ -182,10 +190,10 @@ func isTestedApart*(proposal: Proposal): bool =
 
 
 func parseProposal*(
-  argument, change: string; claims: JsonNode; directory: string
+  argument, change: string; claims: JsonNode; directory: string; change_nimony = ""
 ): (Proposal, seq[Finding]) =
   ## Read proposal from its directory: argument and change texts and parsed claims.
-  ##   `change` is empty where proposal carries none.
+  ##   `change` and `change_nimony` are each empty where proposal carries none.
   ##   Definition of reference link is finding, since page renders inline links alone.
   ##     Finding in list names line list opens on, since block keeps no line of each item.
   ##   `claims` is nil where file is not JSON.
@@ -271,6 +279,10 @@ func parseProposal*(
   if change.len > 0:
     let (parsed, why) = parseChange(directory & "/change.md", change)
     proposal.change = parsed
+    findings.add why
+  if change_nimony.len > 0:
+    let (parsed, why) = parseChange(directory & "/change_nimony.md", change_nimony)
+    proposal.change_nimony = parsed
     findings.add why
   if claims.isNil or claims.kind != JObject:
     findings.add Finding(
@@ -485,6 +497,33 @@ func dependencies*(
   for base in proposal.builds_on:
     visit(proposals, base, proposal.directory, proposal.compiler, walk, order, findings)
   (order, findings)
+
+
+func changesNimony*(
+  proposals: openArray[Proposal], proposal: Proposal
+): (seq[Change], seq[Finding]) =
+  ## List changes that go before `change_nimony` of proposal, in order they apply.
+  ##   Port comes first, over its bases. Then comes each base of proposal that port does not hold.
+  ##   No port is finding at `proposal`'s directory. So is base with change at pin alone.
+  let ports = proposals.filterIt(it.compiler == Compiler.Nimony and not it.isFrozen)
+  if ports.len != 1:
+    return (@[], @[Finding(
+      path: proposal.directory,
+      message: "Edits to port need one proposed port; got `" & $ports.len & "`.",
+    )])
+  let held = dependencies(proposals, ports[0])[0]
+  var
+    changes = held.mapIt(it.change) & @[ports[0].change]
+    findings: seq[Finding]
+  for base in dependencies(proposals, proposal)[0]:
+    if held.anyIt(it.name == base.name): continue
+    if base.change.edits.len > 0 and base.change_nimony.edits.len == 0:
+      findings.add Finding(
+        path: proposal.directory,
+        message: "Edits to port need those of each base; got none for `" & base.citation & "`.",
+      )
+    changes.add base.change_nimony
+  (changes, findings)
 
 
 func dependents*(proposals: openArray[Proposal], proposal: Proposal): seq[Proposal] =

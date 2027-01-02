@@ -1,8 +1,9 @@
 # Regression program
 
 This program prints each Cayley table and each operator of `pga` on fixed inputs, with each
-coefficient as its raw bits. So the library under Nim 2.4.4 and the port under Nimony compare byte
-for byte. The same source builds under both compilers, apart from one type that an importer defines.
+coefficient as its raw bits. So the library under Nim 2.4.4, with the proposals of layer 0 in it,
+and the port under Nimony compare byte for byte. The same source builds under both compilers, apart
+from one type that an importer defines.
 
 It stands here as Markdown, and not as a module of the repository. Nimony refuses
 `{.experimental: "strictFuncs".}`, which `STYLE.md` §2 asks of every module. To run it, save the
@@ -292,6 +293,11 @@ proc checkSubset[A, B: static Bases](
   echo label, "=~ ", s =~ s, " ", s =~ (s + s)
   showSubset(label & ">wide", widen(s, u))
 
+template showSums(name: string, s, t: untyped) =
+  ## Print sum and difference of two operands.
+  showSubset(name & "+", s + t)
+  showSubset(name & "-", s - t)
+
 for (name, m) in INPUTS:
   var s0 = default(Multivector0)
   checkSubset("M0" & name, s0, default(MultivectorEven), m)
@@ -305,6 +311,17 @@ for (name, m) in INPUTS:
   checkSubset("Odd" & name, odd, default(Multivector), m)
   var scalars = default(MultivectorScalars)
   checkSubset("Scalars" & name, scalars, default(Multivector), m)
+
+  # Sums of two types, of type and scalar, and negation, each of type that holds union of bases.
+  showSums("M0,M1" & name, s0, s1)
+  showSums("M1,M0" & name, s1, s0)
+  showSums("M1,M2" & name, s1, s2)
+  showSums("M1,Odd" & name, s1, odd)
+  showSums("Even,Odd" & name, even, odd)
+  showSums("M2,Scalars" & name, s2, scalars)
+  showSums("M1,s" & name, s1, Coefficient(1.25))
+  showSums("s,Even" & name, Coefficient(1.25), even)
+  showSubset("-M2" & name, -s2)
 
 for g in 0..DIMENSIONS:
   var line = "LUT_BASES_BY_GRADE " & $g
@@ -644,4 +661,12 @@ echo "hidden pow ", declared(pow)
 echo "hidden lut_grade_by_basis ", declared(lut_grade_by_basis)
 echo "hidden bases_up_to ", declared(bases_up_to)
 echo "hidden checked ", declared(checked)
+echo "hidden TERMS_CELL ", declared(TERMS_CELL)
+echo "hidden magnitude ", declared(magnitude)
+echo "hidden SETS_NAMED ", declared(SETS_NAMED)
+echo "hidden BasesNamed ", declared(BasesNamed)
+echo "hidden basesNamed ", declared(basesNamed)
+echo "hidden union ", declared(union)
+echo "hidden combineOperands ", declared(combineOperands)
+echo "hidden combineByBasis ", declared(combineByBasis)
 ```

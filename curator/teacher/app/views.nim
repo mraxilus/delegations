@@ -127,16 +127,42 @@ func readNodes(spans: seq[Span]): tuple[views: seq[View], broken: seq[Broken]] =
     else: result.views.add read.value.get
 
 
+func loose(text: string, spans: seq[Span]): seq[Broken] =
+  ## Find what stands in no node of list: bare word inside it, and whatever stands outside it.
+  ##   So view that person pasted past last bracket is not lost in silence.
+  ##   Text without list is foreign, so nothing of it is named.
+  ##   Original: `readActions` of tailor, which takes lists of actions alone (Article II.9).
+  let roots = spans.roots
+  if roots.len == 0: return
+  var held = newSeq[bool](spans.len)  # By span: whether other one or list of views holds it.
+  for span in spans:
+    for child in span.children: held[child] = true
+  for list in roots:
+    held[list] = true
+    for at, child in spans[list].children:
+      let is_edition = at == 1 and not spans[child].is_literal and
+        spans[child].word.allCharsInSet(Digits)
+      if at == 0 or is_edition or spans[child].is_list: continue
+      result.add Broken(node: child, words: spoken.Message.WordBare.words)
+  for at, span in spans:
+    if held[at] or span.is_open or text[span.first..<span.stop] == VERSION: continue
+    result.add Broken(node: at, words: spoken.nodeOutside(ROOT))
+
+
 func readViews*(text: string): tuple[views: seq[View], problems: seq[Problem], is_foreign: bool] =
-  ## Read each view of text, and say what is wrong with each other node.
+  ## Read each view of text, and say what is wrong with each other part of it.
   ##   Text without list of views is foreign, as text of other program or picture is.
+  ##   Problems come in order of their lines, as tailor gives those of settings.
+  ##     Same one stands once for its line, since comment of shell leaves each of its words bare.
   let
     spans = text.readSpans(result.problems)
     read = spans.readNodes
   result.is_foreign = spans.roots.len == 0
   result.views = read.views
-  for each in read.broken:
-    result.problems.add Problem(line: spans[each.node].line, words: each.words)
+  for each in read.broken & text.loose(spans):
+    let problem = Problem(line: spans[each.node].line, words: each.words)
+    if result.problems.len == 0 or result.problems[^1] != problem: result.problems.add problem
+  result.problems = result.problems.inOrder
 
 
 
@@ -211,9 +237,12 @@ func withoutViews*(text: string, ids: openArray[TypeId[View]]): string =
 
 func withoutBroken*(text: string): string =
   ## Take each node out of text that is no view, save one that holds other nodes.
+  ##   What stands in no node goes too, since page names it, and person has no other way to it.
   var problems: seq[Problem]
-  let spans = text.readSpans(problems)
-  text.without(spans.readNodes.broken.filterIt(spans.isFlat(it.node)).mapIt(spans[it.node]))
+  let
+    spans = text.readSpans(problems)
+    broken = spans.readNodes.broken.filterIt(spans.isFlat(it.node)) & text.loose(spans)
+  text.without(broken.mapIt(spans[it.node]))
 
 
 func withoutChange*(text, before, after: string): string =

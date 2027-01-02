@@ -170,6 +170,16 @@ func matchedNormal(query, letters, text: string, field: Field): Rank =
   if not result.isFound and field in FIELDS_LETTERS: result = letters.lettered(text, field)
 
 
+func matchedAny*(query: string, texts: openArray[string], field: Field): Option[Match] =
+  ## le traji vajni nu le se sisku `query` cu mapti pa selci'a be `texts`
+  ##   .i ro selci'a cu pu se cenba fi `normal`
+  ##   .i se ki'u bo pa linji poi ponse so'o cmene cu se sisku secau lo nu ro cmene cu cenba
+  let letters = query.replace(" ", "")
+  var rank = RANK_NONE
+  for k in 0..<texts.len: rank = min(rank, matchedNormal(query, letters, texts[k], field))
+  if rank.isFound: some(rank.toMatch) else: none(Match)
+
+
 func matched*(query, text: string, field: Field): Option[Match] =
   ## le nu le se sisku `query` cu mapti le selci'a `text` poi cmima le klesi `field`
   ##   .i ro re selci'a cu se cenba fi `normal` pu lo nu mapti

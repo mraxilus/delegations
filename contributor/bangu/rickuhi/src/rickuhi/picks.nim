@@ -11,9 +11,11 @@
 ##   Code finds repairs and checks answer, and model alone reads meaning.
 ##     Model is any function from question to answer, so this module names none and calls none.
 ##     Cost: caller joins both halves, i.e. `text.pick(fault, ask(text.question(fault)))`.
-##   Question shows sentence, sentence on each side, and repairs.
-##     Model reads no other part of text, so less of it leaves machine and each question is short.
-##     Cost: model misses subject that only earlier text names.
+##   Question shows sentence, fifteen sentences on each side, and repairs.
+##     Model finds lost word in text around it, so more sentences bring back more words.
+##     Model reads no other part of text, so rest of long one never leaves machine.
+##     Cost: model misses subject that only text further away names.
+##     Rejected: one sentence on each side, which brought back fewer words (`SENTENCES_AROUND`).
 ##   Answer is number of repair, new word and its chance, so it is short and names one repair.
 ##     Text that tells model to do other thing gets one such repair at most.
 ##     Rejected: answer is whole repaired sentence, which code compares with broken one.
@@ -41,6 +43,12 @@ type Pick* = object  ## Define repair that answer names, i.e. `text.mend(pick.re
 
 
 const  #  Fix what model reads.
+  SENTENCES_AROUND* = 15
+    ## Count sentences that question shows on each side of broken one; its test reaches it.
+    ##   Trial counted what stands between two `.i`, and `ni'o` opens sentence here too.
+    ##     So fifteen show as much text as twelve of trial, by 1.04 times over 55 of its questions.
+    ##   Of lost and replaced words, one of trial brought back 62%, four 69% and twelve 73%.
+    ##   Thirty brought back 1.6 points more, and each question cost 42% more.
   WORDS_AROUND = 2
     ## Count words that show place of repair, on each side of it.
     ##   Two stand once in their sentence at 99% of places of corpora and of two books, and one word
@@ -71,13 +79,16 @@ Give:
 #[ Question ]#
 
 func around(text: string, fault: Fault): tuple[before, after: string] =
-  ## Show sentence on each side of fault; empty where text has none.
-  ##   Inside quotation, those are sentences that it holds.
-  for sentence in text.sentences:
-    let is_inside = fault.span != sentence.span and fault.span.a in sentence.span
-    for span in (if is_inside: sentence.lines else: @[sentence.span]):
-      if span.b < fault.span.a: result.before = text[span].shown
-      elif span.a > fault.span.b: return (result.before, text[span].shown)
+  ## Show sentences on each side of fault; empty where text has none.
+  ##   Each sentence of quotation counts as one, so long quotation shows its near part alone.
+  let
+    lines = text.sentences.mapIt(it.lines).concat
+    before = lines.filterIt(it.b < fault.span.a)
+    after = lines.filterIt(it.a > fault.span.b)
+  if before.len > 0:
+    result.before = text[before[max(0, before.len - SENTENCES_AROUND)].a .. before[^1].b].shown
+  if after.len > 0:
+    result.after = text[after[0].a .. after[min(after.high, SENTENCES_AROUND - 1)].b].shown
 
 
 func isFixed(repair: Repair): bool = repair.terminal.isNone or repair.word.len > 0

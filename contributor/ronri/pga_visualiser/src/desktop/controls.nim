@@ -15,8 +15,9 @@
 
 import std/[hashes, math, options]
 
-import ../pga_visualiser/[interaction, look, mesh, picking, wording]
-import ./[glide, gui, speech, typing]
+import ../pga_visualiser/[interaction, look, mesh, picking, typing, wording]
+import ./[choosing, glide, gui, speech, texts]
+export texts.widthLine
 
 
 
@@ -27,6 +28,8 @@ type
     is_pressed*, is_held*, is_over*, is_focused*: bool
     is_entered*: bool  ## Tell whether Enter pressed it, which ticks no box in browser.
     is_spaced*: bool  ## Tell whether Space pressed it, which opens no link in browser.
+    is_begun*: bool  ## Tell whether pointer pressed it this frame, before it lifts.
+    is_under*: bool  ## Tell whether pointer is over it, where `is_over` counts keyboard too.
 
   Edited* = object  ## Define what became of number in field this frame.
     is_typed*: bool  ## Tell whether reader typed, so number moved with each key.
@@ -39,6 +42,7 @@ type
   Told = object  ## Define control under pointer that has words, by its box and those words.
     x, y, width, height: float
     words: Hash
+    row: cuint  ## Tell it from same control of next row, which can come under pointer by itself.
 
   Slide* = object  ## Define passage of control between shut and open, over span of every one.
     ##   Page's transitions run over same span and curve.
@@ -91,6 +95,10 @@ func share*(slide: Slide, now: float): float =
   slide.share_from + way * easeOutCubic(along)
 
 
+func isTurning*(slide: Slide, now: float): bool = slide.share(now) != float(ord(slide.is_open))
+  ## Report whether control is still on its way.
+
+
 func turn*(slide: var Slide; is_open: bool; now: float) =
   ## Set control on its way to open or shut, from where it stands.
   if slide.is_open == is_open: return
@@ -107,17 +115,13 @@ func initSlide*(is_open: bool): Slide =
 
 #[ Text ]#
 
-proc widthLine*(control: Control; text: cstring; count = -1): float =
-  ## Measure one line of text, or its first `count` bytes.
-  let look = LUT_LOOK_BY_CONTROL[control]
-  float(gui.lineWidth(
-    look.face, cfloat(look.size), cfloat(look.spaced), look.is_upper, text, cint(count)
-  ))
-
-
-proc writeAt*(control: Control; x, top: float; text: cstring; ink: Rgba; alpha = 1.0; count = -1) =
+proc writeAt*(
+  control: Control; x, top: float; text: cstring; ink: Rgba; alpha = 1.0; count = -1; first = 0
+) =
   ## Write one line with its letters' box at `x` and `top`, in colour given.
+  ##   `first` counts bytes of its text before it, where that runs over several lines.
   let look = LUT_LOOK_BY_CONTROL[control]
+  control.tellLine(x, top, text, count, first)
   gui.lineWrite(
     look.face,
     cfloat(look.size),
@@ -134,9 +138,13 @@ proc writeAt*(control: Control; x, top: float; text: cstring; ink: Rgba; alpha =
     sayText(x, top, control.widthLine(text, count), look.height, text, count)
 
 
-proc writeAt*(control: Control; x, top: float; text: cstring; alpha = 1.0; count = -1) =
+proc writeAt*(
+  control: Control; x, top: float; text: cstring; alpha = 1.0; count = -1; first = 0
+) =
   ## Write one line in colour of its kind.
-  control.writeAt(x, top, text, LUT_RGBA_BY_TONE[LUT_LOOK_BY_CONTROL[control].ink], alpha, count)
+  control.writeAt(
+    x, top, text, LUT_RGBA_BY_TONE[LUT_LOOK_BY_CONTROL[control].ink], alpha, count, first
+  )
 
 
 proc writeEndingAt*(control: Control; x_end, top: float; text: cstring; ink: Rgba) =
@@ -158,8 +166,10 @@ proc writeCut*(control: Control; x, top, width: float; text: cstring; ink: Rgba)
     while (uint8(text[after]) and 0xc0'u8) == 0x80'u8: inc after
     if control.widthLine(text, after) > width_kept: break
     count = after
-  control.writeAt(x, top, text, ink, count = count)
-  control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink)
+  control.tellLine(x, top, text, text.len, count_shown = count)
+  hideTexts(true):
+    control.writeAt(x, top, text, ink, count = count)
+    control.writeAt(x + control.widthLine(text, count) - look.spaced, top, "…", ink)
 
 
 proc writeAround(
@@ -181,15 +191,10 @@ proc writeHaloed*(
   control.writeAt(x, top, text, ink, alpha)
 
 
-proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow, ink: Rgba) =
+proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow: Rgba) =
   ## Write one line over shadow that hangs one pixel under it, two pixels soft, as page's does.
   control.writeAround(x, top + 1.0, text, shadow, 1.0, is_soft = true)
-  control.writeAt(x, top, text, ink)
-
-
-proc writeShadowed*(control: Control; x, top: float; text: cstring; shadow: Rgba) =
-  ## Write one line so in colour of its kind.
-  control.writeShadowed(x, top, text, shadow, LUT_RGBA_BY_TONE[LUT_LOOK_BY_CONTROL[control].ink])
+  control.writeAt(x, top, text)
 
 
 iterator lines*(
@@ -240,6 +245,7 @@ proc writeLines*(
   sayLines(x, top, width, look.heightLine, text):
     for first, count in control.lines(text, width, tail):
       let y = top + float(count_lines) * look.heightLine + look.leading
+      if tail > 0.0 and text[first+count] == '\0': joinLine()
       control.writeAt(
         x,
         if slid > 0.0: slid + roundScreen(y + look.ascent) - look.ascent else: y,
@@ -247,6 +253,7 @@ proc writeLines*(
         ink,
         alpha,
         count,
+        first,
       )
       inc count_lines
   count_lines
@@ -342,14 +349,15 @@ var
 
 proc press*(
   id: cstring; x, y, width, height: float; radius = 0.0; is_hand = true; is_stop = true;
-  offset = 2.0;
+  offset = 2.0; is_cut = true;
 ): Press =
   ## Take pointer and keyboard over box; draws nothing but ring where keyboard stands on it.
   ##   Tab passes it by unless `is_stop`: page has no button there, or one that is disabled.
   ##   Ring stands `offset` clear of box, and on edge of field.
+  ##   Pointer misses box outside round corners, unless `is_cut` leaves those to ring alone.
   let bits = gui.pressOf(
     id, cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius), cfloat(offset),
-    is_hand, is_stop,
+    is_hand, is_stop, is_cut,
   )
   Press(
     is_pressed: (bits and 1) != 0,
@@ -358,23 +366,28 @@ proc press*(
     is_focused: (bits and 8) != 0,
     is_entered: (bits and 16) != 0,
     is_spaced: (bits and 32) != 0,
+    is_begun: (bits and 64) != 0,
+    is_under: (bits and 128) != 0,
   )
 
 
 func isSame(a, b: Told): bool =
   ## Tell whether these are one control, whose box can move with its word, as `hide` does.
-  a.words == b.words and a.x < b.x + b.width and b.x < a.x + a.width and
+  a.words == b.words and a.row == b.row and a.x < b.x + b.width and b.x < a.x + a.width and
     a.y < b.y + b.height and b.y < a.y + a.height
 
 
-proc tip*(x, y, width, height: float; text: cstring) =
+proc tip*(x, y, width, height: float; text: cstring; radius = 0.0) =
   ## Ask for words beside pointer where it rests over box; `drawTip` shows last ones asked for.
   ##   None show after press or key until pointer has left control, as on page (`tooltip.ts`).
   if text[0] == '\0' or
-      not gui.isOver(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
-  TIP_OVER = some(Told(x: x, y: y, width: width, height: height, words: hash(text)))
+      not gui.isOver(cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius)): return
+  TIP_OVER = some(
+    Told(x: x, y: y, width: width, height: height, words: hash(text), row: gui.idHere())
+  )
+  TIP_SOUGHT[0] = '\0'  # Control laid out last lies over others, as cross of search over its field.
   if IS_TIP_HUSHED and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get): return
-  if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height)): return
+  if not gui.isRested(cfloat(x), cfloat(y), cfloat(width), cfloat(height), cfloat(radius)): return
   # Copy words, since caller composes some in storage that ends with its own frame.
   var count = 0
   while count < TIP_SOUGHT.high and text[count] != '\0':
@@ -396,7 +409,7 @@ proc drawTip*() =
   let is_over_same =
     TIP_OVER.isSome and TIP_OVER_LAST.isSome and TIP_OVER.get.isSame(TIP_OVER_LAST.get)
   # Open list covers its field, and pointer has not left that.
-  if not gui.isPopupOpen():
+  if not gui.isListMet():
     if not is_over_same: IS_TIP_HUSHED = false
     TIP_OVER_LAST = TIP_OVER
   TIP_OVER = none(Told)
@@ -465,7 +478,7 @@ proc act*(
     look.border,
     alpha = weight,
   )
-  tip(x, y, across, tall, told)
+  tip(x, y, across, tall, told, look.radius)
   Spoken.Button.say(
     x, y, across, tall, if said[0] == '\0': label else: said, told, turned = turned,
     is_enabled = is_enabled,
@@ -512,7 +525,9 @@ proc tick*(
 ): bool =
   ## Draw box that is ticked or not; report whether it was pressed.
   let state = press(id, x, y, SIDE_TICK, SIDE_TICK, is_hand = false, is_stop = is_enabled)
-  gui.tick(cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled)
+  gui.tick(
+    cfloat(x), cfloat(y), SIDE_TICK, is_on, is_enabled, state.is_under, state.is_held
+  )
   tip(x, y, SIDE_TICK, SIDE_TICK, told)
   Spoken.CheckBox.say(
     x, y, SIDE_TICK, SIDE_TICK, said, told, turned = some((State.Checked, is_on)),
@@ -532,7 +547,7 @@ proc editText*(
   ##   Text keeps clear of `room` at its right end, where button inside field stands.
   let look = LUT_LOOK_BY_CONTROL[control]
   control.drawBox(x, y, width, look.heightBox)
-  tip(x, y, width, look.heightBox, told)
+  tip(x, y, width, look.heightBox, told, look.radius)
   result = gui.fieldText(
     id, cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox), look.face,
     cfloat(look.size), cfloat(look.pad_x), cfloat(look.pad_y), cfloat(look.radius),
@@ -632,6 +647,50 @@ proc typedStep(
   step.get[1].give(text, start, caret)
   1
 
+var
+  CHOOSING = Choosing()
+    ## Hold list that stands open; mutable, since keys and pointer move what is lit.
+    ##   Global, as glide is: no more than one list stands open at time.
+  LETTERS_LIST = Letters()
+    ## Hold letters that find entry; mutable, since each one joins those before it.
+
+proc listOpen(index, is_pointed: cint) {.cdecl, exportc: "listOpen".} =
+  ## Take from shim that list opened.
+  CHOOSING = initChoosing(int(index), is_pointed != 0)
+proc listLit(): cint {.cdecl, exportc: "listLit".} = cint(CHOOSING.lit)
+  ## Give shim entry that is lit.
+proc listShown(): cint {.cdecl, exportc: "listShown".} = cint(CHOOSING.shown)
+  ## Give shim entry that field shows.
+proc listMove(index: cint) {.cdecl, exportc: "listMove".} = CHOOSING.moveTo(int(index))
+  ## Move what is lit to entry that key reached.
+proc listPoint(over, is_moved, is_pressed: cint) {.cdecl, exportc: "listPoint".} =
+  ## Take from shim entry that pointer stands on, or -1.
+  CHOOSING.point(
+    if over < 0: none(int) else: some(int(over)), is_moved = is_moved != 0,
+    is_pressed = is_pressed != 0,
+  )
+proc isListLeaving(index, taken: cint): cint {.cdecl, exportc: "isListLeaving".} =
+  ## Tell shim whether field lets go of keyboard as its list shuts.
+  cint(CHOOSING.isLettingGo(int(index), int(taken)))
+proc listPlace(
+  top, foot, entries, row, edges, screen: cfloat; top_list, height: var cfloat
+) {.cdecl, exportc: "listPlace".} =
+  ## Give shim place of list.
+  let placed = place(
+    float(top), float(foot), float(entries), float(row), float(edges), float(screen)
+  )
+  (top_list, height) = (cfloat(placed.top), cfloat(placed.height))
+proc choiceStep(index, count, step, is_open: cint): cint {.cdecl, exportc: "choiceStep".} =
+  ## Move choice for shim by key, named by its place in `Step`.
+  cint(step(int(index), int(count), Step(step), is_open != 0))
+proc choiceFind(
+  letter: cint; now: cdouble; index: cint; entries: ptr UncheckedArray[cstring]; count: cint
+): cint {.cdecl, exportc: "choiceFind".} =
+  ## Move choice for shim to entry that typed letters name.
+  cint(
+    LETTERS_LIST.find(char(letter), float(now), int(index), entries.toOpenArray(0, count - 1))
+  )
+
 var GLIDING = Glide()
   ## Hold glide of part that scrolls; mutable, since each frame brings it on.
   ##   Global, as parts that shim lays out are: wheel and keys of any of them start it.
@@ -709,7 +768,7 @@ proc editNumber*(
     LUT_RGBA_BY_TONE[look.ink].channels, addr value, step, step / PIXELS_STEP_DRAG,
     PIXELS_DRAG_LEAST,
   )
-  tip(x, y, width, look.heightBox, told)
+  tip(x, y, width, look.heightBox, told, look.radius)
   Spoken.FieldNumber.say(
     x, y, width, look.heightBox, said, told, gui.numberShown(), number = some((value, step))
   )
@@ -733,13 +792,16 @@ proc choose*(
   )
   if entries.len == 0: return
   index = clamp(index, 0, cint(entries.len - 1))
-  tip(x, y, width, look.heightBox, told)
-  let taken = gui.choose(
-    id, cfloat(x), cfloat(y + look.heightBox + 2.0), cfloat(width),
-    state.is_pressed or is_forced, look.face, cfloat(look.size),
-    LUT_RGBA_BY_TONE[look.ink].channels, LUT_RGBA_BY_TONE[Tone.AccentWash].channels, index,
-    addr entries[0], cint(entries.len),
-  )
+  tip(x, y, width, look.heightBox, told, look.radius)
+  let
+    is_begun = state.is_begun and not gui.isTouched()  # Finger opens list as it lifts.
+    taken = gui.choose(
+      id, cfloat(x), cfloat(y), cfloat(width), cfloat(look.heightBox),
+      state.is_pressed or is_begun or is_forced, is_begun, look.face, cfloat(look.size),
+      cfloat(look.pad_x), LUT_RGBA_BY_TONE[look.ink].channels,
+      LUT_RGBA_BY_TONE[look.fill].channels, LUT_RGBA_BY_TONE[Tone.Border].channels, index,
+      addr entries[0], cint(entries.len),
+    )
   let is_open = gui.isListOpen(id)
   if is_open:  # Field keeps its ring under list, as in browser.
     gui.ringField(
@@ -748,10 +810,16 @@ proc choose*(
     )
   template nameSaid(at: int): cstring = (if names.len > 0: names[at] else: entries[at])
     ## Name entry as ear hears it.
+  # Keys move what field shows, and choice waits until list shuts. Ear hears name of choice where
+  #   entries have names, and else what field shows: so does browser.
+  let
+    index_shown = gui.choiceShown(id)
+    shown = if index_shown in 0..<entries.len: index_shown else: index
   Spoken.ComboBox.say(
-    x, y, width, look.heightBox, said, told, nameSaid(index), some((State.Expanded, is_open))
+    x, y, width, look.heightBox, said, told, nameSaid(if names.len > 0: index else: shown),
+    some((State.Expanded, is_open)),
   )
-  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[index])
+  control.writeAt(x + border() + look.pad_x, y + border() + look.pad_y, entries[shown])
   if not is_open:
     # Say entry that shows, since reader takes value of shut list from it.
     Spoken.Entry.say(

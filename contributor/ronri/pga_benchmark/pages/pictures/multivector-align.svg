@@ -1,8 +1,8 @@
 <!-- Multivector across lines of cache, and one that starts on line. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-<rect width="320" height="200" fill="#b57324"/>
-<path d="M40 28V172M120 28V172M200 28V172M280 28V172" stroke="#e4a969" stroke-width="4"
+<rect width="320" height="200" fill="#a43e41"/>
+<path d="M40 28V172M120 28V172M200 28V172M280 28V172" stroke="#e28f86" stroke-width="4"
 stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<rect x="70" y="46" width="160" height="42" rx="10" fill="#895412"/>
-<rect x="120" y="112" width="160" height="42" rx="10" fill="#fff0dd"/>
+<rect x="70" y="46" width="160" height="42" rx="10" fill="#7c2a2e"/>
+<rect x="120" y="112" width="160" height="42" rx="10" fill="#ffefe3"/>
 </svg>

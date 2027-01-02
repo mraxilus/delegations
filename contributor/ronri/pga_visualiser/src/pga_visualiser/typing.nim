@@ -249,11 +249,12 @@ func toEdit*(stroke: Stroke): Option[Edit] =
 func joinLines*(text: var openArray[char]): int =
   ## Join lines of pasted text in place, and give its new length, as field of one line takes it.
   ##   Breaks at its very end go, so line copied whole brings no blank; each other one is blank.
+  ##   So is tab, which browser would keep and show as gap: copy of two texts of row holds one.
   var length = len(text)
   while length > 0 and text[length-1] in LETTERS_BREAK: dec length
   for place in 0..<length:
     if text[place] == '\r' and place + 1 < length and text[place+1] == '\n': continue
-    text[result] = if text[place] in LETTERS_BREAK: ' ' else: text[place]
+    text[result] = if text[place] in LETTERS_BREAK + {'\t'}: ' ' else: text[place]
     inc result
 
 

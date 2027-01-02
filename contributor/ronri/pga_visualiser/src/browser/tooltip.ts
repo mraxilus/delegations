@@ -8,8 +8,8 @@
 
 const box_tip = elementById('tip');
 
-/** Hold control under pointer that has words, and those words; `null` where none has. */
-let told: { control: HTMLElement; words: string } | null = null;
+/** Hold control under pointer that has words, those words and its row; `null` where none has. */
+let told: { control: HTMLElement; words: string; row: string | undefined } | null = null;
 /** Hold where pointer is, in pixels of view. */
 let pointer_tip = { x: 0, y: 0 };
 let timer_tip = 0;
@@ -58,11 +58,23 @@ document.addEventListener('pointerover', (event) => {
   if (told !== null && told.control.contains(event.target)) {
     if (found === null || !told.control.contains(found)) return;
   }
+  const row = found?.closest<HTMLElement>('[data-key]')?.dataset.key;
+  // Press can build row anew, and words that it took away stay so over same control of it.
+  //   Browser tells of list behind row first, where pointer has not moved.
+  if (told !== null && !told.control.isConnected) {
+    const is_resting = event.clientX === pointer_tip.x && event.clientY === pointer_tip.y;
+    if (found === null && is_resting) return;
+    if (found !== null && row === told.row && found.title === told.words) {
+      told.control = found;
+      takeTitle(found);
+      return;
+    }
+  }
   const was_shown = !box_tip.hidden;
   hideTip();
   forgetTold();
   if (found === null) return;
-  told = { control: found, words: found.title };
+  told = { control: found, words: found.title, row };
   takeTitle(found);
   if (was_shown) showTip();
   else timer_tip = window.setTimeout(showTip, nimTipMilliseconds());

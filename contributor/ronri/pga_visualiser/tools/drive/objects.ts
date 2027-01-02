@@ -920,6 +920,62 @@ export async function driveTickWrites(page: Page): Promise<void> {
   );
 }
 
+/** Assert figure whose last draw outlasted every idle period is still drawn, once latest time of
+ *    slow pass has come.
+ *
+ *  One dear draw is enough to make it so, as on machine that was busy right then. Browser grants
+ *    idle period after idle period and each one is too short, so its own timeout never comes.
+ *  Periods here are short ones of this check, since simulated clock grants 50 ms at each.
+ *  Ticks are kept away meanwhile, so no other ask reaches pass.
+ */
+export async function driveSlowPassLate(page: Page): Promise<void> {
+  const late = await evaluateOver(page, 60 * MILLISECONDS_FRAME, async (ms_frame) => {
+    const wait = (milliseconds: number): Promise<void> =>
+      new Promise((done) => setTimeout(done, milliseconds));
+    const scope = globalThis as unknown as {
+      refreshDiagnostics: typeof refreshDiagnostics; writeSlowest: typeof writeSlowest;
+    };
+    const original_tick = scope.refreshDiagnostics;
+    const original_write = scope.writeSlowest;
+    const original_idle = window.requestIdleCallback;
+    const ms_before = ms_job_slow_pass.slowest;
+    scope.refreshDiagnostics = (): void => { /* Kept: no tick asks for job meanwhile. */ };
+    for (let i = 0; i < 20 && is_slow_pass_scheduled; i += 1) await wait(ms_frame);
+
+    // Ask once, for job that no period here has room for.
+    let periods = 0, wrote_after = -1;
+    window.requestIdleCallback = (job) => {
+      periods += 1;
+      return window.setTimeout(
+        () => { job({ didTimeout: false, timeRemaining: () => 3 }); }, ms_frame,
+      );
+    };
+    const asked = performance.now();
+    scope.writeSlowest = function (): void {
+      if (wrote_after < 0) wrote_after = performance.now() - asked;
+      original_write();
+    };
+    ms_job_slow_pass.slowest = 40;
+    askSlowPass('slowest');
+    await wait(MILLISECONDS_SLOW_PASS_LATEST + 4 * ms_frame);
+    const is_owed = is_slow_pass_scheduled;
+
+    // Put page back, with pass that still waits let go by periods of its own clock.
+    window.requestIdleCallback = original_idle;
+    scope.writeSlowest = original_write;
+    scope.refreshDiagnostics = original_tick;
+    ms_job_slow_pass.slowest = ms_before;
+    return { periods, wrote_after, is_owed, latest: MILLISECONDS_SLOW_PASS_LATEST };
+  }, MILLISECONDS_FRAME);
+  report(
+    'a figure that no idle period has room for is drawn once its latest time has come',
+    late.periods > 1 && !late.is_owed && late.wrote_after >= late.latest &&
+      late.wrote_after <= late.latest + MILLISECONDS_FRAME,
+    `${late.periods} periods asked for, written ${late.wrote_after.toFixed(0)} ms after the ` +
+      `ask, latest ${late.latest}${late.is_owed ? ', still owed' : ''}`,
+  );
+}
+
 /** Assert slow figures are asked for on their own slower clock, and not at all when shut.
  *
  *  Exceedance curve covers whole window and sparkline and ring medians span seconds: none of

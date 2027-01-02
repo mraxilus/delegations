@@ -186,9 +186,15 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input:not([type="checkbox"]):focus-visible, select:focus-visible { outline-offset: -1px; }
   .section-header:focus-visible { outline: none; }
-  .section-header:focus-visible::before { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Inside pill, since browser cuts what reaches into bar that scrolls drawer. */
+  .section-header:focus-visible::before { outline: 2px solid var(--accent); outline-offset: -2px; }
   /* Selected text wears wash of accent, as in fields of window. */
   ::selection { background: rgb(0 167 165 / 0.43); }
+  /* Leave words of controls out of what person marks, so copy holds values and notes alone.
+     Browser starts no mark on button either way; this keeps marks that pass one from taking it. */
+  a, button, nav, select, .ruler, .tip, .toast, .top-menu, ::placeholder { user-select: none; }
+  /* Field shows its own marks alone, and none of those that pass over it. */
+  input:not(:focus)::selection { background: transparent; }
   canvas#gl:focus { outline: none; }
   canvas#gl:focus-visible {
     outline: 3px solid var(--accent);
@@ -202,8 +208,8 @@
     height: 100%;
     pointer-events: none;
   }
-  /* Selected object's name above its marker; placed by `overlay`'s appendLabel.
-     Size is set there from marker.HEIGHT_MARKER_LABEL, box label is centred in. */
+  /* Selected object's name above its outline; placed by `overlay`'s appendLabel.
+     Size is set there from outline.HEIGHT_OUTLINE_LABEL, box label is centred in. */
   svg#overlay text {
     font-family: var(--sans);
     font-weight: 600;
@@ -259,28 +265,6 @@
     gap: 10px;
     pointer-events: none;
   }
-
-  /* Path to page that links home page of every project, above name of this one, as heading of
-     each published page has it (`GUIDE.md`, How to build home pages).
-     It fills margin over row, so no chip moves for it. Letters are as small as titles of menu,
-     and height of their line is that margin.
-     Shadow is that of scale bar, whose words stand over same scene. */
-  .path {
-    position: absolute;
-    left: 0;
-    bottom: 100%;
-    pointer-events: auto;
-    font-size: 10px;
-    line-height: 1.4;
-    color: var(--ink-muted);
-    white-space: nowrap;
-    text-shadow: 0 1px 2px var(--bg);
-  }
-  /* Box of its own takes height of line, as window's does; inline one takes that of its letters. */
-  .path a { display: inline-block; color: inherit; text-decoration: none; }
-  /* Ring stands at once around letters, over chip below; top edge of window cuts its upper side. */
-  .path a:focus-visible { color: var(--ink); outline-offset: 0; }
-  @media (hover: hover) { .path a:hover { color: var(--ink); } }
 
   /* Chips wrap onto second line where words of another language outgrow one, so menu button
      never leaves window. English fits one line at every width, once toggles sit in menu.
@@ -591,7 +575,7 @@
     align-content: start;
   }
   /* `display: contents` so each row's two cells become objects of grid above rather
-     than of box of their own. Safe for `touch` marker, which hangs off action
+     than of box of their own. Safe for word `touch`, which hangs off action
      cell and so keeps box to hang from. */
   .help-row { display: contents; }
   /* Author `display` beats UA stylesheet's own `[hidden] { display: none }`, so
@@ -668,6 +652,8 @@
     transition: opacity var(--anim) var(--ease);
     z-index: 5;
   }
+  /* Operator comes from another font face, which would make its line taller. */
+  .toast:not(.actionable) { line-height: 12px; }
   .toast.show { opacity: 1; }
   /* Toast carrying something to tap has to be reachable, so it takes pointer events back
      from rule above -- and it stays until dismissed rather than expiring, since link
@@ -786,8 +772,10 @@
   .drawer-scroll, .help-rows { scrollbar-width: none; }
   @supports selector(::-webkit-scrollbar) {
     .drawer-scroll, .help-rows { scrollbar-width: auto; }
-    .drawer-scroll::-webkit-scrollbar, .help-rows::-webkit-scrollbar { width: 4px; }
-    .drawer-scroll::-webkit-scrollbar-thumb, .help-rows::-webkit-scrollbar-thumb {
+    .drawer-scroll::-webkit-scrollbar, .help-rows::-webkit-scrollbar,
+    select::-webkit-scrollbar { width: 4px; } /* Browser gives it to list that `select` opens. */
+    .drawer-scroll::-webkit-scrollbar-thumb, .help-rows::-webkit-scrollbar-thumb,
+    select::-webkit-scrollbar-thumb {
       background: var(--border);
       border-radius: 2px;
     }
@@ -977,6 +965,8 @@
     color: var(--ink);
     font-family: var(--mono);
     font-size: 12.5px;
+    /* Line height is said, since letter of second font face would move text up by pixel. */
+    line-height: 14px;
     border-radius: 8px;
     padding: 7px 8px;
   }
@@ -1144,7 +1134,7 @@
   .coefficient-grid .field { margin-bottom: 0; }
   /* Line height is said, since basis comes from second font face, whose own would add pixel. */
   .coefficient-grid label { font-size: 8.5px; line-height: 12px; }
-  .coefficient-grid input { padding: 5px 5px; font-size: 10.5px; }
+  .coefficient-grid input { padding: 5px 5px; font-size: 10.5px; line-height: normal; }
   .coefficient-grade-row { display: flex; flex-wrap: wrap; gap: 5px; }
   .coefficient-grade-row .field { flex: 1 1 56px; min-width: 56px; }
   /* Grade of six as two rows of three: six cells in one line left each 46px of text, and
@@ -1412,11 +1402,6 @@
 
 <div class="chip-layer">
   <div class="chip-row">
-    <!-- Names of folders, marked so, since no language translates them. `koch name-pages` prints
-         path, and `wording.nim` holds its parts for window. -->
-    <nav class="path" translate="no" aria-label="@WORD:SayPath@"><a
-      href="https://claude.ai/artifact/6GF2uGVac5PPzAhY5Cnf1c" lang="en">Delegations</a><span
-      aria-hidden="true"> › </span>Ronri</nav>
     <!-- Named outright, not by its own text: below breakpoint name is hidden and mark
          beside it is decoration, which left button with no accessible name at all. -->
     <button class="brand drawer-toggle" id="button-drawer" type="button"
@@ -1808,7 +1793,7 @@
              call reading 0.00 in every state but one, and overlay's own recording sat
              inside its bracket, so it had been charging this row's bookkeeping to itself. -->
         <div class="diagnostic-line"><span>@WORD:NamePhaseOverlay@<span
-          class="diagnostic-where" translate="no">marker, bridge</span></span
+          class="diagnostic-where" translate="no">outline, bridge</span></span
           ><b id="diagnostic-overlay">&mdash;</b></div>
         <div class="diagnostic-line"><span>@WORD:NamePhaseUi@<span
           class="diagnostic-where" translate="no">sections</span></span

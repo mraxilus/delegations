@@ -130,10 +130,11 @@ jobs:
           # Issue titled as commit. Shape is read rather than type list, since `bug:` is prefix
           #   too, and case is kept, so sentence opening `Rework the camera:` passes. Label and
           #   template already say whose issue is and what kind. Double backticks hold title
-          #   whole, since title may carry backtick of its own.
+          #   whole, since title may carry backtick of its own. Word takes digits and `_`, as name
+          #   of project does. Hook on posts reads same shape (`isTitledCommit`, `hooks.nim`).
           commit_titled="$(gh issue list --repo "$REPO" --state open --limit 100 \
             --json number,title \
-            --jq '.[] | select(.title | test("^[a-z]+(\\([^)]*\\))?!?: "))
+            --jq '.[] | select(.title | test("^[a-z0-9_]+(\\([^)]*\\))?!?: "))
                   | "- Issue #\(.number) is titled as commit: `` \(.title) ``"')"
           [ -z "$commit_titled" ] || found="$found$commit_titled"$'\n'
           # Pull request may open with block of harness that `role.nim` lists: comment, then

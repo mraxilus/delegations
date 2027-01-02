@@ -23,7 +23,7 @@
 ##   pga -> objects -> mesh -> scene -> panel ------------> main
 ##                       |       ^--------^                  ^
 ##   camera -> picking --+-> interaction ---------------------
-##                       +-> marker ---------------------------
+##                       +-> outline ---------------------------
 ##   sdl3 -> gui ----------------------------------------------
 ##   opengl -> renderer -----------------------------------------
 ##   scene -> storyboard -------------------------------------------
@@ -33,7 +33,7 @@
 ##   `mesh` tessellates those quantities into vertices, into fixed storage.
 ##   `camera` orbits, and assembles transforms from its RGA-derived frame.
 ##   `picking` hit-tests scene objects in screen space, against same transforms.
-##   `marker` shapes selection or hover outline to object it marks, in same space.
+##   `outline` shapes what surrounds picked or hovered object, in same space.
 ##   `renderer` owns OpenGL names and draws meshes.
 ##   `scene` holds objects and catalogue of operations that derive new ones.
 ##   `selection` holds which objects are picked, in order naming operation's operands.
@@ -44,12 +44,12 @@
 ##
 ## Render paths: this file is native desktop entry point; `src/browser/bridge.nim` is
 ## browser's.
-##   Desktop is SDL3/OpenGL/Dear ImGui, built by `tools/build.nim`'s `desktop` verb.
-##     That verb is where `cpp` backend Dear ImGui needs is asked for.
+##   Desktop is SDL3/OpenGL/Dear ImGui, built by `tools/build.nim`'s `desktop` subcommand.
+##     That subcommand is where `cpp` backend Dear ImGui needs is asked for.
 ##   Project carries no `.nim.cfg` beside any entry point.
-##     Driver owns every compiler invocation.
+##     Build script owns every compiler invocation.
 ##     So flags are read where builds are run rather than found later beside file.
-##   Browser is built by that same driver's `web` verb, through JS backend.
+##   Browser is built by that same build script's `web` subcommand, through JS backend.
 ##     Presentation is by hand-written TypeScript under `src/browser/`.
 ##   Neither imports other, and nothing shared imports either front-end's presentation layer.
 ## Directory module sits in is which front-end may reach it.
@@ -114,6 +114,9 @@
 ##   `--drive-load` loads scene file over pick, edit and undo that stand.
 ##   `--drive-acts` edits, undoes, saves, loads and opens list, reading what each took.
 ##   `--drive-glide` scrolls drawer by wheel and by key, reading how far it moved in each frame.
+##   `--drive-outside` opens drawer and turns wheel over it and over number, by mouse of Windows.
+##     Other window holds keyboard as it begins, so first click has to bring this one forward too.
+##     It shows its window, since Windows gives mouse to none that is hidden.
 ##   `--drive-picks` picks by name, saves, opens `apply` and deletes, reading menu of picks.
 ##   `--drive-reveal` presses menu's `edit` and `add` with panel folded and list shut.
 ##   `--drive-diagnostics` opens and shuts diagnostics by clicks, and reads their stages.
@@ -135,13 +138,14 @@ from std/unicode import runeLen, runeStrAtPos
 import pga
 import tallier
 import ../pga_visualiser/[
-  boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, marker,
-  orrery, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
+  boundary, camera, exceedance, fingers, format, framing, help, history, interaction, look, orrery,
+  outline, picking, scene, selection, share, shown, storyboard, tessellate, timings, wording,
 ]
 import ./[
   arena, controls, dialog, extent, gif, glide, gui, image, opengl as gl, panel, renderer, sampler,
-  screen, sdl3, speech, touch,
+  screen, sdl3, speech, texts, touch,
 ]
+when defined(windows): import ./outside
 
 
 
@@ -249,6 +253,8 @@ const  #  Fix settling, preview ink, GIF timing, export bounds, arena capacities
   CRUMBS_GLIDE_DRIVEN = 24  ## Send this many small parts of notch, one in each frame.
   TURN_CRUMB_DRIVEN = 0.003
     ## Turn wheel this far for each: less than half pixel, as slow touchpad does.
+  SIZE_OUTSIDE_DRIVEN: Extent = (900, 640)
+    ## Open its window at this size, which screen of 1024 by 768 pixels holds whole.
   SECONDS_FRAME_DRIVEN* = 1.0 / RATE_FRAME_LEAST
     ## Advance scripted run's clock by this much for each frame drawn, whatever machine takes.
     ##   One frame at `timings.RATE_FRAME_LEAST`, so scripted run shows what reader at that
@@ -429,8 +435,6 @@ type  #  Define options of command line, and state of each scripted drive.
       ##     load.
       ##   `Option`, not `bool` and size: "no demo" and "demo at default size" differ.
       ##     Sentinel size would put absence inside value's range.
-    is_tabs_listed: bool  ## Tell whether to print help's tab names and quit, drawing nothing.
-      ##   Build driver reads them, so list of tabs has one home; see `help.HelpPath`.
     is_drag_driven: bool  ## Tell whether to script construction drag through event queue.
       ##   Headless run then shows drag mid-gesture; see `driveDrag`.
     is_key_driven: bool  ## Tell whether to script run of view keys through event queue.
@@ -465,6 +469,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_picks_driven: bool  ## Tell whether to pick, save, apply and remove, reading menu of picks.
     is_acts_driven: bool  ## Tell whether to undo, save, load and open list under open diagnostics.
     is_glide_driven: bool  ## Tell whether to scroll drawer by wheel and by key.
+    is_outside_driven: bool  ## Tell whether to open and scroll drawer by mouse of system.
     is_reveal_driven: bool  ## Tell whether to ask for row with panel folded and list shut.
     is_reveal_under: bool  ## Tell whether to open diagnostics above list first.
     is_diagnostics_driven: bool  ## Tell whether to open and shut diagnostics by clicks.
@@ -528,7 +533,7 @@ type  #  Define options of command line, and state of each scripted drive.
     is_eased: bool  ## Tell whether pick's ease was seen under way.
     picked: Option[int]  ## Name object keyboard picked, once its ease arrived.
     hovered_eased: Option[int]  ## Hover then, under pointer that never moved.
-    markers_eased: int  ## Count markers that hover and focus wore then, over picked object.
+    outlines_eased: int  ## Count outlines that hover and focus wore then, over picked object.
     frame_held: Option[int]  ## Mark frame arrow key went down.
     frames_lit: int  ## Count frames hover stood while arrow was held.
     hovered_after: Option[int]  ## Hover once move ended.
@@ -536,7 +541,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover with menu over pointer, once menu shut, and with pointer outside window.
 
   TouchStage {.pure.} = enum  ## Define gestures `--drive-touch` makes, in order.
-    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Path, Done
+    Hold, Tap, Drop, Build, Pause, Beside, Turn, Pinch, Mouse, Brand, Scroll, Click, Done
 
   TouchDrive = object  ## Define what `--drive-touch` reads between frames, for its verdict.
     stage: TouchStage
@@ -562,8 +567,6 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Hover under that mouse, and once finger has tapped sheet beside it.
     count_clicked_sheet, count_clicked_view: int
       ## Count selected objects after click of that mouse, which moved nothing since finger.
-    is_asked_tapped, is_asked_spaced, is_asked_entered: bool
-      ## Tell whether tap, Space and Enter on path asked for page of repository.
 
   TurnDrive = object  ## Define what `--drive-turn` reads in each frame, for its verdict.
     frames: int  ## Count frames read.
@@ -651,6 +654,7 @@ type  #  Define options of command line, and state of each scripted drive.
       ## Tell whether menu stood once row of another object was removed, by whether it stood before.
     are_pickers_removed: array[2, bool]
       ## Tell whether picker of menu stood before its operand was removed, and after.
+    is_word_marked: bool  ## Tell whether two slow clicks on figure of row marked word of it.
 
   ActsDrive = object  ## Define what `--drive-acts` reads, for its verdict.
     is_list_shut: bool  ## Tell whether list stood shut before click that opened it.
@@ -669,6 +673,26 @@ type  #  Define options of command line, and state of each scripted drive.
     is_lens_back: bool  ## Tell whether it stood there again, under pointer.
     degrees: array[4, float]
       ## Read lens as field opened, after wheel ran on over it, after it had rested, and at last.
+
+  AskOutside {.pure.} = enum  ## Define what `--drive-outside` does by mouse of system, in order.
+    Brand, View,  # Clicks that open drawer, and section that makes it longer than window.
+    Notch, Foot,  # Turns of wheel over drawer, by one notch and down to its foot.
+    Lens, Step,  # Click into number there, and turn over it.
+
+  ReadOutside = object  ## Define what each of them changes.
+    boxes: array[2, array[4, cfloat]]  ## Hold where heading of diagnostics and field of lens stand.
+      ##   First moves with drawer, and second stands once `view` is open.
+    degrees: float  ## Hold number that field of lens shows.
+    is_typing: bool  ## Tell whether field takes keys.
+
+  OutsideDrive = object  ## Define what `--drive-outside` reads, for its verdict.
+    count_begun: int  ## Count asks begun so far.
+    frames: int  ## Count frames since last of them.
+    reads: array[AskOutside, array[bool, ReadOutside]]  ## Keep what stood before ask, and after it.
+    frames_changed: array[AskOutside, array[bool, int]]
+      ## Count frames from ask to first change and to last one; 0 where nothing changed.
+    is_over: bool  ## Tell whether last ask came to rest, or one changed nothing in time.
+    is_behind: bool  ## Tell whether other window held keyboard as first click came.
 
   RevealDrive = object  ## Define what `--drive-reveal` reads, for its verdict.
     is_hidden: array[bool, bool]  ## Tell whether panel was folded, or list shut, before press.
@@ -725,6 +749,7 @@ type  #  Define options of command line, and state of each scripted drive.
     Press = "press"  ## Hold button down where pointer is, by its name; `shift` after it holds that.
     Raise = "raise"  ## Lift every finger that `Touch` put down.
     Rest = "rest"  ## Let so many frames pass.
+    Shut = "shut"  ## Shut list of choices where one stands open, by Escape.
     Size = "size"  ## Make window this wide and this tall, as `width height`.
     Slide = "slide"  ## Move those fingers, each to place in window, as `x y`, then next one's.
     State = "state"  ## Write log of each text and box that this frame draws, under this name.
@@ -746,9 +771,11 @@ type  #  Define options of command line, and state of each scripted drive.
     frame: int  ## Mark frame that step began.
     frames_act: int  ## Count frames that each act is given, as `Pace` last set them.
     is_met: bool  ## Tell whether step found what it names.
+    is_kept: bool  ## Tell whether its key is kept from view.
     box_aimed: array[4, cfloat]  ## Keep where that stood as pointer was moved over it.
     button: MouseButton  ## Hold which button is held.
     missed: seq[string]  ## Name each step that found nothing on screen to act on.
+    is_chance: bool  ## Tell whether chance wrote script, so such step is no fault, and is logged.
     apart: seq[string]  ## Name what screen reader is told otherwise than log, by state.
     stops: seq[string]  ## Keep line for each place that `Travel` brought keyboard to.
     fingers: seq[ScreenPosition]  ## Keep places of fingers that are down.
@@ -788,7 +815,6 @@ proc applyOption(options: var Options; key, value: string) =
     doAssert options.scale_demo.isSome,
       "Demo size must be one of " & counts.join(", ") &
       &", or `--demo` alone for the default; got `{value}`."
-  of "help-tabs": options.is_tabs_listed = true
   of "drive-drag": options.is_drag_driven = true
   of "drive-keys": options.is_key_driven = true
   of "drive-select": options.is_select_driven = true
@@ -813,6 +839,10 @@ proc applyOption(options: var Options; key, value: string) =
   of "drive-picks": options.is_picks_driven = true
   of "drive-acts": options.is_acts_driven = true
   of "drive-glide": options.is_glide_driven = true
+  of "drive-outside":
+    doAssert defined(windows),
+      &"Only window for Windows can move mouse of its system; got `{hostOS}`."
+    options.is_outside_driven = true
   of "drive-alike": options.directory_alike = value
   of "drive-reveal":
     options.is_reveal_driven = true
@@ -825,12 +855,12 @@ proc applyOption(options: var Options; key, value: string) =
   else:
     doAssert false,
       "Option must be one of screenshot, storyboard, load-scene, frames, hidden, " &
-      "timings, novsync, fill, demo[:<objects>], help-tabs, drive-drag, drive-keys, " &
+      "timings, novsync, fill, demo[:<objects>], drive-drag, drive-keys, " &
       "drive-select, drive-undo, drive-sky, drive-search, drive-menu, drive-font-faces, " &
       "drive-edit, drive-wheel, drive-escape, drive-chords, drive-bulk, drive-fields, " &
       "drive-hover, drive-diagnostics, drive-list, drive-load, drive-picks, drive-acts, " &
-      "drive-glide, drive-reveal, drive-turn, drive-speech, drive-touch, drive-alike or " &
-      "drive-help; " &
+      "drive-glide, drive-outside, drive-reveal, drive-turn, drive-speech, drive-touch, " &
+      "drive-alike or drive-help; " &
       &"got `--{key}`."
 
 
@@ -848,8 +878,8 @@ func isDriven(options: Options): bool =
       options.is_bulk_driven or options.is_fields_driven or options.is_hover_driven or
       options.is_diagnostics_driven or options.is_list_driven or options.is_load_driven or
       options.is_reveal_driven or options.is_picks_driven or options.is_acts_driven or
-      options.is_glide_driven or options.is_turn_driven or options.is_touch_driven or
-      options.is_speech_driven or options.directory_alike.len > 0 or
+      options.is_glide_driven or options.is_outside_driven or options.is_turn_driven or
+      options.is_touch_driven or options.is_speech_driven or options.directory_alike.len > 0 or
       options.path_help_driven.isSome
 
 
@@ -859,7 +889,7 @@ proc parseOptions(): Options =
   ##     Run ends only on that bound.
   ##     So driven run without it drives its events and then sits in loop for ever.
   ##   Reader asking for scripted run is asking for answer, not for window.
-  ##     So verb supplies what run needs to reach one.
+  ##     So subcommand supplies what run needs to reach one.
   ##   `FRAMES_DRIVEN` is bound for every script, not for longest.
   ##     One number is what makes this defaulting readable.
   ##     Drives cost nothing once past their last step.
@@ -1083,113 +1113,113 @@ proc assembleMeshes(
   panel.count_vertices = MESHES_SCENE.countCorners + MESHES_FURNITURE.countCorners
 
 
-proc drawMarkerPulse(marker: Marker, tint: Rgba, alpha: float32) =
-  ## Fill orientation pulse travelling along marker's outline, if it has one.
-  ##   Over outline rather than instead of it.
-  ##     Pulse is outline swelling along stretch of itself.
-  ##     It tapers back to outline's width so only its head is edge.
-  ##   Kind of what pulses is `marker.nim`'s business; every run arrives closed and in
+proc drawOutlinePulse(outline: Outline, tint: Rgba, alpha: float32) =
+  ## Fill orientation pulse travelling along outline's path, if it has one.
+  ##   Over path rather than instead of it.
+  ##     Pulse is path swelling along stretch of itself.
+  ##     It tapers back to path's width so only its head is edge.
+  ##   Kind of what pulses is `outline.nim`'s business; every run arrives closed and in
   ##   screen space.
-  for run in 0..<marker.count_run_pulse:
-    var points: array[2*POINTS_MARKER_PULSE, cfloat]
-    for i in 0..<marker.counts_pulse[run]:
-      points[2*i] = cfloat(marker.pulses[run][i].x)
-      points[2*i+1] = cfloat(marker.pulses[run][i].y)
-    gui.ribbon(addr points[0], cint(marker.counts_pulse[run]), tint.channels, alpha)
+  for run in 0..<outline.count_run_pulse:
+    var points: array[2*POINTS_OUTLINE_PULSE, cfloat]
+    for i in 0..<outline.counts_pulse[run]:
+      points[2*i] = cfloat(outline.pulses[run][i].x)
+      points[2*i+1] = cfloat(outline.pulses[run][i].y)
+    gui.ribbon(addr points[0], cint(outline.counts_pulse[run]), tint.channels, alpha)
 
 
 proc drawLine(source, destination: ScreenPosition; tint: Rgba; alpha: float32) =
-  ## Stroke one line of marker's own width.
+  ## Stroke one line of outline's own width.
   var points = [
     cfloat(source.x), cfloat(source.y), cfloat(destination.x), cfloat(destination.y),
   ]
-  gui.stroke(addr points[0], 2, false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha)
+  gui.stroke(addr points[0], 2, false, WIDTH_OUTLINE, MITER_DRAWING, tint.channels, alpha)
 
 
-proc drawMarker(marker: Marker, tint: Rgba, alpha: float32) =
-  ## Stroke one marker onto foreground layer, in whichever outline its kind asked for.
+proc drawOutline(outline: Outline, tint: Rgba, alpha: float32) =
+  ## Stroke one outline onto foreground layer, in whichever shape its kind asked for.
   ##   Alpha separate from `tint`.
   ##     So selection and hover reach this through identical call and differ only in weight.
-  drawMarkerPulse(marker, tint, alpha)
-  case marker.kind
-  of MarkerKind.Ring:
-    let count = marker.countArc
+  drawOutlinePulse(outline, tint, alpha)
+  case outline.kind
+  of OutlineKind.Ring:
+    let count = outline.countArc
     if count > 0:
-      var points: array[2*(SEGMENTS_MARKER_ARC+1), cfloat]
+      var points: array[2*(SEGMENTS_OUTLINE_ARC+1), cfloat]
       for i in 0..<count:
-        let point = marker.pointArc(i)
+        let point = outline.pointArc(i)
         (points[2*i], points[2*i+1]) = (cfloat(point.x), cfloat(point.y))
       gui.stroke(
-        addr points[0], cint(count), false, WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
+        addr points[0], cint(count), false, WIDTH_OUTLINE, MITER_DRAWING, tint.channels, alpha,
       )
-    elif marker.fraction > 0.0:
+    elif outline.fraction > 0.0:
       gui.ring(
-        cfloat(marker.centre.x), cfloat(marker.centre.y), cfloat(marker.radius), WIDTH_MARKER,
+        cfloat(outline.centre.x), cfloat(outline.centre.y), cfloat(outline.radius), WIDTH_OUTLINE,
         tint.channels, alpha,
       )
-  of MarkerKind.Rails:
-    for i in 0..<marker.count_segment:
-      let piece = marker.segments[i]
+  of OutlineKind.Rails:
+    for i in 0..<outline.count_segment:
+      let piece = outline.segments[i]
       drawLine(piece[0], piece[1], tint, alpha)
-  of MarkerKind.Loop:
+  of OutlineKind.Loop:
     # Flatten to x/y pairs shim's path call takes.
     #   Stack storage, bound is compile-time.
-    var points: array[2*SEGMENTS_MARKER_LOOP, cfloat]
-    for i in 0..<marker.count_point:
-      points[2*i] = cfloat(marker.points[i].x)
-      points[2*i+1] = cfloat(marker.points[i].y)
+    var points: array[2*SEGMENTS_OUTLINE_LOOP, cfloat]
+    for i in 0..<outline.count_point:
+      points[2*i] = cfloat(outline.points[i].x)
+      points[2*i+1] = cfloat(outline.points[i].y)
     gui.stroke(
-      addr points[0], cint(marker.count_point), marker.is_closed, WIDTH_MARKER, MITER_DRAWING,
+      addr points[0], cint(outline.count_point), outline.is_closed, WIDTH_OUTLINE, MITER_DRAWING,
       tint.channels, alpha,
     )
-  of MarkerKind.Bands:
+  of OutlineKind.Bands:
     # Stroke two independent runs.
     #   Each band is cut by eye on its own, so one may be closed ring while other is arc.
     for side in 0..1:
-      if marker.counts_band[side] == 0: continue
-      var points: array[2*SEGMENTS_MARKER_BANDS, cfloat]
-      for i in 0..<marker.counts_band[side]:
-        points[2*i] = cfloat(marker.points_band[side][i].x)
-        points[2*i+1] = cfloat(marker.points_band[side][i].y)
+      if outline.counts_band[side] == 0: continue
+      var points: array[2*SEGMENTS_OUTLINE_BANDS, cfloat]
+      for i in 0..<outline.counts_band[side]:
+        points[2*i] = cfloat(outline.points_band[side][i].x)
+        points[2*i+1] = cfloat(outline.points_band[side][i].y)
       gui.stroke(
-        addr points[0], cint(marker.counts_band[side]), marker.are_closed_band[side],
-        WIDTH_MARKER, MITER_DRAWING, tint.channels, alpha,
+        addr points[0], cint(outline.counts_band[side]), outline.are_closed_band[side],
+        WIDTH_OUTLINE, MITER_DRAWING, tint.channels, alpha,
       )
-  of MarkerKind.Frame:
+  of OutlineKind.Frame:
     # Close unconditionally: built in screen space, no eye to cut it.
-    var points: array[2*(SEGMENTS_MARKER_FRAME+CORNERS_MARKER_FRAME), cfloat]
-    for i in 0..<marker.count_frame:
-      points[2*i] = cfloat(marker.points_frame[i].x)
-      points[2*i+1] = cfloat(marker.points_frame[i].y)
+    var points: array[2*(SEGMENTS_OUTLINE_FRAME+CORNERS_OUTLINE_FRAME), cfloat]
+    for i in 0..<outline.count_frame:
+      points[2*i] = cfloat(outline.points_frame[i].x)
+      points[2*i+1] = cfloat(outline.points_frame[i].y)
     gui.stroke(
-      addr points[0], cint(marker.count_frame), true, WIDTH_MARKER, MITER_DRAWING,
+      addr points[0], cint(outline.count_frame), true, WIDTH_OUTLINE, MITER_DRAWING,
       tint.channels, alpha,
     )
 
 
-proc drawMarkerLabel(marker: Marker, one: Object, width, height: int) =
-  ## Name object above its marker, in one's own ink haloed in backdrop's colour.
+proc drawOutlineLabel(outline: Outline, one: Object, width, height: int) =
+  ## Name object above its outline, in one's own ink haloed in backdrop's colour.
   ##   Label storage is terminated fixed chars, read in place; see `scene.toCstring`.
-  if not marker.has_label: return
+  if not outline.has_label: return
   let fill = one.ink.colour
   var halo = Ink.Backdrop.colour
-  halo.alpha = ALPHA_MARKER_LABEL_HALO
+  halo.alpha = ALPHA_OUTLINE_LABEL_HALO
   # Push line's label off its anchor by its own measured box; see `is_label_beside`.
   #   Then hold every label wholly inside window; see `labelInView`.
-  var at = marker.label_at
+  var at = outline.label_at
   let half_width = 0.5 * Control.LabelObject.widthLine(one.label.toCstring)
-  if marker.is_label_beside:
-    let clearance = clearanceBeside(marker.label_away_x, marker.label_away_y, half_width)
-    at.x += clearance * marker.label_away_x
-    at.y += clearance * marker.label_away_y
+  if outline.is_label_beside:
+    let clearance = clearanceBeside(outline.label_away_x, outline.label_away_y, half_width)
+    at.x += clearance * outline.label_away_x
+    at.y += clearance * outline.label_away_y
   let held = labelInView(at.x, at.y, half_width, float(width), float(height))
   Control.LabelObject.writeHaloed(
     held[0] - half_width, held[1] - 0.5 * LUT_LOOK_BY_CONTROL[Control.LabelObject].height,
-    one.label.toCstring, fill, halo, 0.5 * WIDTH_MARKER_LABEL_HALO,
+    one.label.toCstring, fill, halo, 0.5 * WIDTH_OUTLINE_LABEL_HALO,
   )
 
 
-proc drawSelectionMarker(
+proc drawSelectionOutline(
   scene: Scene;
   selection: Selection;
   clock: var PulseClock;
@@ -1200,15 +1230,15 @@ proc drawSelectionMarker(
   seconds_step: float;
   held = none(int);
 ): int {.discardable.} =
-  ## Draw one marker per selected object onto foreground layer; report how many were drawn.
-  ##   Shaped by `marker.markerFor` from frame's placement, and tinted `Ink.Outline`.
-  ##     Placement holds kind and anchor, so marker classifies nothing again.
+  ## Draw one outline per selected object onto foreground layer; report how many were drawn.
+  ##   Shaped by `outline.outlineFor` from frame's placement, and tinted `Ink.Outline`.
+  ##     Placement holds kind and anchor, so outline classifies nothing again.
   ##   One per selected handle: operation reads two operands.
   ##     Selection that cannot be seen is not worth much.
   ##     Count lets test assert what was drawn without reading pixels.
   ##   Unconditional, unlike hover/drag.
-  ##     Storyboard step uses this marker to show what it built, with interaction disabled.
-  ##   `held` names object under finger, whose own swollen marker `drawHoldMarker` draws.
+  ##     Storyboard step uses this outline to show what it built, with interaction disabled.
+  ##   `held` names object under finger, whose own swollen outline `drawHoldOutline` draws.
   let tint = Ink.Outline.colour
   for position in 0..<selection.len:
     let handle = selection.at(position)
@@ -1217,8 +1247,8 @@ proc drawSelectionMarker(
     let one = scene[handle]
     # Pass phase, which says "this one is selected".
     #   Places orientation pulse; hover and focus pass none, so motion means selected.
-    var marker: Marker
-    if not markerFor(
+    var outline: Outline
+    if not outlineFor(
       placements[handle],
       one.radius,
       scale,
@@ -1226,19 +1256,19 @@ proc drawSelectionMarker(
       view_projection,
       width,
       height,
-      marker,
+      outline,
       travel = some(clock.travelAt(handle)),
     ): continue
-    # Advance against lap this marker came out with.
+    # Advance against lap this outline came out with.
     #   Orbiting then changes where comet wraps and never how fast it travels; see
     #   `PulseClock`.
-    clock.advance(handle, marker, seconds_step)
-    drawMarker(marker, tint, ALPHA_MARKER_SELECTED)
-    drawMarkerLabel(marker, one, width, height)
+    clock.advance(handle, outline, seconds_step)
+    drawOutline(outline, tint, ALPHA_OUTLINE_SELECTED)
+    drawOutlineLabel(outline, one, width, height)
     result.inc
 
 
-proc drawHoldMarker(
+proc drawHoldOutline(
   interaction: Interaction;
   scene: Scene;
   selection: Selection;
@@ -1248,15 +1278,15 @@ proc drawHoldMarker(
   scale: DrawExtent;
   now: float;
 ) =
-  ## Fill pressed object's own marker as press matures, swollen clear of finger that fills it.
+  ## Fill pressed object's own outline as press matures, swollen clear of finger that fills it.
   ##   Wait then reads as filling rather than as nothing happening.
-  ##   Drawn even once object is selected: marker stays swollen until finger lifts, then settles.
+  ##   Drawn even once object is selected: outline stays swollen until finger lifts, then settles.
   ##     Name rides up with it from there.
-  ##   Finger alone holds, so marker always stands clear of one; see `fingers.press`.
+  ##   Finger alone holds, so outline always stands clear of one; see `fingers.press`.
   if interaction.hold.isNone or not scene.isAlive(interaction.hold.get.handle): return
   let handle = interaction.hold.get.handle
-  var marker: Marker
-  if not markerFor(
+  var outline: Outline
+  if not outlineFor(
     placements[handle],
     scene.radiusAt(handle),
     scale,
@@ -1264,13 +1294,13 @@ proc drawHoldMarker(
     view_projection,
     width,
     height,
-    marker,
+    outline,
     progress = interaction.progressHold(now),
     is_touch = true,
     swell = interaction.swellHold(now),
   ): return
-  drawMarker(marker, Ink.Outline.colour, ALPHA_MARKER_SELECTED)
-  if handle in selection: drawMarkerLabel(marker, scene[handle], width, height)
+  drawOutline(outline, Ink.Outline.colour, ALPHA_OUTLINE_SELECTED)
+  if handle in selection: drawOutlineLabel(outline, scene[handle], width, height)
 
 
 proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
@@ -1326,7 +1356,7 @@ proc drawChoiceMenu(interaction: Interaction, scene: Scene) =
     )
   # Middle is where nothing is chosen, and way out of menu that opened unasked.
   gui.ring(
-    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, WIDTH_MARKER,
+    cfloat(centre.x), cfloat(centre.y), RADIUS_MENU_CENTRE, WIDTH_OUTLINE,
     LUT_RGBA_BY_TONE[Tone.Border].channels, 1.0,
   )
 
@@ -1368,20 +1398,20 @@ proc drawInteractionOverlay(
   width, height: int;
   scale: DrawExtent;
 ): int =
-  ## Draw drag's rubber-band and hover's marker onto foreground layer; report how many markers.
+  ## Draw drag's rubber-band and hover's outline onto foreground layer; report how many outlines.
   ##   Off entirely during storyboard capture, where interaction is never enabled.
   if not interaction.is_enabled: return
 
-  # Draw hover in selection's marker at lower opacity.
+  # Draw hover in selection's outline at lower opacity.
   #   Hovering line then previews rails selecting it draws.
-  #   Keyboard focus wears same marker.
+  #   Keyboard focus wears same outline.
   #     Focus indicator WCAG 2.4.7 asks for is machinery already built and tested.
   #   Picked object wears selection's own, and fainter one over it would only brighten that.
   for index in [interaction.index_hover, interaction.index_focus]:
     if index.isNone or not scene.isAlive(index.get) or index.get in selection: continue
     if interaction.hold.isSome and interaction.hold.get.handle == index.get: continue
-    var marker: Marker
-    if markerFor(
+    var outline: Outline
+    if outlineFor(
       placements[index.get],
       scene.radiusAt(index.get),
       scale,
@@ -1389,9 +1419,9 @@ proc drawInteractionOverlay(
       view_projection,
       width,
       height,
-      marker,
+      outline,
     ):
-      drawMarker(marker, Ink.Outline.colour, ALPHA_MARKER_HOVER)
+      drawOutline(outline, Ink.Outline.colour, ALPHA_OUTLINE_HOVER)
       result.inc
 
   if interaction.is_dragging:
@@ -1409,11 +1439,11 @@ proc drawInteractionOverlay(
         #   None while cursor rests on own source.
         let comet = cometFor(screen, interaction.cursor)
         if comet.isSome:
-          var points: array[2*POINTS_MARKER_PULSE, cfloat]
+          var points: array[2*POINTS_OUTLINE_PULSE, cfloat]
           for i, point in comet.get:
             points[2*i] = cfloat(point.x)
             points[2*i+1] = cfloat(point.y)
-          gui.ribbon(addr points[0], POINTS_MARKER_PULSE, tint.channels, ALPHA_BAND)
+          gui.ribbon(addr points[0], POINTS_OUTLINE_PULSE, tint.channels, ALPHA_BAND)
   if interaction.menu.isSome:
     drawChoiceMenu(interaction, scene)
 
@@ -1429,11 +1459,11 @@ func anchorOfSelection(
   ## Say where most recently picked object sits on screen, for selection menu to follow.
   ##   Most recent rather than middle of them all, which would jump as membership changes.
   ##   Through same anchor-aware `mesh.anchorFor` rubber-band and browser's `nimAnchorScreen` use.
-  ##     So menu, marker and drag line agree on where object is.
+  ##     So menu, outline and drag line agree on where object is.
   ##   None where nothing is picked, object has no representative point, or stands behind
   ##   camera; see `layoutSelectionMenu`.
   ##   Plane at horizon goes to middle of view: it has no place in scene.
-  ##     So its menu goes to centre of frame `marker.markerFrame` draws around it.
+  ##     So its menu goes to centre of frame `outline.outlineFrame` draws around it.
   ##   Duplicated by constraint in `browser_bridge.nimAnchorScreen`; fix both or neither.
   ##   `placed` is frame's placements, which hold kind and anchor: nothing is classified again.
   if panel.selection.len == 0: return none(tuple[x, y: cfloat])
@@ -1463,14 +1493,14 @@ proc renderFrame(
   now: float,
   are_dimmed = default(array[OBJECTS_MAX, bool]),
   path_help = none(HelpPath),
-  is_smooth = true,
+  is_seen = true,
 ): (int, int) =
   ## Lay panels out, draw scene and interaction overlay, and report framebuffer size.
   ##   Panels run first, so edit made this frame reaches meshes assembled below.
   ##   Hover is recomputed here from same frame's transform.
   ##     So drag started next frame reads pick matching what was drawn.
   ##   `now` is this frame's clock; caller decides which clock, real or scripted.
-  ##   `are_dimmed`, `path_help` and `is_smooth` are forwarded untouched to `assembleMeshes`,
+  ##   `are_dimmed`, `path_help` and `is_seen` are forwarded untouched to `assembleMeshes`,
   ##   `layoutHelp` and `beginFrame`.
   # Lay out and pick in pixels of layout, and draw in those that screen has, as page does.
   SIZE_DRAWN = window.sizeDrawn
@@ -1512,6 +1542,7 @@ proc renderFrame(
     #     Either button greys out where its side of timeline is empty.
     if not stepHistory(panel, scene, camera, HISTORY_DESKTOP, is_undo):
       panel.say($words(if is_undo: NoteUndoEnd else: NoteRedoEnd), now)
+  panel.openMarks(scene)
   # Lay sheets out from lowest to topmost, since each stands over those before it.
   layoutPanel(panel, scene, camera, HISTORY_DESKTOP, interaction.speedFlying, now)
   layoutMessage(panel, now)
@@ -1611,9 +1642,9 @@ proc renderFrame(
       SIZE_DRAWN.height,
       are_dimmed,
     )
-  # GPU takes same transform hover, menu and markers read: all about view origin.
+  # GPU takes same transform hover, menu and outlines read: all about view origin.
   TALLY_FRAME.stage(Stage.Upload):
-    renderer.beginFrame(SIZE_DRAWN.width, SIZE_DRAWN.height, is_smooth)
+    renderer.beginFrame(SIZE_DRAWN.width, SIZE_DRAWN.height, is_seen)
     renderer.drawMeshes(MESHES_FURNITURE, view_projection, scale_drawn, width / height)
     renderer.drawMeshes(MESHES_SCENE, view_projection, scale_drawn, width / height)
     renderer.endFrame()
@@ -1624,7 +1655,7 @@ proc renderFrame(
   CLOCK_PULSE.tick(now)
   TALLY_FRAME.stage(Stage.Overlay):
     gui.drawOn(Layer.Scene)
-    if panel.is_overlay_shown: drawSelectionMarker(
+    if panel.is_overlay_shown: drawSelectionOutline(
       scene,
       panel.selection,
       CLOCK_PULSE,
@@ -1636,7 +1667,7 @@ proc renderFrame(
       seconds_step,
       if interaction.hold.isSome: some(interaction.hold.get.handle) else: none(int),
     )
-    if panel.is_overlay_shown: drawHoldMarker(
+    if panel.is_overlay_shown: drawHoldOutline(
       interaction,
       scene,
       panel.selection,
@@ -1647,7 +1678,7 @@ proc renderFrame(
       scale,
       now,
     )
-    panel.count_markers_hover =
+    panel.count_outlines_hover =
       if not panel.is_overlay_shown: 0
       else: drawInteractionOverlay(
         interaction, scene, panel.selection, camera, view_projection, int(width), int(height),
@@ -1659,6 +1690,9 @@ proc renderFrame(
 
   TALLY_FRAME.stage(Stage.Ui):
     drawTip()
+    let (copied, chosen) = panel.settleMarks(scene, now)
+    if copied.len > 0: sdl3.setClipboardText(cstring(copied))
+    if chosen.len > 0: sdl3.setPrimarySelectionText(cstring(chosen))
     gui.frameEnd()
     speech.tell(window, TITLE)
   (int(width), int(height))
@@ -2026,6 +2060,9 @@ proc handleEvent(
       if (event.key.modifiers and (MODIFIER_CONTROL or MODIFIER_ALT or MODIFIER_COMMAND)) == 0:
         gui.tab(is_back = (event.key.modifiers and MODIFIER_SHIFT) != 0)
       return
+    if gui.isPopupOpen() and
+        (event.key.modifiers and (MODIFIER_CONTROL or MODIFIER_COMMAND)) == 0:
+      gui.key(cast[cint](event.key.keycode), (event.key.modifiers and MODIFIER_ALT) != 0)
     if gui.isTyping(): return
     # Accept control on every platform, and command as well, for macOS.
     #   Control's own press carries modifier it is, and alone it descends, as page's does;
@@ -2069,6 +2106,10 @@ proc handleEvent(
       #   S slides view back, and movement key cannot also write PNG.
       # Write once for key held down, as page does.
       if not event.key.is_repeated: panel.is_export_requested = true
+    elif is_accelerator and event.key.keycode.isPrinted('a') and not is_shifted and not is_alted:
+      askAll()
+    elif is_accelerator and event.key.keycode.isPrinted('c') and not is_shifted and not is_alted:
+      askCopy()
     elif is_accelerator and event.key.scancode == uint32(Scancode.Q):
       is_running = false
     elif is_accelerator and event.key.keycode.isPrinted('z') and not is_shifted:
@@ -2085,12 +2126,14 @@ proc handleEvent(
       panel.is_search_focus_wanted = true
     elif gui.isFocused():
       # Leave keys of view to control that Tab reached, as page's canvas does without focus.
-      if not is_accelerator and not is_alted: gui.key(cast[cint](event.key.keycode))
-    elif not is_accelerator and not is_alted:
+      if not is_accelerator: gui.key(cast[cint](event.key.keycode), is_alted)
+    elif not is_accelerator and not is_alted and not (is_control_own and isMarked()):
       # Answer keys 3D view binds, what makes canvas reachable without pointer.
       #   Chord that missed every branch above falls through rather than orbiting by
       #   accident.
+      #   So does control while text is marked, since it opens `ctrl+c` then.
       let key = keyFor(event.key.scancode)
+      if key.isNone: gui.key(cast[cint](event.key.keycode), is_alted = false)
       if key.isSome:
         # Hold key that moves view: `driveHeld` moves camera every frame until release.
         #   Key that acts does so once; auto-repeat is harmless, `holdKey` being
@@ -2422,7 +2465,9 @@ const  #  Name keycodes that scripted key runs send.
   KEYCODE_UP = 1073741906'u32
   KEYCODE_CONTROL = 1073742048'u32
   KEYCODE_SHIFT = 1073742049'u32
-    ## Name SDL's keycodes for four non-ASCII keys script sends.
+  KEYCODE_ALT = 1073742050'u32
+  KEYCODE_F4 = 1073741885'u32
+    ## Name SDL's keycodes for keys that script sends and no letter names.
     ##   See `driveKeys` on why synthesised event needs one.
 
 const KEYS_DRIVEN = [
@@ -2528,6 +2573,16 @@ proc typeText(window: Window, text: cstring) =
   event.text.window_id = sdl3.windowId(window)
   event.text.text = text
   postEvent(event)
+
+
+proc typeKeyed(window: Window, text: cstring) =
+  ## Write text by key that goes down before it and up after it, as hand does.
+  ##   Key of letter does things of its own: it takes words beside pointer away.
+  ##   Names no place of key, since field reads text alone and view hears no key meanwhile.
+  let keycode = if text.len == 1: uint32(ord(text[0])) else: 0'u32
+  pushKey(window, default(Scancode), keycode, 0, is_down = true)
+  window.typeText(text)
+  pushKey(window, default(Scancode), keycode, 0, is_down = false)
 
 
 proc driveSearch(window: Window, panel: var Panel, scene: Scene, count_drawn: int) =
@@ -2885,7 +2940,7 @@ proc driveHover(
       return
     drive.picked = some(panel.selection.at(0))
     drive.hovered_eased = interaction.index_hover
-    drive.markers_eased = panel.count_markers_hover
+    drive.outlines_eased = panel.count_outlines_hover
     drive.frame_held = some(count_drawn)
     pushKey(window, Scancode.Right, KEYCODE_RIGHT, 0, is_down = true)
     return
@@ -3295,31 +3350,6 @@ proc driveTouch(
     if phase == 3 * FRAMES_TOUCH_READ + 4:
       drive.count_clicked_view = len(panel.selection)
       is_over = true
-  of TouchStage.Path:
-    # Tap link above name, then step off it and back, and press each key that presses button.
-    #   Frame loop of this run opens no browser, and leaves request standing.
-    const lut_key_by_step = [
-      (Scancode.Tab, 9'u32, 0'u16), (Scancode.Tab, 9'u32, MODIFIER_SHIFT),
-      (Scancode.Space, 32'u32, 0'u16), (Scancode.Return, 13'u32, 0'u16),
-    ]
-    if phase == 0:
-      let place = ScreenPosition(
-        x: float(panel.box_path[0]) + 0.5 * float(panel.box_path[2]),
-        y: float(panel.box_path[1]) + 0.5 * float(panel.box_path[3]),
-      )
-      window.pushFinger(EventKind.FingerDown, place)
-      window.pushFinger(EventKind.FingerUp, place)
-    let (step, frame) = (phase div FRAMES_TOUCH_READ - 2, phase mod FRAMES_TOUCH_READ)
-    if step in 0..lut_key_by_step.high and frame in 0..1:
-      let (scancode, keycode, modifiers) = lut_key_by_step[step]
-      if frame == 0:
-        if step == 0: drive.is_asked_tapped = panel.is_repository_asked
-        if step == 3: drive.is_asked_spaced = panel.is_repository_asked
-        panel.is_repository_asked = false
-      window.pushKey(scancode, keycode, modifiers, is_down = frame == 0)
-    if step > lut_key_by_step.high:
-      drive.is_asked_entered = panel.is_repository_asked
-      is_over = true
   of TouchStage.Done: discard
 
   # Begin next gesture once this one is over, and view that it moved has come to rest.
@@ -3493,6 +3523,7 @@ const  #  Fix script of `--drive-list`, and frames and places that it uses.
   OFFSET_NAME_ROW = [60.0'f32, 16.0'f32]
     ## Click this far right of and below corner of row: its name.
   SIZE_NAME_ROW = [20.0'f32, 10.0'f32]  ## Click middle of box of this width and height there.
+  PIXELS_FIGURE_ROW = 24.0'f32  ## Click this far below name: figure of same row.
   PIXELS_DUST_LIST = 1e-6
     ## Take two lengths of list for one within this: at scale 1.5 rows are thirds of pixel, and
     ##   their sum depends on order that they are added in.
@@ -3626,6 +3657,14 @@ proc driveList(
       )
 
 
+func isListPictured(count_drawn: int): bool =
+  ## Report whether `readList` reads pixels of frame under way.
+  let reached = stepOfList(count_drawn)
+  if reached.isNone: return false
+  let (index, phase) = reached.get
+  STEPS_LIST[index].act == CompareWhole and phase in FRAME_READ_LIST .. FRAME_READ_LIST+1
+
+
 proc readList(drive: var ListDrive; panel: Panel; count_drawn: int) =
   ## Read what step of `--drive-list` left: region of list against whole one, or row with keyboard.
   ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
@@ -3726,20 +3765,28 @@ proc driveLoad(
 
 
 const  #  Fix frames of `--drive-picks`, and where it clicks name of row.
-  FRAMES_STEP_PICKS = 8  ## Spend this many frames on each step: click takes three.
+  FRAMES_STEP_PICKS = framesIn(0.5) + 2
+    ## Spend this many frames on each step: click takes three, and next one is no second of pair.
+    ##   Window takes two clicks within 0.5 s for pair, which marks word of name.
+  FRAMES_PAIR_PICKS = framesIn(0.45)
+    ## Click figure again so long after: browser takes half second between two for pair.
   OPERATION_UNARY_PICKS = Operation.Unitize  ## Remember this as last one applied to one pick.
   OPERATION_BINARY_PICKS = Operation.WedgeAnti  ## Remember this as last one applied to two.
+
+func boxName(panel: Panel): array[4, cfloat] =
+  ## Locate name in row that heads list.
+  let top = panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0))
+  [
+    panel.box_rows[0] + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
+    SIZE_NAME_ROW[1],
+  ]
+
 
 proc driveClicked(
   drive: var PicksDrive; window: Window; panel: var Panel; step, phase: int
 ) =
   ## Click name that heads list twice, reading picks and menu after each, for `--drive-picks`.
-  let (left, top) = (panel.box_rows[0], panel.box_rows[1] - cfloat(min(panel.top_rows, 0.0)))
-  window.clickIn(
-    [left + OFFSET_NAME_ROW[0], top + OFFSET_NAME_ROW[1], SIZE_NAME_ROW[0],
-      SIZE_NAME_ROW[1]],
-    phase,
-  )
+  window.clickIn(panel.boxName, phase)
   if phase < FRAMES_STEP_PICKS - 1: return
   drive.picks_named[step] = panel.selection.len
   drive.are_menus_named[step] = panel.is_menu_selection_shown
@@ -3755,7 +3802,7 @@ proc drivePicks(
   ##   Page's `tools/drive/picks.ts` and `driveNamePicks` hold same acts there.
   const frame_first = 3  # Past startup, so first frame's layout has settled.
   let count = count_drawn - frame_first
-  if count notin 0 ..< 9*FRAMES_STEP_PICKS: return
+  if count notin 0 ..< 10*FRAMES_STEP_PICKS: return
   let
     (step, phase) = (count div FRAMES_STEP_PICKS, count mod FRAMES_STEP_PICKS)
     is_read = phase == FRAMES_STEP_PICKS - 1
@@ -3802,6 +3849,11 @@ proc drivePicks(
       drive.are_pickers_removed[0] = panel.is_menu_selection_picking
       panel.removeRow(scene, camera, HISTORY_DESKTOP, handles[1], now)
     elif is_read and is_up: drive.are_pickers_removed[1] = panel.is_menu_selection_picking
+  of 9:
+    var box = panel.boxName
+    box[1] += PIXELS_FIGURE_ROW
+    window.clickIn(box, if phase < FRAMES_PAIR_PICKS: phase else: phase - FRAMES_PAIR_PICKS)
+    if is_read: drive.is_word_marked = isMarked()
   else: discard
 
 
@@ -3924,6 +3976,64 @@ proc driveGlide(
     drive.degrees[3] = camera.degrees_field_of_view
 
 
+when defined(windows):
+  proc driveOutside(
+    drive: var OutsideDrive; window: Window; panel: Panel; camera: Camera; count_drawn: int
+  ) =
+    ## Open drawer, scroll it and step number by mouse of Windows, for `--drive-outside`.
+    ##   Each ask waits for its change and for rest after it, since Windows carries acts between
+    ##     frames. So no ask counts on frame that act arrives in.
+    ##   Pointer reaches box some frames before button goes down, as hand brings it.
+    const
+      frame_first = 3  # Past startup, so first frame's layout has settled.
+      frame_down = 8
+      frame_up = 16
+      frames_still = 30  # Take drawer that stood for so many as come to rest.
+      frames_most = 300  # Wait so long for change, then give up.
+    if count_drawn < frame_first or drive.is_over: return
+    let
+      read = ReadOutside(
+        boxes: [panel.boxes_heading[Section.Diagnostics], panel.box_lens],
+        degrees: camera.degrees_field_of_view, is_typing: gui.isTyping(),
+      )
+
+    # Keep what last ask changed, and begin next one once that came to rest.
+    if drive.count_begun > 0:
+      let ask = AskOutside(drive.count_begun - 1)
+      inc drive.frames
+      if read != drive.reads[ask][true]:
+        if drive.frames_changed[ask][false] == 0: drive.frames_changed[ask][false] = drive.frames
+        drive.frames_changed[ask][true] = drive.frames
+        drive.reads[ask][true] = read
+      let
+        is_changed = drive.frames_changed[ask][false] > 0
+        is_still = drive.frames - drive.frames_changed[ask][true] >= frames_still
+      drive.is_over = (not is_changed and drive.frames >= frames_most) or
+          (is_changed and is_still and ask == AskOutside.high)
+      if drive.is_over: return
+      if is_changed and is_still: (drive.count_begun, drive.frames) = (drive.count_begun + 1, 0)
+    else: drive.count_begun = 1
+    let ask = AskOutside(drive.count_begun - 1)
+    if drive.frames == 0: drive.reads[ask] = [read, read]
+
+    # Act by mouse of system: pointer first, then button or wheel.
+    let box =
+      case ask
+      of AskOutside.Brand: panel.box_brand
+      of AskOutside.View, AskOutside.Notch, AskOutside.Foot: panel.boxes_heading[Section.View]
+      of AskOutside.Lens, AskOutside.Step: panel.box_lens
+    if drive.frames == 0:
+      let place = window.placeOnScreen(box[0] + 0.5 * box[2], box[1] + 0.5 * box[3])
+      outside.movePointer(place.x, place.y)
+    elif ask in {AskOutside.Notch, AskOutside.Foot, AskOutside.Step}:
+      if drive.frames == frame_down: outside.turnWheel(if ask == AskOutside.Foot: -20 else: -1)
+    elif drive.frames == frame_down:
+      if ask == AskOutside.low:
+        drive.is_behind = (window.getWindowFlags and WINDOW_INPUT_FOCUS) == 0
+      outside.pressButton()
+    elif drive.frames == frame_up: outside.releaseButton()
+
+
 func quoted(node, key: string): string =
   ## Read text that node holds under key, as library quotes it; empty where it holds none.
   let at = node.find(key & ": \"")
@@ -3988,8 +4098,6 @@ func roleTold(role: string): string =
   of "dialog": "Dialog"
   of "group": "Group"
   of "image": "Image"
-  of "link": "Link"
-  of "navigation": "Navigation"
   of "searchbox": "SearchInput"
   of "spinbutton": "SpinButton"
   of "status": "Status"
@@ -4027,8 +4135,6 @@ proc saidApart(tree: string): seq[string] =
     let cells = line.split('\t')
     if cells[0] == "said" and not nodes.anyIt(it.isSaid(cells)): result.add cells[5..^1].join(" ")
   for id in tree.strays: result.add &"stray {id}"
-  # Page hides mark of path from reader, so no line of tree says it.
-  if nodes.anyIt(MARK_PATH in [it.name, it.value]): result.add &"mark `{MARK_PATH}`"
 
 
 const TEXT_HUGE_DRIVEN = "1e300"
@@ -4229,17 +4335,19 @@ const  #  Fix script of `--drive-alike`, and where pointer waits between its act
     ("Home", Scancode.Home, 1073741898'u32), ("End", Scancode.End, 1073741901'u32),
     ("ArrowRight", Scancode.Right, 1073741903'u32), ("ArrowLeft", Scancode.Left, 1073741904'u32),
     ("ArrowDown", Scancode.Down, 1073741905'u32), ("ArrowUp", Scancode.Up, KEYCODE_UP),
-    ("Delete", Scancode.Delete, 127'u32),
+    ("Delete", Scancode.Delete, 127'u32), ("F4", Scancode.F4, KEYCODE_F4),
     ("PageDown", Scancode.PageDown, 1073741902'u32), ("PageUp", Scancode.PageUp, 1073741899'u32),
     ("a", Scancode.A, uint32(ord('a'))), ("c", Scancode.C, uint32(ord('c'))),
-    ("v", Scancode.V, uint32(ord('v'))), ("x", Scancode.X, uint32(ord('x'))),
+    ("o", Scancode.O, uint32(ord('o'))), ("v", Scancode.V, uint32(ord('v'))),
+    ("x", Scancode.X, uint32(ord('x'))),
     ("y", Scancode.Y, uint32(ord('y'))), ("z", Scancode.Z, uint32(ord('z'))),
   ]
     ## List keys that script names, as page's walk spells them, with code of each.
-    ##   Letter goes with modifier: `Type` writes text.
+    ##   Letter goes with modifier, or finds entry of list: `Type` writes text into field.
   MODIFIERS_ALIKE = [
     ("Control+", Scancode.ControlLeft, KEYCODE_CONTROL, MODIFIER_CONTROL),
     ("Shift+", Scancode.ShiftLeft, KEYCODE_SHIFT, MODIFIER_SHIFT_LEFT),
+    ("Alt+", Scancode.AltLeft, KEYCODE_ALT, MODIFIER_ALT),
   ]
     ## List what opens name of key that is pressed while modifier is held, in their order.
     ##   Modifier goes down before its key and up after it, as hand presses it.
@@ -4295,6 +4403,23 @@ proc stopKept(index: int): string =
     if cells[0] == "ring": result = "stop\t" & cells[1..4].join("\t") & &"\t{index}\n"
 
 
+func miss(drive: var AlikeDrive, step: StepAlike) =
+  ## Note step that found nothing: in log where chance wrote script, and as fault elsewhere.
+  if drive.is_chance:
+    drive.stops.add &"missed\t0\t0\t0\t0\t{step.act} {step.text} {step.index}\n"
+  else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+
+
+proc isTurning(step: StepAlike): bool =
+  ## Tell whether step presses key that turns or slows view while it is held.
+  ##   Control does neither while text is marked.
+  const openings = ["Arrow", "Shift+Arrow", "Shift+Home"]
+  step.act == ActAlike.Key and (
+    openings.anyIt(step.text.startsWith(it)) or
+    (step.text.startsWith("Control") and not isMarked())
+  )
+
+
 proc pushAway(window: Window) =
   ## Bring pointer to rest where nothing lights up, as page's walk does.
   let width = gui.viewportWidth()
@@ -4310,7 +4435,9 @@ proc driveAlike(
   ##   Step ends once its slides are over and camera has arrived.
   const frame_first = 4  # Past startup, so first frame's layout has settled.
   if count_drawn == 0:
-    drive.steps = readFile(directory / FILE_SCRIPT_ALIKE).toSteps
+    let script = readFile(directory / FILE_SCRIPT_ALIKE)
+    drive.steps = script.toSteps
+    drive.is_chance = script.startsWith("chance\t")  # `MARK_CHANCE` of `tools/alike.nim`.
     drive.frames_act = FRAMES_ACT_ALIKE
     gui.restSeconds(0.0)
     gui.caretBlinks(false)
@@ -4323,12 +4450,17 @@ proc driveAlike(
     gui.lookKeep(true)
     return
   let step = drive.steps[drive.index]
-  case step.act
+  # Keep key that turns view from it, where chance presses one: page holds it for no time.
+  if phase == 0:
+    drive.is_kept = drive.is_chance and step.isTurning and not gui.isTyping() and
+      not gui.isFocused()
+    if drive.is_kept: drive.miss(step)
+  case (if drive.is_kept: ActAlike.Rest else: step.act)
   of ActAlike.Tap:
     if phase == 0:
       let box = boxOfStep(step)
       drive.is_met = box.isSome
-      if box.isNone: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+      if box.isNone: drive.miss(step)
       else: drive.fingers = @[ScreenPosition(
         x: float(box.get[0] + 0.5 * box.get[2]), y: float(box.get[1] + 0.5 * box.get[3])
       )]
@@ -4354,7 +4486,7 @@ proc driveAlike(
     of 0:
       let box = boxOfStep(step)
       if box.isSome: window.pointAt(box.get)
-      else: drive.missed.add &"{step.act} `{step.text}` {step.index}"
+      else: drive.miss(step)
       drive.is_met = box.isSome
       drive.box_aimed = box.get(default(array[4, cfloat]))
     of 2, 3:
@@ -4366,6 +4498,12 @@ proc driveAlike(
     of 5:
       if drive.is_met and step.act != ActAlike.Over: window.pushAway()
     else: discard
+  of ActAlike.Shut:
+    if phase == 0:
+      drive.is_met = gui.isPopupOpen()
+      if not drive.is_met: drive.miss(step)
+    if drive.is_met and phase in 0..1:
+      pushKey(window, Scancode.Escape, 27'u32, 0, is_down = phase == 0)
   of ActAlike.Copy:
     if phase == 0: setClipboardText(cstring(step.text.replace("\\n", "\n")))
   of ActAlike.Key:
@@ -4387,12 +4525,18 @@ proc driveAlike(
         pushKey(window, scancode, keycode, modifiers, is_down = false)
   of ActAlike.Type:
     # Type one letter in each frame, as page's walk and hand do; all at once where act is shorter.
+    #   Field that opens list hears key, and one that takes text hears text.
     let count = step.text.runeLen
-    if count > drive.frames_act:
-      if phase == 0: window.typeText(cstring(drive.steps[drive.index].text))
+    if gui.isPopupOpen() or not gui.isTyping():
+      let rank = if phase < count: KEYS_ALIKE.mapIt(it[0]).find($step.text[phase]) else: -1
+      if rank >= 0:
+        let (_, scancode, keycode) = KEYS_ALIKE[rank]
+        for is_down in [true, false]: pushKey(window, scancode, keycode, 0, is_down = is_down)
+    elif count > drive.frames_act:
+      if phase == 0: window.typeKeyed(cstring(drive.steps[drive.index].text))
     elif phase < count:
       drive.letter = step.text.runeStrAtPos(phase)
-      window.typeText(cstring(drive.letter))
+      window.typeKeyed(cstring(drive.letter))
   of ActAlike.Move:
     let place = step.text.splitWhitespace.mapIt(cfloat(it.parseFloat))
     if phase == 0: window.pushPointer(place[0], place[1])
@@ -4422,8 +4566,10 @@ proc driveAlike(
       (stop, frame) = (phase div FRAMES_TAB_ALIKE, phase mod FRAMES_TAB_ALIKE)
     if frame == 0 and stop > 0: drive.stops.add stopKept(drive.stops.len)
     if stop < abs(count) and frame in 0..1:
+      # Let go of shift with its key, or next press of mouse would stretch what is marked.
+      let is_shifted = count < 0 and frame == 0
       pushKey(
-        window, Scancode.Tab, 9'u32, (if count < 0: MODIFIER_SHIFT_LEFT else: 0'u16),
+        window, Scancode.Tab, 9'u32, (if is_shifted: MODIFIER_SHIFT_LEFT else: 0'u16),
         is_down = frame == 0,
       )
   of ActAlike.Size:
@@ -4435,7 +4581,7 @@ proc driveAlike(
 
 
 proc keepAlike(
-  drive: var AlikeDrive; panel: Panel; directory: string; count_drawn: int
+  drive: var AlikeDrive; panel: Panel; scene: Scene; directory: string; count_drawn: int
 ) =
   ## Write log and picture of frame where script names state, and move on once step has ended.
   ##   Runs after frame is drawn and before buffers swap, as `exportFrame` does.
@@ -4448,18 +4594,27 @@ proc keepAlike(
       of ActAlike.Travel: abs(step.text.parseInt) * FRAMES_TAB_ALIKE
       of ActAlike.Pace: 0
       else: drive.frames_act
+    is_settled = drive.frames_act == FRAMES_ACT_ALIKE  # No slide is shown under way.
+  # Wait for notice that goes by itself, since page's walk shows none under way either.
+  if step.act == ActAlike.State and is_settled and
+    panel.isMessageTurning(float(count_drawn) * SECONDS_FRAME_DRIVEN): return
   if step.act == ActAlike.Pace: drive.frames_act = step.text.parseInt
   if step.act == ActAlike.State:
+    let keyed =
+      if gui.isTyping() or gui.isFocused() or gui.isPopupOpen(): "control" else: "view"
     writeFile(
       directory / "window" / step.text & ".txt",
-      $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" & drive.stops.join,
+      $gui.lookKept() & &"pointer\t0\t0\t0\t0\t{gui.pointerShape()}\n" &
+      &"keys\t0\t0\t0\t0\t{keyed}\n" &
+      (if isMarked(): &"marked\t0\t0\t0\t0\t{panel.textMarked(scene).toLogged}\n" else: "") &
+      drive.stops.join,
     )
     when speech.IS_SPEAKING:
       for said in speech.treeRehearsed().saidApart: drive.apart.add &"{step.text}: {said}"
     drive.stops.setLen(0)
     discard exportFrameOrQuit(directory / "window" / step.text & ".png")
   # Wait for camera to arrive, but where script asks to see it under way.
-  let is_carried = drive.frames_act == FRAMES_ACT_ALIKE and
+  let is_carried = is_settled and
     panel.tween_camera.goal.isSome and not panel.tween_camera.is_arrived
   if count_drawn - drive.frame < frames or is_carried: return
   inc drive.index
@@ -4615,7 +4770,6 @@ const  #  Fix what `--drive-escape` and `--drive-chords` stand up, hold and send
   FRAMES_HELD_CHORDS = 60
     ## Hold each key `--drive-chords` holds this many frames, from rest.
     ##   Half second at `SECONDS_FRAME_DRIVEN`, as page's `keys.ts` holds.
-  KEYCODE_ALT = 1073742050'u32  ## Name SDL's keycode for left alt, as script sends it.
 
 
 func lettersStanding(panel: Panel, interaction: Interaction): string =
@@ -4799,6 +4953,7 @@ proc verdictDriven(
   picks_drive: PicksDrive;
   acts_drive: ActsDrive;
   glide_drive: GlideDrive;
+  outside_drive: OutsideDrive;
   reveal_drive: RevealDrive;
   alike_drive: AlikeDrive;
 ): int =
@@ -5206,9 +5361,9 @@ proc verdictDriven(
       &"picked {hover_drive.picked}, hovered {hover_drive.hovered_eased} once settled",
     )
     report(
-      "and an object that is picked wears no second marker for it, as on the page",
-      hover_drive.picked.isSome and hover_drive.markers_eased == 0,
-      &"{hover_drive.markers_eased} markers of hover and focus",
+      "and an object that is picked wears no second outline for it, as on the page",
+      hover_drive.picked.isSome and hover_drive.outlines_eased == 0,
+      &"{hover_drive.outlines_eased} outlines of hover and focus",
     )
     report(
       "a held key hides hover for its whole move, and it comes back once the move ends",
@@ -5232,7 +5387,7 @@ proc verdictDriven(
       &"reached {drive.stage}",
     )
     report(
-      "a finger held on an object fills its marker, then selects it and shows its menu",
+      "a finger held on an object fills its outline, then selects it and shows its menu",
       drive.progress_half > 0.1 and drive.progress_half < 0.9 and drive.count_half == 0 and
           drive.count_held == 1 and drive.swell_held == 1.0 and drive.is_menu_held,
       &"half way {drive.progress_half:.2f} full with {drive.count_half} selected, then " &
@@ -5307,12 +5462,6 @@ proc verdictDriven(
       drive.count_clicked_sheet == 1 and drive.count_clicked_view == 1,
       &"{drive.count_clicked_sheet} selected after a tap on a control, " &
         &"{drive.count_clicked_view} after one on empty space",
-    )
-    report(
-      "a tap or Enter on the path above the name asks for the page of the repository, and no Space",
-      drive.is_asked_tapped and drive.is_asked_entered and not drive.is_asked_spaced,
-      &"asked by a tap {drive.is_asked_tapped}, by Enter {drive.is_asked_entered}, by Space " &
-        &"{drive.is_asked_spaced}",
     )
   if options.is_turn_driven:
     # Check object beside eye never sets scale; page's `turn.ts` holds same.
@@ -5427,18 +5576,18 @@ proc verdictDriven(
       text_axis = curve.text_axis.toText
     var
       speeds_wanted: set[Speed]
-      marks_reached: set[0..MARKS.high]
+      lines_reached: set[0..LINES_REFERENCE.high]
     for bucket in span.first..span.last:
       speeds_wanted.incl speedAt(float(bucket) * MILLISECONDS_BUCKET)
-    for index, mark in MARKS:
-      if mark.milliseconds <= curve.axis.milliseconds: marks_reached.incl index
+    for index, line in LINES_REFERENCE:
+      if line.milliseconds <= curve.axis.milliseconds: lines_reached.incl index
     report(
-      "the curve of frame times is drawn whole, against its marks and in colour of its bands",
+      "the curve of frame times is drawn whole, against its reference lines and in its colours",
       curve.span.isSome and curve.count_points == span.last - span.first + 2 and
-          curve.speeds == speeds_wanted and curve.marks <= marks_reached and
-          marks_reached.toSeq[^1] in curve.marks,
+          curve.speeds == speeds_wanted and curve.lines <= lines_reached and
+          lines_reached.toSeq[^1] in curve.lines,
       &"{curve.count_points} points over buckets {span.first} to {span.last}, bands " &
-        &"{curve.speeds}, marks {curve.marks} of {marks_reached} that the axis reaches",
+        &"{curve.speeds}, lines {curve.lines} of {lines_reached} that the axis reaches",
     )
     report(
       "the plot of last frames starts at the first one since the section opened, as on the page",
@@ -5673,6 +5822,34 @@ proc verdictDriven(
       way == 0.0 and degrees[3] > 0.0 and degrees[3] == degrees[2],
       &"{way} px, lens {degrees[3]}",
     )
+  if options.is_outside_driven:
+    let
+      (reads, frames) = (outside_drive.reads, outside_drive.frames_changed)
+      unheard = AskOutside.toSeq.filterIt(frames[it][false] == 0)
+      way = reads[AskOutside.Notch][false].boxes[0][1] - reads[AskOutside.Notch][true].boxes[0][1]
+      frames_glide = frames[AskOutside.Notch][true] - frames[AskOutside.Notch][false] + 1
+      steps = reads[AskOutside.Step][true].degrees - reads[AskOutside.Step][false].degrees
+      is_drawer_still =
+        reads[AskOutside.Step][true].boxes == reads[AskOutside.Step][false].boxes
+    report(
+      "the mouse of the system opens the drawer from behind another window, and takes up a number",
+      unheard.len == 0 and outside_drive.is_behind and reads[AskOutside.Lens][true].is_typing,
+      &"nothing changed on {unheard}, first change after " &
+      &"{AskOutside.toSeq.mapIt(frames[it][false])} frames, began behind " &
+      &"{outside_drive.is_behind}, took number up {reads[AskOutside.Lens][true].is_typing}",
+    )
+    # Drawer stands at whole pixels, so first and last frame of glide can show none of it.
+    report(
+      "a notch of its wheel over the drawer glides it over a fifth of a second",
+      abs(way - PIXELS_TURN_DRIVEN) <= 1.0 and
+          frames_glide in framesIn(SECONDS_WHEEL_LONG) - 3 .. framesIn(SECONDS_WHEEL_LONG),
+      &"{way} px in {frames_glide} frames of {1000.0 * SECONDS_FRAME_DRIVEN:.1f} ms",
+    )
+    report(
+      "a notch of it over the number in use steps that by one, and leaves the drawer",
+      steps == -1.0 and is_drawer_still,
+      &"{steps} degrees, drawer still {is_drawer_still}",
+    )
   if options.is_picks_driven:
     report(
       "a click on a name in the list picks it with its menu, and a second one drops both",
@@ -5700,6 +5877,10 @@ proc verdictDriven(
       "and deleting an operand shuts the picker that would have applied to it",
       picks_drive.are_pickers_removed == [true, false],
       &"picker {picks_drive.are_pickers_removed}",
+    )
+    report(
+      "two clicks within half a second of each other mark a word, as in a browser",
+      picks_drive.is_word_marked, &"marked {picks_drive.is_word_marked}",
     )
   if options.is_reveal_driven:
     for is_adding in [false, true]:
@@ -5844,6 +6025,8 @@ proc runInteractive(
     acts_drive = ActsDrive()
     # Record what `--drive-glide` reads.
     glide_drive = GlideDrive()
+    # Record what `--drive-outside` reads after each act of mouse.
+    outside_drive = OutsideDrive()
     reveal_drive = RevealDrive()
     # Record how far `--drive-alike` has walked its script.
     alike_drive = AlikeDrive()
@@ -5949,6 +6132,10 @@ proc runInteractive(
     if options.is_acts_driven:
       driveActs(acts_drive, window, panel, scene, camera, count_drawn, now)
     if options.is_glide_driven: driveGlide(glide_drive, window, panel, camera, count_drawn)
+    when defined(windows):
+      if options.is_outside_driven:
+        driveOutside(outside_drive, window, panel, camera, count_drawn)
+        if outside_drive.is_over: is_running = false
     if options.is_reveal_driven:
       driveReveal(
         reveal_drive, window, panel, scene, camera, count_drawn, now, options.is_reveal_under
@@ -6020,8 +6207,14 @@ proc runInteractive(
     #   Previous frame's block stays readable until next turn.
     #   Events above read last frame's placements, which they picked against.
     turnFrame()
-    let (width, height) =
-      renderFrame(
+    let
+      # Scripted run looks at frames that it reads pixels of, and person looks at each one shown.
+      #   Run over diagnostics reads which part of whole frame its stages take, so it draws each.
+      is_seen = not (options.isDriven and options.is_hidden) or options.is_timed or
+        options.is_diagnostics_driven or options.path_screenshot.len > 0 or
+        panel.is_export_requested or options.is_load_driven or alike_drive.isPictured or
+        (options.is_list_driven and count_drawn.isListPictured)
+      (width, height) = renderFrame(
         window,
         renderer,
         panel,
@@ -6030,19 +6223,14 @@ proc runInteractive(
         interaction,
         now,
         path_help = options.path_help_driven,
-        is_smooth = not options.isDriven or options.path_screenshot.len > 0 or
-            alike_drive.isPictured,
+        is_seen = is_seen,
       )
     serveFiles(
       window, panel, scene, camera, not (options.is_hidden or options.isDriven), now
     )
-    # Leave request standing in run that nobody attends, so it opens no browser there.
-    if panel.is_repository_asked and not (options.is_hidden or options.isDriven):
-      panel.is_repository_asked = false
-      if not openAddress(ADDRESS_REPOSITORY): panel.say($words(NoteAddressUnopened), now)
     if options.is_list_driven: readList(list_drive, panel, count_drawn)
     if options.directory_alike.len > 0:
-      keepAlike(alike_drive, panel, options.directory_alike, count_drawn)
+      keepAlike(alike_drive, panel, scene, options.directory_alike, count_drawn)
       if alike_drive.index > alike_drive.steps.high: is_running = false
     if options.isDriven:
       if not is_slide_started and interaction.isMovingCamera:
@@ -6086,7 +6274,8 @@ proc runInteractive(
     let is_final = options.count_frames > 0 and count_drawn >= options.count_frames
     if is_final and len(options.path_screenshot) > 0: panel.is_export_requested = true
 
-    if panel.is_export_requested:
+    # Let image that is asked for while nobody looks wait for next frame, which is then drawn.
+    if panel.is_export_requested and is_seen:
       panel.is_export_requested = false
       let
         path = panel.path_export.toText
@@ -6140,6 +6329,7 @@ proc runInteractive(
       picks_drive,
       acts_drive,
       glide_drive,
+      outside_drive,
       reveal_drive,
       alike_drive,
     )
@@ -6341,10 +6531,6 @@ proc main() =
   ##   Kept whole past sixty lines: each `defer` undoes setup above it, and splitting
   ##   would hide that order.
   let options = parseOptions()
-  if options.is_tabs_listed:
-    # Print before SDL starts: caller wants names, not window, and headless machine has none.
-    for path in HelpPath: echo identifier(path)
-    return
   doAssert sdl3.init(INIT_VIDEO), &"SDL3 must start; got `{sdl3.getError()}`."
   defer: sdl3.quit()
 
@@ -6364,6 +6550,8 @@ proc main() =
   # Take fingers and pens as themselves: SDL would send first of them as mouse too.
   sdl3.setHint(HINT_TOUCH_MOUSE, "0")
   sdl3.setHint(HINT_PEN_MOUSE, "0")
+  # Let click out of other program act at once, as browser does, and not bring window forward alone.
+  sdl3.setHint(HINT_CLICK_FOCUS, "1")
   let window = sdl3.createWindow(TITLE, PIXELS_WIDTH, PIXELS_HEIGHT, flags)
   doAssert window != nil, &"SDL3 must open a window; got `{sdl3.getError()}`."
   defer: sdl3.destroyWindow(window)
@@ -6377,6 +6565,16 @@ proc main() =
       window.followScale(WIDTH_WINDOW_LEAST, HEIGHT_WINDOW_LEAST):
     window.sizeWindow(PIXELS_WIDTH, PIXELS_HEIGHT)
   if not (options.is_hidden or options.isDriven): window.fitScreen(PIXELS_WIDTH, PIXELS_HEIGHT)
+  if options.is_outside_driven:
+    window.fitScreen(SIZE_OUTSIDE_DRIVEN.width, SIZE_OUTSIDE_DRIVEN.height)
+    sdl3.setWindowAlwaysOnTop(window, true)  # Mouse goes to whatever window stands on top.
+    # Hand keyboard to other window, as where person clicks here out of other program.
+    doAssert sdl3.createWindow(TITLE, 64, 64, 0) != nil,
+      &"SDL3 must open a second window; got `{sdl3.getError()}`."
+  # Let button go, where run stops between press and its end: whole machine would drag else.
+  defer:
+    when defined(windows):
+      if options.is_outside_driven: outside.releaseButton()
 
   let context = sdl3.glCreateContext(window)
   doAssert context != nil, &"SDL3 must make an OpenGL context; got `{sdl3.getError()}`."
@@ -6463,12 +6661,12 @@ proc main() =
 when not defined(guiapp): main()
 else:
   proc mainUnseen() =
-    ## Run `main`, and write why it stopped where run that shows no window is read.
+    ## Run `main`, and write why it stopped where run that nobody attends is read.
     ##   Program without console has Nim show that in box, which nobody clicks in such run.
     try: main()
     except Exception as failure:
       stderr.write "Error: " & failure.msg & "\n"
       quit(1)
 
-  if "--hidden" in commandLineParams(): mainUnseen()
+  if commandLineParams().anyIt(it in ["--drive-outside", "--hidden"]): mainUnseen()
   else: main()
