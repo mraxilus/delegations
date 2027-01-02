@@ -717,6 +717,20 @@ suite "Internal: File of settings":
       check read.problems.mapIt((it.line, it.words)) == problems
 
 
+  test "node around list of program is no stray, and what stands beside that list in it is":
+    for (text, words) in [
+      ("(copied (lamp 1 (light 35)))", @["copied"]), ("((lamp 1 (light 35)))", newSeq[string]()),
+      ("(a (b c (lamp 1 (light 35)) (d e)) f)", @["a", "b", "c", "", "f"]),
+      ("(copied\n (fan 3)\n (lamp 1 (light 35) low)", @["low"]),  # no end, which is its problem
+      ("(copied (fan 3)) (lamp 1 (light 35))", @[""])
+    ]:
+      checkpoint text
+      var problems: seq[Problem]
+      let spans = text.readSpans(problems)
+      check spans.strays("lamp").mapIt(spans[it.node].word) == words
+      check text.read.settings.values[Setting.Light] == "35"
+
+
   test "problems of file come in order of its lines":
     let read = ("(lamp 1\n (light 30)\n (light 35)\n (glow maybe)\n word\n (light 99)\n" &
         " # mine\n (glow on)\n # low\n)\n(fan)").read
@@ -738,7 +752,8 @@ suite "Internal: File of settings":
     const pieces = [
       "(lamp 1", "(lamp", "(lamp 9", "(light 35)", "(glow off)", "(key \"F2\" (next))",
       "(key \"F2\" (", "(fan 3)", ")", ")", ")", "(", "light", "\"two words\"", "1", "(.nif27)",
-      "( .nif27 )", "(\".nif27\")", "# mine #", "#", "\"", "\n", "\n", "\n"
+      "( .nif27 )", "(\".nif27\")", "# mine #", "#", "\"", "\n", "\n", "\n",
+      "(copied", "(copied (lamp 1 (light 35)", "( (lamp 1 (light 35) ) )"
     ]
     var
       generator = initRand(0)
@@ -758,12 +773,22 @@ suite "Internal: File of settings":
       inc count_texts
       count_strays += strays.len
 
-      # Each node that no other one holds is list of program, first line of file, or stray.
-      let held = spans.mapIt(it.children).concat
+      # Node around list of program is no stray, since person would lose that list with it.
+      #   Each other one at level of text or right inside such node is, save first line of file.
+      template isAround(node: int): bool =
+        ## Tell whether node holds list of program, at any depth.
+        roots.anyIt(it > node and spans[it].first < spans[node].stop)
+      var holders = newSeqWith(spans.len, -1)
       for node, span in spans:
-        if node in held or node in roots or span.is_open: continue
-        let is_first = text[span.first..<span.stop] in ["(.nif27)", "( .nif27 )"]
-        check strays.anyIt(it.node == node) != is_first
+        for child in span.children: holders[child] = node
+      for node, span in spans:
+        if node in roots or holders[node] in roots: continue
+        let
+          is_free = holders[node] < 0 or
+            (holders[node].isAround and not spans[holders[node]].is_open)
+          is_first = text[span.first..<span.stop] in ["(.nif27)", "( .nif27 )"]
+          is_stray = is_free and not (span.is_open or is_first or node.isAround)
+        check strays.anyIt(it.node == node) == is_stray
       check strays.allIt(it.node notin nodes)
 
       # Reader names each stray once for its line, and nothing else of its kind.
