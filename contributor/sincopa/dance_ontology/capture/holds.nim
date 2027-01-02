@@ -25,6 +25,7 @@
 ##
 ##     Chance of each moment is mean over windows of model that hold it, and no run was refuted.
 ##     Cost: run gains where hands are hidden, and loses where model is sure already.
+##       It loses on blurred film too, and why is not known.
 ##   Cost: run is known once later moments are, so live dance names hold some moments late.
 
 {.experimental: "strictFuncs".}
@@ -49,11 +50,11 @@ const  #  Set holds that there are, and how fast one gives way to other.
     [Side.Left: FREE, Side.Right: some(Side.Right)],
     [Side.Left: some(Side.Left), Side.Right: FREE],
     [Side.Left: some(Side.Left), Side.Right: some(Side.Right)]]
-  CHANGES = 0.5
-    ## Count changes of hold in each second: about one for each basic step.
-    ##   Basic step of salsa has eight beats, which last 2.5 s at 190 beats each minute.
-    ##   Runs came out alike from 0.4 to 0.8, within 2 in 100 moments of couples of Harmony4D.
-    ##     At 0.2, blurred film lost 11 in 100.
+  CHANGES = 0.4
+    ## Count changes of hold in each second: one for each basic step, as expected of salsa.
+    ##   Basic step has eight beats, which last 2.5 s at 190 beats each minute.
+    ##   Runs came out alike from 0.3 to 0.6, within 1 in 100 moments of each dance judged.
+    ##     At 0.2, blurred film fell from 26 in 100 to 14.
   OWN = 2.0  ## Count so many moments of each second as speaking for themselves.
   CHANCE_LEAST = 1e-6  ## Leave so much doubt to chance that is nought or one.
   GAP_HELD = 0.3  ## Let hands of true hold stand so far apart in settled pose, in metres.
@@ -76,9 +77,14 @@ func lasting*(
   ##   With `common`, caller says how often its model met each pair when it learned.
   ##   Linear in moments, 49 ways for each (Viterbi).
   ##   Hold stays by chance that falls off with time, so moments may lie however far apart.
+  ##     Staying is never less likely than any one change, so hold that nobody sees goes on.
   if chances.len == 0: return
   doAssert step > 0.0, &"Moments must lie apart; got `{step}` s."
-  let (stay, change) = (-CHANGES * step, ln((1.0 - exp(-CHANGES * step)) / float(HOLDS.len)))
+  let
+    (all, others) = (float(HOLDS.len), float(HOLDS.high))
+    # Let hold that left come back, so chances of what comes after it sum to one at any step.
+    share = (1.0 - exp(-CHANGES * step * all / others)) / all
+    (stay, change) = (ln(1.0 - share * others), ln(share))
   var
     scores: array[HOLDS.len, float]
     came = newSeq[array[HOLDS.len, int]](chances.len)
