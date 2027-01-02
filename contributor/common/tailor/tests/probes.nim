@@ -29,6 +29,8 @@ func rows(): array[Row, Described] =
 
 const
   LUT_DESCRIBED_BY_ROW = rows()  ## Describe each row, as program does in constant.
+  TEXT_STRAY = "(desk 1\n" & "bare words of comment\n".repeat(500) & ")\n" & "(a)\n".repeat(1000)
+    ## Hold file where 3,000 parts count for nothing, as file of other program that person opens.
   CURATION_FIRST = readCuration[Setting](TEXT_PLACES)
     ## Hold what project decides; constant, since list built at start moves counts of other probes.
   TOPICS_NAMED = (
@@ -51,6 +53,12 @@ proc readBroken() {.apart.} =
   ## Read file with some thousand broken nodes, each named at its line.
   ##   Reader that counts lines from first byte for each one takes many times as much.
   FOUND += TEXT_BROKEN.toDesk.problems.len
+
+
+proc readStrays() {.apart.} =
+  ## Read file whose parts stand bare, or outside list, and name each such line once.
+  ##   Reader that went by lines alone took 23% fewer, and gave no part that program can take out.
+  FOUND += TEXT_STRAY.toDesk.problems.len
 
 
 proc sayDesk() {.apart.} =
@@ -146,8 +154,8 @@ proc nameTopics() {.apart.} =
 proc main() =
   ## Run each probe once, and leave by failure where one found nothing.
   for probe in [
-    readBroken, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor, sayTable,
-    searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics
+    readBroken, readStrays, sayDesk, sayWords, sayExact, sayExactWriting, stepDesk, sayEditor,
+    sayTable, searchEditor, rewriteFile, placeSettings, judgeTopics, nameTopics
   ]:
     let before = FOUND
     probe()
