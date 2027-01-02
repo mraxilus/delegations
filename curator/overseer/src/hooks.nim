@@ -195,7 +195,7 @@
 import std/[algorithm, json, math, options, os, parseutils, sequtils, strutils, tables, times, uri]
 from ../../crier/src/crier import counted
 from ../../knoller/src/knoller/chain import FILE_LOCK
-import ../../knower/src/knower/blocks
+import ../../knower/src/knower/[blocks, usages]
 from ../../knower/src/knower/claims_log import
   folderLog, isLog, OptionChoice, Pick, rowsCommitted
 from ../../knower/src/knower/claims_prior import checkCap, checkFormLog
@@ -6495,7 +6495,8 @@ proc verdictStop*(
   unread_whole: openArray[Finding] = [];
   unchecked: openArray[Finding] = [];
   roles: openArray[string] = [];
-  landed: openArray[int] = [],
+  landed: openArray[int] = [];
+  usages = initTable[string, Usage](),
 ): string =
   ## Keep findings of text of closing message of turn in log at path.
   ##   Then render why `stop` blocks turn; empty where it blocks not.
@@ -6524,7 +6525,7 @@ proc verdictStop*(
     unread = checkSignoffRead(turn.text, turn.calls, if is_coordinator: COORDINATOR else: "")
     unsent = checkSignoffPicture(turn.text, turn.calls)
     untested = turn.checkMergesTested(is_coordinator)
-    blocks = turn.subagents.checkBlocks(kinds)
+    blocks = turn.subagents.checkBlocks(kinds, usages)
   if unclosed.len == 0 and owed.len == 0 and unread.len == 0 and unsent.len == 0 and
       unread_whole.len == 0 and unchecked.len == 0 and untested.len == 0 and blocks.len == 0:
     return ""

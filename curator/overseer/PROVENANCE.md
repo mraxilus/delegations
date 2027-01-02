@@ -4550,6 +4550,7 @@ that holds it. The events, each one a subcommand argument:
   lags `main` (section Dependencies). Then it prints the headings of the record that the branch
   works on, and the checklist. It prints at the start, at resume and after each compaction.
 - `prompt` reads each message of the Architect, and names the skill of its moment (section Skills).
+  With the report of a subagent, it gives what that subagent used (`noticeUsage` of knower).
 
 **`start` prints the reading order from the file of the role, so the list lives once.** The section
 Read first of `CURATOR.md` serves a curator branch of either form, and that of `CONTRIBUTOR.md` a
@@ -5994,6 +5995,16 @@ heading that opens none. Cost: a heading in a tilde fence or indented code opens
 `checkBlocks` of `blocks.nim` at the end of each model turn, and `agent` calls `checkPredictions`
 before each call of a subagent. `curator/knower/PROVENANCE.md`, Blocks of subagents, gives what
 each holds, and this section gives the two hooks.
+
+**`prompt` and `stop` read what each subagent used from its transcript, as #2203D1 a rules.**
+`prompt` adds the figures beside the report as it arrives. `stop` passes them to `checkBlocks`. It
+refuses a reflection whose tokens or cost lie too far from them. `curator/knower/PROVENANCE.md`
+gives the count, its prices and the bound.
+
+- Each hook reads only the files of the subagents that the report or the reflection names. So a stop
+  with no reflection reads none.
+- Verified by `suites/test_hooks.nim`, which runs koch over transcripts as the harness writes them.
+  The test fails with either call taken away, tried on 2027-01-01.
 
 **`agent` holds the rule of the prediction before the call runs (#1501).** A miss that `stop` finds
 has already run, and its row stands in the log of claims. So `checkAgent` reads the transcript and

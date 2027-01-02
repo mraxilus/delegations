@@ -5488,6 +5488,59 @@ suite "Hooks":
     check not dirExists(cache) or toSeq(walkDir(cache)).len == 0
 
 
+  test "prompt gives what subagent used as its report arrives, and stop holds reflection to it":
+    # Koch built from this checkout runs here, over transcripts as harness writes them (#2203).
+    #   Reviewer used 2 million tokens of cache, at $0.20 for million.
+    let
+      root = repoTemp()
+      session = root / "session.jsonl"
+    defer: removeDir(root)
+    for kind in ["builder", "critic", "reviewer"]:
+      root.writeInto(".claude/agents" / kind & ".md", "---\nname: " & kind & "\n---\n")
+    root.writeInto("session/subagents/agent-areviewer.jsonl", [
+      %*{"type": "user", "timestamp": "2027-01-01T03:00:00.000Z"},
+      %*{"type": "assistant", "requestId": "r1", "timestamp": "2027-01-01T03:06:00.000Z",
+        "attributionAgent": "reviewer", "message": {"model": "claude-opus-5-6", "content": [],
+        "usage": {"cache_read_input_tokens": 2_000_000}}},
+    ].mapIt($it).join("\n"))
+    proc hook(event: string; fields: JsonNode): string =
+      ## Run hook of koch for event in root, whose files of state stand there too.
+      let input = %*{"session_id": "usage", "transcript_path": session, "cwd": root}
+      for key, value in fields: input[key] = value
+      root.writeInto("input.json", $input)
+      let (output, code) = execCmdEx("env -u KOCH_FINDINGS_DIR -u KOCH_CLAIMS_DIR HOME=" &
+        root.quoteShell & " XDG_CACHE_HOME=" & root.quoteShell & " " & kochBuilt().quoteShell &
+        " hook " & event & " < input.json", workingDir = root)
+      check code == 0
+      output
+
+    # Report arrives, and prompt hook gives figures once, for agent that harness names alone.
+    root.writeInto("session.jsonl", "")
+    const
+      used = "2,000,000 tokens and $0.40 at list price, 0 calls, 6.0 min"
+      opening = "Another Claude session sent a message:\n<agent-message from=\"areviewer\">\n"
+    check used in hook("prompt", %*{"prompt": opening & "  Report.\n</agent-message>"})
+    check used notin hook("prompt", %*{"prompt": "Report of areviewer."})
+
+    # Reflection that types other tokens or cost is refused with figures, and right one is not.
+    for (tokens, cost, is_held) in [
+      ("2M", "$0.40", true), ("2M", "$3.60", false), ("5M", "$0.40", false),
+    ]:
+      let reflection = "## Reflection\n\n**Subagent:** reviewer of the block check, " & tokens &
+        " tokens and " & cost & ".\n\n| # | State | Estimate @ 90% | Result | Cause |\n" &
+        "| --- | --- | --- | --- | --- |\n| 4 | 🚫 | The builder costs $1.00 to $4.00. | " & cost &
+        " ↓ | I guessed. |\n"
+      root.writeInto("session.jsonl", withIds(
+        lineUser("Build it.", "human") & lineSaid(predicting("reviewer")) & lineUser("Timer.") &
+        linesAgent("reviewer") & lineSaid("It runs.") & $(%*{
+          "type": "user", "message": {"content": "Report."},
+          "origin": {"kind": "peer", "from": "areviewer", "name": "reviewer", "handback": true},
+        }) & "\n" & lineSaid(reflection)))
+      let answer = hook("stop", newJObject())
+      checkpoint tokens & " " & cost & ": " & answer
+      check (used notin answer) == is_held
+
+
   test "weekly run lists projects where its `BASE` is empty, with costs and without (#2125)":
     # Case as found: weekly run gives empty `BASE`, since no push stands before it, and koch failed.
     #   Koch built from this checkout runs here, as `list-projects` of `check.yml` runs it.
