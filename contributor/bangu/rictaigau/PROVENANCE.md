@@ -1781,6 +1781,17 @@ ni'o **pa nu jarco ja mipri ro linji .a ro glico valsi .a ro selma'o cu zbasu no
 | `Alt+M` | 42 (53), 65 (96) | 13 (20), 16 (23) |
 | `Alt+L` | 81 (101), 61 (84) | 28 (34), 24 (39) |
 
+ni'o **le prenu cu ka'e mipri ro skari be lo klesi to `coloured` .e `#2368` toi**
+    Verified by `browser/suite_letters.nim`.
+  .i le batke cu du `Alt+K`
+  .i ca la'e di'u ro valsi cu se skari le skari be lo drata selci'a pe le papri
+  .i ro linji .e ro cmene be ri cu se skari pa grusi
+  .i le karda .e ro valsi poi se sisku cu mipri lo skari ji'a
+  .i ku'i pa srera cu stali lo ka xunre ki'u lo nu no drata sinxa cu cusku la'e di'u
+  .i ji'a le liste be ro skari cu stali ki'u lo nu ri ctuca lo nu pa skari cu sinxa ma kau
+  .i pa skari cu muvdu no da
+  .i se ki'u bo ro pagbu poi se viska cu cenba ca le gunka be le nu danre gi'e na denpa `relooked`
+
 ## ni'o ni'o ni'o lo nu le papri cu pixra pa cnino se tcidu
 
 ni'o **pa ju'agri poi lo so'i valsi be ke'a na pu se tcidu cu ponse pa ni clani poi se jdice le
