@@ -73,6 +73,7 @@ const  #  Set how dance that is over is read.
     ## Let mean of pull lag by so many seconds, twice forth and twice back.
     ##   Way of limb came out 2.05 degrees off at 0.5, 1.62 at 1.0, and 1.56 at 1.4 and at 2.0.
     ##     Measured 2027-01-02 on forearms of `WANDER`.
+    ##   Cost: each start of mean reads first second whole, 0.3 in 100 of work over lag of 0.7.
     ##   At 1.4, bend of limb that swings once each second misses by more than 1 mm.
   DRIFT* = 0.052
     ## Take drift as off by so much, in radians per second: 3 degrees, which maker of `LSM6DS3TR-C`
